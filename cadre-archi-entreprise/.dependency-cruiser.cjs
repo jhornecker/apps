@@ -60,6 +60,13 @@ module.exports = {
       to: { path: ['^packages/(domaine|application|adaptateurs|api|mcp)/', '^@cadre/(domaine|application|adaptateur-|api|mcp)'] },
     },
     {
+      name: 'front-api-feuille',
+      comment: 'Les clients d’API du front (`app/api/`) sont des feuilles : ils ne dépendent ni des composants, ni des pages, ni des composables (sauf `useApi`).',
+      severity: 'error',
+      from: { path: '^packages/front/app/api/' },
+      to: { path: ['^packages/front/app/(components|pages)/', '^packages/front/app/composables/(?!useApi\\.ts$)'] },
+    },
+    {
       name: 'maquette-isolee',
       comment: 'Le faux serveur du mode maquette n’est importé par aucun paquet de production : seule la construction maquette du front le référence, par l’alias `#porte` de nuxt.config.ts (une chaîne, jamais un import).',
       severity: 'error',

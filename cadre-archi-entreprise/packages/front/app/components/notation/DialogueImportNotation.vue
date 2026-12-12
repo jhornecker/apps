@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
@@ -12,7 +13,7 @@ import type { ApercuImportNotationApi, LigneImportNotationApi, ResultatImportNot
  */
 const emit = defineEmits<{ ferme: []; applique: [] }>()
 const { t, te, n } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const fichier = ref<{ nom: string; contenuBase64: string } | null>(null)
 const apercu = ref<ApercuImportNotationApi | null>(null)
@@ -26,7 +27,7 @@ const deposer = async (f: File[]): Promise<void> => {
   fait.value = ''
   const choisi = { nom: premier.name, contenuBase64: base64(new Uint8Array(await premier.arrayBuffer())) }
   const recu = ref<ApercuImportNotationApi | null>(null)
-  if (!(await executer(async () => { recu.value = await api.ecrire<ApercuImportNotationApi>('commandes/previsualiserImportNotation', 'POST', choisi) }))) return
+  if (!(await executer(async () => { recu.value = await api.previsualiserImportNotation(choisi) }))) return
   fichier.value = choisi
   apercu.value = recu.value
   retenus.value = (recu.value?.lignes ?? []).filter((l) => l.erreurs.length === 0).map((l) => l.application)
@@ -35,7 +36,7 @@ const appliquer = async (): Promise<void> => {
   if (fichier.value === null) return
   const corps = { ...fichier.value, retenus: retenus.value }
   const recu = ref<ResultatImportNotationApi | null>(null)
-  if (!(await executer(async () => { recu.value = await api.ecrire<ResultatImportNotationApi>('commandes/appliquerImportNotation', 'POST', corps) }))) return
+  if (!(await executer(async () => { recu.value = await api.appliquerImportNotation(corps) }))) return
   const r = recu.value
   const applique = t('assistant.import.applique', r?.appliquees ?? 0)
   fait.value = r === null || r.echecs.length === 0 ? applique : t('assistant.symbole.suite', { debut: applique, suite: t('assistant.import.echecs', { liste: r.echecs.map((e) => e.application).join(t('assistant.symbole.virgule')) }, r.echecs.length) })

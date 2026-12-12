@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiTechnologies } from '~/api/technologies'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -18,7 +19,7 @@ const props = defineProps<{ bloc: BlocRattachementApi; rattacher: Geste }>()
 const emit = defineEmits<{ change: []; ouvrir: [technologie: string] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiTechnologies()
 const { envoi, erreur, executer } = useEnvoi()
 const message = ref('')
 const choisie = ref<LigneRattachementApi | null>(null)
@@ -52,7 +53,7 @@ const couleur = (l: LigneRattachementApi) => (l.etat === 'rattachee' ? 'conforme
 /** Une commande `rattacherTechnologie` ; la ligne faite est gardée, puis l'écran se relit. */
 const appliquer = async (l: LigneRattachementApi, c: ChoixProduit | null): Promise<void> => {
   message.value = ''
-  if (!await executer(() => api.ecrire('commandes/rattacherTechnologie', 'POST', corpsRattacher(l.technologie, c)))) return
+  if (!await executer(() => api.rattacherTechnologie(corpsRattacher(l.technologie, c)))) return
   enregistrer(l, c)
   emit('change')
 }
@@ -65,7 +66,7 @@ const enregistrer = (l: LigneRattachementApi, c: ChoixProduit | null, annule = f
   else message.value = t(c?.manuel === true ? 'technologie.ecran.rattachement.fait_manuel' : 'technologie.ecran.rattachement.fait_annule', { titre: l.titre })
 }
 const annuler = async (l: LigneRattachementApi): Promise<void> => {
-  if (!await executer(() => api.ecrire('commandes/rattacherTechnologie', 'POST', corpsRattacher(l.technologie, null)))) return
+  if (!await executer(() => api.rattacherTechnologie(corpsRattacher(l.technologie, null)))) return
   enregistrer(l, null, true)
   emit('change')
 }

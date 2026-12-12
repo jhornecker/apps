@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -8,12 +9,12 @@ import type { Axe } from '~/utils/notation'
 const props = defineProps<{ application: string; titre: string; axe: Axe; note: number; motif?: string | null }>()
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const texte = ref(props.motif ?? '')
 const valider = async (): Promise<void> => {
   const motif = texte.value.trim() === '' ? null : texte.value.trim()
-  if (await executer(() => api.ecrire('commandes/retenirNotes', 'POST', { id: props.application, [props.axe]: { mode: 'forcee', note: props.note, motif } }))) emit('enregistre')
+  if (await executer(() => api.retenirNotes({ id: props.application, [props.axe]: { mode: 'forcee', note: props.note, motif } }))) emit('enregistre')
 }
 </script>
 

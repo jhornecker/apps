@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
@@ -9,7 +10,7 @@ import { GRAVITES, VERDICTS, type RegleEvalueeApi } from '~/utils/evaluation'
 const props = defineProps<{ evaluation: string; regle: RegleEvalueeApi }>()
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const v = props.regle.verdict
 const s = ref({ statut: v?.statut ?? '', gravite: v?.gravite ?? 'moyenne', question: v?.question ?? '', raison: v?.raison ?? '', explication: v?.explication ?? '' })
@@ -18,7 +19,7 @@ const enregistrer = async (): Promise<void> => {
   const corps = x.statut === ''
     ? { id: props.evaluation, regle: props.regle.id, statut: null }
     : { id: props.evaluation, regle: props.regle.id, statut: x.statut, explication: x.explication, ...(x.statut === 'ecart' ? { gravite: x.gravite } : {}), ...(x.statut === 'a_confirmer' ? { question: x.question } : {}), ...(x.statut === 'non_applicable' ? { raison: x.raison } : {}), preuve: v?.preuve ?? null }
-  if (await executer(() => api.ecrire('commandes/enregistrerVerdict', 'POST', corps))) emit('enregistre')
+  if (await executer(() => api.enregistrerVerdict(corps))) emit('enregistre')
 }
 </script>
 

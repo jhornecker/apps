@@ -144,6 +144,13 @@ Une PR par ligne. Chaque PR ne touche que les fichiers de son domaine, plus `gar
 | 8 | `objets` : fiche, liste, liens, historique, références, recherche, `executerCommande` | ≈ 55 | Le plus transversal : à faire quand le modèle est rodé |
 | 9 | `chat` (`OutilsChat` reçoit le client), puis la garde passe en mode final | ≈ 10 | Termine le chantier |
 
+**Avancement** (branche `lot/clients-api`) :
+
+- [x] Étape 0 : socle (`app/api/transport.ts`, `TransportApi`, `transportMemoire`, `gardes-api.test.ts`, règle `front-api-feuille`, `front-nuxt.md`).
+- [x] Étape 1 : technologies et notation (clients `app/api/technologies.ts` et `app/api/notation.ts`, ce dernier couvre aussi les seuils et les évaluations d'architecture ; 54 appels migrés : 12 lectures, 42 écritures). Restent hors client, car d'autres domaines : `gererLien` (`TechnologiesUtilisees`, `AjoutTechnologie`, domaine objets) et `mettreAJourApplication` (`TableauParc`, domaine objets). Types déplacés dans `app/api/{notation,technologies,evaluation,notation-seuils}.types.ts` et `communs.types.ts` (`Geste`, `RaisonGeste`) ; `utils/` les réexporte (`export type … from`) pour ne pas réécrire les imports des autres domaines, à retirer en fin de chantier.
+- [x] Étape 2 : idees et flash (clients `app/api/idees.ts` et `app/api/flash.ts`, types dans `idees.types.ts` et `flash.types.ts` ; 26 appels migrés : 11 lectures, 15 écritures). Restent hors client, permis par § 3 : `porteBrut` des documents et visuels d'idée (`VisuelIdee.vue`, `pages/idees/[id].vue`). `useBadges` garde `useApi()` pour ses trois lectures `matrice-gaps` et `objets?…` (autres domaines) ; seule `flash` passe par le client.
+- [ ] Étapes 3 à 9.
+
 **Critère de fin** :
 
 - aucun chemin d'API écrit hors de `app/api/`, et `useApi()` n'est appelé que par les clients : la garde est en mode final et passe ;

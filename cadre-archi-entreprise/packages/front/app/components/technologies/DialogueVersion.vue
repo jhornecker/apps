@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiTechnologies } from '~/api/technologies'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -14,7 +15,7 @@ const props = withDefaults(defineProps<{ technologie: string; titre: string; ver
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiTechnologies()
 const { envoi, erreur, executer } = useEnvoi()
 const CHAMPS = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu'] as const
 const saisie = ref<Record<(typeof CHAMPS)[number], string>>(Object.fromEntries(CHAMPS.map((c) => [c, props.version[c] ?? ''])) as Record<(typeof CHAMPS)[number], string>)
@@ -33,10 +34,10 @@ const motifRequis = computed(() => source.value !== null)
 const enregistrer = async (): Promise<void> => {
   const dates = { ...Object.fromEntries(CHAMPS.map((c) => [c, saisie.value[c] === '' ? null : saisie.value[c]])), sansCalendrier: sansCalendrier.value, lts: lts.value }
   const m = motif.value.trim()
-  if (await executer(() => api.ecrire('commandes/enregistrerVersion', 'POST', { id: props.technologie, cycle: props.version.cycle, dates, motif: m === '' ? null : m }))) emit('enregistre')
+  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: props.version.cycle, dates, motif: m === '' ? null : m }))) emit('enregistre')
 }
 const revenir = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/enregistrerVersion', 'POST', { id: props.technologie, cycle: props.version.cycle, suivreSource: true }))) emit('enregistre')
+  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: props.version.cycle, suivreSource: true }))) emit('enregistre')
 }
 </script>
 
