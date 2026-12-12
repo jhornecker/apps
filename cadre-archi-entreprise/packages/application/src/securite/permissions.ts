@@ -57,6 +57,8 @@ export const PERMISSIONS = {
   lireLicence: ARCHITECTE,
   // Personnes du client (UX-E15-F07) : l'annuaire se lit et s'écrit en architecte seulement ; le contrôle est dans chaque use case
   listerPersonnes: ARCHITECTE,
+  // Recherche d'une personne à désigner (porteur, responsable) : tout rôle, aucun accès sans rôle ; nom et direction seulement
+  rechercherPersonnes: TOUS,
   inviterPersonne: ARCHITECTE,
   changerRolePersonne: ARCHITECTE,
   retirerAccesPersonne: ARCHITECTE,

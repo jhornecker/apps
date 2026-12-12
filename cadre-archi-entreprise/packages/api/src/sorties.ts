@@ -1,6 +1,6 @@
 import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
 import { SortieNoms, LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, Geste, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
-import { CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
+import { PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -33,7 +33,7 @@ export const SortieFiche = z.object({
   noms: SortieNoms,
 }) satisfies z.ZodType<Fiche>
 
-export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()) })) satisfies z.ZodType<readonly LigneListe[]>
+export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()) })) satisfies z.ZodType<readonly LigneListe[]>
 
 export const SortieFlash = z.object({
   indicateurs: z.object({
@@ -306,17 +306,18 @@ const ResultatCleApi = z.object({
 })
 const AlerteEnjeu = z.enum(['non_rattache', 'sans_resultat_cle', 'resultat_sans_valeur', 'sans_gap'])
 const EnjeuOperationnel = z.object({
-  id: EnjId, titre: z.string(), porteur: z.string().nullable(), horizon: z.number().int().nullable(), statut: z.string(), nbGaps: z.number().int(),
+  id: EnjId, titre: z.string(), porteur: PersonneDesignee.nullable(), horizon: z.number().int().nullable(), statut: z.string(), nbGaps: z.number().int(),
   resultatsCles: z.array(ResultatCleApi), alertes: z.array(AlerteEnjeu),
 })
 /** Arbre des enjeux en OKR (LLD enjeux-okr § 2.6) : codes d'affichage, progression et valeurs calculées par le serveur. */
 export const SortieArbreEnjeux = z.object({
   maxStrategiques: z.number().int(),
   strategiques: z.array(z.object({
-    code: z.string(), id: EnjId, titre: z.string(), porteur: z.string().nullable(), horizon: z.number().int().nullable(), statut: z.string(),
+    code: z.string(), id: EnjId, titre: z.string(), porteur: PersonneDesignee.nullable(), horizon: z.number().int().nullable(), statut: z.string(),
     operationnels: z.array(EnjeuOperationnel.extend({ code: z.string() })),
   })),
   nonRattaches: z.array(EnjeuOperationnel),
+  noms: SortieNoms,
 }) satisfies z.ZodType<ArbreEnjeuxApi>
 
 // Enjeux servis, tags du parc, transformation de tags et export de la liste (LLD initiative-enjeu-tags).

@@ -14,6 +14,7 @@ import {
   type NcId,
   type RegId,
   type Result,
+  type PersonneDesignee,
 } from '@cadre/domaine'
 import { charger, creer, enEcriture, enregistrer, modifier, preparer, ecrireObjet, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -27,7 +28,7 @@ export type EntreeOuvrirNc = {
   concerne: IniId | AppId
   gravite: Nc['gravite']
   source: Nc['source']
-  responsable?: string | undefined
+  responsable?: PersonneDesignee | undefined
   echeance?: DateIso | undefined
   corps?: string | undefined
 }

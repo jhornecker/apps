@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { IniId, Lien, QUESTIONS_QUALIFICATION, RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse, CodeParametre, DateSouhaitee } from '@cadre/domaine'
+import { PersonneDesignee, IniId, Lien, QUESTIONS_QUALIFICATION, RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse, CodeParametre, DateSouhaitee } from '@cadre/domaine'
 import { z } from 'zod'
 import { commande } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -11,7 +11,7 @@ export const enregistrerRoutesInitiatives = (serveur: FastifyInstance, deps: Dep
   const valeur = Valeur.partial()
   commande(serveur, deps, 'creerInitiative', strict({
     titre: z.string(), categorie: CategorieInitiative,
-    sponsor: optionnel(z.string()), porteur: optionnel(z.string()), echeance: optionnel(Echeance),
+    sponsor: optionnel(z.string()), porteur: optionnel(PersonneDesignee), echeance: optionnel(Echeance),
     portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre), dateSouhaitee: optionnel(DateSouhaitee),
     tags: optionnel(z.array(z.string())), corps: optionnel(z.string()), valeur: optionnel(valeur),
   }), sortieObjet, (c, e) => c.creerInitiative(e))

@@ -9,7 +9,7 @@ import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, type DepsRequete } from './commun.ts'
-import { nomsDes, type NomsAffiches } from './noms.ts'
+import { idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
 
 /** Une capacité vue depuis la fiche d'une autre : de quoi la nommer et y mener. */
 export type ResumeCapacite = { id: CapId; titre: string; niveau: Capacite['niveau']; statut: Capacite['statut'] }
@@ -50,6 +50,14 @@ const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
   ...objet.piecesJointes.map((p) => p.ajoutePar),
   ...(objet.type === 'decision' ? [objet.validePar, ...objet.trace.map((e) => e.auteur), ...objet.taches.map((t) => t.cloturePar)] : []),
   ...(objet.type === 'evaluation' ? [objet.grapheValidePar, objet.valideePar] : []),
+  // Personnes désignées par l'annuaire (porteur, responsable) : leur nom suit l'annuaire (LLD annuaire-partout § 4).
+  ...idsAnnuaireDes(
+    objet.type === 'initiative' || objet.type === 'enjeu' ? [objet.porteur]
+      : objet.type === 'nc' ? [objet.responsable]
+        : objet.type === 'capacite' ? [objet.responsableMetier]
+          : objet.type === 'instance' ? objet.actions.map((a) => a.responsable)
+            : [],
+  ),
 ]
 
 /** UX-E12-L4 (RG-RPR-04) : la priorité (P1 à P3) s'ajoute aux champs modifiables d'une initiative quand `definirPriorite` est permise, avec ou sans Budget. */

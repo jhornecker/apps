@@ -1,6 +1,7 @@
 import {
   type TypeInstance,
   CHAMPS_CAPACITE, dureeDesLots, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
+  estPersonneDesignee,
 } from '@cadre/domaine'
 import { exigerBudget, exigerCapacite, typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -27,7 +28,7 @@ export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean =>
     utilisateur.roles.includes('porteur') &&
     objet.type === 'initiative' &&
     ETATS_PORTEUR.has(objet.statut) &&
-    (objet.porteur === utilisateur.id || objet.creePar === utilisateur.id)
+    (estPersonneDesignee(objet.porteur, utilisateur.id, utilisateur.idAnnuaire) || objet.creePar === utilisateur.id)
   )
 }
 
