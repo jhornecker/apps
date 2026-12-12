@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
+import Infobulle from '~/components/socle/Infobulle.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -164,9 +165,11 @@ onMounted(charger)
             class="signal"
             :class="`signal--${ligneEcart(g)?.statut}`"
             :data-testid="`signal-${g.portefeuille}`"
-            :title="t('equipes.ecart.aide')"
           >
-            <span aria-hidden="true">{{ t('equipes.glyphe_info') }}</span>
+            <Infobulle :titre="t('equipes.ecart.aide')">
+              <span aria-hidden="true">{{ t('equipes.glyphe_info') }}</span>
+              <span class="sr-only">{{ t('equipes.ecart.aide') }}</span>
+            </Infobulle>
             {{ resume(ligneEcart(g) as LigneEcartEquipesApi) }}
           </p>
         </template>
@@ -312,4 +315,5 @@ onMounted(charger)
 .crayon:hover { border-color: var(--couleur-accent); background: var(--surface-douce); }
 .crayon:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 :deep(.discrete) { color: var(--texte-secondaire); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

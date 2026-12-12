@@ -7,6 +7,7 @@ import { useFormat } from '~/composables/useFormat'
 import { cheminDocumentIdee, COULEUR_STATUT_IDEE, directionPersonne, nomPersonne, type FicheIdee, type GesteIdee } from '~/utils/ideation'
 import BoutonSoutien from '~/components/idees/BoutonSoutien.vue'
 import DialogueEcarterIdee from '~/components/idees/DialogueEcarterIdee.vue'
+import Infobulle from '~/components/socle/Infobulle.vue'
 import DialogueMenageIdee from '~/components/idees/DialogueMenageIdee.vue'
 import DialogueIncorporerIdee from '~/components/idees/DialogueIncorporerIdee.vue'
 import VisuelIdee from '~/components/idees/VisuelIdee.vue'
@@ -275,10 +276,10 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
                     :libelle="t(`ideation.fiche.role_${c.role}`)"
                     couleur="accent"
                   />
-                  <span
-                    class="quand"
-                    :title="date(c.date, 'long')"
-                  >{{ relatif(c.date) }}</span>
+                  <Infobulle :titre="date(c.date, 'long')">
+                    <span class="quand">{{ relatif(c.date) }}</span>
+                    <span class="sr-only">{{ date(c.date, 'long') }}</span>
+                  </Infobulle>
                 </p>
                 <p>{{ c.texte }}</p>
               </li>
@@ -446,4 +447,5 @@ textarea { font: inherit; font-weight: 400; width: 100%; padding: 0.45rem 0.6rem
 .gestes { display: grid; gap: 0.5rem; }
 .lien-bouton { font: inherit; padding: 0; color: var(--couleur-accent); background: none; border: 0; cursor: pointer; text-decoration: underline; }
 @media (max-width: 60rem) { .colonnes { grid-template-columns: minmax(0, 1fr); } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
