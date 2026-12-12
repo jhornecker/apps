@@ -138,10 +138,18 @@ describe('commentaires et pièces jointes', () => {
 
 describe('aucune logique métier dans les routes', () => {
   it('routes.ts n\'importe que application, domaine, zod et fastify', async () => {
-    const { readFile } = await import('node:fs/promises')
-    const source = await readFile(new URL('../src/routes.ts', import.meta.url), 'utf8')
-    const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1])
-    for (const i of imports) expect(['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts', './limite.ts', './sorties.ts', './routes-aide.ts', './chat.ts', './routes-budget.ts', './routes-notation.ts', './routes-valeur.ts', './routes-technologies.ts', './routes-evaluations.ts', './routes-enjeux-tags.ts', './routes-lots.ts', './routes-mep.ts', './routes-idees.ts'], String(i)).toContain(i)
+    // Depuis la découpe par domaine (TECH-E02-F09), la garde porte sur routes.ts et sur chaque routes-<domaine>.ts.
+    const { readFile, readdir } = await import('node:fs/promises')
+    const dossier = new URL('../src/', import.meta.url)
+    const fichiers = (await readdir(dossier)).filter((f) => /^routes(-[\w-]+)?\.ts$/.test(f))
+    expect(fichiers.length).toBeGreaterThan(10)
+    const permis = (i: string): boolean =>
+      ['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts', './limite.ts', './sorties.ts', './sorties-budget.ts', './chat.ts'].includes(i) || /^\.\/routes(-[\w-]+)?\.ts$/.test(i)
+    for (const f of fichiers) {
+      const source = await readFile(new URL(f, dossier), 'utf8')
+      const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1] ?? '')
+      for (const i of imports) expect(permis(i), `${f} importe ${i}`).toBe(true)
+    }
   })
 })
 
