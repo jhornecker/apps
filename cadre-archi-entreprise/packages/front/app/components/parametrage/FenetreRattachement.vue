@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
@@ -14,7 +15,7 @@ import type { GroupeEquipesApi } from '~/utils/equipes'
 const props = defineProps<{ texte: string; groupes: readonly GroupeEquipesApi[] }>()
 const emit = defineEmits<{ fait: [resultat: { texte: string; lots: number }]; ferme: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const equipe = ref('')
 const { envoi, erreur, executer } = useEnvoi()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
@@ -28,7 +29,7 @@ const valider = async (): Promise<void> => {
     return
   }
   const fait = await executer(async () => {
-    const r = await api.ecrire<{ lots: number }>('commandes/rattacherEquipe', 'POST', { texte: props.texte, equipe: equipe.value })
+    const r = await api.rattacherEquipe({ texte: props.texte, equipe: equipe.value })
     emit('fait', { texte: props.texte, lots: r.lots })
   })
   if (fait) dialogue.value?.fermer()

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useApiRoadmap } from '~/api/roadmap'
 import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
@@ -26,9 +27,10 @@ import { useEnvoi } from '~/composables/useEnvoi'
  */
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
-/** Transport brut : reste pour `definirDemarrage` (budget) et `affecterEquipeInitiative` (équipes), migrés avec leur domaine. */
+/** Transport brut : reste pour `definirDemarrage` (budget), migré avec son domaine. */
 const api = useApi()
 const apiRoadmap = useApiRoadmap()
+const apiParametrage = useApiParametrage()
 const apiAdherences = useApiAdherences()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -73,7 +75,7 @@ const ecrire = async (commande: () => Promise<unknown>): Promise<void> => {
 const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire(() => apiRoadmap.changerStatutLot({ lot: lot.id, vers }))
 const modifierDates = (lot: LotInitApi, champs: ChampsLot): Promise<void> => ecrire(() => apiRoadmap.modifierLot({ lot: lot.id, ...champs }))
 const definirDemarrage = (demarrage: string | null): Promise<void> => ecrire(() => api.ecrire('commandes/definirDemarrage', 'POST', { id: props.id, demarrage }))
-const affecterEquipe = (equipe: string | null): Promise<void> => ecrire(() => api.ecrire('commandes/affecterEquipeInitiative', 'POST', { initiative: props.id, equipe }))
+const affecterEquipe = (equipe: string | null): Promise<void> => ecrire(() => apiParametrage.affecterEquipeInitiative({ initiative: props.id, equipe }))
 const supprimer = async (lot: LotInitApi): Promise<void> => {
   if (globalThis.window !== undefined && !globalThis.window.confirm(t('lots.action.confirmer_suppression', { id: lot.id }))) return
   await ecrire(() => apiRoadmap.supprimerLot({ lot: lot.id }))

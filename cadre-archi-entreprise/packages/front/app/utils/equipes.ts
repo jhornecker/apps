@@ -1,24 +1,6 @@
-/** Référentiel des équipes tel que `GET /equipes` le rend, et ce que les écrans en lisent (le serveur calcule capacités, usages et niveaux). */
-export type EquipeApi = { code: string; libelle: string; portefeuille: string | null; personnes: number; active: boolean; initiatives: number; lots: number
-  /** Enveloppe de coût (euros) et période (« AAAA-Tn »), nulles tant qu'elles ne sont pas renseignées ; `coutTrimestriel` est calculé par le serveur. */
-  internes: number | null; coutInternes: number | null; externes: number | null; coutExternes: number | null; coutTrimestriel: number | null; debut: string | null; fin: string | null }
-export type GroupeEquipesApi = { portefeuille: string | null; libelle: string | null; capacite: number; equipes: readonly EquipeApi[] }
-export type TexteNonReconnuApi = { texte: string; lots: number; initiatives: number }
-export type EquipesApi = {
-  groupes: readonly GroupeEquipesApi[]
-  nonReconnues: readonly TexteNonReconnuApi[]
-  droits: { declarer: boolean; rattacher: boolean }
-  erreur: string | null
-  source: 'fichier' | 'defaut'
-}
+import type { EquipeLueApi, ChoixEquipeApi } from '~/api/parametrage.types'
+export type { EquipeApi, GroupeEquipesApi, TexteNonReconnuApi, EquipesApi, EquipeLueApi, ChoixEquipeApi, StatutEcartEquipes, LigneEcartEquipesApi, ApercuEcartEquipesApi, ApercuCoutEquipeApi, EcartEquipesApi } from '~/api/parametrage.types'
 
-/** Ce que dit la valeur d'équipe stockée sur une initiative ou un lot : une équipe déclarée, ou un ancien texte libre « non reconnu ». */
-export type EquipeLueApi =
-  | { genre: 'declaree'; code: string; libelle: string; portefeuille: string | null; active: boolean }
-  | { genre: 'non_reconnue'; texte: string }
-
-/** Équipe proposée à la saisie ; le serveur dit dans quel groupe elle tombe. */
-export type ChoixEquipeApi = { code: string; libelle: string; portefeuille: string | null; groupe: 'portefeuille' | 'transverse' | 'autre' }
 export const GROUPES_CHOIX: readonly ChoixEquipeApi['groupe'][] = ['portefeuille', 'transverse', 'autre']
 
 /** Valeur du choix « ancien texte non reconnu » dans une liste d'équipes : il se garde tel quel tant qu'on n'en change pas. */
@@ -30,16 +12,8 @@ export const valeurDeChamp = (e: EquipeLueApi | null | undefined): string => (e 
 /** Texte lisible d'une équipe lue (libellé ou ancien texte). */
 export const texteEquipe = (e: EquipeLueApi | null | undefined): string => (e === null || e === undefined ? '' : e.genre === 'declaree' ? e.libelle : e.texte)
 
-/** Écart entre la capacité fixée (Budget et Arbitrage) et le coût des équipes actives d'un trimestre, tel que `GET /equipes/ecart` le rend : un signal, calculé par le serveur. */
-export type StatutEcartEquipes = 'aucune_equipe' | 'cout_non_renseigne' | 'capacite_non_fixee' | 'disponible' | 'depassement' | 'equilibre'
-export type LigneEcartEquipesApi = { portefeuille: string; libelle: string; coutTrimestre: number | null; equipesSansCout: number; etpStaffes: number; coutAnnuel: number | null; capaciteAnnuelle: number | null; ecartAnnuel: number | null; statutAnnuel: StatutEcartEquipes; capaciteTrimestre: number | null; ecart: number | null; statut: StatutEcartEquipes }
-/** Aperçu du voyant de la fenêtre d'enveloppe (`GET /equipes/ecart/apercu`) : calculé par le serveur, rien n'est stocké. */
-export type ApercuEcartEquipesApi = { ligne: LigneEcartEquipesApi; voyant: 'vert' | 'rouge' | 'gris' }
-/** Aperçu du coût facial de la fenêtre d'équipe (`GET /equipes/apercu-cout`). */
-export type ApercuCoutEquipeApi = { coutTrimestriel: number | null }
 /** Délai avant de demander un aperçu au serveur pendant la frappe (ms). */
 export const DELAI_APERCU_EQUIPES = 250
-export type EcartEquipesApi = { trimestre: string; portefeuilles: readonly LigneEcartEquipesApi[]; horsTrimestre: readonly string[] }
 
 /** Trimestre de référence d'une année affichée : le trimestre en cours si l'année est l'actuelle, sinon le premier. */
 export const trimestreDeReference = (annee: number, maintenant: Date = new Date()): string =>

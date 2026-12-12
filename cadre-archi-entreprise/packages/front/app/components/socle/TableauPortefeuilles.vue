@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import { lireErreurApi } from '~/utils/actions'
@@ -14,6 +15,7 @@ type Carte = ResumeApi & { extrait: Record<string, string | number | null> }
 const NON_AFFECTEES = ''
 const { t, te } = useI18n()
 const api = useApi()
+const apiParametrage = useApiParametrage()
 const { parametrage, charger: chargerParametrage } = useParametrage()
 const { aRole } = useSession()
 const cartes = ref<Carte[]>([])
@@ -56,7 +58,7 @@ const deplacer = async (id: string, code: string): Promise<void> => {
   erreur.value = ''
   carte.extrait['portefeuille'] = code === NON_AFFECTEES ? null : code
   try {
-    await api.ecrire('commandes/rattacherInitiative', 'POST', { id, portefeuille: code === NON_AFFECTEES ? null : code })
+    await apiParametrage.rattacherInitiative({ id, portefeuille: code === NON_AFFECTEES ? null : code })
     annonce.value = t('portefeuilles.vue.deplacee', { id, portefeuille: colonnes.value.find((c) => c.code === code)?.libelle ?? code })
   } catch (e) {
     carte.extrait['portefeuille'] = avant

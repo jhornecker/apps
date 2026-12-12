@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { ResultatQualificationEdbApi as Resultat } from '~/api/import.types'
+import { useApiImport } from '~/api/import'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -13,7 +15,9 @@ const props = defineProps<{ id: string; qualification: Readonly<Record<string, R
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
+/** Transport brut : reste pour `repondreQualification` (initiatives, objets), migré avec son domaine. */
 const api = useApi()
+const apiImport = useApiImport()
 const { traduire } = useEnvoi()
 const peutRepondre = computed(() => aRole('architecte', 'porteur'))
 const brouillons = ref<Record<string, { reponse: string; source: string; valide: boolean }>>({})
@@ -21,7 +25,6 @@ const erreur = ref('')
 const enCours = ref('')
 
 // Proposition par l'assistant : le texte d'un document collé, jamais une pièce jointe (hypothèse 2 de l'epic).
-type Resultat = { degrade: boolean; appliquees: { question: string; source: string; extrait: string }[]; ignorees: string[]; contradictions: { question: string; detail: string }[] }
 const NATURES = ['edb', 'etude_opportunite'] as const
 const doc = ref({ nom: '', nature: 'edb' as (typeof NATURES)[number], texte: '' })
 const resultat = ref<Resultat | undefined>(undefined)
@@ -34,7 +37,7 @@ const proposer = async (): Promise<void> => {
   resultat.value = undefined
   try {
     const nom = doc.value.nom.trim() === '' ? t(`code.source.${doc.value.nature}`) : doc.value.nom.trim()
-    resultat.value = await api.ecrire<Resultat>('commandes/qualifierDepuisEdb', 'POST', { id: props.id, documents: [{ nom, nature: doc.value.nature, texte: doc.value.texte }] })
+    resultat.value = await apiImport.qualifierDepuisEdb({ id: props.id, documents: [{ nom, nature: doc.value.nature, texte: doc.value.texte }] })
     if (!resultat.value.degrade) emit('change')
   } catch (e) {
     erreurAssistant.value = traduire(e)

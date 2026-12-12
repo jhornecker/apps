@@ -1,7 +1,5 @@
-/** Paramétrage des portefeuilles et des origines tel que `GET /portefeuilles` le rend (L4-E01-F01). */
-/** `instanceLien` : l'instance du portefeuille résolue en objet par le serveur (ID connu), sinon `null` : le texte `instance` reste affiché. */
-export type PortefeuilleApi = { code: string; libelle: string; proprietaire: string | null; instance: string | null; instanceLien?: { id: string; titre: string } | null; plafondP1: number | null }
-export type ParametrageApi = { origines: readonly string[]; portefeuilles: readonly PortefeuilleApi[]; erreur: string | null; source: 'fichier' | 'defaut' }
+import type { ParametrageApi } from '~/api/parametrage.types'
+export type { PortefeuilleApi, ParametrageApi } from '~/api/parametrage.types'
 
 export const PARAMETRAGE_VIDE: ParametrageApi = { origines: [], portefeuilles: [], erreur: null, source: 'defaut' }
 

@@ -102,6 +102,26 @@ const FICHIERS_MIGRES: readonly string[] = [
   'components/mep/OngletMisesEnProduction.vue',
   'pages/decisions.vue',
   'pages/instances.vue',
+  // Étape 5 : paramétrage (personnes, équipes, portefeuilles, notifications, licence, extensions) et import.
+  'components/budget/FenetreEnveloppe.vue',
+  'components/budget/PopinEquipesPortefeuille.vue',
+  'components/notifications/PreferencesNotifications.vue',
+  'components/notifications/ReglagesNotifications.vue',
+  'components/parametrage/ExportReferentiel.vue',
+  'components/parametrage/FenetreEquipe.vue',
+  'components/parametrage/FenetrePortefeuille.vue',
+  'components/parametrage/FenetreRattachement.vue',
+  'components/parametrage/LicenceContributeurs.vue',
+  'components/parametrage/OngletEquipes.vue',
+  'components/parametrage/OngletTags.vue',
+  'components/socle/ChoixPersonne.vue',
+  'composables/useEcartEquipes.ts',
+  'composables/useExtensions.ts',
+  'composables/useParametrage.ts',
+  'composables/useUtilisateurs.ts',
+  'pages/import.vue',
+  'pages/lots-ecriture.vue',
+  'pages/portefeuilles.vue',
 ]
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */
@@ -126,7 +146,7 @@ const commandesDe = (f: string): string[] => [...lu(f).matchAll(/'commandes\/([A
 describe('clients d’API par domaine', () => {
   it('hors de app/api/, aucune commande déjà présente dans un client n’est citée', () => {
     const commandes = new Set(clients.flatMap(commandesDe))
-    const fautes = horsApi.flatMap((f) => [...commandes].filter((c) => lu(f).includes(`commandes/${c}`)).map((c) => `${rel(f)} : commandes/${c}`))
+    const fautes = horsApi.flatMap((f) => [...commandes].filter((c) => code(f).includes(`commandes/${c}`)).map((c) => `${rel(f)} : commandes/${c}`))
     expect(fautes).toEqual([])
   })
 

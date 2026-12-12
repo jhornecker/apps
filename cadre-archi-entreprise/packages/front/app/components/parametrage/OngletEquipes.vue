@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
@@ -19,7 +20,7 @@ import FenetreRattachement from './FenetreRattachement.vue'
  * reconnus » à rattacher à une équipe. Les droits viennent du serveur (`droits`), qui revalide chaque commande.
  */
 const { t, n } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<EquipesApi | undefined>(undefined)
 const fenetre = ref<'creation' | EquipeApi | null>(null)
@@ -77,7 +78,7 @@ const resume = (l: LigneEcartEquipesApi): string => {
 
 const charger = async (): Promise<void> => {
   try {
-    donnees.value = await api.lire<EquipesApi>('equipes')
+    donnees.value = await api.lireEquipes()
     const annees = donnees.value.groupes.flatMap((g) => g.equipes.flatMap((e) => (e.debut === null ? [] : [Number(e.debut.slice(0, 4))])))
     if (annees.length > 0 && !chargeUneFois) {
       anneeTrimestres.value = Math.min(...annees)

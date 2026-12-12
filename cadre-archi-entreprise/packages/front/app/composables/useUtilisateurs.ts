@@ -1,8 +1,9 @@
 import { ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { messageErreur } from '~/utils/erreurs'
-import type { AccesUtilisateursApi, LecturePersonnesApi, RoleUtilisateur } from '~/utils/utilisateurs'
+import type { LecturePersonnesApi, RoleUtilisateur } from '~/utils/utilisateurs'
 
 /**
  * Écran Utilisateurs : lecture et écritures (une à la fois). Rien n'est décidé ici : droits, gestes, compteurs et refus viennent du serveur,
@@ -10,7 +11,7 @@ import type { AccesUtilisateursApi, LecturePersonnesApi, RoleUtilisateur } from 
  */
 export const useUtilisateurs = () => {
   const { t, te } = useI18n()
-  const api = useApi()
+  const api = useApiParametrage()
   const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
   const lecture = ref<LecturePersonnesApi | undefined>(undefined)
   const envoi = ref(false)
@@ -20,7 +21,7 @@ export const useUtilisateurs = () => {
 
   const charger = async (): Promise<void> => {
     try {
-      lecture.value = await api.lire<LecturePersonnesApi>('parametrage/personnes')
+      lecture.value = await api.lirePersonnes()
       etat.value = 'pret'
     } catch {
       etat.value = 'erreur'
@@ -51,9 +52,9 @@ export const useUtilisateurs = () => {
     }
   }
 
-  const inviter = (e: { adresse: string; nom: string; role: RoleUtilisateur }): Promise<boolean> => ecrire(() => api.ecrire('parametrage/personnes', 'POST', e))
-  const changerRole = (id: string, role: RoleUtilisateur): Promise<boolean> => ecrire(() => api.ecrire(`parametrage/personnes/${encodeURIComponent(id)}`, 'PATCH', { role }))
-  const retirer = (id: string): Promise<boolean> => ecrire(() => api.ecrire(`parametrage/personnes/${encodeURIComponent(id)}`, 'DELETE'))
+  const inviter = (e: { adresse: string; nom: string; role: RoleUtilisateur }): Promise<boolean> => ecrire(() => api.inviterPersonne(e))
+  const changerRole = (id: string, role: RoleUtilisateur): Promise<boolean> => ecrire(() => api.changerRolePersonne({ id, role }))
+  const retirer = (id: string): Promise<boolean> => ecrire(() => api.retirerPersonne({ id }))
 
   return { etat, lecture, envoi, erreur, raison, charger, inviter, changerRole, retirer }
 }
@@ -61,10 +62,10 @@ export const useUtilisateurs = () => {
 /** Annonce de l'onglet : le serveur dit si l'écran existe pour cet utilisateur (annuaire configuré et rôle architecte). Un échec le laisse fermé. */
 export const useAccesUtilisateurs = () => {
   const ouvert = ref(false)
-  const api = useApi()
+  const api = useApiParametrage()
   const charger = async (): Promise<void> => {
     try {
-      ouvert.value = (await api.lire<AccesUtilisateursApi>('parametrage/personnes/acces')).ouvert
+      ouvert.value = (await api.lireAccesPersonnes()).ouvert
     } catch {
       ouvert.value = false
     }

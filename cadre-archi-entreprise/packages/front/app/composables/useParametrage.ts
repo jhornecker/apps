@@ -1,4 +1,5 @@
 import { PARAMETRAGE_VIDE, libellePortefeuille, type ParametrageApi } from '~/utils/parametrage'
+import { useApiParametrage } from '~/api/parametrage'
 
 /**
  * Portefeuilles et origines paramétrés, lus une fois par session de navigation (`GET /portefeuilles`). Une lecture qui échoue
@@ -6,11 +7,11 @@ import { PARAMETRAGE_VIDE, libellePortefeuille, type ParametrageApi } from '~/ut
  */
 export const useParametrage = () => {
   const etat = useState<ParametrageApi | null>('parametrage-portefeuilles', () => null)
-  const api = useApi()
+  const api = useApiParametrage()
   const charger = async (): Promise<void> => {
     if (etat.value !== null) return
     try {
-      etat.value = await api.lire<ParametrageApi>('portefeuilles')
+      etat.value = await api.lirePortefeuilles()
     } catch {
       etat.value = PARAMETRAGE_VIDE
     }
