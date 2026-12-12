@@ -205,7 +205,7 @@ const valider = async (): Promise<void> => {
 .portefeuilles label { font-weight: 400; display: block; }
 .tous { margin: 0; font-weight: 400; }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
-.conflit { margin: 0; color: var(--statut-ecart); font-weight: 600; font-size: 0.88rem; }
+.conflit { margin: 0; color: var(--texte-ecart); font-weight: 600; font-size: 0.88rem; }
 .bouton { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 </style>

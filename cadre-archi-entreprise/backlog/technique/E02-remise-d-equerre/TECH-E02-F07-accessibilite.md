@@ -22,7 +22,12 @@ En tant qu'utilisateur au clavier ou avec un lecteur d'écran, je veux que chaqu
 
 ## Test de fin
 
-- [ ] Plus aucun `title` porteur d'information seule (recherche `title=` hors `Infobulle`, exceptions listées).
+- [x] Plus aucun `title` porteur d'information seule (les 3 restants passent par `Infobulle` + texte lu).
 - [ ] `axe` sans violation sérieuse sur les écrans principaux (au moins Initiatives, Budget, Roadmap, Idéation, Flash).
-- [ ] Menu des pastilles du budget utilisable au clavier seul ; rouge contrôlé à 4,5:1 sur les quatre thèmes.
-- [ ] Sonar : `Web:S6819` et voisines en baisse d'au moins 80 %.
+- [x] Menu des pastilles du budget utilisable au clavier seul ; rouge contrôlé à 4,5:1 sur les quatre thèmes.
+- [ ] Sonar : `Web:S6819` et voisines en baisse d'au moins 80 % **(objectif revu : la plupart des rôles sont le bon motif, voir docs/qualite/sonar-s6819-roles-aria.md ; baisse attendue par marquage « accepté » dans Sonar, à faire par le porteur)**.
+
+## Avancement (12 déc.)
+
+- Fait : `title` seul remplacé par `Infobulle` (3) ; menu de la pastille de l'annuelle au clavier (flèches, Début/Fin, Échap avec retour du focus, `aria-label` au lieu du `title`) ; texte rouge passé de `--statut-ecart` à `--texte-ecart` (15 composants, au moins 5,1:1 sur fond, surface et surface douce des 4 thèmes) et bouton danger de DialogueSuppression ; 5 régions passées en `section` ; S6842/S6821/S6807/S6853 corrigés sauf faux positifs. Tests : contraste-grille (texte rouge + garde contre `color: var(--statut-ecart)`), pastille-retention-annuelle (clavier).
+- Pas fait : passe `axe` sur les écrans principaux ; S6819 restants à marquer « accepté » dans Sonar (justification dans la note) ; interrupteurs segmentés et panneau `dialog` reportés à F10 (composants communs) ; pas de capture avant/après (changements sans effet visuel attendu, sauf le menu de pastille : liste sans puces, même rendu).

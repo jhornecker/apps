@@ -120,14 +120,14 @@ const CROIX = '×'
         @blur="ouvert = false"
         @keydown="clavier"
       >
-      <ul
+      <div
         v-if="deroulee"
         :id="idListe"
         class="suggestions"
         role="listbox"
         :aria-label="t('tags.saisie.existantes')"
       >
-        <li
+        <div
           v-for="(s, i) in suggestions"
           :id="idOption(i)"
           :key="s.brut"
@@ -144,8 +144,8 @@ const CROIX = '×'
             <span class="tag"><span class="famille">{{ s.famille }} :</span>{{ s.valeur }}</span>
             <span class="note">{{ t('tags.saisie.initiatives', s.nombre) }}</span>
           </template>
-        </li>
-      </ul>
+        </div>
+      </div>
     </div>
     <MessageErreur :message="erreur" />
   </Carte>
@@ -161,8 +161,8 @@ const CROIX = '×'
 input { width: 100%; font: inherit; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
 .suggestions { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 0.25rem); list-style: none; margin: 0; padding: 0.3rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); display: grid; gap: 0.1rem; }
-.suggestions li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.35rem 0.5rem; border-radius: var(--rayon-petit); cursor: pointer; }
-.suggestions li.actif { background: var(--surface-douce); }
+.suggestions [role="option"] { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.35rem 0.5rem; border-radius: var(--rayon-petit); cursor: pointer; }
+.suggestions [role="option"].actif { background: var(--surface-douce); }
 .creer { color: var(--couleur-accent); font-weight: 600; }
 .note { color: var(--texte-secondaire); font-size: 0.8rem; }
 </style>

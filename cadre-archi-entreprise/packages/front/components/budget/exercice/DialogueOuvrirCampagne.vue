@@ -221,5 +221,5 @@ const confirmer = async (): Promise<void> => {
 .eg { border-top: 1px solid var(--bordure); padding-top: 0.35rem; font-weight: 700; }
 .m { color: var(--texte-secondaire); font-size: 0.85rem; }
 .tous { margin: 0 0 1rem; display: flex; gap: 1rem; align-items: baseline; }
-.conflit { color: var(--statut-ecart); font-weight: 600; font-size: 0.88rem; }
+.conflit { color: var(--texte-ecart); font-weight: 600; font-size: 0.88rem; }
 </style>

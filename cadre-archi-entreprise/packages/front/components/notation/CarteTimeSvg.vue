@@ -39,10 +39,9 @@ const ouvrir = (e: MouseEvent, id: string): void => {
 </script>
 
 <template>
-  <div
+  <section
     class="defilement"
     tabindex="0"
-    role="region"
     :aria-label="t('notation.carte.svg_defilement')"
   >
     <svg
@@ -175,7 +174,7 @@ const ouvrir = (e: MouseEvent, id: string): void => {
         >{{ sous(p) }}</text>
       </a>
     </svg>
-  </div>
+  </section>
 </template>
 
 <style scoped>

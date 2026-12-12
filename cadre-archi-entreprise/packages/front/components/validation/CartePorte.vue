@@ -218,7 +218,7 @@ progress { width: 100%; height: 0.5rem; margin: 0.6rem 0 0.2rem; accent-color: v
 .symbole--points { border-color: var(--statut-attente); background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); }
 .symbole--points::after { content: '…'; position: absolute; inset: -0.35rem 0 0; text-align: center; color: var(--statut-attente); font-weight: 700; }
 .symbole--croix { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 15%, var(--surface)); }
-.symbole--croix::after { content: '×'; position: absolute; inset: -0.2rem 0 0; text-align: center; color: var(--statut-ecart); font-weight: 700; }
+.symbole--croix::after { content: '×'; position: absolute; inset: -0.2rem 0 0; text-align: center; color: var(--texte-ecart); font-weight: 700; }
 .avis--manquant { background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); border-radius: var(--rayon-petit); }
 .faits { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.75rem 0 0; }
 .faits dt { color: var(--texte-secondaire); } .faits dd { margin: 0; }

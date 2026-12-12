@@ -145,7 +145,7 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => {
 .m { color: var(--texte-secondaire); font-size: 0.85rem; }
 .n { font-variant-numeric: tabular-nums; }
 .petit { font-size: 0.78rem; margin-left: 0.25rem; }
-.depasse { color: var(--statut-ecart); font-weight: 600; }
+.depasse { color: var(--texte-ecart); font-weight: 600; }
 .sous { color: var(--statut-conforme); font-weight: 600; }
 :deep(tr.fixe) { color: var(--texte-secondaire); }
 :deep(tr.tot) { font-weight: 700; border-top: 2px solid var(--bordure); }

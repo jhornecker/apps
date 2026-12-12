@@ -44,11 +44,10 @@ const niveau = (c: CelluleChargeApi | undefined): string => (c?.niveau === 'oran
   >
     {{ t('roadmap.capacitaire.vide') }}
   </p>
-  <div
+  <section
     v-else
     class="defile"
     tabindex="0"
-    role="region"
     :aria-label="t('roadmap.capacitaire.equipes_titre')"
   >
     <Tableau
@@ -81,7 +80,7 @@ const niveau = (c: CelluleChargeApi | undefined): string => (c?.niveau === 'oran
         </span>
       </template>
     </Tableau>
-  </div>
+  </section>
 </template>
 
 <style scoped>

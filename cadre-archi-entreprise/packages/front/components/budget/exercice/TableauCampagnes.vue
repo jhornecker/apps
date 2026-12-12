@@ -164,7 +164,7 @@ const lienCloture = (campagne: string): string => `/arbitrage?exercice=${encodeU
 <style scoped>
 .m { display: block; font-size: 0.78rem; color: var(--texte-secondaire); }
 .n { font-variant-numeric: tabular-nums; }
-.depasse { color: var(--statut-ecart); font-weight: 600; }
+.depasse { color: var(--texte-ecart); font-weight: 600; }
 .sous { color: var(--statut-conforme); font-weight: 600; }
 .gestes { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
 a.bouton { text-decoration: none; display: inline-block; }

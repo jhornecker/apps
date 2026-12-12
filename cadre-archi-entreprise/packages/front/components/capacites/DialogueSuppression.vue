@@ -123,7 +123,7 @@ p { margin: 0 0 0.75rem; }
 .lien { color: var(--texte-secondaire); font-size: 0.875rem; }
 button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
-button.danger { border-color: var(--statut-ecart); background: var(--statut-ecart); color: var(--couleur-sur-accent); }
+button.danger { border-color: var(--statut-ecart); background: var(--statut-ecart); color: var(--couleur-sur-statut); }
 button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>

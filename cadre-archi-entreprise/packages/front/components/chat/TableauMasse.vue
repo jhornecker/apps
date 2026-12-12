@@ -91,10 +91,9 @@ const aller = async (cible: number): Promise<void> => {
     >
       {{ t('chat.masse.lecture_echec') }}
     </p>
-    <div
+    <section
       ref="defile"
       class="defile"
-      role="region"
       tabindex="0"
       :aria-label="t('chat.masse.tableau_nom')"
       :aria-busy="sel.enCours.value"
@@ -133,7 +132,7 @@ const aller = async (cible: number): Promise<void> => {
           {{ (ligne['pastille'] as { raison: string }).raison }}
         </template>
       </Tableau>
-    </div>
+    </section>
     <nav
       v-if="sel.pages.value > 1"
       class="pagination"
@@ -166,7 +165,7 @@ const aller = async (cible: number): Promise<void> => {
 <style scoped>
 .lignes-masse { display: grid; gap: 0.5rem; min-width: 0; }
 .nombre { margin: 0; font-size: 0.82rem; color: var(--texte-secondaire); }
-.erreur { margin: 0; font-size: 0.82rem; color: var(--statut-ecart); }
+.erreur { margin: 0; font-size: 0.82rem; color: var(--texte-ecart); }
 .defile { max-height: 22rem; overflow: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
 .defile:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; font-size: 0.85rem; }

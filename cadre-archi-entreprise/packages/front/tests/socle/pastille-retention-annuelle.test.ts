@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import GrilleCampagneCellule from '~/components/budget/campagne/GrilleCampagneCellule.vue'
 import { creerI18n } from '~/i18n/options'
@@ -68,5 +68,30 @@ describe('annuelle : la pastille ouvre la liste des statuts possibles', () => {
     expect(lecture.get('[data-testid="retention-INI-005"]').attributes('disabled')).toBeDefined()
     await lecture.get('[data-testid="retention-INI-005"]').trigger('click')
     expect(lecture.find('[role="menu"]').exists()).toBe(false)
+  })
+  it('clavier : flèches, Début/Fin parcourent les choix disponibles, Échap rend le focus à la pastille', async () => {
+    const w = mount(GrilleCampagneCellule, { attachTo: document.body, props: { colonne: 'choix', ligne: ligneCampagne('INI-005', { modifiable: DROITS }), annuelle: true, court: '', portefeuilles: ['digital'], libelle: (c: string) => c, edition: true, campagnesPeriode: [{ campagne: 'EXE-2027-T1' }, { campagne: 'EXE-2027-T2', ouverte: false }] }, global: { plugins: [i18n] } })
+    const declencheur = w.get('[data-testid="retention-INI-005"]')
+    expect(declencheur.attributes('title')).toBeUndefined()
+    expect(declencheur.attributes('aria-label')).toContain('non retenue')
+    await declencheur.trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    const focus = (): string | undefined => (document.activeElement as HTMLElement | null)?.dataset.testid
+    expect(focus()).toBe('statut-INI-005-non_retenue')
+    const menu = w.get('[role="menu"]')
+    await menu.trigger('keydown', { key: 'ArrowDown' })
+    expect(focus()).toBe('statut-INI-005-retenue')
+    await menu.trigger('keydown', { key: 'End' })
+    expect(focus()).toBe('statut-INI-005-planifiee-EXE-2027-T1')
+    await menu.trigger('keydown', { key: 'ArrowDown' })
+    expect(focus()).toBe('statut-INI-005-non_retenue')
+    await menu.trigger('keydown', { key: 'ArrowUp' })
+    expect(focus()).toBe('statut-INI-005-planifiee-EXE-2027-T1')
+    await menu.trigger('keydown', { key: 'Home' })
+    expect(focus()).toBe('statut-INI-005-non_retenue')
+    await menu.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[role="menu"]').exists()).toBe(false)
+    expect(focus()).toBe('retention-INI-005')
+    w.unmount()
   })
 })

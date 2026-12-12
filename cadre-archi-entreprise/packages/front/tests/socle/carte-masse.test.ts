@@ -261,7 +261,7 @@ describe('scénario 21 : grand segment', () => {
 describe('accessibilité', () => {
   it('le tableau défile dans une région nommée et atteignable au clavier ; les cellules d\'en-tête de ligne sont des th', () => {
     const w = monter(f.enAttente)
-    const region = w.find('[role=region]')
+    const region = w.find('section.defile')
     expect(region.attributes('aria-label')).toBe('Lignes de la mise à jour en masse')
     expect(region.attributes('tabindex')).toBe('0')
     expect(w.find('tbody tr').find('th[scope=row]').exists()).toBe(true)

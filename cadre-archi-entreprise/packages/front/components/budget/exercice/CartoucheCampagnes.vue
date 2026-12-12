@@ -64,7 +64,7 @@ const sens = computed(() => sensEcartCampagne(props.atterrissage.ecart))
 .k { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
 .grand { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .accent { color: var(--couleur-accent); }
-.depasse { color: var(--statut-ecart); }
+.depasse { color: var(--texte-ecart); }
 .sous { color: var(--statut-conforme); }
 .m { font-size: 0.82rem; color: var(--texte-secondaire); }
 </style>

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
+import Infobulle from '~/components/socle/Infobulle.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { LigneEcartEquipesApi } from '~/utils/equipes'
 
@@ -55,15 +56,24 @@ const couleur = computed(() => {
 </script>
 
 <template>
-  <span
+  <Infobulle
     v-if="texte !== ''"
-    class="ecart-equipes"
-    :data-testid="`ecart-equipes-${ligne?.portefeuille ?? ''}`"
-    :title="`${complet} — ${t(props.annuel === true ? 'equipes.ecart.aide_annuel' : 'equipes.ecart.aide')}`"
+    :titre="complet"
+    :liste="[t(props.annuel === true ? 'equipes.ecart.aide_annuel' : 'equipes.ecart.aide')]"
   >
-    <Pill
-      :libelle="texte"
-      :couleur="couleur"
-    />
-  </span>
+    <span
+      class="ecart-equipes"
+      :data-testid="`ecart-equipes-${ligne?.portefeuille ?? ''}`"
+    >
+      <Pill
+        :libelle="texte"
+        :couleur="couleur"
+      />
+      <span class="sr-only">{{ complet }}</span>
+    </span>
+  </Infobulle>
 </template>
+
+<style scoped>
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

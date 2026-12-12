@@ -146,8 +146,8 @@ const lignes = computed(() => {
         anterieure: formaterMontantK(fiche.budget.montants.partAnterieure),
       }) }}
     </p>
-    <label class="nouveau">
-      <span>{{ t('budget.ajuster.nouveau') }}</span>
+    <div class="nouveau">
+      <span aria-hidden="true">{{ t('budget.ajuster.nouveau') }}</span>
       <ChampSaisie
         :model-value="saisi === null ? null : saisi / 1000"
         :etiquette="t('budget.ajuster.nouveau')"
@@ -155,7 +155,7 @@ const lignes = computed(() => {
         :repli="formaterK(fiche.budget.montants.coutTotalAlloue)"
         @valider="previsualiser"
       />
-    </label>
+    </div>
     <MessageErreur :message="message" />
     <Tableau
       v-if="lignes.length > 0"

@@ -23,9 +23,8 @@ const remettre = (): void => {
 </script>
 
 <template>
-  <div
+  <section
     class="bandeau-maquette"
-    role="region"
     :aria-label="t('maquette.bandeau.texte')"
   >
     <span>{{ t('maquette.bandeau.texte') }}</span>
@@ -56,7 +55,7 @@ const remettre = (): void => {
       v-if="message"
       role="status"
     >{{ message }}</span>
-  </div>
+  </section>
 </template>
 
 <style scoped>

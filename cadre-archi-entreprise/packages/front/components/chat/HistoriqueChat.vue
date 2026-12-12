@@ -51,5 +51,5 @@ li.courante { border-color: var(--couleur-accent); }
 .titre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta { font-size: 0.75rem; color: var(--texte-secondaire); }
 .suppr { margin-right: 0.5rem; font: inherit; font-size: 0.8125rem; padding: 0.25rem 0.6rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure); background: var(--surface); color: var(--texte-secondaire); cursor: pointer; }
-.suppr:hover { border-color: var(--statut-ecart); color: var(--statut-ecart); }
+.suppr:hover { border-color: var(--statut-ecart); color: var(--texte-ecart); }
 </style>

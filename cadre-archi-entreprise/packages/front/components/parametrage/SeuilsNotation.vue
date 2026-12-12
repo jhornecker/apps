@@ -146,6 +146,7 @@ const defaut = (c: CleNumerique): number => {
               v-model="saisie.synchronisationAuto"
               type="checkbox"
               role="switch"
+              :aria-checked="saisie.synchronisationAuto"
               :disabled="lecture || ecran.synchronisation.verrouille"
               :class="{ modifie: modifs.includes('synchronisationAuto') }"
             >
