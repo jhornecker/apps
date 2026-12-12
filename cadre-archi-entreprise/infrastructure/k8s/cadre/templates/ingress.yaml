@@ -26,13 +26,16 @@ spec:
       http:
         paths:
           {{- if .Values.mcp.actif }}
-          - path: /mcp
+          {{- /* /mcp et les métadonnées OAuth (RFC 9728) : sans elles, Claude, Copilot & co ne trouvent pas l'IdP. */}}
+          {{- range list "/mcp" "/.well-known/oauth-protected-resource" }}
+          - path: {{ . }}
             pathType: Prefix
             backend:
               service:
                 name: {{ ternary "front" "mcp" $groupee }}
                 port:
                   number: 4100
+          {{- end }}
           {{- end }}
           - path: /
             pathType: Prefix

@@ -164,7 +164,8 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
       environment: versCompose(variablesMcp(d)),
       volumes: ['referentiel:/data/referentiel:ro'],
       networks: ['interne', 'public', RESEAU_PROXY],
-      labels: etiquettesTraefik(`${nom}-mcp`, `Host(\`${hote}\`) && PathPrefix(\`/mcp\`)`, PORT_MCP, resolveur, 100),
+      // Métadonnées OAuth (RFC 9728) servies par le MCP : sans elles, Claude, Copilot & co ne trouvent pas l'IdP.
+      labels: etiquettesTraefik(`${nom}-mcp`, `Host(\`${hote}\`) && (PathPrefix(\`/mcp\`) || PathPrefix(\`/.well-known/oauth-protected-resource\`))`, PORT_MCP, resolveur, 100),
       deploy: limites(r.memoire_mcp, r.cpu_mcp),
       depends_on: { seeds: { condition: 'service_completed_successfully' } },
     }
