@@ -1,5 +1,5 @@
 import {
-  atterrissageExercice, bilansFiges, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, type LigneRetenue, type VentilationAnnuelle, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
+  atterrissageExercice, bilansFiges, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
   synthesesDeCampagnes, type AtterrissageExercice, type LecturePortefeuille, type PeriodeAOuvrirLue, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -62,6 +62,8 @@ export type BandeauPeriode = {
   readonly clotureEnFinExercice: boolean
   /** UX-E04-F21 : les quatre cases du bandeau de l'annuelle ventilées CAPEX / OPEX (RG-VEN-05 à 09) ; nul pour une campagne de période (étape V5). */
   readonly ventilation: VentilationAnnuelle | null
+  /** UX-E04-F21, V5 : base, retenu et écart d'une campagne de période ventilés ; nul pour l'annuelle et une période clôturée. */
+  readonly ventilationPeriode: VentilationPeriode | null
 }
 export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice; readonly bandeau: BandeauPeriode }
 
@@ -81,6 +83,7 @@ export const bandeauPeriode = (s: SyntheseDeCampagne, lignes: readonly LignePeri
     ecartPart: s.base === null || s.ecart === null || s.base === 0 ? null : part(s.ecart / s.base),
     clotureEnFinExercice: annuelle && periodesEnCours,
     ventilation: null,
+    ventilationPeriode: null,
   }
 }
 
@@ -146,6 +149,8 @@ export const lireSyntheseCampagne =
     const bandeau = bandeauPeriode(s, lignes, cadre.exercice.campagnes.some((c) => c.periode !== 'annuelle' && c.etat === 'en_cours'))
     return ok({
       synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
-      bandeau: periode === 'annuelle' ? { ...bandeau, ventilation: ventilationDeLAnnuelle(charge.valeur, cadre, lignes) } : bandeau,
+      bandeau: periode === 'annuelle'
+        ? { ...bandeau, ventilation: ventilationDeLAnnuelle(charge.valeur, cadre, lignes) }
+        : { ...bandeau, ventilationPeriode: ventilationPeriode(cadre, lignes, periode, charge.valeur.exercice.ventilation) },
     })
   }

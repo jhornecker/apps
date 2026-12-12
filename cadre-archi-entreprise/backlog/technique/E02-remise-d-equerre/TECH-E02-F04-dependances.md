@@ -1,0 +1,23 @@
+# TECH-E02-F04 · Dépendances : Nuxt 4, css-what, minimatch
+
+**Epic** : TECH-E02 · Remise d'équerre  
+**Priorité** : P1 (le porteur demande la montée Nuxt 4, 12 déc.)  
+**Chaîne d'agents** : refinement → architecte-lld (note de migration) → dev-front → audit  
+**Source** : audit indépendant ; `pnpm audit` (aucun avis haut ni critique ; 11 modérés, 4 faibles)
+
+## Story
+
+En tant que responsable de la sécurité, je veux fermer les avis de dépendances ou les accepter explicitement, afin que `pnpm audit` soit propre ou que chaque avis restant soit justifié et daté.
+
+## Constat et correction attendue
+
+1. **Nuxt 3 → 4.** La fiche détaillée existe déjà : **TECH-E01-F04** (note de migration, BFF, en-têtes de sécurité, rendu comparé). Elle était prévue pour la semaine du 7 décembre et n'est pas faite ; l'acceptation de risque court jusqu'au 31 janvier 2027. Elle ferme les avis `nuxt`, `@nuxt/*`. À reprendre telle quelle, en premier dans ce lot.
+2. **css-what (3 avis modérés, nouveaux).** Il vient en dépendance transitive (chaîne à confirmer : `pnpm why css-what`). Suivre l'amont : version corrigée disponible ? Si oui, laisser le parent la tirer, ou poser un override **mineur** testé. Pas d'override majeur sans tests de compatibilité (build de la maquette, tests front, rendu des captures).
+3. **minimatch (1 avis faible, outillage).** Override `minimatch@11.0.12` si le parent l'accepte. Sinon, accepter l'avis (outillage de développement seulement).
+4. Consigner chaque avis restant dans `docs/conventions/securite.md` § acceptations : paquet, raison, mesure compensatoire, date de revue.
+
+## Test de fin
+
+- [ ] Critères de TECH-E01-F04 tenus (BFF, CSRF, CSP, `docker compose up`, rendu comparé).
+- [ ] `pnpm audit --audit-level low` : 0 avis non consigné.
+- [ ] Build de la maquette et tests front verts.
