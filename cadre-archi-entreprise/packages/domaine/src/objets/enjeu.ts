@@ -26,6 +26,23 @@ const nombre = z.number().finite()
 
 export const MAX_RESULTATS_CLES = 5
 
+type AnomalieResultat = readonly [path: string, message: string]
+type ResultatBrut = { readonly mode: string; readonly unite: string; readonly depart: number | null; readonly actuel: number | null; readonly cible: number | null; readonly calcul: unknown }
+
+const anomaliesJalon = (r: ResultatBrut): readonly AnomalieResultat[] => [
+  ...(r.unite !== 'nombre' ? [['unite', 'jalon_sans_unite'] as const] : []),
+  ...(r.cible !== null && (!Number.isInteger(r.cible) || r.cible < 1) ? [['cible', 'jalon_entier'] as const] : []),
+  ...(r.actuel !== null && (!Number.isInteger(r.actuel) || r.actuel < 0 || (r.cible !== null && r.actuel > r.cible)) ? [['actuel', 'jalon_borne'] as const] : []),
+]
+
+const anomaliesResultat = (r: ResultatBrut): readonly AnomalieResultat[] => [
+  ...(r.mode === 'calcule' && r.calcul === null ? [['calcul', 'requis'] as const] : []),
+  ...(r.mode !== 'calcule' && r.calcul !== null ? [['calcul', 'interdit'] as const] : []),
+  ...(r.mode === 'calcule' && r.actuel !== null ? [['actuel', 'non_stocke'] as const] : []),
+  ...(r.cible === null && (r.depart !== null || r.actuel !== null) ? [['cible', 'requis'] as const] : []),
+  ...(r.mode === 'jalon' ? anomaliesJalon(r) : []),
+]
+
 export const ResultatCle = z
   .strictObject({
     /** Local à l'enjeu (`KR-1`), posé par le code. */
@@ -44,16 +61,7 @@ export const ResultatCle = z
     misAJourLe: DateIso.nullable().default(null),
   })
   .superRefine((r, ctx) => {
-    const ajoute = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
-    if (r.mode === 'calcule' && r.calcul === null) ajoute('calcul', 'requis')
-    if (r.mode !== 'calcule' && r.calcul !== null) ajoute('calcul', 'interdit')
-    if (r.mode === 'calcule' && r.actuel !== null) ajoute('actuel', 'non_stocke')
-    if (r.cible === null && (r.depart !== null || r.actuel !== null)) ajoute('cible', 'requis')
-    if (r.mode === 'jalon') {
-      if (r.unite !== 'nombre') ajoute('unite', 'jalon_sans_unite')
-      if (r.cible !== null && (!Number.isInteger(r.cible) || r.cible < 1)) ajoute('cible', 'jalon_entier')
-      if (r.actuel !== null && (!Number.isInteger(r.actuel) || r.actuel < 0 || (r.cible !== null && r.actuel > r.cible))) ajoute('actuel', 'jalon_borne')
-    }
+    for (const [path, message] of anomaliesResultat(r)) ctx.addIssue({ code: 'custom', path: [path], message })
   })
 export type ResultatCle = z.infer<typeof ResultatCle>
 
