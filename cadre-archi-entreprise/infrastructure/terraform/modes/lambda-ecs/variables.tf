@@ -1,0 +1,62 @@
+variable "region" {
+  description = "Région AWS (ex. eu-west-3)."
+  type        = string
+  default     = "eu-west-3"
+}
+variable "domaine" {
+  description = "Domaine de base : les clients sont servis sur <code>.<domaine>, le hub sur hub.<domaine>."
+  type        = string
+}
+variable "zone_route53_id" {
+  description = "Identifiant de la zone hébergée Route 53 du domaine (Z…)."
+  type        = string
+}
+variable "version_images" {
+  description = "Tag des images du hub et du spawner dans ECR (une version publiée par la CI)."
+  type        = string
+}
+variable "entete_origine" {
+  description = "Secret de l'en-tête X-Cadre-Origine (32 à 128 caractères : lettres, chiffres, - et _)."
+  type        = string
+  sensitive   = true
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_-]{32,128}$", var.entete_origine))
+    error_message = "32 à 128 caractères parmi lettres, chiffres, « - » et « _ »."
+  }
+}
+variable "domaines_operateur" {
+  description = "Domaines de messagerie de l'opérateur, admis chez tous les clients (CADRE_DOMAINES_OPERATEUR)."
+  type        = list(string)
+  default     = []
+}
+variable "ip_operateurs" {
+  description = "Blocs CIDR seuls admis vers le hub par le WAF (vide : pas de filtre)."
+  type        = list(string)
+  default     = []
+}
+variable "limite_waf_hub" {
+  type    = number
+  default = 300
+}
+variable "limite_waf_par_ip" {
+  type    = number
+  default = 2000
+}
+variable "haute_disponibilite" {
+  description = "false (démo) : une passerelle NAT et des points de terminaison dans une seule zone."
+  type        = bool
+  default     = false
+}
+variable "architecture" {
+  description = "Architecture des images : ARM64 (Graviton, moins cher) ou X86_64. Doit correspondre aux images publiées."
+  type        = string
+  default     = "X86_64"
+  validation {
+    condition     = contains(["ARM64", "X86_64"], var.architecture)
+    error_message = "ARM64 ou X86_64."
+  }
+}
+variable "nom" {
+  type    = string
+  default = "cadre"
+}

@@ -178,3 +178,43 @@ describe('rendu compose', () => {
     expect(p.status, p.stderr.toString()).toBe(0)
   })
 })
+
+describe('derrière un CDN (en-tête d\'origine)', () => {
+  const secret = 'a'.repeat(20) + '-B_9' + 'c'.repeat(16)
+  const f = rendreCompose(descripteurMaximal(), SECRETS_MAXIMAUX, { racine, enteteOrigine: secret })
+  const c = parse(f['compose.yml']) as Compose
+  const regles = Object.values(c.services).flatMap((s) => (s.labels ?? []).filter((l) => /\.rule=/.test(l)))
+
+  it('chaque routeur exige l\'en-tête, valeur lue dans .env et jamais écrite dans compose.yml', () => {
+    expect(regles.length).toBeGreaterThanOrEqual(2)
+    for (const r of regles) expect(r).toContain('&& Header(`X-Cadre-Origine`, `${CADRE_ENTETE_ORIGINE:?')
+    expect(f['compose.yml']).not.toContain(secret)
+    expect(f['.env']).toContain(`CADRE_ENTETE_ORIGINE="${secret}"`)
+  })
+
+  it('sans secret, les règles sont inchangées', () => {
+    const sans = parse(rendreCompose(descripteurMaximal(), SECRETS_MAXIMAUX, { racine })['compose.yml']) as Compose
+    const r = Object.values(sans.services).flatMap((s) => (s.labels ?? []).filter((l) => /\.rule=/.test(l)))
+    for (const x of r) expect(x).not.toContain('Header(')
+  })
+
+  it('refuse un secret trop court ou avec un caractère dangereux', () => {
+    expect(() => rendreCompose(descripteurMaximal(), SECRETS_MAXIMAUX, { racine, enteteOrigine: 'court' })).toThrow(ErreurRendu)
+    expect(() => rendreCompose(descripteurMaximal(), SECRETS_MAXIMAUX, { racine, enteteOrigine: 'x'.repeat(40) + '`' })).toThrow(ErreurRendu)
+  })
+})
+
+describe('données sur le disque du registre (CADRE_VOLUMES=registre)', () => {
+  it('chaque volume est un montage de <racine>/clients/<code>/donnees/<volume>, mêmes noms côté services', () => {
+    const d = descripteurExemple()
+    const c = parse(rendreCompose(d, SECRETS_ESSAI, { racine, volumesSurRegistre: true })['compose.yml']) as Compose
+    for (const v of ['referentiel', 'preparation', 'traces', 'conversations']) {
+      expect(c.volumes[v]).toEqual({ driver: 'local', driver_opts: { type: 'none', o: 'bind', device: `/srv/cadre/clients/${d.code}/donnees/${v}` } })
+    }
+    expect(c.services['api']?.volumes).toContain('referentiel:/data/referentiel')
+  })
+
+  it('par défaut, volumes nommés de Docker', () => {
+    expect(composeDe().volumes['referentiel']).toEqual({})
+  })
+})

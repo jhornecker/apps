@@ -17,7 +17,7 @@ const MOTIF_CPU = /^(?:[0-9]+|[0-9]+\.[0-9]+)$/
 export const DONNEES_DEPART = ['aucun', 'demo-assurance', 'demo-hopital'] as const
 export const TOPOLOGIES = ['groupee', 'separee'] as const
 export const ETATS = ['actif', 'arrete', 'supprime'] as const
-export const PILOTES_CLIENT = ['compose', 'kubernetes'] as const
+export const PILOTES_CLIENT = ['compose', 'kubernetes', 'ecs'] as const
 
 export type CodeClient = string
 

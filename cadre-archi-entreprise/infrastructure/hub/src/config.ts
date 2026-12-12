@@ -1,4 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { ErreurCertificat, lireCertificat, type CertificatHub } from './annuaire/assertion.ts'
 import { domainesOperateur } from './spawner.ts'
 
 /** Réglages du hub, lus dans l'environnement (jamais de valeur par défaut pour un secret). */
@@ -27,7 +29,9 @@ export type ConfigOidc = {
 export type ConfigEntra = {
   readonly tenant: string
   readonly clientId: string
-  readonly clientSecret: string
+  /** Identification du hub auprès d'Entra : secret client, ou certificat (recommandé : `CADRE_HUB_ENTRA_CERTIFICAT`). Jamais les deux. */
+  readonly clientSecret?: string
+  readonly certificat?: CertificatHub
   /** Émetteur des identités locales du tenant externe (ex. `contoso.onmicrosoft.com`), à vérifier sur le tenant. */
   readonly emetteur: string
 }
@@ -82,6 +86,25 @@ const entier = (env: Env, nom: string, defaut: number, min: number, max: number)
 /** Écoute limitée à la machine : seule écoute admise pour le mode dev (opérateur fictif sans authentification). */
 const HOTES_LOCAUX: ReadonlySet<string> = new Set(['127.0.0.1', '::1', 'localhost'])
 
+/** Secret OU certificat (chemin d'un PEM : clé privée + certificat) ; le certificat est lu au démarrage, une erreur arrête le hub. */
+const identificationEntra = (env: Env): { clientSecret: string } | { certificat: CertificatHub } => {
+  const secret = texte(env, 'CADRE_HUB_ENTRA_CLIENT_SECRET')
+  const chemin = texte(env, 'CADRE_HUB_ENTRA_CERTIFICAT')
+  if (secret !== undefined && chemin !== undefined) throw new ErreurConfig('CADRE_HUB_ENTRA_CLIENT_SECRET et CADRE_HUB_ENTRA_CERTIFICAT : choisir l\'un ou l\'autre')
+  if (chemin === undefined) return { clientSecret: exiger(env, 'CADRE_HUB_ENTRA_CLIENT_SECRET') }
+  let pem: string
+  try {
+    pem = readFileSync(chemin, 'utf8')
+  } catch {
+    throw new ErreurConfig('CADRE_HUB_ENTRA_CERTIFICAT : fichier illisible')
+  }
+  try {
+    return { certificat: lireCertificat(pem) }
+  } catch (e) {
+    throw new ErreurConfig(`CADRE_HUB_ENTRA_CERTIFICAT : ${e instanceof ErreurCertificat ? e.message : 'fichier invalide'}`)
+  }
+}
+
 export const lireConfig = (env: Env): Config => {
   const production = env['NODE_ENV'] === 'production'
   const auth = texte(env, 'CADRE_HUB_AUTH') ?? 'oidc'
@@ -120,7 +143,7 @@ export const lireConfig = (env: Env): Config => {
       ? {
           tenant: exiger(env, 'CADRE_HUB_ENTRA_TENANT'),
           clientId: exiger(env, 'CADRE_HUB_ENTRA_CLIENT_ID'),
-          clientSecret: exiger(env, 'CADRE_HUB_ENTRA_CLIENT_SECRET'),
+          ...identificationEntra(env),
           emetteur: exiger(env, 'CADRE_HUB_ENTRA_EMETTEUR'),
         }
       : undefined

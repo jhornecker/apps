@@ -4,14 +4,26 @@
   "private": true,
   "description": "Spawner Cadre : crée et pilote une stack dédiée par client (pilote Docker Compose).",
   "type": "module",
-  "engines": { "node": ">=22" },
-  "bin": { "cadre-spawn": "dist/cli.js" },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "cadre-spawn": "dist/cli.js"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-ec2": "^3.1189.0",
+    "@aws-sdk/client-ecs": "^3.1189.0",
+    "@aws-sdk/client-efs": "^3.1189.0",
+    "@aws-sdk/client-elastic-load-balancing-v2": "^3.1189.0",
+    "@aws-sdk/client-iam": "^3.1189.0",
+    "@aws-sdk/client-lambda": "^3.1189.0",
+    "@aws-sdk/client-secrets-manager": "^3.1189.0",
+    "@aws-sdk/client-servicediscovery": "^3.1189.0",
     "yaml": "^2.6.0",
     "zod": "^4.0.0"
   },

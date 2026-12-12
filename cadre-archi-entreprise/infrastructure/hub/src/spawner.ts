@@ -25,6 +25,7 @@ export {
   type EtatBrique,
   type NomBrique,
 } from '../../spawner/src/echanges.ts'
+export { chargerSecretsAws, ErreurSecretsAws, reveillerSpawner } from '../../spawner/src/aws/lambda.ts'
 export { executeurReel, type Executeur, type OptionsCommande } from '../../spawner/src/executeur.ts'
 export {
   creerDossier,

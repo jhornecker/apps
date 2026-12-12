@@ -1,0 +1,220 @@
+name: cadre-publication
+
+# Publie une version de Cadre pour une installation sans clone du code (UX-E15-F09) :
+#   - les 4 images (api, front, mcp, rendu) sur GHCR, taguées <version> ;
+#   - le paquet d'installation (spawner et hub compilés, chart Helm, scripts, exemples) :
+#       image « fichiers seulement » ghcr.io/<owner>/cadre-installation:<version> (récupérable avec le seul jeton read:packages)
+#       et archive jointe à la release GitHub cadre-v<version> ;
+#   - le chart Helm en OCI : oci://ghcr.io/<owner>/charts/cadre ;
+#   - les images du hub et du spawner (Lambda Web Adapter), et, si la variable AWS_ROLE_ECR est posée, la copie des
+#     6 images dans ECR (même empreinte, par OIDC : aucune clé AWS sur GitHub ; terraform/README.md § 5).
+# Déclenchement : pousser un tag cadre-v<version> (ex. cadre-v2026.12.18), ou à la main (Actions > cadre-publication).
+# Aucun secret n'est ajouté : seul GITHUB_TOKEN sert, avec les droits ci-dessous.
+
+on:
+  push:
+    tags: ['cadre-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version à publier (tag des images, ex. 2026.12.18)'
+        required: true
+      arm64:
+        description: 'Construire aussi pour linux/arm64 (plus long, par émulation)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cadre-publication-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      chart: ${{ steps.v.outputs.chart }}
+      owner: ${{ steps.v.outputs.owner }}
+      plateformes: ${{ steps.v.outputs.plateformes }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        env:
+          SAISIE: ${{ inputs.version }}
+          ARM64: ${{ inputs.arm64 }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then V="${GITHUB_REF_NAME#cadre-v}"; else V="$SAISIE"; fi
+          # Même motif que le descripteur du spawner ; « local » est réservé aux images construites sur un poste.
+          [[ "$V" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] && [ "$V" != local ] || { echo "::error::Version invalide : $V"; exit 1; }
+          # Version du chart : SemVer sans zéros de tête (2026.01.05 → 2026.1.5) ; sinon 0.0.0-<version>.
+          if [[ "$V" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then C="$((10#${BASH_REMATCH[1]})).$((10#${BASH_REMATCH[2]})).$((10#${BASH_REMATCH[3]}))"; else C="0.0.0-${V//[^A-Za-z0-9.-]/-}"; fi
+          P=linux/amd64; [ "$ARM64" = true ] && P=linux/amd64,linux/arm64
+          { echo "version=$V"; echo "chart=$C"; echo "owner=${OWNER,,}"; echo "plateformes=$P"; } >> "$GITHUB_OUTPUT"
+          echo "Version $V · chart $C · $P"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests du spawner et du hub
+        working-directory: cadre-archi-entreprise/infrastructure
+        run: |
+          (cd spawner && npm ci && npx tsc --noEmit && npx vitest run)
+          (cd hub && npm ci && npx tsc --noEmit && npx vitest run)
+
+  images:
+    needs: preparer
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - brique: api
+            contexte: cadre-archi-entreprise
+            fichier: cadre-archi-entreprise/packages/api/Dockerfile
+          - brique: front
+            contexte: cadre-archi-entreprise
+            fichier: cadre-archi-entreprise/packages/front/Dockerfile
+          - brique: mcp
+            contexte: cadre-archi-entreprise
+            fichier: cadre-archi-entreprise/packages/mcp/Dockerfile
+          - brique: rendu
+            contexte: cadre-archi-entreprise/services/rendu-python
+            fichier: cadre-archi-entreprise/services/rendu-python/Dockerfile
+          # Hub et spawner : aussi exécutés par AWS Lambda, qui refuse les index d'images avec attestations.
+          - brique: hub
+            contexte: cadre-archi-entreprise/infrastructure
+            fichier: cadre-archi-entreprise/infrastructure/hub/Dockerfile
+            lambda: true
+          - brique: spawner
+            contexte: cadre-archi-entreprise/infrastructure
+            fichier: cadre-archi-entreprise/infrastructure/spawner/Dockerfile
+            lambda: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        if: contains(needs.preparer.outputs.plateformes, 'arm64')
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexte }}
+          file: ${{ matrix.fichier }}
+          platforms: ${{ needs.preparer.outputs.plateformes }}
+          push: true
+          provenance: ${{ matrix.lambda && 'false' || 'mode=max' }}
+          sbom: ${{ !matrix.lambda }}
+          tags: ghcr.io/${{ needs.preparer.outputs.owner }}/cadre-${{ matrix.brique }}:${{ needs.preparer.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.preparer.outputs.version }}
+          cache-from: type=gha,scope=cadre-${{ matrix.brique }}
+          cache-to: type=gha,mode=max,scope=cadre-${{ matrix.brique }}
+
+  ecr:
+    # Copie des images GHCR vers ECR (mêmes empreintes) pour AWS (ECS Fargate et Lambda). Ignoré sans AWS_ROLE_ECR.
+    needs: [preparer, images]
+    if: vars.AWS_ROLE_ECR != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.preparer.outputs.version }}
+      OWNER: ${{ needs.preparer.outputs.owner }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ECR }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Copier les images dans ECR
+        env:
+          REGISTRE: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for b in api front mcp rendu hub spawner; do
+            cible="$REGISTRE/cadre/cadre-$b:$VERSION"
+            if docker buildx imagetools inspect "$cible" >/dev/null 2>&1; then echo "$cible existe déjà (tags immuables)"; continue; fi
+            docker buildx imagetools create -t "$cible" "ghcr.io/$OWNER/cadre-$b:$VERSION"
+            echo "Copiée : $cible"
+          done
+
+  paquet:
+    # Après les images : un paquet publié pointe toujours vers des images qui existent.
+    needs: [preparer, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.preparer.outputs.version }}
+      CHART: ${{ needs.preparer.outputs.chart }}
+      OWNER: ${{ needs.preparer.outputs.owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fabriquer le paquet
+        working-directory: cadre-archi-entreprise/infrastructure
+        run: ./paquet/fabriquer.sh "$VERSION" "$RUNNER_TEMP/paquet"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image « fichiers seulement » du paquet
+        run: |
+          printf 'FROM scratch\nCOPY cadre-installation /cadre-installation\n' > "$RUNNER_TEMP/paquet/Dockerfile"
+          docker buildx build --push --platform linux/amd64 \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            -t "ghcr.io/$OWNER/cadre-installation:$VERSION" "$RUNNER_TEMP/paquet"
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+      - name: Chart Helm en OCI
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          helm package cadre-archi-entreprise/infrastructure/k8s/cadre --version "$CHART" --app-version "$VERSION" -d "$RUNNER_TEMP/chart"
+          echo "$JETON" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          helm push "$RUNNER_TEMP/chart/cadre-$CHART.tgz" "oci://ghcr.io/$OWNER/charts"
+      - name: Release GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="cadre-v$VERSION"
+          NOTES="Images : ghcr.io/$OWNER/cadre-{api,front,mcp,rendu,hub,spawner}:$VERSION
+          Paquet : ghcr.io/$OWNER/cadre-installation:$VERSION (voir README.md du paquet)
+          Chart : oci://ghcr.io/$OWNER/charts/cadre --version $CHART"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP"/paquet/cadre-installation-"$VERSION".tar.gz* --clobber
+          else
+            gh release create "$TAG" "$RUNNER_TEMP"/paquet/cadre-installation-"$VERSION".tar.gz* \
+              --target "$GITHUB_SHA" --title "Cadre $VERSION" --notes "$NOTES" --prerelease
+          fi

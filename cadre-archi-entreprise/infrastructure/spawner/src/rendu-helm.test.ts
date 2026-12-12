@@ -21,7 +21,7 @@ type Valeurs = {
   seeds: { actif: boolean; claimExistant?: string }
   mcp: { actif: boolean }
   api: { resources: { requests: Record<string, string>; limits: Record<string, string> } }
-  ingress: { hote: string; className?: string; tls?: { annotations: Record<string, string> } }
+  ingress: { hote: string; className?: string; tls?: { actif?: boolean; annotations: Record<string, string> } }
   reseau: { smtp: { actif: boolean; port?: number }; controleurIngress?: unknown }
   persistance: { storageClass?: string }
   imagePullSecrets?: { name: string }[]
@@ -125,6 +125,11 @@ describe('rendu helm : valeurs', () => {
   it('seeds : désactivés en production, activés (jeu à fournir) pour une démo', () => {
     expect(valeurs().seeds).toEqual({ actif: false })
     expect(valeurs(descripteurAvec({ donnees_depart: 'demo-hopital' })).seeds).toEqual({ actif: true, claimExistant: 'jeu-demo-hopital' })
+  })
+
+  it('TLS terminé en amont (ALB d\'AWS) : Ingress sans tls ni annotation cert-manager', () => {
+    const v = valeurs(descripteurExemple(), SECRETS_ESSAI, { classeIngress: 'nginx', clusterIssuer: 'ignore', tlsEnAmont: true })
+    expect(v.ingress).toMatchObject({ className: 'nginx', tls: { actif: false, annotations: {} } })
   })
 
   it('arrêt, MCP, SMTP, gabarits, ingress et réglages du cluster', () => {
@@ -252,6 +257,49 @@ describe('chart helm cadre (si helm est installé)', () => {
     }
     const arret = template(fichierValeurs('arret', descripteurAvec({ etat: 'arrete' })))
     for (const dep of arret.filter((o) => o.kind === 'Deployment')) expect(dep.spec['replicas']).toBe(0)
+  })
+
+  it('isolation entre clients : aucune NetworkPolicy n\'ouvre un autre namespace ni le réseau privé', (ctx) => {
+    if (spawnSync(HELM, ['version', '--short']).status !== 0) ctx.skip()
+    type Pair = { podSelector?: { matchLabels?: Record<string, string> }; namespaceSelector?: { matchLabels?: Record<string, string> }; ipBlock?: { cidr: string; except?: string[] } }
+    const PRIVES = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16']
+    const cas = [
+      { nom: 'ouvert', o: {}, attendu: undefined },
+      { nom: 'ferme', o: { sortiesHttps: ['20.190.128.0/18', '40.126.0.0/18'] }, attendu: ['20.190.128.0/18', '40.126.0.0/18'] },
+    ]
+    for (const topologie of ['separee', 'groupee'] as const) {
+      for (const c of cas) {
+        const d = descripteurAvec({ ...JSON.parse(JSON.stringify(descripteurMaximal())), kubernetes: { topologie } })
+        const politiques = template(fichierValeurs(`iso-${topologie}-${c.nom}`, d, SECRETS_MAXIMAUX, c.o)).filter((o) => o.kind === 'NetworkPolicy')
+        // Refus par défaut de tout le namespace, entrée et sortie.
+        expect(politiques.find((p) => p.metadata.name === 'refus-par-defaut')?.spec).toEqual({ podSelector: {}, policyTypes: ['Ingress', 'Egress'] })
+        const memeClient = (x: Pair): boolean => x.namespaceSelector === undefined && x.podSelector?.matchLabels?.['app.kubernetes.io/instance'] === 'cadre-acme'
+        for (const p of politiques) {
+          const etiquette = `${topologie}/${c.nom}/${p.metadata.name}`
+          for (const regle of (p.spec['ingress'] ?? []) as { from: Pair[] }[]) {
+            for (const x of regle.from) {
+              // Entrée : un pod du MÊME client, ou le contrôleur d'ingress ; jamais un autre namespace ni une plage d'adresses.
+              const controleur = x.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === 'ingress-nginx'
+              expect(memeClient(x) || controleur, etiquette).toBe(true)
+              expect(x.ipBlock, etiquette).toBeUndefined()
+            }
+          }
+          for (const regle of (p.spec['egress'] ?? []) as { to: Pair[] }[]) {
+            for (const x of regle.to) {
+              if (x.ipBlock !== undefined) {
+                // Sortie par adresse : liste fermée telle quelle, sinon Internet MOINS les réseaux privés (donc les autres clients).
+                if (c.attendu !== undefined && x.ipBlock.except === undefined) expect(c.attendu, etiquette).toContain(x.ipBlock.cidr)
+                else for (const prive of PRIVES) expect(x.ipBlock.except, etiquette).toContain(prive)
+              } else if (x.namespaceSelector !== undefined) {
+                // Seul autre namespace joignable : le DNS du cluster.
+                expect(x.namespaceSelector.matchLabels?.['kubernetes.io/metadata.name'], etiquette).toBe('kube-system')
+                expect(x.podSelector?.matchLabels?.['k8s-app'], etiquette).toBe('kube-dns')
+              } else expect(memeClient(x), etiquette).toBe(true)
+            }
+          }
+        }
+      }
+    }
   })
 
   it('refuse des valeurs hors schéma', (ctx) => {

@@ -1,0 +1,187 @@
+name: cadre-terraform
+
+# Infrastructure AWS de Cadre par Terraform (cadre-archi-entreprise/infrastructure/terraform, README pas à pas).
+# - Pull request qui touche terraform/ : format et validation (sans AWS), puis plan du mode CADRE_TF_MODE posté en
+#   commentaire si le rôle de plan est configuré.
+# - À la main (Actions > cadre-terraform > Run workflow) : choisir la racine (communs, lambda-ecs, kubernetes) et
+#   l'action (plan, apply, destroy). apply et destroy rejouent EXACTEMENT le plan affiché, après approbation dans
+#   l'environnement GitHub « aws-production ».
+# Authentification AWS par OIDC : aucune clé AWS sur GitHub. Seul secret : CADRE_ENTETE_ORIGINE.
+
+on:
+  pull_request:
+    paths:
+      - 'cadre-archi-entreprise/infrastructure/terraform/**'
+      - '.github/workflows/cadre-terraform.yml'
+  workflow_dispatch:
+    inputs:
+      racine:
+        description: 'Racine Terraform'
+        type: choice
+        options: [communs, lambda-ecs, kubernetes]
+        default: lambda-ecs
+      action:
+        description: 'plan : montrer ; apply : appliquer ; destroy : tout détruire'
+        type: choice
+        options: [plan, apply, destroy]
+        default: plan
+      version_images:
+        description: 'Tag des images (vide : variable CADRE_VERSION_IMAGES)'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # Un seul passage à la fois par racine : le verrou S3 le garantit aussi, ceci évite d'attendre pour rien.
+  group: cadre-terraform-${{ inputs.racine || vars.CADRE_TF_MODE || 'lambda-ecs' }}
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: 1.17.3
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+  BASE: cadre-archi-entreprise/infrastructure/terraform
+
+jobs:
+  valider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: Format
+        run: terraform fmt -check -recursive "$BASE"
+      - name: Validation (sans AWS)
+        run: |
+          for d in amorcage communs modes/lambda-ecs modes/kubernetes; do
+            echo "== $d"
+            (cd "$BASE/$d" && terraform init -backend=false -input=false >/dev/null && terraform validate)
+          done
+
+  plan:
+    needs: valider
+    if: vars.AWS_ROLE_PLAN != '' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    outputs:
+      changements: ${{ steps.plan.outputs.changements }}
+    env:
+      RACINE: ${{ inputs.racine || vars.CADRE_TF_MODE || 'lambda-ecs' }}
+      ACTION: ${{ inputs.action || 'plan' }}
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TF_VAR_domaine: ${{ vars.CADRE_DOMAINE }}
+      TF_VAR_zone_route53_id: ${{ vars.CADRE_ZONE_ROUTE53_ID }}
+      TF_VAR_version_images: ${{ inputs.version_images || vars.CADRE_VERSION_IMAGES }}
+      TF_VAR_domaines_operateur: ${{ vars.CADRE_DOMAINES_OPERATEUR || '[]' }}
+      TF_VAR_ip_operateurs: ${{ vars.CADRE_IP_OPERATEURS || '[]' }}
+      TF_VAR_administrateurs: ${{ vars.CADRE_ADMINISTRATEURS_EKS || '[]' }}
+      TF_VAR_entete_origine: ${{ secrets.CADRE_ENTETE_ORIGINE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_PLAN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Dossier de la racine
+        id: dossier
+        run: |
+          case "$RACINE" in
+            communs) d="$BASE/communs" ;;
+            lambda-ecs|kubernetes) d="$BASE/modes/$RACINE" ;;
+            *) echo "::error::Racine inconnue : $RACINE"; exit 1 ;;
+          esac
+          echo "chemin=$d" >> "$GITHUB_OUTPUT"
+      - name: Init (état S3, verrou natif)
+        working-directory: ${{ steps.dossier.outputs.chemin }}
+        run: terraform init -backend-config="bucket=${{ vars.CADRE_TF_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION }}"
+      - name: Plan
+        id: plan
+        working-directory: ${{ steps.dossier.outputs.chemin }}
+        run: |
+          extra=""; [ "$ACTION" = destroy ] && extra="-destroy"
+          # Les variables propres aux modes sont ignorées par « communs » (TF_VAR_ inconnue = sans effet).
+          set +e
+          terraform plan $extra -lock-timeout=5m -detailed-exitcode -no-color -out=plan.tfplan > plan.txt 2>&1
+          code=$?
+          set -e
+          cat plan.txt
+          [ "$code" -eq 1 ] && exit 1
+          echo "changements=$([ "$code" -eq 2 ] && echo oui || echo non)" >> "$GITHUB_OUTPUT"
+          { echo '### Plan Terraform : `'"$RACINE"'` ('"$ACTION"')'; echo '```'; tail -c 60000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Commentaire sur la PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          CHEMIN: ${{ steps.dossier.outputs.chemin }}
+        with:
+          script: |
+            const fs = require('fs')
+            const texte = fs.readFileSync(`${process.env.CHEMIN}/plan.txt`, 'utf8')
+            const corps = `### Plan Terraform : \`${process.env.RACINE}\`\n\n<details><summary>Voir le plan</summary>\n\n\`\`\`\n${texte.slice(-60000)}\n\`\`\`\n</details>\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_`
+            await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body: corps })
+      # Le plan contient la valeur des variables sensibles : artefact privé, gardé un jour.
+      - name: Garder le plan pour l'apply
+        if: env.ACTION != 'plan' && steps.plan.outputs.changements == 'oui'
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan-${{ env.RACINE }}
+          path: ${{ steps.dossier.outputs.chemin }}/plan.tfplan
+          retention-days: 1
+
+  appliquer:
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' && inputs.action != 'plan' && needs.plan.outputs.changements == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Approbation manuelle : réglée dans Settings > Environments > aws-production > Required reviewers.
+    environment: aws-production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RACINE: ${{ inputs.racine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_APPLY }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-duration-seconds: 3600
+      - name: Dossier de la racine
+        id: dossier
+        run: |
+          case "$RACINE" in
+            communs) d="$BASE/communs" ;;
+            *) d="$BASE/modes/$RACINE" ;;
+          esac
+          echo "chemin=$d" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan-${{ env.RACINE }}
+          path: ${{ steps.dossier.outputs.chemin }}
+      - name: Init
+        working-directory: ${{ steps.dossier.outputs.chemin }}
+        run: terraform init -backend-config="bucket=${{ vars.CADRE_TF_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION }}"
+      - name: Appliquer le plan approuvé
+        working-directory: ${{ steps.dossier.outputs.chemin }}
+        run: terraform apply -lock-timeout=5m -no-color plan.tfplan
+      - name: Sorties
+        if: success()
+        working-directory: ${{ steps.dossier.outputs.chemin }}
+        run: terraform output -no-color | tee -a "$GITHUB_STEP_SUMMARY"

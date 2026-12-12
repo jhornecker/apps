@@ -332,6 +332,25 @@ describe('actions et suppression', () => {
     expect(journal).toContain('2026.12.11 → 2026.12.18')
   })
 
+  it('hub en Lambda : chaque demande réveille le spawner ; un réveil en échec ne bloque pas l\'action', async () => {
+    const b = await creerBanc()
+    poserClient(b.racine, 'acme', ['acme.exemple'], { etat: etatActif('acme') })
+    const { construireApp } = await import('./app.ts')
+    const { executeurFactice } = await import('./essais/outils.ts')
+    let reveils = 0
+    const app = await construireApp({
+      config: b.config, executeur: executeurFactice([]), annuaire: b.annuaire, applications: b.applications, journal: b.journal, maintenant: () => MAINTENANT,
+      reveillerSpawner: () => {
+        reveils += 1
+        return Promise.reject(new Error('injoignable'))
+      },
+    })
+    const r = await app.inject({ method: 'POST', url: '/clients/acme/arreter', headers: { cookie: b.cookie, 'content-type': 'application/x-www-form-urlencoded' }, payload: new URLSearchParams([['_csrf', b.session.csrf]]).toString() })
+    expect(r.statusCode).toBe(302)
+    expect(reveils).toBe(1)
+    expect(demandes(b)).toHaveLength(1)
+  })
+
   it('suppression sans le code retapé : refusée, rien n\'est déposé ; avec le code : demande « supprimer »', async () => {
     const b = await creerBanc()
     poserClient(b.racine, 'acme', ['acme.exemple'], { etat: etatActif('acme') })

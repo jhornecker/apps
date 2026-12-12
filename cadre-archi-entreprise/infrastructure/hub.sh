@@ -10,6 +10,15 @@ if [ ! -f "$HUB/.env" ]; then
   exit 1
 fi
 cd "$HUB"
+if [ -f dist/cadre-hub.mjs ]; then
+  # Paquet d'installation (VM sans clone) : hub déjà empaqueté ; version des images = celle du paquet, sauf réglage dans .env.
+  if ! grep -q '^CADRE_HUB_VERSION_CIBLE=' .env && [ -f ../VERSION ]; then export CADRE_HUB_VERSION_CIBLE="$(cat ../VERSION)"; fi
+  case "${1:-demarrer}" in
+    demarrer) exec node --env-file=.env dist/cadre-hub.mjs ;;
+    diagnostic) shift; exec node --env-file=.env dist/cadre-hub-diagnostic.mjs "$@" ;;
+    *) echo "Usage : ./hub.sh [demarrer|diagnostic <client_id> [domaine]]" >&2; exit 1 ;;
+  esac
+fi
 [ -d node_modules ] || npm install
 case "${1:-demarrer}" in
   demarrer) npm run essai ;;
