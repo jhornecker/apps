@@ -6,14 +6,17 @@ import { autoriser } from '../securite/autoriser.ts'
 
 // Ménage et durée de vie des idées (UX-E17-F06, LLD docs/lld/ideation.md § 5 bis). Tout est réservé à l'architecte, contrôlé ici : ni la route ni le front ne décident.
 
-/** Archive des idées (1 à 200), motif facultatif. Tout est vérifié avant la première écriture : un identifiant inconnu n'archive rien. Une idée déjà archivée est ignorée. */
+/**
+ * Archive une idée (une seule par appel : l'archivage groupé est retiré, décision du porteur du 12 déc., TECH-E02-F08), motif facultatif. Un identifiant inconnu
+ * n'archive rien ; une idée déjà archivée est ignorée. La forme `ids` (liste d'un élément) est gardée pour ne pas casser l'appel du front.
+ */
 export const archiverIdees =
   (deps: DepsIdeation) =>
   async (entree: { ids: readonly IdeId[]; motif?: string | undefined }): Promise<Result<{ archivees: readonly IdeId[]; ignorees: readonly IdeId[] }, ErreurCommande>> => {
     const acces = autoriser(deps, 'archiverIdees')
     if (!acces.ok) return acces
     const ids = [...new Set(entree.ids)]
-    if (ids.length < 1 || ids.length > 200) return err(validation('ids', 'hors_bornes'))
+    if (ids.length !== 1) return err(validation('ids', 'hors_bornes'))
     const motif = entree.motif?.trim() ?? ''
     if (motif.length > 500) return err(validation('motif', 'trop_long'))
     return enEcriture(async () => {

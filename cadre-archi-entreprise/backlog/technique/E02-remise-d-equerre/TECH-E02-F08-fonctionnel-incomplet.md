@@ -25,3 +25,10 @@ En tant qu'utilisateur, je veux que les écrans livrés ne montrent pas d'identi
 - [ ] Aucune requête 403 au chargement pour une personne sans rôle (test de montage ou e2e).
 - [ ] Le menu des pastilles du budget n'affiche que les choix rendus par le serveur (test de route et test de montage).
 - [ ] Les deux points idéation tranchés et faits, ou retirés de l'écran.
+
+## Avancement (12 déc.)
+
+- Fait : plus de lectures 403 au chargement pour une personne sans rôle (badges et extensions non lus, test `sans-role-lectures`).
+- Fait : les choix de la pastille de l'annuelle sont servis par le serveur (`choixRetention` sur chaque ligne de la grille, vide hors annuelle ; ordre, campagne à ouvrir, hors portefeuille). Le front ne fait plus que les afficher ; la chaîne `campagnesPeriode` est retirée du front.
+- Décision du porteur (12 déc. 10h53) : **retirer les deux** points idéation. Aucun rappel n'était envoyé, la LLD le dit ; seul « Expire le … » s'affiche. `archiverIdees` n'accepte plus qu'une idée par appel (archivage groupé refusé, test ajouté).
+- Reste : adaptateur `NomsPersonnes` en production (petite LLD : `oid` à enregistrer au dépôt).

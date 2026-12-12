@@ -116,6 +116,26 @@ describe('lireGrilleCampagne', () => {
     expect(g.blocs[0]?.ligneBase).toEqual({ avant: null, reste: 10_000 * K - (g.blocs[0]?.retenu ?? 0) })
   })
 
+  it('annuelle : le serveur sert les statuts de la pastille (TECH-E02-F08) ; une période n’en sert aucun', async () => {
+    const m = await monter()
+    const g = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-A' }))
+    // Planifiée en T1 : seulement repasser en non retenue.
+    expect(ligne(g, 'INI-001')?.choixRetention).toEqual([
+      { statut: 'planifiee', campagne: 'EXE-2027-T1', courant: true, indisponible: null }, { statut: 'non_retenue', campagne: null, courant: false, indisponible: null },
+    ])
+    // Projetée : non retenue, retenue (courante), puis chaque campagne de période ; S1 (Finance seulement) est grisée pour une initiative d'un autre portefeuille.
+    const l = ligne(g, 'INI-020')
+    const choix = l?.choixRetention ?? []
+    expect(choix.slice(0, 2)).toEqual([{ statut: 'non_retenue', campagne: null, courant: false, indisponible: null }, { statut: 'retenue', campagne: null, courant: true, indisponible: null }])
+    const t1 = choix.find((c) => c.campagne === 'EXE-2027-T1')
+    const s1 = choix.find((c) => c.campagne === 'EXE-2027-S1')
+    expect(t1?.indisponible).toBe(['dig', 'dat'].includes(l?.portefeuille ?? '') ? null : 'hors_portefeuille')
+    expect(s1?.indisponible).toBe(l?.portefeuille === 'fin' ? null : 'hors_portefeuille')
+    expect(choix.filter((c) => c.statut === 'planifiee' && c.indisponible === 'campagne_a_ouvrir').every((c) => c.campagne !== 'EXE-2027-T1' && c.campagne !== 'EXE-2027-S1')).toBe(true)
+    const t = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-T1' }))
+    expect(t.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).every((x) => x.choixRetention.length === 0)).toBe(true)
+  })
+
   it('campagne absente : objet_introuvable ; identifiant invalide : validation ; extension inactive', async () => {
     const m = await monter()
     expect(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-T3' })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'EXE-2027-T3' } })

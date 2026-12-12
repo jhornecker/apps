@@ -13,7 +13,7 @@ import type { CriteresCampagneApi, GrilleCampagneApi } from '~/utils/grille-camp
  * (UX-E08-F04, même campagne, même fiche latérale) s'ouvre en popin depuis son bouton. Les critères (filtre portefeuille compris), l'ouverture de la fiche et les écritures
  * remontent à la page, qui tient l'URL et relit.
  */
-const props = defineProps<{ grille: GrilleCampagneApi | undefined; criteres: CriteresCampagneApi; nom: string; portee: string; libelle: (code: string) => string; edition: boolean; campagnesPeriode?: readonly { campagne: string; ouverte?: boolean; portefeuilles?: readonly string[] }[] }>()
+const props = defineProps<{ grille: GrilleCampagneApi | undefined; criteres: CriteresCampagneApi; nom: string; portee: string; libelle: (code: string) => string; edition: boolean }>()
 const emit = defineEmits<{ criteres: [c: CriteresCampagneApi]; modifie: []; ouvrir: [id: string] }>()
 const { t } = useI18n()
 const popin = ref(false)
@@ -50,7 +50,6 @@ const ouvrirDepuisPopin = (id: string): void => { popin.value = false; emit('ouv
     :portee="portee"
     :libelle="libelle"
     :edition="edition"
-    :campagnes-periode="campagnesPeriode ?? []"
     @criteres="changer"
     @modifie="emit('modifie')"
     @ouvrir="(id) => emit('ouvrir', id)"

@@ -42,7 +42,10 @@ export type LigneGrilleCampagneApi = {
   dependancesNonTenues: readonly string[]
   annotation: string | null
   modifiable: { choix: boolean; retention: boolean; priorite: boolean; planification: boolean; etalement: boolean }
+  /** Annuelle : statuts proposés par la pastille, calculés par le serveur (TECH-E02-F08) ; vide pour une campagne de période. */
+  choixRetention: readonly ChoixRetentionApi[]
 }
+export type ChoixRetentionApi = { statut: 'non_retenue' | 'retenue' | 'planifiee'; campagne: string | null; courant: boolean; indisponible: 'campagne_a_ouvrir' | 'hors_portefeuille' | null }
 export type BlocGrilleCampagneApi = {
   portefeuille: string | null
   base: number | null

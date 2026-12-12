@@ -24,8 +24,7 @@ const props = withDefaults(defineProps<{
   edition: boolean
   refus?: string
   /** Campagnes de période ouvertes, où une initiative peut être planifiée depuis l'annuelle. */
-  campagnesPeriode?: readonly { campagne: string; ouverte?: boolean; portefeuilles?: readonly string[] }[]
-}>(), { refus: '', campagnesPeriode: () => [] })
+}>(), { refus: '' })
 const emit = defineEmits<{ choix: [coche: boolean]; retention: [retenir: boolean]; statut: [choix: StatutRetention]; ouvrir: []; build: [kEuros: number | string | null] }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
@@ -40,7 +39,6 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
     <MenuStatutRetention
       v-if="annuelle && l.choix.nature === 'retenue'"
       :ligne="l"
-      :campagnes-periode="campagnesPeriode"
       :edition="edition"
       @statut="(c) => emit('statut', c)"
     />
@@ -68,7 +66,6 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
       <MenuStatutRetention
         v-if="annuelle"
         :ligne="l"
-        :campagnes-periode="campagnesPeriode"
         :edition="edition"
         @statut="(c) => emit('statut', c)"
       />

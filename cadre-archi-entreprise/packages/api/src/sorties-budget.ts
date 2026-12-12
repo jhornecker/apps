@@ -181,6 +181,9 @@ const LigneGrilleCampagneSortie = z.strictObject({
   choix: z.strictObject({ nature: z.enum(['case', 'engagee', 'retenue']), coche: z.boolean(), campagne: CampagneId.nullable() }),
   alertes: z.array(AlerteLigne), dependancesNonTenues: z.array(IniId), annotation: z.string().nullable(),
   modifiable: z.strictObject({ choix: z.boolean(), retention: z.boolean(), priorite: z.boolean(), planification: z.boolean(), etalement: z.boolean() }),
+  choixRetention: z.array(z.strictObject({
+    statut: z.enum(['non_retenue', 'retenue', 'planifiee']), campagne: CampagneId.nullable(), courant: z.boolean(), indisponible: z.enum(['campagne_a_ouvrir', 'hors_portefeuille']).nullable(),
+  })),
 })
 export const SortieGrilleCampagne = z.strictObject({
   campagne: CampagneId, exercice: ExerciceId, periode: PeriodeCampagne, nature: NatureCampagne, etat: EtatCampagne, trimestres: z.array(Trimestre), criteres: CriteresGrilleCampagne,
