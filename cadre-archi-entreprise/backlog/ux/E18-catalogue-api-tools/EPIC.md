@@ -18,7 +18,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 - **Chemins par ressource** (14 h 18) : « PATCH pour les modifs, POST pour les gestes métier » ; fin de `/commandes`, qui masque la ressource.
 - **Intentions rhabillées pour le MCP** (14 h 19) : chaque tool porte un nom et une description métier clairs, au-dessus des routes REST.
 - **Tout exposer sans tout lister** (14 h 20) : un socle de tools choisis et rhabillés est listé ; tout le reste du catalogue est atteignable par deux tools de découverte (`chercher_operation`, `appeler_operation`), filtrés par rôle et provenance.
-- **Clients typés par domaine** (14 h 23) : un composable par domaine et un port/adaptateur pour le lien BFF ; clients générés du catalogue, LLD § 2.6.
+- **Clients par domaine** (14 h 23) : un composable par domaine et un port/adaptateur pour le lien BFF. Conçus et codés à part (LLD clients-api-front, PR 100) ; cet epic ne garde que leur génération depuis l'OpenAPI (LLD § 2.6).
 - **Agrégation et BFF** (14 h 25) : le BFF peut composer un écran, sans règle ni droit ; l'agrégation métier reste dans un cas d'usage exposé par l'API (LLD § 3.3).
 - **Lectures agrégées** (14 h 21) : proposer des tools plus agrégés ; liste priorisée dans la LLD § 3.3, à valider.
 - **État des lieux des droits** au niveau API : demandé avec cette spécification (annexe).
@@ -36,7 +36,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 | RG-CAT-07 | **Les commandes de l'assistant sont confirmées** par l'utilisateur après simulation ; rien n'est écrit avant. |
 | RG-CAT-09 | **Chemins par ressource** : `POST /<ressources>` (créer), `PATCH /<ressources>/{id}[/<partie>]` (modifier), `POST`/`DELETE` des sous-objets, `POST /<ressources>/{id}:<geste>` (geste métier) ; une route = une action ; anciens chemins en alias dépréciés pendant la migration. |
 | RG-CAT-10 | **Un tool = une intention** (nom verbe_objet, description métier), même quand plusieurs tools partagent une route générique. |
-| RG-CAT-11 | **Aucun chemin écrit dans un écran** : le front appelle l'API par des clients générés du catalogue, regroupés par domaine. |
+| RG-CAT-11 | **Les clients du front sont générés** du catalogue, une fois le catalogue en place ; le champ `domaine` du catalogue reprend les 14 domaines des clients (LLD clients-api-front). |
 | RG-CAT-12 | **Un droit ne se décide qu'au cas d'usage** : le BFF et les composables peuvent composer des appels, jamais filtrer ni calculer. |
 | RG-CAT-08 | **Jamais exposés à un modèle** : personnes et rôles, périmètres, export complet, santé, licence, restauration, réglages de notifications, paramétrage de l'idéation, le catalogue lui-même. |
 
@@ -48,7 +48,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 | [UX-E18-F02](UX-E18-F02-registre-du-catalogue.md) | Décrire chaque route au catalogue | C1-a | API, maquette |
 | [UX-E18-F03](UX-E18-F03-openapi-genere.md) | Générer l'OpenAPI, la copie versionnée et l'annexe des droits | C1-b | API |
 | [UX-E18-F04](UX-E18-F04-swagger-ui.md) | Page Swagger UI | C1-c | front, maquette |
-| [UX-E18-F13](UX-E18-F13-clients-types-par-domaine.md) | Clients typés par domaine côté front (port, adaptateurs, clients générés) | C1-d | front, maquette |
+| [UX-E18-F13](UX-E18-F13-clients-types-par-domaine.md) | Générer les clients du front depuis l'OpenAPI (les clients eux-mêmes : LLD clients-api-front, PR 100) | C1-d | front |
 | [UX-E18-F11](UX-E18-F11-chemins-par-ressource.md) | Chemins par ressource et alias de transition | C1-e | API, maquette, clients générés |
 | [UX-E18-F05](UX-E18-F05-provenance.md) | Provenance prouvée et lecture seule des externes | C2-b | API |
 | [UX-E18-F06](UX-E18-F06-catalogue-de-tools-et-mcp.md) | Catalogue de tools généré et serveur MCP unique | C2-c | mcp, API |

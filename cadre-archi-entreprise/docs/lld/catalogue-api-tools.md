@@ -18,7 +18,7 @@ Données : tous les exemples sont fictifs. Aucun nom de client.
 
 - **Le catalogue d'API** est la seule vérité. Chaque route de l'API se décrit elle-même au moment où elle s'enregistre : nom, nature (lecture, aperçu ou commande), schéma d'entrée, schéma de sortie, action de droits, résumé. L'OpenAPI 3.1 est **généré** de ce registre ; une copie versionnée (`docs/api/openapi.json`) et un test empêchent toute dérive. Une page **Swagger UI** dans Cadre (architecte) affiche le catalogue et permet d'essayer les appels avec ses propres droits.
 - **Des chemins par ressource** (décision du porteur, 12 décembre) : fin de `/commandes/<nom>`. `PATCH` sur la ressource pour les modifications, `POST /<ressource>/{id}:<geste>` pour les gestes métier, `POST`/`DELETE` pour les sous-objets. Les anciens chemins restent comme alias dépréciés pendant la migration (§ 2.5).
-- **Côté front, un client typé par domaine** (`useApiInitiatives()`…), généré du catalogue, sur un port `TransportApi` dont le BFF et la maquette sont les adaptateurs. Les écrans n'écrivent plus de chemin : la migration REST se fait dans les seuls clients générés (§ 2.6). L'agrégation qui porte une règle va dans un cas d'usage exposé par l'API ; le BFF ne fait que de la composition d'écran, sans droits (§ 3.3).
+- **Côté front, un client par domaine** : conçu et codé à part ([clients-api-front.md](clients-api-front.md), PR 100), puis **généré** du catalogue quand il existera. La migration REST ne touche alors que les clients (§ 2.6). L'agrégation qui porte une règle va dans un cas d'usage exposé par l'API ; le BFF ne fait que de la composition d'écran, sans droits (§ 3.3).
 - **Le catalogue de tools** est une projection du catalogue d'API : un tool = une intention sur une route, décrite pour un modèle. On ne liste qu'un socle choisi (une trentaine à une cinquantaine de tools) ; le reste du catalogue est atteignable par deux tools de découverte (`chercher_operation`, `appeler_operation`), § 3.2. Il remplace les trois listes actuelles (périmètre MCP, lots MCP, registre et catalogue de saisie du chat). Ce que l'API sait faire, un tool peut le faire, sauf exclusion écrite.
 - **Un seul chemin** : un tool s'exécute en appelant la route de l'API, avec le jeton de l'utilisateur. Les droits, la validation, les limites et le journal sont ceux de l'API. L'assistant de Cadre n'appelle plus les fonctions métier : il passe par le serveur MCP, avec la provenance **Assistant**.
 - **Provenance prouvée**, jamais déclarée : `interface` (le front, par le BFF), `assistant` (jeton interne court émis par l'API pour un tour de chat), `autre` (Claude, Copilot… par le MCP). Au départ, `autre` est en **lecture seule** ; l'API le refuse elle-même (403).
@@ -210,54 +210,29 @@ Principes :
 - Le serveur MCP n'est pas touché : ses tools appellent l'opération par le catalogue, pas par un chemin écrit en dur.
 - La table complète « ancienne → nouvelle » est **générée** du catalogue (`docs/api/chemins.md`) et relue par le porteur avant le retrait des alias.
 
-### 2.6 Des clients typés par domaine côté front
+### 2.6 Les clients du front par domaine, générés depuis le catalogue
 
-**Idée du porteur (12 décembre 2026, 14 h 23)** : « un composable par domaine et un port/adapter hexa pour le lien BFF », au lieu du seul `useApi`.
+**Idée du porteur (12 décembre 2026, 14 h 23)** : « un composable par domaine et un port/adapter hexa pour le lien BFF ». Ce chantier a sa propre LLD, **[clients-api-front.md](clients-api-front.md)** (PR 100, fil « Remettre le code d'équerre »), et se code tout de suite, en 10 PR. Elle pose le port `Porte`, le transport `TransportApi`, 14 clients écrits à la main dans `app/api/<domaine>.ts` (`useApiBudget()`…), leurs types dans `app/api/<domaine>.types.ts` et une garde : aucun chemin d'API hors de `app/api/`. **La présente LLD ne la redéfinit pas.** Elle ne garde qu'une étape pour la suite : quand le catalogue existera, **générer** ces clients au lieu de les écrire.
 
-**Aujourd'hui** : `useApi()` rend `lire(chemin)` et `ecrire(chemin, méthode, corps)`. Le chemin est une chaîne écrite dans l'écran, et le type de la réponse est déclaré à la main (`api.lire<Fiche>('objets/' + id)`). 164 fichiers du front appellent `api.lire` ou `api.ecrire` (131 écritures). Rien ne vérifie que le type déclaré colle à la route. Le port existe déjà à moitié : `#porte` est résolu à la construction vers le BFF (`utils/porte-reelle.ts`) ou vers le faux serveur de la maquette.
+**Pourquoi générer ensuite** : les clients écrits à la main sont une quatrième liste à tenir à côté des routes. Une fois l'OpenAPI généré (C1-b), on peut les produire depuis lui, et la non-dérive se vérifie par un test, comme pour l'OpenAPI.
 
-**Cible : trois couches, dans le style hexagonal**
+**Ce que la forme de PR 100 permet déjà** (vérifié en lisant sa LLD) :
 
-| Couche | Rôle | Où | Écrit ou généré |
-| --- | --- | --- | --- |
-| **Port** `TransportApi` | `lire`, `ecrire`, `flux`, `oublier`, sans aucun chemin métier. Jeton CSRF, indisponibilité de la maquette, erreurs : comme `creerClientApi` aujourd'hui. | `app/api/transport.ts` | écrit (c'est `creerClientApi` renommé) |
-| **Adaptateurs** | BFF (`porte-reelle.ts`) et faux serveur de la maquette, choisis par `#porte` à la construction. Un adaptateur de test en mémoire pour les tests de composants. | inchangés | écrits |
-| **Clients par domaine** | Une fonction par opération du catalogue, nommée comme l'`operationId` (`creerInitiative`, `modifierObjet`, `deciderAdr`), qui prend des arguments typés et appelle le port avec le bon verbe et le bon chemin. Regroupés par le champ `domaine` du catalogue (une vingtaine de fichiers : initiatives, budget, enjeux, applications…). | `app/api/genere/<domaine>.ts` | **générés** du catalogue |
-| **Composables** | `useApiInitiatives()`, `useApiBudget()`… : une ligne chacun, qui branche le client du domaine sur le port. Le préfixe `useApi` évite le conflit avec les composables d'écran existants (`useParametrage`, `useUtilisateurs`…). | générés avec les clients | générés |
+| Point de PR 100 | Ce que la génération en fait |
+| --- | --- |
+| Une fonction par route, nommée comme le cas d'usage (`retenirDansCampagne`, `lireFicheArbitrage`) | C'est l'`operationId` du catalogue : la fonction générée porte le même nom, sans changer les écrans. |
+| Un domaine = un fichier `routes-<domaine>.ts` de l'API (14 clients) | Le champ `domaine` du catalogue (§ 2.1) reprend **les mêmes noms**, ce qui garantit les mêmes fichiers. |
+| Types de réponse nommés dans `app/api/<domaine>.types.ts`, sans zod au front | Ils deviennent des alias de types générés (`export type FicheApi = Reponse<'lireFiche'>`), produits par `openapi-typescript` (7.13.0, MIT, dépendance de développement seulement). Les écrans gardent les mêmes noms de types. La migration se fait type par type. |
+| Fabriques de chemin et critères passés en argument | Les paramètres de requête et de chemin sont décrits dans l'OpenAPI, donc générables. |
+| `executerCommande(nom, corps)`, seule entrée « par nom » (composants pilotés par configuration) | Elle s'appuiera sur une table générée `nom → { verbe, chemin }`. |
+| Faux transport `transportMemoire()` et tests de client | Ils restent. Les tests de client vérifient alors le générateur. |
 
-Exemple de ce que produit le générateur (forme, pas code final) :
+**Deux points à tenir dans PR 100 pour que la génération reste mécanique** (signalés au fil, sans bloquer) :
 
-```ts
-// app/api/genere/decisions.ts — généré par `pnpm api:clients`, ne pas modifier
-export const creerClientDecisions = (t: TransportApi) => ({
-  /** Lire la fiche d'un ADR. Rôles : tous. */
-  lireDecision: (id: AdrId) => t.lire<Reponse<'lireDecision'>>(`decisions/${id}`),
-  /** Décider un ADR proposé. Rôles : A. */
-  deciderAdr: (id: AdrId, corps: Corps<'deciderAdr'>) => t.ecrire<Reponse<'deciderAdr'>>(`commandes/deciderAdr`, 'POST', { id, ...corps }),
-})
-export const useApiDecisions = () => creerClientDecisions(useApi())
-```
+1. **Garder un seul objet d'entrée par commande**, égal au corps d'aujourd'hui (`retenirDansCampagne({ id, empreinte, campagne })`). Avec les chemins par ressource (§ 2.5), c'est le client qui sortira `id` du corps pour le mettre dans le chemin. La signature vue par l'écran ne change pas, et C1-e ne touche que `app/api/`.
+2. **Ne pas mettre de logique dans un client** (cumul, tri, repli) : ce qui calcule va dans un composable ou, si c'est métier, dans une lecture agrégée de l'API (§ 3.3). Une fonction de client se résume à un verbe, un chemin et un type.
 
-**Génération ou écriture à la main** : générés, sans hésiter. Le catalogue (§ 2.1) connaît déjà chaque opération, son verbe, son chemin, ses schémas et son domaine. Écrits à la main, les clients deviendraient une quatrième liste qui diverge, ce que la LLD veut justement supprimer (§ 1.5).
-
-- **Types** : `openapi-typescript` (7.13.0, licence MIT, dépendance de développement seulement, rien au runtime) produit `app/api/genere/types.ts` depuis `docs/api/openapi.json`. Les alias `Corps<'op'>` et `Reponse<'op'>` lisent ces types par `operationId`. Le front reste sans dépendance vers `@cadre/api` ni `@cadre/domaine`, comme aujourd'hui.
-- **Fonctions** : un petit générateur maison lit le catalogue (comme le générateur OpenAPI, § 2.2) et écrit les fichiers par domaine. On n'utilise pas `openapi-fetch`, parce qu'il fait écrire le chemin dans l'écran (`client.GET('/decisions/{id}')`). C'est précisément ce qu'on veut retirer des écrans.
-- **Non-dérive** : les fichiers générés sont versionnés. Un test régénère et compare, comme pour l'OpenAPI.
-- **Une seule exception** : le flux SSE du chat garde `transport.flux`, parce qu'une réponse en flux ne se type pas comme une réponse JSON.
-
-**Ce que ça apporte**
-
-1. **La migration REST (§ 2.5) se fait en un seul endroit.** Quand un chemin passe de `/commandes/deciderAdr` à `/decisions/{id}:decider`, on régénère le client, et les écrans ne bougent pas. L'étape C1-e touche l'API, la maquette et les clients générés, et non plus quelque 170 fichiers. Les alias de transition peuvent donc être retirés presque tout de suite (il ne reste que les appels externes, comptés).
-2. **Types justes** : la réponse vient du schéma de la route, plus d'une déclaration à la main. Un champ renommé côté serveur casse la compilation du front, pas l'écran en recette.
-3. **Les rôles visibles au front** : chaque fonction porte en commentaire ses rôles (`x-cadre-roles`). Un écran peut griser un bouton sans recopier la matrice de droits. Le serveur reste seul juge : le 403 vient toujours de l'API.
-4. **Tests de composants plus simples** : on remplace le port par l'adaptateur en mémoire au lieu de simuler `$fetch`.
-
-**Migration domaine par domaine** (étape C1-d)
-
-- Le générateur, le port et les clients arrivent d'abord **sur les chemins actuels**. Aucun changement côté serveur.
-- Les écrans passent de `api.lire('objets/' + id)` à `useApiObjets().lireObjet(id)` domaine par domaine, une PR par domaine ou deux. On commence par les plus utilisés (objets, puis budget), et chaque domaine a ses tests ciblés.
-- Une règle depcruise interdit ensuite tout appel `lire(` ou `ecrire(` avec un chemin littéral hors de `app/api/` (en avertissement pendant la migration, en erreur à la fin).
-- `useApi()` reste exporté pour le transport. Il disparaît des écrans à la fin de C1-d.
+**Étape C1-d (F13)** : après C1-b et après la fin de PR 100 (étape 9). Le générateur maison lit le catalogue et écrit `app/api/genere/` (fonctions et types). Chaque `app/api/<domaine>.ts` réexporte ensuite le client généré, domaine par domaine. Les fonctions écrites à la main qui ne correspondent à aucune opération (s'il en reste) sont signalées par le test. La garde de PR 100 reste telle quelle. C1-e (chemins par ressource) vient après : un changement de chemin se résume alors à régénérer les clients.
 
 ## 3. Le catalogue de tools
 
@@ -428,7 +403,7 @@ Comme ce sont des routes, elles entrent au catalogue, donc dans l'OpenAPI et dan
 | **C1-a** | Registre du catalogue dans `commande()`, `lecture()`, `routeDecrite()` ; nature, domaine, résumé sur les 335 routes ; tests « toute route est décrite » et « toute action existe ». | API, maquette | F02 |
 | **C1-b** | Générateur OpenAPI 3.1, `GET /catalogue/openapi.json`, copie `docs/api/openapi.json`, test de non-dérive, annexe des droits générée. | API | F03 |
 | **C1-c** | Page Swagger UI (Paramétrage, architecte), maquette comprise. | front, maquette | F04 |
-| **C1-d** | Clients typés par domaine (§ 2.6) : port `TransportApi`, types générés par `openapi-typescript`, clients et composables `useApi<Domaine>` générés du catalogue, test de non-dérive ; migration des écrans domaine par domaine sur les chemins actuels ; règle depcruise « pas de chemin littéral hors `app/api/` ». | front, maquette | F13 |
+| **C1-d** | Générer les clients du front (§ 2.6) depuis l'OpenAPI, après la fin de [clients-api-front](clients-api-front.md) : `openapi-typescript` pour les types, générateur maison pour les fonctions, table `nom → verbe, chemin` pour `executerCommande`, test de non-dérive ; `app/api/<domaine>.ts` réexporte le généré, domaine par domaine. | front | F13 |
 | **C1-e** | Chemins par ressource (§ 2.5) : nouveau chemin et alias par entrée, régénération des clients du front (écrans inchangés), migration de la maquette et des tests, table « ancienne → nouvelle » générée ; retrait des alias en fin d'étape. | API, front, maquette | F11 |
 | **C2-a** | Essai de la simulation générique sur 3 commandes (`lierInitiative`, `modifierObjet`, `ajouterLot`) ; décision de poursuivre ou d'écrire des aperçus dédiés. | application | F08 |
 | **C2-b** | Provenance : jeton interne, calcul dans le hook, règle « autre = lecture », `CADRE_PROVENANCE_AUTRE`. | API | F05 |
@@ -445,7 +420,7 @@ C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se 
 
 - [ ] Toute route Fastify a une entrée au catalogue, et l'inverse (C1-a).
 - [ ] Aucune route `POST /commandes/<nom>` hors alias ; chaque alias pointe sur le même gestionnaire que son nouveau chemin ; une fois les alias retirés, aucun fichier n'appelle `/commandes/` (C1-e).
-- [ ] Les clients générés du front sont identiques à ceux du dépôt ; aucun écran n'appelle `lire(` ou `ecrire(` avec un chemin littéral hors de `app/api/` (C1-d).
+- [ ] Les clients générés du front sont identiques à ceux du dépôt ; chaque fonction de `app/api/` correspond à une opération du catalogue (C1-d).
 - [ ] Le document OpenAPI généré est identique à `docs/api/openapi.json` (C1-b).
 - [ ] L'annexe des droits générée est identique à `docs/api/droits.md` (C1-b).
 - [ ] Un lecteur reçoit 403 sur `/catalogue/openapi.json` ; un architecte l'obtient (C1-b).
