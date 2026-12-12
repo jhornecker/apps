@@ -1,3 +1,4 @@
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -18,7 +19,7 @@ export const COULEURS_PRIORITE: Readonly<Record<string, CouleurStatut>> = { p1: 
 
 export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>, exercice: () => string = () => '') => {
   const { t } = useI18n()
-  const api = useApi()
+  const api = useApiBudget()
   const { erreur, executer } = useEnvoi()
   const edition = enEdition ?? useModeEdition().edition
   /** Refus de la dernière saisie du build (étaler) : la case concernée est marquée invalide et porte le message ; tout autre geste l'efface. */
@@ -46,24 +47,24 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>, e
   const choisirPriorite = (l: LigneGeste, v: string | null): Promise<void> => ecrire(async () => {
     if (v === null || v === valeurPriorite(l)) return
     if (v === 'non_retenue') {
-      await api.ecrire('commandes/definirStatutBudget', 'POST', { id: l.initiative, empreinte: l.empreinte, statut: 'non_retenue' })
+      await api.definirStatutBudget({ id: l.initiative, empreinte: l.empreinte, statut: 'non_retenue' })
       return
     }
     // Une non retenue revient dans la campagne par UNE commande : le statut et la priorité choisie s'écrivent ensemble, ou pas du tout (V5-14).
     if (!l.retenue) {
       const priorite = !v.startsWith('retenir_') && l.modifiable.prioriteSiRetenue ? { priorite: v } : {}
-      await api.ecrire('commandes/retenirInitiative', 'POST', { id: l.initiative, empreinte: l.empreinte, exercice: exercice(), ...priorite })
+      await api.retenirInitiative({ id: l.initiative, empreinte: l.empreinte, exercice: exercice(), ...priorite })
       return
     }
-    if (l.modifiable.priorite) await api.ecrire('commandes/definirPriorite', 'POST', { id: l.initiative, priorite: v })
+    if (l.modifiable.priorite) await api.definirPriorite({ id: l.initiative, priorite: v })
   })
   const choisirDemarrage = (l: LigneGeste, v: string | null): Promise<void> =>
-    ecrire(async () => { await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: v }) })
+    ecrire(async () => { await api.definirDemarrage({ id: l.initiative, empreinte: l.empreinte, demarrage: v }) })
   const choisirDuree = (l: LigneGeste, v: string | null): Promise<void> =>
-    ecrire(async () => { if (v !== null) await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: l.demarrage, dureeTrimestres: Number(v) }) })
+    ecrire(async () => { if (v !== null) await api.definirDemarrage({ id: l.initiative, empreinte: l.empreinte, demarrage: l.demarrage, dureeTrimestres: Number(v) }) })
   /** Étaler (F06) : `euros` saisi en euros (`null` = annuler l'étalement) ; le serveur arrondit, contrôle le plafond et refuse sans rien écrire. */
   const choisirBuild = (l: LigneGeste, euros: number | string | null): Promise<void> =>
-    ecrire(async () => { await api.ecrire('commandes/definirEtalement', 'POST', { id: l.initiative, empreinte: l.empreinte, exercice: exercice(), build: typeof euros === 'number' ? Math.round(euros) : null }) }, l)
+    ecrire(async () => { await api.definirEtalement({ id: l.initiative, empreinte: l.empreinte, exercice: exercice(), build: typeof euros === 'number' ? Math.round(euros) : null }) }, l)
   const libelleTrimestre = (q: string): string => t('budget.grille.trimestre', { n: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
   const videDemarrage = (l: LigneGeste): string => (l.souhaite === null ? t('budget.grille.a_placer') : t('budget.grille.souhaite', { trimestre: libelleTrimestre(l.souhaite) }))
   return {

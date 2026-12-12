@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { lienFiche } from '~/utils/ids'
@@ -18,7 +19,7 @@ const props = defineProps<{
   portefeuille?: string | null | undefined
 }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiInstances()
 const { etat: session } = useSession()
 const visible = computed(() => session.value.roles.includes('architecte'))
 const occupe = ref(false)
@@ -31,7 +32,7 @@ const proposer = async (): Promise<void> => {
   erreur.value = ''
   corps.value = ''
   try {
-    const r = await api.ecrire<{ decision: { id: string }; corps: 'redige' | 'vide' }>('commandes/proposerArbitrage', 'POST', {
+    const r = await api.proposerArbitrage({
       nature: props.nature, initiatives: [...props.initiatives],
       ...(props.ecartJours === undefined || props.ecartJours === null ? {} : { ecartJours: props.ecartJours }),
       ...(props.portefeuille === undefined || props.portefeuille === null ? {} : { portefeuille: props.portefeuille }),

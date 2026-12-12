@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonFiche from '~/components/budget/fiche/BoutonFiche.vue'
@@ -7,7 +8,7 @@ import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { urlResteAFaire, type ApercuResteAFaireApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
+import { type ApercuResteAFaireApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
@@ -18,7 +19,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
 const props = defineProps<{ fiche: FicheArbitrageApi; edition: boolean }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { formaterK, ecartK } = useFormatBudget()
 const apercu = ref<ApercuResteAFaireApi | null>(null)
 const saisie = ref<{ resteAFaire?: number; duree?: number }>({})
@@ -32,7 +33,7 @@ let numero = 0
 const lire = async (): Promise<void> => {
   const mien = ++numero
   try {
-    const lu = await api.lire<ApercuResteAFaireApi>(urlResteAFaire(props.fiche.initiative, props.fiche.exercice, saisie.value))
+    const lu = await api.lireApercuResteAFaire({ id: props.fiche.initiative, exercice: props.fiche.exercice, ...saisie.value })
     if (mien !== numero) return
     if (apercu.value === null) features.value = lu.featuresLivreesPct
     apercu.value = lu
@@ -63,7 +64,7 @@ const arrete = computed(() => (apercu.value === null ? '' : t('budget.grille.tri
 const enregistrer = async (): Promise<void> => {
   const a = apercu.value
   if (a === null || !peut.value) return
-  const ok = await envoi.executer(() => api.ecrire('commandes/reviserResteAFaire', 'POST', {
+  const ok = await envoi.executer(() => api.reviserResteAFaire({
     id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, resteAFaire: a.resteAFaire, dureeRestante: a.dureeRestante,
     featuresLivreesPct: features.value, ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }),
   }))

@@ -1,27 +1,28 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useApiRoadmap } from '~/api/roadmap'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { lienFiche } from '~/utils/ids'
 import { couleurStatutLot } from '~/utils/lots'
+import type { LigneLotApi } from '~/api/roadmap.types'
 
 /** Vue « lots » des listes de pilotage : tous les lots de toutes les initiatives, avec leur initiative et leur statut. */
-type LigneLot = { id: string; parent: string; titre: string; statut: string }
 const { t } = useI18n()
-const api = useApi()
+const api = useApiRoadmap()
 const colonnes: readonly Colonne[] = [
   { cle: 'id', libelle: t('lots.colonne.id'), tri: false, entete: true },
   { cle: 'titre', libelle: t('lots.colonne.titre'), tri: false },
   { cle: 'parent', libelle: t('lots.liste.parent'), tri: false },
   { cle: 'statut', libelle: t('lots.colonne.statut'), tri: false },
 ]
-const lots = ref<readonly LigneLot[]>([])
+const lots = ref<readonly LigneLotApi[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    lots.value = await api.lire<LigneLot[]>('lots')
+    lots.value = await api.listerLots()
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

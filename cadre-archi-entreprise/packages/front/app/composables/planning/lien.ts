@@ -4,7 +4,7 @@ import type { PlanningDonnees } from './donnees'
 import type { PlanningEdition } from './edition'
 
 /** Mode « lier un projet » : choisir la source (un lot) puis la cible dans le graphique, ou ouvrir le détail d'un lot. */
-export const usePlanningLien = (id: () => string, { deps, api, executer, charger }: PlanningDonnees, ed: PlanningEdition) => {
+export const usePlanningLien = (id: () => string, { deps, adherences, executer, charger }: PlanningDonnees, ed: PlanningEdition) => {
   /** Lot depuis lequel on choisit une cible dans le graphique (mode « lier »). */
   const modeLien = ref<string | undefined>(undefined)
   const lienDepuis = ref<string | undefined>(undefined)
@@ -33,7 +33,7 @@ export const usePlanningLien = (id: () => string, { deps, api, executer, charger
     modeLien.value = undefined
   }
   const retirer = async (d: DependanceApi): Promise<void> => {
-    await executer(() => api.ecrire('commandes/retirerDependance', 'POST', { source: d.source, cible: d.cible }))
+    await executer(() => adherences.retirerDependance({ source: d.source, cible: d.cible }))
   }
   const apresFormulaire = async (): Promise<void> => {
     annulerLien()

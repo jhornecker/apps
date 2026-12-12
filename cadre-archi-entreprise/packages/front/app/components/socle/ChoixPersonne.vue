@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import NomPersonne from '~/components/socle/NomPersonne.vue'
 import { deplacer } from '~/composables/useRecherche'
-import { encoderPersonne, idAnnuaireSaisi, PERSONNES_DELAI_MS, type NomsApi, type PersonneTrouvee, type ResultatRecherchePersonnes } from '~/utils/personnes'
+import { encoderPersonne, idAnnuaireSaisi, PERSONNES_DELAI_MS, type NomsApi, type PersonneTrouvee } from '~/utils/personnes'
 
 /**
  * Désigner une personne (porteur, responsable) : un champ de texte avec des suggestions de l'annuaire (LLD annuaire-partout § 4). Choisir une
@@ -25,7 +26,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ 'update:modelValue': [valeur: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 
 const base = useId()
 const liste = `${base}-liste`
@@ -61,7 +62,7 @@ const chercher = async (saisie: string): Promise<void> => {
   }
   etat.value = 'chargement'
   try {
-    const r = await api.lire<ResultatRecherchePersonnes>(`personnes/recherche?q=${encodeURIComponent(q)}`)
+    const r = await api.rechercherPersonnes({ q })
     if (numero !== courante) return
     suggestions.value = r.annuaireActif ? r.personnes : []
     etat.value = 'repos'

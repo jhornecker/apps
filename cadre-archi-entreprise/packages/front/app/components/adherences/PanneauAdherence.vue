@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type StyleValue } from 'vue'
+import type { PropositionAdherenceApi } from '~/api/adherences.types'
+import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { positionnerPopup, type AdherenceApi, type MatriceAdherencesApi, type PositionPopup } from '~/utils/adherences'
@@ -17,7 +19,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 const props = defineProps<{ matrice: MatriceAdherencesApi; a: string; b: string; adherence: AdherenceApi | undefined; ancre?: HTMLElement | null }>()
 const emit = defineEmits<{ ferme: []; change: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiAdherences()
 const { aRole } = useSession()
 
 const titre = (id: string): string => props.matrice.initiatives.find((i) => i.id === id)?.titre ?? id
@@ -26,10 +28,7 @@ const peutAbandonner = computed(() => aRole('architecte'))
 const occupe = ref(false)
 const erreur = ref('')
 const info = ref('')
-type Dependance = { sens: string; source: string; cible: string; nature: string; criticite: string }
-type Proposition = { qualification: string; justification: string; dependance: Dependance | null }
-type Reponse = { proposition: Proposition | null; raison: string | null }
-const proposition = ref<Proposition | null>(null)
+const proposition = ref<PropositionAdherenceApi | null>(null)
 /** Tout ce que l'assistant a déjà proposé pour cette paire : renvoyé en `exclure` pour obtenir « une autre suggestion ». */
 const vues = ref<{ qualification: string; sens?: string }[]>([])
 const raisonProposition = ref('')
@@ -73,7 +72,7 @@ const agir = async (appel: () => Promise<void>, reussite: string): Promise<void>
 }
 
 const ignorer = (): Promise<void> =>
-  agir(async () => { await api.ecrire('commandes/qualifierAdherence', 'POST', { a: props.a, b: props.b, qualification: 'voisinage' }) }, t('adherences.ignoree'))
+  agir(async () => { await api.qualifierAdherence({ a: props.a, b: props.b, qualification: 'voisinage' }) }, t('adherences.ignoree'))
 
 /** Interroge l'assistant : sans `exclure` pour une première demande, avec les propositions déjà vues pour « Autre suggestion ». */
 const interroger = async (autre: boolean): Promise<void> => {
@@ -84,7 +83,7 @@ const interroger = async (autre: boolean): Promise<void> => {
   try {
     if (!autre) vues.value = []
     const corps = autre ? { a: props.a, b: props.b, exclure: vues.value } : { a: props.a, b: props.b }
-    const r = await api.ecrire<Reponse>('commandes/proposerQualificationAdherence', 'POST', corps)
+    const r = await api.proposerQualificationAdherence(corps)
     if (r.proposition !== null) {
       proposition.value = r.proposition
       vues.value = [...vues.value, r.proposition.dependance === null ? { qualification: r.proposition.qualification } : { qualification: r.proposition.qualification, sens: r.proposition.dependance.sens }]
@@ -107,7 +106,7 @@ const creerDependance = (): Promise<void> => {
   const d = proposition.value?.dependance
   if (d === null || d === undefined) return Promise.resolve()
   return agir(async () => {
-    await api.ecrire('commandes/qualifierAdherence', 'POST', { a: props.a, b: props.b, qualification: 'dependance', sens: d.sens, nature: d.nature, criticite: d.criticite, aConfirmer: true, justification: proposition.value?.justification ?? null })
+    await api.qualifierAdherence({ a: props.a, b: props.b, qualification: 'dependance', sens: d.sens, nature: d.nature, criticite: d.criticite, aConfirmer: true, justification: proposition.value?.justification ?? null })
     proposition.value = null
     vues.value = []
   }, t('adherences.dependance_creee', { a: d.source, b: d.cible }))
@@ -133,7 +132,7 @@ const abandonner = (): Promise<void> => {
   }
   motifManquant.value = false
   return agir(async () => {
-    await api.ecrire('commandes/abandonnerInitiative', 'POST', { initiative: props.a, autre: props.b, motif: motif.value.trim() })
+    await api.abandonnerInitiative({ initiative: props.a, autre: props.b, motif: motif.value.trim() })
     etape.value = 'detail'
   }, t('adherences.abandonnee', { id: props.a }))
 }

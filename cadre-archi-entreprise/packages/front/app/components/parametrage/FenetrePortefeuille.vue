@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
@@ -15,7 +16,7 @@ import type { PortefeuilleApi } from '~/utils/parametrage'
 const props = defineProps<{ portefeuille?: PortefeuilleApi | undefined }>()
 const emit = defineEmits<{ fait: [resultat: { libelle: string; modifie: boolean }]; ferme: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const modification = props.portefeuille !== undefined
 const code = ref(props.portefeuille?.code ?? '')
 const libelle = ref(props.portefeuille?.libelle ?? '')
@@ -41,7 +42,7 @@ const valider = async (): Promise<void> => {
   }
   const fait = await executer(async () => {
     const corps = { code: code.value.trim(), libelle: libelle.value.trim(), proprietaire: texte(proprietaire.value), instance: texte(instance.value), plafondP1: borne === null ? null : Number(borne) }
-    const resultat = await api.ecrire<PortefeuilleApi>(modification ? 'commandes/modifierPortefeuille' : 'commandes/creerPortefeuille', 'POST', corps)
+    const resultat = await (modification ? api.modifierPortefeuille(corps) : api.creerPortefeuille(corps))
     emit('fait', { libelle: resultat.libelle, modifie: modification })
   })
   if (fait) dialogue.value?.fermer()

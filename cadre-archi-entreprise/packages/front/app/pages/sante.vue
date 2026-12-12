@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiSante } from '~/api/sante'
 import Chiffre from '~/components/sante/Chiffre.vue'
 import Duree from '~/components/sante/Duree.vue'
 import { lireErreurApi } from '~/utils/actions'
@@ -12,7 +13,7 @@ import { couleurNiveauAlerte } from '~/utils/statuts'
  * (`GET /observabilite/sante`) : cette page ne fait que présenter. Les mesures sont celles du processus, depuis son démarrage.
  */
 const { t, n, d } = useI18n()
-const api = useApi()
+const api = useApiSante()
 const etat = ref<'chargement' | 'erreur' | 'refuse' | 'pret'>('chargement')
 const vue = ref<VueSanteApi | undefined>(undefined)
 const fenetre = ref<number>(60)
@@ -22,7 +23,7 @@ const charger = async (): Promise<void> => {
   const moi = ++sequence
   etat.value = 'chargement'
   try {
-    const lue = await api.lire<VueSanteApi>(`observabilite/sante?fenetre=${String(fenetre.value)}`)
+    const lue = await api.lireSante({ fenetre: fenetre.value })
     if (moi !== sequence) return
     vue.value = lue
     etat.value = 'pret'

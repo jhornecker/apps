@@ -1,3 +1,5 @@
+import { useApiParametrage } from '~/api/parametrage'
+
 /**
  * Extensions actives (`GET /extensions`), lues une fois par session de navigation. Tant que la lecture n'a pas abouti (ou si elle
  * échoue), aucune extension n'est tenue pour active : une extension inactive ne laisse aucune trace à l'écran.
@@ -5,7 +7,7 @@
  */
 export const useExtensions = () => {
   const etat = useState<readonly string[] | null>('extensions-actives', () => null)
-  const api = useApi()
+  const api = useApiParametrage()
   const { etat: session } = useSession()
   const charger = async (): Promise<void> => {
     if (etat.value !== null) return
@@ -14,7 +16,7 @@ export const useExtensions = () => {
       return
     }
     try {
-      etat.value = (await api.lire<{ actives: readonly string[] }>('extensions')).actives
+      etat.value = (await api.lireExtensions()).actives
     } catch {
       etat.value = []
     }

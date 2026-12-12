@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import type { EnjeuOperationnelApi } from '~/utils/enjeux-okr'
-import type { MatriceGapsApi } from '~/utils/matrice-gaps'
 
 /**
  * Rattache des gaps existants à un enjeu opérationnel : la liste vient de la matrice des gaps (gaps sans enjeu d'abord), chaque rattachement est
@@ -13,7 +14,8 @@ import type { MatriceGapsApi } from '~/utils/matrice-gaps'
 const props = defineProps<{ enjeu: EnjeuOperationnelApi }>()
 const emit = defineEmits<{ ferme: []; rattache: []; creer: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
+const apiEnjeux = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 type Candidat = { id: string; titre: string; enjeu: string | null }
 const candidats = ref<Candidat[]>([])
@@ -21,7 +23,7 @@ const choisis = ref<string[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 onMounted(async () => {
   try {
-    const m = await api.lire<MatriceGapsApi>('matrice-gaps')
+    const m = await apiEnjeux.lireMatriceGaps({ requete: '' })
     const tous = m.groupes.flatMap((g) => g.gaps.map((gap) => ({ id: gap.id, titre: gap.titre, enjeu: g.enjeu === null ? null : g.enjeu.id })))
     candidats.value = tous.filter((c) => c.enjeu !== props.enjeu.id).sort((a, b) => Number(a.enjeu !== null) - Number(b.enjeu !== null) || a.id.localeCompare(b.id))
     etat.value = 'pret'
@@ -32,7 +34,7 @@ onMounted(async () => {
 const aucun = computed(() => etat.value === 'pret' && candidats.value.length === 0)
 const rattacher = async (): Promise<void> => {
   const ok = await executer(async () => {
-    for (const id of choisis.value) await api.ecrire('commandes/gererLien', 'POST', { id, action: 'ajouter', lien: { type: 'sert', cible: props.enjeu.id } })
+    for (const id of choisis.value) await api.gererLien({ id, action: 'ajouter', lien: { type: 'sert', cible: props.enjeu.id } })
   })
   if (ok) emit('rattache')
 }

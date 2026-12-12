@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import AjustementInitiative from '~/components/budget/AjustementInitiative.vue'
 import CalendrierInitiative from '~/components/budget/CalendrierInitiative.vue'
 import ChargesInitiative from '~/components/budget/ChargesInitiative.vue'
@@ -13,8 +15,8 @@ import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import { useModeEdition } from '~/composables/useModeEdition'
-import { corpsSaisie, lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget } from '~/utils/budget'
-import type { FicheApi } from '~/utils/fiches/types'
+import type { SaisieInitiative } from '~/api/budget.types'
+import { lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget } from '~/utils/budget'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -40,7 +42,8 @@ const props = withDefaults(defineProps<{
 }>(), { exerciceId: undefined, sansBascule: false, modifiable: true, tiroir: false })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
+const apiObjets = useApiObjets()
 const { libelle, charger: chargerParametrage } = useParametrage()
 const { edition, mode } = useModeEdition()
 
@@ -79,7 +82,7 @@ const lire = async (): Promise<void> => {
     etat.value = 'vide'
     return
   }
-  const fiche = await api.lire<FicheApi>(`objets/${encodeURIComponent(props.id)}`)
+  const fiche = await apiObjets.lireFiche({ id: props.id })
   exercice.value = lu.exercice
   lecture.value = lu.lecture
   objet.value = fiche.objet
@@ -101,15 +104,22 @@ watch(() => props.id, () => {
 })
 
 /** Une saisie : commande de l'initiative avec l'empreinte de la dernière lecture ; l'onglet est relu (refus compris) et la fiche prévenue. Les commandes de chiffrage portent l'exercice affiché : le serveur refuse l'écriture s'il est clos. */
-const COMMANDES_DE_CHIFFRAGE = ['definirSousEnveloppes', 'definirRunInitiative', 'definirTransversesInitiative']
-const ecrire = async (commande: string, champs: Record<string, unknown>): Promise<void> => {
+const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
   const l = lecture.value
   if (l === undefined || occupe.value) return
-  const avecExercice = COMMANDES_DE_CHIFFRAGE.includes(commande) && exercice.value !== undefined ? { exercice: exercice.value.id } : {}
+  const cible = { id: props.id, empreinte: l.empreinte }
+  const chiffrage = exercice.value === undefined ? {} : { exercice: exercice.value.id }
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire(`commandes/${commande}`, 'POST', corpsSaisie(props.id, l.empreinte, { ...avecExercice, ...champs }))
+    // Les commandes de chiffrage portent l'exercice affiché : le serveur refuse l'écriture s'il est clos.
+    switch (saisie[0]) {
+      case 'definirSousEnveloppes': await api.definirSousEnveloppes({ ...cible, ...chiffrage, ...saisie[1] }); break
+      case 'definirRunInitiative': await api.definirRunInitiative({ ...cible, ...chiffrage, ...saisie[1] }); break
+      case 'definirTransversesInitiative': await api.definirTransversesInitiative({ ...cible, ...chiffrage, ...saisie[1] }); break
+      case 'definirDemarrage': await api.definirDemarrage({ ...cible, ...saisie[1] }); break
+      case 'definirStatutBudget': await api.definirStatutBudget({ ...cible, ...saisie[1] }); break
+    }
   } catch (e) {
     dire(e)
   } finally {

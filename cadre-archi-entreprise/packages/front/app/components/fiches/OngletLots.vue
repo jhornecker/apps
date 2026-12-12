@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
+import { useApiRoadmap } from '~/api/roadmap'
+import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
@@ -12,6 +16,7 @@ import FriseLots from './FriseLots.vue'
 import PopupsLots from './PopupsLots.vue'
 import type { DependancesInitiativeApi } from '~/utils/dependances'
 import { alertesAffichees, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import type { ChampsLot } from '~/api/roadmap.types'
 import { trimestreCourant, trimestresProposes } from '~/utils/trimestres'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -23,7 +28,10 @@ import { useEnvoi } from '~/composables/useEnvoi'
  */
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
-const api = useApi()
+const apiBudget = useApiBudget()
+const apiRoadmap = useApiRoadmap()
+const apiParametrage = useApiParametrage()
+const apiAdherences = useApiAdherences()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<LotsInitiativeApi | undefined>(undefined)
@@ -35,14 +43,14 @@ const { erreur, envoi: occupe, executer } = useEnvoi()
 
 const charger = async (): Promise<void> => {
   try {
-    donnees.value = await api.lire<LotsInitiativeApi>(`objets/${encodeURIComponent(props.id)}/lots`)
+    donnees.value = await apiRoadmap.lireLotsInitiative({ id: props.id })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
     return
   }
   try {
-    liensEntrants.value = await api.lire<DependancesInitiativeApi>(`objets/${encodeURIComponent(props.id)}/dependances`)
+    liensEntrants.value = await apiAdherences.lireDependancesInitiative({ id: props.id })
   } catch {
     liensEntrants.value = undefined
   }
@@ -58,19 +66,19 @@ const trimestres = computed(() => {
   return trimestresProposes(depart, 12, [...(d ? [d] : []), ...(donnees.value?.lots ?? []).flatMap((l) => (l.demarrage ? [l.demarrage] : []))])
 })
 
-const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<void> => {
+const ecrire = async (commande: () => Promise<unknown>): Promise<void> => {
   if (occupe.value) return
-  await executer(() => api.ecrire(`commandes/${commande}`, 'POST', corps))
+  await executer(commande)
   // Relire aussi après un refus : l'écran reprend l'état du serveur (un champ édité sur place ne doit pas garder la valeur refusée).
   await charger()
 }
-const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire('changerStatutLot', { lot: lot.id, vers })
-const modifierDates = (lot: LotInitApi, champs: Record<string, unknown>): Promise<void> => ecrire('modifierLot', { lot: lot.id, ...champs })
-const definirDemarrage = (demarrage: string | null): Promise<void> => ecrire('definirDemarrage', { id: props.id, demarrage })
-const affecterEquipe = (equipe: string | null): Promise<void> => ecrire('affecterEquipeInitiative', { initiative: props.id, equipe })
+const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire(() => apiRoadmap.changerStatutLot({ lot: lot.id, vers }))
+const modifierDates = (lot: LotInitApi, champs: ChampsLot): Promise<void> => ecrire(() => apiRoadmap.modifierLot({ lot: lot.id, ...champs }))
+const definirDemarrage = (demarrage: string | null): Promise<void> => ecrire(() => apiBudget.definirDemarrage({ id: props.id, demarrage }))
+const affecterEquipe = (equipe: string | null): Promise<void> => ecrire(() => apiParametrage.affecterEquipeInitiative({ initiative: props.id, equipe }))
 const supprimer = async (lot: LotInitApi): Promise<void> => {
   if (globalThis.window !== undefined && !globalThis.window.confirm(t('lots.action.confirmer_suppression', { id: lot.id }))) return
-  await ecrire('supprimerLot', { lot: lot.id })
+  await ecrire(() => apiRoadmap.supprimerLot({ lot: lot.id }))
 }
 const fait = async (): Promise<void> => {
   formulaire.value = undefined

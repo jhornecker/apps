@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
@@ -17,14 +18,14 @@ import { texteErreurMep } from '~/utils/mep-erreur'
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiMep()
 const vue = ref<VueInitiativeMepApi | undefined>(undefined)
 const erreur = ref('')
 const edition = ref<ReleaseApi | 'nouvelle' | null>(null)
 
 const charger = async (): Promise<void> => {
   try {
-    vue.value = await api.lire<VueInitiativeMepApi>(`objets/${encodeURIComponent(props.id)}/mises-en-production`)
+    vue.value = await api.lireMisesEnProduction({ id: props.id })
     erreur.value = ''
   } catch (e) {
     erreur.value = texteErreurMep(e, t, te)
@@ -44,16 +45,16 @@ const lignes = computed(() => (vue.value?.releases ?? []).map((r) => ({ ...r }))
 const rel = (ligne: unknown): ReleaseApi => ligne as ReleaseApi
 const ncDe = (r: ReleaseApi): NcApi | undefined => (vue.value?.ncs ?? []).find((n) => n.id === r.nc)
 const ouvertes = computed(() => (vue.value?.ncs ?? []).filter((n) => !n.levee))
-const agir = async (chemin: string, corps: Record<string, unknown>): Promise<void> => {
+const agir = async (commande: () => Promise<unknown>): Promise<void> => {
   try {
-    await api.ecrire(chemin, 'POST', corps)
+    await commande()
     await charger()
   } catch (e) {
     erreur.value = texteErreurMep(e, t, te)
   }
 }
-const requalifier = (n: NcApi): Promise<void> => agir('commandes/requalifierNc', { nc: n.id, bloquante: !n.bloquante })
-const lever = (n: NcApi): Promise<void> => agir('commandes/leverNcComite', { nc: n.id })
+const requalifier = (n: NcApi): Promise<void> => agir(() => api.requalifierNc({ nc: n.id, bloquante: !n.bloquante }))
+const lever = (n: NcApi): Promise<void> => agir(() => api.leverNcComite({ nc: n.id }))
 const apres = async (): Promise<void> => {
   edition.value = null
   await charger()

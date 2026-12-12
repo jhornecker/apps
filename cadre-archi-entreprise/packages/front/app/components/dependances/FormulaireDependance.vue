@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
+import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import ChoixDependance from './ChoixDependance.vue'
 import type { NoeudDependancesApi } from '~/utils/dependances'
@@ -13,7 +14,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 const props = defineProps<{ initiative: string; noeuds: readonly NoeudDependancesApi[]; sourceInitiale?: string | undefined; cibleInitiale?: string | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiAdherences()
 const base = useId()
 
 const source = ref(props.sourceInitiale ?? props.noeuds[0]?.noeud ?? props.initiative)
@@ -29,7 +30,7 @@ const { envoi, erreur, executer } = useEnvoi()
 const enregistrer = async (): Promise<void> => {
   if (envoi.value || cibleRecherche.value === '') return
   await executer(async () => {
-    await api.ecrire('commandes/declarerDependance', 'POST', {
+    await api.declarerDependance({
       source: source.value, cible: lotCible.value === '' ? cibleRecherche.value : lotCible.value, nature: nature.value, criticite: criticite.value,
       ...(justification.value.trim() === '' ? {} : { justification: justification.value.trim() }),
       ...(nature.value === 'livrable' ? { livrableAttendu: livrable.value.trim() } : {}),

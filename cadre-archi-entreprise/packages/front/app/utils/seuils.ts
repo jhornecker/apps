@@ -23,11 +23,11 @@ export const clesModifiees = (saisie: SaisieSeuils, enregistres: SeuilsApi): Cle
   return CLES_SEUIL.filter((c) => saisie[c] !== ref[c])
 }
 
-/** Requête de l'aperçu : les seuils numériques saisis, tels quels (le serveur valide). */
+/** Paramètres de l'aperçu : les seuils numériques saisis, tels quels (le serveur valide). Le chemin est écrit par le client de notation. */
 export const requeteApercuSeuils = (saisie: SaisieSeuils): string => {
   const p = new URLSearchParams()
   for (const c of CLES_SEUIL) if (c !== 'synchronisationAuto') p.set(c, saisie[c].trim())
-  return `parametrage/notation/apercu?${p.toString()}`
+  return p.toString()
 }
 
 /** Corps de `modifierSeuilsNotation` : seules les clés modifiées partent ; un texte non numérique part tel quel et le serveur le refuse. */

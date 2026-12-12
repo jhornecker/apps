@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
 import { decoderPersonne } from '~/utils/personnes'
@@ -8,13 +9,13 @@ import { decoderPersonne } from '~/utils/personnes'
 /** « + » du haut : un enjeu stratégique (intitulé, porteur facultatif, horizon). Le serveur valide, borne leur nombre et rend le code créé. */
 const emit = defineEmits<{ ferme: []; cree: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 const titre = ref('')
 const porteur = ref('')
 const horizon = ref(new Date().getFullYear() + 2)
 const creer = async (): Promise<void> => {
-  const ok = await executer(() => api.ecrire('commandes/creerEnjeu', 'POST', { niveau: 'strategique', titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: decoderPersonne(porteur.value) }), horizon: horizon.value }))
+  const ok = await executer(() => api.creerEnjeu({ niveau: 'strategique', titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: decoderPersonne(porteur.value) }), horizon: horizon.value }))
   if (ok) emit('cree')
 }
 </script>

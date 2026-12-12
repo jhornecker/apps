@@ -83,8 +83,8 @@ describe('utils/exercice-campagnes', () => {
     expect(parametresOuverture('annuelle', 2)).toEqual({ nature: 'annuelle', debut: 1, dureeTrimestres: 4 })
     expect(choixDePeriode('s2')).toEqual({ type: 'semestre', debut: 3 })
     expect(choixDePeriode('t4')).toEqual({ type: 'trimestre', debut: 4 })
-    expect(requeteApercu('EXE-2027', 'trimestre', 3, null)).toBe('budget/exercices/EXE-2027/apercu-ouverture?nature=periode&debut=3&duree=1')
-    expect(requeteApercu('EXE-2027', 'trimestre', 3, ['digital', 'data'])).toContain('portefeuilles=digital%2Cdata')
+    expect(requeteApercu('trimestre', 3, null)).toBe('nature=periode&debut=3&duree=1')
+    expect(requeteApercu('trimestre', 3, ['digital', 'data'])).toContain('portefeuilles=digital%2Cdata')
   })
   it('géométrie du graphe : la fin du trait plein suit le dernier trimestre traité', () => {
     const g = geometrieGraphe(2_000, 2_400, 2)

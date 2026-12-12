@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OngletArbitrer from '~/components/budget/fiche/OngletArbitrer.vue'
@@ -14,7 +15,7 @@ import { COULEURS_PRIORITE } from '~/composables/useGrilleGestes'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { lireErreurApi } from '~/utils/actions'
 import { lienFiche } from '~/utils/ids'
-import { ongletFiche, urlFiche, type FicheArbitrageApi, type OngletFiche } from '~/utils/fiche-arbitrage'
+import { ongletFiche, type FicheArbitrageApi, type OngletFiche } from '~/utils/fiche-arbitrage'
 
 /**
  * Fiche latérale (UX-E04-F07, F20) : le panneau qui s'ouvre depuis la grille et les autres vues de la campagne (Arbitrer, Détail, Ajuster = revue du reste à
@@ -25,7 +26,7 @@ import { ongletFiche, urlFiche, type FicheArbitrageApi, type OngletFiche } from 
 const props = withDefaults(defineProps<{ id: string; exercice: string; onglet: OngletFiche; libelle: (code: string) => string; campagne?: string | null }>(), { campagne: null })
 const emit = defineEmits<{ ferme: []; onglet: [onglet: OngletFiche]; modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { edition } = useModeEdition()
 const fiche = ref<FicheArbitrageApi | undefined>(undefined)
 const racine = ref<HTMLElement | null>(null)
@@ -38,7 +39,7 @@ let numero = 0
 const charger = async (): Promise<void> => {
   const mien = ++numero
   try {
-    const lue = await api.lire<FicheArbitrageApi>(urlFiche(props.id, props.exercice, props.campagne))
+    const lue = await api.lireFicheArbitrage({ id: props.id, exercice: props.exercice, campagne: props.campagne })
     if (mien !== numero) return
     const ouverture = etat.value !== 'pret'
     fiche.value = lue

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import GenererDossier from '~/components/fiches/GenererDossier.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe } from '~/utils/depot'
@@ -15,7 +16,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const { aRole } = useSession()
-const api = useApi()
+const api = useApiObjets()
 
 type Envoi = { cle: number; nom: string; etat: 'attente' | 'envoi' | 'ok' | 'erreur' }
 const envois = ref<Envoi[]>([])
@@ -51,7 +52,7 @@ const deposer = async (fichiers: File[]): Promise<void> => {
     maj(cle, 'envoi')
     try {
       const contenuBase64 = octetsVersBase64(new Uint8Array(await fichier.arrayBuffer()))
-      await api.ecrire('commandes/joindreDocument', 'POST', { id: props.id, nom: fichier.name, contenuBase64 })
+      await api.joindreDocument({ id: props.id, nom: fichier.name, contenuBase64 })
       maj(cle, 'ok')
       reussis++
     } catch {

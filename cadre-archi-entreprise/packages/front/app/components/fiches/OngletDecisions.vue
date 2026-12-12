@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import { type ActionConfig } from '~/utils/actions'
@@ -19,7 +20,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiInstances()
 const { erreur: message, dire } = useEnvoi()
 const formulaire = ref<ActionConfig | undefined>(undefined)
 
@@ -92,7 +93,7 @@ const changerStatut = async (x: TacheAdrApi, vers: string, champ: HTMLSelectElem
     return
   }
   try {
-    await api.ecrire('commandes/gererTacheAdr', 'POST', corpsStatutTache(props.fiche.id, x.id, vers))
+    await api.gererTacheAdr(corpsStatutTache(props.fiche.id, x.id, vers))
     emit('change')
   } catch (e) {
     remettre()

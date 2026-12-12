@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import LignesEnveloppe from '~/components/budget/LignesEnveloppe.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -30,19 +31,19 @@ const saisie = ref(props.enveloppe === null ? '' : String(props.enveloppe))
 const brute = computed(() => saisie.value.replace(/[\s\u00a0\u202f]/g, ''))
 const invalide = computed(() => brute.value !== '' && !/^\d{1,12}([.,]\d{1,2})?$/.test(brute.value))
 const montant = computed<number | null>(() => (brute.value === '' || invalide.value ? null : Math.round(Number(brute.value.replace(',', '.')))))
-const api = props.globale === undefined ? useApi() : undefined
+const api = props.globale === undefined ? useApiParametrage() : undefined
 /** Aperçu du serveur pour la saisie en cours ; nul tant qu'il n'a pas répondu (la ligne enregistrée fait foi). */
 const apercu = ref<ApercuEcartEquipesApi | null>(null)
 let demande = ''
 let minuteur: ReturnType<typeof setTimeout> | undefined
-const demander = async (url: string): Promise<void> => {
+const demander = async (requete: string): Promise<void> => {
   if (api === undefined) return
-  demande = url
+  demande = requete
   try {
-    const r = await api.lire<ApercuEcartEquipesApi>(url)
-    if (url === demande) apercu.value = r
+    const r = await api.lireApercuEcartEquipes({ requete })
+    if (requete === demande) apercu.value = r
   } catch {
-    if (url === demande) apercu.value = null
+    if (requete === demande) apercu.value = null
   }
 }
 watch(montant, (valeur) => {
@@ -50,7 +51,7 @@ watch(montant, (valeur) => {
   if (code === undefined || api === undefined) return
   const parametres = new URLSearchParams({ trimestre: props.trimestre, portefeuille: code, ...(valeur === null ? {} : { enveloppe: String(Math.round(valeur)) }) })
   if (minuteur !== undefined) clearTimeout(minuteur)
-  minuteur = setTimeout(() => void demander(`equipes/ecart/apercu?${parametres.toString()}`), DELAI_APERCU_EQUIPES)
+  minuteur = setTimeout(() => void demander(parametres.toString()), DELAI_APERCU_EQUIPES)
 })
 onBeforeUnmount(() => { if (minuteur !== undefined) clearTimeout(minuteur) })
 const ligneVue = computed(() => apercu.value?.ligne ?? props.ligne)

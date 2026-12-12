@@ -1,11 +1,18 @@
+import { useApiBudget } from '~/api/budget'
+import { useApiObjets } from '~/api/objets'
 import { ref } from 'vue'
+import { useApiRoadmap } from '~/api/roadmap'
+import { useApiAdherences } from '~/api/adherences'
 import { useEnvoi } from '~/composables/useEnvoi'
-import type { DependancesInitiativeApi } from '~/utils/dependances'
-import type { LotsInitiativeApi } from '~/utils/lots'
+import type { DependancesInitiativeApi } from '~/api/adherences.types'
+import type { LotsInitiativeApi } from '~/api/roadmap.types'
 
 /** Données de l'onglet Planning : lots et dépendances lus par le BFF, et l'exécution d'une commande suivie de la relecture. */
 export const usePlanningDonnees = (id: () => string, surChange: () => void) => {
-  const api = useApi()
+  const objets = useApiObjets()
+  const budget = useApiBudget()
+  const adherences = useApiAdherences()
+  const roadmap = useApiRoadmap()
   const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
   const lots = ref<LotsInitiativeApi | undefined>(undefined)
   const deps = ref<DependancesInitiativeApi | undefined>(undefined)
@@ -15,8 +22,8 @@ export const usePlanningDonnees = (id: () => string, surChange: () => void) => {
   const charger = async (): Promise<void> => {
     try {
       const [l, d] = await Promise.all([
-        api.lire<LotsInitiativeApi>(`objets/${encodeURIComponent(id())}/lots`),
-        api.lire<DependancesInitiativeApi>(`objets/${encodeURIComponent(id())}/dependances`),
+        roadmap.lireLotsInitiative({ id: id() }),
+        adherences.lireDependancesInitiative({ id: id() }),
       ])
       lots.value = l
       deps.value = d
@@ -41,6 +48,6 @@ export const usePlanningDonnees = (id: () => string, surChange: () => void) => {
       occupe.value = false
     }
   }
-  return { api, etat, lots, deps, erreur, occupe, charger, executer }
+  return { objets, budget, adherences, roadmap, etat, lots, deps, erreur, occupe, charger, executer }
 }
 export type PlanningDonnees = ReturnType<typeof usePlanningDonnees>

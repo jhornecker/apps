@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { SujetOrdreDuJourApi as Sujet } from '~/api/instances.types'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import { estId, typeDeId } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { Reference } from '~/utils/references'
-import { avecGestesDecision, configDecision, type GestesDecisionApi } from '~/utils/decision'
+import { avecGestesDecision, configDecision } from '~/utils/decision'
 import { libellePersonne } from '~/utils/personnes'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
@@ -19,12 +22,12 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
  * clôture avec actions et compte rendu. Les règles (ordre, ADR requis, issues) restent dans les commandes.
  */
-type Sujet = { type: 'decision' | 'initiative'; id: string; titre: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
-const api = useApi()
+const api = useApiObjets()
+const apiInstances = useApiInstances()
 
 const propositions = ref<readonly Sujet[]>([])
 const retenus = ref<Record<string, boolean>>({})
@@ -67,7 +70,7 @@ const retirerInscrit = async (adr: string): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire('commandes/desinscrireAdr', 'POST', { revue: props.fiche.id, adr })
+    await apiInstances.desinscrireAdr({ revue: props.fiche.id, adr })
     emit('change')
   } catch (e) {
     erreur(e)
@@ -100,7 +103,7 @@ const lignesActions = computed(() => actionsSuivi.value.map((a, rang) => ({ rang
 const changerStatut = async (i: number, a: ActionSuivi, statut: string, champ: HTMLSelectElement): Promise<void> => {
   message.value = ''
   try {
-    await api.ecrire('commandes/gererActionRevue', 'POST', { revue: props.fiche.id, operation: 'modifier', index: i, action: { ...a, statut } })
+    await apiInstances.gererActionRevue({ revue: props.fiche.id, operation: 'modifier', index: i, action: { ...a, statut } })
     emit('change')
   } catch (e) {
     champ.value = a.statut
@@ -119,7 +122,7 @@ const enregistrerCr = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire('commandes/redigerCompteRendu', 'POST', { revue: props.fiche.id, compteRendu: crTexte.value })
+    await apiInstances.redigerCompteRendu({ revue: props.fiche.id, compteRendu: crTexte.value })
     crEdition.value = false
     emit('change')
   } catch (e) {
@@ -131,7 +134,7 @@ const enregistrerCr = async (): Promise<void> => {
 const supprimer = async (index: number): Promise<void> => {
   message.value = ''
   try {
-    await api.ecrire('commandes/gererActionRevue', 'POST', corpsRetraitAction(props.fiche.id, index))
+    await apiInstances.gererActionRevue(corpsRetraitAction(props.fiche.id, index))
     emit('change')
   } catch (e) {
     erreur(e)
@@ -151,7 +154,7 @@ const proposer = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    const r = await api.ecrire<{ sujets: Sujet[] }>('commandes/proposerOrdreDuJour', 'POST', { revue: props.fiche.id })
+    const r = await apiInstances.proposerOrdreDuJour({ revue: props.fiche.id })
     propositions.value = r.sujets
     retenus.value = Object.fromEntries(r.sujets.map((s) => [s.id, true]))
   } catch (e) {
@@ -165,7 +168,7 @@ const valider = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    const r = await api.ecrire<{ adrNonPrets: string[] }>('commandes/validerOrdreDuJour', 'POST', { revue: props.fiche.id, sujets })
+    const r = await apiInstances.validerOrdreDuJour({ revue: props.fiche.id, sujets })
     nonPrets.value = r.adrNonPrets
     propositions.value = []
     emit('change')
@@ -179,7 +182,7 @@ const clore = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire('commandes/cloreRevue', 'POST', { revue: props.fiche.id, actions: [] })
+    await apiInstances.cloreRevue({ revue: props.fiche.id, actions: [] })
     emit('change')
   } catch (e) {
     erreur(e)
@@ -191,7 +194,7 @@ const clore = async (): Promise<void> => {
 const decider = async (adr: string): Promise<void> => {
   const config = configDecision(props.fiche.id)
   try {
-    decision.value = { idObjet: adr, config: avecGestesDecision(config, await api.lire<GestesDecisionApi>(`objets/${encodeURIComponent(adr)}/decision/gestes`)) }
+    decision.value = { idObjet: adr, config: avecGestesDecision(config, await api.lireGestesDecision({ id: adr })) }
   } catch {
     decision.value = { idObjet: adr, config }
   }

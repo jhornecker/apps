@@ -10,7 +10,7 @@ import { useCampagneCourante } from '~/composables/useCampagneCourante'
 import { creerI18n } from '~/i18n/options'
 import type { LigneSousEnveloppesApi } from '~/utils/budget'
 import {
-  campagneParDefaut, classeLigneCampagne, criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, lignesCampagne, moisDeCampagne, periodeDeCampagne, requeteDeCriteresCampagne, urlGrilleCampagne, vueDEtape,
+  campagneParDefaut, classeLigneCampagne, criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, lignesCampagne, moisDeCampagne, periodeDeCampagne, requeteDeCriteresCampagne, vueDEtape,
   type GrilleCampagneApi,
 } from '~/utils/grille-campagne'
 import { synthesesSansCampagne } from './budget-fixtures'
@@ -40,8 +40,6 @@ describe('utils/grille-campagne', () => {
     expect(criteresCampagneDeRequete({ affichage: 'portefeuille', tri: 'build:desc' })).toEqual({ affichage: 'portefeuille', tri: { colonne: 'build', sens: 'desc' } })
     expect(criteresCampagneDeRequete({ affichage: 'autre', tri: 'cumul:asc' })).toEqual({ affichage: 'classique', tri: null })
     expect(requeteDeCriteresCampagne({ affichage: 'classique', tri: null })).toEqual({})
-    expect(urlGrilleCampagne('EXE-2027-T1', { affichage: 'classique', tri: null })).toBe('budget/campagnes/EXE-2027-T1/grille')
-    expect(urlGrilleCampagne('EXE-2027-T1', { affichage: 'portefeuille', tri: { colonne: 'priorite', sens: 'asc' } })).toBe('budget/campagnes/EXE-2027-T1/grille?affichage=portefeuille&tri=priorite%3Aasc')
   })
   it('lignes : intitulés de groupe, ligne de base avant la ligne désignée, atterrissage en dernier (période classique)', () => {
     const l = lignesCampagne(grilleT1())

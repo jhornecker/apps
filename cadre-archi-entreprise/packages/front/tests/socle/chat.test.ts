@@ -23,7 +23,8 @@ import {
 } from '~/utils/chat'
 import { conflit, partielle, prioriteEnAttente, prioriteExecutee } from './modification-fixtures'
 import { creationContexte, creationEchecPartiel, creationExecutee } from './saisie-l2-fixtures'
-import { cleErreurChat, codeDeReponse, creerSessionChat, type OutilsChat } from '~/utils/chat-session'
+import { cleErreurChat, codeDeReponse, creerSessionChat } from '~/utils/chat-session'
+import { enOutils, type OutilsTransportChat } from './outils-chat'
 
 const ID = 'CNV-0123456789ab'
 const conversation = (messages: ConversationVueApi['messages'] = [], extra: Partial<ConversationVueApi> = {}): ConversationVueApi => ({
@@ -120,11 +121,11 @@ describe('codes d\'erreur', () => {
   })
 })
 
-const outilsDeTest = (surcharge: Partial<OutilsChat> & { conv?: ConversationVueApi; resume?: unknown[] } = {}) => {
+const outilsDeTest = (surcharge: Partial<OutilsTransportChat> & { conv?: ConversationVueApi; resume?: unknown[] } = {}) => {
   const stockage = new Map<string, string>()
   const appels: string[] = []
   let courante = surcharge.conv ?? conversation()
-  const outils: OutilsChat = {
+  const outils: OutilsTransportChat = {
     lire: (async (chemin: string) => {
       appels.push(`GET ${chemin}`)
       if (chemin === 'chat/etat') return ETAT_ACTIF
@@ -155,7 +156,7 @@ describe('session du chat', () => {
       const e1 = evt({ type: 'debut', conversation: ID }) + evt({ type: 'outil', nom: 'adr_en_attente', statut: 'en_cours' })
       return flux([e1.slice(0, 40), e1.slice(40), evt({ type: 'outil', nom: 'adr_en_attente', statut: 'ok' }), evt({ type: 'texte', fragment: 'ADR-004 attend.' }), evt({ type: 'fin', degrade: false })])
     }
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.initialiser()
     await s.ouvrir()
     expect(s.actif.value).toBe(true)
@@ -181,7 +182,7 @@ describe('session du chat', () => {
       corps = c
       return flux([evt({ type: 'correspondance', correspondance: 'COR-2' }), evt({ type: 'fin', degrade: false })])
     }
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.initialiser()
     await s.ouvrir()
     const p = s.repondre('COR-1', { genre: 'existante', code: 'socle' }, 'Socle technique')
@@ -194,7 +195,7 @@ describe('session du chat', () => {
   it('une réponse d\'erreur avant le flux (409, 400…) est signalée sans message fantôme', async () => {
     const d = outilsDeTest()
     d.outils.flux = async () => new Response(JSON.stringify({ erreur: { code: 'etat_incompatible', id: ID, statut: 'tour_en_cours' } }), { status: 409 })
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     await s.envoyer('Bonjour')
     expect(s.erreur.value).toBe('tour_en_cours')
@@ -205,7 +206,7 @@ describe('session du chat', () => {
   it('un flux coupé ouvre la reprise : le serveur a mené le tour, la session le relit', async () => {
     const d = outilsDeTest()
     d.outils.flux = async () => { throw new TypeError('network error') }
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'x', fichiers: [], tableauMasque: false }, { role: 'assistant', date: '2026-11-30T10:00:05.000Z', texte: 'Fait.', outils: [], blocs: [], coupee: false }]))
     await s.envoyer('x')
@@ -218,7 +219,7 @@ describe('session du chat', () => {
     const d = outilsDeTest({ conv: conversation([], { enCours: true }) })
     let pauses = 0
     d.outils.pause = async () => { pauses++; if (pauses === 2) d.definir(conversation([])) }
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     await s.reprendre()
     expect(pauses).toBe(2)
@@ -228,7 +229,7 @@ describe('session du chat', () => {
   it('signale le mode dégradé et un erreur de tour du flux', async () => {
     const d = outilsDeTest()
     d.outils.flux = async () => flux([evt({ type: 'debut', conversation: ID }), evt({ type: 'fin', degrade: true })])
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     await s.envoyer('Bonjour')
     expect(s.degrade.value).toBe(true)
@@ -240,13 +241,13 @@ describe('session du chat', () => {
 
   it('mémorise ouvert/réduit et la conversation, et les restaure', async () => {
     const d = outilsDeTest()
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     expect(JSON.parse(d.stockage.get(CLE_STOCKAGE_CHAT) ?? '{}')).toEqual({ ouvert: true, conversation: ID })
     s.fermer()
     expect(JSON.parse(d.stockage.get(CLE_STOCKAGE_CHAT) ?? '{}')).toMatchObject({ ouvert: false })
     d.stockage.set(CLE_STOCKAGE_CHAT, JSON.stringify({ ouvert: true, conversation: ID }))
-    const autre = creerSessionChat(d.outils)
+    const autre = creerSessionChat(enOutils(d.outils))
     await autre.initialiser()
     expect(autre.ouvert.value).toBe(true)
     expect(autre.courante.value?.id).toBe(ID)
@@ -255,7 +256,7 @@ describe('session du chat', () => {
   it('sans assistant actif, n\'envoie rien', async () => {
     const d = outilsDeTest()
     d.outils.lire = (async (c: string) => (c === 'chat/etat' ? { ...ETAT_ACTIF, actif: false } : c === 'chat/conversations' ? [] : conversation())) as never
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     await s.envoyer('Bonjour')
     expect(s.actif.value).toBe(false)
@@ -264,7 +265,7 @@ describe('session du chat', () => {
 
   it('UX-E13-L3 : preparer ouvre le panneau, place le texte dans la saisie, demande le focus et n\'envoie rien', async () => {
     const d = outilsDeTest()
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     expect(s.ouvert.value).toBe(false)
     await s.preparer('Remplis la valeur d\'après la qualification.')
     expect(s.ouvert.value).toBe(true)
@@ -277,7 +278,7 @@ describe('session du chat', () => {
 
   it('crée, choisit et supprime des conversations', async () => {
     const d = outilsDeTest({ resume: [] })
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     await s.nouvelle()
     expect(d.appels).toContain('POST commandes/creerConversation')
@@ -362,7 +363,7 @@ describe('PanneauChat', () => {
   let session: ReturnType<typeof creerSessionChat>
   beforeEach(() => {
     d = outilsDeTest({ resume: [], conv: conversation() })
-    session = creerSessionChat(d.outils)
+    session = creerSessionChat(enOutils(d.outils))
     vi.stubGlobal('useChat', () => session)
     vi.stubGlobal('useSession', () => ({ aRole: (...r: string[]) => r.includes('architecte') }))
   })
@@ -432,7 +433,7 @@ describe('PanneauChat', () => {
 
   it('sans assistant : le panneau l\'explique, la saisie est désactivée, rien ne plante', async () => {
     d.outils.lire = (async (c: string) => (c === 'chat/etat' ? { ...ETAT_ACTIF, actif: false } : c === 'chat/conversations' ? [] : conversation())) as never
-    session = creerSessionChat(d.outils)
+    session = creerSessionChat(enOutils(d.outils))
     const w = await monter()
     expect(w.find('.pastille-degrade').exists()).toBe(true)
     await w.find('button.barre').trigger('click')
@@ -615,7 +616,7 @@ describe('session : fichiers et propositions', () => {
     const d = outilsDeTest()
     const envois: { chemin: string; corps: { nom: string; contenuBase64: string } }[] = []
     d.outils.ecrire = (async (chemin: string, _m: string, corps: never) => { if (chemin.includes('deposer')) envois.push({ chemin, corps }); return { id: ID } }) as never
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     await s.deposer([new File(['Bonjour'], 'a.md'), new File(['x'], 'b.md')])
     expect(envois.map((e) => e.corps.nom)).toEqual(['a.md', 'b.md'])
@@ -629,7 +630,7 @@ describe('session : fichiers et propositions', () => {
     const d = outilsDeTest()
     const appels: { chemin: string; corps: unknown }[] = []
     d.outils.ecrire = (async (chemin: string, _m: string, corps: unknown) => { appels.push({ chemin, corps }); return {} }) as never
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     expect(await s.confirmer('PRO-1', 'j'.repeat(48))).toBe(true)
     expect(appels.at(-1)).toEqual({ chemin: 'commandes/confirmerProposition', corps: { conversation: ID, proposition: 'PRO-1', jeton: 'j'.repeat(48) } })
@@ -644,7 +645,7 @@ describe('session : fichiers et propositions', () => {
     let appels = 0
     let liberer: () => void = () => undefined
     d.outils.ecrire = (async () => { appels++; await new Promise<void>((ok) => { liberer = ok }); return {} }) as never
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     const a = s.confirmer('PRO-1', 'j')
     await nextTick()
@@ -665,7 +666,7 @@ describe('PanneauChat : questions, synthèse, fichiers', () => {
   beforeEach(() => vi.stubGlobal('useSession', () => ({ aRole: (...r: string[]) => r.includes('architecte') })))
   afterEach(() => vi.unstubAllGlobals())
   const monter = async (d: ReturnType<typeof outilsDeTest>) => {
-    const session = creerSessionChat(d.outils)
+    const session = creerSessionChat(enOutils(d.outils))
     vi.stubGlobal('useChat', () => session)
     const w = mount(PanneauChat, { global: global(), attachTo: document.body })
     await flushPromises()
@@ -734,7 +735,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
     const envoyes: unknown[] = []
     d.outils.flux = async (_c, corps) => { envoyes.push(corps); return flux([evt({ type: 'fin', degrade: false })]) }
     let contexte: ContextePageApi = { page: 'fiche', objet: 'INI-007', onglet: 'synthese' }
-    const s = creerSessionChat({ ...d.outils, contexte: () => contexte })
+    const s = creerSessionChat({ ...enOutils(d.outils), contexte: () => contexte })
     await s.ouvrir()
     await s.envoyer('la priorité est 1')
     contexte = { page: 'liste', type: 'initiative' }
@@ -749,7 +750,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
     const d = outilsDeTest({ conv: avecModification([prioriteEnAttente]) })
     const envoyes: { texte: string }[] = []
     d.outils.flux = async (_c, corps) => { envoyes.push(corps as { texte: string }); return flux([evt({ type: 'resultat', proposition: 'PRO-1' }), evt({ type: 'fin', degrade: false })]) }
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     await s.envoyer('oui')
     expect(envoyes.map((e) => e.texte)).toEqual(['oui'])
@@ -761,7 +762,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
     const enc = new TextEncoder()
     let flux_: ReadableStreamDefaultController<Uint8Array> | undefined
     d.outils.flux = async () => new Response(new ReadableStream<Uint8Array>({ start(c) { flux_ = c } }), { status: 200 })
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
     const p = s.envoyer('oui')
     await flushPromises()
@@ -782,7 +783,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
       d.definir(avecModification([prioriteExecutee], [{ type: 'proposition', proposition: 'PRO-2' }]))
       return {}
     }) as never
-    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    const s = creerSessionChat({ ...enOutils(d.outils), signaler: (o) => signales.push(o) })
     vi.stubGlobal('useChat', () => s)
     const w = mount(PanneauChat, { global: global(), attachTo: document.body })
     await flushPromises()
@@ -803,7 +804,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
   it('une conversation déjà enregistrée qu\'on ouvre ne relit rien', async () => {
     const d = outilsDeTest({ conv: avecModification([prioriteExecutee]) })
     const signales: string[] = []
-    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    const s = creerSessionChat({ ...enOutils(d.outils), signaler: (o) => signales.push(o) })
     await s.ouvrir()
     await s.recharger()
     expect(signales).toEqual([])
@@ -812,7 +813,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
   it('un enregistrement partiel signale l\'objet ; un échec sans étape appliquée, non', async () => {
     const d = outilsDeTest({ conv: avecModification([]) })
     const signales: string[] = []
-    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    const s = creerSessionChat({ ...enOutils(d.outils), signaler: (o) => signales.push(o) })
     await s.ouvrir()
     d.definir(avecModification([conflit]))
     await s.recharger()
@@ -825,7 +826,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
   it('une création confirmée signale les objets créés (la liste ouverte se relit), une seule fois ; une création partielle aussi', async () => {
     const d = outilsDeTest({ conv: conversation([], { propositions: [creationContexte] }) })
     const signales: string[] = []
-    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    const s = creerSessionChat({ ...enOutils(d.outils), signaler: (o) => signales.push(o) })
     await s.ouvrir()
     d.definir(conversation([], { propositions: [creationExecutee] }))
     await s.recharger()
@@ -839,7 +840,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
   it('le fil choisit la carte : création → CarteCreation (sans mode d\'édition), modification → CarteModification', async () => {
     const blocs = [{ type: 'proposition' as const, proposition: 'PRO-1' }, { type: 'resultat' as const, proposition: 'PRO-5' }]
     const d = outilsDeTest({ conv: conversation([{ role: 'assistant', date: '2026-11-30T10:00:00.000Z', texte: 'Voici.', outils: [], blocs, coupee: false }], { propositions: [creationContexte, creationExecutee] }) })
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     vi.stubGlobal('useChat', () => s)
     const w = mount(PanneauChat, { global: global(), attachTo: document.body })
     await flushPromises()
@@ -853,7 +854,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
 
   it('« Corriger » rend le focus à la saisie sans rien appeler ; la carte du résultat suit dans le fil', async () => {
     const d = outilsDeTest({ conv: avecModification([prioriteEnAttente, prioriteExecutee], [{ type: 'proposition', proposition: 'PRO-1' }, { type: 'resultat', proposition: 'PRO-2' }]) })
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     vi.stubGlobal('useChat', () => s)
     const w = mount(PanneauChat, { global: global(), attachTo: document.body })
     await flushPromises()
@@ -870,7 +871,7 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
 
   it('un message du bandeau : le panneau montre « Contexte utilisé » au-dessus du fil', async () => {
     const d = outilsDeTest()
-    const s = creerSessionChat(d.outils)
+    const s = creerSessionChat(enOutils(d.outils))
     vi.stubGlobal('useChat', () => s)
     const w = mount(PanneauChat, { global: global(), attachTo: document.body })
     await flushPromises()

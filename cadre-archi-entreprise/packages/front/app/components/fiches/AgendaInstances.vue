@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import { libelleAgenda, type AgendaApi } from '~/utils/agenda'
 
@@ -8,7 +9,7 @@ import { libelleAgenda, type AgendaApi } from '~/utils/agenda'
  * prochaine séance et la liste des séances avec le nombre de décisions inscrites. La prochaine séance est calculée par le serveur.
  */
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiInstances()
 const { date } = useFormat()
 const { parametrage, charger: chargerParametrage, libelle: libellePortefeuille } = useParametrage()
 const agendas = ref<readonly AgendaApi[]>([])
@@ -16,7 +17,7 @@ const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 onMounted(async () => {
   void chargerParametrage()
   try {
-    agendas.value = await api.lire<AgendaApi[]>('agenda')
+    agendas.value = await api.lireAgenda()
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

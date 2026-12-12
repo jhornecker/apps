@@ -21,84 +21,62 @@ const clients = tous.filter((f) => f.startsWith(dossierApi) && /^[a-z-]+\.ts$/.t
 const horsApi = tous.filter((f) => !f.startsWith(dossierApi))
 const lu = (f: string): string => readFileSync(f, 'utf8')
 const rel = (f: string): string => f.slice(racine.length)
+/** Source sans commentaires (bloc, ligne seule, `<!-- -->`) : un chemin cité dans un commentaire n'est pas un appel. */
+const code = (f: string): string => lu(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
 
-/** Fichiers (chemins relatifs à `app/`) de domaines migrés : aucun n'appelle `useApi()`. À remplir à chaque étape de migration. */
-const FICHIERS_MIGRES: readonly string[] = [
-  'components/evaluation/ApercuC4.vue',
-  'components/evaluation/BandeauVerdictsAssistant.vue',
-  'components/evaluation/ContradictionsGraphe.vue',
-  'components/evaluation/CreationsEvaluation.vue',
-  'components/evaluation/DialogueGraphe.vue',
-  'components/evaluation/DialogueVerdict.vue',
-  'components/evaluation/NoteArchitectureEvaluation.vue',
-  'components/evaluation/OngletEvaluations.vue',
-  'components/evaluation/ReglesEvaluation.vue',
-  'components/evaluation/SourcesEvaluation.vue',
-  'components/evaluation/TableauGraphe.vue',
-  'components/evaluation/VerdictProposeAssistant.vue',
-  'components/notation/BandeauAssistant.vue',
-  'components/notation/BlocARevoir.vue',
-  'components/notation/CarteTime.vue',
-  'components/notation/CelluleNote.vue',
-  'components/notation/DialogueImportNotation.vue',
-  'components/notation/DialogueMotif.vue',
-  'components/notation/GestesParc.vue',
-  'components/notation/OngletNotation.vue',
-  'components/notation/PropositionAssistant.vue',
-  'components/notation/SyntheseNotation.vue',
-  'components/parametrage/SeuilsNotation.vue',
-  'components/technologies/BlocRattachement.vue',
-  'components/technologies/DetailTechnologie.vue',
-  'components/technologies/DialogueRattachement.vue',
-  'components/technologies/DialogueTechnologie.vue',
-  'components/technologies/DialogueVersion.vue',
-  'components/technologies/RechercheProduit.vue',
-  'composables/useNotationBrouillon.ts',
-  'pages/evaluations/[id].vue',
-  'pages/notation.vue',
-  'pages/technologies.vue',
-  'components/idees/DialogueDeposerIdee.vue',
-  'components/idees/DialogueEcarterIdee.vue',
-  'components/idees/DialogueIncorporerIdee.vue',
-  'components/idees/DialogueMenageIdee.vue',
-  'components/idees/ListeIdees.vue',
-  'components/idees/MatcherIdees.vue',
-  'components/idees/MesMatchsIdees.vue',
-  'components/parametrage/OngletIdees.vue',
-  'pages/flash.vue',
-  'pages/idees/[id].vue',
-  'pages/idees/index.vue',
-]
+/** Seul endroit, hors de `app/api/`, où `useApi` peut s'écrire suivi d'une parenthèse : sa définition. */
+const DEFINITION_USE_API = 'composables/useApi.ts'
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */
 const prefixesDe = (f: string): string[] => {
   const m = /export const PREFIXES\s*=\s*\[([^\]]*)\]/.exec(lu(f))
   return m === null ? [] : [...(m[1] ?? '').matchAll(/'([^']+)'/g)].map((x) => x[1] ?? '')
 }
+/**
+ * Motif d'un préfixe de `PREFIXES`, caractères spéciaux échappés. Un préfixe qui finit par `/` ou `?` est pris tel quel ; `$` en fin dit « chemin exact »
+ * (`lots$` : `lots` seul, pas `lots-ecriture`) ; sinon le préfixe ne doit pas se continuer par une lettre, un chiffre, un point ni un souligné
+ * (une clé i18n `flash.titre` n'est pas le chemin `flash`, alors que `flash-profil` l'est).
+ */
+const motifPrefixe = (p: string): string => {
+  const exact = p.endsWith('$')
+  const brut = exact ? p.slice(0, -1) : p
+  const echappe = brut.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+  if (exact) return `${echappe}(?=[\`'"])`
+  return /[/?]$/.test(brut) ? echappe : `${echappe}(?![A-Za-z0-9_.])`
+}
 const commandesDe = (f: string): string[] => [...lu(f).matchAll(/'commandes\/([A-Za-z0-9_]+)'/g)].map((x) => x[1] ?? '')
 
 describe('clients d’API par domaine', () => {
   it('hors de app/api/, aucune commande déjà présente dans un client n’est citée', () => {
     const commandes = new Set(clients.flatMap(commandesDe))
-    const fautes = horsApi.flatMap((f) => [...commandes].filter((c) => lu(f).includes(`commandes/${c}`)).map((c) => `${rel(f)} : commandes/${c}`))
+    const fautes = horsApi.flatMap((f) => [...commandes].filter((c) => code(f).includes(`commandes/${c}`)).map((c) => `${rel(f)} : commandes/${c}`))
     expect(fautes).toEqual([])
   })
 
   it('hors de app/api/, aucun appel lire / ecrire / flux ne vise un préfixe migré', () => {
     const prefixes = clients.flatMap(prefixesDe)
     const fautes = horsApi.flatMap((f) => prefixes
-      .filter((p) => new RegExp(`\\.(lire|ecrire|flux)(<[^(]*>)?\\(\\s*[\`'"]${p.replace(/\//g, '\\/')}`).test(lu(f)))
+      .filter((p) => new RegExp(`\\.(lire|ecrire|flux)(<[^(]*>)?\\(\\s*[\`'"]${motifPrefixe(p)}`).test(code(f)))
       .map((p) => `${rel(f)} : ${p}`))
     expect(fautes).toEqual([])
   })
 
-  it('aucun fichier d’un domaine migré n’appelle useApi()', () => {
-    const fautes = FICHIERS_MIGRES.filter((f) => /\buseApi\(/.test(lu(join(racine, f))))
+  it('hors de app/api/, aucun gabarit (template literal) ne commence par un préfixe migré', () => {
+    // Attrape aussi le chemin posé dans une variable (`const url = \`budget/…\``) avant d'être passé à lire / ecrire.
+    const prefixes = clients.flatMap(prefixesDe)
+    const fautes = horsApi.flatMap((f) => prefixes
+      .filter((p) => new RegExp(`\`${motifPrefixe(p)}`).test(code(f)))
+      .map((p) => `${rel(f)} : \`${p}`))
     expect(fautes).toEqual([])
   })
 
-  it('les fichiers migrés existent encore', () => {
-    expect(FICHIERS_MIGRES.filter((f) => !tous.includes(join(racine, f)))).toEqual([])
+  it('mode final : useApi() ne s’appelle que dans app/api/ (et sa définition)', () => {
+    const fautes = horsApi.filter((f) => rel(f) !== DEFINITION_USE_API && /\buseApi\(/.test(code(f))).map(rel)
+    expect(fautes).toEqual([])
+  })
+
+  it('la définition de useApi existe encore', () => {
+    expect(tous.includes(join(racine, DEFINITION_USE_API))).toBe(true)
   })
 
   it('les adaptateurs de la porte respectent le port Porte', () => {

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import type { DecisionsProposeesApi as Proposees, GroupeJurisprudenceApi as Groupe, VueJurisprudenceApi as Vue } from '~/api/instances.types'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -14,18 +16,13 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * initiative, décisions comparables avec leurs raisons ; l'architecte peut demander à l'assistant de proposer les plus
  * comparables (suggestion affichée, jamais enregistrée). Tout contenu est affiché par interpolation (aucun HTML).
  */
-type Decision = { adr: string; titre: string; statut: string; dateDecision: string | null; relation: string; initiative: string | null; evaluation: string | null }
-type Groupe = { regle: string; titre: string; decisions: Decision[]; total: number }
-type Comparable = { adr: string; titre: string; statut: string; dateDecision: string | null; initiative: string | null; score: number; raisons: { code: string; ref: string }[] }
-type Vue = { cible: { type: 'regle' | 'adr' | 'initiative'; id: string }; regles: Groupe[]; comparables: Comparable[] }
-type Proposees = { degrade: boolean; propositions: { adr: string; titre: string; statut: string; dateDecision: string | null; motif: string }[] }
 
 const props = defineProps<{ id: string }>()
 const MAX_AFFICHEES = 50
 const { t } = useI18n()
 const { aRole } = useSession()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiInstances()
 
 const vue = ref<Vue | null>(null)
 const { erreur, envoi: occupe, executer } = useEnvoi()
@@ -42,7 +39,7 @@ const charger = async (): Promise<void> => {
   erreur.value = ''
   proposees.value = null
   try {
-    vue.value = await api.lire<Vue>(`jurisprudence/${encodeURIComponent(props.id)}`)
+    vue.value = await api.lireJurisprudence({ id: props.id })
   } catch {
     vue.value = null
     erreur.value = t('jurisprudence.erreur_chargement')
@@ -90,7 +87,7 @@ const lignesProposees = computed(() => (proposees.value?.propositions ?? []).map
 const proposer = async (): Promise<void> => {
   if (occupe.value) return
   await executer(async () => {
-    proposees.value = await api.ecrire<Proposees>('commandes/proposerDecisionsComparables', 'POST', { initiative: props.id })
+    proposees.value = await api.proposerDecisionsComparables({ initiative: props.id })
   })
 }
 </script>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import type { CommentaireApi } from '~/utils/fiches/types'
 import NomPersonne from '~/components/socle/NomPersonne.vue'
 import { hauteurAuto, initiales, nomAffiche, type NomsApi } from '~/utils/personnes'
@@ -15,7 +16,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const { aRole, etat } = useSession()
-const api = useApi()
+const api = useApiObjets()
 
 const texte = ref('')
 const envoi = ref(false)
@@ -44,7 +45,7 @@ const ajouter = async (): Promise<void> => {
   envoi.value = true
   erreur.value = false
   try {
-    await api.ecrire('commandes/ajouterCommentaire', 'POST', { id: props.id, texte: saisie })
+    await api.ajouterCommentaire({ id: props.id, texte: saisie })
     texte.value = ''
     emit('change')
   } catch {

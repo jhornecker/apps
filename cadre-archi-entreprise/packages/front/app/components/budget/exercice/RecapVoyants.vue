@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
+import { useApiRoadmap } from '~/api/roadmap'
 import IconeExport from '~/components/socle/IconeExport.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,7 +12,7 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import { messageErreur } from '~/utils/erreurs'
 import { trimestreDeReference } from '~/utils/equipes'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
-import type { LectureExerciceApi } from '~/utils/budget'
+import type { FichierExporteApi } from '~/api/notation.types'
 import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
 
 /**
@@ -19,7 +21,8 @@ import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
  */
 const props = defineProps<{ exercice: string; annee: number; mode: 'arbitrage' | 'suivi'; libelle: (code: string) => string }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiBudget()
+const apiRoadmap = useApiRoadmap()
 const { formaterMontantK: formaterK } = useFormatBudget()
 const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
 const syntheses = ref<SynthesesCampagnesApi | undefined>(undefined)
@@ -28,12 +31,12 @@ const demandes = ref<Readonly<Record<string, number>>>({})
 const trimestre = computed(() => trimestreDeReference(props.annee))
 const charger = async (): Promise<void> => {
   try {
-    syntheses.value = await api.lire<SynthesesCampagnesApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/syntheses-campagnes`)
+    syntheses.value = await api.lireSynthesesCampagnes({ exercice: props.exercice })
   } catch {
     syntheses.value = undefined
   }
   try {
-    const l = await api.lire<LectureExerciceApi>(`budget/exercices/${encodeURIComponent(props.exercice)}`)
+    const l = await api.lireExercice({ exercice: props.exercice })
     demandes.value = Object.fromEntries(Object.entries(l.complements.portefeuilles).map(([code, v]) => [code, v.demande]))
   } catch {
     demandes.value = {}
@@ -46,15 +49,15 @@ onMounted(charger)
 const occupe = ref(false)
 const erreur = ref('')
 const info = ref('')
-const exporter = (): Promise<void> => lancerExport('exporterSlideCoutEquipes', { trimestre: trimestre.value })
-const exporterBudget = (): Promise<void> => lancerExport('exporterSlideBudget', { exercice: props.exercice })
-const lancerExport = async (commande: string, corps: Record<string, string>): Promise<void> => {
+const exporter = (): Promise<void> => lancerExport(() => apiRoadmap.exporterSlideCoutEquipes({ trimestre: trimestre.value }))
+const exporterBudget = (): Promise<void> => lancerExport(() => apiRoadmap.exporterSlideBudget({ exercice: props.exercice }))
+const lancerExport = async (demander: () => Promise<FichierExporteApi>): Promise<void> => {
   if (occupe.value) return
   occupe.value = true
   erreur.value = ''
   info.value = ''
   try {
-    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>(`commandes/${commande}`, 'POST', corps)
+    const f = await demander()
     declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
     info.value = t('budget.recap.export_fait', { nom: f.nom })
   } catch (e) {

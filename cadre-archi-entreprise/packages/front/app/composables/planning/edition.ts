@@ -9,7 +9,7 @@ const dureeValide = (v: string): number | null => (/^\d{1,2}$/.test(v.trim()) &&
 /** Écritures de l'onglet Planning : durée d'un lot, démarrage, taille de l'initiative, nouveau lot, et l'état des champs de saisie. */
 export const usePlanningEdition = (id: () => string, d: PlanningDonnees, g: PlanningGeometrie) => {
   const { t } = useI18n()
-  const { api, lots, erreur, executer } = d
+  const { objets, budget, roadmap, lots, erreur, executer } = d
   const choisi = ref<string | undefined>(undefined)
   const nouveau = ref(false)
   const titre = ref('')
@@ -23,9 +23,9 @@ export const usePlanningEdition = (id: () => string, d: PlanningDonnees, g: Plan
   /** Trimestres proposés pour le démarrage : une année avant celle du planning, deux ans et demi après. */
   const optionsDepart = computed(() => Array.from({ length: 24 }, (_, i) => trimestreDepuisIndex((g.anneeAuto.value - 1) * 4 + i)))
 
-  const poserDuree = (lot: string, nb: number): Promise<boolean> => executer(() => api.ecrire('commandes/modifierLot', 'POST', { lot, dureeTrimestres: nb }))
-  const poserDepart = (q: string): Promise<boolean> => executer(() => api.ecrire('commandes/definirDemarrage', 'POST', { id: id(), demarrage: q }))
-  const poserTaille = (taille: number): Promise<boolean> => executer(() => api.ecrire('commandes/modifierObjet', 'POST', { id: id(), champs: { dureeTrimestres: taille } }))
+  const poserDuree = (lot: string, nb: number): Promise<boolean> => executer(() => roadmap.modifierLot({ lot, dureeTrimestres: nb }))
+  const poserDepart = (q: string): Promise<boolean> => executer(() => budget.definirDemarrage({ id: id(), demarrage: q }))
+  const poserTaille = (taille: number): Promise<boolean> => executer(() => objets.modifierObjet({ id: id(), champs: { dureeTrimestres: taille } }))
 
   const choisir = (cle: string): void => {
     choisi.value = choisi.value === cle ? undefined : cle
@@ -46,7 +46,7 @@ export const usePlanningEdition = (id: () => string, d: PlanningDonnees, g: Plan
       erreur.value = t('planning.erreur_lot')
       return
     }
-    const ok = await executer(() => api.ecrire('commandes/ajouterLot', 'POST', { initiative: id(), titre: titre.value.trim(), dureeTrimestres: nb }))
+    const ok = await executer(() => roadmap.ajouterLot({ initiative: id(), titre: titre.value.trim(), dureeTrimestres: nb }))
     if (ok) {
       titre.value = ''
       duree.value = '1'

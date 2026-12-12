@@ -6,6 +6,7 @@ import PastilleEditable from '~/components/socle/PastilleEditable.vue'
 import DatesLot from './DatesLot.vue'
 import type { ChoixEquipeApi, EquipeLueApi } from '~/utils/equipes'
 import { couleurStatutLot, dependances, LIVRABLES_VISIBLES, livrablesDe, type LotInitApi } from '~/utils/lots'
+import type { ChampsLot } from '~/api/roadmap.types'
 
 /**
  * Carte d'un lot dans la frise : identifiant, statut (modifiable si le serveur l'autorise), nom, taille, cinq livrables au plus
@@ -19,7 +20,7 @@ const emit = defineEmits<{
   supprimer: []
   livrables: []
   alertes: []
-  dates: [champs: Record<string, unknown>]
+  dates: [champs: ChampsLot]
   ajouter: [sens: 'depend_de' | 'requis_par']
 }>()
 const { t, te } = useI18n()

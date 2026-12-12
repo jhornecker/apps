@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
+import { useApiRoadmap } from '~/api/roadmap'
 import { useI18n } from 'vue-i18n'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 
@@ -14,7 +15,7 @@ const props = defineProps<{ libelle: string; exclure?: string | undefined; lotIn
 const initiative = defineModel<string>('initiative', { required: true })
 const lot = defineModel<string>('lot', { required: true })
 const { t } = useI18n()
-const api = useApi()
+const api = useApiRoadmap()
 const base = useId()
 const lots = ref<readonly { id: string; titre: string }[]>([])
 const estInitiative = computed(() => /^INI-\d+$/.test(initiative.value))
@@ -24,7 +25,7 @@ watch(initiative, async (id) => {
   lots.value = []
   if (!/^INI-\d+$/.test(id)) return
   try {
-    const liste = await api.lire<{ id: string; titre: string }[]>(`lots?initiative=${encodeURIComponent(id)}`)
+    const liste = await api.listerLots({ initiative: id })
     lots.value = liste.filter((l) => l.id !== props.exclure)
     if (props.lotInitial !== undefined && /-L\d+$/.test(props.lotInitial) && props.lotInitial.startsWith(`${id}-L`)) lot.value = props.lotInitial
   } catch {

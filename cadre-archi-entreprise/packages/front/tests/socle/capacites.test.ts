@@ -17,7 +17,6 @@ import ListeGeree from '~/components/socle/ListeGeree.vue'
 import Tableau from '~/components/socle/Tableau.vue'
 import { actionAjoutEnfant, niveauCapacite, niveauEnfant } from '~/utils/capacites-ajout'
 import { CREATIONS, champVisible, construireCorps } from '~/utils/actions'
-import { urlReferences } from '~/utils/references'
 import { couleurCellule, LEGENDES, MODES, NIVEAUX, NIVEAU_PARENT, niveauGaps, type CarteApi, type CelluleCarte } from '~/utils/capacites'
 
 const C = (id: string, titre: string, nbApplications: number, couverture: CelluleCarte['couverture'], time: CelluleCarte['time'], gapsOuverts: number): CelluleCarte =>
@@ -186,9 +185,6 @@ describe('création d\'une capacité : parent filtré sur le niveau attendu', ()
     expect(construireCorps(action, { titre: 'Z', niveau: 'zone' }).corps).toEqual({ titre: 'Z', niveau: 'zone' })
     expect(construireCorps(action, { titre: 'Q', niveau: 'quartier' }).erreurs).toEqual([{ cle: 'parent', code: 'requis' }])
     expect(construireCorps(action, { titre: 'Q', niveau: 'quartier', parent: 'CAP-01' }).corps).toMatchObject({ niveau: 'quartier', parent: 'CAP-01' })
-  })
-  it('les suggestions du parent sont demandées au serveur avec le niveau attendu', () => {
-    expect(urlReferences('', ['capacite'], ['active'], undefined, undefined, ['quartier'])).toBe('references?texte=&types=capacite&statuts=active&niveaux=quartier')
   })
 })
 

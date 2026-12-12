@@ -2,79 +2,8 @@
 // d'affichage. Aucun calcul métier : bases, retenus, écarts, atterrissage et campagnes « prévues » viennent du serveur ; ici, seulement de la mise en page
 // (colonnes de la frise, coordonnées du graphe) et la traduction d'un choix du dialogue en paramètres de requête.
 
-export type PeriodeCampagneApi = 'annuelle' | 't1' | 't2' | 't3' | 't4' | 's1' | 's2'
-export type EtatCampagneApi = 'en_cours' | 'cloturee'
-
-export type PortefeuilleCampagneApi = { portefeuille: string; enveloppe: number | null; passe: number; base: number | null; retenu: number; ecart: number | null }
-export type SynthesePeriodeApi = {
-  campagne: string
-  periode: PeriodeCampagneApi
-  nature: 'annuelle' | 'periode'
-  etat: EtatCampagneApi
-  trimestres: readonly string[]
-  base: number | null
-  retenu: number
-  ecart: number | null
-  annuelle: { retenu: number; projete: number; resteAAffecter: number | null } | null
-  portefeuilles: readonly PortefeuilleCampagneApi[]
-}
-export type AtterrissageApi = {
-  disponible: number | null
-  engage: number
-  restant: number
-  sansEnveloppe: number
-  reserve: number | null
-  reserveComptee: number | null
-  total: number | null
-  ecart: number | null
-  /** Écart rapporté au disponible (0,1 = +10 %), calculé par le serveur. */
-  ecartPart: number | null
-  projection: number
-}
-export type PeriodeAOuvrirApi = {
-  campagne: string
-  periode: PeriodeCampagneApi
-  trimestres: readonly string[]
-  portefeuilles: readonly { portefeuille: string; base: number | null }[]
-  base: number | null
-}
-export type LecturePortefeuilleApi = {
-  portefeuille: string
-  enveloppe: number | null
-  campagne: string | null
-  periode: PeriodeCampagneApi | null
-  base: number | null
-  retenu: number
-  ecart: number | null
-  projete: number
-  atterrissage: number
-  ecartAtterrissage: number | null
-}
-export type SynthesesCampagnesApi = {
-  exercice: string
-  disponible: number | null
-  campagnes: readonly SynthesePeriodeApi[]
-  atterrissage: AtterrissageApi
-  aOuvrir: readonly PeriodeAOuvrirApi[]
-  portefeuilles: readonly LecturePortefeuilleApi[]
-  dernierTraite: number
-  /** Ordre des lignes du tableau des campagnes (campagnes et prévues confondues), donné par le serveur. */
-  ordre: readonly string[]
-}
-export type ApercuOuvertureApi = {
-  campagne: string
-  periode: PeriodeCampagneApi
-  trimestres: readonly string[]
-  proposes: readonly string[]
-  portefeuilles: readonly string[]
-  enveloppes: number | null
-  passe: number
-  base: number | null
-  mois: number
-  moisRestants: number
-  disponible: number | null
-  conflit: { code: string; campagne: string | null; portefeuille: string | null } | null
-}
+import type { PeriodeCampagneApi, EtatCampagneApi, SynthesesCampagnesApi } from '~/api/budget.types'
+export type { PeriodeCampagneApi, EtatCampagneApi, PortefeuilleCampagneApi, SynthesePeriodeApi, AtterrissageApi, PeriodeAOuvrirApi, LecturePortefeuilleApi, SynthesesCampagnesApi, ApercuOuvertureApi } from '~/api/budget.types'
 
 /** Une ligne du tableau des campagnes : une campagne ouverte ou clôturée, ou une période « prévue » (calculée par le serveur, jamais stockée). */
 export type LigneCampagne = {
@@ -156,12 +85,12 @@ export const parametresOuverture = (type: TypeOuverture, debut: number): { natur
 export const choixDePeriode = (periode: PeriodeCampagneApi): { type: TypeOuverture; debut: number } =>
   periode === 'annuelle' ? { type: 'annuelle', debut: 1 } : periode.startsWith('s') ? { type: 'semestre', debut: periode === 's1' ? 1 : 3 } : { type: 'trimestre', debut: Number(periode.slice(1)) }
 
-/** Requête de l'aperçu d'ouverture. `portefeuilles` absent : le serveur prend les proposés. */
-export const requeteApercu = (exercice: string, type: TypeOuverture, debut: number, portefeuilles: readonly string[] | null): string => {
+/** Paramètres de la requête de l'aperçu d'ouverture (le client y joint le chemin). `portefeuilles` absent : le serveur prend les proposés. */
+export const requeteApercu = (type: TypeOuverture, debut: number, portefeuilles: readonly string[] | null): string => {
   const p = parametresOuverture(type, debut)
   const q = new URLSearchParams({ nature: p.nature, debut: String(p.debut), duree: String(p.dureeTrimestres) })
   if (portefeuilles !== null) q.set('portefeuilles', portefeuilles.join(','))
-  return `budget/exercices/${encodeURIComponent(exercice)}/apercu-ouverture?${q.toString()}`
+  return q.toString()
 }
 
 /** Sens d'un écart pour sa couleur : au-dessus de la base (ou du disponible), en dessous, ou nul. */

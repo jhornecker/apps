@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
+import { useApiRoadmap } from '~/api/roadmap'
 import { trimestreCourant, trimestresProposes } from '~/utils/trimestres'
 import { useI18n } from 'vue-i18n'
 import ChampsDatesLot from './ChampsDatesLot.vue'
@@ -17,7 +18,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined; choix?: readonly ChoixEquipeApi[] | undefined; equipeInitiative?: EquipeLueApi | null | undefined; estimationJours?: boolean | undefined; demarrageInitiative?: string | null | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiRoadmap()
 const base = useId()
 
 const titre = ref(props.lot?.titre ?? '')
@@ -64,8 +65,8 @@ const enregistrer = async (): Promise<void> => {
     // L'équipe ne part que si elle a changé (un ancien texte non reconnu reste tel quel) ; les jours estimés que si le serveur les offre.
     const equipeEnvoyee = equipe.value === equipeDepart || equipe.value === TEXTE_NON_RECONNU ? {} : { equipe: equipe.value === '' ? null : equipe.value }
     const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), dureeTrimestres: borne === '' ? null : Number(borne), liens: liens.value, demarrage: demarrage.value === '' ? null : demarrage.value, ...equipeEnvoyee, ...(props.estimationJours === true ? { chargeJh: joursSaisis === '' ? null : Number(joursSaisis) } : {}) }
-    if (props.lot === undefined) await api.ecrire('commandes/ajouterLot', 'POST', { initiative: props.initiative, ...commun })
-    else await api.ecrire('commandes/modifierLot', 'POST', { lot: props.lot.id, ...commun })
+    if (props.lot === undefined) await api.ajouterLot({ initiative: props.initiative, ...commun })
+    else await api.modifierLot({ lot: props.lot.id, ...commun })
     emit('fait')
   })
 }

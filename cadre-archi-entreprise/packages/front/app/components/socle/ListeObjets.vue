@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import ColonnesCartes, { type ColonneListe } from '~/components/socle/ColonnesCartes.vue'
@@ -37,7 +38,7 @@ const { t, te } = useI18n()
 const { date, echeance, nombre } = useFormat()
 const { libelleStatut } = useI18nStatut()
 const { etat: session } = useSession()
-const api = useApi()
+const api = useApiObjets()
 const { parametrage, charger: chargerParametrage, libelle: libellePortefeuille } = useParametrage()
 const { actives: extensions } = useExtensions()
 
@@ -62,11 +63,9 @@ const charger = async (silencieux = false): Promise<void> => {
   if (!c) return
   const numero = ++courante
   if (silencieux !== true || etat.value !== 'pret') etat.value = 'chargement'
-  const q = new URLSearchParams({ type: c.type })
-  if (statut.value) q.set('statut', statut.value)
-  for (const [cle, valeur] of Object.entries(filtres.value)) if (valeur.trim() !== '') q.set(cle, valeur.trim())
+  const filtresActifs = Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
   try {
-    const r = await api.lire<Ligne[]>(`objets?${q.toString()}`)
+    const r = await api.listerObjets<Ligne>({ type: c.type, statut: statut.value, filtres: filtresActifs })
     if (numero !== courante) return
     lignes.value = r
     etat.value = 'pret'

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { lireErreurApi } from '~/utils/actions'
 import { champsEnEdition, commandeEdition, construireModification, racineDe, valeurInitiale, type ChampEdition } from '~/utils/edition'
-import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import type { FicheVue } from '~/utils/fiches/types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
 
@@ -16,7 +17,7 @@ const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ enregistre: []; annule: [] }>()
 const { t, te } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiObjets()
 
 const champs = computed(() => champsEnEdition(props.fiche.type, props.fiche.modifiable))
 const { parametrage, charger: chargerParametrage } = useParametrage()
@@ -91,13 +92,13 @@ const enregistrer = async (forcer = false): Promise<void> => {
     // modifierObjet : le serveur compare l'empreinte du contenu (exacte). Les commandes dédiées (règle, application) n'en ont pas :
     // on compare la date et l'auteur de dernière modification (au jour près), au mieux.
     if (!forcer && commandeEdition(props.fiche.type).aplati) {
-      const frais = (await api.lire<FicheApi>(`objets/${encodeURIComponent(props.fiche.id)}`)).objet
+      const frais = (await api.lireFiche({ id: props.fiche.id })).objet
       if (frais['modifieLe'] !== props.fiche.brut['modifieLe'] || frais['modifiePar'] !== props.fiche.brut['modifiePar']) {
         conflit.value = { auteur: String(frais['modifiePar'] ?? ''), date: date(String(frais['modifieLe'] ?? '')) }
         return
       }
     }
-    await api.ecrire(`commandes/${commandeEdition(props.fiche.type).commande}`, 'POST', corps)
+    await api.executerCommande(commandeEdition(props.fiche.type).commande, corps)
     emit('enregistre')
   } catch (e) {
     if (lireErreurApi(e).code === 'conflit_modification') {
