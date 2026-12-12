@@ -126,6 +126,56 @@ const colonnesMasqueesDe = (racine: Element): number[] => {
   return [...rangs].sort((a, b) => a - b)
 }
 
+type LieuCellule = { feuille: string; ligne: number; colonne: string }
+type ContexteFeuille = { readonly nom: string; readonly partages: readonly string[]; readonly dates: readonly boolean[]; readonly base1904: boolean; readonly enCache: boolean }
+
+/** Valeur d'une cellule selon son type (`t`) ; un type qui ne porte pas de valeur (erreur) est traité par l'appelant. */
+const valeurTypee = (c: Element, type: string, v: string | undefined, inline: Element | undefined, lieu: LieuCellule, ctx: ContexteFeuille): Cellule => {
+  if (type === 's') return ctx.partages[Number(v)] ?? refuser('structure', lieu)
+  if (type === 'inlineStr') return inline === undefined ? null : texteDe(inline)
+  if (type === 'str') return v ?? null
+  if (type === 'b') return v === '1'
+  if (type === 'd') return v === undefined ? null : v.slice(0, 10)
+  if (v === undefined || v.trim() === '') return null
+  const n = Number(v)
+  if (!Number.isFinite(n)) return refuser('structure', lieu)
+  return ctx.dates[Number(c.attrs['s'] ?? 0)] === true ? (dateDepuisSerie(n, ctx.base1904) ?? n) : n
+}
+
+/** Valeur d'une cellule et nombre (0 ou 1) de formules sans valeur qu'elle porte. */
+const lireCellule = (c: Element, lieu: LieuCellule, ctx: ContexteFeuille): { valeur: Cellule; sansValeur: number } => {
+  const formule = premier(c, 'f') !== undefined
+  if (formule && !ctx.enCache) return refuser('formule', lieu)
+  const v = premier(c, 'v')?.texte
+  const inline = premier(c, 'is')
+  const type = c.attrs['t'] ?? 'n'
+  if (type === 'e') {
+    // Erreur d'une cellule (`#N/A`, `#REF!`) : refusée en mode strict ; en valeur en cache, `null` et comptée.
+    if (!ctx.enCache) return refuser('formule', lieu)
+    return { valeur: null, sansValeur: 1 }
+  }
+  const valeur = valeurTypee(c, type, v, inline, lieu, ctx)
+  // Une formule dont Excel n'a laissé aucune valeur en cache : jamais évaluée, lue `null` et comptée.
+  return { valeur, sansValeur: formule && (v === undefined || v.trim() === '') && inline === undefined ? 1 : 0 }
+}
+
+/** Lit les cellules d'une rangée dans `lignes` ; retourne le nombre de formules sans valeur. */
+const lireRangee = (r: Element, numero: number, lignes: Cellule[][], ctx: ContexteFeuille): number => {
+  let sansValeur = 0
+  let suiviCol = 0
+  for (const c of enfants(r, 'c')) {
+    const col = c.attrs['r'] === undefined ? suiviCol : colonneDe(c.attrs['r'])
+    suiviCol = col + 1
+    const lue = lireCellule(c, { feuille: ctx.nom, ligne: numero, colonne: lettres(col) }, ctx)
+    sansValeur += lue.sansValeur
+    if (lue.valeur === null || lue.valeur === '') continue
+    if (numero > LIMITES.lignes || col >= LIMITES.colonnes) return refuser('taille', { feuille: ctx.nom })
+    const ligne = (lignes[numero - 1] ??= [])
+    ligne[col] = lue.valeur
+  }
+  return sansValeur
+}
+
 const lireFeuille = (xml: string, nom: string, partages: readonly string[], dates: readonly boolean[], base1904: boolean, enCache: boolean): FeuilleLue => {
   const lignes: Cellule[][] = []
   const racine = analyserXml(xml)
@@ -133,48 +183,40 @@ const lireFeuille = (xml: string, nom: string, partages: readonly string[], date
   const colonnesMasquees = colonnesMasqueesDe(racine)
   let formulesSansValeur = 0
   if (donnees === undefined) return { lignes, colonnesMasquees, formulesSansValeur }
+  const ctx: ContexteFeuille = { nom, partages, dates, base1904, enCache }
   let suivante = 0
   for (const r of enfants(donnees, 'row')) {
     const numero = r.attrs['r'] === undefined ? suivante + 1 : Number(r.attrs['r'])
     suivante = numero
-    let suiviCol = 0
-    for (const c of enfants(r, 'c')) {
-      const col = c.attrs['r'] === undefined ? suiviCol : colonneDe(c.attrs['r'])
-      suiviCol = col + 1
-      const formule = premier(c, 'f') !== undefined
-      if (formule && !enCache) return refuser('formule', { feuille: nom, ligne: numero, colonne: lettres(col) })
-      const v = premier(c, 'v')?.texte
-      const inline = premier(c, 'is')
-      const type = c.attrs['t'] ?? 'n'
-      let valeur: Cellule = null
-      if (type === 's') {
-        const s = partages[Number(v)]
-        if (s === undefined) return refuser('structure', { feuille: nom, ligne: numero, colonne: lettres(col) })
-        valeur = s
-      } else if (type === 'inlineStr') valeur = inline === undefined ? null : texteDe(inline)
-      else if (type === 'str') valeur = v ?? null
-      else if (type === 'b') valeur = v === '1'
-      else if (type === 'e') {
-        // Erreur d'une cellule (`#N/A`, `#REF!`) : refusée en mode strict ; en valeur en cache, `null` et comptée.
-        if (!enCache) return refuser('formule', { feuille: nom, ligne: numero, colonne: lettres(col) })
-        formulesSansValeur++
-      }
-      else if (type === 'd') valeur = v === undefined ? null : v.slice(0, 10)
-      else if (v !== undefined && v.trim() !== '') {
-        const n = Number(v)
-        if (!Number.isFinite(n)) return refuser('structure', { feuille: nom, ligne: numero, colonne: lettres(col) })
-        valeur = dates[Number(c.attrs['s'] ?? 0)] === true ? (dateDepuisSerie(n, base1904) ?? n) : n
-      }
-      // Une formule dont Excel n'a laissé aucune valeur en cache : jamais évaluée, lue `null` et comptée.
-      if (formule && type !== 'e' && (v === undefined || v.trim() === '') && inline === undefined) formulesSansValeur++
-      if (valeur === null || valeur === '') continue
-      if (numero > LIMITES.lignes || col >= LIMITES.colonnes) return refuser('taille', { feuille: nom })
-      const ligne = (lignes[numero - 1] ??= [])
-      ligne[col] = valeur
-    }
+    formulesSansValeur += lireRangee(r, numero, lignes, ctx)
   }
   // Les trous (cellules vides) deviennent `null` : jamais de tableau creux dans le classeur rendu.
   return { lignes: Array.from({ length: lignes.length }, (_, i) => Array.from(lignes[i] ?? [], (v) => v ?? null)), colonnesMasquees, formulesSansValeur }
+}
+
+/** Relations du classeur : identifiant → cible. */
+const ciblesDesRelations = (rels: string): Map<string, string> => {
+  const cibles = new Map<string, string>()
+  for (const r of enfants(analyserXml(rels), 'Relationship')) if (r.attrs['Id'] !== undefined && r.attrs['Target'] !== undefined) cibles.set(r.attrs['Id'], r.attrs['Target'])
+  return cibles
+}
+
+type ContexteClasseur = { readonly cibles: ReadonlyMap<string, string>; readonly parties: ReadonlyMap<string, string>; readonly partages: readonly string[]; readonly dates: readonly boolean[]; readonly base1904: boolean; readonly enCache: boolean }
+
+/** Une feuille du classeur (`s` : son déclaratif dans `workbook.xml`). */
+const lireOnglet = (s: Element, c: ContexteClasseur): { nom: string; lignes: Cellule[][]; masquee?: boolean; colonnesMasquees?: number[]; formulesSansValeur?: number } => {
+  const nom = s.attrs['name'] ?? ''
+  const cible = c.cibles.get(s.attrs['id'] ?? '')
+  const xml = cible === undefined ? undefined : c.parties.get(cheminFeuille(cible))
+  if (xml === undefined) return refuser('structure', { feuille: nom })
+  const lue = lireFeuille(xml, nom, c.partages, c.dates, c.base1904, c.enCache)
+  const etat = s.attrs['state']
+  const masquee = etat === 'hidden' || etat === 'veryHidden'
+  return {
+    nom,
+    lignes: lue.lignes,
+    ...(c.enCache ? { masquee, colonnesMasquees: lue.colonnesMasquees, formulesSansValeur: lue.formulesSansValeur } : {}),
+  }
 }
 
 /** Lecteur xlsx « données seules » : formules, macros, liens externes, DOCTYPE et archives démesurées sont refusés. */
@@ -196,8 +238,7 @@ export class LecteurXlsx implements LecteurClasseur {
       const rels = parties.get('xl/_rels/workbook.xml.rels')
       if (types === undefined || classeur === undefined || rels === undefined) return refuser('format')
       if (/macroEnabled|vbaProject/i.test(types)) return refuser('macros')
-      const cibles = new Map<string, string>()
-      for (const r of enfants(analyserXml(rels), 'Relationship')) if (r.attrs['Id'] !== undefined && r.attrs['Target'] !== undefined) cibles.set(r.attrs['Id'], r.attrs['Target'])
+      const cibles = ciblesDesRelations(rels)
       const racine = analyserXml(classeur)
       const base1904 = premier(racine, 'workbookPr')?.attrs['date1904'] === '1'
       const partages: string[] = []
@@ -206,20 +247,7 @@ export class LecteurXlsx implements LecteurClasseur {
       const dates = stylesDates(parties.get('xl/styles.xml'))
       const feuilles = enfants(premier(racine, 'sheets') ?? racine, 'sheet')
       if (feuilles.length > LIMITES.feuilles) return refuser('structure')
-      const lues = feuilles.map((s) => {
-        const nom = s.attrs['name'] ?? ''
-        const cible = cibles.get(s.attrs['id'] ?? '')
-        const xml = cible === undefined ? undefined : parties.get(cheminFeuille(cible))
-        if (xml === undefined) return refuser('structure', { feuille: nom })
-        const lue = lireFeuille(xml, nom, partages, dates, base1904, enCache)
-        const etat = s.attrs['state']
-        const masquee = etat === 'hidden' || etat === 'veryHidden'
-        return {
-          nom,
-          lignes: lue.lignes,
-          ...(enCache ? { masquee, colonnesMasquees: lue.colonnesMasquees, formulesSansValeur: lue.formulesSansValeur } : {}),
-        }
-      })
+      const lues = feuilles.map((s) => lireOnglet(s, { cibles, parties, partages, dates, base1904, enCache }))
       return ok({ feuilles: lues })
     } catch (e) {
       if (e instanceof Refus) return err(e.erreur)
