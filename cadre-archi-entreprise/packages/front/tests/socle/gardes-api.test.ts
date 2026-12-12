@@ -71,7 +71,7 @@ describe('clients d’API par domaine', () => {
   })
 
   it('mode final : useApi() ne s’appelle que dans app/api/ (et sa définition)', () => {
-    const fautes = horsApi.filter((f) => rel(f) !== DEFINITION_USE_API && /useApi\(/.test(code(f))).map(rel)
+    const fautes = horsApi.filter((f) => rel(f) !== DEFINITION_USE_API && /\buseApi\(/.test(code(f))).map(rel)
     expect(fautes).toEqual([])
   })
 
