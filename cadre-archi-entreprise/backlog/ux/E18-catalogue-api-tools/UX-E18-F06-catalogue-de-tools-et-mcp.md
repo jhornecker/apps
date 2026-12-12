@@ -28,3 +28,4 @@ En tant qu'assistant externe, je veux voir comme tools toutes les lectures que m
 - [ ] Un appel de tool hors droit rend le 403 de l'API, sans fuite d'existence (404 pour l'objet invisible, comme l'API).
 - [ ] Test : noms uniques au format verbe_objet, description et exemple présents ; `PATCH /objets/{id}` donne `modifier_initiative`, `modifier_application`… avec les seuls champs du type.
 - [ ] Journal : une ligne par appel (outil, provenance, statut, durée), sans argument.
+- [ ] Le socle de lecture est celui de F14 (LLD § 3.4) : `rechercher`, `chercher`, `lire`.
