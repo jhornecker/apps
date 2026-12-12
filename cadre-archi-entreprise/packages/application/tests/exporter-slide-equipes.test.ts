@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { creerEquipe, exporterSlideEquipes, nomExportSlideEquipes, trimestresDepuis } from '../src/index.ts'
+import { creerEquipe, exporterSlideEquipes, nomExportSlideEquipes, trimestresDepuisDate } from '../src/index.ts'
 import { avecEquipes, monde } from './outils.ts'
 
 // La slide Équipes rend le référentiel des équipes : capacité par trimestre (internes, externes des équipes actives) et une carte par équipe.
 
 describe('exporterSlideEquipes : slide Équipes par le port RenduDocuments', () => {
-  it('trimestresDepuis : huit trimestres à partir de la date, en passant l\'année', () => {
-    expect(trimestresDepuis('2026-11-15', 4)).toEqual(['2026-T4', '2027-T1', '2027-T2', '2027-T3'])
+  it('trimestresDepuisDate : huit trimestres à partir de la date, en passant l\'année', () => {
+    expect(trimestresDepuisDate('2026-11-15', 4)).toEqual(['2026-T4', '2027-T1', '2027-T2', '2027-T3'])
   })
 
   it('rend la capacité par trimestre (période respectée) et les cartes des équipes actives', async () => {
