@@ -15,6 +15,7 @@
 | D3 | Déclencheurs | Chaque trimestre, à chaque lot, ou à la demande. |
 | D4 | Séance | La revue se passe en séance (comités d'investissement) ; sa date est choisie parmi les séances. |
 | D5 | Porte non passée | Une initiative « En réalisation » qui n'a pas passé une porte voit cette porte grisée, sans statut, sans alerte. |
+| D7 | Comité | « Comité d'investissement » : comité à part (nouveau type d'instance), qui passe les portes A, B et les revues intermédiaires. |
 | D6 | Attendus | Cochés automatiquement à partir des données. Architecture = avis favorable de la Design Authority. Chiffrage automatique avec l'indication « macro » ou « ferme ». Cadrage détaillé à la main. |
 
 ## Questions au porteur (LLD § 7)
@@ -27,7 +28,8 @@
 - Q7 : **tranchée le 13 décembre 2026** : revue intermédiaire seulement pour un projet lancé.
 - Q8 : **tranchée le 13 décembre 2026** : « Porte A », « Porte B », « Revue intermédiaire » ; ensemble « Revue d'engagement ».
 - Q9a : **tranchée le 13 décembre 2026** : avis « avec réserves » = attendu partiel, que l'architecte peut forcer avec un motif.
-- Q5, Q9b (relecture de cohérence du 13 décembre, fichier projet `usabilite/relecture-revue-engagement.md`) : lot réservé à l'intermédiaire, comité d'investissement. *En attente.*
+- Q9b : **tranchée le 13 décembre 2026** : « Comité d'investissement » = comité à part (nouveau type d'instance), qui passe porte A, porte B et revues intermédiaires.
+- Q5 (relecture de cohérence du 13 décembre, fichier projet `usabilite/relecture-revue-engagement.md`) : lot réservé à l'intermédiaire. *Posée par le fil usabilité, en attente.*
 
 ## Features
 

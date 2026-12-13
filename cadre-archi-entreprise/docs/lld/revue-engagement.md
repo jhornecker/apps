@@ -112,7 +112,7 @@ revues:
     libelle: Revue intermédiaire
     attendus: [engagement_chiffre, avancement_lots, raf_reestime]
     issues: [confirme, reduit, suspendu, arrete]   # Q1 tranchée
-    instance: comite_dsi
+    instance: comite_investissement
     prerequis: null
   avant_lot: false                                # déclencheur « lot », désactivé par défaut
   delai_lot_jours: 60                             # C7 : seuil de la revue attendue avant un lot
@@ -122,7 +122,11 @@ Rythme (Q3 tranchée) : **à la demande** pour tous ; **trimestriel** dès qu'un
 
 `IssuePorte` devient `IssueRevue` : `go`, `go_reserves`, `ajourne`, `no_go` (A, B) et `confirme`, `reduit`, `suspendu`, `arrete` (intermédiaire). Le paramétrage ne propose que les issues du type (`issuePermise`).
 
-« Comité d'investissement » (J5) : proposé **sans nouveau type d'instance** (libellé de séance d'un comité DSI ou de portefeuille). Quel comité porte ce nom reste à préciser (B9, **Q9**), car la conversion (C3) cherche la séance par type d'instance.
+**Comité d'investissement (Q9b tranchée, J5)** : c'est un **comité à part**, nouveau type d'instance `comite_investissement` (5e type, à côté de `comite_portefeuille`, `comite_dsi`, `revue_architecture`, `comite_mep`). Il passe **les trois types** de revue : porte A, porte B et revue intermédiaire. Conséquences :
+- `TypeInstance` (`codes.ts`) gagne le code ; libellé « Comité d'investissement » dans les fichiers de langue (`choix.json`, `code.json`, `flash.json`) ;
+- paramétrage : l'instance par défaut des portes A et B et de l'intermédiaire devient `comite_investissement` (un client peut toujours en choisir une autre par type) ; `instanceParDefaut` (`decisions.ts`) suit pour les décisions `porte` ;
+- `TOUS_TYPES_INSTANCE`, l'agenda (`agendaInstance`), l'écran Instances, le calendrier et les échéances du Flash le connaissent ; sans extension (comme `comite_mep`) ;
+- les séances « Comité d'investissement » des jeux (J5) sont de ce type, à créer dans les seeds réécrits (§ 3.3).
 
 ### 2.4 Effet d'une revue tranchée (`appliquerIssueRevue`, remplace `appliquerIssuePorte`)
 
@@ -254,7 +258,7 @@ Le calcul budgétaire (synthèse unique), les campagnes et leurs gestes, l'arbit
 | --- | --- | --- | --- |
 | R0 | PNG : frise avec revues intermédiaires, fenêtre « Préparer une revue », carte revue intermédiaire dans Gouvernance ; validés par le porteur | Sonnet | validation porteur |
 | R1 | Maquette Vue (sur la fiche UX-E20 une fois versée), logique simulée et signalée | Sonnet | validation porteur |
-| R2 | Domaine : schéma `RevueEngagement`, paramétrage, issues, effets, attendus dérivés, état `non_passee`, retrait de `porte_non_tracee` ; tests unitaires | Sonnet | tests ciblés |
+| R2 | Domaine : type d'instance `comite_investissement`, schéma `RevueEngagement`, paramétrage, issues, effets, attendus dérivés, état `non_passee`, retrait de `porte_non_tracee` ; tests unitaires | Sonnet | tests ciblés |
 | R3 | Réécriture des seeds et du jeu de la maquette (Q6 : sans conversion) | Sonnet | seeds relus par le schéma, test de concordance maquette |
 | R4 | Application et API : commandes § 2.8, alias, `lireValidation`, droits | Sonnet | tests de use case et API |
 | R5 | Revues attendues, alertes `trimestre_non_revu` et `budget_non_aligne_revue`, Flash, pastille Budget, catalogue d'API | Sonnet | tests ciblés |
@@ -281,6 +285,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D12 (Q7) : revue intermédiaire seulement pour un projet lancé (en réalisation ou suspendu).
 - D13 (Q8) : noms à l'écran « Porte A », « Porte B », « Revue intermédiaire », ensemble « Revue d'engagement ».
 - D14 (Q9a) : avis « avec réserves » de la Design Authority = attendu partiel, que l'architecte peut forcer avec un motif.
+- D15 (Q9b) : nouveau type d'instance « Comité d'investissement », instance par défaut des portes A, B et des revues intermédiaires.
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -294,4 +299,4 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q7 — Revue intermédiaire avant la porte B (E2).** *Réponse (13 décembre 2026) : non, projet lancé seulement.*
 - **Q8 — Noms à l'écran (B6).** *Réponse (13 décembre 2026) : « Revue d'engagement » pour l'ensemble ; « Porte A », « Porte B », « Revue intermédiaire » ; « Préparer la porte B », « Préparer la revue ».*
 - **Q9a — Avis avec réserves (B3).** *Réponse (13 décembre 2026) : un avis avec réserves n'est pas « OK » (partiel), mais l'attendu peut être forcé.*
-- **Q9b — Comité d'investissement (B9).** Proposé : libellé des séances du comité DSI (porte B et revues intermédiaires), sans nouveau type d'instance. *Réponse : —*
+- **Q9b — Comité d'investissement (B9).** *Réponse (13 décembre 2026) : un comité à part, qui passe la porte A, la porte B et les revues intermédiaires.*
