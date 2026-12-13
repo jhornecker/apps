@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ConformiteApi, NiveauConformiteApi } from '~/api/adequation.types'
+import type { ConformiteApi, NiveauConformiteApi, PropositionsVerdictsLuesApi } from '~/api/adequation.types'
+import PropositionVerdict from '~/components/notation/PropositionVerdict.vue'
+import type { Geste } from '~/utils/notation'
 import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
 
 /**
@@ -9,7 +11,8 @@ import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
  * règle par règle (3 niveaux + N/A), famille directement, ou note globale seule ; chaque niveau est forçable par le stylo qui ouvre un panneau sur place.
  * Le front n'affiche que ce que rend le serveur (`conformite`, calculé sur le brouillon par l'aperçu) : la cascade n'est jamais recalculée ici.
  */
-const props = defineProps<{ conformite: ConformiteApi; modifiable: boolean }>()
+const props = defineProps<{ conformite: ConformiteApi; modifiable: boolean; application: string; propositions: PropositionsVerdictsLuesApi | null; gestePropositions: Geste }>()
+const emit = defineEmits<{ change: [] }>()
 const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
 const { t } = useI18n()
 const NIVEAUX: readonly NiveauConformiteApi[] = ['conforme', 'moyennement_conforme', 'non_conforme', 'non_applicable']
@@ -21,7 +24,9 @@ const libelleCourt = (n: NiveauConformiteApi): string => (n === 'moyennement_con
 const couleur = (n: NiveauConformiteApi | null): 'conforme' | 'attente' | 'ecart' | 'brouillon' => (n === 'conforme' ? 'conforme' : n === 'moyennement_conforme' ? 'attente' : n === 'non_conforme' ? 'ecart' : 'brouillon')
 
 const globale = computed(() => props.conformite)
-const ouvertes = reactive(new Set<string>(['securite']))
+const proposeeDe = (regle: string) => props.propositions?.propositions.find((p) => p.regle === regle) ?? null
+/** Une famille qui porte une proposition de l'assistant s'ouvre d'office : c'est ce qu'il y a à traiter. */
+const ouvertes = reactive(new Set<string>(props.conformite.familles.filter((f) => f.regles.some((r) => proposeeDe(r.id) !== null)).map((f) => f.famille).concat('securite')))
 const basculer = (f: string): void => { if (ouvertes.has(f)) ouvertes.delete(f); else ouvertes.add(f) }
 const libelleFamille = (f: string): string => t(`adequation.famille.${f}`)
 
@@ -291,6 +296,13 @@ const comment = computed(() => {
                 maxlength="500"
                 :readonly="!modifiable"
               ></label></span>
+            <PropositionVerdict
+              v-if="proposeeDe(r.id) !== null && r.verdict === null"
+              :application="application"
+              :proposition="proposeeDe(r.id)!"
+              :geste="gestePropositions"
+              @change="emit('change')"
+            />
           </div>
         </template>
       </template>
@@ -298,6 +310,7 @@ const comment = computed(() => {
     <p class="comment">
       {{ comment }}
     </p>
+    <slot />
   </Carte>
 </template>
 

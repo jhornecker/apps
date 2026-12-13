@@ -61,6 +61,8 @@
     "criteres": "{n} critères sur {total} renseignés",
     "aucune_note": "Pas encore notée",
     "maj": "Mise à jour le {le} par {par}",
+    "maj_sans_auteur": "Mise à jour le {le}",
+    "priorite_aucune": "Aucune",
     "prochaine": "prochaine {le}",
     "jamais_mise_a_jour": "Jamais mise à jour",
     "avis": "Avis général",
@@ -109,6 +111,17 @@
     "architecture_aide": "Détail dans le bloc ci-dessous.",
     "calcule_globale": "note globale d'architecture → {note}"
   },
+  "proposition_verdict": {
+    "propose": "propose {niveau} : {explication}",
+    "propose_sans_texte": "propose {niveau}",
+    "a_confirmer": "ne tranche pas : {question}",
+    "preuve": "Preuve",
+    "preuve_titre": "Citation relevée par l'assistant",
+    "retenir": "Retenir",
+    "ecarter": "Écarter",
+    "retenir_aria": "Retenir la proposition de l'assistant pour {regle}",
+    "ecarter_aria": "Écarter la proposition de l'assistant pour {regle}"
+  },
   "schemas": {
     "titre": "Schémas techniques",
     "grand": "Ouvrir en grand",
@@ -120,7 +133,8 @@
     "c2": "C2 · Conteneurs",
     "etiquette": "Niveau du schéma",
     "exporte": "Schéma exporté : {nom}.",
-    "vide": "Pas encore de schéma : le graphe de l'application est vide.",
+    "vide": "Pas encore de schéma",
+    "vide_texte": "Le graphe de l'application est vide.",
     "retenir": "Retenir : {source}",
     "ignorer": "Ignorer",
     "etat_brouillon": "Brouillon",

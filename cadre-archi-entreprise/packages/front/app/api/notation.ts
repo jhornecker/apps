@@ -44,6 +44,8 @@ export const creerApiNotation = (t: TransportApi) => ({
   trancherContradictionApplication: (e: { id: string; cle: string; issue: string | null; retenue?: number | null; question?: string | null }): Promise<void> =>
     t.ecrire<undefined>('commandes/trancherContradictionApplication', 'POST', e),
   ouvrirNcDepuisVerdict: (e: { id: string; gravite: string; regles?: string[] }): Promise<{ nc: unknown[] }> => t.ecrire<{ nc: unknown[] }>('commandes/ouvrirNcDepuisVerdict', 'POST', e),
+  retenirVerdictsProposesApplication: (e: { id: string; regles?: string[] }): Promise<unknown> => t.ecrire<unknown>('commandes/retenirVerdictsProposesApplication', 'POST', e),
+  ecarterVerdictProposeApplication: (e: { id: string; regle: string }): Promise<void> => t.ecrire<undefined>('commandes/ecarterVerdictProposeApplication', 'POST', e),
   exporterSchemaApplication: (e: { id: string; niveau: string }): Promise<FichierExporteApi> => t.ecrire<FichierExporteApi>('commandes/exporterSchemaApplication', 'POST', e),
   // Écritures : notation
   noterApplication: (e: Corps): Promise<void> => t.ecrire<undefined>('commandes/noterApplication', 'POST', e),

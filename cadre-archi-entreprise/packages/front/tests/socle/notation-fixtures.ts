@@ -3259,6 +3259,7 @@ export const adequationTechnique: AdequationTechniqueApi = {
       "c2": null
     }
   },
+  "propositionsVerdicts": null,
   "avis": null,
   "revue": {
     "statut": "a_revoir",
@@ -3304,6 +3305,10 @@ export const adequationTechnique: AdequationTechniqueApi = {
     "ouvrirNc": {
       "permis": false,
       "raison": "aucune_nc"
+    },
+    "propositions": {
+      "permis": true,
+      "raison": null
     },
     "ncAOuvrir": 0
   }
@@ -3490,6 +3495,7 @@ export const adequationTechniqueLecteur: AdequationTechniqueApi = {
       "c2": null
     }
   },
+  "propositionsVerdicts": null,
   "avis": null,
   "revue": {
     "statut": "a_revoir",
@@ -3535,6 +3541,10 @@ export const adequationTechniqueLecteur: AdequationTechniqueApi = {
     "ouvrirNc": {
       "permis": false,
       "raison": "aucune_nc"
+    },
+    "propositions": {
+      "permis": false,
+      "raison": "role"
     },
     "ncAOuvrir": 0
   }
@@ -3838,6 +3848,7 @@ export const apercuAdequationTechnique: AdequationTechniqueApi = {
       "c2": null
     }
   },
+  "propositionsVerdicts": null,
   "avis": null,
   "revue": {
     "statut": "a_revoir",
@@ -3883,6 +3894,10 @@ export const apercuAdequationTechnique: AdequationTechniqueApi = {
     "ouvrirNc": {
       "permis": false,
       "raison": "aucune_nc"
+    },
+    "propositions": {
+      "permis": true,
+      "raison": null
     },
     "ncAOuvrir": 0
   }

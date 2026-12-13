@@ -10,6 +10,8 @@ const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string, noms?:
   if (cle === 'modification') return `${String(source['champ'] ?? '')}|${typeof source['valeur'] === 'string' ? source['valeur'] : ''}`
   const v = source[cle]
   if (v === null || v === undefined) return undefined
+  // Responsable : un identifiant d'annuaire rend le nom ; un texte libre ou un identifiant inconnu reste tel quel.
+  if (typeof v === 'string' && cle.startsWith('responsable')) return nomAffiche(noms, v)
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
   // Personne désignée par l'annuaire : son nom (repli sur l'identifiant).
   if (estAnnuaire(v)) return nomAffiche(noms, v.annuaire)

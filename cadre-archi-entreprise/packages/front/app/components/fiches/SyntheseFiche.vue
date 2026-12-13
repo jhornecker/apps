@@ -20,6 +20,8 @@ defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
+/** Le titre de la carte dit déjà « Description » : un titre identique en tête du texte n'est pas répété. */
+const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')
 </script>
 
 <template>
@@ -64,7 +66,7 @@ const formater = useFormatChamp()
       v-if="!edition && fiche.corps"
       :titre="t('fiche.synthese.corps')"
     >
-      <Markdown :source="fiche.corps" />
+      <Markdown :source="sansTitreRedondant(fiche.corps)" />
     </Carte>
     <div
       :class="fiche.type === 'initiative' ? 'deuxcol' : ''"
