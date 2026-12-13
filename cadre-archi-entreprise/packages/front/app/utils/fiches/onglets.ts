@@ -3,7 +3,7 @@ import type { FicheVue } from './types'
 
 // Onglets de la fiche générique (sortis de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : quels onglets selon le type, lesquels s'ouvrent par l'URL.
 
-export type OngletFiche = { cle: string; libelle: string; compteur?: number }
+export type OngletFiche = { cle: string; libelle: string; compteur?: number; note?: number }
 type Traduire = (cle: string) => string
 
 /**
@@ -31,6 +31,9 @@ export const propsOngletValeur = (fiche: FicheVue): { id: string; titre: string;
   initiative: fiche.brut as InitiativeValeur,
 })
 
+/** Note retenue d'une adéquation, montrée en pastille sur l'onglet ; sans note, pas de pastille. */
+const note = (x: unknown): { note?: number } => (typeof x === 'number' ? { note: x } : {})
+
 const longueur = (x: unknown): number => (Array.isArray(x) ? x.length : 0)
 
 /** Onglets propres à un type d'objet, entre la synthèse et les onglets communs. */
@@ -50,8 +53,8 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
       ]
     case 'application':
       return [
-        { cle: 'adequation-fonctionnelle', libelle: t('adequation.onglet.fonctionnelle') },
-        { cle: 'adequation-technique', libelle: t('adequation.onglet.technique') },
+        { cle: 'adequation-fonctionnelle', libelle: t('adequation.onglet.fonctionnelle'), ...note(fiche.brut['adequationFonctionnelle']) },
+        { cle: 'adequation-technique', libelle: t('adequation.onglet.technique'), ...note(fiche.brut['santeTechnique']) },
       ]
     case 'instance':
       return [{ cle: 'seance', libelle: t('fiche.onglet.seance') }]

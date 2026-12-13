@@ -32,10 +32,8 @@ const ouvrirPanneau = (cible: string): void => {
   const f = cible === 'globale' ? etat.value.globale : etat.value.familles[cible.slice(8)] ?? null
   panneau.value = { cible, niveau: f?.niveau ?? '', motif: f?.motif ?? '' }
 }
-const aCalcul = (cible: string): boolean => (cible === 'globale' ? globale.value.calculee !== null : (lignes.value.find((l) => l.famille === cible.slice(8))?.calcule ?? null) !== null && lignes.value.find((l) => l.famille === cible.slice(8))?.calcule !== 'na')
-/** Un niveau qui remplace un calcul demande un motif ; saisi sans règle notée, non. */
-const motifRequis = computed(() => panneau.value !== null && panneau.value.niveau !== '' && aCalcul(panneau.value.cible))
-const valide = computed(() => panneau.value !== null && (panneau.value.niveau === '' || !motifRequis.value || panneau.value.motif.trim() !== ''))
+/** Le motif d'un forçage est facultatif (décision du porteur). */
+const valide = computed(() => panneau.value !== null)
 const valider = (): void => {
   const p = panneau.value
   if (p === null || !valide.value) return
@@ -103,7 +101,6 @@ const comment = computed(() => (globale.value.familles.length === 0
         <input
           v-model="panneau.motif"
           type="text"
-          :placeholder="motifRequis ? t('adequation.architecture.motif_aide') : ''"
         ></label>
       <span class="actions">
         <button
@@ -217,7 +214,6 @@ const comment = computed(() => (globale.value.familles.length === 0
             <input
               v-model="panneau.motif"
               type="text"
-              :placeholder="motifRequis ? t('adequation.architecture.motif_aide') : ''"
             ></label>
           <span class="actions">
             <button

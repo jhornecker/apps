@@ -83,8 +83,7 @@
     "panneau_famille": "Niveau de la famille {famille}",
     "panneau_globale": "Note globale d'architecture",
     "suivre": "Suivre le calcul",
-    "motif": "Motif",
-    "motif_aide": "Obligatoire pour forcer un niveau calculé.",
+    "motif": "Motif (facultatif)",
     "valider": "Valider",
     "annuler": "Annuler",
     "apres_validation": "Après validation, la ligne affiche le niveau forcé avec la pastille « forcé » et le motif au survol. « Suivre le calcul » retire le forçage.",
@@ -111,7 +110,15 @@
     "c1": "C1 · Contexte",
     "c2": "C2 · Conteneurs",
     "etiquette": "Niveau du schéma",
-    "export_maquette": "Export non simulé en maquette."
+    "export_maquette": "Export non simulé en maquette.",
+    "etat_brouillon": "Brouillon",
+    "etat_valide": "Validé le {le}",
+    "contradictions": "Contradictions à trancher",
+    "trancher": "Trancher : garder la version à jour",
+    "tranchee": "tranchée",
+    "valider": "Valider le schéma",
+    "valider_bloque": "Tranchez d'abord les contradictions ouvertes.",
+    "aucune": "Aucune contradiction ouverte."
   },
   "fonctionnelle": {
     "metier": "Évaluation métier",
@@ -136,6 +143,7 @@
     "agrandir": "⤢",
     "fleche": "→",
     "tiret": "—",
-    "sur_cinq": "/5"
+    "sur_cinq": "/5",
+    "point_median": "·"
   }
 }

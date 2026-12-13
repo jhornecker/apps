@@ -13,7 +13,9 @@ export type EtatTechnique = {
   familles: Record<string, Forcage | null>
   globale: Forcage | null
 }
+export type SchemaEtat = { valide: string | null; contradictions: { cle: string; texte: string; tranchee: boolean }[] }
 export type EtatAdequation = {
+  schema: SchemaEtat
   avis: Record<Volet, string>
   maj: Record<Volet, { le: string; par: string } | null>
   technique: EtatTechnique
@@ -90,8 +92,9 @@ export const techniqueVide = (): EtatTechnique => ({ verdicts: {}, familles: {},
 
 /** État initial d'une application : APP-006 est la fiche des maquettes validées, les autres partent sans verdict ni avis. */
 const initial = (id: string): EtatAdequation => {
-  if (id !== 'APP-006') return { avis: { fonctionnelle: '', technique: '' }, maj: { fonctionnelle: null, technique: null }, technique: techniqueVide() }
+  if (id !== 'APP-006') return { schema: { valide: null, contradictions: [] }, avis: { fonctionnelle: '', technique: '' }, maj: { fonctionnelle: null, technique: null }, technique: techniqueVide() }
   return {
+    schema: { valide: null, contradictions: [{ cle: 'c1', texte: 'Le flux vers le PACS est un échange par fichier dans la documentation, une API dans l\'architecture cible.', tranchee: false }] },
     avis: {
       fonctionnelle: 'Les métiers sont globalement satisfaits ; le module de traçabilité reste à compléter, d\'où une complétude partielle.',
       technique: 'Socle hors support et dette forte : une migration du serveur est à planifier avant toute évolution. Les écarts de sécurité (chiffrement, gestion des secrets) doivent être traités dans le même lot. La stabilité n\'a pas pu être évaluée faute de données d\'incidents.',
