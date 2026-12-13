@@ -199,13 +199,21 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :id="fiche.id"
         @change="charger"
       />
-      <OngletCommentaires
-        v-else-if="onglet === 'commentaires'"
-        :id="fiche.id"
-        :commentaires="fiche.commentaires"
-        :noms="fiche.noms"
-        @change="charger"
-      />
+      <template v-else-if="onglet === 'commentaires'">
+        <OngletCommentaires
+          :id="fiche.id"
+          :commentaires="fiche.commentaires"
+          :noms="fiche.noms"
+          @change="charger"
+        />
+        <OngletDocuments
+          v-if="fiche.type === 'decision' && fiche.brut['typeDecision'] === 'porte'"
+          :id="fiche.id"
+          :pieces="fiche.piecesJointes"
+          :noms="fiche.noms"
+          @change="charger"
+        />
+      </template>
       <OngletDocuments
         v-else-if="onglet === 'documents'"
         :id="fiche.id"

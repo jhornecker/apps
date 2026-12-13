@@ -115,3 +115,10 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
 
   jour('2026-11-29')
 }
+
+/** Joué en dernier (les identifiants de décision des autres scénarios ne bougent pas) : la décision de la porte B de INI-001 est proposée au comité (UX-E21, R1), exemple de la fiche décision « à trancher ». */
+export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
+  horloge.regler('2026-11-20T09:00:00.000Z')
+  const r = await routeur.appeler('POST', '/commandes/proposerPorte', { id: 'INI-001', porte: 'b', issue: null }, { utilisateur: () => ({ id: 'a.durand', roles: ['architecte'] as const }) })
+  if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_revue_engagement: proposerPorte -> ${JSON.stringify(r?.corps)}`)
+}

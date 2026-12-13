@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
+import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
 import ProposerPorte from '~/components/validation/ProposerPorte.vue'
 import { apresAujourdhui, attendusAffiches, compteAttendus, type DocumentsInitiative } from '~/utils/gouvernance-onglet'
 import { avisManquant, type PorteApi } from '~/utils/validation'
@@ -16,6 +17,8 @@ export type SeanceChoix = { id: string; date: string; titre: string }
 const props = defineProps<{
   porte: PorteApi; modifiable: boolean; occupe: boolean; ignoree?: boolean; deplie?: boolean; valeurDeclaree?: ValeurDeclareeApi | null
   seances: readonly SeanceChoix[]; documents: DocumentsInitiative; complexite?: string | null; dossierEnCours?: boolean; maturite?: string
+  /** Base des chiffres simulés du volet budgétaire (UX-E21) : coût de build, lots et début de l'initiative. */
+  budget?: { build: number; lots: readonly string[]; debut: string } | null
 }>()
 const emit = defineEmits<{
   planifier: [porte: string, date: string | null]
@@ -84,6 +87,16 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
     >
       {{ t('validation.porte.date_prevue') }} : {{ porte.prevue ? formaterDate(porte.prevue) : '—' }}
     </p>
+    <VoletBudgetRevue
+      v-if="!ignoree && tranchee && budget"
+      variante="porte"
+      figee
+      :porte-a="porte.code === 'a'"
+      :accorde="porte.issue === 'no_go' ? 'refuse' : porte.issue === 'go_reserves' ? 'partie' : 'total'"
+      :build="budget.build"
+      :lots="budget.lots"
+      :debut="budget.debut"
+    />
   </details>
 
   <section
@@ -154,24 +167,6 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
             </dd>
           </template>
         </dl>
-        <div class="gestes">
-          <button
-            v-if="modifiable"
-            type="button"
-            class="principal"
-            :disabled="occupe || dossierEnCours"
-            :aria-busy="dossierEnCours"
-            @click="emit('preparerDossier')"
-          >
-            {{ dossierEnCours ? t('validation.action.dossier_en_cours_bouton') : t('validation.onglet.dossier', { porte: porte.code.toUpperCase() }) }}
-          </button>
-          <ProposerPorte
-            v-if="porte.proposer.permis && !porte.decisionOuverte"
-            :porte="porte"
-            :occupe="occupe"
-            @proposer="(p, i) => emit('proposer', p, i)"
-          />
-        </div>
       </div>
 
       <div class="droite">
@@ -238,6 +233,31 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
           </li>
         </ul>
       </div>
+    </div>
+    <VoletBudgetRevue
+      v-if="budget && porte.code === 'b'"
+      variante="porte"
+      :build="budget.build"
+      :lots="budget.lots"
+      :debut="budget.debut"
+    />
+    <div class="gestes">
+      <button
+        v-if="modifiable"
+        type="button"
+        class="principal"
+        :disabled="occupe || dossierEnCours"
+        :aria-busy="dossierEnCours"
+        @click="emit('preparerDossier')"
+      >
+        {{ dossierEnCours ? t('validation.action.dossier_en_cours_bouton') : t('validation.onglet.dossier', { porte: porte.code.toUpperCase() }) }}
+      </button>
+      <ProposerPorte
+        v-if="porte.proposer.permis && !porte.decisionOuverte"
+        :porte="porte"
+        :occupe="occupe"
+        @proposer="(p, i) => emit('proposer', p, i)"
+      />
     </div>
   </section>
 </template>

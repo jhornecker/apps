@@ -5,6 +5,7 @@ import { useApiObjets } from '~/api/objets'
 import Carte from '~/components/socle/Carte.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CartePorte from './CartePorte.vue'
+import VoletBudgetRevue from './VoletBudgetRevue.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import { useApiInstances } from '~/api/instances'
 import { useApiMep } from '~/api/mep'
@@ -38,7 +39,21 @@ const apiMep = useApiMep()
 const { date: formaterDate } = useFormat()
 const agendas = ref<{ typeInstance: string; seances: readonly { id: string; titre: string; date: string; statut: string }[] }[]>([])
 const documents = ref<{ hld?: boolean; securite?: boolean; conformite?: boolean }>({})
+/** Base des chiffres simulés du volet budgétaire (UX-E21, R1) : coût de build, lots et début de l'initiative. */
+const budget = ref<{ build: number; lots: readonly string[]; debut: string } | null>(null)
+const chargerBudget = async (): Promise<void> => {
+  try {
+    const o = (await api.lireFiche({ id: props.id })).objet
+    const valeur = o['valeur'] as { cout?: { build?: number } } | undefined
+    const build = valeur?.cout?.build
+    const lots = Array.isArray(o['lots']) ? (o['lots'] as { id: string }[]).map((l) => l.id) : []
+    budget.value = typeof build === 'number' && build > 0 ? { build, lots, debut: typeof o['dateSouhaitee'] === 'string' ? o['dateSouhaitee'] : '' } : null
+  } catch {
+    budget.value = null
+  }
+}
 const chargerContexte = async (): Promise<void> => {
+  void chargerBudget()
   try { const lu = await apiInstances.lireAgenda(); agendas.value = Array.isArray(lu) ? lu : [] } catch { agendas.value = [] }
   try {
     const v = await apiMep.lireMisesEnProduction({ id: props.id })
@@ -180,6 +195,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       :maturite="donnees.maturiteChiffrage"
       :dossier-en-cours="generation.porteEnCours.value !== null"
       :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
+      :budget="budget"
       @planifier="planifier"
       @attendu="attendu"
       @proposer="proposer"
@@ -251,6 +267,25 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         </details>
       </template>
     </CartePorte>
+
+    <!-- Revue intermédiaire (UX-E21, R1) : même volet budgétaire, seulement pour un projet lancé. SIMULÉE : exemple affiché une fois la porte B franchie. -->
+    <section
+      v-if="budget && donnees.portes.some((p) => p.code === 'b' && p.issue !== null)"
+      class="revue-intermediaire"
+      data-testid="revue-intermediaire"
+    >
+      <h2>
+        {{ t('revue.intermediaire.titre') }}
+        <span class="pastille-orange">{{ t('revue.intermediaire.demandee') }}</span>
+        <span class="pastille-grise">{{ t('revue.intermediaire.perimetre', { lots: 'L3' }) }}</span>
+      </h2>
+      <VoletBudgetRevue
+        variante="intermediaire"
+        :build="budget.build"
+        :lots="budget.lots"
+        :debut="budget.debut"
+      />
+    </section>
 
     <AlertesValidation
       :alertes="donnees.alertes"
@@ -330,4 +365,9 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
 @media (max-width: 1100px) { .bas { grid-template-columns: 1fr; } }
+.revue-intermediaire { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); padding: 0.75rem 1rem; display: grid; gap: 0.6rem; }
+.revue-intermediaire h2 { margin: 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.pastille-orange, .pastille-grise { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; }
+.pastille-orange { background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); color: var(--texte); }
+.pastille-grise { background: color-mix(in srgb, var(--texte-secondaire) 12%, var(--surface)); color: var(--texte-secondaire); }
 </style>
