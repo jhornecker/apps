@@ -170,4 +170,15 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     }
     expect([...new Set(manquants)]).toEqual([])
   })
+
+  it('D1 : les échéances à 7 jours du Flash sont les séances des Instances dans la même fenêtre (même règle de statut)', async () => {
+    const s = creerFauxServeur()
+    s.definirRole('architecte')
+    const ech = await s.fetcher<{ aujourdhui: string; seances: { id: string; date: string }[] }>('/api/agenda/echeances')
+    const limite = new Date(Date.parse(`${ech.aujourdhui}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)
+    const attendues = ech.seances.filter((x) => x.date <= limite).length
+    const f = await s.fetcher<FlashProfil>('/api/flash-profil')
+    const bloc = f.blocs.find((b) => b.type === 'echeances')
+    expect(bloc === undefined ? 0 : bloc.lignes.length).toBe(attendues)
+  })
 })

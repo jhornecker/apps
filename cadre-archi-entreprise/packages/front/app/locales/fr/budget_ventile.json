@@ -11,6 +11,7 @@
     "non_retenues": "Initiatives non retenues",
     "capex_depasse": "CAPEX dépassé",
     "opex_depasse": "OPEX dépassé",
+    "non_retenues_dont": "{n} initiative au total, dont {nc} | {n} initiatives au total, dont {nc}",
     "non_chiffrees": "{n} non chiffrée, non comptée | {n} non chiffrées, non comptées",
     "periode": {
       "budget": "Budget de {periode}",
