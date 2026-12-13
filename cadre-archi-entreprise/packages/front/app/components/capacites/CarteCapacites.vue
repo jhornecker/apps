@@ -26,8 +26,8 @@ const libelleCouverture = (c: CelluleCarte): string => t(`capacites.legende.couv
 const mention = (c: CelluleCarte): string => {
   if (props.mode === 'time') return c.time === null ? t('capacites.sans_classement') : `${c.nbApplications} · ${libelleTime(c.time)}`
   if (props.mode === 'gaps') return t('capacites.gaps_ouverts', { n: c.gapsOuverts }, c.gapsOuverts)
-  if (c.couverture === 'redondante') return t('capacites.applis', { n: c.nbApplications })
-  return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${libelleTime(c.time)}` : String(c.nbApplications)
+  if (c.couverture === 'redondante') return t('capacites.redondante_applis', { n: c.nbApplications })
+  return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${libelleTime(c.time)}` : t('capacites.applis', { n: c.nbApplications }, c.nbApplications)
 }
 const description = (c: CelluleCarte): string => {
   if (props.mode === 'time') return `${c.titre} : ${c.time === null ? t('capacites.sans_classement') : libelleTime(c.time)}`

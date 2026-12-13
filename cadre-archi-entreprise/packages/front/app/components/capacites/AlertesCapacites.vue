@@ -113,6 +113,7 @@ const { t } = useI18n()
           </NuxtLink>
           {{ t('capacites.alerte.n_applications', { n: a.nbApplications }) }}
         </template>
+        <strong class="alerte-violet">{{ t('capacites.alerte.cases_violettes', { n: alertes.redondances.length }, alertes.redondances.length) }}</strong>
       </p>
     </Carte>
     <Carte>
@@ -158,5 +159,6 @@ const { t } = useI18n()
 .alerte-tete { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
 .alerte-titre { margin: 0; font-size: 1rem; }
 .alerte-liste { margin: 0 0 0.4rem; }
+.alerte-violet { margin-left: 0.5rem; }
 .alerte-detail, .alerte-aucune { margin: 0 0 0.4rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 </style>
