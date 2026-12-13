@@ -176,6 +176,7 @@ import { lireTechnologie } from './requetes/lire-technologie.ts'
 import { noterArchitecture } from './commandes/noter-architecture.ts'
 import { demanderPropositionsNotation, ecarterPropositionNotation, retenirPropositionsNotation } from './commandes/propositions-notation.ts'
 import { ecarterVerdictPropose, proposerVerdicts, retenirVerdictsProposes } from './commandes/verdicts-proposes.ts'
+import { ecarterVerdictProposeApplication, proposerVerdictsApplication, retenirVerdictsProposesApplication } from './commandes/verdicts-proposes-application.ts'
 import { appliquerImportNotation, exporterNotationParc, previsualiserImportNotation } from './commandes/import-notation.ts'
 import { evaluerFamilles } from './commandes/evaluer-familles.ts'
 import { lancerEvaluation } from './commandes/lancer-evaluation.ts'
@@ -470,6 +471,9 @@ const composerBase = (deps: DepsApplication) => {
     noterAdequationTechnique: noterAdequationTechnique(deps),
     modifierGrapheApplication: modifierGrapheApplication(deps),
     ouvrirNcDepuisVerdict: ouvrirNcDepuisVerdict(deps),
+    proposerVerdictsApplication: proposerVerdictsApplication(deps),
+    retenirVerdictsProposesApplication: retenirVerdictsProposesApplication(deps),
+    ecarterVerdictProposeApplication: ecarterVerdictProposeApplication(deps),
     exporterSchemaApplication: exporterSchemaApplication(deps),
     importerGrapheMarkdownApplication: importerGrapheMarkdownApplication(deps),
     trancherContradictionApplication: trancherContradictionApplication(deps),

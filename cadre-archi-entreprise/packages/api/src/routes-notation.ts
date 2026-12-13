@@ -62,6 +62,11 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
   commande(serveur, deps, 'validerGrapheApplication', strict({ id: AppId }), Objet, (c, e) => c.validerGrapheApplication(e))
   commande(serveur, deps, 'ouvrirNcDepuisVerdict', strict({ id: AppId, gravite: GraviteNc, regles: z.array(RegId).max(300).optional() }),
     z.object({ application: Objet, nc: z.array(Objet) }), (c, e) => c.ouvrirNcDepuisVerdict(e))
+  commande(serveur, deps, 'proposerVerdictsApplication', strict({ id: AppId }), z.object({ degrade: z.boolean(), propositions: z.number().int(), sansPreuve: z.number().int() }),
+    (c, e) => c.proposerVerdictsApplication(e), { bodyLimit: 1024, config: limiteStricte(5, 60_000) })
+  commande(serveur, deps, 'retenirVerdictsProposesApplication', strict({ id: AppId, regles: z.array(RegId).min(1).max(300).optional() }),
+    z.object({ application: Objet, retenues: z.array(z.string()), ignorees: z.array(z.string()) }), (c, e) => c.retenirVerdictsProposesApplication(e), { bodyLimit: 16 * 1024 })
+  commande(serveur, deps, 'ecarterVerdictProposeApplication', strict({ id: AppId, regle: RegId }), Objet, (c, e) => c.ecarterVerdictProposeApplication(e))
   commande(serveur, deps, 'exporterSchemaApplication', strict({ id: AppId, niveau: NiveauSchema }), SortieExportRoadmap, async (c, e) => {
     const r = await c.exporterSchemaApplication(e)
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
