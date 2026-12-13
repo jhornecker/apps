@@ -10,7 +10,7 @@ En tant que porteur, je saisis le calendrier une seule fois (début ou fin, dur�
 
 | RG-CAL-01 | Début + durée → fin = début + durée − 1. |
 | RG-CAL-02 | Fin + durée → début = fin − durée + 1. |
-| RG-CAL-03 | Fin sans durée → durée = ⌈ coût de build ÷ coût trimestriel ⌉ (équipe de l'initiative, sinon règle Q3). |
+| RG-CAL-03 | Fin sans durée → durée = ⌈ coût de build ÷ coût trimestriel de l'équipe ⌉ ; sans équipe, la durée est requise (coût trimestriel = coût ÷ durée). |
 | RG-CAL-04 | Début introuvable : refus `calendrier_incomplet` avec ce qui manque (`duree`, `cout_build`, `cout_equipe`). |
 | RG-CAL-05 | Durée calculée hors de 1 à 40 : refus `duree_hors_bornes`. |
 | RG-CAL-06 | Écrit `demarrage` si l'initiative est datée, sinon `dateSouhaitee` ; et `dureeTrimestres`. L'échéance saisie disparaît. |

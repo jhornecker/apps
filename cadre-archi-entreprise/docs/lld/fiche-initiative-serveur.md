@@ -98,7 +98,7 @@ Règles (numérotées dans la feature F06) :
 
 - RG-CAL-01 : début + durée → fin = début + durée − 1.
 - RG-CAL-02 : fin + durée → début = fin − durée + 1.
-- RG-CAL-03 : fin sans durée → durée = ⌈ coût de build ÷ coût trimestriel ⌉ (au moins 1, au plus 40), puis RG-CAL-02. Coût de build = coût total demandé
+- RG-CAL-03 : fin sans durée, initiative avec équipe → durée = ⌈ coût de build ÷ coût trimestriel de l'équipe ⌉ (au moins 1, au plus 40), puis RG-CAL-02 ; sans équipe, la durée est requise. Coût de build = coût total demandé
   de l'initiative (Q2). Coût trimestriel : § 2.2.
 - RG-CAL-04 : rien pour retrouver le début → refus `calendrier_incomplet` avec ce qui manque : `duree`, `cout_build` ou `cout_equipe`. Le message le dit
   en français (« Indiquez une durée, ou un coût de build pour la calculer »).
@@ -111,9 +111,11 @@ Règles (numérotées dans la feature F06) :
 ### 2.2 Coût trimestriel pour passer du budget à une durée (S2)
 
 - L'**équipe de l'initiative** (`equipe`) si elle est renseignée et active : `coutFacialTrimestriel(equipe)` (fonction existante).
-- Sinon (Q3, tranchée le 13 décembre) : la **moyenne des équipes actives du portefeuille** de l'initiative, à défaut celle de toutes les équipes actives,
-  comme la maquette ; aucun nouveau paramètre. Variante : un paramètre `coutTrimestrielParDefaut` dans le paramétrage des équipes.
-- Aucune équipe chiffrée : refus `calendrier_incomplet / cout_equipe` (RG-CAL-04).
+- Sinon (Q3, précisée par le porteur le 13 décembre à 23 h 38 : « on prend le coût initial divisé par le nombre de trimestres ») : **pas de
+  calcul de durée depuis le budget**. Le coût trimestriel d'une initiative sans équipe est le coût de build ÷ la durée, c'est-à-dire le rythme du
+  phasage linéaire déjà calculé (RG-BUD-08). La durée doit donc être saisie : « fin + budget » sans équipe est refusé avec
+  `calendrier_incomplet / duree` (« Indiquez la durée : sans équipe, Cadre ne peut pas la déduire du budget »). Aucun nouveau paramètre.
+- Équipe de l'initiative sans coût saisi : même refus (`calendrier_incomplet / cout_equipe`, RG-CAL-04).
 
 ### 2.3 Champs calculés, devise, confiance (S5, S6, S8)
 
@@ -281,7 +283,7 @@ Branche dédiée (consigne du porteur) : `lot/fiche-initiative-serveur` sur la m
   *Tranchée par le porteur (13 décembre 2026, 23 h 33) : le budget fait foi.*
 - **Q3 — Sans équipe sur l'initiative, quel coût trimestriel ?** Recommandé : la moyenne des équipes du portefeuille (à défaut, de toutes). Autre choix :
   un coût par défaut fixé dans le paramétrage.
-  *Tranchée par le porteur (13 décembre 2026, 23 h 34) : la moyenne des équipes du portefeuille.*
+  *Tranchée par le porteur (13 décembre 2026, 23 h 34) : la moyenne des équipes du portefeuille ; **remplacée à 23 h 38** : « on prend le coût initial divisé par le nombre de trimestres », lu comme : sans équipe, la durée se saisit et le coût trimestriel en découle (§ 2.2).*
 - **Q4 — Une réponse de qualification déduite (sponsor, nature) compte-t-elle dans la complétude ?** Recommandé : oui, comme une réponse validée.
   *Tranchée par le porteur (13 décembre 2026, 23 h 36) : oui, comme une réponse validée.*
 
