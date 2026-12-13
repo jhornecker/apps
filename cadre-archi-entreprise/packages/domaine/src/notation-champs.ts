@@ -101,6 +101,12 @@ export const NotationArchitecture = z.strictObject({
 })
 export type NotationArchitecture = z.infer<typeof NotationArchitecture>
 
+// --- Avis général et revue par onglet (UX-E19, LLD docs/lld/UX-E19.md) ---
+
+/** Avis général d'un onglet d'adéquation (D6) : obligatoire à l'enregistrement de l'onglet, jamais rédigé par l'assistant. */
+export const AvisGeneral = z.strictObject({ texte: z.string().trim().min(1).max(2000), par: Personne, le: DateIso })
+export type AvisGeneral = z.infer<typeof AvisGeneral>
+
 // --- Propositions de l'assistant pour la notation (UX-E10-F12, LLD docs/lld/UX-E10-F12.md) ---
 
 /** Critères que l'assistant peut proposer : les cinq critères saisis et la note d'architecture (niveau 1). */
@@ -183,6 +189,12 @@ export const champsNotationApplication = {
   retenueAdequation: NoteRetenue.nullable().default(null),
   /** Date de la dernière revue de la notation (RG-REV-01) ; nulle : jamais revue par l'outil. */
   revueNotationLe: DateIso.nullable().default(null),
+  /** UX-E19 (Q1) : date de mise à jour par onglet ; omises du fichier tant qu'elles sont nulles. `revueNotationLe` disparaît à l'étape 2. */
+  revueFonctionnelLe: DateIso.nullable().default(null),
+  revueTechniqueLe: DateIso.nullable().default(null),
+  /** UX-E19 (D6) : avis général de chaque onglet ; nul tant que l'onglet n'est pas enregistré. */
+  avisFonctionnel: AvisGeneral.nullable().default(null),
+  avisTechnique: AvisGeneral.nullable().default(null),
   /** Note d'architecture, niveaux 1 et 2 (UX-E10-F06) ; omise du fichier tant qu'elle est vide. */
   architecture: NotationArchitecture.prefault({}),
   /** Propositions de l'assistant (UX-E10-F12) ; omises du fichier tant qu'elles sont nulles. */
