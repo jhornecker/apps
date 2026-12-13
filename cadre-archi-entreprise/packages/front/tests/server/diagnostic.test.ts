@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { revendicationsSures } from '../../server/bff/bff.ts'
+import { revendicationsSures } from '../../server/bff/bff'
 
 const jeton = (p: Record<string, unknown>): string => `e30.${Buffer.from(JSON.stringify(p)).toString('base64url')}.sig`
 
