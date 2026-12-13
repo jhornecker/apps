@@ -279,7 +279,7 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           {{ kEuros(deja + accordeEuros) }}
         </p>
         <p class="detail">
-          <strong class="vert">{{ t('revue.budget.valide') }}</strong> · {{ t('revue.budget.chiffrage_ferme', { lots: nomsLots }) }}
+          <strong class="vert">{{ accorde === 'partie' ? t('revue.budget.valide_en_partie') : t('revue.budget.valide') }}</strong> · {{ t('revue.budget.chiffrage_ferme', { lots: nomsLots }) }}
         </p>
       </div>
     </div>

@@ -88,7 +88,7 @@ const simuleInter = (): void => { message.value = t('revue.intermediaire.simule'
 const decisions = computed(() => {
   const l: { id: string; libelle: string; statut: string; date: string }[] = []
   for (const p of donnees.value?.portes ?? []) {
-    if (p.decision !== null) l.push({ id: p.decision, libelle: t('validation.onglet.decision_porte', { porte: p.code.toUpperCase(), libelle: p.libelle }), statut: p.issue === 'no_go' ? 'refusee' : p.issue === 'ajourne' ? 'ajournee' : 'acceptee', date: p.franchieLe === null ? '' : formaterDate(p.franchieLe) })
+    if (p.decision !== null) l.push({ id: p.decision, libelle: t('validation.onglet.decision_porte', { porte: p.code.toUpperCase(), libelle: p.libelle }), statut: p.issue === 'no_go' ? 'refusee' : p.issue === 'ajourne' ? 'ajournee' : p.issue === 'go_reserves' ? 'partielle' : 'acceptee', date: p.franchieLe === null ? '' : formaterDate(p.franchieLe) })
     const a = p.avis
     if (a === null) continue
     const id = a.decision ?? a.demande?.id

@@ -28,7 +28,7 @@
     "demande_initiale": "Demande initiale",
     "accorde": "Accordé",
     "en_totalite": "en totalité",
-    "en_partie": "en partie",
+    "en_partie": "validé en partie",
     "refuse": "refusé",
     "par": "par {nom}",
     "budget_projet": "Budget du projet",
@@ -133,6 +133,7 @@
     "avant_porte": "avant la porte",
     "prochaine": "prochaine porte",
     "perimetre": "périmètre : {lots}",
-    "proposer": "Proposer la décision"
+    "proposer": "Proposer la décision",
+    "seance_du": "Séance du {date}"
   }
 }

@@ -90,7 +90,7 @@ const instance = computed(() => t('revue.instance_investissement'))
       v-if="!ignoree && tranchee"
       class="detail"
     >
-      {{ t('validation.porte.date_prevue') }} : {{ porte.prevue ? formaterDate(porte.prevue) : '—' }}
+      {{ porte.prevue ? t('revue.porte.seance_du', { date: formaterDate(porte.prevue) }) : '—' }}
     </p>
     <VoletBudgetRevue
       v-if="!ignoree && tranchee && budget"
