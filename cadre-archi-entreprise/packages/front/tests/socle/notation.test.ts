@@ -186,7 +186,8 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     await flushPromises()
     expect(w.find('.pied').exists()).toBe(false)
     expect(w.find('.ajout').exists()).toBe(false)
-    expect(w.find('.assistant [data-raison="role"]').exists()).toBe(true)
+    // Sans proposition en attente, pas de bandeau de l'assistant (maquette v2) ; la ligne « Ouvrir les non-conformités » n'apparaît que s'il y en a à ouvrir.
+    expect(w.find('.assistant').exists()).toBe(false)
     expect(w.findAll('input[type="radio"]').every((r) => r.attributes('disabled') !== undefined)).toBe(true)
   })
 

@@ -104,7 +104,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     bandeau: [code('nature'), code('hebergement'), code('time'), code('criticite')],
     attributs: [
       texte('domaine'), texte('responsableMetier'), texte('responsableIt'), texte('editeur'), texte('version'),
-      { cle: 'stack', format: 'liste' }, annee('finSupport'), { cle: 'adequationFonctionnelle', format: 'note5' }, { cle: 'santeTechnique', format: 'note5' },
+      { cle: 'stack', format: 'liste' }, annee('finSupport'),
     ],
     sections: [
       sortant('sert', ['capacite'], [lien('couverture', 'lien_couverture')], 'sortant_sert_capacite'),

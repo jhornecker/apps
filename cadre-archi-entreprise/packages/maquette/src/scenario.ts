@@ -20,7 +20,47 @@ export const jouerScenario = async (routeur: Routeur, horloge: HorlogeMaquette):
   jour('2026-11-03')
   await commande('mettreAJourApplication', { id: 'APP-001', version: '9.1' })
   // APP-010 : la fiche des maquettes de l'adéquation (UX-E19) : critères fonctionnels et dette renseignés, 850 utilisateurs
-  await commande('renseignerCriteres', { id: 'APP-010', criteres: { dette: 'forte', completude: 'partielle', satisfaction: 'bonne' }, nombreUtilisateurs: 850 })
+  // Les deux onglets sont écrits comme sur l'écran (avis général obligatoire, verdicts à trois niveaux, graphe validé) : la mise à jour porte sa date et son auteur.
+  await commande('noterAdequationFonctionnelle', {
+    id: 'APP-010',
+    avis: 'Les besoins de gestion documentaire sont couverts ; la recherche plein texte reste limitée.',
+    criteres: { completude: 'partielle', satisfaction: 'bonne' },
+    nombreUtilisateurs: 850,
+  })
+  await commande('noterAdequationTechnique', {
+    id: 'APP-010',
+    avis: 'Application hors support : la migration est à planifier avant toute évolution. Le point à corriger est la lecture directe dans la base de l\'ERP.',
+    criteres: { dette: 'forte' },
+    verdicts: [
+      { regle: 'REG-DON-01', niveau: 'conforme' },
+      { regle: 'REG-DON-02', niveau: 'moyennement_conforme', explication: 'Durée de conservation déclarée, purge non automatisée.' },
+      { regle: 'REG-INT-01', niveau: 'non_conforme', explication: 'Le module d\'archivage lit les pièces comptables directement dans la base de l\'ERP.' },
+      { regle: 'REG-INT-02', niveau: 'moyennement_conforme', explication: 'Description OpenAPI partielle.' },
+      { regle: 'REG-SEC-01', niveau: 'conforme' },
+      { regle: 'REG-SEC-02', niveau: 'moyennement_conforme', explication: 'Journaux envoyés au SIEM avec un jour de décalage.' },
+      { regle: 'REG-SAAS-01', niveau: 'non_applicable', raison: 'Progiciel installé sur site, pas un SaaS.' },
+      { regle: 'REG-SAAS-02', niveau: 'non_applicable', raison: 'Progiciel installé sur site, pas un SaaS.' },
+    ],
+    familles: [{ famille: 'integration', niveau: 'moyennement_conforme', motif: 'Écart accepté en attendant la plateforme d\'échanges.' }],
+  })
+  await commande('modifierGrapheApplication', {
+    id: 'APP-010',
+    graphe: {
+      elements: [
+        { cle: 'archiviste', type: 'acteur', nom: 'Archiviste', confiance: 'haute' },
+        { cle: 'ged', type: 'conteneur', nom: 'Module d\'archivage', confiance: 'haute' },
+        { cle: 'base', type: 'conteneur', nom: 'Base documentaire', description: 'Java, Oracle', confiance: 'haute' },
+        { cle: 'erp', type: 'systeme_externe', nom: 'ERP gestion commerciale', application: 'APP-001', confiance: 'haute' },
+      ],
+      echanges: [
+        { cle: 'e1', de: 'archiviste', vers: 'ged', mode: 'utilisation', libelle: 'Dépose et consulte les pièces', confiance: 'haute' },
+        { cle: 'e2', de: 'ged', vers: 'base', mode: 'api_synchrone', libelle: 'SQL', confiance: 'haute' },
+        { cle: 'e3', de: 'ged', vers: 'erp', mode: 'batch', libelle: 'Lire les pièces comptables (base directe)', confiance: 'moyenne' },
+      ],
+      contradictions: [],
+    },
+  })
+  await commande('validerGrapheApplication', { id: 'APP-010' })
   await commande('retenirNotes', { id: 'APP-010', sante: { mode: 'proposee' }, adequation: { mode: 'proposee' } })
 
   jour('2026-11-10')
