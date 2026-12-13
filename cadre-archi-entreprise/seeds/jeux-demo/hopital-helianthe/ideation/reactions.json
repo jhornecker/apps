@@ -1,0 +1,65 @@
+{
+  "IDE-001": {
+    "votes": [
+      "a.perrin",
+      "b.moreau",
+      "c.denis",
+      "d.garnier",
+      "e.fabre",
+      "f.roux",
+      "g.lemaire",
+      "h.dupuis",
+      "i.carpentier",
+      "j.noel",
+      "k.blanc",
+      "l.marchand",
+      "m.colin",
+      "n.vasseur"
+    ]
+  },
+  "IDE-002": {
+    "votes": [
+      "f.roux",
+      "g.lemaire",
+      "h.dupuis",
+      "i.carpentier",
+      "j.noel",
+      "k.blanc",
+      "l.marchand",
+      "m.colin",
+      "n.vasseur"
+    ]
+  },
+  "IDE-003": {
+    "votes": [
+      "a.perrin",
+      "b.moreau",
+      "c.denis",
+      "d.garnier",
+      "e.fabre",
+      "f.roux"
+    ]
+  },
+  "IDE-004": {
+    "votes": [
+      "a.perrin",
+      "b.moreau",
+      "c.denis",
+      "d.garnier",
+      "e.fabre",
+      "f.roux",
+      "g.lemaire",
+      "h.dupuis",
+      "i.carpentier",
+      "j.noel",
+      "k.blanc"
+    ]
+  },
+  "IDE-005": {
+    "votes": [
+      "a.perrin",
+      "b.moreau",
+      "c.denis"
+    ]
+  }
+}
