@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ArbreLiens from '~/components/fiches/ArbreLiens.vue'
+import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
+import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
 import CarteValeur from '~/components/fiches/CarteValeur.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
@@ -29,6 +31,10 @@ const formater = useFormatChamp()
       :fiche="fiche"
       @annule="emit('annule')"
       @enregistre="emit('enregistre')"
+    />
+    <FriseOuOnEnEst
+      v-if="!edition && fiche.type === 'initiative'"
+      :id="fiche.id"
     />
     <ScoreCardInitiative
       v-if="!edition && fiche.type === 'initiative'"
@@ -110,14 +116,20 @@ const formater = useFormatChamp()
       :enfants="fiche.hierarchie?.enfants ?? []"
       @change="emit('change')"
     />
+    <CeQueToucheInitiative
+      v-if="!edition && fiche.type === 'initiative'"
+      :fiche="fiche"
+      @change="emit('change')"
+      @ouvrir="emit('ouvrir', $event)"
+    />
     <ArbreLiens
-      v-if="!edition && afficheEnArbre(fiche.type, fiche.sections.length)"
+      v-if="!edition && fiche.type !== 'initiative' && afficheEnArbre(fiche.type, fiche.sections.length)"
       :fiche="fiche"
       @change="emit('change')"
       @ouvrir="emit('ouvrir', $event)"
     />
     <SectionLiens
-      v-for="s in afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
+      v-for="s in fiche.type === 'initiative' || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
       :key="s.cle"
       :section="s"
       :id-objet="fiche.id"
@@ -131,11 +143,20 @@ const formater = useFormatChamp()
       :groupes="fiche.citePar"
       @change="emit('change')"
     />
+    <p
+      v-if="!edition && fiche.type === 'initiative'"
+      class="lien-historique"
+    >
+      <NuxtLink :to="{ query: { onglet: 'historique' } }">
+        {{ t('fiche.historique_lien') }}
+      </NuxtLink>
+    </p>
   </div>
 </template>
 
 <style scoped>
 .synthese { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.lien-historique { margin: 0; }
 .bloc { display: grid; gap: 1.25rem; }
 .deuxcol { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
 .attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }

@@ -23,7 +23,12 @@
     "mep": "Mises en production",
     "budget": "Budget",
     "notation": "Notation",
-    "evaluations": "Évaluations"
+    "evaluations": "Évaluations",
+    "qualification_valeur": "Qualification et valeur",
+    "planning_budget": "Planning et budget",
+    "realisation": "Réalisation",
+    "architecture": "Architecture",
+    "echanges": "Échanges"
   },
   "type": {
     "regle": "Règle",
@@ -254,5 +259,72 @@
   },
   "hierarchie": {
     "enfants": "Contient"
+  },
+  "groupe": {
+    "qualification": "Qualification",
+    "valeur": "Valeur",
+    "planning": "Planning",
+    "budget": "Budget",
+    "lots": "Lots",
+    "mep": "Mises en production",
+    "decisions": "Décisions",
+    "seances": "Séances",
+    "schemas": "Schémas",
+    "commentaires": "Commentaires",
+    "documents": "Documents"
+  },
+  "historique_lien": "Historique des modifications",
+  "historique_retour": "Retour à la synthèse",
+  "frise": {
+    "titre": "Où en est l'initiative",
+    "etape": "Étape {n} sur {total} : {etape}.",
+    "echeance": "Prochaine échéance : porte {porte} {quand}, {fournis} attendus sur {total}.",
+    "au": "au {instance} du {date}",
+    "sans_date": "sans date de séance"
+  },
+  "touche": {
+    "titre_initiative": "Ce que touche l'initiative",
+    "gaps": "{n} gap visé | {n} gaps visés",
+    "enjeux": "{n} enjeu servi | {n} enjeux servis",
+    "applications": "{n} application | {n} applications",
+    "regles": "{n} règle évaluée | {n} règles évaluées",
+    "nc": "{n} non-conformité | {n} non-conformités",
+    "dependances": "{n} dépendance | {n} dépendances",
+    "seances": "{n} séance | {n} séances",
+    "renvoi_titre": "Le détail est dans l'onglet « {onglet} »",
+    "detacher": "× détacher",
+    "vide": "Rien n'est rattaché pour l'instant.",
+    "filtre": "Chercher par identifiant ou par titre",
+    "aide_id": "Un clic sur l'identifiant ouvre la fiche.",
+    "rattacher": {
+      "sortant_vise": "+ Rattacher un gap",
+      "enjeux": "+ Rattacher un enjeu",
+      "sortant_touche": "+ Rattacher une application",
+      "sortant_evaluee_sur": "+ Rattacher une règle",
+      "entrant_concerne_nc": "+ Rattacher une non-conformité"
+    },
+    "colonne": {
+      "sortant_vise": "Gap",
+      "sortant_touche": "Application",
+      "sortant_evaluee_sur": "Règle",
+      "entrant_concerne_nc": "Non-conformité",
+      "enjeu": "Enjeu",
+      "niveau": "Niveau",
+      "lien": "Lien",
+      "statut": "Statut",
+      "criticite": "Criticité",
+      "time": "Classement TIME",
+      "nature": "Ce que fait l'initiative",
+      "evaluation": "Évaluation"
+    },
+    "niveau": {
+      "strategique": "Stratégique",
+      "operationnel": "Opérationnel"
+    },
+    "lien": {
+      "direct": "Direct",
+      "via_gap": "Via un gap"
+    },
+    "renvoi": "{libelle} → {onglet}"
   }
 }

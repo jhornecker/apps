@@ -13,7 +13,20 @@ type Traduire = (cle: string) => string
 export const ONGLETS_URL = [
   'synthese', 'adequation-fonctionnelle', 'adequation-technique', 'qualification', 'valeur', 'lots', 'planning', 'budget', 'gouvernance', 'mep', 'schemas', 'decisions', 'seance',
   'commentaires', 'documents', 'historique',
+  // Fiche initiative refondue (UX-E20) : sept onglets, dont six regroupent d'anciens onglets.
+  'qualification-valeur', 'planning-budget', 'realisation', 'architecture', 'echanges',
 ] as const
+
+/** Fiche initiative : les anciens onglets (signets, liens d'autres écrans) sont redirigés vers l'onglet qui les regroupe (UX-E20, décision I11). */
+export const ONGLETS_ANCIENS_INITIATIVE: Readonly<Record<string, string>> = {
+  qualification: 'qualification-valeur', valeur: 'qualification-valeur',
+  planning: 'planning-budget', budget: 'planning-budget',
+  lots: 'realisation', mep: 'realisation',
+  decisions: 'gouvernance', seance: 'gouvernance',
+  schemas: 'architecture',
+  commentaires: 'echanges', documents: 'echanges',
+}
+export const ongletAncienInitiative = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS_INITIATIVE[q] ?? null) : null)
 /** Anciens liens (carte TIME, fil d'une évaluation, signets) : « Notation » et « Évaluations » disparaissent, leur lien est redirigé vers l'adéquation qui les remplace. */
 export const ONGLETS_ANCIENS: Readonly<Record<string, string>> = { notation: 'adequation-fonctionnelle', evaluations: 'adequation-technique' }
 export const ongletAncien = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS[q] ?? null) : null)
@@ -41,15 +54,11 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
   switch (fiche.type) {
     case 'initiative':
       return [
-        { cle: 'qualification', libelle: t('fiche.onglet.qualification') },
-        { cle: 'valeur', libelle: t('fiche.onglet.valeur') },
-        { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: longueur(fiche.brut['lots']) },
-        { cle: 'planning', libelle: t('fiche.onglet.planning') },
-        ...(budget ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []),
+        { cle: 'qualification-valeur', libelle: t('fiche.onglet.qualification_valeur') },
+        { cle: 'planning-budget', libelle: t(budget ? 'fiche.onglet.planning_budget' : 'fiche.onglet.planning') },
+        { cle: 'realisation', libelle: t('fiche.onglet.realisation'), compteur: longueur(fiche.brut['lots']) },
         { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') },
-        { cle: 'mep', libelle: t('fiche.onglet.mep') },
-        { cle: 'schemas', libelle: t('fiche.onglet.schemas') },
-        { cle: 'decisions', libelle: t('fiche.onglet.decisions') },
+        { cle: 'architecture', libelle: t('fiche.onglet.architecture') },
       ]
     case 'application':
       return [
@@ -68,10 +77,18 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
 }
 
 /** Tous les onglets de la fiche : synthèse, onglets du type, commentaires, documents, historique. */
-export const ongletsFiche = (fiche: FicheVue | undefined, t: Traduire, budget: boolean): OngletFiche[] => [
-  { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-  ...(fiche === undefined ? [] : propres(fiche, t, budget)),
-  { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche?.commentaires.length ?? 0 },
-  { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche?.piecesJointes.length ?? 0 },
-  { cle: 'historique', libelle: t('fiche.onglet.historique') },
-]
+export const ongletsFiche = (fiche: FicheVue | undefined, t: Traduire, budget: boolean): OngletFiche[] =>
+  fiche?.type === 'initiative'
+    // Initiative : « Échanges » réunit commentaires et documents ; l'historique devient un lien en bas de la synthèse (l'onglet reste joignable par l'URL, sans être affiché).
+    ? [
+        { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
+        ...propres(fiche, t, budget),
+        { cle: 'echanges', libelle: t('fiche.onglet.echanges'), compteur: fiche.commentaires.length + fiche.piecesJointes.length },
+      ]
+    : [
+        { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
+        ...(fiche === undefined ? [] : propres(fiche, t, budget)),
+        { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche?.commentaires.length ?? 0 },
+        { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche?.piecesJointes.length ?? 0 },
+        { cle: 'historique', libelle: t('fiche.onglet.historique') },
+      ]

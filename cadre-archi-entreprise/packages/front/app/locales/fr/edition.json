@@ -23,14 +23,48 @@
     "corps": "Description",
     "valeur_valeurAttendue": "Valeur attendue",
     "valeur_horizonMois": "Horizon (mois)",
-    "valeur_cout_build": "Coût de construction",
-    "valeur_cout_runAnnuel": "Coût annuel de fonctionnement",
-    "valeur_cout_devise": "Devise du coût"
+    "valeur_cout_build": "Coût de build (€)",
+    "valeur_cout_runAnnuel": "Coût de run par an (€)",
+    "valeur_cout_devise": "Devise du coût",
+    "confiance": "Confiance du chiffrage",
+    "dateSouhaitee": "Début souhaité",
+    "dureeTrimestres": "Durée en trimestres"
   },
   "erreur": {
     "requis": "Ce champ est obligatoire.",
     "nombre_invalide": "Saisissez un nombre.",
     "cout_incomplet": "Renseignez les trois champs du coût, ou videz-les tous."
   },
-  "conflit_generique": "Cet objet a été modifié par quelqu'un d'autre depuis l'ouverture de ce formulaire. Enregistrer remplace ces changements ; leur version reste dans l'historique."
+  "conflit_generique": "Cet objet a été modifié par quelqu'un d'autre depuis l'ouverture de ce formulaire. Enregistrer remplace ces changements ; leur version reste dans l'historique.",
+  "rubrique": {
+    "identite": "Identité",
+    "rattachement": "Rattachement",
+    "calendrier": "Calendrier",
+    "cout": "Coût et valeur"
+  },
+  "calendrier_aide": "On saisit le début et la durée, la fin se calcule.",
+  "fin": "Fin",
+  "calculee": "calculée",
+  "calcule_par_cadre": "Calculé par Cadre, non saisi :",
+  "calcule": {
+    "taille": "taille",
+    "chargeJh": "charge interne (j/h)",
+    "accompagnementPct": "accompagnement (%)"
+  },
+  "mode": {
+    "etiquette": "Ce que l'on connaît",
+    "debut": "Je connais le début",
+    "fin": "Je connais la fin"
+  },
+  "fin_souhaitee": "Fin souhaitée",
+  "debut_calcule": "Début calculé",
+  "duree_budget": "durée déduite du budget : {n} trimestre(s)",
+  "calendrier_manque": {
+    "debut": "Indiquez le début.",
+    "fin": "Indiquez la fin souhaitée.",
+    "duree": "Indiquez la durée en trimestres, ou le coût de build pour la déduire : sans l'un des deux, le début ne peut pas être retrouvé.",
+    "cout_equipe": "Aucun coût d'équipe n'est renseigné : indiquez la durée, ou le coût trimestriel d'une équipe dans Paramétrage.",
+    "format": "Saisissez un trimestre au format 2027-T3."
+  },
+  "exemple_fin": "2027-T4"
 }

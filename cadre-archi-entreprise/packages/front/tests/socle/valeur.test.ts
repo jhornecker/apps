@@ -9,7 +9,7 @@ import CartePorte from '~/components/validation/CartePorte.vue'
 import { creerI18n } from '~/i18n/options'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { FicheVue } from '~/utils/fiches/types'
-import { ongletDeUrl, ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
+import { ongletAncienInitiative, ongletDeUrl, ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
 import { useOngletUrl } from '~/composables/useOngletUrl'
 import { basculerNature, brouillonValeurDe, corpsNoterValeur, parametresApercuValeur, type InitiativeValeur } from '~/utils/valeur'
 import * as F from './valeur-fixtures'
@@ -65,9 +65,10 @@ describe('utilitaires de la valeur', () => {
       sections: [], citePar: [], commentaires: [], piecesJointes: [], brut: { id: 'X', type, titre: 'X', statut: 'x' }, modifiable: [], empreinte: null, hierarchie: null,
     })
     const cles = (type: TypeObjet) => ongletsFiche(fiche(type), (c) => c, false).map((o) => o.cle)
-    expect(cles('initiative').slice(0, 3)).toEqual(['synthese', 'qualification', 'valeur'])
+    expect(cles('initiative')).toEqual(['synthese', 'qualification-valeur', 'planning-budget', 'realisation', 'gouvernance', 'architecture', 'echanges'])
     expect(cles('application')).not.toContain('valeur')
     expect(ongletDeUrl('valeur')).toBe('valeur')
+    expect(ongletAncienInitiative('valeur')).toBe('qualification-valeur')
     expect(propsOngletValeur({ ...fiche('initiative'), brut: { ...fiche('initiative').brut, portefeuille: 'dig' } })).toMatchObject({ id: 'X', titre: 'X', portefeuille: 'dig' })
   })
   it('useOngletUrl : suit `?onglet=` ; un choix de la main change l’URL (retour arrière) ; la synthèse est sans paramètre ; un onglet absent de l’objet ouvre la synthèse ; les anciens liens sont redirigés', async () => {

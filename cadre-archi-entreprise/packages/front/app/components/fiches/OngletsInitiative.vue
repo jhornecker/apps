@@ -1,0 +1,148 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
+import OngletCommentaires from '~/components/fiches/OngletCommentaires.vue'
+import OngletDocuments from '~/components/fiches/OngletDocuments.vue'
+import OngletHistorique from '~/components/fiches/OngletHistorique.vue'
+import OngletLots from '~/components/fiches/OngletLots.vue'
+import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
+import OngletQualification from '~/components/fiches/OngletQualification.vue'
+import OngletSchemas from '~/components/fiches/OngletSchemas.vue'
+import OngletBudget from '~/components/budget/OngletBudget.vue'
+import OngletMisesEnProduction from '~/components/mep/OngletMisesEnProduction.vue'
+import OngletValeur from '~/components/valeur/OngletValeur.vue'
+import OngletValidation from '~/components/validation/OngletValidation.vue'
+import { propsOngletValeur } from '~/utils/fiches/onglets'
+import type { FicheVue } from '~/utils/fiches/types'
+
+/**
+ * Les six onglets regroupés de la fiche initiative (UX-E20) : chacun empile, sous un titre, les anciens onglets qu'il remplace. Aucun
+ * écran n'est réécrit : les composants existants sont réutilisés tels quels, seul leur regroupement change.
+ */
+defineProps<{ fiche: FicheVue; onglet: string; budget: boolean; exerciceId?: string | undefined }>()
+const emit = defineEmits<{ change: []; retour: [] }>()
+const { t } = useI18n()
+</script>
+
+<template>
+  <div class="regroupe">
+    <template v-if="onglet === 'qualification-valeur'">
+      <section aria-labelledby="g-qualification">
+        <h2 id="g-qualification">
+          {{ t('fiche.groupe.qualification') }}
+        </h2>
+        <OngletQualification
+          :id="fiche.id"
+          :qualification="(fiche.brut['qualification'] ?? {}) as never"
+          :completude="Number(fiche.brut['completude'] ?? 0)"
+          @change="emit('change')"
+        />
+      </section>
+      <section aria-labelledby="g-valeur">
+        <h2 id="g-valeur">
+          {{ t('fiche.groupe.valeur') }}
+        </h2>
+        <OngletValeur
+          v-bind="propsOngletValeur(fiche)"
+          @change="emit('change')"
+        />
+      </section>
+    </template>
+    <template v-else-if="onglet === 'planning-budget'">
+      <section aria-labelledby="g-planning">
+        <h2 id="g-planning">
+          {{ t('fiche.groupe.planning') }}
+        </h2>
+        <OngletPlanning
+          :id="fiche.id"
+          @change="emit('change')"
+        />
+      </section>
+      <section
+        v-if="budget"
+        aria-labelledby="g-budget"
+      >
+        <h2 id="g-budget">
+          {{ t('fiche.groupe.budget') }}
+        </h2>
+        <OngletBudget
+          :id="fiche.id"
+          :exercice-id="exerciceId"
+          @change="emit('change')"
+        />
+      </section>
+    </template>
+    <template v-else-if="onglet === 'realisation'">
+      <section aria-labelledby="g-lots">
+        <h2 id="g-lots">
+          {{ t('fiche.groupe.lots') }}
+        </h2>
+        <OngletLots :id="fiche.id" />
+      </section>
+      <section aria-labelledby="g-mep">
+        <h2 id="g-mep">
+          {{ t('fiche.groupe.mep') }}
+        </h2>
+        <OngletMisesEnProduction :id="fiche.id" />
+      </section>
+    </template>
+    <template v-else-if="onglet === 'gouvernance'">
+      <OngletValidation :id="fiche.id" />
+      <section aria-labelledby="g-decisions">
+        <h2 id="g-decisions">
+          {{ t('fiche.groupe.decisions') }}
+        </h2>
+        <BlocJurisprudence :id="fiche.id" />
+      </section>
+    </template>
+    <template v-else-if="onglet === 'architecture'">
+      <OngletSchemas
+        :id="fiche.id"
+        @change="emit('change')"
+      />
+    </template>
+    <template v-else-if="onglet === 'echanges'">
+      <section aria-labelledby="g-commentaires">
+        <h2 id="g-commentaires">
+          {{ t('fiche.groupe.commentaires') }}
+        </h2>
+        <OngletCommentaires
+          :id="fiche.id"
+          :commentaires="fiche.commentaires"
+          :noms="fiche.noms"
+          @change="emit('change')"
+        />
+      </section>
+      <section aria-labelledby="g-documents">
+        <h2 id="g-documents">
+          {{ t('fiche.groupe.documents') }}
+        </h2>
+        <OngletDocuments
+          :id="fiche.id"
+          :pieces="fiche.piecesJointes"
+          :noms="fiche.noms"
+          @change="emit('change')"
+        />
+      </section>
+    </template>
+    <template v-else>
+      <p>
+        <button
+          type="button"
+          class="retour"
+          @click="emit('retour')"
+        >
+          {{ t('fiche.historique_retour') }}
+        </button>
+      </p>
+      <OngletHistorique :id="fiche.id" />
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.regroupe { display: grid; gap: 1.75rem; }
+h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.retour::before { content: '← '; }
+.retour { font: inherit; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; padding: 0; }
+</style>

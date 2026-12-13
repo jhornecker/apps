@@ -28,7 +28,8 @@
     "ajournee": "Ajournée le {date}",
     "refusee": "No-go le {date}",
     "avant_projet_en_cours": "Cadrage en cours · {pourcent} %",
-    "instance_seance": "{instance} · séance du {date}"
+    "instance_seance": "{instance} · séance du {date}",
+    "vous_etes_ici": "Vous êtes ici"
   },
   "confiance": {
     "titre": "Confiance du chiffrage",
