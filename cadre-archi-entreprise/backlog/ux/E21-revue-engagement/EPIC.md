@@ -1,6 +1,6 @@
 # UX-E21 · Revue d'engagement : portes A, B et revues intermédiaires
 
-> **Demandé par le porteur le 13 décembre 2026** (revue d'usabilité). Étape actuelle : **LLD écrite** (`docs/lld/revue-engagement.md`), corrigée par les décisions du porteur du 13 décembre à 20 h 04 (D17 à D20) ; Q10 à relire, Q11 en attente. Aucun PNG, aucune maquette, aucun code.
+> **Demandé par le porteur le 13 décembre 2026** (revue d'usabilité). Étape actuelle : **LLD écrite** (`docs/lld/revue-engagement.md`), corrigée par les décisions du porteur du 13 décembre à 20 h 04 (D17 à D20) ; toutes les questions tranchées (21 h 02). Aucun PNG, aucune maquette, aucun code.
 
 **Constat** : le budget s'engage par trimestre (campagnes de période), alors que la gouvernance ne valide qu'une fois, aux portes A et B de l'initiative. Rien ne permet de repasser en comité en cours de projet pour demander plus ou faire arbitrer.
 
@@ -21,6 +21,9 @@
 | D18 | Une porte B, n intermédiaires | Une porte A et une porte B par initiative, n revues intermédiaires. La porte B peut valider les lots L1 et L2 ; il faut repasser pour le lot L3. |
 | D19 | Budget | Le budget demandé en comité est un budget proposé ; validé, il devient le budget du projet (écrit à l'acceptation). Réduire ou suspendre remettent à jour le budget du projet. La porte B engage une durée. Avant la B, le chiffrage n'est que « macro ». |
 | D20 | Instantané | Les revues passées sont figées. |
+| D22 | Lot hors périmètre | Signal orange, jamais bloquant. |
+| D23 | Refus | Une demande refusée ne stoppe pas le projet (issue « refusé », distincte d'« arrêter »). |
+| D24 | Périmètre | N'importe quel ensemble de lots, ou toute l'initiative ; seul ce qui est dedans est engagé. |
 | D21 | Volet budget | La validation d'une revue montre budget avant, demande, budget après, validé ou KO. |
 
 ## Questions au porteur (LLD § 7)
@@ -35,9 +38,9 @@
 - Q9a : **tranchée le 13 décembre 2026** : avis « avec réserves » = attendu partiel, que l'architecte peut forcer avec un motif.
 - Q9b : **tranchée le 13 décembre 2026** : « Comité d'investissement » = comité à part (nouveau type d'instance), qui passe porte A, porte B et revues intermédiaires.
 - Q5 : **tranchée le 13 décembre 2026** (20 h 04) : une porte B, n intermédiaires ; périmètre initiative ou lots (D18).
-- Q10 : budget écrit = budget validé à ce jour (périmètre couvert) ; la revue range le budget vu et l'écart demandé. *À confirmer par le porteur.*
-- T1 : issue « refusé » de la revue intermédiaire (projet qui continue). *Posée par le fil usabilité, en attente.*
-- Q11 : lot qui démarre hors du périmètre validé : alerte orange proposée. *Posée par le fil usabilité, en attente.*
+- Q10 : **tranchée le 13 décembre 2026** (21 h 02) : périmètre = n'importe quel ensemble de lots ou toute l'initiative ; seul ce qui est dedans est engagé (D24).
+- T1 : **tranchée le 13 décembre 2026** (21 h 02) : issue « refusé », le projet continue (D23).
+- Q11 : **tranchée le 13 décembre 2026** (21 h 02) : signal orange sans bloquer (D22).
 
 ## Features
 
@@ -57,4 +60,4 @@
 | L1 | F01 à F05 | PNG puis maquette Vue (sur la fiche initiative UX-E20) | après les réponses |
 | L2 | F01, F03, F05 | Domaine, seeds réécrits, attendus dérivés, périmètre | après validation de la maquette |
 | L3 | F02, F04 | Commandes, API, effets des issues | après L2 |
-| L4 | F05 | Alerte de lot hors périmètre (Q11), Flash, relecture Opus | après L3 |
+| L4 | F05 | Alerte de lot hors périmètre (D22), Flash, relecture Opus | après L3 |

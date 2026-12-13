@@ -2,7 +2,7 @@
 
 **Epic** : UX-E21 · Revue d'engagement  
 **Périmètre** : domaine, application, front  
-**LLD** : `docs/lld/revue-engagement.md` (§ 2.2, 2.5, 2.6) · **Q5 tranchée (D18)** ; Q11 en attente
+**LLD** : `docs/lld/revue-engagement.md` (§ 2.2, 2.5, 2.6) · **Q5 tranchée (D18)** ; Q11 tranchée (D22)
 
 ## Story
 
@@ -10,10 +10,10 @@ En tant que membre du comité d'investissement, je veux valider une porte B sur 
 
 ## Règles
 
-| RG-REV-25 | Une revue B ou intermédiaire porte l'initiative entière (défaut) ou 1 à 20 lots de l'initiative, non abandonnés. La porte A porte toujours l'initiative. |
+| RG-REV-25 | Une revue B ou intermédiaire porte l'initiative entière (défaut) ou n'importe quel ensemble de 1 à 20 lots (D24) ; seul ce qui est dedans est engagé de l'initiative, non abandonnés. La porte A porte toujours l'initiative. |
 | RG-REV-28 | Lots couverts = union des périmètres de la porte B franchie et des revues intermédiaires confirmées ou réduites ; la portée « initiative » couvre tous les lots, présents et à venir ; une porte B non passée couvre tout. Calculés par le serveur. |
 | RG-REV-29 | Le chiffrage est « ferme » pour les lots couverts, « macro » pour les autres. |
-| RG-REV-27 | Q11, en attente : un lot qui démarre hors des lots couverts lève une alerte orange `lot_hors_perimetre` (jamais bloquante), avec « Demander une revue » prérempli de ce lot. |
+| RG-REV-27 | Q11 tranchée (D22) : un lot qui démarre hors des lots couverts lève une alerte orange `lot_hors_perimetre` (jamais bloquante), avec « Demander une revue » prérempli de ce lot. |
 
 ## Critères d'acceptation
 

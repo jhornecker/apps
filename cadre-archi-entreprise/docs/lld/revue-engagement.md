@@ -24,7 +24,7 @@ Une revue B ou intermédiaire porte un **périmètre** : l'initiative entière, 
 
 Ce qui ne change pas : le principe des deux portes A et B (codes fixes), la décision `porte` comme moyen de trancher, « rien ne bloque » (RG-GAT-04) avec deux exceptions nommées (« on n'engage pas sans valeur », RG-VPB-06, et « on n'engage pas sans chiffre », RG-REV-26), et **aucun calcul budgétaire nouveau** : l'écriture passe par la règle d'ajustement existante, les écrans relisent la synthèse budgétaire unique.
 
-Décisions du porteur : § 6 (D1 à D21). Deux relectures de cohérence (fil « Évaluer l'usabilité de Cadre », fichier projet `usabilite/relecture-revue-engagement.md`, remarques A1 à E3 puis S1 à S11) sont intégrées ; les décisions du porteur du 13 décembre à 20 h 04 en corrigent une partie (§ 6, D17 à D20). Restent ouvertes, posées par le fil usabilité : Q11 (lot qui démarre hors du périmètre validé) et T1 (issue « refusé » de la revue intermédiaire) ; Q10 à confirmer. Troisième relecture (T1 à T12) intégrée.
+Décisions du porteur : § 6 (D1 à D24). Deux relectures de cohérence (fil « Évaluer l'usabilité de Cadre », fichier projet `usabilite/relecture-revue-engagement.md`, remarques A1 à E3 puis S1 à S11) sont intégrées ; les décisions du porteur du 13 décembre à 20 h 04 en corrigent une partie (§ 6, D17 à D20). Toutes les questions sont tranchées (Q11, T1 et Q10 le 13 décembre à 21 h 02). Troisième relecture (T1 à T12) intégrée.
 
 ## 1. Inventaire de l'existant
 
@@ -107,7 +107,7 @@ Refus serveur (`ErreurMetier`) :
 Alertes, jamais bloquantes (RG-GAT-04) :
 - RG-REV-02 (A1) : revue `b` préparée alors que la porte A n'est ni franchie ni « non passée » : alerte orange `revue_b_avant_a`.
 - RG-REV-19 (A3) : avis de la Design Authority dont la séance est postérieure à celle de la revue : alerte orange `avis_apres_revue`.
-- RG-REV-27 (Q11, **en attente du porteur**) : lot qui démarre (statut `en_cours`) hors des lots couverts : proposé, alerte orange `lot_hors_perimetre` sur le lot et la frise, avec le geste « Demander une revue » prérempli de ce lot. Elle remplace `lot_en_cours_avant_porte_b` (même cas, généralisé). Aucune alerte tant que le lot ne démarre pas (on n'impose rien).
+- RG-REV-27 (Q11 tranchée, D22) : lot qui démarre (statut `en_cours`) hors des lots couverts : alerte orange `lot_hors_perimetre` sur le lot et la frise, avec le geste « Demander une revue » prérempli de ce lot. Elle remplace `lot_en_cours_avant_porte_b` (même cas, généralisé). Aucune alerte tant que le lot ne démarre pas (on n'impose rien).
 
 ### 2.3 Paramétrage (`parametrage-validation.ts`)
 
@@ -118,7 +118,7 @@ revues:
   intermediaire:
     libelle: Revue intermédiaire
     attendus: [budget_propose, avancement_lots, raf_reestime]
-    issues: [confirme, reduit, suspendu, arrete]   # Q1 tranchée
+    issues: [confirme, reduit, refuse, suspendu, arrete]   # Q1, T1 tranchées
     instance: comite_investissement
     prerequis: null
 ```
@@ -127,7 +127,7 @@ revues:
 
 `portes.b.trimestresFermes` **n'est plus lu** (ignoré à la lecture, jamais réécrit) et disparaît de l'écran Paramétrage (T11) : la durée engagée est celle que porte la revue B (D19).
 
-`IssuePorte` devient `IssueRevue` : `go`, `go_reserves`, `ajourne`, `no_go` (A, B) et `confirme`, `reduit`, `suspendu`, `arrete` (intermédiaire). Le paramétrage ne propose que les issues du type (`issuePermise`).
+`IssuePorte` devient `IssueRevue` : `go`, `go_reserves`, `ajourne`, `no_go` (A, B) et `confirme`, `reduit`, `refuse`, `suspendu`, `arrete` (intermédiaire). Le paramétrage ne propose que les issues du type (`issuePermise`).
 
 **Comité d'investissement (Q9b tranchée, J5)** : c'est un **comité à part**, nouveau type d'instance `comite_investissement` (5e type, à côté de `comite_portefeuille`, `comite_dsi`, `revue_architecture`, `comite_mep`). Il passe **les trois types** de revue : porte A, porte B et revue intermédiaire. Conséquences :
 - `TypeInstance` (`codes.ts`) gagne le code ; libellé « Comité d'investissement » dans les fichiers de langue (`choix.json`, `code.json`, `flash.json`) ;
@@ -149,6 +149,7 @@ Tous les effets sont **écrits par le code à l'acceptation de la décision**, d
 | `b` | ajourné, no-go | **inchangé** ; rien n'est écrit |
 | `intermediaire` | confirmé | aucun changement de cycle, **sauf** sur une initiative `suspendue`, remise `en_realisation` et de nouveau planifiable en campagne de période (T2) ; budget proposé écrit (montant, durée si donnée) ; périmètre ajouté aux lots couverts |
 | `intermediaire` | réduit | comme confirmé (reprise d'une suspendue comprise), au **budget de l'issue** (montant ≤ celui demandé, durée facultative), saisi en proposant la décision |
+| `intermediaire` | refusé | la demande est refusée, **le projet continue** (T1 tranchée, D23) : cycle, budget et durée inchangés, périmètre **non** ajouté aux lots couverts. On peut redemander plus tard par une nouvelle revue |
 | `intermediaire` | suspendu | `validation: suspendue` (nouvel état, Q1). Différence affichée (C6) : « ajournée » = décision reportée à une porte, avant la réalisation ; « suspendue » = projet lancé mis en pause. **Budget de l'issue écrit** (le budget du projet à la mise en pause, requis) et initiative retirée des campagnes de période **à venir** (règle de `retirerDeCampagne`). Lots en cours inchangés, alerte orange `lot_en_cours_suspendue` ; reprise par une revue intermédiaire « confirmé » |
 | `intermediaire` | arrêté | `validation: abandonnee`, motif d'abandon = « Arrêtée en revue `INI-001-E4` » (texte composé par le code, ID seulement) ; budget inchangé (règles d'abandon existantes) ; réactivation par le geste existant (UX-E01-F06) |
 
@@ -162,7 +163,7 @@ Le **budget de l'issue** (réduit, suspendu) voyage avec la décision : lien `fr
 | Demande | budget proposé, avec l'écart au budget avant en positif (« + 40 k€ ») |
 | Accordé (seulement s'il diffère de la demande) | ce que le comité accorde : la demande, sauf montant d'issue plus bas (réduit ; ou go de la porte B avec un montant accordé, facultatif) ; écart au budget avant en positif |
 | Budget après | = budget avant + accordé (donc la demande si go ou confirmé sans montant d'issue) ; budget de l'issue si réduit ou suspendu ; budget avant si ajourné, no-go ou arrêté |
-| Décision | « Validé » (go, go avec réserves, confirmé), « Validé en partie » (réduit), « Refusé » (ajourné, no-go, arrêté ; le mot « KO » n'est pas affiché, T10), « Suspendu » ; « En attente » avant l'acceptation |
+| Décision | « Validé » (go, go avec réserves, confirmé), « Validé en partie » (réduit), « Refusé » (ajourné, no-go, refusé, arrêté ; le mot « KO » n'est pas affiché, T10), « Suspendu » ; « En attente » avant l'acceptation |
 
 « Budget avant » est toujours repris par Cadre, jamais saisi. La **demande se saisit au choix en total ou en supplément** (« + 40 k€ », « + 1 trimestre ») ; elle est rangée en total (`budgetPropose`, Q10). Avant l'acceptation, « Budget après » montre ce que l'issue proposée écrirait (aperçu, rien n'est écrit). Une revue A n'a pas de volet budget (macro). Sans l'extension Budget, seule la ligne durée existe. Revue de motif « arbitrage » sans demande d'argent (T9) : écart nul, le volet dit « budget inchangé » (jamais « + 0 k€ ») et l'attendu `budget_propose` est fourni.
 
@@ -266,7 +267,7 @@ Le calcul budgétaire (synthèse unique) et la règle d'ajustement (réutilisée
 
 ### 5.1 Contrat pour le front (avant tout développement)
 
-`RevueVue { id, type, perimetre: { portee, lots: { id, titre }[] }, motif, seance: { id, libelle, date } | null, etat: 'franchie'|'ajournee'|'refusee'|'confirmee'|'reduite'|'suspendue'|'arretee'|'prevue'|'a_planifier'|'non_passee', attendus: AttenduVue[] (avec `auto`, `indication`), budgetPropose?: { avantVu, ecart, budgetChangeDepuis: boolean }, voletBudget?: { avant, demande, accorde: … | null, apres, inchange: boolean, decision: 'en_attente'|'valide'|'valide_en_partie'|'refuse'|'suspendu' }, instantane?, avis?, gestes[] }` et, dans `ValidationVue`, `lotsCouverts`, `maturite`, `situation` (phrase) et `prochaineAction`.
+`RevueVue { id, type, perimetre: { portee, lots: { id, titre }[] }, motif, seance: { id, libelle, date } | null, etat: 'franchie'|'ajournee'|'refusee'|'confirmee'|'reduite'|'refusee_demande'|'suspendue'|'arretee'|'prevue'|'a_planifier'|'non_passee', attendus: AttenduVue[] (avec `auto`, `indication`), budgetPropose?: { avantVu, ecart, budgetChangeDepuis: boolean }, voletBudget?: { avant, demande, accorde: … | null, apres, inchange: boolean, decision: 'en_attente'|'valide'|'valide_en_partie'|'refuse'|'suspendu' }, instantane?, avis?, gestes[] }` et, dans `ValidationVue`, `lotsCouverts`, `maturite`, `situation` (phrase) et `prochaineAction`.
 
 ### 5.2 Étapes
 
@@ -277,7 +278,7 @@ Le calcul budgétaire (synthèse unique) et la règle d'ajustement (réutilisée
 | R2 | Domaine : type d'instance `comite_investissement`, schéma `RevueEngagement`, périmètre et lots couverts, paramétrage, issues, effets (budget par la règle d'ajustement), attendus dérivés, maturité calculée, état `non_passee`, retrait de `porte_non_tracee` ; tests unitaires | Sonnet | tests ciblés |
 | R3 | Réécriture des seeds et du jeu de la maquette (Q6 : sans conversion) | Sonnet | seeds relus par le schéma, test de concordance maquette |
 | R4 | Application et API : commandes § 2.8, `lireValidation`, effets à l'acceptation, droits | Sonnet | tests de use case et API |
-| R5 | Alerte `lot_hors_perimetre` (si Q11 la retient), Flash (séances), catalogue d'API, deck et dossier de porte | Sonnet | tests ciblés |
+| R5 | Alerte `lot_hors_perimetre` (Q11), Flash (séances), catalogue d'API, deck et dossier de porte | Sonnet | tests ciblés |
 | R6 | Front branché sur le serveur, relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | Sonnet puis Opus | suite complète au versement |
 
 Une étape serveur à la fois ; R2 à R4 ne touchent pas les fichiers budget du fil « Rendre cohérents le jeu hôpital et le budget » (la règle d'ajustement est appelée, pas modifiée).
@@ -294,7 +295,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D4 : la revue se passe en séance ; sa date est celle d'une séance.
 - D5 : une initiative en réalisation qui n'a pas passé une porte voit cette porte grisée, sans statut, sans alerte.
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
-- D7 (Q1) : issues de la revue intermédiaire = confirmer, réduire, suspendre, arrêter ; nouvel état « suspendue ». Réduire et suspendre remettent à jour le budget du projet (D19).
+- D7 (Q1, complétée par D23) : issues de la revue intermédiaire = confirmer, réduire, refuser, suspendre, arrêter ; nouvel état « suspendue ». Réduire et suspendre remettent à jour le budget du projet (D19).
 - D8 (Q2) : la revue intermédiaire demande un montant (requis) ; la durée est facultative.
 - D9 (Q3) et D10 (Q4) : ~~rythme par période, revues attendues montrées~~ remplacés par D17.
 - D11 (Q6) : pas de conversion des données ; seeds et jeu réécrits.
@@ -307,6 +308,9 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D18 (20 h 04, Q5) : une initiative a **une** porte A, **une** porte B et n revues intermédiaires ; une revue B ou intermédiaire porte un périmètre : l'initiative ou une liste de lots ; un lot hors du périmètre validé demande de repasser.
 - D19 (20 h 04) : le budget demandé en comité est un **budget proposé** ; validé, il **devient le budget du projet** ; réduire ou suspendre remettent à jour le budget du projet ; la porte B engage une **durée** ; avant la porte B, le chiffrage n'est que « macro ».
 - D20 (20 h 04) : les revues passées sont **figées** (instantané).
+- D22 (21 h 02, Q11) : un lot qui démarre hors du périmètre validé montre un signal orange, jamais bloquant.
+- D23 (21 h 02, T1) : une revue intermédiaire peut être refusée sans arrêter le projet (issue « refusé ») ; « arrêter » reste une issue à part.
+- D24 (21 h 02, Q10) : le périmètre d'une revue est n'importe quel ensemble de lots ou toute l'initiative ; seul ce qui est dedans est engagé.
 - D21 (20 h 09) : la validation d'une revue porte un **volet budget** : budget avant, demande, budget après, validé ou KO (§ 2.4).
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -321,6 +325,6 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q8 — Noms à l'écran (B6).** *Réponse (13 décembre 2026) : « Revue d'engagement » ; « Porte A », « Porte B », « Revue intermédiaire ».*
 - **Q9a — Avis avec réserves (B3).** *Réponse (13 décembre 2026) : partiel, mais l'attendu peut être forcé.*
 - **Q9b — Comité d'investissement (B9).** *Réponse (13 décembre 2026) : un comité à part, qui passe la porte A, la porte B et les revues intermédiaires.*
-- **Q10 — Que vaut le montant proposé ?** Retenu après la troisième relecture (T4, T5) : le budget écrit est le **budget validé à ce jour** (périmètre couvert après la revue) ; la revue range le budget vu à la saisie et l'**écart** demandé, et écrit budget courant + écart accordé. Une porte B sur L1 et L2 demande le budget de L1 et L2 ; la revue du lot L3 l'augmente. *À confirmer par le porteur.*
-- **T1 — Demande refusée, le projet continue.** Il manque une issue intermédiaire « refusé » (budget et cycle inchangés, périmètre non ajouté) à côté d'« arrêté ». *Posée par le fil usabilité, en attente.*
-- **Q11 — Lot qui démarre hors du périmètre validé.** Proposé : alerte orange `lot_hors_perimetre`, jamais bloquante, avec « Demander une revue » prérempli (RG-REV-27). *Posée par le fil usabilité, en attente.*
+- **Q10 — Que vaut le montant proposé ?** *Réponse (13 décembre 2026, 21 h 02) : le périmètre est n'importe quel ensemble de lots, ou toute l'initiative ; ce qui est dans le périmètre est engagé, un lot hors périmètre demande une revue pour engager son budget (D24).* Le budget écrit est donc le budget validé à ce jour (périmètre couvert) ; la revue range le budget vu à la saisie et l'écart demandé, et écrit budget courant + écart accordé.
+- **T1 — Demande refusée, le projet continue.** *Réponse (13 décembre 2026, 21 h 02) : « un refus est un refus » : refuser la demande ne doit pas abandonner le projet ; issue `refuse` ajoutée, distincte d'« arrêté » (D23).*
+- **Q11 — Lot qui démarre hors du périmètre validé.** *Réponse (13 décembre 2026, 21 h 02) : oui, signal orange sans bloquer (RG-REV-27, D22).*
