@@ -426,6 +426,25 @@ const sansArchitectureVide = (garde: Record<string, unknown>): void => {
   garde['architecture'] = sansNuls(a)
 }
 
+/** UX-E19 : `conformite` omise si vide ; sinon sans ses clés nulles (graphe, verdicts, niveaux de famille, note globale). */
+const sansConformiteVide = (garde: Record<string, unknown>): void => {
+  const c = garde['conformite']
+  if (!estObjet(c)) return
+  const liste = (cle: string): unknown[] => (Array.isArray(c[cle]) ? c[cle] : [])
+  const g = c['graphe']
+  const grapheVide = !estObjet(g) || (['elements', 'echanges', 'contradictions'].every((k) => !Array.isArray(g[k]) || g[k].length === 0) && g['valideLe'] === null)
+  if (liste('verdicts').length === 0 && liste('familles').length === 0 && c['globale'] === null && grapheVide && c['propositionsVerdicts'] === null) {
+    delete garde['conformite']
+    return
+  }
+  const sortie: Record<string, unknown> = { ...c }
+  if (grapheVide) delete sortie['graphe']
+  else if (estObjet(g)) sortie['graphe'] = { ...sansNuls(g), elements: listeSansNuls(g['elements']), echanges: listeSansNuls(g['echanges']), contradictions: listeSansNuls(g['contradictions']) }
+  sortie['verdicts'] = listeSansNuls(c['verdicts'])
+  sortie['familles'] = listeSansNuls(c['familles'])
+  garde['conformite'] = sansNuls(sortie)
+}
+
 const CLES_VALIDATION_EVALUATION = ['grapheValideLe', 'grapheValidePar', 'valideeLe', 'valideePar', 'propositionsVerdicts'] as const
 
 /** UX-E10-F07 : évaluation sans ses dates de validation nulles ; éléments, échanges, contradictions et verdicts sans leurs clés nulles. */
@@ -452,6 +471,7 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
       else garde['criteres'] = pleins
     }
     sansArchitectureVide(garde)
+    sansConformiteVide(garde)
     for (const avis of ['avisFonctionnel', 'avisTechnique'] as const) if (estObjet(garde[avis])) garde[avis] = sansNuls(garde[avis])
     if (estObjet(garde['propositionsNotation'])) garde['propositionsNotation'] = sansNuls(garde['propositionsNotation'])
     return garde

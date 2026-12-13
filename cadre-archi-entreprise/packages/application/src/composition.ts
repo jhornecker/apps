@@ -157,6 +157,7 @@ import { lireNotationApplication, lireSeuilsNotation } from './requetes/notation
 import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
 import { retenirNotes } from './commandes/retenir-notes.ts'
 import { noterApplication } from './commandes/noter-application.ts'
+import { noterAdequationFonctionnelle, noterAdequationTechnique } from './commandes/noter-adequation.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
@@ -185,6 +186,7 @@ import { redigerAdrEvaluation } from './commandes/rediger-adr-evaluation.ts'
 import { validerEvaluation } from './commandes/valider-evaluation.ts'
 import { lireNoteArchitecture } from './requetes/lire-note-architecture.ts'
 import { lireCarteTime, lireNotationParc } from './requetes/notation-parc.ts'
+import { lireAdequationFonctionnelle, lireAdequationTechnique, lireSyntheseAdequation } from './requetes/adequation.ts'
 import { apercuNotation, lireOngletNotation, lireSyntheseNotation } from './requetes/onglet-notation.ts'
 import { lireEvaluation } from './requetes/lire-evaluation.ts'
 import { lireOngletEvaluations, listerEvaluations } from './requetes/lister-evaluations.ts'
@@ -453,11 +455,16 @@ const composerBase = (deps: DepsApplication) => {
     lireNotationParc: lireNotationParc(deps),
     lireCarteTime: lireCarteTime(deps),
     lireOngletNotation: lireOngletNotation(deps),
+    lireSyntheseAdequation: lireSyntheseAdequation(deps),
+    lireAdequationFonctionnelle: lireAdequationFonctionnelle(deps),
+    lireAdequationTechnique: lireAdequationTechnique(deps),
     apercuNotation: apercuNotation(deps),
     lireSyntheseNotation: lireSyntheseNotation(deps),
     renseignerCriteres: renseignerCriteres(deps),
     retenirNotes: retenirNotes(deps),
     noterApplication: noterApplication(deps),
+    noterAdequationFonctionnelle: noterAdequationFonctionnelle(deps),
+    noterAdequationTechnique: noterAdequationTechnique(deps),
     marquerNotationRevue: marquerNotationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),

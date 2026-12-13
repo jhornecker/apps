@@ -139,4 +139,15 @@ describe('fichier de l\'application', () => {
     const plein = sansNotationVide({ type: 'application', avisTechnique: { texte: 'Bon', ...par }, revueTechniqueLe: '2026-12-13' })
     expect(plein).toMatchObject({ avisTechnique: { texte: 'Bon' }, revueTechniqueLe: '2026-12-13' })
   })
+
+  it('la conformité vide est omise, une conformité pleine perd ses clés nulles', () => {
+    const vide = NotationConformite.parse({})
+    expect(sansNotationVide({ type: 'application', conformite: vide })).toEqual({ type: 'application' })
+    const pleine = NotationConformite.parse({ verdicts: [v('REG-SEC-01', 'conforme')], globale: { note: 3, ...par } })
+    const garde = sansNotationVide({ type: 'application', conformite: pleine }) as { conformite: { verdicts: object[]; globale: object; graphe?: unknown } }
+    expect(garde.conformite.verdicts[0]).not.toHaveProperty('raison')
+    expect(garde.conformite.globale).not.toHaveProperty('motif')
+    expect(garde.conformite.graphe).toBeUndefined()
+    expect(NotationConformite.parse(garde.conformite)).toEqual(pleine)
+  })
 })

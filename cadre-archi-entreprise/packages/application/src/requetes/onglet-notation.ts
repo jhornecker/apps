@@ -18,17 +18,17 @@ import { libelleVersion, signauxEcran } from './notation-signaux.ts'
 // Onglet Notation de la fiche application, aperçu sans écriture et synthèse (UX-E10-F08, LLD docs/lld/UX-E10-F09.md N9-6, N9-7, N9-12).
 
 type Deps = DepsRequete & DepsSeuilsNotation & { assistant?: { readonly actif: boolean } | undefined }
-type Contexte = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; seuils: SeuilsNotation; aujourdhui: string }
+export type Contexte = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; seuils: SeuilsNotation; aujourdhui: string }
 const refus = (chemin: string): Result<never, ErreurCommande> => err({ code: 'validation', chemin, detail: 'valeur_invalide' })
 
-const lireApplication = async (deps: Deps, id: string): Promise<Result<Application, ErreurCommande>> => {
+export const lireApplication = async (deps: Deps, id: string): Promise<Result<Application, ErreurCommande>> => {
   const lu = AppId.safeParse(id)
   if (!lu.success) return err({ code: 'validation', chemin: 'id', detail: 'id_invalide' })
   const app = await deps.index.lire(lu.data)
   return app?.type === 'application' ? ok(app) : err({ code: 'objet_introuvable', id })
 }
 
-const contexte = async (deps: Deps, app: Application): Promise<Contexte> => {
+export const contexte = async (deps: Deps, app: Application): Promise<Contexte> => {
   const [technologies, evaluations, etat] = await Promise.all([technologiesDe(app, (i) => deps.index.lire(i)), tous(deps.index, 'evaluation'), etatSeuils(deps)])
   return { technologies, evaluations, seuils: etat.seuils, aujourdhui: deps.horloge.aujourdhui() }
 }
@@ -60,7 +60,7 @@ const calculerApercu = (app: Application, ctx: Contexte, choix: Record<AxeNotati
 const PIRE: Record<NiveauFinDeSupport, number> = { supportee: 0, moins_de_2_ans: 1, hors_support: 2 }
 
 /** Technologies utilisées, une puce chacune, avec la fin et le niveau de chaque version citée (RG-ONO-03). */
-const technologiesUtilisees = (app: Application, ctx: Contexte): OngletNotation['technologies'] => {
+export const technologiesUtilisees = (app: Application, ctx: Contexte): OngletNotation['technologies'] => {
   const parTech = new Map<string, OngletNotation['technologies'][number]>()
   for (const { technologie, version } of versionsUtilisees(app, ctx.technologies)) {
     const niveau = niveauVersion(version, ctx.aujourdhui)

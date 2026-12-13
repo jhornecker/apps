@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest'
+import type { Application, ObjetId } from '@cadre/domaine'
+import { noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
+import { mondeParc } from './parc-fictif.ts'
+import { objets } from './outils.ts'
+
+// UX-E19-F02 : écriture des onglets d'adéquation, un onglet = une écriture, avis général obligatoire. Données fictives.
+
+type Monde = Awaited<ReturnType<typeof mondeParc>>
+const REGLES = [
+  objets.regle({ id: 'REG-INT-01', famille: 'integration', niveau: 'principe', titre: 'Échanges par API' }),
+  objets.regle({ id: 'REG-INT-02', famille: 'integration', niveau: 'standard_technique', titre: 'Pas de fichier plat' }),
+  objets.regle({ id: 'REG-DON-01', famille: 'donnees', niveau: 'standard_technique', titre: 'Référentiel client unique' }),
+  objets.regle({ id: 'REG-SEC-09', famille: 'securite', niveau: 'principe', statut: 'retiree', titre: 'Règle retirée' }),
+]
+const monde = async (roles?: Parameters<typeof mondeParc>[0]): Promise<Monde> => {
+  const m = await mondeParc(roles)
+  await m.poser(...REGLES)
+  return m
+}
+const versions = async (m: Monde) => m.depot.versions('APP-002' as ObjetId)
+const lire = async (m: Monde): Promise<Application> => {
+  const r = await m.depot.lire('APP-002' as ObjetId)
+  if (!r.ok || r.valeur.type !== 'application') throw new Error('introuvable')
+  return r.valeur
+}
+
+describe('noterAdequationFonctionnelle', () => {
+  it('écrit en une version : critères, retenue, avis, date de l\'onglet ; ne touche pas à la date technique', async () => {
+    const m = await monde()
+    const avant = (await versions(m)).length
+    const r = await noterAdequationFonctionnelle(m.deps)({
+      id: 'APP-002', avis: '  Couvre le besoin, deux contournements restent.  ', criticite: 'moyenne', criteres: { completude: 'complete' }, retenue: { choix: 'proposee' },
+    })
+    expect(r.ok).toBe(true)
+    const v = await versions(m)
+    expect(v.length).toBe(avant + 1)
+    expect(v.at(-1)?.note).toMatchObject({ action: 'noterAdequationFonctionnelle' })
+    const app = await lire(m)
+    expect(app).toMatchObject({ criticite: 'moyenne', revueFonctionnelLe: '2026-12-06', avisFonctionnel: { texte: 'Couvre le besoin, deux contournements restent.', le: '2026-12-06' } })
+    expect(app.criteres.completude?.valeur).toBe('complete')
+    expect(app.revueTechniqueLe).toBeNull()
+    expect(app.avisTechnique).toBeNull()
+  })
+
+  it('exige l\'avis (vide, espaces, trop long) et n\'écrit rien sans', async () => {
+    const m = await monde()
+    const n = (await versions(m)).length
+    for (const avis of ['', '   ', 'x'.repeat(2001)]) {
+      expect(await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis, criteres: { completude: 'complete' } })).toMatchObject({ ok: false, erreur: { chemin: 'avis' } })
+    }
+    expect((await versions(m)).length).toBe(n)
+  })
+
+  it('refuse un critère technique, une criticité inconnue, un identifiant invalide', async () => {
+    const m = await monde()
+    expect(await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Bon', criteres: { dette: 'forte' } as never })).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
+    expect(await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Bon', criticite: 'enorme' })).toMatchObject({ ok: false, erreur: { chemin: 'criticite' } })
+    expect(await noterAdequationFonctionnelle(m.deps)({ id: 'x', avis: 'Bon' })).toMatchObject({ ok: false, erreur: { chemin: 'id' } })
+  })
+
+  it('même avis, rien d\'autre de changé : rien d\'écrit, la date ne bouge pas', async () => {
+    const m = await monde()
+    await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Bon' })
+    const n = (await versions(m)).length
+    m.horloge.avancer(86_400)
+    expect(await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Bon' })).toMatchObject({ ok: true })
+    expect((await versions(m)).length).toBe(n)
+    expect((await lire(m)).revueFonctionnelLe).toBe('2026-12-06')
+  })
+
+  it('réservé à l\'architecte', async () => {
+    const m = await monde(['lecteur'])
+    expect(await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Bon' })).toMatchObject({ ok: false })
+  })
+})
+
+describe('noterAdequationTechnique', () => {
+  it('écrit verdicts, niveau de famille forcé, note globale et avis en une version ; la cascade donne la note proposée', async () => {
+    const m = await monde()
+    const avant = (await versions(m)).length
+    const r = await noterAdequationTechnique(m.deps)({
+      id: 'APP-002', avis: 'Intégration solide, données à reprendre.', criteres: { dette: 'faible' },
+      verdicts: [
+        { regle: 'REG-INT-01', niveau: 'conforme' }, { regle: 'REG-INT-02', niveau: 'conforme' }, { regle: 'REG-DON-01', niveau: 'moyennement_conforme', explication: 'Doublons clients' },
+      ],
+      familles: [{ famille: 'donnees', niveau: 'non_conforme', motif: 'Dette de reprise' }],
+      retenue: { choix: 'proposee' },
+    })
+    expect(r.ok).toBe(true)
+    const v = await versions(m)
+    expect(v.length).toBe(avant + 1)
+    expect(v.at(-1)?.note).toMatchObject({ action: 'noterAdequationTechnique' })
+    const app = await lire(m)
+    expect(app.conformite.verdicts.map((x) => `${x.regle}:${x.niveau}`)).toEqual(['REG-DON-01:moyennement_conforme', 'REG-INT-01:conforme', 'REG-INT-02:conforme'])
+    expect(app.conformite.familles).toMatchObject([{ famille: 'donnees', niveau: 'non_conforme', motif: 'Dette de reprise' }])
+    expect(app).toMatchObject({ revueTechniqueLe: '2026-12-06', avisTechnique: { texte: 'Intégration solide, données à reprendre.' }, retenueSante: { mode: 'proposee' } })
+    expect(app.revueFonctionnelLe).toBeNull()
+    // Cascade : intégration 5, données forcée 1 → (5 + 1) / 2 = 3 est le critère « architecture » de la santé retenue.
+    expect(app.santeTechnique).toBe(app.retenueSante?.proposee)
+  })
+
+  it('exige l\'avis ; un refus n\'écrit rien, même si les verdicts sont valides', async () => {
+    const m = await monde()
+    const avant = await lire(m)
+    const n = (await versions(m)).length
+    expect(await noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: ' ', verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'avis_requis' } })
+    expect(await noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Bon', verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }, { regle: 'REG-NOPE-01', niveau: 'conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'regle_inconnue' } })
+    expect((await versions(m)).length).toBe(n)
+    expect(await lire(m)).toEqual(avant)
+  })
+
+  it('contrôles : règle retirée, N/A sans raison, niveau invalide, doublon, famille inconnue, note globale hors barème', async () => {
+    const m = await monde()
+    const t = (extra: object) => noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Bon', ...extra })
+    expect(await t({ verdicts: [{ regle: 'REG-SEC-09', niveau: 'conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'regle_inconnue' } })
+    expect(await t({ verdicts: [{ regle: 'REG-INT-01', niveau: 'non_applicable' }] })).toMatchObject({ ok: false, erreur: { detail: 'verdict_incoherent' } })
+    expect(await t({ verdicts: [{ regle: 'REG-INT-01', niveau: 'ecart' }] })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
+    expect(await t({ verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }, { regle: 'REG-INT-01', niveau: 'non_conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'regle_en_double' } })
+    expect(await t({ familles: [{ famille: 'cuisine', niveau: 'conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'famille_inconnue' } })
+    expect(await t({ globale: { note: 9 } })).toMatchObject({ ok: false, erreur: { chemin: 'globale.note' } })
+    expect(await t({ criteres: { completude: 'complete' } as never })).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
+  })
+
+  it('un N/A porte sa raison ; null retire un verdict, un niveau de famille, la note globale', async () => {
+    const m = await monde()
+    await noterAdequationTechnique(m.deps)({
+      id: 'APP-002', avis: 'Bon', verdicts: [{ regle: 'REG-INT-01', niveau: 'non_applicable', raison: 'Pas d\'échange' }, { regle: 'REG-DON-01', niveau: 'conforme' }],
+      familles: [{ famille: 'integration', niveau: 'conforme' }], globale: { note: 2, motif: 'Audit externe' },
+    })
+    expect((await lire(m)).conformite).toMatchObject({ globale: { note: 2, motif: 'Audit externe' } })
+    expect((await lire(m)).conformite.verdicts.find((x) => x.regle === 'REG-INT-01')).toMatchObject({ niveau: 'non_applicable', raison: 'Pas d\'échange' })
+    await noterAdequationTechnique(m.deps)({
+      id: 'APP-002', avis: 'Bon', verdicts: [{ regle: 'REG-INT-01', niveau: null }], familles: [{ famille: 'integration', niveau: null }], globale: { note: null },
+    })
+    const c = (await lire(m)).conformite
+    expect(c.verdicts.map((x) => x.regle)).toEqual(['REG-DON-01'])
+    expect(c.familles).toEqual([])
+    expect(c.globale).toBeNull()
+  })
+
+  it('un verdict inchangé garde sa trace (auteur, date) ; le fichier ne garde que ce qui est rempli', async () => {
+    const m = await monde()
+    await noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Bon', verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }] })
+    m.horloge.avancer(86_400)
+    await noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Bon', verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }, { regle: 'REG-DON-01', niveau: 'non_conforme' }] })
+    const c = (await lire(m)).conformite
+    expect(c.verdicts.find((x) => x.regle === 'REG-INT-01')?.le).toBe('2026-12-06')
+    expect(c.verdicts.find((x) => x.regle === 'REG-DON-01')?.le).toBe('2026-12-07')
+  })
+})

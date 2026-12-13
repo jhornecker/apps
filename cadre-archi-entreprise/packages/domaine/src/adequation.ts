@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { NcId, RegId } from './id.ts'
-import { type AxeNotation, NoteSurCinq } from './notation-champs.ts'
-import { etatRevue, type EntreesRevue, type EtatRevue, type SignalRevue } from './notation.ts'
+import { NoteSurCinq } from './notation-champs.ts'
 import { Contradiction, ElementGraphe, EchangeGraphe, MAX_CONTRADICTIONS, MAX_ECHANGES_GRAPHE, MAX_ELEMENTS_GRAPHE, MAX_VERDICTS, Preuve, PropositionsVerdicts } from './objets/evaluation.ts'
 import { Personne } from './objets/commun.ts'
 import { FamilleRegle, type Regle } from './objets/regle.ts'
@@ -172,32 +171,6 @@ export const noteArchitectureCascade = (conformite: Pick<NotationConformite, 've
 export const noteGlobaleEffective = (conformite: Pick<NotationConformite, 'verdicts' | 'familles' | 'globale'>, regles: readonly Pick<Regle, 'id' | 'famille'>[]): number | null =>
   noteArchitectureCascade(conformite, regles).note
 
-// --- Revue par onglet (§ 2.4) ---
-
-type AppDeuxAxes = {
-  readonly santeTechnique: number | null
-  readonly adequationFonctionnelle: number | null
-  readonly revueFonctionnelLe: string | null
-  readonly revueTechniqueLe: string | null
-  readonly revueNotationLe?: string | null
-  readonly modifieLe: string
-}
-
-/** Motifs propres à l'onglet technique ; `livraison` et `revue_planifiee` valent pour les deux. */
-const MOTIFS_TECHNIQUES: readonly SignalRevue['motif'][] = ['fin_support', 'referentiel_techno', 'revue_architecture']
-
-/**
- * État de revue d'un onglet : l'axe `adequation` est l'onglet fonctionnel, `sante` l'onglet technique. La fin de support et le
- * référentiel des technologies ne concernent que le technique. Sans date propre à l'onglet, on retombe sur l'ancienne date commune.
- */
-export const etatRevueAxe = (axe: AxeNotation, e: Omit<EntreesRevue, 'app'> & { readonly app: AppDeuxAxes }): EtatRevue => {
-  const technique = axe === 'sante'
-  const propre = technique ? e.app.revueTechniqueLe : e.app.revueFonctionnelLe
-  return etatRevue({
-    ...e,
-    app: { santeTechnique: e.app.santeTechnique, adequationFonctionnelle: e.app.adequationFonctionnelle, modifieLe: e.app.modifieLe, revueNotationLe: propre ?? e.app.revueNotationLe ?? null },
-    evenements: technique ? e.evenements : e.evenements.filter((s) => !MOTIFS_TECHNIQUES.includes(s.motif)),
-    finDeSupport: technique ? e.finDeSupport : null,
-  })
-}
-
+/** La conformité porte-t-elle quelque chose (verdict, niveau de famille ou note globale) ? Le graphe seul ne compte pas. */
+export const conformiteRenseignee = (c: Pick<NotationConformite, 'verdicts' | 'familles' | 'globale'>): boolean =>
+  c.verdicts.length > 0 || c.familles.length > 0 || c.globale !== null
