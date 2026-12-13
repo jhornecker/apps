@@ -35,7 +35,8 @@
 - Q9a : **tranchée le 13 décembre 2026** : avis « avec réserves » = attendu partiel, que l'architecte peut forcer avec un motif.
 - Q9b : **tranchée le 13 décembre 2026** : « Comité d'investissement » = comité à part (nouveau type d'instance), qui passe porte A, porte B et revues intermédiaires.
 - Q5 : **tranchée le 13 décembre 2026** (20 h 04) : une porte B, n intermédiaires ; périmètre initiative ou lots (D18).
-- Q10 : le montant proposé = nouveau coût total de l'initiative (proposé). *À relire par le fil usabilité.*
+- Q10 : budget écrit = budget validé à ce jour (périmètre couvert) ; la revue range le budget vu et l'écart demandé. *À confirmer par le porteur.*
+- T1 : issue « refusé » de la revue intermédiaire (projet qui continue). *Posée par le fil usabilité, en attente.*
 - Q11 : lot qui démarre hors du périmètre validé : alerte orange proposée. *Posée par le fil usabilité, en attente.*
 
 ## Features
