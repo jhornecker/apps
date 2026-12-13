@@ -2,6 +2,9 @@
   "titre": "Qualification ({n}/10 validées)",
   "aide": "La complétude est indicative : elle ne bloque aucun passage d'étape.",
   "reponse": "Réponse",
+  "a_faire": "À faire",
+  "a_completer": "à compléter",
+  "col": { "question": "Question", "etat": "État" },
   "source": "Source",
   "valide": "Validée",
   "enregistrer": "Enregistrer",
@@ -19,6 +22,7 @@
     "dureeDeVie": "Quelle durée de vie attendue ?"
   },
   "assistant": {
+    "ouvrir": "Proposer des réponses depuis un document",
     "titre": "Proposer des réponses depuis un document",
     "aide": "Collez le texte d'une expression de besoin ou d'une étude d'opportunité. L'assistant propose des réponses, non validées, avec leur source ; une réponse déjà validée n'est jamais remplacée.",
     "nature": "Nature du document",
