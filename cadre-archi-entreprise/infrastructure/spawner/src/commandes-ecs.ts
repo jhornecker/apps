@@ -61,6 +61,7 @@ const planDe = (ctx: Contexte, d: Descripteur, secrets: Secrets): PlanEcs => {
     groupeJournaux: config.groupeJournaux,
     ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}),
     ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}),
+    ...(ctx.chargement !== undefined ? { chargement: ctx.chargement } : {}),
     ...(ctx.enteteOrigine !== undefined ? { enteteOrigine: ctx.enteteOrigine } : {}),
   })
 }

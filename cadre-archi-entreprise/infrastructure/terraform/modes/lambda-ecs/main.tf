@@ -186,6 +186,7 @@ resource "aws_lambda_function" "spawner" {
       CADRE_SECRETS_ARN         = aws_secretsmanager_secret.spawner.arn
       CADRE_HUB_URL             = "https://${local.hote_hub}"
       CADRE_DOMAINES_OPERATEUR  = join(",", var.domaines_operateur)
+      CADRE_CHARGEMENT          = var.chargement
       CADRE_PROXY_ENTETE_SECRET = var.entete_origine
       CADRE_ECS_CLUSTER         = aws_ecs_cluster.cadre.name
       CADRE_ECS_REGISTRE        = local.registre

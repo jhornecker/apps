@@ -149,6 +149,7 @@ resource "kubernetes_deployment_v1" "spawner" {
               CADRE_SPAWNER_RACINE        = "/mnt/cadre"
               CADRE_HUB_URL               = "https://${local.hote_hub}"
               CADRE_DOMAINES_OPERATEUR    = join(",", var.domaines_operateur)
+              CADRE_CHARGEMENT            = var.chargement
               CADRE_K8S_CLASSE_INGRESS    = "nginx"
               CADRE_K8S_NAMESPACE_INGRESS = "ingress-nginx"
               CADRE_K8S_STORAGE_CLASS     = "gp3"
