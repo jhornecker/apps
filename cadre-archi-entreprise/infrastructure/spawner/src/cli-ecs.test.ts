@@ -180,6 +180,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
       'supprimerEntree acme',
       'supprimerGroupes acme',
       'supprimerPointsAcces acme',
+      'supprimerDefinitions acme',
       'supprimerRoleTache acme',
       'supprimerSecret cadre/clients/acme',
       'supprimerEspaceNoms cadre-acme',
@@ -217,5 +218,22 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
     expect(await executerCli([...E, 'supprimer', 'acme', '--oui-je-confirme', 'acme'], deps(executeur))).toBe(0)
     expect(appels.some((a) => a.commande === 'tar')).toBe(false)
     expect(aws.appels).toContain('supprimerServices acme')
+  })
+
+  it('creer avec un jeu de démonstration : copié de l\'image du spawner vers l\'EFS avant le déploiement', async () => {
+    const { appels, executeur } = fabrique()
+    const source = mkdtempSync(join(tmpdir(), 'cadre-jeux-'))
+    mkdirSync(join(source, 'demo-assurance'), { recursive: true })
+    process.env['CADRE_JEUX_SOURCE'] = source
+    try {
+      const exemple = join(racine, 'avec-jeu.yaml')
+      writeFileSync(exemple, readFileSync(CHEMIN_EXEMPLE, 'utf8').replace(/^donnees_depart:.*$/m, '').concat('\ndonnees_depart: demo-assurance\n'))
+      expect(await executerCli([...E, 'creer', exemple, '--secrets', secretsChiffres()], deps(executeur))).toBe(0)
+    } finally {
+      delete process.env['CADRE_JEUX_SOURCE']
+    }
+    const cp = appels.find((a) => a.commande === 'cp')
+    expect(cp?.args[0]).toBe('-R')
+    expect(cp?.args[2]).toBe(join(racine, 'jeux', 'demo-assurance'))
   })
 })
