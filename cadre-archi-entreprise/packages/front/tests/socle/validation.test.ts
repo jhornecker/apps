@@ -215,7 +215,7 @@ describe('onglet Gouvernance', () => {
     expect(w.text()).toContain('Décision de porte créée en brouillon : DEC-001.')
     roles = ['porteur']
     validation = donnees({ portes: [porteA(), porteB({ proposer: { permis: false, raison: 'role' } })] })
-    expect((await monter()).find('.proposer button').attributes('aria-disabled')).toBe('true')
+    expect((await monter()).find('.proposer').exists()).toBe(false)
   })
   it('complexité : une ligne quand elle est validée ; sinon proposition de l\'assistant en brouillon, validation humaine', async () => {
     const w = await monter()

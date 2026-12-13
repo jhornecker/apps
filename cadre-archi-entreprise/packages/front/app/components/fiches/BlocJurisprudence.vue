@@ -287,6 +287,7 @@ const proposer = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.aide :deep(.ref) { display: inline-flex; gap: 0.4rem; align-items: baseline; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .erreur { margin: 0.5rem 0; }
 .groupe { margin-top: 1rem; }

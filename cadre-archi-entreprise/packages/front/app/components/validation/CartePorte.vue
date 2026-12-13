@@ -254,6 +254,7 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
 .manquant { color: var(--texte-ecart); }
 .vert { color: var(--statut-conforme); font-weight: 600; }
 .note { color: var(--texte-secondaire); font-size: 0.875rem; }
+.faits .note { white-space: nowrap; }
 .gestes { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
 .gestes :deep(.proposer) { margin-top: 0; }
 .score { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.5rem; }
