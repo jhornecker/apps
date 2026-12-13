@@ -6,7 +6,7 @@ import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import type { FastifyInstance } from 'fastify'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { catalogueDe, ROUTES_SANS_ACTION, routesFastifyDe } from '../src/catalogue.ts'
+import { catalogueDe, ROUTES_SANS_ACTION, routesDeclareesDe, routesFastifyDe } from '../src/catalogue.ts'
 import { creerServeur } from '../src/index.ts'
 
 // UX-E18-F02 : le catalogue d'API décrit chaque route, et seulement les routes qui existent.
@@ -29,7 +29,7 @@ const cle = (e: { methode: string; chemin: string }) => `${e.methode} ${e.chemin
 
 describe('catalogue d\'API', () => {
   it('toute route Fastify a une entrée au catalogue, et l\'inverse', () => {
-    const catalogue = catalogueDe(serveur).map(cle).sort()
+    const catalogue = [...routesDeclareesDe(serveur)].sort()
     const fastify = [...routesFastifyDe(serveur)].sort()
     expect(catalogue.filter((c) => !fastify.includes(c))).toEqual([])
     expect(fastify.filter((f) => !catalogue.includes(f))).toEqual([])

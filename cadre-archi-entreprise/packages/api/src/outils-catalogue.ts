@@ -1,3 +1,4 @@
+import { cheminUrl, parametresDe } from './chemins.ts'
 import { PERMISSIONS, plafonnerResultat } from '@cadre/application'
 import type { Role } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
@@ -121,10 +122,10 @@ const decrireEntree = (e: EntreeCatalogue): { operation: string; resume: string;
 const SEGMENT_POINT = /^\.{1,2}$/
 
 const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parametres: Record<string, string | number | boolean>, ctx: ContexteOutils): Promise<ResultatOutil> => {
-  const nomsChemin = [...e.chemin.matchAll(/:([A-Za-z_]+)/g)].map((m) => m[1])
+  const nomsChemin = parametresDe(e.chemin)
   if (nomsChemin.some((n) => SEGMENT_POINT.test(String(parametres[n ?? ''] ?? '')))) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
   const restants = new Map(Object.entries(parametres))
-  const chemin = e.chemin.replace(/:([A-Za-z_]+)/g, (_m, nom: string) => {
+  const chemin = cheminUrl(e.chemin).replace(/(?<!:):([A-Za-z_]+)/g, (_m, nom: string) => {
     const v = restants.get(nom)
     restants.delete(nom)
     return encodeURIComponent(String(v ?? ''))

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { PERMISSIONS } from '@cadre/application'
 import { z } from 'zod'
 import type { EntreeCatalogue } from './catalogue.ts'
+import { cheminUrl, parametresDe } from './chemins.ts'
 
 /**
  * Générateur OpenAPI 3.1 du catalogue d'API (UX-E18-F03, LLD `catalogue-api-tools` § 2.2). Le document est tiré du registre et des schémas zod des routes :
@@ -86,9 +87,9 @@ const jsonSchema = (schema: z.ZodType, io: 'input' | 'output', global: Definitio
   }
 }
 
-/** `/objets/:id` → `/objets/{id}` ; `::` n'existe pas encore (chemins par ressource : F11). */
-export const cheminOpenApi = (chemin: string): string => chemin.replaceAll(/:([A-Za-z]+)/g, '{$1}')
-const parametresDeChemin = (chemin: string): string[] => [...chemin.matchAll(/:([A-Za-z]+)/g)].map((m) => m[1] ?? '')
+/** `/objets/:id` → `/objets/{id}` ; `/lots/:lot::geste` → `/lots/{lot}:geste` (`::` est un deux-points littéral). */
+export const cheminOpenApi = (chemin: string): string => cheminUrl(chemin.replaceAll(/(?<!:):([A-Za-z]+)/g, '{$1}'))
+const parametresDeChemin = parametresDe
 
 const rolesDe = (action: string | null): readonly string[] | null =>
   action !== null && action in PERMISSIONS ? [...PERMISSIONS[action as keyof typeof PERMISSIONS]] : null
@@ -193,6 +194,13 @@ export const genererOpenApi = (catalogue: readonly EntreeCatalogue[]): Json => {
   for (const e of tries) {
     const chemin = cheminOpenApi(e.chemin)
     paths[chemin] = { ...(paths[chemin] ?? {}), [e.methode.toLowerCase()]: operationDe(e, global, racines) }
+    // Ancien chemin (UX-E18-F11) : même gestionnaire, marqué déprécié ; tout est dans le corps.
+    if (e.alias !== undefined) {
+      const ancien: Json = operationDe({ ...e, methode: 'POST', chemin: e.alias, operation: `${e.operation}_ancien_chemin` }, global, racines)
+      ancien['deprecated'] = true
+      ancien['summary'] = `${e.resume} (ancien chemin : utiliser ${e.methode} ${chemin})`
+      paths[e.alias] = { ...(paths[e.alias] ?? {}), post: ancien }
+    }
   }
   const doc: Json = {
     openapi: '3.1.0',
@@ -215,4 +223,14 @@ export const genererDroits = (catalogue: readonly EntreeCatalogue[]): string => 
     .sort((a, b) => (a.chemin === b.chemin ? a.methode.localeCompare(b.methode) : a.chemin.localeCompare(b.chemin)))
     .map((e) => `| ${e.methode} | \`${e.chemin}\` | ${e.nature} | ${e.action ?? '—'} | ${rolesDe(e.action)?.join(', ') ?? '—'} |`)
   return ['# Droits par route (généré du catalogue, ne pas modifier à la main)', '', '| Méthode | Chemin | Nature | Action | Rôles |', '| --- | --- | --- | --- | --- |', ...lignes, ''].join('\n')
+}
+
+/** Table « ancienne → nouvelle » des chemins (`docs/api/chemins.md`), relue par le porteur avant le retrait des alias (UX-E18-F11). */
+export const genererChemins = (catalogue: readonly EntreeCatalogue[]): string => {
+  const lignes = catalogue
+    .filter((e) => e.alias !== undefined)
+    .sort((a, b) => (a.alias ?? '').localeCompare(b.alias ?? ''))
+    .map((e) => `| \`POST ${e.alias}\` | ${e.methode} \`${cheminOpenApi(e.chemin)}\` | ${e.operation} |`)
+  return ['# Chemins des commandes : ancien → nouveau', '', 'Généré du catalogue (`pnpm catalogue:api`). Les anciens chemins restent en alias déprécié pendant la migration.', '',
+    '| Ancien chemin | Nouveau chemin | Opération |', '| --- | --- | --- |', ...lignes, ''].join('\n')
 }

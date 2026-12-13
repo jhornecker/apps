@@ -14045,143 +14045,6 @@
         }
       }
     },
-    "/commandes/ajouterLot": {
-      "post": {
-        "operationId": "ajouterLot",
-        "summary": "Ajouter lot",
-        "tags": [
-          "portefeuilles"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "ajouterLot",
-        "x-cadre-roles": [
-          "architecte",
-          "porteur"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "initiative": {
-                    "$ref": "#/components/schemas/S_661bc83fad32"
-                  },
-                  "titre": {
-                    "type": "string",
-                    "maxLength": 200
-                  },
-                  "livrables": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 2000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "dureeTrimestres": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 40
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "liens": {
-                    "maxItems": 50,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/S_f46d40942d77"
-                    }
-                  },
-                  "demarrage": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 20
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "equipe": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 200
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "chargeJh": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 1000000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "initiative",
-                  "titre"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S_81619988c164aa0f"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
-      }
-    },
     "/commandes/ajouterPortefeuilleACampagne": {
       "post": {
         "operationId": "ajouterPortefeuilleACampagne",
@@ -15639,86 +15502,6 @@
                 },
                 "required": [
                   "id",
-                  "vers"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S_81619988c164aa0f"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
-      }
-    },
-    "/commandes/changerStatutLot": {
-      "post": {
-        "operationId": "changerStatutLot",
-        "summary": "Changer statut lot",
-        "tags": [
-          "portefeuilles"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "changerStatutLot",
-        "x-cadre-roles": [
-          "architecte",
-          "porteur"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "lot": {
-                    "type": "string",
-                    "pattern": "^INI-\\d{3,}-L[1-9]\\d{0,3}$"
-                  },
-                  "vers": {
-                    "type": "string",
-                    "enum": [
-                      "a_planifier",
-                      "planifie",
-                      "en_cours",
-                      "livre",
-                      "abandonne"
-                    ]
-                  }
-                },
-                "required": [
-                  "lot",
                   "vers"
                 ],
                 "additionalProperties": false
@@ -27386,142 +27169,6 @@
         }
       }
     },
-    "/commandes/modifierLot": {
-      "post": {
-        "operationId": "modifierLot",
-        "summary": "Modifier lot",
-        "tags": [
-          "portefeuilles"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "modifierLot",
-        "x-cadre-roles": [
-          "architecte",
-          "porteur"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "lot": {
-                    "$ref": "#/components/schemas/S_0cc91f176c9f"
-                  },
-                  "titre": {
-                    "type": "string",
-                    "maxLength": 200
-                  },
-                  "livrables": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 2000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "dureeTrimestres": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 40
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "liens": {
-                    "maxItems": 50,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/S_174e5b690140"
-                    }
-                  },
-                  "demarrage": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 20
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "equipe": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 200
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "chargeJh": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 1000000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "lot"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S_81619988c164aa0f"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
-      }
-    },
     "/commandes/modifierObjet": {
       "post": {
         "operationId": "modifierObjet",
@@ -35614,75 +35261,6 @@
         }
       }
     },
-    "/commandes/supprimerLot": {
-      "post": {
-        "operationId": "supprimerLot",
-        "summary": "Supprimer lot",
-        "tags": [
-          "portefeuilles"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "supprimerLot",
-        "x-cadre-roles": [
-          "architecte",
-          "porteur"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "lot": {
-                    "type": "string",
-                    "pattern": "^INI-\\d{3,}-L[1-9]\\d{0,3}$"
-                  }
-                },
-                "required": [
-                  "lot"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S_81619988c164aa0f"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
-      }
-    },
     "/commandes/synchroniserTechnologies": {
       "post": {
         "operationId": "synchroniserTechnologies",
@@ -41500,6 +41078,287 @@
         }
       }
     },
+    "/initiatives/{initiative}/lots": {
+      "post": {
+        "operationId": "ajouterLot",
+        "summary": "Ajouter lot",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "ajouterLot",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "livrables": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dureeTrimestres": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liens": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_f46d40942d77"
+                    }
+                  },
+                  "demarrage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "equipe": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chargeJh": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "titre"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "initiative",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/S_661bc83fad32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_81619988c164aa0f"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/ajouterLot": {
+      "post": {
+        "operationId": "ajouterLot_ancien_chemin",
+        "summary": "Ajouter lot (ancien chemin : utiliser POST /initiatives/{initiative}/lots)",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "ajouterLot",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "initiative": {
+                    "$ref": "#/components/schemas/S_661bc83fad32"
+                  },
+                  "titre": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "livrables": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dureeTrimestres": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liens": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_f46d40942d77"
+                    }
+                  },
+                  "demarrage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "equipe": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chargeJh": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "initiative",
+                  "titre"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_81619988c164aa0f"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
     "/instances/{revue}/invitation": {
       "get": {
         "operationId": "get_instances_revue_invitation",
@@ -42562,6 +42421,592 @@
             "$ref": "#/components/responses/erreur429"
           }
         }
+      }
+    },
+    "/lots/{lot}": {
+      "delete": {
+        "operationId": "supprimerLot",
+        "summary": "Supprimer lot",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "supprimerLot",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "lot",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}-L[1-9]\\d{0,3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_81619988c164aa0f"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "modifierLot",
+        "summary": "Modifier lot",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "modifierLot",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "livrables": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dureeTrimestres": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liens": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_174e5b690140"
+                    }
+                  },
+                  "demarrage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "equipe": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chargeJh": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "lot",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/S_0cc91f176c9f"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_81619988c164aa0f"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/supprimerLot": {
+      "post": {
+        "operationId": "supprimerLot_ancien_chemin",
+        "summary": "Supprimer lot (ancien chemin : utiliser DELETE /lots/{lot})",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "supprimerLot",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "lot": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}-L[1-9]\\d{0,3}$"
+                  }
+                },
+                "required": [
+                  "lot"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_81619988c164aa0f"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/commandes/modifierLot": {
+      "post": {
+        "operationId": "modifierLot_ancien_chemin",
+        "summary": "Modifier lot (ancien chemin : utiliser PATCH /lots/{lot})",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "modifierLot",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "lot": {
+                    "$ref": "#/components/schemas/S_0cc91f176c9f"
+                  },
+                  "titre": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "livrables": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dureeTrimestres": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liens": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_174e5b690140"
+                    }
+                  },
+                  "demarrage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "equipe": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chargeJh": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "lot"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_81619988c164aa0f"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/lots/{lot}:changer-statut": {
+      "post": {
+        "operationId": "changerStatutLot",
+        "summary": "Changer statut lot",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "changerStatutLot",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "vers": {
+                    "type": "string",
+                    "enum": [
+                      "a_planifier",
+                      "planifie",
+                      "en_cours",
+                      "livre",
+                      "abandonne"
+                    ]
+                  }
+                },
+                "required": [
+                  "vers"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "lot",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}-L[1-9]\\d{0,3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_81619988c164aa0f"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/changerStatutLot": {
+      "post": {
+        "operationId": "changerStatutLot_ancien_chemin",
+        "summary": "Changer statut lot (ancien chemin : utiliser POST /lots/{lot}:changer-statut)",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "changerStatutLot",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "lot": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}-L[1-9]\\d{0,3}$"
+                  },
+                  "vers": {
+                    "type": "string",
+                    "enum": [
+                      "a_planifier",
+                      "planifie",
+                      "en_cours",
+                      "livre",
+                      "abandonne"
+                    ]
+                  }
+                },
+                "required": [
+                  "lot",
+                  "vers"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_81619988c164aa0f"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
       }
     },
     "/matrice-gaps": {

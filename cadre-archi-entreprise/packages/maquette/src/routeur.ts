@@ -25,10 +25,16 @@ export const creerRouteur = () => {
   const ajouter = (methode: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE') => (gabarit: string, a: unknown, b?: unknown): void => {
     const gestionnaire = (typeof a === 'function' ? a : b) as Gestionnaire
     const cles: string[] = []
-    const motif = new RegExp(`^${gabarit.replaceAll(/:([A-Za-z]+)/g, (_m, c: string) => { cles.push(c); return '([^/]+)' })}$`)
+    // Forme Fastify : `:nom`, `:nom(motif)` (paramètre suivi d'un deux-points littéral) et `::` (deux-points littéral d'un geste, UX-E18-F11).
+    const motif = new RegExp(`^${gabarit.replaceAll(/::|:([A-Za-z]+)(?:\(([^)]+)\))?/g, (_m: string, c: string | undefined, re: string | undefined) => {
+      if (c === undefined) return ':'
+      cles.push(c)
+      return `(${re ?? '[^/]+'})`
+    })}$`)
     routes.push({ methode, motif, cles, gabarit, gestionnaire })
   }
-  const faux = { get: ajouter('GET'), post: ajouter('POST'), put: ajouter('PUT'), patch: ajouter('PATCH'), delete: ajouter('DELETE') } as unknown as FastifyInstance
+  const route = (o: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url: string; handler: unknown }): void => ajouter(o.method)(o.url, o.handler)
+  const faux = { route, get: ajouter('GET'), post: ajouter('POST'), put: ajouter('PUT'), patch: ajouter('PATCH'), delete: ajouter('DELETE') } as unknown as FastifyInstance
 
   /** Une route statique l'emporte sur une route paramétrée (comme Fastify). */
   const trouver = (methode: string, chemin: string): { route: Route; params: Record<string, string> } | undefined => {

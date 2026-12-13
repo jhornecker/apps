@@ -54,7 +54,6 @@
 | POST | `/commandes/acterSnapshot` | commande | acterSnapshot | architecte, decideur, porteur |
 | POST | `/commandes/affecterEquipeInitiative` | commande | affecterEquipeInitiative | architecte, porteur |
 | POST | `/commandes/ajouterCommentaire` | commande | ajouterCommentaire | architecte, decideur, porteur |
-| POST | `/commandes/ajouterLot` | commande | ajouterLot | architecte, porteur |
 | POST | `/commandes/ajouterPortefeuilleACampagne` | commande | ajouterPortefeuilleACampagne | architecte, decideur |
 | POST | `/commandes/ajouterRelease` | commande | ajouterRelease | architecte, porteur |
 | POST | `/commandes/ajouterResultatCle` | commande | ajouterResultatCle | architecte |
@@ -71,7 +70,6 @@
 | POST | `/commandes/arreterMasse` | commande | arreterMasse | architecte, decideur, porteur |
 | POST | `/commandes/changerEtapeInitiative` | commande | changerEtapeInitiative | architecte |
 | POST | `/commandes/changerStatut` | commande | changerStatut | architecte |
-| POST | `/commandes/changerStatutLot` | commande | changerStatutLot | architecte, porteur |
 | POST | `/commandes/chargerJeuDonnees` | commande | chargerJeuDonnees | architecte |
 | POST | `/commandes/classerInitiative` | commande | classerInitiative | architecte |
 | POST | `/commandes/cloreRevue` | commande | cloreRevue | architecte |
@@ -173,7 +171,6 @@
 | POST | `/commandes/modifierEquipe` | commande | modifierEquipe | architecte |
 | POST | `/commandes/modifierGraphe` | commande | modifierGraphe | architecte |
 | POST | `/commandes/modifierIdee` | commande | modifierIdee | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/modifierLot` | commande | modifierLot | architecte, porteur |
 | POST | `/commandes/modifierObjet` | commande | modifierObjet | architecte, porteur |
 | POST | `/commandes/modifierParametrageIdees` | commande | modifierParametrageIdees | architecte |
 | POST | `/commandes/modifierPortefeuille` | commande | modifierPortefeuille | architecte |
@@ -251,7 +248,6 @@
 | POST | `/commandes/supprimerCapacite` | commande | supprimerCapacite | architecte |
 | POST | `/commandes/supprimerConversation` | commande | supprimerConversation | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/supprimerIdee` | commande | supprimerIdee | architecte |
-| POST | `/commandes/supprimerLot` | commande | supprimerLot | architecte, porteur |
 | POST | `/commandes/synchroniserTechnologies` | commande | synchroniserTechnologies | architecte |
 | POST | `/commandes/telechargerSchemaEvaluation` | lecture | telechargerSchemaEvaluation | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/trancherContradiction` | commande | trancherContradiction | architecte |
@@ -288,6 +284,7 @@
 | GET | `/idees/mes-matchs` | lecture | mesMatchs | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/import/lots` | lecture | listerLotsImport | architecte |
 | GET | `/import/lots/:lot` | lecture | lireLotImport | architecte |
+| POST | `/initiatives/:initiative/lots` | commande | ajouterLot | architecte, porteur |
 | GET | `/instances/:revue/invitation` | lecture | lireInvitationRevue | architecte |
 | GET | `/instances/:revue/propositions` | lecture | lirePropositionsRevue | architecte, decideur |
 | GET | `/instances/:revue/transcription` | lecture | lireTranscriptionRevue | architecte, decideur |
@@ -297,6 +294,9 @@
 | GET | `/lots` | lecture | listerLots | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/lots-ecriture` | lecture | listerLotsEcriture | architecte, porteur |
 | GET | `/lots-ecriture/:id` | lecture | lireLot | architecte, porteur |
+| DELETE | `/lots/:lot` | commande | supprimerLot | architecte, porteur |
+| PATCH | `/lots/:lot` | commande | modifierLot | architecte, porteur |
+| POST | `/lots/:lot::changer-statut` | commande | changerStatutLot | architecte, porteur |
 | GET | `/matrice-gaps` | lecture | matriceGaps | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/matrice-time` | lecture | matriceTime | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/moi` | lecture | — | — |

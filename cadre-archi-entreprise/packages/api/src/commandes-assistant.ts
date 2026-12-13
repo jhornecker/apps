@@ -31,7 +31,7 @@ export const EFFETS_COMMANDES: Readonly<Record<string, readonly string[]>> = {
 }
 
 const proposable = (e: EntreeCatalogue): boolean =>
-  e.nature === 'commande' && e.methode === 'POST' && e.chemin.startsWith('/commandes/') && e.entree !== undefined &&
+  e.nature === 'commande' && (e.alias !== undefined || (e.methode === 'POST' && e.chemin.startsWith('/commandes/'))) && e.entree !== undefined &&
   !DOMAINES_COMMANDES_FERMES.includes(e.domaine) && !COMMANDES_JAMAIS_PROPOSEES.includes(e.operation)
 
 export const commandesProposables = (serveur: FastifyInstance): readonly EntreeCatalogue[] => catalogueDe(serveur).filter(proposable)
