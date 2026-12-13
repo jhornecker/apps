@@ -67,4 +67,12 @@ describe('configuration', () => {
       expect((e as Error).message).toContain(Object.keys(mauvais)[0])
     }
   })
+
+  it('chargement d\'un jeu de données (UX-E19) : actif par défaut, désactivable, valeur inconnue refusée', async () => {
+    expect((await lireConfiguration(new ConfigurationMemoire(valide))).chargement).toEqual({ etat: 'actif' })
+    expect((await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_CHARGEMENT: 'inactif' }))).chargement.etat).toBe('inactif')
+    const e = await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_CHARGEMENT: 'oui' })).catch((x: unknown) => x)
+    expect(e).toBeInstanceOf(ErreurDemarrage)
+    expect((e as Error).message).toContain('CADRE_CHARGEMENT')
+  })
 })

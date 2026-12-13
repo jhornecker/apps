@@ -16,9 +16,11 @@
     "@cadre/domaine": "workspace:*"
   },
   "devDependencies": {
+    "@cadre/adaptateur-archives": "workspace:*",
     "@cadre/adaptateur-documents": "workspace:*",
     "@cadre/adaptateur-fichiers": "workspace:*",
     "@cadre/adaptateur-xlsx": "workspace:*",
+    "fflate": "0.8.3",
     "tsx": "^4.23.15",
     "yaml": "2.9.1",
     "zod": "^4.6.7"

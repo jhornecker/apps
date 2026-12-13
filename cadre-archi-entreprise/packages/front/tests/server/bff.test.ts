@@ -215,6 +215,10 @@ describe('proxy : corps et téléchargements', () => {
     expect(limiteCorps('commandes/extraireDepuisDocuments', 1000, MAX)).toBeGreaterThan(MAX * 1.33)
     expect(limiteCorps('commandes/extraireDepuisDocuments', MAX, 1000)).toBeLessThan(30_000)
     expect(limiteCorps('commandes/arbitrerObjetImporteParAdr', MAX, MAX)).toBe(1_048_576)
+    // Chargement d'un jeu de données (UX-E19) : 66 Mio pour ces deux routes seulement, le délai est celui des commandes (300 s ≥ 180 s attendues).
+    for (const c of ['commandes/analyserJeuDonnees', '/commandes/chargerJeuDonnees/']) expect(limiteCorps(c, MAX, MAX), c).toBe(66 * 1024 * 1024)
+    expect(limiteCorps('commandes/exporterReferentiel', MAX, MAX)).toBe(1_048_576)
+    expect(delaiAmont({ delaiApiMs: 30_000, delaiCommandesMs: 300_000, delaiChatMs: 600_000 }, 'POST', 'commandes/chargerJeuDonnees', false)).toBeGreaterThanOrEqual(180_000)
   })
   it('ne relaie Content-Disposition que pour un téléchargement', () => {
     expect(enteteTelechargement('attachment; filename="a.pdf"')).toBe('attachment; filename="a.pdf"')
