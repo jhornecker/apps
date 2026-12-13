@@ -40,7 +40,7 @@ npm link                   # expose la commande « cadre-spawn » (ou : node dis
 Clé age et `.sops.yaml` (une fois, sur la VM) :
 
 ```sh
-age-keygen -o /root/.config/sops/age/keys.txt         # noter la clé publique « age1... »
+age-keygen -pq=false -o /root/.config/sops/age/keys.txt   # clé classique (pas post-quantique) ; noter la clé publique « age1... »
 export SOPS_AGE_KEY_FILE=/root/.config/sops/age/keys.txt
 cat > /srv/cadre/.sops.yaml <<'YAML'
 creation_rules:
