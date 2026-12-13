@@ -1,8 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { appelerOutil, delimiter, OUTILS, operationVisible, type ContexteOutils } from './outils-catalogue.ts'
+import { appelerOutil, delimiter, OUTILS, outilsOfferts, type ContexteOutils } from './outils-catalogue.ts'
 import { ENTETE_INTERNE, type ReglageProvenanceAutre } from './provenance.ts'
-import { catalogueDe } from './catalogue.ts'
 
 // UX-E18-F06 : serveur MCP unique, dans le processus de l'API. Protocole JSON-RPC 2.0 sur HTTP, sans session ni flux (comme le MCP historique).
 // `tools/call` appelle la route par `inject()` avec le jeton de l'appelant : même identité, mêmes droits, même provenance.
@@ -48,8 +47,7 @@ const traiter = async (serveur: FastifyInstance, brut: unknown, ctx: ContexteOut
         return succes(id, {})
       case 'tools/list': {
         // Un tool n'est listé que si la route qu'il porte est visible pour cet appelant (rôle et provenance).
-        const visibles = OUTILS.filter((o) => o.name !== 'rechercher' || (() => { const e = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === '/recherche'); return e !== undefined && operationVisible(e, ctx) })())
-        return succes(id, { tools: visibles })
+        return succes(id, { tools: outilsOfferts(serveur, ctx) })
       }
       case 'tools/call': {
         const p = ParamsAppel.safeParse(params ?? {})

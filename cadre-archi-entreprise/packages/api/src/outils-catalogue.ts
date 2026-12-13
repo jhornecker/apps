@@ -3,6 +3,7 @@ import type { Role } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { catalogueDe, type EntreeCatalogue } from './catalogue.ts'
+import { ARGS_CHERCHER_AGREGAT, ARGS_LIRE, chercherAgregat, lireGrappes, NOMS_AGREGATS, type Lecteur } from './agregats.ts'
 import { naturePermise, type Provenance, type ReglageProvenanceAutre } from './provenance.ts'
 
 // UX-E18-F06 : le catalogue de tools est dérivé du catalogue d'API. Deux tools de découverte (`chercher_operation`, `appeler_operation`) atteignent toute lecture
@@ -50,6 +51,26 @@ export const OUTILS: readonly Outil[] = [
     inputSchema: { type: 'object', properties: { texte: { type: 'string', minLength: 1, maxLength: 200, description: 'Mot ou expression à chercher.' } }, required: ['texte'], additionalProperties: false },
   },
   {
+    name: 'lire',
+    description: "Lit d'un coup un à cinq objets par leur identifiant (INI-, APP-, ADR-/DEC-, ENJ-, CAP-, INS-, EXE-, REG-, NC-, TEC-) : la fiche et tout ce qui s'y rattache (pour une initiative : lots, budget, dépendances, gouvernance, alertes). Les parties sont résumées ; `detail` nomme celles à développer (ex. [\"documents\", \"historique\"]). Une partie que votre utilisateur n'a pas le droit de voir sort avec l'état « non_autorise » : dites-le, ne l'inventez pas. Exemple : lire({ ids: [\"APP-010\", \"INI-078\"] }).",
+    inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 5 }, detail: { type: 'array', items: { type: 'string' }, description: 'Parties à développer.' } }, required: ['ids'], additionalProperties: false },
+  },
+  {
+    name: 'chercher',
+    description: `Liste les objets d'un agrégat (${NOMS_AGREGATS.join(', ')}) qui répondent à des critères : statut, enjeu servi, égalité sur une colonne de la liste (egalite: { domaine: "Finance" }), plage sur une colonne (plages: [{ colonne: "echeance", a: "2026-12-31" }]), tags. Rend identifiant, titre, statut et colonnes ; au plus 50 lignes. Ensuite, lire les objets utiles avec lire. Exemple : chercher({ agregat: "initiative", criteres: { statut: "en_cours" } }).`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        agregat: { type: 'string', enum: [...NOMS_AGREGATS] },
+        criteres: { type: 'object', properties: { statut: { type: 'string' }, enjeu: { type: 'string' }, egalite: { type: 'object', additionalProperties: { type: 'string' } }, plages: { type: 'array', items: { type: 'object', properties: { colonne: { type: 'string' }, de: { type: 'string' }, a: { type: 'string' } }, required: ['colonne'] } }, tags: { type: 'array', items: { type: 'string' } } } },
+        tri: { type: 'object', properties: { colonne: { type: 'string' }, ordre: { type: 'string', enum: ['asc', 'desc'] } }, required: ['colonne'] },
+        limite: { type: 'integer', minimum: 1, maximum: 50 },
+      },
+      required: ['agregat'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'chercher_operation',
     description: "Découvre les lectures de Cadre que vous avez le droit de faire. Filtre par mot (ex. « lots », « budget », « agenda ») ; rend le nom de l'opération, son résumé et les paramètres attendus. Appelez ensuite appeler_operation avec ce nom.",
     inputSchema: { type: 'object', properties: { texte: { type: 'string', maxLength: 100, description: 'Mot à retrouver dans le nom ou le résumé (facultatif).' } }, additionalProperties: false },
@@ -65,6 +86,17 @@ export const OUTILS: readonly Outil[] = [
     },
   },
 ]
+
+const ROUTE_DE_OUTIL: Readonly<Record<string, string>> = { rechercher: '/recherche', lire: '/objets/:id', chercher: '/objets' }
+
+/** Tools offerts à cet appelant : un tool qui porte une lecture n'est listé que si cette lecture lui est visible (rôle et provenance). */
+export const outilsOfferts = (serveur: FastifyInstance, ctx: Pick<ContexteOutils, 'roles' | 'provenance' | 'reglageAutre'>): readonly Outil[] =>
+  OUTILS.filter((o) => {
+    const chemin = ROUTE_DE_OUTIL[o.name]
+    if (chemin === undefined) return true
+    const e = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === chemin)
+    return e !== undefined && operationVisible(e, ctx)
+  })
 
 export type ResultatOutil = { readonly texte: string; readonly erreur: boolean; readonly statut: 'ok' | 'refuse' | 'erreur' | 'invalide' | 'inconnu' }
 
@@ -101,6 +133,11 @@ const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parame
   return { texte: plafonnerResultat(r.body), erreur: false, statut: 'ok' }
 }
 
+const lecteurDe = (serveur: FastifyInstance, ctx: ContexteOutils): Lecteur => async (chemin) => {
+  const r = await serveur.inject({ method: 'GET', url: chemin, headers: { ...ctx.entetes } })
+  return { statut: r.statusCode, corps: r.body }
+}
+
 /** Exécute un tool. Jamais d'exception ni de détail technique : un code court, comme l'API. */
 export const appelerOutil = async (serveur: FastifyInstance, nom: string, args: unknown, ctx: ContexteOutils): Promise<ResultatOutil> => {
   if (nom === 'rechercher') {
@@ -109,6 +146,20 @@ export const appelerOutil = async (serveur: FastifyInstance, nom: string, args: 
     const e = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === '/recherche')
     if (e === undefined || !operationVisible(e, ctx)) return { texte: 'outil_inconnu', erreur: true, statut: 'inconnu' }
     return appelerRoute(serveur, e, { texte: a.data.texte }, ctx)
+  }
+  if (nom === 'lire' || nom === 'chercher') {
+    // Lire et chercher s'appuient sur les lectures de fiche et de liste : visibles, sinon l'outil n'existe pas pour cet appelant.
+    const base = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === (nom === 'lire' ? '/objets/:id' : '/objets'))
+    if (base === undefined || !operationVisible(base, ctx)) return { texte: 'outil_inconnu', erreur: true, statut: 'inconnu' }
+    if (nom === 'lire') {
+      const a = ARGS_LIRE.safeParse(args ?? {})
+      if (!a.success) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
+      return { texte: await lireGrappes(a.data, lecteurDe(serveur, ctx)), erreur: false, statut: 'ok' }
+    }
+    const a = ARGS_CHERCHER_AGREGAT.safeParse(args ?? {})
+    if (!a.success) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
+    const r = await chercherAgregat(a.data, lecteurDe(serveur, ctx))
+    return { texte: r.texte, erreur: r.statut !== 'ok', statut: r.statut }
   }
   if (nom === 'chercher_operation') {
     const a = ARGS_CHERCHER.safeParse(args ?? {})
