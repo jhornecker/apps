@@ -92,3 +92,35 @@ export const bulle = (p: Placable, voisins: readonly Placable[] = []): Bulle => 
   const k = Math.max(memeCase.length, p.rang + 1)
   return k > 1 ? bulleEnCercle(p, r, memeCase, k) : bulleSeule(p, r, voisins)
 }
+
+/** Longueur maximale du nom court affiché dans la carte (le nom complet et le détail sont dans l'infobulle). */
+export const LONGUEUR_NOM_COURT = 18
+
+/** Nom court d'une application : le sigle entre parenthèses s'il existe, sinon le titre coupé au dernier mot entier qui tient. */
+export const nomCourt = (titre: string): string => {
+  const sigle = /\(([^()\s]{2,10})\)\s*$/.exec(titre)?.[1]
+  if (sigle !== undefined) return sigle
+  const propre = titre.replace(/\s*\([^()]*\)\s*$/, '').trim()
+  if (propre.length <= LONGUEUR_NOM_COURT) return propre
+  const coupe = propre.slice(0, LONGUEUR_NOM_COURT + 1)
+  const mots = coupe.slice(0, coupe.lastIndexOf(' ') > 3 ? coupe.lastIndexOf(' ') : LONGUEUR_NOM_COURT)
+  return `${mots.trimEnd()}…`
+}
+
+const COINS: Record<CodeTime, { santeHaute: boolean; adequationHaute: boolean }> = {
+  migrate: { santeHaute: false, adequationHaute: true },
+  invest: { santeHaute: true, adequationHaute: true },
+  eliminate: { santeHaute: false, adequationHaute: false },
+  tolerate: { santeHaute: true, adequationHaute: false },
+}
+
+/**
+ * Notes servant au placement : la case DÉCIDÉE fait foi. Quand le TIME décidé diffère de la case calculée, les notes sont ramenées
+ * au centre de la case décidée (1,5 ou 4), pour que la bulle y soit dessinée ; les notes d'origine restent dans l'infobulle.
+ */
+export const notesPlacement = (p: Pick<PointCarte, 'sante' | 'adequation' | 'decide' | 'ecart'>): { sante: number; adequation: number } => {
+  if (!p.ecart || p.decide === null) return { sante: p.sante, adequation: p.adequation }
+  const c = COINS[p.decide]
+  const ramene = (note: number, haute: boolean): number => (haute ? (note >= 3 ? note : 4) : note <= 2 ? note : 1.5)
+  return { sante: ramene(p.sante, c.santeHaute), adequation: ramene(p.adequation, c.adequationHaute) }
+}
