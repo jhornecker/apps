@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lireAdequationFonctionnelle, lireAdequationTechnique, lireNotationApplication, lireNotationParc, lireSyntheseAdequation, noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
+import { apercuAdequationFonctionnelle, apercuAdequationTechnique, lireAdequationFonctionnelle, lireAdequationTechnique, lireNotationApplication, lireNotationParc, lireSyntheseAdequation, noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
 import { mondeParc } from './parc-fictif.ts'
 import { objets } from './outils.ts'
 
@@ -91,5 +91,23 @@ describe('lectures de l\'adéquation', () => {
     expect(await lireAdequationTechnique(m.deps)({ id: 'APP-002' })).toMatchObject({ ok: true, valeur: { gestes: { noter: { permis: false, raison: 'role' } } } })
     expect(await lireAdequationFonctionnelle(m.deps)({ id: 'APP-999' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
     expect(await lireAdequationFonctionnelle(m.deps)({ id: 'x' })).toMatchObject({ ok: false, erreur: { chemin: 'id' } })
+  })
+
+  it('aperçu du brouillon : la cascade du serveur suit la saisie, rien n\'est écrit, mêmes refus que l\'enregistrement', async () => {
+    const m = await monde()
+    const avant = await lireAdequationTechnique(m.deps)({ id: 'APP-002' })
+    const a = await apercuAdequationTechnique(m.deps)({
+      id: 'APP-002', verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }, { regle: 'REG-INT-02', niveau: 'conforme' }, { regle: 'REG-DON-01', niveau: 'non_conforme' }],
+      familles: [{ famille: 'donnees', niveau: 'moyennement_conforme', motif: 'Reprise prévue' }],
+    })
+    expect(a.ok && a.valeur.conformite.note).toBe(4)
+    expect(a.ok && a.valeur.conformite.comptes).toMatchObject({ conforme: 2, nonConforme: 1, nonNotees: 0 })
+    expect(a.ok && a.valeur.avis).toBeNull()
+    expect(await lireAdequationTechnique(m.deps)({ id: 'APP-002' })).toEqual(avant)
+    expect(await apercuAdequationTechnique(m.deps)({ id: 'APP-002', verdicts: [{ regle: 'REG-XXX-99', niveau: 'conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'regle_inconnue' } })
+    const f = await apercuAdequationFonctionnelle(m.deps)({ id: 'APP-002', criticite: 'basse', criteres: { completude: 'complete', satisfaction: 'bonne' } })
+    expect(f.ok && f.valeur.application.criticite).toBe('basse')
+    expect(f.ok && f.valeur.apercu.proposition.note).not.toBeNull()
+    expect(await apercuAdequationFonctionnelle(m.deps)({ id: 'APP-002', criteres: { dette: 'forte' } as never })).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
   })
 })

@@ -190,7 +190,7 @@ import { redigerAdrEvaluation } from './commandes/rediger-adr-evaluation.ts'
 import { validerEvaluation } from './commandes/valider-evaluation.ts'
 import { lireNoteArchitecture } from './requetes/lire-note-architecture.ts'
 import { lireCarteTime, lireNotationParc } from './requetes/notation-parc.ts'
-import { lireAdequationFonctionnelle, lireAdequationTechnique, lireSyntheseAdequation } from './requetes/adequation.ts'
+import { apercuAdequationFonctionnelle, apercuAdequationTechnique, lireAdequationFonctionnelle, lireAdequationTechnique, lireSyntheseAdequation } from './requetes/adequation.ts'
 import { apercuNotation, lireOngletNotation, lireSyntheseNotation } from './requetes/onglet-notation.ts'
 import { lireEvaluation } from './requetes/lire-evaluation.ts'
 import { lireOngletEvaluations, listerEvaluations } from './requetes/lister-evaluations.ts'
@@ -462,6 +462,8 @@ const composerBase = (deps: DepsApplication) => {
     lireSyntheseAdequation: lireSyntheseAdequation(deps),
     lireAdequationFonctionnelle: lireAdequationFonctionnelle(deps),
     lireAdequationTechnique: lireAdequationTechnique(deps),
+    apercuAdequationFonctionnelle: apercuAdequationFonctionnelle(deps),
+    apercuAdequationTechnique: apercuAdequationTechnique(deps),
     apercuNotation: apercuNotation(deps),
     lireSyntheseNotation: lireSyntheseNotation(deps),
     renseignerCriteres: renseignerCriteres(deps),

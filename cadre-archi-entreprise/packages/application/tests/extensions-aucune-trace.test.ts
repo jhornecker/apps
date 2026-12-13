@@ -106,6 +106,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireSyntheseNotation: (c) => c.lireSyntheseNotation({ id: objets.application().id }),
   lireSyntheseAdequation: (c) => c.lireSyntheseAdequation({ id: objets.application().id }),
   lireAdequationFonctionnelle: (c) => c.lireAdequationFonctionnelle({ id: objets.application().id }),
+  apercuAdequationFonctionnelle: (c) => c.apercuAdequationFonctionnelle({ id: objets.application().id }),
+  apercuAdequationTechnique: (c) => c.apercuAdequationTechnique({ id: objets.application().id }),
   lireAdequationTechnique: (c) => c.lireAdequationTechnique({ id: objets.application().id }),
   lireCatalogueTechnologies: (c) => c.lireCatalogueTechnologies(),
   lireTechnologie: (c) => c.lireTechnologie({ id: 'TEC-001' }),
@@ -237,6 +239,7 @@ const HOMONYMES: Readonly<Record<string, readonly string[]>> = {
   lireEvaluation: ['confiance'],
   // Même graphe, porté par l'application (UX-E19) : confiance dans la source, pas celle du chiffrage.
   lireAdequationTechnique: ['confiance'],
+  apercuAdequationTechnique: ['confiance'],
 }
 
 /** Parcourt une valeur JSON et relève chaque clé d'extension et chaque objet de type réservé. */
