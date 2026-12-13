@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import FormulaireLot from './FormulaireLot.vue'
 import PopupsLots from './PopupsLots.vue'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import PastilleEditable from '~/components/socle/PastilleEditable.vue'
 import { alertesAffichees, couleurStatutLot, dependances, livrablesDe, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
 import { lienFiche } from '~/utils/ids'
@@ -61,6 +62,17 @@ const rouges = computed(() => alertes.value.filter((a) => a.niveau === 'rouge').
 const trim = (q: string): string => t('lots.dates.trimestre_valeur', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 const periode = (p: { debut: string; fin: string } | null): string => (p === null ? '' : t('lots.periode_valeur', { debut: trim(p.debut), fin: trim(p.fin) }))
 const optionsStatut = (l: LotInitApi): { valeur: string; libelle: string; couleur: ReturnType<typeof couleurStatutLot> }[] => l.statutsAtteignables.map((x) => ({ valeur: x, libelle: t(`lots.statut.${x}`), couleur: couleurStatutLot(x) }))
+const colonnes = computed<Colonne[]>(() => [
+  { cle: 'titre', libelle: t('lots.realisation.col.lot'), entete: true },
+  { cle: 'statut', libelle: t('lots.realisation.col.etat') },
+  { cle: 'periode', libelle: t('lots.realisation.col.periode') },
+  { cle: 'equipe', libelle: t('lots.realisation.col.equipe') },
+  { cle: 'dependances', libelle: t('lots.realisation.col.depend_de') },
+  { cle: 'livrables', libelle: t('lots.realisation.col.livrables') },
+  ...(donnees.value?.modifiable ? [{ cle: 'actions', libelle: t('lots.colonne.actions') }] : []),
+])
+const lignes = computed(() => (donnees.value?.lots ?? []).map((l) => ({ ...l })))
+const lot = (ligne: unknown): LotInitApi => ligne as LotInitApi
 const court = (cible: string): string => (cible.startsWith(`${props.id}-`) ? cible.slice(props.id.length + 1) : cible)
 const nonTenu = (l: LotInitApi, cible: string): boolean => (l.alertesDependances ?? []).some((a) => a.cible === cible)
 const numero = (id: string): string => (id.includes('-') ? id.slice(id.lastIndexOf('-') + 1) : id)
@@ -104,127 +116,91 @@ const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rou
       >
         {{ t('lots.vide') }}
       </p>
-      <table
+      <Tableau
         v-else
-        class="table-lots"
+        :colonnes="colonnes"
+        :lignes="lignes"
+        cle-ligne="id"
+        lisible
       >
-        <caption class="sr-only">
-          {{ t('lots.realisation.titre') }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('lots.realisation.col.lot') }}
-            </th>
-            <th scope="col">
-              {{ t('lots.realisation.col.etat') }}
-            </th>
-            <th scope="col">
-              {{ t('lots.realisation.col.periode') }}
-            </th>
-            <th scope="col">
-              {{ t('lots.realisation.col.equipe') }}
-            </th>
-            <th scope="col">
-              {{ t('lots.realisation.col.depend_de') }}
-            </th>
-            <th scope="col">
-              {{ t('lots.realisation.col.livrables') }}
-            </th>
-            <th
-              v-if="donnees.modifiable"
-              scope="col"
+        <template #cell-titre="{ ligne }">
+          <span class="lot"><code>{{ numero(lot(ligne).id) }}</code> · {{ lot(ligne).titre }}</span>
+        </template>
+        <template #cell-statut="{ ligne }">
+          <PastilleEditable
+            :couleur="couleurStatutLot(lot(ligne).statut)"
+            :libelle="t(`lots.statut.${lot(ligne).statut}`)"
+            :options="donnees.modifiable ? optionsStatut(lot(ligne)) : []"
+            :etiquette="`${t('lots.action.changer_statut')} : ${t(`lots.statut.${lot(ligne).statut}`)}`"
+            :menu="t('lots.action.menu')"
+            :occupe="occupe"
+            @choisi="changerStatut(lot(ligne), $event)"
+          />
+        </template>
+        <template #cell-periode="{ ligne }">
+          <span class="periode">{{ periode(lot(ligne).periode) || t('lots.realisation.sans_periode') }}</span>
+          <span
+            v-if="lot(ligne).demarrage === null || lot(ligne).demarrage === undefined || (lot(ligne).suiteDe ?? null) !== null"
+            class="suite"
+          >{{ t('lots.realisation.a_la_suite') }}</span>
+        </template>
+        <template #cell-equipe="{ ligne }">
+          {{ texteEquipe(lot(ligne).equipeEffective) || '—' }}
+        </template>
+        <template #cell-dependances="{ ligne }">
+          <template v-if="dependances(lot(ligne)).length > 0">
+            <span
+              v-for="d in dependances(lot(ligne))"
+              :key="d.cible"
+              class="dep"
             >
-              <span class="sr-only">{{ t('lots.colonne.actions') }}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="l in donnees.lots"
-            :key="l.id"
-          >
-            <th scope="row">
-              <code>{{ numero(l.id) }}</code> · {{ l.titre }}
-            </th>
-            <td>
-              <PastilleEditable
-                :couleur="couleurStatutLot(l.statut)"
-                :libelle="t(`lots.statut.${l.statut}`)"
-                :options="donnees.modifiable ? optionsStatut(l) : []"
-                :etiquette="`${t('lots.action.changer_statut')} : ${t(`lots.statut.${l.statut}`)}`"
-                :menu="t('lots.action.menu')"
-                :occupe="occupe"
-                @choisi="changerStatut(l, $event)"
+              <NuxtLink
+                v-if="court(d.cible) !== d.cible"
+                :to="lienFiche(d.cible)"
+                class="id-link"
+              >{{ court(d.cible) }}</NuxtLink>
+              <IdLink
+                v-else
+                :id="d.cible"
               />
-            </td>
-            <td class="periode">
-              {{ periode(l.periode) || t('lots.realisation.sans_periode') }}
-              <span
-                v-if="l.demarrage === null || l.demarrage === undefined || (l.suiteDe ?? null) !== null"
-                class="suite"
-              >{{ t('lots.realisation.a_la_suite') }}</span>
-            </td>
-            <td>{{ texteEquipe(l.equipeEffective) || '—' }}</td>
-            <td>
-              <template v-if="dependances(l).length > 0">
-                <span
-                  v-for="d in dependances(l)"
-                  :key="d.cible"
-                  class="dep"
-                >
-                  <NuxtLink
-                    v-if="court(d.cible) !== d.cible"
-                    :to="lienFiche(d.cible)"
-                    class="id-link"
-                  >{{ court(d.cible) }}</NuxtLink>
-                  <IdLink
-                    v-else
-                    :id="d.cible"
-                  />
-                  <button
-                    v-if="nonTenu(l, d.cible)"
-                    type="button"
-                    class="rouge"
-                    @click="popup = { genre: 'alertes', lot: l }"
-                  >· {{ t('lots.realisation.non_tenu') }}</button>
-                </span>
-              </template>
-              <template v-else>
-                {{ t('lots.realisation.aucune') }}
-              </template>
-            </td>
-            <td class="discret">
-              {{ livrablesTexte(l) || t('lots.realisation.aucun') }}
-            </td>
-            <td
-              v-if="donnees.modifiable"
-              class="actions"
-            >
               <button
+                v-if="nonTenu(lot(ligne), d.cible)"
                 type="button"
-                class="geste bouton petit"
-                :aria-label="`${t('lots.action.modifier')} ${l.id}`"
-                :title="t('lots.action.modifier')"
-                @click="formulaire = { lot: l }"
-              >
-                {{ t('lots.glyphe.modifier') }}
-              </button>
-              <button
-                v-if="l.supprimable"
-                type="button"
-                class="geste bouton petit"
-                :disabled="occupe"
-                :aria-label="`${t('lots.action.supprimer')} ${l.id}`"
-                :title="t('lots.action.supprimer')"
-                @click="supprimer(l)"
-              >
-                {{ t('lots.glyphe.supprimer') }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+                class="rouge"
+                @click="popup = { genre: 'alertes', lot: lot(ligne) }"
+              >· {{ t('lots.realisation.non_tenu') }}</button>
+            </span>
+          </template>
+          <template v-else>
+            {{ t('lots.realisation.aucune') }}
+          </template>
+        </template>
+        <template #cell-livrables="{ ligne }">
+          <span class="discret">{{ livrablesTexte(lot(ligne)) || t('lots.realisation.aucun') }}</span>
+        </template>
+        <template #cell-actions="{ ligne }">
+          <button
+            type="button"
+            class="geste bouton petit"
+            :aria-label="`${t('lots.action.modifier')} ${lot(ligne).id}`"
+            :title="t('lots.action.modifier')"
+            @click="formulaire = { lot: lot(ligne) }"
+          >
+            {{ t('lots.glyphe.modifier') }}
+          </button>
+          <button
+            v-if="lot(ligne).supprimable"
+            type="button"
+            class="geste bouton petit"
+            :disabled="occupe"
+            :aria-label="`${t('lots.action.supprimer')} ${lot(ligne).id}`"
+            :title="t('lots.action.supprimer')"
+            @click="supprimer(lot(ligne))"
+          >
+            {{ t('lots.glyphe.supprimer') }}
+          </button>
+        </template>
+      </Tableau>
       <p
         v-if="donnees.modifiable"
         class="boutons"
@@ -282,16 +258,13 @@ const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rou
 .resume { margin: 0; padding: 0.6rem 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .bloc { padding: 0.5rem 1rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
-.table-lots { width: 100%; border-collapse: collapse; }
-.table-lots th, .table-lots td { text-align: left; padding: 0.5rem 0.5rem; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
-.table-lots thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); font-weight: 600; }
-.table-lots tbody th { font-weight: 400; }
-.table-lots tbody th { min-width: 16rem; }
+.lot { display: inline-block; min-width: 15rem; }
 .periode { white-space: nowrap; }
+.actions { white-space: nowrap; }
 .dep { margin-right: 0.5rem; white-space: nowrap; }
 .discret, .suite { color: var(--texte-secondaire); }
 .suite { margin-left: 0.4rem; font-size: 0.8125rem; }
-.rouge { font: inherit; background: none; border: 0; padding: 0; margin-left: 0.4rem; color: var(--statut-ecart); font-weight: 600; cursor: pointer; }
+.rouge { font: inherit; background: none; border: 0; padding: 0; margin-left: 0.4rem; color: var(--texte-ecart); font-weight: 600; cursor: pointer; }
 .actions { white-space: nowrap; text-align: right; }
 .boutons button { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .geste { margin-left: 0.25rem; }
