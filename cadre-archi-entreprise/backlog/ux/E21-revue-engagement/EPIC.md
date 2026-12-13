@@ -21,8 +21,9 @@
 
 - Q1 : **tranchée le 13 décembre 2026** : confirmer, réduire, suspendre (nouvel état « suspendue »), arrêter ; « réduire » propose l'ajustement du coût alloué sans l'écrire.
 - Q2 : **tranchée le 13 décembre 2026** : la revue intermédiaire engage un montant (requis) ; la durée n'est pas imposée (début et fin facultatifs).
-- Q3 : rythme choisi par client dans le paramétrage. *En attente.*
+- Q3 : **tranchée le 13 décembre 2026** : à la demande pour tous ; trimestriel quand le portefeuille travaille en campagnes trimestrielles.
 - Q4 : revues attendues calculées et affichées, jamais créées d'office. *En attente.*
+- Q5 à Q9 (relecture de cohérence du 13 décembre, fichier projet `usabilite/relecture-revue-engagement.md`) : lot réservé à l'intermédiaire, conversion ou réécriture des jeux, intermédiaire avant la porte B, noms à l'écran, avis avec réserves et comité d'investissement. *En attente.*
 
 ## Features
 
@@ -38,7 +39,7 @@
 
 | Lot | Features | Contenu | État |
 | --- | --- | --- | --- |
-| L0 | — | LLD Opus (`docs/lld/revue-engagement.md`) | écrite le 13 décembre 2026, questions ouvertes |
+| L0 | — | LLD Opus (`docs/lld/revue-engagement.md`), relecture de cohérence intégrée | écrite le 13 décembre 2026, questions ouvertes |
 | L1 | F01 à F05 | PNG puis maquette Vue (sur la fiche initiative UX-E20) | après les réponses |
 | L2 | F01, F03 | Domaine, conversion, attendus dérivés | après validation de la maquette |
 | L3 | F02, F04 | Commandes, API, effets des issues | après L2 |

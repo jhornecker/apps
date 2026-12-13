@@ -63,7 +63,9 @@ Pistes **non validées**, posées en questions au porteur (§ 7) : les issues de
 
 ### 2.1 Principe
 
-La porte devient une **revue d'engagement**. Les portes A et B sont deux types de revue ; leur règle de cycle ne change pas. La revue intermédiaire est nouvelle et ne change **pas** le cycle `validation`, sauf si son issue suspend ou arrête l'initiative (§ 2.4, à confirmer Q1).
+La porte devient une **revue d'engagement**. Les portes A et B sont deux types de revue ; leur règle de cycle ne change pas. La revue intermédiaire est nouvelle et ne change **pas** le cycle `validation`, sauf si son issue suspend ou arrête l'initiative (§ 2.4, Q1 tranchée).
+
+> Relecture de cohérence du 13 décembre 2026 (fil « Évaluer l'usabilité de Cadre », fichier projet `usabilite/relecture-revue-engagement.md`) : les corrections sont reportées dans ce document, repérées par le numéro de la remarque (A1, B1…). Les points qui demandent le porteur sont dans les questions Q5 à Q9.
 
 ### 2.2 Schéma `RevueEngagement` (domaine, `revues-engagement.ts`, nouveau)
 
@@ -74,27 +76,31 @@ Embarquée dans l'initiative (`revues: RevueEngagement[]`, max 60 ; `compteurRev
 | `id` | `RevueIniId` (`INI-001-E3`, préfixe `E` : `R` est pris par les releases UX-E16) | attribué par le serveur, jamais réutilisé |
 | `type` | `a` \| `b` \| `intermediaire` | fixe une fois créée |
 | `declencheur` | `jalon` (A, B) \| `trimestre` \| `lot` \| `demande` | posé par le serveur selon le geste |
-| `lot` | `LotIniId` \| null | facultatif pour tous les types ; doit être un lot de l'initiative |
+| `lot` | `LotIniId` \| null | doit être un lot de l'initiative ; proposé : **intermédiaire seulement**, A et B restent au niveau de l'initiative (A4, **Q5**) |
 | `trimestre` | `Trimestre` \| null | déclencheur `trimestre` : le trimestre revalidé |
 | `motif` | `budget` \| `perimetre` \| `calendrier` \| `risque` \| `autre` \| null | intermédiaire seulement, requis |
 | `precision` | texte ≤ 500 \| null | libre, affiché assaini |
 | `seance` | `InstanceId` \| null | séance choisie ; nulle : « à planifier » |
 | `dateHorsSeance` | `DateIso` \| null | **conversion seulement** (ancienne date `prevue` sans séance trouvée) ; jamais posée par un geste |
 | `instance` | `TypeInstance` \| null | nul : celle du paramétrage du type |
-| `engagement` | `{ montant, debut, fin }` \| null | intermédiaire seulement (Q2 tranchée) : **montant requis** (euros) ; `debut` et `fin` (`AAAA-Tn`) **facultatifs** : la durée n'est pas imposée |
+| `engagement` | `{ montant, debut, fin }` \| null | « validé en revue » (C1 : jamais « engagé ») ; intermédiaire : **montant requis** (Q2), **prérempli** par la synthèse budgétaire (planifié de la période, sinon reste de l'initiative sur l'exercice), modifié seulement pour une demande de budget ; `debut` et `fin` (`AAAA-Tn`) facultatifs. Revue B : posé par le code à l'acceptation = chiffrage de ses `trimestresFermes` (C2) |
 | `attendus` | `AttenduPorte[]` | **seulement** les attendus déclarés à la main (cadrage détaillé…) |
+| `attendusFiges` | `{ code, statut }[]` \| null | posé à l'acceptation : état de **tous** les attendus (dérivés compris) au moment où la revue est tranchée ; le score d'une revue tranchée se lit là, il ne bouge plus (B4) |
 | `avisArchi`, `avis` | `DecisionId` \| null, `AvisArchitecture` \| null | avis de la Design Authority rattaché à **cette** revue |
 | `decision`, `issue`, `trancheeLe` | comme aujourd'hui | posés par l'acceptation de la décision |
 | `creeLe`, `creePar` | `DateIso`, `Personne` | trace |
 
-Le champ `portes` de l'initiative **disparaît** (conversion § 3). Les fonctions de lecture `revueA(i)`, `revueB(i)` rendent la revue du type la plus récente (franchie en priorité, sinon non tranchée, sinon la dernière ajournée) ; `porteFranchie`, `porteBAtteinte`, `maturiteChiffrage`, `statutBudgetCoherent` gardent leur sens et lisent ces fonctions.
+Le champ `portes` de l'initiative **disparaît** (conversion § 3). Les fonctions de lecture `revueA(i)`, `revueB(i)` rendent la revue du type la plus récente (franchie en priorité, sinon non tranchée, sinon la dernière ajournée) ; `porteFranchie`, `porteBAtteinte`, `statutBudgetCoherent` gardent leur sens et lisent ces fonctions ; une porte **non passée** (§ 2.6) compte comme atteinte pour `porteBAtteinte` et `statutBudgetCoherent` (B5). `maturiteChiffrage` se déduit désormais de la donnée (§ 2.5, B1). Libellé affiché : jamais l'ID seul, mais « Porte B », « Revue T2 2027 », « Revue du lot L2 » (E3).
 
-Règles de forme (refus serveur, `ErreurMetier`) :
-- RG-REV-01 : au plus **une revue non tranchée** par couple (type, lot) ; au plus une revue `a` et une `b` **franchies**.
-- RG-REV-02 : une revue `b` ne se crée pas tant qu'aucune `a` n'est franchie, sauf si la porte A est « non passée » (§ 2.6) ; jamais bloquant pour la séance : c'est une alerte, pas un refus.
-- RG-REV-03 : une revue `intermediaire` suppose l'initiative `en_realisation` (ou `suspendue`, Q1).
-- RG-REV-04 : une revue tranchée ne se modifie plus ; une revue non tranchée sans décision soumise se retire.
-- RG-REV-05 : la séance choisie doit convenir (`seanceConvient` : même type d'instance, portefeuille compatible), ne pas être close et ne pas être passée. Une séance passée reste possible pour **régulariser**, signalée (G3 : « avis après la porte signalé mais possible »).
+Refus serveur (`ErreurMetier`) :
+- RG-REV-01 (A5) : au plus une revue `a` et une `b` **franchies**, et une seule `a` ou `b` non tranchée à la fois ; pour l'intermédiaire, une seule non tranchée **par trimestre** (déclencheur `trimestre`) et **par lot** (déclencheur `lot`) ; aucune limite pour `demande`.
+- RG-REV-03 : une revue `intermediaire` suppose l'initiative `en_realisation` ou `suspendue` (avant la porte B : **Q7**).
+- RG-REV-04 : une revue tranchée ne se modifie plus, **sauf** le rattachement d'un avis de la Design Authority rendu après elle (A3, G3) ; une revue non tranchée sans décision soumise se retire.
+- RG-REV-05 (A2) : la séance choisie doit convenir (`seanceConvient` : même type d'instance, portefeuille compatible). Une séance passée ou close est **acceptée** et signalée « régularisation » (reprise de l'historique).
+
+Alertes, jamais bloquantes (RG-GAT-04) :
+- RG-REV-02 (A1) : revue `b` préparée alors que la porte A n'est ni franchie ni « non passée » : alerte orange `revue_b_avant_a`.
+- RG-REV-19 (A3) : avis de la Design Authority dont la séance est postérieure à celle de la revue : alerte orange `avis_apres_revue`.
 
 ### 2.3 Paramétrage (`parametrage-validation.ts`)
 
@@ -105,43 +111,50 @@ revues:
   intermediaire:
     libelle: Revue intermédiaire
     attendus: [engagement_chiffre, avancement_lots, raf_reestime]
-    issues: [confirme, reduit, suspendu, arrete]   # Q1
+    issues: [confirme, reduit, suspendu, arrete]   # Q1 tranchée
     instance: comite_dsi
     prerequis: null
-  rythme: [demande]                               # Q3 : sous-ensemble de [trimestre, lot, demande]
+  avant_lot: false                                # déclencheur « lot », désactivé par défaut
+  delai_lot_jours: 60                             # C7 : seuil de la revue attendue avant un lot
 ```
+
+Rythme (Q3 tranchée) : **à la demande** pour tous ; **trimestriel** dès qu'un portefeuille travaille en campagnes trimestrielles, c'est-à-dire qu'il fait partie d'une campagne de période `t1`…`t4` de l'exercice. Aucun réglage à part : le rythme se déduit des campagnes ouvertes, par portefeuille. Le déclencheur « lot » reste un réglage du client, éteint par défaut.
 
 `IssuePorte` devient `IssueRevue` : `go`, `go_reserves`, `ajourne`, `no_go` (A, B) et `confirme`, `reduit`, `suspendu`, `arrete` (intermédiaire). Le paramétrage ne propose que les issues du type (`issuePermise`).
 
-« Comité d'investissement » (J5) : **pas de nouveau type d'instance**. C'est le libellé d'une séance de comité DSI ou de portefeuille ; le jeu en crée (fil jeu hôpital). Ajouter un type `comite_investissement` reste possible plus tard si un client le demande.
+« Comité d'investissement » (J5) : proposé **sans nouveau type d'instance** (libellé de séance d'un comité DSI ou de portefeuille). Quel comité porte ce nom reste à préciser (B9, **Q9**), car la conversion (C3) cherche la séance par type d'instance.
 
 ### 2.4 Effet d'une revue tranchée (`appliquerIssueRevue`, remplace `appliquerIssuePorte`)
 
 | Type | Issue | Effet sur l'initiative |
 | --- | --- | --- |
 | `a`, `b` | go, go avec réserves, ajourné, no-go | **inchangé** (`validationApresPorte`) |
-| `intermediaire` | confirmé | aucun changement de cycle ; l'engagement est « revu » pour sa période (§ 2.7) |
-| `intermediaire` | réduit | comme confirmé ; le montant engagé est celui saisi à l'issue (≤ celui demandé). **Le coût alloué n'est pas modifié automatiquement** : la fiche propose l'ajustement existant (F06) prérempli, motif = ID de la revue (Q1) |
-| `intermediaire` | suspendu | `validation: suspendue` (nouvel état, Q1 tranchée) ; les lots en cours restent tels quels, alerte orange `lot_en_cours_suspendue` ; reprise par une nouvelle revue intermédiaire « confirmé » |
+| `intermediaire` | confirmé | aucun changement de cycle ; le montant est « validé en revue » pour sa période (§ 2.7) |
+| `intermediaire` | réduit | comme confirmé, au montant saisi à l'issue (≤ celui demandé). Geste budgétaire lié (C3) : ajustement du coût alloué (F06), prérempli |
+| `intermediaire` | suspendu | `validation: suspendue` (nouvel état, Q1). Différence affichée (C6) : « ajournée » = décision reportée à une porte, avant la réalisation ; « suspendue » = projet lancé mis en pause. Lots en cours inchangés, alerte orange `lot_en_cours_suspendue` ; reprise par une revue intermédiaire « confirmé ». Geste budgétaire lié (C3) : retrait des campagnes de période à venir |
 | `intermediaire` | arrêté | `validation: abandonnee`, motif d'abandon = « Arrêtée en revue `INI-001-E4` » (texte composé par le code, ID seulement) ; réactivation par le geste existant (UX-E01-F06) |
 
 RG-VPB-06 reste : une revue `b` ne se franchit pas sans valeur déclarée. L'acceptation est toujours faite par la décision ; aucun effet n'est écrit par l'IA.
 
+**Geste budgétaire lié (C3, RG-REV-20)** : quand l'issue « réduit » ou « suspendu » est acceptée, l'écran d'acceptation propose dans la **même confirmation** le geste budgétaire correspondant (case cochée par défaut), appliqué par les commandes existantes (`acterAjustement`, `retirerDeCampagne`) avec les droits de la personne, motif = libellé de la revue. Si la case est décochée ou si la personne n'a pas le droit, l'écart devient un état nommé, calculé par la synthèse budgétaire unique, `budget_non_aligne_revue`, affiché avec le même libellé et le lien vers le geste sur la fiche, l'arbitrage et le suivi. Il n'y a jamais deux montants sans signal.
+
 ### 2.5 Attendus cochés automatiquement (section 9 du document, décisions du 13 décembre)
 
-`attendusDerives` s'étend ; un attendu dérivé **n'est plus déclarable** à la main (le serveur refuse `renseignerAttendu` sur ce code).
+`attendusDerives` s'étend ; un attendu dérivé **n'est plus déclarable** à la main (le serveur refuse `renseignerAttendu` sur ce code). Ce tableau est **la seule référence** (D3) : la section 9 du document d'usabilité et la maquette UX-E20 s'alignent dessus. Une revue tranchée lit ses `attendusFiges` (B4).
+
+**Confiance du chiffrage (B1)** : déduite de la **donnée**, plus des portes. « indicative » : aucun coût ; « macro » : coût total saisi ; « ferme » : coût phasé trimestre par trimestre sur les `trimestresFermes` qui suivent la séance de la revue B (ou le trimestre courant si elle est franchie ou non passée). `maturiteChiffrage` (filtre de la Roadmap) lit la même fonction. Le champ `confiance` de l'extension Capacité (sans écran ni calcul depuis UX-E12-L3) ne fait pas foi.
 
 | Code | Porte | Fourni quand (calcul serveur) | Indication affichée |
 | --- | --- | --- | --- |
 | `valeur`, `valeur_declaree`, `complexite`, `portefeuille_origine`, `lots` | A, B | inchangé | — |
-| `macro_chiffrage` | A | coût demandé non nul (`sousEnveloppes` non vides) | « macro » ou « ferme » (`maturiteChiffrage`) |
-| `chiffrage_ferme` | B | coût demandé non nul **et** phasé sur les `trimestresFermes` qui suivent la séance | « macro » ou « ferme » |
-| `charge_transverse` | B | % transverses de l'initiative ou de l'exercice connu | — |
-| `archi_simple` | A | avis **favorable** (ou avec réserves : partiel) de la Design Authority rattaché à la revue | nom et date de la séance DA |
+| `macro_chiffrage` | A | confiance « macro » ou « ferme » | « macro » ou « ferme » |
+| `chiffrage_ferme` | B | fourni si « ferme », partiel si « macro » | « macro » ou « ferme » |
+| `charge_transverse` | B | coût saisi (la charge transverse est alors calculée et non nulle) (B2) | — |
+| `archi_simple` | A | avis **favorable** de la Design Authority rattaché à la revue ; « avec réserves » : proposé fourni avec la mention (B3, **Q9**) | nom et date de la séance DA |
 | `hld` | B | document `hld` lié (UX-E16) **et** avis favorable de la Design Authority | partiel si un seul des deux |
 | `analyse_secu` | B | document `securite` lié **et** avis favorable de la Design Authority | partiel si un seul des deux |
 | `cadrage` | B | **à la main** (décision du porteur) | — |
-| `engagement_chiffre` | intermédiaire | `engagement` saisi (montant ; période facultative) | — |
+| `engagement_chiffre` | intermédiaire | montant validé en revue présent (prérempli ou saisi) | — |
 | `avancement_lots` | intermédiaire | tous les lots non abandonnés ont un statut à jour (aucun « planifié » dont le début est passé) | — |
 | `raf_reestime` | intermédiaire | reste à faire revu (`resteAFaire`) sur l'exercice | — |
 
@@ -149,19 +162,21 @@ Avis de la Design Authority : le lien `avis_sur` reçoit `revue: RevueIniId | nu
 
 ### 2.6 Porte non passée (J4)
 
-Une initiative `en_realisation` ou `livree` sans revue `a` (ou `b`) franchie : la porte est **« non passée »**, grisée sur la frise, sans statut, **sans alerte**. `etatPorte` gagne l'état `non_passee` ; l'alerte `porte_non_tracee` est **retirée** de `alertesValidation` (elle reste dans le journal de migration `a_saisir`). Pas de geste « régulariser » imposé ; préparer une revue A ou B reste possible.
+Une initiative `en_realisation` ou `livree` sans revue `a` (ou `b`) franchie : la porte est **« non passée »**, grisée sur la frise, sans statut, **sans alerte**. `etatPorte` gagne l'état `non_passee` ; l'alerte `porte_non_tracee` est **retirée** de `alertesValidation` (elle reste dans le journal de migration `a_saisir`). Pas de geste « régulariser » imposé ; préparer une revue A ou B reste possible. « Non passée » compte comme atteinte pour la confiance du chiffrage, `porteBAtteinte` et `statutBudgetCoherent` (B5) : aucune fonction qui lit les portes ne doit dire « indicative » ou « incohérent » sur un projet lancé ; la liste exhaustive des appelants de `porteFranchie` (§ 1.2) est revue à l'étape R2.
 
 ### 2.7 Revues attendues (déclencheurs) et lien avec le budget
 
 Les revues **attendues** sont **calculées à la lecture**, jamais écrites d'office (Q4) :
 
-- `trimestre` (si le rythme le contient) : pour chaque campagne de période ouverte où l'initiative est « planifiée » et `en_realisation`, sans revue intermédiaire non retirée pour ce trimestre → revue attendue « Tn » ;
-- `lot` : pour chaque lot `planifie` sans revue liée, dont le début tombe dans les 2 prochains mois → revue attendue « avant le lot L2 » ;
+- `trimestre` (portefeuille en campagnes trimestrielles, Q3) : pour chaque campagne de période ouverte où l'initiative est « planifiée » et `en_realisation`, sans revue intermédiaire non retirée pour ce trimestre et **hors de la période déjà validée par la revue B** (C2) → revue attendue « Tn » ;
+- `lot` (si `avant_lot`) : pour chaque lot `planifie` sans revue liée, dont le début tombe dans `delai_lot_jours`, hors premier lot couvert par la revue B (C2) → revue attendue « avant le lot L2 » ;
 - `demande` : rien n'est attendu ; le geste « Demander une revue » est toujours offert.
 
-Une revue attendue s'affiche « à préparer » sur la frise ; le geste « Préparer » la **crée** (avec la séance choisie). Alerte orange `engagement_non_revu` : initiative planifiée sur un trimestre en cours sans revue intermédiaire confirmée pour ce trimestre, **seulement** si le rythme `trimestre` est actif. Jamais bloquant : la campagne et les montants ne changent pas.
+Une revue attendue s'affiche « à préparer » sur la frise ; le geste « Préparer » la **crée** (avec la séance choisie). Alerte orange `trimestre_non_revu` : initiative planifiée sur un trimestre en cours sans revue confirmée couvrant ce trimestre, **seulement** pour un portefeuille en campagnes trimestrielles. Les revues attendues, cette alerte, la frise et le Flash lisent **la même fonction** (D1). Jamais bloquant : la campagne et les montants ne changent pas.
 
-L'engagement d'une revue intermédiaire (Q2 tranchée : montant requis, période facultative) est **comparé**, jamais additionné : la fiche affiche « engagé en revue » à côté du « planifié » de la même période (sans période : à côté du reste à engager de l'initiative sur l'exercice), tel que la synthèse budgétaire unique le donne. Un écart s'affiche en positif (« dépassement de 40 k€ sur l'engagé en revue »), conforme à la règle de présentation du budget.
+Le montant validé en revue (Q2) est **comparé**, jamais additionné, et la comparaison est **calculée par la synthèse budgétaire unique** (une fonction de `budget-synthese.ts`), jamais par la fiche (C1). Trimestre par trimestre sur la période de la revue, puis la somme (C5) ; sans période, contre le reste de l'initiative sur l'exercice. Un écart s'affiche en positif (« dépassement de 40 k€ sur le validé en revue »). Le mot « engagé » n'est pas employé (lexique budget : disponible, retenu, reliquat, dépassement).
+
+**Atterrissage (C4)** : la revue ne change rien. Pour l'atterrissage, un trimestre « engagé » reste un trimestre planifié en campagne ; un trimestre non planifié prend toujours 1/4.
 
 ### 2.8 Commandes et requêtes
 
@@ -178,14 +193,14 @@ L'engagement d'une revue intermédiaire (Q2 tranchée : montant requis, période
 
 `lireValidation` rend `revues: RevueVue[]` (dont les attendues, marquées `attendue: true`), l'étape courante, la **phrase de situation** et la **prochaine action** de la frise (PNG 01), toutes calculées par le serveur. Le front n'écrit aucune règle.
 
-« Proposer un arbitrage » : le bouton de la fiche ouvre aujourd'hui un arbitrage entre deux initiatives. Il gagne un premier choix « Revue d'engagement de cette initiative », qui ouvre `preparerRevue` (type intermédiaire, déclencheur `demande`). L'arbitrage entre initiatives ne change pas.
+« Proposer un arbitrage » : le bouton de la fiche ouvre aujourd'hui un arbitrage entre deux initiatives. Le geste « Demander une revue » est une **entrée à part** dans « Autres actions » (B8, G5), qui ouvre `preparerRevue` (type intermédiaire, déclencheur `demande`) ; « Proposer un arbitrage » y renvoie aussi par un premier choix. L'arbitrage entre initiatives ne change pas. Libellés (objet, types, bouton) : un seul nom par chose, **Q8**, montrés en PNG à l'étape R0 (B6).
 
 ### 2.9 Effets sur les autres écrans
 
-- **Fiche initiative** (UX-E20, en maquette) : la frise garde Idée · Porte A · Avant-projet · Porte B · Construction · Livrée ; les revues intermédiaires s'affichent comme des **jalons sur le segment Construction** (losange plein si tranchée, creux si à préparer). Onglet Gouvernance : une carte par revue, repliée si tranchée, la prochaine dépliée (PNG 05).
-- **Flash** : les échéances de gouvernance à J+7 comptent les séances ayant une revue inscrite ; tuile « revues à préparer » pour la gouvernance DSI.
+- **Fiche initiative** (UX-E20, en maquette) : la frise garde Idée · Porte A · Avant-projet · Porte B · Construction · Livrée ; sur le segment Construction, la frise montre **la dernière revue intermédiaire tranchée, la prochaine à préparer et un compteur** (« 3 revues ») ; le détail est dans l'onglet Gouvernance (B7). Initiative suspendue : la phrase de situation dit « Suspendue depuis la revue du 15/03/2027 · reprise par une revue intermédiaire ». Onglet Gouvernance : une carte par revue, repliée si tranchée, la prochaine dépliée (PNG 05).
+- **Flash** : les échéances de gouvernance à J+7 comptent les séances ayant une revue inscrite ; tuile « revues à préparer » pour la gouvernance DSI. Les 5 PNG du Flash sont figés : **PNG à montrer en R0** avant d'ajouter la tuile (D1).
 - **Deck de porte B** et dossier de porte : lisent `revueB(i)` ; aucun changement de rendu. Deck de revue intermédiaire : hors périmètre (§ 5.4).
-- **Budget** : aucun chiffre ne change ; une pastille « revue » sur la ligne d'une initiative planifiée dont l'engagement du trimestre n'est pas revu (seulement si le rythme `trimestre` est actif).
+- **Budget** : aucun chiffre ne change ; une pastille « revue » sur la ligne d'une initiative planifiée dont le trimestre n'est pas revu (portefeuille trimestriel), et l'état `budget_non_aligne_revue` (§ 2.4). Le budget est clos et en réalignement (PR 164) : **PNG à montrer en R0**, fichiers coordonnés avec le fil budget (D2).
 - **Assistant et catalogue d'API** : les outils `planifierPorte` / `proposerPorte` deviennent `preparerRevue` / `proposerDecisionRevue`.
 
 ### 2.10 Sécurité
@@ -193,6 +208,8 @@ L'engagement d'une revue intermédiaire (Q2 tranchée : montant requis, période
 Mêmes droits qu'aujourd'hui (`permissions.ts`) ; chaque commande vérifie le périmètre du porteur côté serveur. Les montants d'engagement ne sont rendus qu'aux rôles qui voient le budget (extension Budget active) ; sinon le champ est absent de la vue. Textes libres assainis. Aucune donnée client ; seeds fictives.
 
 ## 3. Conversion des données
+
+> **Q6 (E1)** : pour la fiche d'adéquation (UX-E19), le porteur a choisi de supprimer sans convertir, rien n'étant en production. Si la même réponse vaut ici, § 3.1 et § 3.2 tombent : pas d'étape, pas de lecture tolérante, pas d'alias d'API ; seuls les seeds et le jeu sont réécrits (§ 3.3). Le texte ci-dessous vaut si la conversion est retenue.
 
 ### 3.1 Étape `revues_engagement` (fin de `ETAPES_MIGRATION`)
 
@@ -203,9 +220,9 @@ Lit l'en-tête brut, écrit par `depot.ecrire(objet, 'migration')`, journal en c
 | C1 | initiative avec `portes.a` non vide (décision, issue, date prévue, instance ou attendus) | revue `INI-xxx-E1`, type `a`, déclencheur `jalon`, champs repris ; `franchieLe` → `trancheeLe` | `modifie` `porte_a>E1` |
 | C2 | idem `portes.b` | revue suivante, type `b`, `avisArchi` et `avis` repris | `modifie` `porte_b>En` |
 | C3 | `prevue` non nulle | séance du même type d'instance, à cette date, portefeuille compatible : `seance` ; sinon `dateHorsSeance` | `a_saisir` `seance_a_choisir:<En>` si aucune séance |
-| C4 | attendus déclarés sur un code désormais dérivé | retirés (le calcul les remplace) | `modifie` `attendu_derive_retire:<code>` |
+| C4 | attendus déclarés sur un code désormais dérivé | porte **non tranchée** : retirés (le calcul les remplace) ; porte **tranchée** : gardés tels quels dans `attendusFiges` (B4) | `modifie` `attendu_derive_retire:<code>` ou `attendus_figes` |
 | C5 | décision `porte`, lien `franchit { porte }` | `franchit { revue }` vers la revue convertie du type | `modifie` `franchit_porte>revue` |
-| C6 | décision `avis_architecture`, lien `avis_sur` | `revue` = revue B convertie (si elle existe) | `modifie` |
+| C6 | décision `avis_architecture`, lien `avis_sur` | `revue` = la revue dont `avisArchi` cite cette décision (aujourd'hui toujours la B) ; un avis non cité reste sans revue | `modifie` |
 | C7 | portes vides | rien ; `portes` retiré | `modifie` `portes_retirees` |
 
 Idempotent : après un passage, aucun fichier ne porte plus `portes` ni `franchit.porte`. Ordre initiatives puis décisions ; reprise sûre après panne (C5 retrouve la revue par type). À blanc, rien n'est écrit.
@@ -237,7 +254,7 @@ Le calcul budgétaire (synthèse unique), les campagnes et leurs gestes, l'arbit
 | R2 | Domaine : schéma `RevueEngagement`, paramétrage, issues, effets, attendus dérivés, état `non_passee`, retrait de `porte_non_tracee` ; tests unitaires | Sonnet | tests ciblés |
 | R3 | Conversion : étape `revues_engagement`, lecture tolérante, seeds et jeu régénérés | Sonnet | migration à blanc sur les seeds, idempotence |
 | R4 | Application et API : commandes § 2.8, alias, `lireValidation`, droits | Sonnet | tests de use case et API |
-| R5 | Revues attendues, alerte `engagement_non_revu`, Flash, pastille Budget, catalogue d'API | Sonnet | tests ciblés |
+| R5 | Revues attendues, alertes `trimestre_non_revu` et `budget_non_aligne_revue`, Flash, pastille Budget, catalogue d'API | Sonnet | tests ciblés |
 | R6 | Front branché sur le serveur, relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | Sonnet puis Opus | suite complète au versement |
 
 Une étape serveur à la fois ; R2 à R4 ne touchent pas les fichiers budget du fil « Rendre cohérents le jeu hôpital et le budget ».
@@ -255,11 +272,17 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D5 : une initiative en réalisation qui n'a pas passé une porte voit cette porte grisée, sans statut, sans alerte.
 - D7 (Q1) : issues de la revue intermédiaire = confirmer, réduire, suspendre, arrêter ; nouvel état « suspendue » ; « réduire » propose l'ajustement du coût alloué sans l'écrire.
 - D8 (Q2) : la revue intermédiaire engage un montant (requis) ; la période (trimestres de début et de fin) est facultative.
+- D9 (Q3) : rythme à la demande pour tous ; trimestriel dès que le portefeuille travaille en campagnes trimestrielles.
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
 
 - **Q1 — Issues de la revue intermédiaire.** Proposé : confirmer, réduire, suspendre, arrêter. « Suspendre » crée un nouvel état « suspendue » de l'initiative ; « réduire » propose l'ajustement du coût alloué sans l'écrire tout seul. *Réponse (13 décembre 2026) : retenu tel quel : confirmer, réduire, suspendre, arrêter, avec l'état « suspendue ».*
 - **Q2 — Montant et période engagés.** Proposé : la revue intermédiaire porte un montant et une période (trimestres de début et de fin), comparés au planifié de la synthèse budgétaire, sans changer aucun chiffre. *Réponse (13 décembre 2026) : la revue engage d'abord un budget (montant requis) ; la durée n'est pas fixée : début et fin sont facultatifs.*
-- **Q3 — Rythme par client.** Proposé : le paramétrage coche un ou plusieurs déclencheurs parmi trimestre, lot, demande ; « demande » seul par défaut. *Réponse : —*
+- **Q3 — Rythme par client.** *Réponse (13 décembre 2026) : à la demande pour tous ; trimestriel quand le portefeuille travaille en campagnes trimestrielles.*
 - **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul ; on les crée en choisissant la séance. *Réponse : —*
+- **Q5 — Lot (A4).** Proposé : A et B restent au niveau de l'initiative ; seule la revue intermédiaire se lie à un lot. *Réponse : —*
+- **Q6 — Conversion (E1).** Proposé : comme pour UX-E19, pas de conversion (rien en production) ; seeds et jeu réécrits. *Réponse : —*
+- **Q7 — Revue intermédiaire avant la porte B (E2).** Proposé : non, réservée au projet lancé ; avant B, on repasse en revue A ou on avance la B. *Réponse : —*
+- **Q8 — Noms à l'écran (B6).** Proposé : objet « Revue d'engagement » ; types « Porte A », « Porte B », « Revue intermédiaire » ; bouton « Préparer la porte B » / « Préparer la revue ». *Réponse : —*
+- **Q9 — Avis avec réserves et comité d'investissement (B3, B9).** Proposé : avis « avec réserves » = attendu coché avec la mention ; « comité d'investissement » = libellé des séances du comité DSI (porte B et revues intermédiaires). *Réponse : —*
