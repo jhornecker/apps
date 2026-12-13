@@ -168,6 +168,11 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
 .tete h2 { margin: 0; font-size: 1.1rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; flex: 1 1 18rem; }
 /* Plus large que la carte (téléphone) : la grille défile ici, la page non. */ .defilement { overflow-x: auto; max-width: 100%; }
+/* Écran large : l'en-tête du tableau reste figé en haut, sous la fine ligne de l'écran (`--collant-haut`) ; un conteneur qui défile empêcherait le collage. */
+@media (min-width: 900px) {
+  .defilement, .defilement :deep(.tableau) { overflow-x: visible; }
+  :deep(thead) { position: sticky; top: var(--collant-haut, 0); z-index: 5; }
+}
 /* RV4 : une teinte par groupe de colonnes, pleine sur la ligne du groupe, pâle sur ses sous-colonnes ; filets alignés (Identité 5, Planification 1, Budget 2). */
 :deep(thead th) { color: var(--grille-groupe-texte); }
 :deep(thead tr.groupes th) { text-align: center; background: var(--grille-groupe-id-fort); }
