@@ -11,6 +11,9 @@ import { ErreurProxy } from './proxy.ts'
 import { creerDossier, dossierClient, ecrireFichier, ErreurSpawner, FICHIERS, lireDescripteurClient, listerCodes, supprimerDossier, supprimerFichier } from './registre.ts'
 import { ErreurRendu } from './rendu-compose.ts'
 import { ErreurSecrets } from './secrets.ts'
+import { verifierStack, type OptionsVerification } from './verification.ts'
+
+export type { OptionsVerification }
 
 /**
  * `cadre-spawn veiller` (LLD § 2.4) : le spawner est le seul à tenir Docker / le cluster. Le hub dépose des demandes dans
@@ -30,13 +33,19 @@ export type OptionsVeille = {
   readonly attendre?: (ms: number) => Promise<void>
   /** Faux : la boucle s'arrête après la passe en cours. */
   readonly continuer?: () => boolean
+  /** Contrôle automatique de la stack après création / mise à jour / démarrage (ecs et kubernetes) ; absent : aucun. */
+  readonly verification?: OptionsVerification
 }
 
 const ERREURS_CONNUES = [ErreurSpawner, ErreurDescripteur, ErreurSecrets, ErreurRendu, ErreurProxy]
 
 /** Message affichable : seules les erreurs maîtrisées (jamais de valeur de secret) sont reprises. */
-export const messageErreur = (e: unknown): string =>
-  e instanceof Error && ERREURS_CONNUES.some((c) => e instanceof c) ? e.message : 'Erreur inattendue pendant le traitement de la demande'
+export const messageErreur = (e: unknown): string => {
+  if (e instanceof Error && ERREURS_CONNUES.some((c) => e instanceof c)) return e.message
+  // Erreur du SDK AWS (nom, code, message : décrit la ressource et le droit refusé, jamais une valeur de secret) : l'opérateur doit la voir.
+  if (e instanceof Error && (e as { $metadata?: unknown }).$metadata !== undefined) return `Erreur AWS ${e.name} : ${e.message.slice(0, 600)}`
+  return 'Erreur inattendue pendant le traitement de la demande (détail dans le journal du spawner)'
+}
 
 export const pilotageDe = (pilote: Pilote): { readonly cmd: typeof compose | typeof kubernetes | typeof ecs; readonly pilotage: Pilotage } =>
   pilote === 'kubernetes'
@@ -106,7 +115,7 @@ const ranger = async (ctx: Contexte, nom: string, resultat: Resultat): Promise<v
 }
 
 /** Traite une demande ; retourne `true` si elle a réussi. Ne lève jamais. */
-const traiter = async (ctx: Contexte, nom: string, defaut: Pilote): Promise<void> => {
+const traiter = async (ctx: Contexte, nom: string, defaut: Pilote, verification?: OptionsVerification): Promise<void> => {
   const debut = ctx.maintenant().toISOString()
   let brut: unknown
   try {
@@ -151,24 +160,33 @@ const traiter = async (ctx: Contexte, nom: string, defaut: Pilote): Promise<void
     ctx.ecrireErreur(`[veille] demande ${nom} : action=${demande.action} client=${demande.code} : ÉCHEC après ${String(Date.now() - t0)} ms : ${detail}`)
   }
   ctx.ecrire(`[veille] demande ${nom} : action=${demande.action} client=${demande.code} : ${statut} en ${String(Date.now() - t0)} ms`)
+  // Contrôle automatique : la demande a réussi, on vérifie que la stack répond vraiment (ecs, kubernetes).
+  let echecVerification: string | null = null
+  if (statut === 'ok' && verification !== undefined && piloteLog !== 'compose' && ['creer', 'appliquer', 'mettre-a-jour', 'demarrer'].includes(demande.action)) {
+    try {
+      echecVerification = await verifierStack(ctx, demande.code, pilotageDe(piloteLog).pilotage, piloteLog, verification)
+    } catch (e) {
+      ctx.ecrireErreur(`[verif] ${demande.code} : contrôle impossible : ${e instanceof Error ? e.message.slice(0, 300) : 'erreur'}`)
+    }
+  }
   message = message.slice(0, 4000)
   await ranger(ctx, nom, { demande, debut, fin: ctx.maintenant().toISOString(), statut, message })
   if (demande.action === 'supprimer' && statut === 'ok') return
   try {
     const pilote = await piloteDuClient(ctx, demande.code, defaut)
     // Une demande réussie efface la dernière erreur ; un échec la remplace (dernière ligne : le message de l'erreur).
-    await rafraichirEtat(ctx, demande.code, pilotageDe(pilote).pilotage, pilote, statut === 'ok' ? null : (erreur.split('\n')[0] ?? 'échec'))
+    await rafraichirEtat(ctx, demande.code, pilotageDe(pilote).pilotage, pilote, statut === 'ok' ? echecVerification : (erreur.split('\n')[0] ?? 'échec'))
   } catch {
     // client sans fiche lisible (ex. création refusée avant l'écriture) : pas d'état à écrire
   }
 }
 
 /** Une passe : demandes en attente (ordre du nom de fichier = ordre de dépôt), puis état de chaque client. */
-export const passer = async (ctx: Contexte, defaut: Pilote): Promise<number> => {
+export const passer = async (ctx: Contexte, defaut: Pilote, verification?: OptionsVerification): Promise<number> => {
   const dossier = join(ctx.racine, DOSSIER_DEMANDES)
   await creerDossier(join(dossier, DOSSIER_TRAITEES), 0o775)
   const noms = (await readdir(dossier)).filter((n) => /^[0-9TZ]+-[a-z0-9-]+-[a-z-]+\.json$/.test(n)).sort()
-  for (const nom of noms) await traiter(ctx, nom, defaut)
+  for (const nom of noms) await traiter(ctx, nom, defaut, verification)
   for (const code of await listerCodes(ctx.racine)) {
     try {
       const pilote = await piloteDuClient(ctx, code, defaut)
@@ -186,7 +204,7 @@ export const veiller = async (ctx: Contexte, opts: OptionsVeille): Promise<void>
   ctx.ecrire(`Veille : demandes dans ${join(ctx.racine, DOSSIER_DEMANDES)}, passe toutes les ${String(Math.round(opts.intervalleMs / 1000))} s`)
   for (;;) {
     try {
-      await passer(ctx, opts.piloteParDefaut)
+      await passer(ctx, opts.piloteParDefaut, opts.verification)
     } catch (e) {
       ctx.ecrireErreur(`Passe de veille en échec : ${e instanceof Error ? e.message.split('\n')[0] ?? '' : 'erreur'}`)
     }

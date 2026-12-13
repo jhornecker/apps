@@ -31,6 +31,7 @@ import {
   DescribeRulesCommand,
   DescribeTagsCommand,
   DescribeTargetGroupsCommand,
+  DescribeTargetHealthCommand,
   ElasticLoadBalancingV2Client,
   ModifyRuleCommand,
   type RuleCondition,
@@ -445,7 +446,24 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
         if (brique === undefined) continue
         const primaire = s.deployments?.find((d) => d.status === 'PRIMARY')
         const deploiement = primaire?.rolloutState === 'FAILED' ? 'echec' : primaire?.rolloutState === 'IN_PROGRESS' ? 'en_cours' : 'termine'
-        sortie.set(brique, { voulu: s.desiredCount ?? 0, enCours: s.runningCount ?? 0, deploiement })
+        // Cause lisible : raison du déploiement, derniers événements du service (placement, circuit breaker, santé ALB).
+        const morceaux: string[] = []
+        if (primaire?.rolloutStateReason !== undefined && deploiement !== 'termine') morceaux.push(primaire.rolloutStateReason)
+        for (const ev of (s.events ?? []).slice(0, 2)) if (ev.message !== undefined) morceaux.push(ev.message.replace(/^\(service [^)]*\) /, ''))
+        // Santé vue par l'ALB, seulement pour les briques exposées et dont les tâches tournent.
+        let sain: boolean | undefined
+        const groupeCible = s.loadBalancers?.[0]?.targetGroupArn
+        if (groupeCible !== undefined && (s.runningCount ?? 0) > 0) {
+          try {
+            const cibles = (await elb.send(new DescribeTargetHealthCommand({ TargetGroupArn: groupeCible }))).TargetHealthDescriptions ?? []
+            sain = cibles.length > 0 && cibles.every((t) => t.TargetHealth?.State === 'healthy')
+            if (!sain) morceaux.push(`ALB : ${cibles.length === 0 ? 'aucune cible enregistrée' : cibles.map((t) => `${t.TargetHealth?.State ?? '?'}${t.TargetHealth?.Reason !== undefined ? ` (${t.TargetHealth.Reason})` : ''}`).join(', ')}`)
+          } catch (e) {
+            morceaux.push(`ALB : santé illisible (${e instanceof Error ? e.name : 'erreur'})`)
+          }
+        }
+        const detail = morceaux.join(' ; ').slice(0, 380)
+        sortie.set(brique, { voulu: s.desiredCount ?? 0, enCours: s.runningCount ?? 0, deploiement, ...(sain !== undefined ? { sain } : {}), ...(detail !== '' ? { detail } : {}) })
       }
       return sortie
     },
