@@ -11,7 +11,10 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: false },
   telemetry: false,
-  alias: { '#porte': maquette ? fileURLToPath(new URL('../maquette/src/index.ts', import.meta.url)) : fileURLToPath(new URL('./utils/porte-reelle.ts', import.meta.url)) },
+  // Nuxt 4 émet par défaut une carte d'import en ligne (`<script type="importmap">`) que la CSP stricte (sans `unsafe-inline`) bloque : l'application
+  // ne se monterait pas. Désactivée, l'entrée est chargée par son chemin haché, comme en Nuxt 3 ; la CSP reste inchangée.
+  experimental: { entryImportMap: false },
+  alias: { '#porte': maquette ? fileURLToPath(new URL('../maquette/src/index.ts', import.meta.url)) : fileURLToPath(new URL('./app/utils/porte-reelle.ts', import.meta.url)) },
   // `__MAQUETTE__` : constante de construction, `false` en production (le bandeau disparaît du paquet). `allowedHosts` : serveur de développement seulement (jamais en production), accepte les noms Tailscale (`*.ts.net`) pour tester depuis un téléphone via `tailscale serve`.
   vite: { define: { __MAQUETTE__: JSON.stringify(maquette) }, server: { allowedHosts: ['.ts.net'] }, ...(maquette ? { base: './' } : {}) },
   ...(maquette

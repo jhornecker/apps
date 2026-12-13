@@ -8,6 +8,7 @@ import {
 } from './notation-champs.ts'
 import type { Evaluation } from './objets/evaluation.ts'
 import { FamilleRegle, NiveauRegle, type Regle } from './objets/regle.ts'
+import { comparerCodes } from './ordre-ids.ts'
 
 // Note d'architecture à trois niveaux (UX-E10-F06, LLD docs/lld/UX-E10-F06.md) : fonctions pures. La plus fine compte (RG-NAR-04).
 
@@ -101,5 +102,5 @@ export const comptesParFamille = (evaluation: Pick<Evaluation, 'graphe' | 'verdi
 /** Cibles proposées au niveau 2 (LLD N6-1, N6-2) : les familles du référentiel, puis les règles actives de niveau `principe`. */
 export const ciblesAvis = (regles: readonly Pick<Regle, 'id' | 'statut' | 'niveau'>[]): CibleAvis[] => [
   ...FamilleRegle.options,
-  ...regles.filter((r) => r.statut === 'active' && r.niveau === NiveauRegle.enum.principe).map((r) => r.id).toSorted(),
+  ...regles.filter((r) => r.statut === 'active' && r.niveau === NiveauRegle.enum.principe).map((r) => r.id).toSorted(comparerCodes),
 ]

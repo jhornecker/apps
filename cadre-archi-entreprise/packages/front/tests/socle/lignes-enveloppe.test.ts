@@ -35,17 +35,17 @@ describe('LignesEnveloppe', () => {
   it('le premier « + » d\'une enveloppe déjà saisie sans ligne reprend son total en ligne CAPEX', async () => {
     const w = monter([], true, 1300 * K)
     await w.get('[data-testid="ajouter"], button.plus, [aria-label*="Ajouter une ligne"]').trigger('click')
-    expect(w.emitted('changer')?.[0]).toEqual([[{ libelle: null, nature: 'capex', montant: 1300 }, { libelle: null, nature: 'capex', montant: 0 }]])
+    expect(w.emitted('changer')?.[0]).toEqual([[{ libelle: null, nature: 'capex', montant: 1300 * K }, { libelle: null, nature: 'capex', montant: 0 }]])
   })
 
-  it('une ligne par enveloppe : libellé, nature en pastille CAPEX / OPEX, montant en k€ ; le total est celui du serveur', () => {
+  it('une ligne par enveloppe : libellé, nature en pastille CAPEX / OPEX, montant en euros ; le total est celui du serveur', () => {
     const w = monter()
     const texte = net(w.text())
     // Libellé et montant se saisissent sur place (champs) ; le libellé par défaut est le repli de la ligne sans libellé.
     const champs = w.findAll('input').map((i) => (i.element as HTMLInputElement).value)
     expect(champs).toContain('Projets')
-    expect(champs).toContain('900')
-    expect(champs).toContain('400')
+    expect(champs.map((v) => v.replace(/\s/g, ''))).toContain('900000')
+    expect(champs.map((v) => v.replace(/\s/g, ''))).toContain('400000')
     expect(w.findAll('input').map((i) => (i.element as HTMLInputElement).placeholder)).toContain('Ligne 2')
     expect(texte).toContain('CAPEX')
     expect(texte).toContain('OPEX')
@@ -64,12 +64,12 @@ describe('LignesEnveloppe', () => {
     expect(w.emitted('changer')?.[0]).toEqual([[LIGNES[1]]])
   })
 
-  it('le montant se saisit en k€ et part en euros', async () => {
+  it('le montant se saisit en euros et part tel quel', async () => {
     const w = monter()
     const champ = w.get('[aria-label^="Montant · Projets"]')
     await champ.trigger('click')
     const saisie = w.get('input[aria-label^="Montant · Projets"]')
-    await saisie.setValue('950')
+    await saisie.setValue('950 000')
     await saisie.trigger('blur')
     expect(w.emitted('changer')?.[0]).toEqual([[{ ...LIGNES[0], montant: 950 * K }, LIGNES[1]]])
   })
@@ -116,7 +116,7 @@ describe('EnveloppeGlobale et fenêtre d\'enveloppe en lignes', () => {
   it('fenêtre d\'un portefeuille : les lignes remplacent le champ unique, chaque geste est annoncé, Valider ferme sans rien envoyer de plus', async () => {
     vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => ({})) }))
     const w = mount(FenetreEnveloppe, {
-      props: { libelle: 'Digital', enveloppeK: 1300, ligne: undefined, trimestre: '2027-T1', ventilation: { lignes: LIGNES, total: 1300 * K, modifiable: true } }, global, attachTo: document.body,
+      props: { libelle: 'Digital', enveloppe: 1300 * K, ligne: undefined, trimestre: '2027-T1', ventilation: { lignes: LIGNES, total: 1300 * K, modifiable: true } }, global, attachTo: document.body,
     })
     expect(document.body.querySelector('[data-testid="saisie-enveloppe"]')).toBeNull()
     expect(document.body.querySelector('[data-testid="lignes-enveloppe"]')).not.toBeNull()

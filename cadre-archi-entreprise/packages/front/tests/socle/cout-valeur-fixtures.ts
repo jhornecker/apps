@@ -417,6 +417,7 @@ export const grilleT1: GrilleCampagneApi = {
       "base": 1600000,
       "retenu": 1925000,
       "ecart": 325000,
+      "ventilation": null,
       "groupes": [
         {
           "groupe": "engagees_avant",
@@ -458,7 +459,8 @@ export const grilleT1: GrilleCampagneApi = {
                 "priorite": true,
                 "planification": true,
                 "etalement": true
-              }
+              },
+              "choixRetention": []
             },
             {
               "initiative": "INI-006",
@@ -495,7 +497,8 @@ export const grilleT1: GrilleCampagneApi = {
                 "priorite": true,
                 "planification": true,
                 "etalement": true
-              }
+              },
+              "choixRetention": []
             },
             {
               "initiative": "INI-012",
@@ -532,7 +535,8 @@ export const grilleT1: GrilleCampagneApi = {
                 "priorite": true,
                 "planification": true,
                 "etalement": true
-              }
+              },
+              "choixRetention": []
             },
             {
               "initiative": "INI-015",
@@ -569,7 +573,8 @@ export const grilleT1: GrilleCampagneApi = {
                 "priorite": true,
                 "planification": true,
                 "etalement": true
-              }
+              },
+              "choixRetention": []
             },
             {
               "initiative": "INI-018",
@@ -606,7 +611,8 @@ export const grilleT1: GrilleCampagneApi = {
                 "priorite": true,
                 "planification": true,
                 "etalement": true
-              }
+              },
+              "choixRetention": []
             }
           ]
         },
@@ -650,7 +656,8 @@ export const grilleT1: GrilleCampagneApi = {
                 "priorite": true,
                 "planification": true,
                 "etalement": true
-              }
+              },
+              "choixRetention": []
             },
             {
               "initiative": "INI-024",
@@ -685,7 +692,8 @@ export const grilleT1: GrilleCampagneApi = {
                 "priorite": true,
                 "planification": true,
                 "etalement": true
-              }
+              },
+              "choixRetention": []
             }
           ]
         }

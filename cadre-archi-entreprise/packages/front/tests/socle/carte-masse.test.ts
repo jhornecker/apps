@@ -111,8 +111,8 @@ describe('scénarios 19 et 20 : porteur et règle de calcul', () => {
     expect(texte(w.find('.consigne'))).toBe('Sous-enveloppes (capex) : +10 %')
     expect(w.findAll('th[scope=col]').map((h) => h.text())[1]).toBe('Sous-enveloppes')
     const l = lignes(w)
-    expect(l.find((x) => x[0].startsWith('INI-101'))?.[1]).toBe('120 000 € → 132 000 €')
-    expect(l.find((x) => x[0].startsWith('INI-111'))?.slice(2)).toEqual(['Inchangée', 'Rien à calculer (valeur vide)'])
+    expect(l.find((x) => x[0]?.startsWith('INI-101'))?.[1]).toBe('120 000 € → 132 000 €')
+    expect(l.find((x) => x[0]?.startsWith('INI-111'))?.slice(2)).toEqual(['Inchangée', 'Rien à calculer (valeur vide)'])
     w.unmount()
   })
 
@@ -121,7 +121,7 @@ describe('scénarios 19 et 20 : porteur et règle de calcul', () => {
     expect(w.find('.consigne').text()).toBe('Démarrage : décalé de 1 trimestre')
     const l = lignes(w)
     expect(l[0]?.slice(1)).toEqual(['T4 2029', 'Refusée', 'La règle ne s\'applique pas à cette valeur'])
-    expect(l.find((x) => x[0].startsWith('INI-101'))?.[1]).toBe('T1 2027 → T2 2027')
+    expect(l.find((x) => x[0]?.startsWith('INI-101'))?.[1]).toBe('T1 2027 → T2 2027')
     w.unmount()
   })
 })
@@ -149,7 +149,7 @@ describe('scénario 18 : application et bilan', () => {
     expect(w.findAll('[role=radiogroup] button').map((b) => b.text())).toEqual(['Toutes (12)', 'Modifiées (8)', 'Inchangées (2)', 'Refusées (1)', 'En échec ou en conflit (1)'])
     const l = lignes(w)
     expect(l[0]).toEqual(['INI-103Entrepôt de données cloud', 'P3 → P2', 'En conflit', 'Modifiée entre-temps : non appliquée'])
-    expect(l.find((x) => x[0].startsWith('INI-101'))?.[2]).toBe('Enregistrée')
+    expect(l.find((x) => x[0]?.startsWith('INI-101'))?.[2]).toBe('Enregistrée')
     expect(w.find('button.principal').exists()).toBe(false)
     expect(w.find('.actions').exists()).toBe(false)
     w.unmount()
@@ -261,7 +261,7 @@ describe('scénario 21 : grand segment', () => {
 describe('accessibilité', () => {
   it('le tableau défile dans une région nommée et atteignable au clavier ; les cellules d\'en-tête de ligne sont des th', () => {
     const w = monter(f.enAttente)
-    const region = w.find('[role=region]')
+    const region = w.find('section.defile')
     expect(region.attributes('aria-label')).toBe('Lignes de la mise à jour en masse')
     expect(region.attributes('tabindex')).toBe('0')
     expect(w.find('tbody tr').find('th[scope=row]').exists()).toBe(true)

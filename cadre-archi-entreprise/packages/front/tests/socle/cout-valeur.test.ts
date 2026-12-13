@@ -5,12 +5,12 @@ import { defineComponent, h, nextTick } from 'vue'
 import CoutValeurCampagne from '~/components/budget/campagne/CoutValeurCampagne.vue'
 import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
 import { creerI18n } from '~/i18n/options'
-import { CADRE_CV, coutMax, echelleCv, graduationsCv, marqueCv, urlCoutValeur, type CoutValeurApi } from '~/utils/cout-valeur'
-import { criteresCampagneDeRequete, requeteDeCriteresCampagne, urlGrilleCampagne, type CriteresCampagneApi } from '~/utils/grille-campagne'
+import { CADRE_CV, coutMax, echelleCv, graduationsCv, marqueCv, type CoutValeurApi } from '~/utils/cout-valeur'
+import { criteresCampagneDeRequete, requeteDeCriteresCampagne, type CriteresCampagneApi } from '~/utils/grille-campagne'
 import * as F from './cout-valeur-fixtures'
 
 // UX-E08-F04 : vue Coût × valeur de l'étape Arbitrer. Les données sont les sorties du serveur (cout-valeur-fixtures, générées) ; le front ne fait que placer.
-const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
+const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({ props: { to: { type: [String, Object], default: '#' } }, setup: (_, { slots }) => () => h('a', { href: '#' }, slots['default']?.()) })
 const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink }, stubs: { GrilleCampagne: GrilleStub } })
 const GrilleStub = defineComponent({ name: 'GrilleStub', emits: ['criteres'], setup: () => () => h('div', { class: 'grille-stub' }) })
@@ -43,14 +43,11 @@ describe('géométrie du nuage (seul calcul du front)', () => {
     const ordre = F.t1.ordrePortefeuilles
     expect(['dig', 'fin', 'dat'].map((c) => marqueCv(ordre, c))).toEqual([{ forme: 'rond', teinte: 1 }, { forme: 'triangle', teinte: 2 }, { forme: 'carre', teinte: 3 }])
     expect([marqueCv(ordre, null), marqueCv(ordre, 'inconnu')]).toEqual([{ forme: 'rond', teinte: 0 }, { forme: 'rond', teinte: 0 }])
-    expect(urlCoutValeur('EXE-2027-T1', null)).toBe('budget/campagnes/EXE-2027-T1/cout-valeur')
-    expect(urlCoutValeur('EXE-2027-T1', 'dig')).toBe('budget/campagnes/EXE-2027-T1/cout-valeur?portefeuille=dig')
   })
   it('critères dans l’URL : `presentation` et `portefeuille` vont dans la page, jamais à la grille', () => {
     const c = criteresCampagneDeRequete({ presentation: 'cout_valeur', portefeuille: 'dig', tri: 'build:asc' })
     expect(c).toEqual({ affichage: 'classique', tri: { colonne: 'build', sens: 'asc' }, presentation: 'cout_valeur', portefeuille: 'dig' })
     expect(requeteDeCriteresCampagne(c)).toEqual({ tri: 'build:asc', presentation: 'cout_valeur', portefeuille: 'dig' })
-    expect(urlGrilleCampagne('EXE-2027-T1', c)).toBe('budget/campagnes/EXE-2027-T1/grille?tri=build%3Aasc')
     expect(criteresCampagneDeRequete({ presentation: 'autre', portefeuille: '' })).toEqual({ affichage: 'classique', tri: null })
   })
 })

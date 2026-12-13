@@ -1,6 +1,6 @@
 import {
   alertesDeLigne, CampagneId, controlerRetenue, CriteresGrilleCampagne, campagneDe, dependancesCampagneNonTenues, demarragesProposes, err, estDatee, estRetenueSurExercice, grilleCampagne, lireCampagneId,
-  naturePeriode, ok, sansBudget, trimestresPeriode, atterrissageExercice, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
+  naturePeriode, ok, ordreCampagnes, periodesAOuvrir, sansBudget, trimestresPeriode, atterrissageExercice, ventilationBlocAnnuelle, ventilationPeriode, type VentilationPeriode, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
   type LigneGrilleCalculee, type LignePeriode, type CadrePeriode, type LigneRetenue, type NatureCampagne, type PeriodeCampagne, type Priorite, type Result, type StatutBudget, type Trimestre,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -48,13 +48,29 @@ export type LigneGrilleCampagne = {
   readonly dependancesNonTenues: readonly IniId[]
   readonly annotation: string | null
   readonly modifiable: { readonly choix: boolean; readonly retention: boolean; readonly priorite: boolean; readonly planification: boolean; readonly etalement: boolean }
+  /**
+   * Annuelle seulement (vide ailleurs) : les statuts que propose la pastille, dans l'ordre d'affichage (TECH-E02-F08). Le front les affiche tels quels ; un choix
+   * `indisponible` est montré grisé avec sa raison. Le droit d'écrire reste `modifiable.retention`, et la commande revérifie tout.
+   */
+  readonly choixRetention: readonly ChoixRetention[]
 }
+
+export type ChoixRetention = {
+  readonly statut: 'non_retenue' | 'retenue' | 'planifiee'
+  readonly campagne: CampagneId | null
+  readonly courant: boolean
+  readonly indisponible: 'campagne_a_ouvrir' | 'hors_portefeuille' | null
+}
+/** Campagne de période proposée comme cible depuis l'annuelle : ouverte (en cours) ou prévue (à ouvrir) ; une clôturée n'est plus proposée. */
+type CiblePeriode = { readonly campagne: CampagneId; readonly ouverte: boolean; readonly portefeuilles: readonly string[] }
 
 export type BlocGrilleCampagne = {
   readonly portefeuille: string | null
   readonly base: number | null
   readonly retenu: number
   readonly ecart: number | null
+  /** Base, retenu et écart du portefeuille par nature (CAPEX / OPEX, arrondis au millier) ; nul pour un bloc sans portefeuille ou sans base. */
+  readonly ventilation: VentilationPeriode | null
   readonly groupes: readonly { readonly groupe: GroupeGrilleCampagne; readonly lignes: readonly LigneGrilleCampagne[] }[]
   readonly ligneBase: { readonly avant: IniId | null; readonly reste: number | null } | null
 }
@@ -79,6 +95,19 @@ const FINALS: readonly string[] = ['cloturee', 'abandonnee']
 const COMPTES: readonly GroupeGrilleCampagne[] = ['engagees_avant', 'retenues', 'retenues_ou_projetees']
 const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) => PERMISSIONS[action].includes(role))
 
+type ChoixEtDroit = { readonly choix: ChoixLigne; readonly droit: boolean; readonly retention: boolean }
+
+const choixAnnuelle = (
+  exercice: ExerciceId, groupe: GroupeGrilleCampagne, l: LigneRetenue, reliquat: boolean, u: Utilisateur, possible: boolean, retenable: boolean,
+): ChoixEtDroit => {
+  const retenueExercice = estRetenueSurExercice(l, exercice)
+  // Pastille « retenue / non retenue » de l'annuelle : mêmes commandes et mêmes droits que la case de la période (la campagne de période est choisie par le serveur, Q6).
+  const retention = retenueExercice ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne')
+  if (retenueExercice) return { choix: { nature: 'retenue', coche: true, campagne: l.campagneRetenue }, droit: false, retention }
+  const projetee = groupe === 'retenues_ou_projetees'
+  return { choix: { nature: 'case', coche: projetee, campagne: null }, droit: possible && !reliquat && permis(u, projetee ? 'definirStatutBudget' : 'retenirInitiative'), retention }
+}
+
 /**
  * Choix et droit de la case : retenir / retirer (période), projeter / ne plus projeter (annuelle) ; une engagée ou une retenue vue de l'annuelle n'a pas de case.
  * Retenir suit la règle de la commande (`controlerRetenue`, `retenable`), comme la fiche latérale.
@@ -86,18 +115,40 @@ const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) 
 const choixDe = (
   exercice: ExerciceId, periode: PeriodeCampagne, groupe: GroupeGrilleCampagne, l: LigneRetenue, reliquat: boolean, u: Utilisateur, ouverte: boolean, retenable: boolean,
 ): { readonly choix: ChoixLigne; readonly droit: boolean; readonly retention: boolean } => {
-  const retenueExercice = estRetenueSurExercice(l, exercice)
   const possible = ouverte && !FINALS.includes(l.statut)
-  if (periode === 'annuelle') {
-    // Pastille « retenue / non retenue » de l'annuelle : mêmes commandes et mêmes droits que la case de la période (la campagne de période est choisie par le serveur, Q6).
-    const retention = retenueExercice ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne')
-    if (retenueExercice) return { choix: { nature: 'retenue', coche: true, campagne: l.campagneRetenue }, droit: false, retention }
-    const projetee = groupe === 'retenues_ou_projetees'
-    return { choix: { nature: 'case', coche: projetee, campagne: null }, droit: possible && !reliquat && permis(u, projetee ? 'definirStatutBudget' : 'retenirInitiative'), retention }
-  }
+  if (periode === 'annuelle') return choixAnnuelle(exercice, groupe, l, reliquat, u, possible, retenable)
   if (groupe === 'engagees_avant') return { choix: { nature: 'engagee', coche: true, campagne: l.campagneRetenue }, droit: false, retention: false }
   const coche = groupe === 'retenues'
   return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: coche ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne'), retention: false }
+}
+
+const ciblesPeriode = (exercice: Parameters<typeof ordreCampagnes>[0]): CiblePeriode[] => {
+  const prevues = periodesAOuvrir(exercice)
+  return ordreCampagnes(exercice).flatMap((id): CiblePeriode[] => {
+    const { periode } = lireCampagneId(id)
+    if (periode === 'annuelle') return []
+    const c = campagneDe(exercice, periode)
+    if (c !== undefined) return c.etat === 'cloturee' ? [] : [{ campagne: id, ouverte: true, portefeuilles: c.portefeuilles }]
+    const a = prevues.find((x) => x.periode === periode)
+    return a === undefined ? [] : [{ campagne: id, ouverte: false, portefeuilles: a.portefeuilles }]
+  })
+}
+
+/**
+ * Statuts proposés par la pastille de l'annuelle : planifiée (ou en reliquat) → seulement repasser en « non retenue » ; sinon non retenue, retenue (annuelle)
+ * et chaque campagne de période ouverte ou prévue, grisée si elle est à ouvrir ou si le portefeuille de l'initiative n'en fait pas partie.
+ */
+export const choixRetentionDe = (choix: ChoixLigne, portefeuille: string | null, cibles: readonly CiblePeriode[]): ChoixRetention[] => {
+  const nonRetenue = (courant: boolean): ChoixRetention => ({ statut: 'non_retenue', campagne: null, courant, indisponible: null })
+  if (choix.nature === 'retenue') return [{ statut: 'planifiee', campagne: choix.campagne, courant: true, indisponible: null }, nonRetenue(false)]
+  return [
+    nonRetenue(!choix.coche),
+    { statut: 'retenue', campagne: null, courant: choix.coche, indisponible: null },
+    ...cibles.map((c): ChoixRetention => ({
+      statut: 'planifiee', campagne: c.campagne, courant: false,
+      indisponible: !c.ouverte ? 'campagne_a_ouvrir' : portefeuille !== null && !c.portefeuilles.includes(portefeuille) ? 'hors_portefeuille' : null,
+    })),
+  ]
 }
 
 /**
@@ -143,6 +194,7 @@ export const lireGrilleCampagne =
     const u = acces.valeur
     const ouvert = exercice.statut !== 'clos'
     const ouverte = ouvert && c.etat === 'en_cours'
+    const cibles = periode === 'annuelle' ? ciblesPeriode(exercice) : []
     const ligne = (groupe: GroupeGrilleCampagne, x: LigneGrilleCalculee): LigneGrilleCampagne[] => {
       const l = x.entree.retenue
       const i = initiatives.get(l.initiative)
@@ -160,6 +212,7 @@ export const lireGrilleCampagne =
         partPeriode: arrondi(x.partPeriode), cumul: arrondi(x.cumul), auDela: x.auDela, dedans: COMPTES.includes(groupe), choix,
         alertes: alertesDeLigne(lc, nonTenues), dependancesNonTenues: nonTenues, annotation: i.annotationArbitrage,
         modifiable: { choix: droit, retention, priorite: gestes.priorite, planification: gestes.planification, etalement: gestes.etalement },
+        choixRetention: periode === 'annuelle' ? choixRetentionDe(choix, l.portefeuille, cibles) : [],
       }]
     }
     const a = atterrissageExercice(cadre, lignesPeriode)
@@ -167,6 +220,9 @@ export const lireGrilleCampagne =
       campagne: id, exercice: exercice.id, periode, nature: naturePeriode(periode), etat: c.etat, trimestres: trimestresPeriode(exercice, periode), criteres,
       blocs: blocs.map((b) => ({
         portefeuille: b.portefeuille, base: arrondi(b.base), retenu: r(b.retenu), ecart: arrondi(b.ecart),
+        ventilation: b.portefeuille === null ? null
+          : periode === 'annuelle' ? ventilationBlocAnnuelle(cadre, lignesPeriode, b.portefeuille, exercice.ventilation)
+            : ventilationPeriode(cadre, lignesPeriode, periode, exercice.ventilation, b.portefeuille),
         groupes: b.groupes.map((g) => ({ groupe: g.groupe, lignes: g.lignes.flatMap((x) => ligne(g.groupe, x)) })),
         ligneBase: b.ligneBase === null ? null : { avant: b.ligneBase.avant, reste: arrondi(b.ligneBase.reste) },
       })),

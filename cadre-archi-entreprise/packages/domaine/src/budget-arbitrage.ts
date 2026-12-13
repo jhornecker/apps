@@ -7,7 +7,7 @@ import { estProjetee } from './budget-campagnes.ts'
 import { CapaciteTrimestreCampagne, estDatee, type LigneCampagne, type LigneEnveloppeCampagne, type SyntheseCampagne } from './budget-campagne.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
 import type { Exercice } from './objets/exercice.ts'
-import { comparerIds } from './ordre-ids.ts'
+import { comparerIds, numeroFinal } from './ordre-ids.ts'
 import { etatsPlafond, Priorite, type InitiativeClassable, type ParametragePlafond } from './priorisation.ts'
 import { DureeTrimestres } from './temps.ts'
 
@@ -213,7 +213,7 @@ export const ordonner = (lignes: readonly LigneCampagne[], ordre: OrdreGrille): 
 const valeurDeColonne = (l: LigneCampagne, colonne: ColonneTriGrille): number | string | null => {
   const m = l.montants
   switch (colonne) {
-    case 'initiative': return Number(/(\d+)$/.exec(l.initiative)?.[1] ?? 0)
+    case 'initiative': return numeroFinal(l.initiative)
     case 'titre': return l.titre.toLocaleLowerCase('fr')
     case 'portefeuille': return l.portefeuille
     case 'priorite': return rangPriorite(l)

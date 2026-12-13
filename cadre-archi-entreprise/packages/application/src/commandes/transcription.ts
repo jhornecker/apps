@@ -29,6 +29,21 @@ export type ResumeTranscription = {
   empreinte: string
 }
 
+/** Valide la demande selon le fournisseur : un fichier borné pour le dépôt manuel, un identifiant de réunion borné sinon. */
+const construireDemande = (
+  fournisseur: FournisseurTranscription, entree: EntreeImporterTranscription,
+): Result<DemandeTranscription, ErreurCommande> => {
+  if (fournisseur === 'manuel') {
+    const f = entree.fichier
+    if (f === undefined || f.nom.trim() === '' || f.nom.length > 255) return err(validation('fichier', 'fichier_requis'))
+    if (f.contenu.byteLength === 0 || f.contenu.byteLength > FICHIER_TRANSCRIPTION_MAX) return err({ code: 'import_refuse', raison: 'taille' })
+    return ok({ fournisseur: 'manuel', fichier: { nom: f.nom, octets: f.contenu } })
+  }
+  const reunion = entree.reunion?.trim() ?? ''
+  if (reunion === '' || reunion.length > REUNION_MAX) return err(validation('reunion', 'reunion_requise'))
+  return ok({ fournisseur, reunion })
+}
+
 /**
  * Importe la transcription d'une revue (Teams par défaut, Plaud MCP, dépôt manuel) et la joint à la revue, validée par
  * schéma. Possible une fois la séance commencée (ordre du jour validé, tenue ou close) ; un nouvel import remplace le
@@ -41,17 +56,9 @@ export const importerTranscription =
     if (!acces.ok) return acces
     const fournisseur = FournisseurTranscription.safeParse(entree.fournisseur)
     if (!fournisseur.success) return err(validation('fournisseur', 'fournisseur_inconnu'))
-    let demande: DemandeTranscription
-    if (fournisseur.data === 'manuel') {
-      const f = entree.fichier
-      if (f === undefined || f.nom.trim() === '' || f.nom.length > 255) return err(validation('fichier', 'fichier_requis'))
-      if (f.contenu.byteLength === 0 || f.contenu.byteLength > FICHIER_TRANSCRIPTION_MAX) return err({ code: 'import_refuse', raison: 'taille' })
-      demande = { fournisseur: 'manuel', fichier: { nom: f.nom, octets: f.contenu } }
-    } else {
-      const reunion = entree.reunion?.trim() ?? ''
-      if (reunion === '' || reunion.length > REUNION_MAX) return err(validation('reunion', 'reunion_requise'))
-      demande = { fournisseur: fournisseur.data, reunion }
-    }
+    const demandee = construireDemande(fournisseur.data, entree)
+    if (!demandee.ok) return demandee
+    const demande = demandee.valeur
     const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
     if (revue.valeur.statut === 'planifiee') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })

@@ -133,7 +133,7 @@ describe('useRecherche', () => {
         reponses[chemin] = ok as (v: unknown) => void
       })
     }
-    const r = useRecherche(lire)
+    const r = useRecherche(({ texte }) => lire(`recherche?texte=${encodeURIComponent(texte)}`))
     r.saisir('a')
     await vi.advanceTimersByTimeAsync(RECHERCHE_DELAI_MS)
     expect(appels).toEqual([])

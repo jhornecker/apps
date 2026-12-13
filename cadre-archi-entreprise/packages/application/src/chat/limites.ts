@@ -71,3 +71,9 @@ export const LIMITES_CHAT = {
   tourPerimeMin: 10,
   caracteresParJeton: 3,
 } as const
+
+/** Limites que le front affiche (`GET /chat/etat`) : lues dans `LIMITES_CHAT`, jamais recopiées ailleurs (serveur et maquette partagent cette vue). */
+export const limitesAffichees = (): { messageCaracteres: number; messagesUtilisateur: number; fichiers: number; conversations: number } => {
+  const { messageCaracteres, messagesUtilisateur, fichiers, conversations } = LIMITES_CHAT
+  return { messageCaracteres, messagesUtilisateur, fichiers, conversations }
+}

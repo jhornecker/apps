@@ -70,6 +70,37 @@ export type FicheArbitrage = {
   }
 }
 
+type UtilisateurFiche = Parameters<typeof gestesDeLigne>[2]
+
+const permisPour = (utilisateur: UtilisateurFiche, action: keyof typeof PERMISSIONS): boolean => utilisateur.roles.some((role) => PERMISSIONS[action].includes(role))
+
+/** Période visée par la campagne demandée, `null` si elle n'est pas demandée ou concerne un autre exercice. */
+const periodeCiblee = (campagne: CampagneId | undefined, exercice: ExerciceId): ReturnType<typeof lireCampagneId>['periode'] | null => {
+  if (campagne === undefined) return null
+  const lue = lireCampagneId(campagne)
+  return lue.exercice !== exercice ? null : lue.periode
+}
+
+const peutAnnoter = (i: Parameters<typeof roleSurObjet>[0], utilisateur: UtilisateurFiche): boolean =>
+  roleSurObjet(i, utilisateur) || utilisateur.roles.some((r) => r === 'decideur')
+
+const campagneDeFiche = (c: {
+  retenueDans: FicheArbitrage['campagne']['retenueDans']
+  projetee: boolean
+  possible: boolean
+  reliquat: boolean
+  peutRetenir: boolean
+  atterrissage: { total: number | null; ecart: number | null }
+  permis: (action: keyof typeof PERMISSIONS) => boolean
+}): FicheArbitrage['campagne'] => ({
+  retenueDans: c.retenueDans, projetee: c.projetee,
+  droits: {
+    retenir: c.possible && (c.retenueDans !== null ? c.permis('retirerDeCampagne') : c.peutRetenir),
+    projeter: c.possible && c.retenueDans === null && !c.reliquat && c.permis(c.projetee ? 'definirStatutBudget' : 'retenirInitiative'),
+  },
+  atterrissage: { total: arrondi(c.atterrissage.total), ecart: arrondi(c.atterrissage.ecart) },
+})
+
 /**
  * La fiche d'une initiative sur un exercice : montants (F02), situation d'arbitrage, alertes de la grille (RG-FIC-02), lots, options et droits (RG-FIC-01).
  * Tout rôle reconnu peut lire ; les droits disent ce qu'il pourra écrire (l'exercice clos les ferme tous).
@@ -95,11 +126,11 @@ export const lireFicheArbitrage =
     const nonTenues = dependancesCampagneNonTenues(ligne, charge.valeur.cibles)
     const budget = lectureMontants(deps, i, exercice, utilisateur)
     const gestes = gestesDeLigne(m, i, utilisateur, ouvert)
-    const permis = (action: keyof typeof PERMISSIONS): boolean => utilisateur.roles.some((role) => PERMISSIONS[action].includes(role))
+    const permis = (action: keyof typeof PERMISSIONS): boolean => permisPour(utilisateur, action)
     const final = i.statut === 'cloturee' || i.statut === 'abandonnee'
     const possible = ouvert && !final
     const retenueDans = estRetenueSurExercice(i, exercice.id) ? i.campagneRetenue : null
-    const cible = lu.data.campagne === undefined || lireCampagneId(lu.data.campagne).exercice !== exercice.id ? null : lireCampagneId(lu.data.campagne).periode
+    const cible = periodeCiblee(lu.data.campagne, exercice.id)
     const peutRetenir = cible !== null && controlerRetenue(exercice, cible, i, m).ok && permis('retenirDansCampagne')
     const projetee = estProjetee(m) && retenueDans === null
     const periodes = chargerPeriode(charge.valeur)
@@ -118,19 +149,12 @@ export const lireFicheArbitrage =
         buildExercice: budget.montants.buildExercice, buildNominalExercice: budget.montants.buildNominalExercice, plafondBuildExercice: budget.montants.plafondBuildExercice, report: budget.montants.report,
         ajuste: ajustementAffiche(m) !== null, annotation: i.annotationArbitrage, alertes: alertesDeLigne(ligne, nonTenues), dependancesNonTenues: nonTenues,
       },
-      campagne: {
-        retenueDans, projetee,
-        droits: {
-          retenir: possible && (retenueDans !== null ? permis('retirerDeCampagne') : peutRetenir),
-          projeter: possible && retenueDans === null && !m.reliquatEngage && permis(projetee ? 'definirStatutBudget' : 'retenirInitiative'),
-        },
-        atterrissage: { total: arrondi(atterrissage.total), ecart: arrondi(atterrissage.ecart) },
-      },
+      campagne: campagneDeFiche({ retenueDans, projetee, possible, reliquat: m.reliquatEngage, peutRetenir, atterrissage, permis }),
       lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: l.dureeTrimestres })),
       options: { demarrages: demarragesProposes(campagne.trimestres), durees: [...DUREES_PROPOSEES] },
       droits: {
         priorite: gestes.priorite, planification: gestes.planification, statut: gestes.statut, etalement: gestes.etalement, ajustement: gestes.ajustement,
-        annotation: ouvert && !final && permis('definirAnnotationArbitrage') && (roleSurObjet(i, utilisateur) || utilisateur.roles.some((r) => r === 'decideur')),
+        annotation: ouvert && !final && permis('definirAnnotationArbitrage') && peutAnnoter(i, utilisateur),
         chiffrage: ouvert && budget.complements.droits.chiffrer,
         resteAFaire: possible && permis('reviserResteAFaire') && proprietaire,
       },

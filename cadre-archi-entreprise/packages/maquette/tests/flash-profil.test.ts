@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import flashTextes from '../../front/locales/fr/flash.json' with { type: 'json' }
+import flashTextes from '../../front/app/locales/fr/flash.json' with { type: 'json' }
 import { creerFauxServeur } from '../src/serveur.ts'
 import type { BlocFlash as Bloc, FlashProfil } from '@cadre/domaine'
 

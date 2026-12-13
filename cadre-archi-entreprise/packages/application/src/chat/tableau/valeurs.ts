@@ -80,6 +80,23 @@ export const lireDateCellule = (c: Cellule, format: FormatDate | null): string |
 
 const illisible = (c: Cellule): Conversion => ({ genre: 'illisible', brut: texteDe(c).slice(0, 120) })
 
+/** Une date (cellule date d'Excel, ou texte `jj/mm/aaaa`) devient le trimestre qui la contient ; sinon le texte est lu comme un trimestre. */
+const convertirTrimestre = (cellule: Cellule, t: string, ctx: ContexteConversion, illisibleDe: (c: Cellule) => Conversion): Conversion => {
+  if (/^\d{4}-\d{2}-\d{2}/.test(t) || /^\d{1,2}[/.-]\d{1,2}[/.-]\d{4}$/.test(t)) {
+    const d = lireDateCellule(cellule, ctx.format)
+    return d === undefined ? illisibleDe(cellule) : { genre: 'ok', valeur: trimestreDeDate(d) }
+  }
+  const q = lireTrimestre(t)
+  return q.ok ? { genre: 'ok', valeur: q.valeur } : illisibleDe(cellule)
+}
+
+/** Un montant de sous-enveloppe : une seule ligne, de la nature et de la source décidées (sans elles, la cellule est illisible). */
+const convertirSousEnveloppes = (cellule: Cellule, ctx: ContexteConversion): Conversion => {
+  const e = lireEuros(cellule, ctx.unite)
+  if (e === undefined || ctx.sousEnveloppe === undefined) return illisible(cellule)
+  return { genre: 'ok', valeur: { mode: ctx.sousEnveloppe.mode, lignes: [{ montant: e, nature: ctx.sousEnveloppe.nature, source: ctx.sousEnveloppe.source, libelle: null }] } }
+}
+
 /** Sans une unité décidée, un nombre n'est pas converti : le code ne devine pas (la colonne est alors `incertaine`, une question la règle avant). */
 export const convertirCellule = (champ: ChampSaisie, cellule: Cellule, ctx: ContexteConversion): Conversion => {
   const t = texteDe(cellule)
@@ -113,20 +130,8 @@ export const convertirCellule = (champ: ChampSaisie, cellule: Cellule, ctx: Cont
       const e = lireEuros(cellule, ctx.unite, true)
       return e === undefined ? illisible(cellule) : via({ annuel: e })
     }
-    case 'sous_enveloppes': {
-      const e = lireEuros(cellule, ctx.unite)
-      if (e === undefined || ctx.sousEnveloppe === undefined) return illisible(cellule)
-      return { genre: 'ok', valeur: { mode: ctx.sousEnveloppe.mode, lignes: [{ montant: e, nature: ctx.sousEnveloppe.nature, source: ctx.sousEnveloppe.source, libelle: null }] } }
-    }
-    case 'trimestre': {
-      // Une date (cellule date d'Excel, ou texte `jj/mm/aaaa`) devient le trimestre qui la contient ; sinon le texte est lu comme un trimestre.
-      if (/^\d{4}-\d{2}-\d{2}/.test(t) || /^\d{1,2}[/.-]\d{1,2}[/.-]\d{4}$/.test(t)) {
-        const d = lireDateCellule(cellule, ctx.format)
-        return d === undefined ? illisible(cellule) : { genre: 'ok', valeur: trimestreDeDate(d) }
-      }
-      const q = lireTrimestre(t)
-      return q.ok ? { genre: 'ok', valeur: q.valeur } : illisible(cellule)
-    }
+    case 'sous_enveloppes': return convertirSousEnveloppes(cellule, ctx)
+    case 'trimestre': return convertirTrimestre(cellule, t, ctx, illisible)
     case 'date': {
       const d = lireDateCellule(cellule, ctx.format)
       return d === undefined ? illisible(cellule) : { genre: 'ok', valeur: d }

@@ -28,7 +28,7 @@ describe('faux serveur : écrans Initiatives et Lots', () => {
     for (const id of ['INI-001', 'INI-002', 'INI-004', 'INI-007']) {
       const fiche = await s.fetcher<{ objet: { commentaires: unknown[]; lots: unknown[] } }>(`/api/objets/${id}`)
       expect(fiche.objet.commentaires.length).toBeGreaterThan(0)
-      expect((await s.fetcher<unknown[]>(`/api/objets/${id}/historique`)).length).toBeGreaterThan(0)
+      expect((await s.fetcher<{ entrees: unknown[] }>(`/api/objets/${id}/historique`)).entrees.length).toBeGreaterThan(0)
       await s.fetcher(`/api/objets/${id}/lots`)
       await s.fetcher(`/api/objets/${id}/validation`)
       await s.fetcher(`/api/objets/${id}/valeur/apercu`)

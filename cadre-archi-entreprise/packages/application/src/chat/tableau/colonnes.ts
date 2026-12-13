@@ -261,7 +261,7 @@ const fusionner = (a: Decision, b: Decision): Decision => ({
 
 /** Unité, format de date, sous-enveloppes : décidés par l'en-tête et les cellules, sinon une question. */
 const deciderChamp = (p: ProfilColonne, champ: ChampTableau, remplies: readonly CelluleLue[], reponses: ReadonlyMap<string, string> | undefined): Decision =>
-  [deciderMontant(p, champ, remplies, reponses), deciderDate(champ, remplies, reponses), deciderSousEnveloppes(champ, reponses)].reduce(fusionner)
+  [deciderDate(champ, remplies, reponses), deciderSousEnveloppes(champ, reponses)].reduce((acc, d) => fusionner(acc, d), deciderMontant(p, champ, remplies, reponses))
 
 type Entete = { readonly fin: ColonneVerifiee } | { readonly fin?: undefined; readonly douteuse: boolean }
 

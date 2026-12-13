@@ -238,7 +238,7 @@ Demande du porteur du 11 décembre 2026 : « il faut pouvoir nettoyer aussi par 
 
 | Geste | Commande | Effet | Réversible |
 | --- | --- | --- | --- |
-| **Archiver** | `archiverIdees` (`ids[]`, 1 à 200, `motif?` ≤ 500) | statut `archivee`, `archive.statutAvant` garde l'état d'avant. L'idée sort des onglets À l'étude, Incorporées, Écartées et du matcher ; elle reste lisible dans l'onglet « Archivées » (architecte et demandeur seulement). Réactions et commentaires gardés. | oui, `restaurerIdee` (retour au statut d'avant ; une idée à l'étude repart avec une durée de vie neuve) |
+| **Archiver** | `archiverIdees` (`ids[]` d'**une seule** idée depuis le 12 déc. : archivage groupé retiré par le porteur ; `motif?` ≤ 500) | statut `archivee`, `archive.statutAvant` garde l'état d'avant. L'idée sort des onglets À l'étude, Incorporées, Écartées et du matcher ; elle reste lisible dans l'onglet « Archivées » (architecte et demandeur seulement). Réactions et commentaires gardés. | oui, `restaurerIdee` (retour au statut d'avant ; une idée à l'étude repart avec une durée de vie neuve) |
 | **Supprimer** | `supprimerIdee` (`id`, `motif` obligatoire) | contenu à retirer (propos déplacé, données personnelles, doublon vide). Suppression **logique** : le fichier passe dans `_corbeille/` (mécanisme existant), ses réactions sont retirées, l'historique de la fiche garde l'ID, l'auteur et le motif (une dernière écriture porte la note `supprimerIdee` avant le déplacement ; jamais le contenu dans un journal). Les pièces jointes restent sur le disque, avec la fiche en corbeille. Refusée pour une idée incorporée (`idee_incorporee` : l'initiative la cite ; archiver à la place). | par restauration de fichier hors application seulement |
 
 Fusionner deux idées est reporté (§ 9) : en attendant, la gouvernance écarte le doublon avec le motif « déjà couvert », rattaché à l'autre idée.
@@ -307,7 +307,7 @@ Fichiers touchés (disjoints des chantiers en cours sauf les tables de types) : 
 | Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | **Tranchée le 11 décembre 2026 : le porteur aussi**, dans les portefeuilles de son périmètre (§ 3.3). |
 | Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | **Tranchée le 11 décembre 2026 : pourcentage**, part des enjeux et du portefeuille en commun (§ 5.2). |
 | Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? | Non | **Choix le plus simple retenu sans question** (« faut que ça reste simple ») : non. |
-| Q6 | Durée de vie : depuis quand, et que se passe-t-il à l'échéance ? | — | **Choix le plus simple retenu sans question** : depuis le dépôt, rappel au demandeur, puis archivée (§ 5 bis.2). |
+| Q6 | Durée de vie : depuis quand, et que se passe-t-il à l'échéance ? | — | **Choix le plus simple retenu sans question** : depuis le dépôt, affichage « Expire le … » (aucun rappel envoyé, confirmé par le porteur le 12 déc.), puis archivée (§ 5 bis.2). |
 
 Hypothèses de l'epic retenues sans question, parce que les PNG validés les montrent : onglets À l'étude / Incorporées / Écartées, tri par votes ; le demandeur modifie tant que l'idée est à l'étude ; votes et commentaires consultables après incorporation ; motifs d'écart (déjà couvert, hors périmètre, pas prioritaire, trop flou, autre) et rattachement facultatif.
 

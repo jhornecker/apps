@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
-import { basculerSoutien, err, IdeesPassees, IdUtilisateurPerimetre, ok, ReactionsIdees, type ErreurMetier, type IdeId, type Result } from '@cadre/domaine'
-import type { DepotReactionsIdees } from '@cadre/application'
+import { basculerSoutien, CorrespondancePersonnes, err, IdeesPassees, IdUtilisateurPerimetre, ok, ReactionsIdees, type ErreurMetier, type IdeId, type Result } from '@cadre/domaine'
+import type { CorrespondancePersonnes as PortCorrespondance, DepotReactionsIdees } from '@cadre/application'
 import { sousRacine } from './chemins.ts'
 
 /** Un fichier de réactions reste petit (10 000 personnes, 2 000 idées) : au-delà, il est refusé sans être lu. */
@@ -135,5 +135,37 @@ export class DepotReactionsIdeesFichiers implements DepotReactionsIdees {
       if (personnes.length === 0) return ok(undefined)
       return this.#passees.ecrire({ ...passees.valeur, ...Object.fromEntries(personnes.map(([p, liste]) => [p, liste.filter((i) => i !== idee)])) })
     })
+  }
+}
+
+/**
+ * `parametrage/correspondance-personnes.json` (LLD noms-personnes § 2.1) : `sub → oid`, privé, exclu de l'export. Écrit seulement quand la valeur change, dans
+ * la même file que les réactions du processus ; un fichier invalide n'est jamais écrasé (`noter` échoue, l'appelant journalise) et se lit vide.
+ */
+export class CorrespondancePersonnesFichiers implements PortCorrespondance {
+  readonly #fichier: FichierJson<CorrespondancePersonnes>
+  #file: Promise<unknown> = Promise.resolve()
+
+  constructor(racine: string) {
+    this.#fichier = new FichierJson(racine, 'parametrage', 'correspondance-personnes.json', CorrespondancePersonnes, {})
+  }
+
+  noter(id: string, idAnnuaire: string): Promise<void> {
+    const suite = this.#file.then(async () => {
+      const courant = await this.#fichier.lire()
+      if (!courant.ok) throw new Error('correspondance_invalide')
+      if (Object.hasOwn(courant.valeur, id) && courant.valeur[id] === idAnnuaire) return
+      const ecrit = await this.#fichier.ecrire({ ...courant.valeur, [id]: idAnnuaire })
+      if (!ecrit.ok) throw new Error('correspondance_refusee')
+    })
+    this.#file = suite.catch(() => undefined)
+    return suite
+  }
+
+  async idsAnnuaire(ids: readonly string[]): Promise<Readonly<Record<string, string>>> {
+    const lu = await this.#fichier.lire()
+    if (!lu.ok) return {}
+    const table = lu.valeur
+    return Object.fromEntries(ids.flatMap((id) => { const a = Object.hasOwn(table, id) ? table[id] : undefined; return a === undefined ? [] : [[id, a] as const] }))
   }
 }

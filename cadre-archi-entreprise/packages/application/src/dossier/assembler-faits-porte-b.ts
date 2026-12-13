@@ -1,7 +1,8 @@
-import { coutFacialTrimestriel, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type Exercice, type Initiative } from '@cadre/domaine'
+import { coutFacialTrimestriel, nomPersonneDesignee, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type Exercice, type Initiative } from '@cadre/domaine'
 import type { DepsPortefeuilles } from '../requetes/portefeuilles.ts'
 import { lireArbreEnjeux, type ArbreEnjeuxApi } from '../requetes/arbre-enjeux.ts'
 import { tousVisibles } from '../requetes/commun.ts'
+import { nomsDesDesignees } from '../requetes/noms.ts'
 import { enjeuxServis } from '../requetes/enjeux-servis.ts'
 import { exerciceParDefaut } from '../requetes/exercice.ts'
 import { lireLotsInitiative } from '../requetes/lire-lots.ts'
@@ -63,7 +64,7 @@ export const assemblerFaitsPorteB = async (
     okr: enjeuxEtOkr === null ? INACCESSIBLE : ok({ resultats: enjeuxEtOkr.resultats }),
     budget,
     porteurs: ok({
-      porteurIt: initiative.porteur,
+      porteurIt: nomPersonneDesignee(initiative.porteur, await nomsDesDesignees(deps, [initiative.porteur])),
       sponsor: initiative.sponsor,
       architecteReferent: objetDemande === undefined || objetDemande === null ? null : objetDemande.creePar,
       avis: porte.avis === null ? null : { requis: porte.avis.requis, avis: porte.avis.avis, decision: porte.avis.decision, seance: porte.avis.prochaineSeance?.date ?? null },
@@ -105,7 +106,7 @@ const sectionsEnjeux = (
     const st = strategiques.get(l.id)
     return {
       ref: `enjeu.${l.id}`, id: l.id, code: l.code, titre: l.titre, niveau: l.niveau, lien: l.lien,
-      porteur: op?.o.porteur ?? nr?.porteur ?? st?.porteur ?? null,
+      porteur: nomPersonneDesignee(op?.o.porteur ?? nr?.porteur ?? st?.porteur ?? null, arbre.noms),
       strategique: op === undefined ? null : { code: op.s.code, titre: op.s.titre },
     }
   })

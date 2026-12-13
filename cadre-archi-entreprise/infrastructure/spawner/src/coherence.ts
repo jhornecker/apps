@@ -35,9 +35,7 @@ export const EXCEPTIONS_CONFIGURATION: Readonly<Record<string, string>> = {
  * Variables que le gabarit rend EN AVANT de leur consommateur : ni le compose racine ni `configuration.ts` ne les lisent encore.
  * Quand l'application les lira, le test échoue (exception obsolète) : retirer alors l'entrée ci-dessous.
  */
-export const RENDUES_SANS_CONSOMMATEUR: Readonly<Record<string, string>> = {
-  CADRE_CHARGEMENT: 'verrou du chargement d\'un jeu de données (réglage de l\'opérateur, inactif par défaut) : lu par l\'API dès que la fonction du fil export est réintégrée',
-}
+export const RENDUES_SANS_CONSOMMATEUR: Readonly<Record<string, string>> = {}
 
 /** Variables de développement ou de calibrage : ne doivent JAMAIS apparaître dans un déploiement client. */
 export const VARIABLES_JAMAIS_DEPLOYEES: Readonly<Record<string, string>> = {

@@ -1,4 +1,4 @@
-import { err, ok, ordreMatrice, CodeParametre, Priorite, StatutInitiative, type EnjId, type GapId, type IniId, type Result } from '@cadre/domaine'
+import { comparerCodes, err, ok, ordreMatrice, CodeParametre, Priorite, StatutInitiative, type EnjId, type GapId, type IniId, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation } from '../commandes/commun.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -60,6 +60,18 @@ export type MatriceGaps = {
   }
 }
 
+const couvertureDe = (niveaux: readonly string[]): CouvertureGap => {
+  if (niveaux.includes('reduit')) return 'couvert'
+  return niveaux.length > 0 ? 'partiel' : 'aucune'
+}
+
+/** Les enjeux par identifiant, le groupe sans enjeu en dernier. */
+const comparerEnjeux = (a: string | null, b: string | null): number => {
+  if (a === null) return 1
+  if (b === null) return -1
+  return a.localeCompare(b)
+}
+
 /** Gaps en lignes (par enjeu), initiatives en colonnes ; calculée à la demande depuis l'index. */
 export const matriceGaps =
   (deps: DepsRequete) =>
@@ -87,10 +99,7 @@ export const matriceGaps =
     for (const g of gapsSuivis) {
       const cellules = cellulesDe(g.id)
       const niveaux = Object.values(cellules)
-      let couverture: CouvertureGap
-      if (niveaux.includes('reduit')) couverture = 'couvert'
-      else if (niveaux.length > 0) couverture = 'partiel'
-      else couverture = 'aucune'
+      const couverture = couvertureDe(niveaux)
       // Un gap résorbé n'attend plus d'initiative : il reste visible, sans alerte.
       const attend = niveaux.length === 0 && g.statut !== 'resorbe'
       if (attend) sansInitiative.push(g.id)
@@ -102,11 +111,7 @@ export const matriceGaps =
     }
 
     const groupes = [...parEnjeu.entries()]
-      .sort(([a], [b]) => {
-        if (a === null) return 1
-        if (b === null) return -1
-        return a.localeCompare(b)
-      })
+      .sort(([a], [b]) => comparerEnjeux(a, b))
       .map(([cle, lignes]) => ({
         enjeu: cle === null ? null : { id: cle as EnjId, titre: titreEnjeu.get(cle) ?? cle },
         // En tête de leur groupe : les gaps qui attendent une initiative, puis par priorité décroissante, puis par identifiant.
@@ -126,7 +131,7 @@ export const matriceGaps =
     )
     const ordonnees = ordreMatrice(retenues)
     const idsColonnes = new Set(ordonnees.map((i) => i.id as string))
-    const portefeuilles = [...new Set(colonnes.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].toSorted()
+    const portefeuilles = [...new Set(colonnes.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].toSorted(comparerCodes)
     return ok({
       // Une case n'existe que sous une colonne affichée (la couverture, elle, compte toutes les initiatives suivies).
       groupes: groupes.map((g) => ({ ...g, gaps: g.gaps.map((x) => ({ ...x, cellules: Object.fromEntries(Object.entries(x.cellules).filter(([ini]) => idsColonnes.has(ini))) })) })),

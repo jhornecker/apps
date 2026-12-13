@@ -24,6 +24,16 @@ En tant que responsable de la solution, je veux que les 27 bugs signalés par So
 - `components/fiches/CarteLot.vue:37` : un `<li>` hors de `<ul>`/`<ol>`.
 - `components/socle/FiltresAccordeon.vue:28` : `:slotted` n'est pas reconnu par Sonar CSS, c'est un faux positif. À marquer « safe », avec la justification « pseudo-classe Vue SFC scoped ».
 
+## Avancement (12 déc.)
+
+- S2871 : les 18 tris passent par `comparerCodes` (domaine, `ordre-ids.ts`). C'est l'ordre binaire de `sort()`, écrit explicitement : l'ordre ne change pas. Test : `domaine/tests/bugs-sonar.test.ts`.
+- S6959, S7727 : valeur initiale donnée (`colonnes.ts`, `cycle-de-vie.ts`).
+- S5850 : alternatives groupées (`verifier.ts`, `catalogue-saisie.ts`, `technologies.ts`), testées.
+- Faux positifs, à marquer dans Sonar :
+  - `ArbreOrdreConstruction.vue:145` : le `<g>` a déjà `tabindex="0"`, `role="button"` et `@keydown` ; Sonar ne reconnaît pas `@keydown` de Vue.
+  - `CarteLot.vue:37` : la racine `<li>` du composant est rendue dans le `<ol>` d'`OngletLots.vue:143`.
+  - `FiltresAccordeon.vue:28` : `:slotted` est une pseudo-classe des SFC Vue.
+
 ## Test de fin
 
 - [ ] Un test par famille : tri avec des accents (« Éco » avant « Fin »), `reduce` sur un tableau vide, regex sur une valeur limite, clavier sur l'arbre (Entrée ouvre le nœud).

@@ -56,6 +56,25 @@ const titreDe = (niveau: SourceSchema['niveau'], initiative: Initiative): string
 
 export type EntreeGenererSchema = { initiative: IniId; niveau: SourceSchema['niveau']; precision?: string | undefined }
 
+/** Contenu proposé par l'assistant, vérifié par le domaine et le référentiel ; `undefined` en mode dégradé (indisponibilité ou quota). */
+const contenuParAssistant = async (
+  deps: DepsSchemas, auteur: string, entree: EntreeGenererSchema, niveau: SourceSchema['niveau'], faits: Awaited<ReturnType<typeof faitsDe>>,
+): Promise<Result<ContenuSchema | undefined, ErreurCommande>> => {
+  if (!actif(deps)) return ok(undefined)
+  const r = await appeler(deps, auteur, { usage: 'schema', objet: entree.initiative, donnees: donneesSchema(niveau, faits, entree.precision) }, ContenuSchema)
+  if (!r.ok) return ouvreDegrade(r.erreur) ? ok(undefined) : err(enErreurCommande(r.erreur)) // indisponibilité ou quota : le contenu reste indéfini (mode dégradé)
+  // Les applications citées existent dans le référentiel (une référence inconnue invalide toute la sortie).
+  const connues = new Map<string, Application>()
+  for (const e of r.valeur.sortie.elements) {
+    if (e.application === null || connues.has(e.application)) continue
+    const a = await deps.depot.lire(e.application)
+    if (a.ok && a.valeur.type === 'application') connues.set(a.valeur.id, a.valeur)
+  }
+  const ancre = ancrerApplications(r.valeur.sortie, connues)
+  if (!ancre.ok) return ancre
+  return verifierContenu(niveau, ancre.valeur)
+}
+
 /**
  * Génère le C1 ou le C2 d'une initiative : l'assistant propose la structure (JSON validé par zod et par les règles du
  * domaine, applications vérifiées dans le référentiel), le code pose niveau, titre, origine et date, calcule la
@@ -74,24 +93,9 @@ export const genererSchema =
     if (!initiative.ok) return initiative
     const faits = await faitsDe(deps, initiative.valeur)
 
-    let contenu: ContenuSchema | undefined
-    if (actif(deps)) {
-      const r = await appeler(deps, acces.valeur.id, { usage: 'schema', objet: entree.initiative, donnees: donneesSchema(niveau.data, faits, entree.precision) }, ContenuSchema)
-      if (r.ok) {
-        // Les applications citées existent dans le référentiel (une référence inconnue invalide toute la sortie).
-        const connues = new Map<string, Application>()
-        for (const e of r.valeur.sortie.elements) {
-          if (e.application === null || connues.has(e.application)) continue
-          const a = await deps.depot.lire(e.application)
-          if (a.ok && a.valeur.type === 'application') connues.set(a.valeur.id, a.valeur)
-        }
-        const ancre = ancrerApplications(r.valeur.sortie, connues)
-        if (!ancre.ok) return ancre
-        const valide = verifierContenu(niveau.data, ancre.valeur)
-        if (!valide.ok) return valide
-        contenu = valide.valeur
-      } else if (!ouvreDegrade(r.erreur)) return err(enErreurCommande(r.erreur)) // indisponibilité ou quota : le contenu reste indéfini (mode dégradé)
-    }
+    const proposee = await contenuParAssistant(deps, acces.valeur.id, entree, niveau.data, faits)
+    if (!proposee.ok) return proposee
+    const contenu = proposee.valeur
     const source: SourceSchema = {
       niveau: niveau.data, titre: titreDe(niveau.data, initiative.valeur), origine: contenu === undefined ? 'faits' : 'assistant',
       genereLe: deps.horloge.aujourdhui(), ...(contenu ?? squelette(niveau.data, faits)),

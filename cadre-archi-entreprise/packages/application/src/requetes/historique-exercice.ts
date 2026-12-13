@@ -1,4 +1,4 @@
-import {
+import { comparerCodes,
   ClicheId as SchemaClicheId, ExerciceId, Instant, lignesHistorique, ObjetId, Personne, dernierSnapshot, err, ok, instantPhoto,
   type ClicheId, type LigneHistorique, type Result,
 } from '@cadre/domaine'
@@ -8,6 +8,7 @@ import { exigerBudget } from '../extensions.ts'
 import { clichesDeLExercice, transitionsDeLaCampagne, type DepsCampagne } from '../historique/campagne.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { lireExerciceIndex } from './budget-initiative.ts'
+import { nomsDes, type NomsAffiches } from './noms.ts'
 
 export const LIMITE_HISTORIQUE_EXERCICE = 500
 
@@ -31,6 +32,8 @@ export type HistoriqueExercice = {
   readonly reperes: readonly { readonly snapshot: ClicheId; readonly motif: string; readonly instant: string }[]
   /** Titre de chaque objet cité (pas de requête par cellule côté écran). */
   readonly titres: Readonly<Record<string, string>>
+  /** Noms (et directions) des auteurs des lignes rendues ; un identifiant inconnu est absent. */
+  readonly noms: NomsAffiches
 }
 
 /**
@@ -50,7 +53,7 @@ export const listerHistoriqueExercice =
     const exercice = await lireExerciceIndex(deps, lu.data.exercice)
     if (!exercice.ok) return exercice
     const snapshots = await clichesDeLExercice(deps, exercice.valeur.id)
-    const officiel = snapshots.filter((c) => c.officiel).map((c) => instantPhoto(c)).toSorted().at(-1)
+    const officiel = snapshots.filter((c) => c.officiel).map((c) => instantPhoto(c)).toSorted(comparerCodes).at(-1)
     const depuis = lu.data.depuis ?? officiel
     const dernier = dernierSnapshot(snapshots, exercice.valeur.id)
     const transitions = await transitionsDeLaCampagne(deps, exercice.valeur)
@@ -67,5 +70,5 @@ export const listerHistoriqueExercice =
       .filter((c) => depuis === undefined || instantPhoto(c) > depuis)
       .map((c) => ({ snapshot: SchemaClicheId.parse(c.id), motif: c.motif, instant: instantPhoto(c) }))
       .toSorted((a, b) => (a.instant < b.instant ? 1 : a.instant > b.instant ? -1 : 0))
-    return ok({ lignes, total: filtrees.length, depuisDernierSnapshot: depuisDernier.length, reperes, titres })
+    return ok({ lignes, total: filtrees.length, depuisDernierSnapshot: depuisDernier.length, reperes, titres, noms: await nomsDes(deps, lignes.map((l) => l.auteur)) })
   }

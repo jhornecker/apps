@@ -26,10 +26,9 @@ const COLONNES_VALEUR = [...AXES_VALEUR, 'taille', 'natureValeur', 'valeurAttend
 const sans = (champs: Record<string, unknown>, cles: readonly string[]): Record<string, unknown> =>
   Object.fromEntries(Object.entries(champs).filter(([k]) => !cles.includes(k)))
 
-const composerInitiative = (lus: Record<string, unknown>): Compose => {
+/** Coût (sous-enveloppe capex interne, libellé nul — Q4 de l'EPIC) et run annuel (nature « autre », à la livraison) ; renvoie les erreurs de colonne. */
+const poserCouts = (lus: Record<string, unknown>, champs: Record<string, unknown>): ErreurLigne[] => {
   const erreurs: ErreurLigne[] = []
-  const champs = sans(lus, ['coutBuild', 'runAnnuel', ...COLONNES_VALEUR])
-  // Coût : une sous-enveloppe capex interne, libellé nul (Q4 de l'EPIC) ; le run démarre à la livraison, nature « autre ».
   if (lus['coutBuild'] !== undefined) {
     const montant = MontantEuros.safeParse(lus['coutBuild'])
     if (montant.success) champs['sousEnveloppes'] = [SousEnveloppe.parse({ montant: montant.data })]
@@ -40,8 +39,20 @@ const composerInitiative = (lus: Record<string, unknown>): Compose => {
     if (run.success) champs['run'] = run.data
     else erreurs.push({ colonne: 'runAnnuel', code: 'valeur_invalide' })
   }
-  // Valeur : mêmes contrôles que l'onglet Valeur (`noterValeur`), la taille par l'échelle du WSJF.
-  const note = (cle: string): number | undefined => (typeof lus[cle] === 'string' ? Number(lus[cle]) : undefined)
+  return erreurs
+}
+
+const noteDe = (lus: Record<string, unknown>, cle: string): number | undefined => (typeof lus[cle] === 'string' ? Number(lus[cle]) : undefined)
+
+/** Bloc `valeur` de l'initiative (nature, valeur attendue) ; `undefined` s'il n'y a rien à poser. */
+const blocValeur = (nature: readonly string[] | undefined, valeurAttendue: string | null | undefined): Record<string, unknown> | undefined => {
+  if (nature === undefined && (valeurAttendue === undefined || valeurAttendue === null)) return undefined
+  return { ...(nature === undefined ? {} : { nature: [...nature] }), ...(valeurAttendue === undefined ? {} : { valeurAttendue }) }
+}
+
+/** Valeur : mêmes contrôles que l'onglet Valeur (`noterValeur`), la taille par l'échelle du WSJF. */
+const composerValeur = (lus: Record<string, unknown>, champs: Record<string, unknown>, erreurs: ErreurLigne[]): Compose => {
+  const note = (cle: string): number | undefined => noteDe(lus, cle)
   const saisie = lireSaisieValeur({
     valeurMetier: note('valeurMetier'), urgence: note('urgence'), reductionRisque: note('reductionRisque'), effetLevier: note('effetLevier'),
     nature: Array.isArray(lus['natureValeur']) ? (lus['natureValeur'] as string[]) : undefined,
@@ -57,11 +68,16 @@ const composerInitiative = (lus: Record<string, unknown>): Compose => {
   const saisieWsjf: SaisieWsjf = { ...saisie.valeur.notes, ...(taille?.success === true ? { taille: taille.data } : {}) }
   const wsjf = compacterWsjf(fusionnerWsjf(null, saisieWsjf))
   if (wsjf !== null) champs['wsjf'] = wsjf
-  const { nature, valeurAttendue } = saisie.valeur
-  if (nature !== undefined || (valeurAttendue !== undefined && valeurAttendue !== null)) {
-    champs['valeur'] = { ...(nature === undefined ? {} : { nature: [...nature] }), ...(valeurAttendue === undefined ? {} : { valeurAttendue }) }
-  }
+  const valeur = blocValeur(saisie.valeur.nature, saisie.valeur.valeurAttendue)
+  if (valeur !== undefined) champs['valeur'] = valeur
   return { champs, notation: null, saisieWsjf: wsjf === null ? null : saisieWsjf, erreurs }
+}
+
+const composerInitiative = (lus: Record<string, unknown>): Compose => {
+  const erreurs: ErreurLigne[] = []
+  const champs = sans(lus, ['coutBuild', 'runAnnuel', ...COLONNES_VALEUR])
+  erreurs.push(...poserCouts(lus, champs))
+  return composerValeur(lus, champs, erreurs)
 }
 
 const composerApplication = (lus: Record<string, unknown>): Compose => {

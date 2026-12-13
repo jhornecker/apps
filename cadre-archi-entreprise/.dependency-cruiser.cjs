@@ -33,6 +33,13 @@ module.exports = {
       to: { path: '^packages/(adaptateurs|api|mcp|front)/', pathNot: '^packages/adaptateurs/$1/' },
     },
     {
+      name: 'archives-sans-node',
+      comment: 'Le lecteur de zip tourne aussi dans le navigateur (maquette) : aucun module `node:` (LLD chargement-jeu-donnees § 7.1).',
+      severity: 'error',
+      from: { path: '^packages/adaptateurs/archives/src/' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'api-sans-front',
       severity: 'error',
       from: { path: '^packages/api/' },
@@ -58,6 +65,13 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/front/' },
       to: { path: ['^packages/(domaine|application|adaptateurs|api|mcp)/', '^@cadre/(domaine|application|adaptateur-|api|mcp)'] },
+    },
+    {
+      name: 'front-api-feuille',
+      comment: 'Les clients d’API du front (`app/api/`) sont des feuilles : ils ne dépendent ni des composants, ni des pages, ni des composables (sauf `useApi`).',
+      severity: 'error',
+      from: { path: '^packages/front/app/api/' },
+      to: { path: ['^packages/front/app/(components|pages)/', '^packages/front/app/composables/(?!useApi\\.ts$)'] },
     },
     {
       name: 'maquette-isolee',

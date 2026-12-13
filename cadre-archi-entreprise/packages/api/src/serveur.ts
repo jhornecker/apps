@@ -1,4 +1,4 @@
-import { AnnuairePersonnesAucun, ErreurDomaineNonAutorise, type AnnuairePersonnes, type Identite, type Journal, type JournalAcces, type Telemetrie, type Utilisateur } from '@cadre/application'
+import { AnnuairePersonnesAucun, chargementEnCours, ErreurDomaineNonAutorise, type AnnuairePersonnes, type Identite, type Journal, type JournalAcces, type Telemetrie, type Utilisateur } from '@cadre/application'
 import { assainirChampsJournal, METHODES_HTTP } from '@cadre/domaine'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
@@ -37,6 +37,7 @@ export { limiteStricte } from './limite.ts'
 /** Motif de la route (`/objets/:id`), jamais l'URL réelle : `inconnue` hors route déclarée. */
 const corpsPlafondDepasse = (url: string) => {
   if (url.startsWith('/commandes/importerDocuments') || url.startsWith('/commandes/extraireDepuisDocuments') || url.startsWith('/commandes/deposerFichierChat') || url.startsWith('/commandes/importerTranscription')) return { code: 'import_refuse', raison: 'taille' }
+  if (url.startsWith('/commandes/analyserJeuDonnees') || url.startsWith('/commandes/chargerJeuDonnees')) return { code: 'chargement_refuse', raison: 'trop_gros' }
   if (url.startsWith('/chat/messages')) return { code: 'validation', chemin: 'texte', detail: 'trop_long' }
   if (url.startsWith('/commandes/qualifierDepuisEdb')) return { code: 'validation', chemin: 'documents', detail: 'documents_trop_longs' }
   return { code: 'piece_jointe_refusee', raison: 'taille' }
@@ -116,6 +117,14 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     req.identite = { utilisateur: () => utilisateur }
   })
 
+  // Chargement d'un jeu de données (UX-E19) : tant que le référentiel est remplacé, toute route autre que `GET /moi` rend 503. Posé après l'authentification
+  // (un appelant non authentifié reçoit son 401) ; les écritures en file sur le verrou ne s'exécutent donc pas sur un référentiel qu'elles n'ont pas lu.
+  serveur.addHook('onRequest', async (req, reponse) => {
+    const chemin = req.url.split('?')[0] ?? ''
+    if (ROUTES_PUBLIQUES.has(chemin) || (req.method === 'GET' && chemin === '/moi')) return
+    if (chargementEnCours()) return reponse.code(503).send({ erreur: { code: 'referentiel_en_chargement' } })
+  })
+
   // Aucun message d'exception ne sort : ni chemin disque, ni détail technique. Les erreurs connues de Fastify
   // gardent le format `{ erreur: { code } }` des autres réponses.
   serveur.setErrorHandler((erreur, req, reponse) => {
@@ -136,6 +145,9 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     options.telemetrie?.journal.ecrire('erreur', 'erreur_serveur', { route: routeDe(req), cause: technique })
     return reponse.code(500).send({ erreur: { code: 'erreur_interne' } })
   })
+
+  // Route inconnue : même format neutre que le reste de l'API, sans le message brut de Fastify (qui nommerait le framework et la route).
+  serveur.setNotFoundHandler((_req, reponse) => reponse.code(404).send({ erreur: 'introuvable' }))
 
   const telemetrie = options.telemetrie
   if (telemetrie !== undefined) {

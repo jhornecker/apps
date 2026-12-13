@@ -1,4 +1,4 @@
-import {
+import { comparerCodes,
   AppId, applicationsDeVersion, err, MAX_CHANGEMENTS_JOURNAL, ok, synchroniserTechnologie,
   type Application, type ChangementVersion, type CycleSource, type ErreurSourceCycleDeVie, type JournalSynchronisation, type ProduitLu, type Result, type Technologie,
 } from '@cadre/domaine'
@@ -49,7 +49,7 @@ export const synchroniserTechnologies =
     if (!(await reglageSynchronisation(deps))) return err(validation('', 'synchronisation_desactivee'))
     const par = acces.valeur.id
     const technologies = (await deps.depot.lister('technologie')).filter((o): o is Technologie => o.type === 'technologie' && o.statut === 'active' && o.produitEndoflife !== null)
-    const produits = [...new Set(technologies.map((t) => t.produitEndoflife).filter((p): p is string => p !== null))].sort()
+    const produits = [...new Set(technologies.map((t) => t.produitEndoflife).filter((p): p is string => p !== null))].sort(comparerCodes)
     const reponses = await enParallele(produits, LECTURES_SIMULTANEES, (p) => source.lireProduit(p))
     const lus = new Map<string, Result<readonly CycleSource[], ErreurSourceCycleDeVie>>(produits.map((p, i) => [p, reponses[i] ?? err('indisponible')]))
     const journalProduits: ProduitLu[] = produits.map((produit) => {

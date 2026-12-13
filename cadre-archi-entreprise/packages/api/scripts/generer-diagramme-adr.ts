@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { statutsDirects, TRANSITIONS } from '@cadre/domaine'
 
 const racine = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const statuts = (JSON.parse(readFileSync(join(racine, 'packages/front/locales/fr/statut.json'), 'utf8')) as { decision: Record<string, string> }).decision
+const statuts = (JSON.parse(readFileSync(join(racine, 'packages/front/app/locales/fr/statut.json'), 'utf8')) as { decision: Record<string, string> }).decision
 
 type Nature = 'clic' | 'decision' | 'commande'
 const naturePourTransition = (de: string, vers: string): Nature => {
