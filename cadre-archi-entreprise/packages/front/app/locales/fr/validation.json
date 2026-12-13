@@ -226,6 +226,7 @@
     "instance_decision": "{instance} · décision",
     "sep": "·",
     "confiance_actuelle": "confiance actuelle : {valeur}",
-    "avis_prochaine": "prochaine séance le {date}"
+    "avis_prochaine": "prochaine séance le {date}",
+    "seance_aucune_min": "aucune séance planifiée"
   }
 }

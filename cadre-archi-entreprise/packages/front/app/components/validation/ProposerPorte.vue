@@ -60,10 +60,12 @@ const choisir = (issue: string | null): void => {
           <button
             type="button"
             role="menuitem"
-            :disabled="!i.geste.permis"
-            @click="choisir(i.issue)"
+            :aria-disabled="!i.geste.permis"
+            :data-raison="i.geste.permis ? undefined : (i.geste.raison ?? 'role')"
+            @click="i.geste.permis && choisir(i.issue)"
           >
             {{ t(`validation.porte.issue.${i.issue}`) }}
+            <small v-if="!i.geste.permis">{{ t(`notation.geste.raison.${i.geste.raison ?? 'role'}`) }}</small>
           </button>
         </li>
       </ul>
@@ -76,5 +78,6 @@ const choisir = (issue: string | null): void => {
 .menu { position: absolute; z-index: 5; top: 100%; left: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 12rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }
 .menu button { display: block; width: 100%; text-align: left; font: inherit; padding: 0.35rem 0.6rem; border: 0; background: transparent; color: var(--texte); cursor: pointer; border-radius: var(--rayon-petit); }
 .menu button:hover:not(:disabled) { background: var(--surface-douce); }
-.menu button:disabled { opacity: 0.55; cursor: not-allowed; }
+.menu button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.menu small { display: block; color: var(--texte-secondaire); }
 </style>

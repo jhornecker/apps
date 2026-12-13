@@ -53,3 +53,6 @@ export const porteIgnoree = (porte: PorteApi, parcours: readonly EtapeParcoursAp
   const courant = parcours.findIndex((e) => e.etat === 'courant')
   return rang >= 0 && courant > rang
 }
+
+/** Une séance n'est proposée que si elle est après aujourd'hui (date locale, `AAAA-MM-JJ`). */
+export const apresAujourdhui = (iso: string | null | undefined, aujourdhui: string = new Date().toLocaleDateString('sv-SE')): boolean => iso !== null && iso !== undefined && iso > aujourdhui

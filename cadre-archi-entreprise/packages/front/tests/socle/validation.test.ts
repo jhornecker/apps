@@ -173,6 +173,12 @@ describe('onglet Gouvernance', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/demanderAvisArchitecture', 'POST', { id: 'INI-001' })
     expect(w.text()).toContain('Avis demandé.')
   })
+  it('avis préalable : une séance passée n\'est pas proposée', async () => {
+    validation = donnees({ portes: [porteA(), porteB({ avis: { requis: true, decision: null, avis: null, demande: null, prochaineSeance: { id: 'REV-2020', date: '2020-01-12' } } })] })
+    const w = await monter()
+    expect(w.find('section.porte dl').text()).toContain('aucune séance planifiée')
+    expect(w.find('section.porte dl').text()).not.toContain('12/01/2020')
+  })
   it('« Préparer le dossier de porte B » est dans la carte de la porte ; dossier joint en brouillon, mode dégradé signalé ; indicateur pendant la construction', async () => {
     let fin: (v: unknown) => void = () => undefined
     ecrire.mockReturnValueOnce(new Promise((r) => { fin = r }))

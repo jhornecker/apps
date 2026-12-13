@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
 import ProposerPorte from '~/components/validation/ProposerPorte.vue'
-import { attendusAffiches, compteAttendus, type DocumentsInitiative } from '~/utils/gouvernance-onglet'
+import { apresAujourdhui, attendusAffiches, compteAttendus, type DocumentsInitiative } from '~/utils/gouvernance-onglet'
 import { avisManquant, type PorteApi } from '~/utils/validation'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
@@ -48,7 +48,7 @@ const etatAvis = computed(() => {
   if (a.decision !== null) return t('validation.onglet.avis_rendu')
   return a.demande !== null ? t('validation.onglet.avis_demande') : t('validation.onglet.avis_non_demande')
 })
-const dateAvis = computed(() => avis.value?.prochaineSeance?.date ?? null)
+const dateAvis = computed(() => { const d = avis.value?.prochaineSeance?.date; return apresAujourdhui(d) ? (d ?? null) : null })
 const libelleComplexite = (c: string): string => (te(`validation.complexite.niveau.${c}`) ? t(`validation.complexite.niveau.${c}`) : c)
 const instance = computed(() => t(`validation.porte.instance.${props.porte.instance}`))
 </script>
@@ -138,10 +138,7 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
               >
                 {{ t('validation.avis.demander') }}
               </button>
-              <span
-                v-if="dateAvis"
-                class="note"
-              > {{ t('validation.onglet.avis_prochaine', { date: formaterDate(dateAvis) }) }}</span>
+              <span class="note"> {{ dateAvis ? t('validation.onglet.avis_prochaine', { date: formaterDate(dateAvis) }) : t('validation.onglet.seance_aucune_min') }}</span>
             </dd>
           </template>
           <template v-if="porte.code === 'b'">
@@ -227,6 +224,13 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
               v-else-if="a.note"
               class="note"
             >{{ a.note }}</span>
+            <NuxtLink
+              v-if="a.code === 'valeur_declaree'"
+              class="completer"
+              :to="{ query: { onglet: 'qualification-valeur' } }"
+            >
+              {{ t('validation.valeur.completer') }}
+            </NuxtLink>
             <DetailValeurDeclaree
               v-if="a.code === 'valeur_declaree' && valeurDeclaree"
               :detail="valeurDeclaree"
@@ -261,6 +265,7 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
 progress { width: 12rem; height: 0.5rem; accent-color: var(--couleur-accent); }
 .attendus { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
 .attendus li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.completer { padding: 0.1rem 0.6rem; border: 1px solid var(--bordure); border-radius: 99px; font-size: 0.82rem; white-space: nowrap; }
 .badge { padding: 0.05rem 0.5rem; border-radius: 99px; font-size: 0.8125rem; background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); color: var(--statut-conforme); }
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }

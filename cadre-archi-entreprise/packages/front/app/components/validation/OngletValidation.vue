@@ -8,7 +8,7 @@ import CartePorte from './CartePorte.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import { useApiInstances } from '~/api/instances'
 import { useApiMep } from '~/api/mep'
-import { porteIgnoree } from '~/utils/gouvernance-onglet'
+import { apresAujourdhui, porteIgnoree } from '~/utils/gouvernance-onglet'
 import type { ValidationApi } from '~/utils/validation'
 import { nomAffiche } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -81,7 +81,7 @@ const seancesLiees = computed(() => {
   const l: { date: string; instance: string; usage: string }[] = []
   for (const p of donnees.value?.portes ?? []) {
     const a = p.avis?.prochaineSeance
-    if (a) l.push({ date: a.date, instance: t('validation.onglet.avis_da_sans_date'), usage: t('validation.onglet.seance_avis') })
+    if (a && apresAujourdhui(a.date)) l.push({ date: a.date, instance: t('validation.onglet.avis_da_sans_date'), usage: t('validation.onglet.seance_avis') })
     if (p.prevue !== null && p.issue === null) l.push({ date: p.prevue, instance: libellesInstance(p.instance), usage: t('validation.onglet.seance_porte', { porte: p.code.toUpperCase() }) })
   }
   return l.toSorted((a, b) => a.date.localeCompare(b.date))
