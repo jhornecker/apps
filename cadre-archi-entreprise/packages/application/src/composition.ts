@@ -33,6 +33,8 @@ import { ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRel
 import { lireComiteMep, lireMisesEnProduction } from './requetes/mises-en-production.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
 import { exporterReferentiel } from './commandes/exporter-referentiel.ts'
+import { analyserJeuDonnees } from './commandes/jeu-donnees/analyser-jeu-donnees.ts'
+import { chargerJeuDonnees } from './commandes/jeu-donnees/charger-jeu-donnees.ts'
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { ok } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
@@ -249,6 +251,8 @@ const composerBase = (deps: DepsApplication) => {
     lireSante: lireSante(deps),
     lireLicence: lireLicence(deps),
     exporterReferentiel: exporterReferentiel(deps),
+    analyserJeuDonnees: analyserJeuDonnees(deps),
+    chargerJeuDonnees: chargerJeuDonnees(deps),
     listerVersions: listerVersions(deps),
     comparerVersions: comparerVersions(deps),
     restaurerVersion: restaurerVersion(deps),

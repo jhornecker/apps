@@ -15,6 +15,10 @@ import type { Cliche, FournisseurTranscription } from '@cadre/domaine'
 import type { DepsNotifications } from './commandes/notifications.ts'
 import type { ExportReferentiel } from './ports/export-referentiel.ts'
 import type { JournalExport } from './ports/journal-export.ts'
+import type { LecteurArchive } from './ports/lecteur-archive.ts'
+import type { RemplacementReferentiel } from './ports/remplacement-referentiel.ts'
+import type { JournalChargement } from './ports/journal-chargement.ts'
+import type { CacheReferentiel } from './ports/cache-referentiel.ts'
 import type { DepsSante } from './requetes/sante.ts'
 import type { DepsLicence } from './requetes/licence.ts'
 import type { EcrivainClasseur, EcrivainCsv } from './ports/import.ts'
@@ -50,6 +54,14 @@ export type DepsPortefeuillesApplication = {
   cliches?: DepotDocumentsFiges<Cliche> | undefined
 }
 
+/** Chargement d'un jeu de données (LLD chargement-jeu-donnees) : tous facultatifs, leur absence est le refus `indisponible`. */
+export type DepsChargementApplication = {
+  lecteurArchive?: LecteurArchive | undefined
+  remplacementReferentiel?: RemplacementReferentiel | undefined
+  journalChargement?: JournalChargement | undefined
+  cachesReferentiel?: readonly CacheReferentiel[] | undefined
+}
+
 /** Exploitation : export du référentiel, observabilité, licence, notifications. */
 export type DepsExploitationApplication = Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'>
   & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined }
@@ -66,5 +78,6 @@ export type DepsApplication = DepsEcriture
   & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined }
   & DepsPortefeuillesApplication
   & DepsExploitationApplication
+  & DepsChargementApplication
   & DepsDocumentsApplication
   & DepsSeuilsNotation & DepsCycleDeVie & { lots?: DepotLots | undefined }

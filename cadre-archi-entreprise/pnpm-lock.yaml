@@ -75,6 +75,18 @@ importers:
         specifier: workspace:*
         version: link:../../domaine
 
+  packages/adaptateurs/archives:
+    dependencies:
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../../application
+      '@cadre/domaine':
+        specifier: workspace:*
+        version: link:../../domaine
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
+
   packages/adaptateurs/assistant:
     dependencies:
       '@cadre/application':
