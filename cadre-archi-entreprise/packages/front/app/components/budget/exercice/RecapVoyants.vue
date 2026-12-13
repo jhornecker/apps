@@ -72,6 +72,12 @@ const resume = computed(() => {
   const b = syntheses.value?.budget
   const depassements = b?.portefeuillesEnDepassement ?? 0
   if (b?.ecart.etat === 'depasse') return t('budget.recap.resume_depassement_global', { n, depassements, montant: formaterK(b.ecart.depassement) }, n)
+  // A6 : même en Arbitrage, un atterrissage de l'exercice au-dessus du disponible (le « +41 » du bandeau) interdit de dire « aucun dépassement ».
+  const att = syntheses.value?.atterrissage?.ecart ?? null
+  if (att !== null && att > 0) {
+    const enDepassementAtt = (syntheses.value?.portefeuilles ?? []).filter((p) => p.enveloppe !== null && (p.ecartAtterrissage ?? 0) > 0).length
+    return t('budget.recap.resume_depassement_global', { n, depassements: Math.max(depassements, enDepassementAtt), montant: formaterK(att) }, n)
+  }
   return t(depassements === 0 ? 'budget.recap.resume_sans_depassement' : 'budget.recap.resume', { n, depassements }, n)
 })
 watch(() => props.exercice, () => void charger())
