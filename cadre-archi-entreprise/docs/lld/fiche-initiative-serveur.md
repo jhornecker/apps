@@ -111,7 +111,7 @@ Règles (numérotées dans la feature F06) :
 ### 2.2 Coût trimestriel pour passer du budget à une durée (S2)
 
 - L'**équipe de l'initiative** (`equipe`) si elle est renseignée et active : `coutFacialTrimestriel(equipe)` (fonction existante).
-- Sinon (question Q3) : recommandé, la **moyenne des équipes actives du portefeuille** de l'initiative, à défaut celle de toutes les équipes actives,
+- Sinon (Q3, tranchée le 13 décembre) : la **moyenne des équipes actives du portefeuille** de l'initiative, à défaut celle de toutes les équipes actives,
   comme la maquette ; aucun nouveau paramètre. Variante : un paramètre `coutTrimestrielParDefaut` dans le paramétrage des équipes.
 - Aucune équipe chiffrée : refus `calendrier_incomplet / cout_equipe` (RG-CAL-04).
 
@@ -281,4 +281,5 @@ Branche dédiée (consigne du porteur) : `lot/fiche-initiative-serveur` sur la m
   *Tranchée par le porteur (13 décembre 2026, 23 h 33) : le budget fait foi.*
 - **Q3 — Sans équipe sur l'initiative, quel coût trimestriel ?** Recommandé : la moyenne des équipes du portefeuille (à défaut, de toutes). Autre choix :
   un coût par défaut fixé dans le paramétrage.
+  *Tranchée par le porteur (13 décembre 2026, 23 h 34) : la moyenne des équipes du portefeuille.*
 - **Q4 — Une réponse de qualification déduite (sponsor, nature) compte-t-elle dans la complétude ?** Recommandé : oui, comme une réponse validée.
