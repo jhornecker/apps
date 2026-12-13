@@ -125,7 +125,6 @@
     "defavorable": "Défavorable"
   },
   "alerte": {
-    "titre": "Alertes de validation",
     "aucune": "Aucune alerte de validation.",
     "rien_bloque": "Rien n'est bloqué : une alerte signale un écart, la décision reste à l'instance.",
     "niveau": {
@@ -133,8 +132,8 @@
       "orange": "Alerte orange"
     },
     "porte_b_sans_avis": {
-      "titre": "Porte B sans avis de la Design Authority",
-      "detail": "Prérequis de la porte B. Rien n'est bloqué : la porte peut être présentée, l'alerte suit dans le dossier."
+      "titre": "L'avis de la Design Authority n'est pas encore rendu.",
+      "detail": "La porte peut être présentée, l'alerte suivra dans le dossier."
     },
     "chiffrage_non_ferme": {
       "titre": "Chiffrage non fermé",
@@ -155,7 +154,8 @@
     "complexite_a_valider": {
       "titre": "Complexité à valider",
       "detail": "L'assistant a proposé une complexité : elle n'est prise en compte qu'après votre validation."
-    }
+    },
+    "titre": "Alertes"
   },
   "action": {
     "occupe": "Opération en cours…",
@@ -175,5 +175,57 @@
     "a_decrire": "valeur attendue non décrite (conseillée)",
     "requise": "Requise pour franchir la porte B",
     "completer": "Compléter"
+  },
+  "onglet": {
+    "porte_repliee": "repliée car validée",
+    "porte_prochaine": "prochaine porte, dépliée",
+    "porte_ignoree": "non passée",
+    "seance": "Séance",
+    "seance_choisir": "Choisir une séance…",
+    "seance_option": "{instance} du {date}",
+    "seance_aide": "choisie dans le calendrier",
+    "seance_aucune": "Aucune séance planifiée",
+    "avis_prealable": "Avis préalable",
+    "avis_demande": "demandé",
+    "avis_non_demande": "non demandé",
+    "avis_avant": "avant la porte",
+    "avis_rendu": "rendu",
+    "avis_da": "Design Authority du {date}",
+    "avis_da_sans_date": "Design Authority",
+    "complexite": "Complexité",
+    "complexite_a_valider": "à valider",
+    "attendus": "Attendus : {fournis} sur {total}",
+    "a_fournir": "à fournir",
+    "auto": "auto",
+    "simule": "simulé",
+    "source": {
+      "calcule": "calculé par Cadre",
+      "lots": "onglet Réalisation",
+      "planning": "onglet Planning et budget",
+      "architecture": "lien dans Architecture"
+    },
+    "dossier": "Préparer le dossier de porte {porte}",
+    "proposer_decision": "Proposer la décision",
+    "decisions": "Décisions",
+    "decisions_ancien": "ex-Décisions",
+    "decision_aucune": "Aucune décision.",
+    "decision_porte": "Porte {porte} · {libelle}",
+    "decision_avis": "Avis d'architecture",
+    "statut": {
+      "acceptee": "Acceptée",
+      "refusee": "Refusée",
+      "ajournee": "Ajournée",
+      "brouillon": "Brouillon",
+      "soumise": "Soumise",
+      "rendue": "Rendue"
+    },
+    "seances": "Séances",
+    "seances_aucune": "Aucune séance liée.",
+    "seance_porte": "porte {porte}",
+    "seance_avis": "avis d'architecture",
+    "comparable": "Décision comparable : ",
+    "issue_le": "{issue} le {date}",
+    "instance_decision": "{instance} · décision",
+    "sep": "·"
   }
 }
