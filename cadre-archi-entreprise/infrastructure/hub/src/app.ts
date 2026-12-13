@@ -352,7 +352,9 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
       let chiffre: string
       try {
         chiffre = await chiffrer(config.racine, code, secrets, executeur)
-      } catch {
+      } catch (e) {
+        // Le message de sops (stderr) ne contient jamais le clair : il passe par l'entrée standard.
+        req.log.error({ cause: e instanceof Error ? e.message.slice(0, 500) : 'inconnue' }, 'chiffrement des secrets en échec')
         if (cree !== undefined) await compenser(s, code, cree)
         return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Chiffrement des secrets impossible (sops ou .sops.yaml) : rien n\'a été écrit.'] }, 500)
       }
