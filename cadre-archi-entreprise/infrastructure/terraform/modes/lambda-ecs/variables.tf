@@ -65,3 +65,12 @@ variable "concurrence_spawner" {
   type        = number
   default     = 1
 }
+variable "age_destinataires" {
+  description = "Clé publique age (age1…, non secrète) qui chiffre les secrets des clients : la même que la clé du spawner (README § 3.4). Vide : à mettre dans le secret du hub (SOPS_AGE_RECIPIENTS)."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.age_destinataires == "" || can(regex("^age1[a-z0-9]{50,70}$", var.age_destinataires))
+    error_message = "Une clé publique age commence par « age1 » (minuscules et chiffres)."
+  }
+}
