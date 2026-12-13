@@ -25,7 +25,8 @@
 - Q4 : **tranchée le 13 décembre 2026** : revues attendues montrées « à préparer », jamais créées d'office ; les gens choisissent la séance.
 - Q6 : **tranchée le 13 décembre 2026** : pas de conversion, seeds et jeu réécrits.
 - Q7 : **tranchée le 13 décembre 2026** : revue intermédiaire seulement pour un projet lancé.
-- Q5, Q8, Q9 (relecture de cohérence du 13 décembre, fichier projet `usabilite/relecture-revue-engagement.md`) : lot réservé à l'intermédiaire, noms à l'écran, avis avec réserves et comité d'investissement. *En attente.*
+- Q8 : **tranchée le 13 décembre 2026** : « Porte A », « Porte B », « Revue intermédiaire » ; ensemble « Revue d'engagement ».
+- Q5, Q9 (relecture de cohérence du 13 décembre, fichier projet `usabilite/relecture-revue-engagement.md`) : lot réservé à l'intermédiaire, avis avec réserves et comité d'investissement. *En attente.*
 
 ## Features
 

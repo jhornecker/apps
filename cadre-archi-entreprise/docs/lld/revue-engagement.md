@@ -193,7 +193,7 @@ Le montant validé en revue (Q2) est **comparé**, jamais additionné, et la com
 
 `lireValidation` rend `revues: RevueVue[]` (dont les attendues, marquées `attendue: true`), l'étape courante, la **phrase de situation** et la **prochaine action** de la frise (PNG 01), toutes calculées par le serveur. Le front n'écrit aucune règle.
 
-« Proposer un arbitrage » : le bouton de la fiche ouvre aujourd'hui un arbitrage entre deux initiatives. Le geste « Demander une revue » est une **entrée à part** dans « Autres actions » (B8, G5), qui ouvre `preparerRevue` (type intermédiaire, déclencheur `demande`) ; « Proposer un arbitrage » y renvoie aussi par un premier choix. L'arbitrage entre initiatives ne change pas. Libellés (objet, types, bouton) : un seul nom par chose, **Q8**, montrés en PNG à l'étape R0 (B6).
+« Proposer un arbitrage » : le bouton de la fiche ouvre aujourd'hui un arbitrage entre deux initiatives. Le geste « Demander une revue » est une **entrée à part** dans « Autres actions » (B8, G5), qui ouvre `preparerRevue` (type intermédiaire, déclencheur `demande`) ; « Proposer un arbitrage » y renvoie aussi par un premier choix. L'arbitrage entre initiatives ne change pas. Libellés (Q8 tranchée, B6) : l'ensemble s'appelle « Revue d'engagement » ; types « Porte A », « Porte B », « Revue intermédiaire » ; boutons « Préparer la porte A / B », « Préparer la revue ». Montrés en PNG à l'étape R0.
 
 ### 2.9 Effets sur les autres écrans
 
@@ -276,6 +276,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D10 (Q4) : les revues attendues sont calculées et montrées « à préparer » ; une revue n'est créée que quand quelqu'un choisit sa séance.
 - D11 (Q6) : pas de conversion des données ; seeds et jeu réécrits.
 - D12 (Q7) : revue intermédiaire seulement pour un projet lancé (en réalisation ou suspendu).
+- D13 (Q8) : noms à l'écran « Porte A », « Porte B », « Revue intermédiaire », ensemble « Revue d'engagement ».
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -287,5 +288,5 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q5 — Lot (A4).** Proposé : A et B restent au niveau de l'initiative ; seule la revue intermédiaire se lie à un lot. *Réponse : —*
 - **Q6 — Conversion (E1).** *Réponse (13 décembre 2026) : réécrire les jeux, sans conversion.*
 - **Q7 — Revue intermédiaire avant la porte B (E2).** *Réponse (13 décembre 2026) : non, projet lancé seulement.*
-- **Q8 — Noms à l'écran (B6).** Proposé : objet « Revue d'engagement » ; types « Porte A », « Porte B », « Revue intermédiaire » ; bouton « Préparer la porte B » / « Préparer la revue ». *Réponse : —*
+- **Q8 — Noms à l'écran (B6).** *Réponse (13 décembre 2026) : « Revue d'engagement » pour l'ensemble ; « Porte A », « Porte B », « Revue intermédiaire » ; « Préparer la porte B », « Préparer la revue ».*
 - **Q9 — Avis avec réserves et comité d'investissement (B3, B9).** Proposé : avis « avec réserves » = attendu coché avec la mention ; « comité d'investissement » = libellé des séances du comité DSI (porte B et revues intermédiaires). *Réponse : —*
