@@ -112,9 +112,11 @@ const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeriode, li
     return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]
   })
   const autres = new Set(perimetreAnnuelle(charge.exercice, retenues).autres.map((l) => l.initiative))
-  return ventilationAnnuelle(
+  const v = ventilationAnnuelle(
     cadre, charge.exercice, reliquatsParNature(charge.lignes.map((l) => l.montants)), lignes, lignes.filter((l) => autres.has(l.initiative)), sansBudget(retenues, null).length,
   )
+  // A15 : le nombre est LE compteur de la synthèse unique (non retenues, sans budget comprises), pas le seul groupe chiffré de la grille.
+  return { ...v, nonRetenues: { ...v.nonRetenues, nombre: lignes.filter((l) => l.nonRetenue).length } }
 }
 
 const EntreeExercice = z.strictObject({ exercice: ExerciceId })

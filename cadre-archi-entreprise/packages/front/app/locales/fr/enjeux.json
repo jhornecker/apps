@@ -12,6 +12,7 @@
   "ajouter_operationnel": "Ajouter un enjeu opérationnel sous {titre}",
   "ajouter_strategique": "Ajouter un enjeu stratégique",
   "cible": "→ {cible}",
+  "progression_atteinte": "· {n} % atteint",
   "a_mesurer": "À mesurer",
   "mode": {
     "calcule": "Calculé par Cadre",

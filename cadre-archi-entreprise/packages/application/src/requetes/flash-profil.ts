@@ -119,6 +119,7 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
     ),
     budget: (s.campagne?.portefeuilles ?? []).filter(dansBorne).flatMap((p) => (p.enveloppe === null ? [] : [{ libelle: libelle(p.portefeuille), enveloppe: p.enveloppe, retenu: p.retenu }])),
     budgetExercice: s.budget === undefined ? undefined : { disponible: s.budget.disponible, arbitre: s.budget.arbitre, depassement: s.budget.ecart.depassement },
+    trimestreEcarts: s.ecarts?.trimestre,
     ecarts: (s.ecarts?.portefeuilles ?? []).filter(dansBorne).map((p) => ({ libelle: p.libelle, ecart: p.ecart })),
     decisionsRecentes: s.decisions.map((d) => ({ id: d.id, titre: d.titre, statut: d.statut, dateDecision: d.dateDecision })),
     enjeuxServis: operationnels.filter((o) => servis.has(o.id)).map((o) => ({ id: o.id, code: o.code, titre: o.titre, progression: progressionMinimale(o.resultatsCles) })),

@@ -239,11 +239,16 @@ export type EcartCapaciteEquipes = {
   readonly statut: 'aucune_equipe' | 'cout_non_renseigne' | 'capacite_non_fixee' | 'disponible' | 'depassement' | 'equilibre'
 }
 
+/** Arrondi au millier d'euros, l'unité affichée du signal : on arrondit UNE fois, à la source, puis on calcule sur les nombres arrondis (150 − 128 = 22, jamais 23). */
+const auMillier = (euros: number): number => Math.round(euros / 1_000) * 1_000
+const auMillierOuNul = (euros: number | null): number | null => (euros === null ? null : auMillier(euros))
+
 /**
  * Écart entre la capacité fixée (Budget et Arbitrage) et le coût facial des équipes actives d'un trimestre. Un signal de pilotage, jamais une
  * limite ni une affectation : rien d'autre n'en dépend. Un coût partiel (une équipe sans coût) ne donne pas d'écart, il le dit.
  */
-export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuille' | 'active' | 'debut' | 'fin' | 'coutInternes' | 'coutExternes' | 'personnes'>[], portefeuille: string | null, trimestre: string, capaciteTrimestre: number | null, capaciteAnnuelle: number | null = null): EcartCapaciteEquipes => {
+export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuille' | 'active' | 'debut' | 'fin' | 'coutInternes' | 'coutExternes' | 'personnes'>[], portefeuille: string | null, trimestre: string, capaciteBrute: number | null, capaciteAnnuelleBrute: number | null = null): EcartCapaciteEquipes => {
+  const capaciteTrimestre = auMillierOuNul(capaciteBrute), capaciteAnnuelle = auMillierOuNul(capaciteAnnuelleBrute)
   const actives = equipes.filter((e) => e.portefeuille === portefeuille && equipeActiveAuTrimestre(e, trimestre))
   const etpStaffes = actives.reduce<number>((s, e) => s + e.personnes, 0)
   const couts = actives.map(coutFacialTrimestriel)
@@ -252,8 +257,8 @@ export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuill
   const vide = { coutAnnuel: null, ecartAnnuel: null }
   if (actives.length === 0) return { ...base, ...vide, statutAnnuel: 'aucune_equipe', coutTrimestre: null, ecart: null, statut: 'aucune_equipe' }
   if (equipesSansCout > 0) return { ...base, ...vide, statutAnnuel: 'cout_non_renseigne', coutTrimestre: null, ecart: null, statut: 'cout_non_renseigne' }
-  const coutTrimestre = couts.reduce<number>((s, c) => s + (c ?? 0), 0)
-  const coutAnnuel = actives.reduce<number>((s, e) => s + (e.coutInternes ?? 0) + (e.coutExternes ?? 0), 0)
+  const coutTrimestre = auMillier(couts.reduce<number>((s, c) => s + (c ?? 0), 0))
+  const coutAnnuel = auMillier(actives.reduce<number>((s, e) => s + (e.coutInternes ?? 0) + (e.coutExternes ?? 0), 0))
   const ecartAnnuel = capaciteAnnuelle === null ? null : capaciteAnnuelle - coutAnnuel
   const statutAnnuel = ecartAnnuel === null ? 'capacite_non_fixee' : ecartAnnuel > 0 ? 'disponible' : ecartAnnuel < 0 ? 'depassement' : 'equilibre'
   if (capaciteTrimestre === null) return { ...base, coutAnnuel, ecartAnnuel, statutAnnuel, coutTrimestre, ecart: null, statut: 'capacite_non_fixee' }

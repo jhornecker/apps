@@ -349,7 +349,7 @@ export type ChiffresPortefeuilleApi = { portefeuille: string; enveloppe: number 
 /** Synthèse budgétaire unique du serveur : tous les écrans la lisent, aucun ne recalcule. */
 export type ChiffresBudgetApi = {
   disponible: number | null; enveloppes: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi
-  portefeuilles: readonly ChiffresPortefeuilleApi[]; portefeuillesEnDepassement: number
+  portefeuilles: readonly ChiffresPortefeuilleApi[]; portefeuillesEnDepassement: number; nonRetenues: number
 }
 export type SynthesesCampagnesApi = {
   budget: ChiffresBudgetApi

@@ -229,6 +229,13 @@ export const estRetenueDans = (i: Pick<Initiative, 'campagneRetenue'>, campagne:
 export const estRetenueSurExercice = (i: Pick<Initiative, 'campagneRetenue'>, exercice: ExerciceId): boolean =>
   i.campagneRetenue !== null && lireCampagneId(i.campagneRetenue).exercice === exercice
 
+/**
+ * LA définition d'une initiative « non retenue » sur un exercice (Roadmap, arbitrage, bandeau, Flash la lisent) : ni retenue sur l'exercice ni projetée
+ * (donc aussi sans budget : hors campagne) et non abandonnée.
+ */
+export const estNonRetenueSurExercice = (i: Pick<Initiative, 'campagneRetenue' | 'statut'>, m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget'>, exercice: ExerciceId): boolean =>
+  i.statut !== 'abandonnee' && !estRetenueSurExercice(i, exercice) && !estProjetee(m)
+
 /** Build de l'exercice qui tombe dans les trimestres de la période (somme des trimestres de l'exercice). */
 export const buildPeriode = (m: Pick<MontantsInitiative, 'trimestresExercice'>, periode: PeriodeCampagne): number =>
   rangsPeriode(periode).reduce((s, r) => s + (m.trimestresExercice[r - 1]?.build ?? 0), 0)

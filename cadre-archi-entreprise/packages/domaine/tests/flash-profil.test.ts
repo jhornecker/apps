@@ -105,6 +105,7 @@ describe('composerFlashProfil', () => {
     seances: [
       { date: '2026-12-01', titre: 'Design authority', typeInstance: 'revue_architecture', statut: 'planifiee', decisions: [{ statut: 'soumise' }, { statut: 'acceptee' }] },
       { date: '2026-12-20', titre: 'Trop loin', typeInstance: 'revue_architecture', statut: 'planifiee', decisions: [] },
+      { date: '2026-12-03', titre: 'Comité ordre du jour validé', typeInstance: 'comite_dsi', statut: 'ordre_du_jour_valide', decisions: [] },
       { date: '2026-11-30', titre: 'Annulée', typeInstance: 'revue_architecture', statut: 'annulee', decisions: [] },
     ],
     initiatives: [
@@ -143,10 +144,10 @@ describe('composerFlashProfil', () => {
   })
   it('architecte : échéances de la semaine seulement, qualification, OKR en retard, changements depuis la dernière visite', () => {
     const f = composer('architecte')
-    expect(f.tuiles.map((t) => [t.code, t.valeur])).toEqual([['echeances', 1], ['initiatives_a_qualifier', 1], ['applications_a_qualifier', 1], ['budget_engage', 1000]])
+    expect(f.tuiles.map((t) => [t.code, t.valeur])).toEqual([['echeances', 2], ['initiatives_a_qualifier', 1], ['applications_a_qualifier', 1], ['budget_engage', 1000]])
     expect(f.tuiles[0]?.precision).toEqual({ code: 'dont_demain', n: 0 })
     const bloc = (code: string) => f.blocs.find((b) => b.code === code)
-    expect(bloc('echeances')).toMatchObject({ type: 'echeances', lignes: [{ date: '2026-12-01', preparer: { code: 'a_arbitrer', n: 1 } }] })
+    expect(bloc('echeances')).toMatchObject({ type: 'echeances', lignes: [{ date: '2026-12-01', preparer: { code: 'a_arbitrer', n: 1 } }, { date: '2026-12-03', objet: 'Comité ordre du jour validé' }] })
     expect(bloc('okr_en_retard')).toMatchObject({ lignes: [{ id: 'ENJ-02', pastille: { code: 'progression_retard', n: 10, couleur: 'ecart' } }] })
     expect(bloc('non_conformites')).toMatchObject({ lignes: [{ id: 'NC-001' }, { id: 'NC-002' }] })
     expect(bloc('changements')).toMatchObject({ lignes: [{ id: 'ADR-009' }] })
