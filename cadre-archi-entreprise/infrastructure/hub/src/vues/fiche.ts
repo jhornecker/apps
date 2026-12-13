@@ -41,6 +41,7 @@ export const AVIS: Readonly<Record<string, string>> = {
   creer: 'Client créé : le spawner prépare la stack. L\'état se met à jour dès qu\'il l\'a remontée.',
   arreter: 'Demande d\'arrêt déposée : le spawner l\'applique.',
   demarrer: 'Demande de démarrage déposée : le spawner l\'applique.',
+  appliquer: 'Demande d\'application déposée : le spawner (re)déploie la stack puis contrôle que chaque brique répond.',
   sauvegarder: 'Demande de sauvegarde déposée : le spawner l\'applique.',
   'mettre-a-jour': 'Demande de mise à jour déposée : une sauvegarde est faite avant le changement de version.',
   supprimer: 'Demande de suppression déposée.',
@@ -118,7 +119,7 @@ ${
     : post(a, '/mettre-a-jour', h`<div class="vers"><input class="in mono" name="version" required pattern="[A-Za-z0-9_][A-Za-z0-9_.\\-]{0,127}" placeholder="2026.12.18" aria-label="Version cible" autocomplete="off"><button class="btn" type="submit">Mettre à jour</button></div>`)
 }</div>
 <div class="card p carte-actions"><h2>Actions</h2><div class="sec">Dernière sauvegarde : ${sauvegardeDe(c)}</div>
-<div class="rangee">${d.etat === 'arrete' ? post(a, '/demarrer', h`<button class="btn" type="submit">Démarrer</button>`) : post(a, '/arreter', h`<button class="btn" type="submit">Arrêter</button>`)}${post(a, '/sauvegarder', h`<button class="btn" type="submit">Sauvegarder maintenant</button>`)}</div></div>
+<div class="rangee">${d.etat === 'arrete' ? post(a, '/demarrer', h`<button class="btn" type="submit">Démarrer</button>`) : post(a, '/arreter', h`<button class="btn" type="submit">Arrêter</button>`)}${post(a, '/appliquer', h`<button class="btn" type="submit">Appliquer / Réessayer</button>`)}${post(a, '/sauvegarder', h`<button class="btn" type="submit">Sauvegarder maintenant</button>`)}</div></div>
 <div class="card p danger"><h2>Zone dangereuse</h2><div class="sec">Supprimer un client est irréversible. Une sauvegarde est faite d'abord.</div><a class="btn d" href="/clients/${c.code}/supprimer">Supprimer ce client…</a></div>
 </div></div>`
 }

@@ -87,7 +87,7 @@ describe('pages rendues côté serveur', () => {
     b.annuaire.semer({ adresse: 'intrus@autre.exemple', nom: 'Intrus' })
     const resume = await b.get('/clients/acme')
     expect(resume.statusCode).toBe(200)
-    for (const attendu of ['Santé des briques', 'Ressources et hébergement', 'Mettre à jour vers 2026.12.18', 'Zone dangereuse', 'cadre-acme', 'il y a 20 s']) expect(resume.body).toContain(attendu)
+    for (const attendu of ['Santé des briques', 'Ressources et hébergement', 'Mettre à jour vers 2026.12.18', 'Zone dangereuse', 'Appliquer / Réessayer', 'cadre-acme', 'il y a 20 s']) expect(resume.body).toContain(attendu)
     expect((await b.get('/clients/acme/domaines')).body).toContain('acme.exemple')
     const personnes = await b.get('/clients/acme/personnes')
     expect(personnes.body).toContain('Paul Leroy')
