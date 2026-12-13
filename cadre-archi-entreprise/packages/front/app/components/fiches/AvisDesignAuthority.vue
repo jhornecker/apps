@@ -42,7 +42,12 @@ const etat = computed(() => {
   if (a.demande !== null) return { libelle: t('fiche_archi.avis.demande'), id: a.demande.id, ton: 'demande' as const }
   return { libelle: t('fiche_archi.avis.non_demande'), id: undefined, ton: 'non' as const }
 })
-const seance = computed(() => avis.value?.prochaineSeance ?? null)
+/** Seule une séance à venir (aujourd'hui compris) est affichée : une date passée n'est plus « la prochaine ». */
+const aujourdhui = (): string => new Date().toISOString().slice(0, 10)
+const seance = computed(() => {
+  const s = avis.value?.prochaineSeance ?? null
+  return s !== null && s.date >= aujourdhui() ? s : null
+})
 const peutDemander = computed(() => modifiable.value && avis.value !== null && avis.value.decision === null && avis.value.demande === null)
 const demander = async (): Promise<void> => { await executer(async () => {
   await api.demanderAvisArchitecture({ id: props.id })
@@ -65,6 +70,9 @@ const demander = async (): Promise<void> => { await executer(async () => {
       </template>
       <template v-if="seance !== null">
         · {{ etat.ton === 'non' ? t('fiche_archi.avis.prochaine', { date: date(seance.date) }) : t('fiche_archi.avis.seance', { date: date(seance.date) }) }}
+      </template>
+      <template v-else-if="etat.ton !== 'rendu'">
+        · {{ t('fiche_archi.avis.aucune_seance') }}
       </template>
     </p>
     <button

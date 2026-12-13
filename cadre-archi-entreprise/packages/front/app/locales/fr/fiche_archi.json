@@ -24,7 +24,8 @@
     "seance": "séance du {date}",
     "prochaine": "prochaine séance le {date}",
     "demander": "Demander un avis ou une revue d'architecture →",
-    "demande_ok": "Avis demandé."
+    "demande_ok": "Avis demandé.",
+    "aucune_seance": "aucune séance planifiée"
   },
   "conformite": {
     "titre": "Conformité",

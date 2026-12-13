@@ -27,10 +27,10 @@ describe('avis de la Design Authority', () => {
   const monter = () => mount(AvisDesignAuthority, { props: { id: 'INI-001' }, global: { plugins: [i18n], components: { Carte }, stubs } })
 
   it('avis demandé : état, décision et séance, sans lien pour redemander', async () => {
-    lire.mockResolvedValue(avis({ requis: true, decision: null, avis: null, demande: { id: 'DEC-024', statut: 'soumise' }, prochaineSeance: { id: 'REV-1', date: '2027-01-21' } }))
+    lire.mockResolvedValue(avis({ requis: true, decision: null, avis: null, demande: { id: 'DEC-024', statut: 'soumise' }, prochaineSeance: { id: 'REV-1', date: '2099-01-21' } }))
     const w = monter()
     await flushPromises()
-    expect(w.text()).toContain('Demandé · DEC-024 · séance du 21/01/2027')
+    expect(w.text()).toContain('Demandé · DEC-024 · séance du 21/01/2099')
     expect(w.find('button').exists()).toBe(false)
   })
   it('avis non demandé : lien de demande, qui appelle le serveur', async () => {
@@ -41,6 +41,13 @@ describe('avis de la Design Authority', () => {
     await w.find('button').trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalled()
+  })
+  it('séance passée : « aucune séance planifiée »', async () => {
+    lire.mockResolvedValue(avis({ requis: true, decision: null, avis: null, demande: null, prochaineSeance: { id: 'REV-0', date: '2020-12-02' } }))
+    const w = monter()
+    await flushPromises()
+    expect(w.text()).toContain('aucune séance planifiée')
+    expect(w.text()).not.toContain('02/12/2020')
   })
   it('lecteur : pas de lien de demande ; avis rendu : libellé du serveur', async () => {
     lire.mockResolvedValue(avis({ requis: true, decision: 'DEC-030', avis: 'favorable', demande: null, prochaineSeance: null }, false))
