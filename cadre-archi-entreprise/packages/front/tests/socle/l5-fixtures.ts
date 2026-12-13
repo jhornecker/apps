@@ -1359,9 +1359,7 @@ export const technologieNode: LectureTechnologieApi = {
 export const ecranSeuils: EcranSeuilsApi = {
   "seuils": {
     "prioriteRefonte": {
-      "adequationMax": 3,
-      "utilisateursHaute": 1000,
-      "utilisateursMoyenne": 300
+      "adequationMax": 3
     },
     "delaiRevueMois": 12,
     "horizonFinSupportMois": 6,
@@ -1369,9 +1367,7 @@ export const ecranSeuils: EcranSeuilsApi = {
   },
   "defauts": {
     "prioriteRefonte": {
-      "adequationMax": 3,
-      "utilisateursHaute": 1000,
-      "utilisateursMoyenne": 300
+      "adequationMax": 3
     },
     "delaiRevueMois": 12,
     "horizonFinSupportMois": 6,
@@ -1418,9 +1414,7 @@ export const ecranSeuils: EcranSeuilsApi = {
 export const ecranSeuilsLecteur: EcranSeuilsApi = {
   "seuils": {
     "prioriteRefonte": {
-      "adequationMax": 3,
-      "utilisateursHaute": 1000,
-      "utilisateursMoyenne": 300
+      "adequationMax": 3
     },
     "delaiRevueMois": 12,
     "horizonFinSupportMois": 6,
@@ -1428,9 +1422,7 @@ export const ecranSeuilsLecteur: EcranSeuilsApi = {
   },
   "defauts": {
     "prioriteRefonte": {
-      "adequationMax": 3,
-      "utilisateursHaute": 1000,
-      "utilisateursMoyenne": 300
+      "adequationMax": 3
     },
     "delaiRevueMois": 12,
     "horizonFinSupportMois": 6,
@@ -1485,17 +1477,17 @@ export const apercuSeuils: ApercuSeuilsApi = {
   },
   "apercu": {
     "haute": 3,
-    "moyenne": 1,
+    "moyenne": 3,
     "basse": 0,
-    "sansPriorite": 4,
+    "sansPriorite": 2,
     "aRevoir": 8,
     "finProche": 3
   },
   "ecart": {
     "haute": 0,
-    "moyenne": 0,
+    "moyenne": 2,
     "basse": 0,
-    "sansPriorite": 0,
+    "sansPriorite": -2,
     "aRevoir": 6,
     "finProche": 0
   },
@@ -1514,7 +1506,7 @@ export const apercuSeuilsRefus: ApercuSeuilsApi = {
   "apercu": null,
   "ecart": null,
   "erreur": {
-    "chemin": "prioriteRefonte.utilisateursMoyenne",
-    "detail": "seuils_incoherents"
+    "chemin": "prioriteRefonte.adequationMax",
+    "detail": "valeur_invalide"
   }
 }

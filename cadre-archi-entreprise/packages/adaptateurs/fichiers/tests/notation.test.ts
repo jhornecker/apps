@@ -96,9 +96,9 @@ describe('ParametrageNotationFichiers', () => {
 
   it('seuil manquant : défaut ; clés snake_case', async () => {
     await mkdir(join(racine, 'parametrage'))
-    await writeFile(fichier(), 'priorite_refonte:\n  utilisateurs_haute: 2000\ndelai_revue_mois: 6\n')
+    await writeFile(fichier(), 'priorite_refonte:\n  adequation_max: 4\ndelai_revue_mois: 6\n')
     const lu = await new ParametrageNotationFichiers(racine).lire()
-    expect(lu).toMatchObject({ source: 'fichier', erreur: null, seuils: { delaiRevueMois: 6, horizonFinSupportMois: 6, prioriteRefonte: { adequationMax: 3, utilisateursHaute: 2000, utilisateursMoyenne: 300 } } })
+    expect(lu).toMatchObject({ source: 'fichier', erreur: null, seuils: { delaiRevueMois: 6, horizonFinSupportMois: 6, prioriteRefonte: { adequationMax: 4 } } })
   })
 
   it('fichier invalide (YAML, valeur, incohérence) : défauts et erreur, jamais d\'exception', async () => {
@@ -134,7 +134,7 @@ describe('ParametrageNotationFichiers', () => {
     const [a, b] = await Promise.all([p.ecrire({ delaiRevueMois: 6 }, trace), p.ecrire({ horizonFinSupportMois: 3 }, trace)])
     expect(a.ok && b.ok).toBe(true)
     expect((await p.lire()).seuils).toMatchObject({ delaiRevueMois: 6, horizonFinSupportMois: 3 })
-    expect(await p.ecrire({ prioriteRefonte: { utilisateursMoyenne: 1000 } }, trace)).toMatchObject({ ok: false, erreur: { detail: 'seuils_incoherents' } })
+    expect(await p.ecrire({ prioriteRefonte: { adequationMax: 9 } }, trace)).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
   })
 
   it('fichier existant invalide : écriture refusée (yaml_invalide), fichier jamais écrasé', async () => {

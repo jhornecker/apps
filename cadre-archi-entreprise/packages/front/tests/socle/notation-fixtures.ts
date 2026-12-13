@@ -1934,9 +1934,7 @@ export const onglet: OngletNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -2347,9 +2345,7 @@ export const ongletLecteur: OngletNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -3003,9 +2999,7 @@ export const synthese: SyntheseNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -3128,9 +3122,7 @@ export const syntheseSansNote: SyntheseNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,

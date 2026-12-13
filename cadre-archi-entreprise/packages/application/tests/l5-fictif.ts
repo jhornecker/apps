@@ -117,7 +117,7 @@ export const evaluationsFictives = (): Objet[] => [
   objets.revue({ id: 'REV-2026-12', titre: 'Design authority du 17/12/2026', date: '2026-12-17' }),
 ]
 
-const SEUILS_18 = { prioriteRefonte: { adequationMax: 3, utilisateursHaute: 1000, utilisateursMoyenne: 300 }, delaiRevueMois: 18, horizonFinSupportMois: 6, synchronisationAuto: true }
+const SEUILS_18 = { prioriteRefonte: { adequationMax: 3 }, delaiRevueMois: 18, horizonFinSupportMois: 6, synchronisationAuto: true }
 
 /** Monde des écrans L5 : parc fictif, catalogue, règles, évaluations, journal de synchronisation, seuils tracés. */
 export const mondeL5 = async (roles: Parameters<typeof mondeParc>[0] = ['architecte']) => {

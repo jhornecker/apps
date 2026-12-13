@@ -86,16 +86,16 @@ describe('écran des seuils (maquette 08)', () => {
 
   it('aperçu : effet des seuils saisis sur le parc, refus d\'une saisie incohérente', async () => {
     const m = await mondeL5()
-    const r = await apercuSeuilsNotation(m.deps)({ utilisateursHaute: '2000', delaiRevueMois: '6', horizonFinSupportMois: '12' })
+    const r = await apercuSeuilsNotation(m.deps)({ adequationMax: '4', delaiRevueMois: '6', horizonFinSupportMois: '12' })
     if (!r.ok) throw new Error('lecture')
-    // A8 : la priorité suit la criticité ; les seuils d'utilisateurs saisis ne la changent plus, seules les revues bougent.
+    // A8 : la priorité suit la criticité ; le seuil d'adéquation saisi est le seul à la changer, avec les revues.
     expect(r.valeur.actuel).toMatchObject({ haute: 3, moyenne: 1, basse: 0 })
-    expect(r.valeur.apercu).toMatchObject({ haute: 3, moyenne: 1 })
+    expect(r.valeur.apercu).toMatchObject({ haute: 3, moyenne: 3 })
     expect((r.valeur.apercu?.aRevoir ?? 0) >= r.valeur.actuel.aRevoir).toBe(true)
     expect(r.valeur.ecart?.aRevoir).toBe((r.valeur.apercu?.aRevoir ?? 0) - r.valeur.actuel.aRevoir)
     expect((r.valeur.apercu?.finProche ?? 0) >= r.valeur.actuel.finProche).toBe(true)
-    const ko = await apercuSeuilsNotation(m.deps)({ utilisateursMoyenne: '5000' })
-    expect(ko.ok && [ko.valeur.apercu, ko.valeur.erreur?.detail]).toEqual([null, 'seuils_incoherents'])
+    const ko = await apercuSeuilsNotation(m.deps)({ adequationMax: '9' })
+    expect(ko.ok && [ko.valeur.apercu, ko.valeur.erreur?.detail]).toEqual([null, 'valeur_invalide'])
     const texte = await apercuSeuilsNotation(m.deps)({ delaiRevueMois: 'douze' })
     expect(texte.ok && texte.valeur.erreur?.detail).toBe('valeur_invalide')
   })

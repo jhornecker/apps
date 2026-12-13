@@ -35,8 +35,8 @@ const sorties = async () => {
     technologieNode: valeur(await lireTechnologie(m.deps)({ id: 'TEC-001' })),
     ecranSeuils: valeur(await lireEcranSeuils(m.deps)()),
     ecranSeuilsLecteur: valeur(await lireEcranSeuils(l)()),
-    apercuSeuils: valeur(await apercuSeuilsNotation(m.deps)({ delaiRevueMois: '6', utilisateursHaute: '2000' })),
-    apercuSeuilsRefus: valeur(await apercuSeuilsNotation(m.deps)({ utilisateursMoyenne: '5000' })),
+    apercuSeuils: valeur(await apercuSeuilsNotation(m.deps)({ delaiRevueMois: '6', adequationMax: '4' })),
+    apercuSeuilsRefus: valeur(await apercuSeuilsNotation(m.deps)({ adequationMax: '9' })),
   }
 }
 

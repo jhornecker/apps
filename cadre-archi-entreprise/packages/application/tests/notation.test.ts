@@ -256,10 +256,10 @@ describe('UX-E10 : seuils de la notation', () => {
     const seuilsNotation = new ParametrageNotationMemoire()
     const deps = { ...m.deps, seuilsNotation }
     expect(await lireSeuilsNotation(m.deps)()).toMatchObject({ ok: true, valeur: { source: 'defaut', seuils: { delaiRevueMois: 12 } } })
-    const r = await modifierSeuilsNotation(deps)({ seuils: { delaiRevueMois: 6, prioriteRefonte: { utilisateursHaute: 2000 } }, motif: 'Revue semestrielle décidée en comité' })
-    expect(r).toMatchObject({ ok: true, valeur: { source: 'fichier', seuils: { delaiRevueMois: 6, horizonFinSupportMois: 6, prioriteRefonte: { adequationMax: 3, utilisateursHaute: 2000, utilisateursMoyenne: 300 } } } })
+    const r = await modifierSeuilsNotation(deps)({ seuils: { delaiRevueMois: 6, prioriteRefonte: { adequationMax: 4 } }, motif: 'Revue semestrielle décidée en comité' })
+    expect(r).toMatchObject({ ok: true, valeur: { source: 'fichier', seuils: { delaiRevueMois: 6, horizonFinSupportMois: 6, prioriteRefonte: { adequationMax: 4 } } } })
     expect((await lireSeuilsNotation(deps)()).ok && (await seuilsNotation.lire()).modifications[0]).toMatchObject({ par: 'a.durand', motif: 'Revue semestrielle décidée en comité', le: '2026-11-29T10:00:00.000Z' })
-    expect(await modifierSeuilsNotation(deps)({ seuils: { prioriteRefonte: { utilisateursMoyenne: 5000 } } })).toMatchObject({ ok: false, erreur: { chemin: 'seuils.prioriteRefonte.utilisateursMoyenne', detail: 'seuils_incoherents' } })
+    expect(await modifierSeuilsNotation(deps)({ seuils: { prioriteRefonte: { adequationMax: 9 } } })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
     expect(await modifierSeuilsNotation(deps)({ seuils: { delaiRevueMois: 'douze' } })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
     expect(await modifierSeuilsNotation(m.deps)({ seuils: {} })).toMatchObject({ ok: false, erreur: { detail: 'seuils_non_modifiables' } })
     expect(await modifierSeuilsNotation({ ...deps, identite: IdentiteMemoire.avecRoles('d', 'decideur') })({ seuils: {} })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })

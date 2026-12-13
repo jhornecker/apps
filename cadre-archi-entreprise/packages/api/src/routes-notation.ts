@@ -75,7 +75,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
   commande(serveur, deps, 'marquerNotationRevue', strict({ id: AppId }), Objet, (c, e) => c.marquerNotationRevue(e))
   commande(serveur, deps, 'modifierSeuilsNotation', strict({
     seuils: strict({
-      prioriteRefonte: strict({ adequationMax: entier.optional(), utilisateursHaute: entier.optional(), utilisateursMoyenne: entier.optional() }).optional(),
+      prioriteRefonte: strict({ adequationMax: entier.optional() }).optional(),
       delaiRevueMois: entier.optional(),
       horizonFinSupportMois: entier.optional(),
       synchronisationAuto: z.boolean().optional(),
@@ -128,6 +128,6 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
   // Écran des seuils (maquette 08) et aperçu de l'effet sur le parc avant d'enregistrer.
   lecture(serveur, deps, '/parametrage/notation/ecran', z.object({}), EcranSeuils, (c) => c.lireEcranSeuils())
   lecture(serveur, deps, '/parametrage/notation/apercu', z.object({
-    adequationMax: court(4), utilisateursHaute: court(12), utilisateursMoyenne: court(12), delaiRevueMois: court(4), horizonFinSupportMois: court(4),
+    adequationMax: court(4), delaiRevueMois: court(4), horizonFinSupportMois: court(4),
   }), ApercuSeuils, (c, e) => c.apercuSeuilsNotation(e))
 }

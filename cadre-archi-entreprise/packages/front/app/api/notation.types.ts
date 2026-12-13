@@ -41,7 +41,7 @@ export type NotationApplication = {
   finDeSupport: { le: string | null; atteinte: boolean; connueLe: string | null; ref: string | null; source: 'technologie' | 'repli'; niveau: NiveauFin } | null
   revue: { statut: 'a_noter' | 'a_jour' | 'a_revoir'; aRevoir: boolean; revueLe: string | null; revueImplicite: boolean; prochaineRevue: string | null; motifs: SignalRevue[] }
   seuils: {
-    prioriteRefonte: { adequationMax: number; utilisateursHaute: number; utilisateursMoyenne: number }
+    prioriteRefonte: { adequationMax: number }
     horizonFinSupportMois: number
     delaiRevueMois: number
     synchronisationAuto: boolean
