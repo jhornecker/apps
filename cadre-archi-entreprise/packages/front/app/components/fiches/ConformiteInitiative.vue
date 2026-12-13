@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import Carte from '~/components/socle/Carte.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
+import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheVue, SectionVue } from '~/utils/fiches/types'
 import PastillesDepliables, { type PastilleDepliable } from './PastillesDepliables.vue'
 
@@ -11,9 +13,23 @@ import PastillesDepliables, { type PastilleDepliable } from './PastillesDepliabl
  * Conformité d'une initiative (UX-E20), réutilisable : trois pastilles dépliables (règles évaluées, non-conformités ouvertes, applications
  * touchées) lues sur les liens de la fiche déjà chargée. Affichage seul : rattacher ou détacher se fait dans « Ce que touche » de la Synthèse.
  */
-const props = defineProps<{ fiche: FicheVue }>()
+const props = defineProps<{ id: string; fiche?: FicheVue }>()
 const { t } = useI18n()
-const section = (cle: string): SectionVue | undefined => props.fiche.sections.find((s) => s.cle === cle)
+const api = useApiObjets()
+/** Sans fiche fournie par le parent, le composant lit lui-même la fiche de l'initiative (réutilisable partout, sans dépendre du parent). */
+const lue = ref<FicheVue | undefined>(undefined)
+const charger = async (): Promise<void> => {
+  if (props.fiche !== undefined) return
+  try {
+    lue.value = construireFiche(await api.lireFiche({ id: props.id }))
+  } catch {
+    lue.value = undefined
+  }
+}
+onMounted(charger)
+watch(() => props.id, () => { void charger() })
+const source = computed(() => props.fiche ?? lue.value)
+const section = (cle: string): SectionVue | undefined => source.value?.sections.find((s) => s.cle === cle)
 const lignes = (cle: string) => section(cle)?.lignes ?? []
 const ncOuvertes = computed(() => lignes('entrant_concerne_nc').filter((l) => l.statut === 'ouverte'))
 const pastilles = computed<readonly PastilleDepliable[]>(() => [
