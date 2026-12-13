@@ -113,19 +113,24 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :orpheline="orpheline"
       :titre="fiche.titre"
     />
-    <FicheBandeau
-      :fiche="fiche"
-      :figee="edition"
-      @change="charger"
-    />
-    <ActionsFiche
-      :objet="fiche.brut"
-      :modifiable="fiche.modifiable"
-      :en-edition="edition"
-      @change="charger"
-      @modifier="edition = true; onglet = 'synthese'"
-      @ouvrir="onglet = $event"
-    />
+    <div
+      :class="{ 'entete-ini': fiche.type === 'initiative' }"
+    >
+      <FicheBandeau
+        :fiche="fiche"
+        :figee="edition"
+        :avec-titre="fiche.type === 'initiative'"
+        @change="charger"
+      />
+      <ActionsFiche
+        :objet="fiche.brut"
+        :modifiable="fiche.modifiable"
+        :en-edition="edition"
+        @change="charger"
+        @modifier="edition = true; onglet = 'synthese'"
+        @ouvrir="onglet = $event"
+      />
+    </div>
     <BoutonExportSlide
       v-if="!edition && fiche.type === 'instance'"
       commande="exporterSlideInstance"
@@ -216,5 +221,8 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
 </template>
 
 <style scoped>
+.entete-ini > :first-child { flex: 1 1 24rem; min-width: 0; }
+.entete-ini > :last-child { flex: none; }
+.entete-ini { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
 .fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 </style>

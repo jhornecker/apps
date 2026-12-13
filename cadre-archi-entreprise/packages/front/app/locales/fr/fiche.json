@@ -136,7 +136,8 @@
     "chargeJh": "Charge (j/h)",
     "confiance": "Confiance",
     "accompagnementPct": "Accompagnement (%)",
-    "produitEndoflife": "Produit endoflife.date"
+    "produitEndoflife": "Produit endoflife.date",
+    "calendrier": "Calendrier"
   },
   "section": {
     "sortant_vise": "Gaps visés",
@@ -279,8 +280,15 @@
     "titre": "Où en est l'initiative",
     "etape": "Étape {n} sur {total} : {etape}.",
     "echeance": "Prochaine échéance : porte {porte} {quand}, {fournis} attendus sur {total}.",
-    "au": "au {instance} du {date}",
-    "sans_date": "sans date de séance"
+    "au": "au {instance} du {date}{jours}",
+    "sans_date": "sans date de séance",
+    "dans": " (dans {n} jours)",
+    "attendus": "Attendus fournis",
+    "rouges": "{n} alerte rouge | {n} alertes rouges",
+    "oranges": "{n} alerte orange | {n} alertes orange",
+    "et": "et",
+    "sur_parcours": "sur le parcours : {causes}.",
+    "voir_gouvernance": "Voir dans Gouvernance →"
   },
   "touche": {
     "titre_initiative": "Ce que touche l'initiative",
@@ -326,5 +334,7 @@
       "via_gap": "Via un gap"
     },
     "renvoi": "{libelle} → {onglet}"
-  }
+  },
+  "annuaire": "annuaire",
+  "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)"
 }

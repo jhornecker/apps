@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
+import Carte from '~/components/socle/Carte.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useTagsParc } from '~/composables/useTagsParc'
@@ -12,7 +13,8 @@ import { analyserTag, suggererTags } from '~/utils/tags'
  * Carte « Tags » de la fiche d'une initiative : les tags « famille : valeur » posés, et une saisie avec auto-complétion sur les familles et valeurs déjà
  * utilisées dans le parc. L'écriture est la vraie commande `modifierObjet` (champ `tags`, droits et empreinte contrôlés par le serveur).
  */
-const props = defineProps<{ fiche: FicheVue }>()
+/** `integre` : les tags se montrent dans la carte Description (UX-E20), sans carte ni titre propres. */
+const props = defineProps<{ fiche: FicheVue; integre?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const api = useApiObjets()
@@ -64,8 +66,14 @@ const CROIX = '×'
 </script>
 
 <template>
-  <Carte :titre="t('tags.titre')">
-    <p class="aide">
+  <component
+    :is="integre === true ? 'div' : Carte"
+    v-bind="integre === true ? {} : { titre: t('tags.titre') }"
+  >
+    <p
+      v-if="integre !== true"
+      class="aide"
+    >
       {{ t('tags.aide') }}
     </p>
     <ul
@@ -149,7 +157,7 @@ const CROIX = '×'
       </div>
     </div>
     <MessageErreur :message="erreur" />
-  </Carte>
+  </component>
 </template>
 
 <style scoped>

@@ -3,7 +3,6 @@ import ArbreLiens from '~/components/fiches/ArbreLiens.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
-import CarteValeur from '~/components/fiches/CarteValeur.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
 import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
@@ -12,16 +11,43 @@ import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import type { ParentCapacite } from '~/utils/capacites-ajout'
 import { afficheEnArbre } from '~/utils/environnement'
 import type { FicheVue } from '~/utils/fiches/types'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { libelleTrimestre, resoudreCalendrier } from '~/utils/edition-rubriques'
+import { nomAffiche } from '~/utils/personnes'
 
 /**
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
  * type (score, notation, alertes, arbitrage), corps, attributs, enfants d'une capacité, liens et citations. Configuration par type.
  */
-defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean }>()
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
+const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean }>()
+
+/**
+ * Initiative (UX-E20) : les « Caractéristiques » ne gardent que ce que l'en-tête et les autres blocs ne disent pas. « Échéance » et « Date souhaitée »
+ * fusionnent en une ligne Calendrier (début → fin, durée) ; le porteur porte le badge « annuaire » quand il y est. Valeur, origine et classement sont ailleurs.
+ */
+const RETIRES_INITIATIVE = ['origine', 'dateSouhaitee', 'dureeTrimestres', 'echeance', 'classementEcheance'] as const
+const calendrier = computed(() => {
+  const b = props.fiche.brut
+  const debut = typeof b['dateSouhaitee'] === 'string' ? b['dateSouhaitee'] : ''
+  const duree = b['dureeTrimestres'] === undefined || b['dureeTrimestres'] === null ? '' : String(b['dureeTrimestres'])
+  const r = resoudreCalendrier({ mode: 'debut', debut, fin: '', duree, build: '', coutTrimestriel: null })
+  const fin = r.fin !== '' ? r.fin : typeof b['echeance'] === 'string' ? b['echeance'] : ''
+  if (debut === '' && fin === '') return ''
+  const plage = `${debut === '' ? '—' : libelleTrimestre(debut)} → ${fin === '' ? '—' : libelleTrimestre(fin)}`
+  return duree === '' ? plage : t('fiche.calendrier_valeur', { plage, n: Number(duree) }, Number(duree))
+})
+const attributsInitiative = computed(() => {
+  const gardes = props.fiche.attributs.filter((a) => !(RETIRES_INITIATIVE as readonly string[]).includes(a.cle))
+  const lignes = gardes.map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), texte: formater(a), annuaire: a.cle === 'porteur' && typeof a.valeur === 'string' && props.fiche.noms?.[a.valeur] !== undefined, nom: a.cle === 'porteur' ? nomAffiche(props.fiche.noms, typeof a.valeur === 'string' ? a.valeur : null) : null }))
+  const aMettre = { cle: 'calendrier', libelle: t('fiche.champ.calendrier'), texte: calendrier.value, annuaire: false, nom: null }
+  const i = lignes.findIndex((l) => l.cle === 'porteur')
+  const tous = calendrier.value === '' ? lignes : [...lignes.slice(0, i + 1), aMettre, ...lignes.slice(i + 1)]
+  return tous.map((l) => (l.nom !== null && l.annuaire ? { ...l, texte: l.nom } : l))
+})
 </script>
 
 <template>
@@ -35,6 +61,7 @@ const formater = useFormatChamp()
     <FriseOuOnEnEst
       v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
+      @ouvrir="emit('ouvrir', $event)"
     />
     <ScoreCardInitiative
       v-if="!edition && fiche.type === 'initiative'"
@@ -66,14 +93,48 @@ const formater = useFormatChamp()
       v-if="!edition && fiche.type === 'decision' && budget && fiche.brut['arbitrageBudgetaire']"
       :arbitrage="fiche.brut['arbitrageBudgetaire'] as never"
     />
+    <div
+      v-if="!edition && fiche.type === 'initiative'"
+      class="deuxcol bloc"
+    >
+      <Carte :titre="t('fiche.synthese.corps')">
+        <Markdown
+          v-if="fiche.corps"
+          :source="fiche.corps"
+        />
+        <CarteTags
+          :fiche="fiche"
+          integre
+          @change="emit('change')"
+        />
+      </Carte>
+      <Carte :titre="t('fiche.synthese.attributs')">
+        <dl class="attributs">
+          <template
+            v-for="a in attributsInitiative"
+            :key="a.cle"
+          >
+            <dt>{{ a.libelle }}</dt>
+            <dd>
+              {{ a.texte }}
+              <Pill
+                v-if="a.annuaire"
+                couleur="conforme"
+                :libelle="t('fiche.annuaire')"
+              />
+            </dd>
+          </template>
+        </dl>
+      </Carte>
+    </div>
     <Carte
-      v-if="!edition && fiche.corps"
+      v-if="!edition && fiche.type !== 'initiative' && fiche.corps"
       :titre="t('fiche.synthese.corps')"
     >
       <Markdown :source="fiche.corps" />
     </Carte>
     <div
-      :class="fiche.type === 'initiative' ? 'deuxcol' : ''"
+      v-if="fiche.type !== 'initiative'"
       class="bloc"
     >
       <Carte
@@ -98,18 +159,7 @@ const formater = useFormatChamp()
           </template>
         </dl>
       </Carte>
-      <CarteValeur
-        v-if="!edition && fiche.type === 'initiative'"
-        :id="fiche.id"
-        :valeur="fiche.brut['valeur'] as never"
-        :version="fiche.empreinte"
-      />
     </div>
-    <CarteTags
-      v-if="!edition && fiche.type === 'initiative'"
-      :fiche="fiche"
-      @change="emit('change')"
-    />
     <EnfantsCapacite
       v-if="!edition && enfantsVisibles && parentCapacite"
       :parent="parentCapacite"
