@@ -8,7 +8,7 @@ export type EntreeModifierSeuilsNotation = { seuils: unknown; motif?: string | n
 
 /**
  * Modifie les seuils de la notation (EPIC Q12) : architecte ; saisie partielle fusionnée sur les seuils courants puis validée par zod
- * (`seuils_incoherents` si la moyenne dépasse la haute) ; tracée (instant, auteur, motif) dans `parametrage/notation.yaml`. Un fichier existant invalide est refusé (`yaml_invalide`).
+ ; tracée (instant, auteur, motif) dans `parametrage/notation.yaml`. Un fichier existant invalide est refusé (`yaml_invalide`).
  */
 export const modifierSeuilsNotation =
   (deps: DepsSecurite & DepsSeuilsNotation & { horloge: Horloge }) =>

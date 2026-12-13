@@ -148,4 +148,20 @@ describe('noterAdequationTechnique', () => {
     expect(c.verdicts.find((x) => x.regle === 'REG-INT-01')?.le).toBe('2026-12-06')
     expect(c.verdicts.find((x) => x.regle === 'REG-DON-01')?.le).toBe('2026-12-07')
   })
+
+  it('relecture Opus : changer le niveau garde l\'explication et la preuve du verdict ; la raison d\'un N/A reste sans être renvoyée', async () => {
+    const m = await monde()
+    const app = await lire(m)
+    await m.poser({ ...app, conformite: { ...app.conformite, verdicts: [
+      { regle: 'REG-INT-01', niveau: 'conforme', raison: null, explication: 'Question de l\'assistant : la plateforme est-elle utilisée ?', preuve: { source: 'archi.pptx', repere: 'diapositive 3' }, appui: null, nc: null, provenance: 'assistant', par: 'a.durand', le: '2026-12-01' },
+      { regle: 'REG-DON-01', niveau: 'non_applicable', raison: 'Aucune donnée client', explication: null, preuve: null, appui: null, nc: null, provenance: 'saisi', par: 'a.durand', le: '2026-12-01' },
+    ] } } as Application)
+    const r = await noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Bon', verdicts: [{ regle: 'REG-INT-01', niveau: 'moyennement_conforme' }, { regle: 'REG-DON-01', niveau: 'non_applicable' }] })
+    expect(r.ok).toBe(true)
+    const c = (await lire(m)).conformite
+    expect(c.verdicts.find((x) => x.regle === 'REG-INT-01')).toMatchObject({
+      niveau: 'moyennement_conforme', explication: 'Question de l\'assistant : la plateforme est-elle utilisée ?', preuve: { source: 'archi.pptx' }, provenance: 'saisi',
+    })
+    expect(c.verdicts.find((x) => x.regle === 'REG-DON-01')).toMatchObject({ niveau: 'non_applicable', raison: 'Aucune donnée client', le: '2026-12-01' })
+  })
 })

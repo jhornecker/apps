@@ -62,6 +62,18 @@ describe('cascade règles → familles → note globale', () => {
     expect(noteGlobaleEffective(c, regles)).toBe(2)
   })
 
+  it('note globale importée ou de l\'assistant face à un calcul : forcée aussi', () => {
+    for (const provenance of ['importe', 'assistant'] as const) {
+      const c = conformite({ globale: { note: 2, motif: null, provenance, ...par } })
+      expect(noteArchitectureCascade(c, regles)).toMatchObject({ note: 2, etat: 'forcee', calculee: 4 })
+    }
+  })
+
+  it('note globale sans calcul : saisie', () => {
+    const c = conformite({ verdicts: [], globale: { note: 3, motif: null, ...par } })
+    expect(noteArchitectureCascade(c, regles)).toMatchObject({ note: 3, etat: 'saisie', calculee: null })
+  })
+
   it('un N/A ne compte pas, une famille de N/A seuls est vide', () => {
     const c = conformite({ verdicts: [v('REG-DON-01', 'non_applicable'), v('REG-DON-02', 'non_applicable'), v('REG-COD-01', 'conforme')] })
     const n = noteArchitectureCascade(c, regles)

@@ -20,7 +20,6 @@ export const CHAMPS_MODIFIABLES = {
   // UX-E10-F04 : les versions passent par leurs commandes (`enregistrerVersion`, `positionnerVersion`, `retirerVersion`).
   technologie: ['titre', 'tags', 'categorie', 'produitEndoflife', 'corps'],
   // UX-E10-F07 : graphe et verdicts passent par leurs commandes ; une évaluation validée n'est plus modifiable.
-  evaluation: ['titre', 'tags', 'corps'],
   // UX-E17 : une idée se modifie par `modifierIdee` seulement (le demandeur ou l'architecte, tant qu'elle est à l'étude).
   idee: [],
   instance: ['titre', 'typeInstance', 'organe', 'portefeuille', 'date', 'dureeMin', 'membres', 'tags', 'corps'],
@@ -45,7 +44,6 @@ export const STATUTS_MODIFIABLES = {
   instance: ['planifiee', 'ordre_du_jour_valide'],
   exercice: ['ouvert'],
   technologie: ['active'],
-  evaluation: ['brouillon'],
   idee: [],
   regle: ['brouillon', 'active'],
   application: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'],

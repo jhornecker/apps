@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lireAdequationFonctionnelle, lireAdequationTechnique, lireSyntheseAdequation, noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
+import { apercuAdequationFonctionnelle, apercuAdequationTechnique, lireAdequationFonctionnelle, lireAdequationTechnique, lireNotationApplication, lireNotationParc, lireSyntheseAdequation, noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
 import { mondeParc } from './parc-fictif.ts'
 import { objets } from './outils.ts'
 
@@ -58,6 +58,19 @@ describe('lectures de l\'adéquation', () => {
     expect(f).toMatchObject({ ok: true, valeur: { avis: { texte: 'Besoin couvert.' }, utilisateurs: 1400, gestes: { noter: { permis: true } } } })
   })
 
+  it('la note proposée de la santé suit la cascade partout : fiche, notation de l\'application, parc', async () => {
+    const m = await monde()
+    await noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Écarts partout.', verdicts: [{ regle: 'REG-INT-01', niveau: 'non_conforme' }, { regle: 'REG-DON-01', niveau: 'non_conforme' }] })
+    const t = await lireAdequationTechnique(m.deps)({ id: 'APP-002' })
+    if (!t.ok) throw new Error('lecture refusée')
+    expect(t.valeur.conformite.note).toBe(1)
+    const n = await lireNotationApplication(m.deps)({ id: 'APP-002' })
+    expect(n.ok && n.valeur.sante.proposition).toEqual(t.valeur.apercu.proposition)
+    const parc = await lireNotationParc(m.deps)({})
+    const ligne = parc.ok ? parc.valeur.lignes.find((l) => l.application === 'APP-002') : undefined
+    expect(ligne?.sante.proposee).toBe(t.valeur.apercu.proposition.note)
+  })
+
   it('le graphe de l\'application donne C1 et C2, les échanges en question et les contradictions ouvertes', async () => {
     const m = await monde()
     await m.poser(objets.application({
@@ -72,11 +85,47 @@ describe('lectures de l\'adéquation', () => {
     expect(t.valeur.graphe.traits.c2?.map((x) => x.mode)).toEqual(['utilisation', 'api_synchrone'])
   })
 
+  it('relecture Opus : actives par famille, barème et table des notes servis, geste « Valider le schéma » servi', async () => {
+    const m = await monde()
+    await m.poser(objets.application({
+      id: 'APP-020', titre: 'Application avec schéma', conformite: { graphe: { ...GRAPHE, contradictions: [{ cle: 'c1', sujet: 'Mode d\'échange', porteSur: 'e2', versions: [{ source: 'a' }, { source: 'b' }] }] } },
+    }))
+    const t = await lireAdequationTechnique(m.deps)({ id: 'APP-020' })
+    if (!t.ok) throw new Error('lecture refusée')
+    expect(t.valeur.conformite.familles.find((f) => f.famille === 'integration')?.actives).toBe(2)
+    expect(t.valeur.conformite.bareme).toEqual({ conforme: 5, moyennement_conforme: 3, non_conforme: 1 })
+    expect(t.valeur.conformite.niveauxDesNotes).toEqual(['non_conforme', 'non_conforme', 'moyennement_conforme', 'conforme', 'conforme'])
+    expect(t.valeur.gestes.validerGraphe).toEqual({ permis: false, raison: 'contradictions' })
+    const sans = await lireAdequationTechnique(m.deps)({ id: 'APP-002' })
+    expect(sans.ok && sans.valeur.gestes.validerGraphe).toEqual({ permis: true, raison: null })
+    const lecteur = await monde(['lecteur'])
+    const l = await lireAdequationTechnique(lecteur.deps)({ id: 'APP-002' })
+    expect(l.ok && l.valeur.gestes.validerGraphe).toEqual({ permis: false, raison: 'role' })
+  })
+
   it('lisibles par tout rôle, gestes refusés sans le rôle ; objet inconnu et identifiant invalide refusés', async () => {
     const m = await monde(['lecteur'])
     expect(await lireSyntheseAdequation(m.deps)({ id: 'APP-002' })).toMatchObject({ ok: true, valeur: { gestes: { noterFonctionnelle: { permis: false, raison: 'role' } } } })
     expect(await lireAdequationTechnique(m.deps)({ id: 'APP-002' })).toMatchObject({ ok: true, valeur: { gestes: { noter: { permis: false, raison: 'role' } } } })
     expect(await lireAdequationFonctionnelle(m.deps)({ id: 'APP-999' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
     expect(await lireAdequationFonctionnelle(m.deps)({ id: 'x' })).toMatchObject({ ok: false, erreur: { chemin: 'id' } })
+  })
+
+  it('aperçu du brouillon : la cascade du serveur suit la saisie, rien n\'est écrit, mêmes refus que l\'enregistrement', async () => {
+    const m = await monde()
+    const avant = await lireAdequationTechnique(m.deps)({ id: 'APP-002' })
+    const a = await apercuAdequationTechnique(m.deps)({
+      id: 'APP-002', verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }, { regle: 'REG-INT-02', niveau: 'conforme' }, { regle: 'REG-DON-01', niveau: 'non_conforme' }],
+      familles: [{ famille: 'donnees', niveau: 'moyennement_conforme', motif: 'Reprise prévue' }],
+    })
+    expect(a.ok && a.valeur.conformite.note).toBe(4)
+    expect(a.ok && a.valeur.conformite.comptes).toMatchObject({ conforme: 2, nonConforme: 1, nonNotees: 0 })
+    expect(a.ok && a.valeur.avis).toBeNull()
+    expect(await lireAdequationTechnique(m.deps)({ id: 'APP-002' })).toEqual(avant)
+    expect(await apercuAdequationTechnique(m.deps)({ id: 'APP-002', verdicts: [{ regle: 'REG-XXX-99', niveau: 'conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'regle_inconnue' } })
+    const f = await apercuAdequationFonctionnelle(m.deps)({ id: 'APP-002', criticite: 'basse', criteres: { completude: 'complete', satisfaction: 'bonne' } })
+    expect(f.ok && f.valeur.application.criticite).toBe('basse')
+    expect(f.ok && f.valeur.apercu.proposition.note).not.toBeNull()
+    expect(await apercuAdequationFonctionnelle(m.deps)({ id: 'APP-002', criteres: { dette: 'forte' } as never })).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
   })
 })

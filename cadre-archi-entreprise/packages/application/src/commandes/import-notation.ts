@@ -1,12 +1,12 @@
 import {
   AppId, conformiteRenseignee, err, NombreUtilisateurs, noteArchitectureCascade, noteGlobaleEffective, noteProposee, ok, retenueImportee, textePourTableur,
-  type Application, type AxeNotation, type Evaluation, type Objet, type Regle, type Result, type Technologie,
+  type Application, type AxeNotation, type Objet, type Regle, type Result, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { COLONNES_NOTATION, FEUILLE_NOTATION } from '../import/gabarit-notation.ts'
 import type { Langue } from '../import/gabarits.ts'
 import type { Cellule, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
-import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
+import { entreesProposition, technologiesDe } from '../requetes/notation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { appliquerCriteres } from './renseigner-criteres.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -43,7 +43,7 @@ export type LigneImportNotation = {
 /** `aAppliquer` : lignes sans erreur qui changent quelque chose (rendu par le serveur, audit m6). */
 export type ApercuImportNotation = { lignes: LigneImportNotation[]; inchangees: number; erreurs: number; aAppliquer: number }
 
-type Contexte = { technologies: (app: Application) => Promise<Technologie[]>; evaluations: readonly Objet[]; regles: readonly Regle[]; le: string }
+type Contexte = { technologies: (app: Application) => Promise<Technologie[]>; regles: readonly Regle[]; le: string }
 
 const contexte = async (deps: DepsEcriture): Promise<Contexte> => {
   const cache = new Map<string, Objet | undefined>()
@@ -52,17 +52,17 @@ const contexte = async (deps: DepsEcriture): Promise<Contexte> => {
     return cache.get(id)
   }
   const regles = (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle')
-  return { technologies: (app) => technologiesDe(app, lire), evaluations: await deps.depot.lister('evaluation'), regles, le: deps.horloge.aujourdhui() }
+  return { technologies: (app) => technologiesDe(app, lire), regles, le: deps.horloge.aujourdhui() }
 }
 
 const proposees = async (app: Application, c: Contexte): Promise<Record<AxeNotation, number | null>> => {
-  const e = entreesProposition(app, await c.technologies(app), c.le, evaluationRetenueDe(app, c.evaluations) as Evaluation | null, c.regles)
+  const e = entreesProposition(app, await c.technologies(app), c.le, c.regles)
   return { sante: noteProposee('sante', e).note, adequation: noteProposee('adequation', e).note }
 }
 
-/** Note globale d'architecture en place (UX-E19) : la cascade de la conformité si elle est renseignée, sinon l'ancienne note de l'architecte. */
+/** Note globale d'architecture en place (UX-E19) : la cascade de la conformité si elle est renseignée. */
 const noteGlobale = (app: Application, regles: readonly Regle[]): number | null =>
-  conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : (app.architecture.noteArchitecte?.note ?? null)
+  conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : null
 
 const valeurActuelle = (app: Application, champ: ChampNotationImporte, regles: readonly Regle[]): ValeurChamp => {
   switch (champ) {
@@ -139,8 +139,7 @@ const lireValeur = (champ: ChampNotationImporte, c: Cellule | undefined): Valeur
 type Analyse = { ligne: LigneImportNotation; app: Application | null; appliquee: Application | null }
 
 /**
- * Application de la ligne en mémoire (N14-7) : mêmes mutations que la saisie (`appliquerCriteres`, `appliquerNoteArchitecte`, le
- * commentaire de l'architecte est gardé), puis provenance `importe` sur les valeurs posées ; notes d'axe par `retenueImportee`.
+ * Application de la ligne en mémoire (N14-7) : mêmes mutations que la saisie (`appliquerCriteres`), puis provenance `importe` sur les valeurs posées ; notes d'axe par `retenueImportee`.
  */
 const appliquerLigne = async (app: Application, valeurs: ReadonlyMap<ChampNotationImporte, ValeurChamp>, motif: string | null, par: string, c: Contexte): Promise<Application> => {
   const importe = <T extends { provenance: string } | null>(v: T): T => (v === null ? v : { ...v, provenance: 'importe' })

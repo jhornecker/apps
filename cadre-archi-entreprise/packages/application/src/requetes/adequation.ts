@@ -1,14 +1,16 @@
 import {
-  AppId, AvisGeneral, ClassementTime, Criticite, ok, DateIso, disposer, Disposition, contradictionsOuvertes, echangesEnQuestion, ecartTime, EtatFamille, etatRevueAxe,
+  AppId, AvisGeneral, BAREME_CONFORMITE, ClassementTime, Criticite, ok, DateIso, disposer, Disposition, contradictionsOuvertes, echangesEnQuestion, ecartTime, EtatFamille, etatRevueAxe,
   FamilleRegle, finDeSupportApplication, GrapheApplication, NiveauConformite, NiveauRegle, noteArchitectureCascade, NoteArchitectureCascade, noteProposee, NoteSurCinq, NotationApplication,
-  optionsRetenue, prioriteRefonte, RegId, resoudreChoix, schemasEvaluation, StatutRevue, timePropose, VerdictApplication, VerificationRegle,
+  niveauDepuisNote, optionsRetenue, prioriteRefonte, RegId, resoudreChoix, schemasEvaluation, StatutRevue, timePropose, VerdictApplication, VerificationRegle,
   type Application, type AxeNotation, type Regle, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
+import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { transformationFonctionnelle, transformationTechnique, type Appliquer, type SaisieFonctionnelle, type SaisieTechnique } from '../commandes/noter-adequation.ts'
 import { tous, type DepsRequete } from './commun.ts'
-import { TraitLien, traitsLiens } from './evaluation-ecran.ts'
+import { TraitLien, traitsLiens } from './traits-liens.ts'
 import { geste } from './notation-parc.ts'
 import { Geste, SignalEcran, TechnologieUtilisee, AxeApercu } from './notation-ecrans-sorties.ts'
 import { choixLus, entreesProposition, notationDe, type DepsSeuilsNotation } from './notation.ts'
@@ -77,6 +79,8 @@ export const FamilleConformite = z.strictObject({
   famille: FamilleRegle,
   regles: z.array(RegleConformite),
   notees: z.number().int(),
+  /** Règles actives de la famille (les retirées qui portent encore un verdict n'y comptent pas) : l'écran affiche « notées sur actives ». */
+  actives: z.number().int(),
   calcule: NiveauConformite.nullable(),
   effectif: NiveauConformite.nullable(),
   etat: EtatFamille,
@@ -97,6 +101,10 @@ export const AdequationTechnique = z.strictObject({
     calculee: NoteArchitectureCascade.shape.calculee,
     globale: z.strictObject({ note: NoteSurCinq, motif: z.string().nullable(), par: z.string(), le: DateIso }).nullable(),
     familles: z.array(FamilleConformite),
+    /** Barème du serveur : note globale d'un niveau saisi au panneau (conforme 5, moyennement 3, non conforme 1). */
+    bareme: z.strictObject({ conforme: NoteSurCinq, moyennement_conforme: NoteSurCinq, non_conforme: NoteSurCinq }),
+    /** Niveau d'une note globale de 1 à 5 (index = note − 1), pour relire une note saisie ou importée dans le panneau. */
+    niveauxDesNotes: z.array(NiveauConformite).length(5),
     comptes: z.strictObject({ conforme: z.number().int(), moyennement: z.number().int(), nonConforme: z.number().int(), nonApplicable: z.number().int(), nonNotees: z.number().int() }),
   }),
   graphe: z.strictObject({
@@ -109,7 +117,7 @@ export const AdequationTechnique = z.strictObject({
   }),
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
-  gestes: z.strictObject({ noter: Geste, graphe: Geste, exporter: Geste }),
+  gestes: z.strictObject({ noter: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
 })
 export type AdequationTechnique = z.infer<typeof AdequationTechnique>
 
@@ -122,17 +130,24 @@ const revueDe = (app: Application, axe: AxeNotation, ctx: Contexte, signaux: Ret
 }
 
 /** Contexte de lecture commun : l'application, ses technologies, les règles (la cascade en a besoin). */
-const lire = async (deps: Deps, action: 'lireSyntheseAdequation' | 'lireAdequationFonctionnelle' | 'lireAdequationTechnique', id: string) => {
+const lire = async (
+  deps: Deps, action: 'lireSyntheseAdequation' | 'lireAdequationFonctionnelle' | 'lireAdequationTechnique' | 'apercuAdequationFonctionnelle' | 'apercuAdequationTechnique', id: string,
+  transformation?: Result<Appliquer, ErreurCommande>,
+) => {
   const acces = autoriser(deps, action, id)
   if (!acces.ok) return acces
+  if (transformation !== undefined && !transformation.ok) return transformation
   const lu = await lireApplication(deps, id)
   if (!lu.ok) return lu
-  const [ctx, regles, initiatives] = await Promise.all([contexte(deps, lu.valeur), tous(deps.index, 'regle'), tous(deps.index, 'initiative')])
-  return ok({ app: lu.valeur, u: acces.valeur, ctx, regles, initiatives })
+  const [ctx, initiatives] = await Promise.all([contexte(deps, lu.valeur), tous(deps.index, 'initiative')])
+  // Aperçu : la saisie du brouillon est appliquée en mémoire, rien n'est écrit ; mêmes contrôles que l'enregistrement.
+  const app = transformation === undefined ? ok(lu.valeur) : transformation.valeur(lu.valeur, ctx.regles, acces.valeur.id, ctx.aujourdhui)
+  if (!app.ok) return app
+  return ok({ app: app.valeur, u: acces.valeur, ctx, regles: ctx.regles, initiatives })
 }
 
 const apercuAxe = (app: Application, axe: AxeNotation, ctx: Contexte, regles: readonly Regle[]): z.infer<typeof AxeApercu> => {
-  const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, null, regles)
+  const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, regles)
   const proposition = noteProposee(axe, entrees)
   const choix = resoudreChoix(choixLus(app)[axe], proposition.note)
   return { proposition, options: optionsRetenue(proposition.note), choix, motifDemande: choix?.mode === 'forcee' }
@@ -140,7 +155,7 @@ const apercuAxe = (app: Application, axe: AxeNotation, ctx: Contexte, regles: re
 
 type LecturePartielle = { app: Application; ctx: Contexte; regles: readonly Regle[]; initiatives: Parameters<typeof notationDe>[1] }
 
-const notationDeLecture = (l: LecturePartielle) => notationDe(l.app, l.initiatives, l.ctx.aujourdhui, l.ctx.seuils, l.ctx.technologies, l.ctx.evaluations, l.regles)
+const notationDeLecture = (l: LecturePartielle) => notationDe(l.app, l.initiatives, l.ctx.aujourdhui, l.ctx.seuils, l.ctx.technologies, l.regles)
 
 const resume = (l: LecturePartielle, axe: AxeNotation) => {
   const n = notationDeLecture(l)
@@ -167,7 +182,7 @@ export const lireSyntheseAdequation =
     const propose = timePropose(app.adequationFonctionnelle, app.santeTechnique)
     return ok({
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
-      poids: { criticite: app.criticite, utilisateurs: app.nombreUtilisateurs?.valeur ?? null, prioriteRefonte: prioriteRefonte(app.adequationFonctionnelle, app.nombreUtilisateurs?.valeur ?? null, ctx.seuils), signaux },
+      poids: { criticite: app.criticite, utilisateurs: app.nombreUtilisateurs?.valeur ?? null, prioriteRefonte: prioriteRefonte(app.adequationFonctionnelle, app.criticite, ctx.seuils), signaux },
       time: { propose, decide: app.time, ecart: ecartTime(app.time, propose) },
       fonctionnelle: axe('adequation', app.avisFonctionnel),
       technique: axe('sante', app.avisTechnique),
@@ -176,10 +191,8 @@ export const lireSyntheseAdequation =
   }
 
 /** Onglet « Adéquation fonctionnelle » : critères, aperçu de la note, avis, mise à jour. Tout rôle reconnu. */
-export const lireAdequationFonctionnelle =
-  (deps: Deps) =>
-  async (entree: { id: string }): Promise<Result<AdequationFonctionnelle, ErreurCommande>> => {
-    const l = await lire(deps, 'lireAdequationFonctionnelle', entree.id)
+const construireFonctionnelle = async (deps: Deps, action: 'lireAdequationFonctionnelle' | 'apercuAdequationFonctionnelle', id: string, saisie?: SaisieFonctionnelle): Promise<Result<AdequationFonctionnelle, ErreurCommande>> => {
+    const l = await lire(deps, action, id, saisie === undefined ? undefined : transformationFonctionnelle(saisie))
     if (!l.ok) return l
     const { app, u, ctx, regles, initiatives } = l.valeur
     const { n } = resume({ app, ctx, regles, initiatives }, 'adequation')
@@ -194,7 +207,20 @@ export const lireAdequationFonctionnelle =
       revue: revueDe(app, 'adequation', ctx, signaux, null, n.revue.motifs.filter((m) => m.motif === 'livraison')),
       gestes: { noter: geste(u, 'noterAdequationFonctionnelle') },
     })
-  }
+}
+export const lireAdequationFonctionnelle = (deps: Deps) => (entree: { id: string }): Promise<Result<AdequationFonctionnelle, ErreurCommande>> =>
+  construireFonctionnelle(deps, 'lireAdequationFonctionnelle', entree.id)
+/** Aperçu de l'onglet fonctionnel avec la saisie du brouillon (rien n'est écrit) : l'écran n'a rien à calculer. */
+export const apercuAdequationFonctionnelle = (deps: Deps) => (entree: { id: string } & SaisieFonctionnelle): Promise<Result<AdequationFonctionnelle, ErreurCommande>> => {
+  const { id, ...saisie } = entree
+  return construireFonctionnelle(deps, 'apercuAdequationFonctionnelle', id, saisie)
+}
+
+/** « Valider le schéma » : refusé sans le droit, puis pour un graphe déjà validé ou qui a des contradictions ouvertes (même ordre que la commande). */
+const gesteValider = (droit: z.infer<typeof Geste>, graphe: GrapheApplication): z.infer<typeof Geste> =>
+  !droit.permis ? droit
+    : graphe.valideLe !== null ? { permis: false, raison: 'graphe_valide' }
+      : contradictionsOuvertes(graphe).length > 0 ? { permis: false, raison: 'contradictions' } : droit
 
 const comptesDe = (verdicts: readonly VerdictApplication[], actives: number) => {
   const c = (niveau: VerdictApplication['niveau']) => verdicts.filter((v) => v.niveau === niveau).length
@@ -202,10 +228,8 @@ const comptesDe = (verdicts: readonly VerdictApplication[], actives: number) => 
 }
 
 /** Onglet « Adéquation technique » : santé, conformité à l'architecture (cascade), schémas C1 / C2, avis, mise à jour. Tout rôle reconnu. */
-export const lireAdequationTechnique =
-  (deps: Deps) =>
-  async (entree: { id: string }): Promise<Result<AdequationTechnique, ErreurCommande>> => {
-    const l = await lire(deps, 'lireAdequationTechnique', entree.id)
+const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique' | 'apercuAdequationTechnique', id: string, saisie?: SaisieTechnique): Promise<Result<AdequationTechnique, ErreurCommande>> => {
+    const l = await lire(deps, action, id, saisie === undefined ? undefined : transformationTechnique(saisie))
     if (!l.ok) return l
     const { app, u, ctx, regles, initiatives } = l.valeur
     const { n } = resume({ app, ctx, regles, initiatives }, 'sante')
@@ -218,6 +242,7 @@ export const lireAdequationTechnique =
       famille: f.famille,
       regles: regles.filter((r) => r.famille === f.famille && (r.statut === 'active' || verdicts.has(r.id))).toSorted((a, b) => a.id.localeCompare(b.id))
         .map((r) => ({ id: r.id, titre: r.titre, niveau: r.niveau, verification: r.verification, critere: r.critere, retiree: r.statut !== 'active', verdict: verdicts.get(r.id) ?? null })),
+      actives: regles.filter((r) => r.famille === f.famille && r.statut === 'active').length,
       notees: f.notees, calcule: f.calcule, effectif: f.effectif, etat: f.etat,
       saisie: f.saisie === null ? null : { niveau: f.saisie.niveau, motif: f.saisie.motif, par: f.saisie.par, le: f.saisie.le },
     })).filter((f) => f.regles.length > 0 || f.saisie !== null)
@@ -226,7 +251,8 @@ export const lireAdequationTechnique =
     const c1 = contenus.c1 === null ? null : disposer({ niveau: 'c1', ...contenus.c1 })
     const c2 = contenus.c2 === null ? null : disposer({ niveau: 'c2', ...contenus.c2 })
     const technologies = technologiesUtilisees(app, ctx)
-    const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, null, regles)
+    const ncAOuvrir = c.verdicts.filter((v) => v.niveau === 'non_conforme' && v.nc === null).length
+    const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, regles)
     return ok({
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
       criteres: app.criteres,
@@ -238,6 +264,8 @@ export const lireAdequationTechnique =
         note: cascade.note, etat: cascade.etat, calculee: cascade.calculee,
         globale: c.globale === null ? null : { note: c.globale.note, motif: c.globale.motif, par: c.globale.par, le: c.globale.le },
         familles,
+        bareme: { ...BAREME_CONFORMITE },
+        niveauxDesNotes: [1, 2, 3, 4, 5].map(niveauDepuisNote),
         comptes: comptesDe(c.verdicts, regles.filter((r) => r.statut === 'active').length),
       },
       graphe: {
@@ -252,9 +280,20 @@ export const lireAdequationTechnique =
       revue: revueDe(app, 'sante', ctx, signaux, fin, n.revue.motifs.filter((m) => m.motif === 'livraison' || m.motif === 'referentiel_techno')),
       gestes: {
         noter: geste(u, 'noterAdequationTechnique'),
-        graphe: geste(u, 'noterAdequationTechnique'),
-        exporter: geste(u, 'noterAdequationTechnique'),
+        graphe: geste(u, 'modifierGrapheApplication', 'trancherContradictionApplication', 'validerGrapheApplication'),
+        validerGraphe: gesteValider(geste(u, 'validerGrapheApplication'), c.graphe),
+        exporter: geste(u, 'exporterSchemaApplication'),
+        ouvrirNc: !extensionsActives(deps).includes('architecture') ? { permis: false, raison: 'extension_inactive' }
+          : ncAOuvrir === 0 ? { permis: false, raison: 'aucune_nc' } : geste(u, 'ouvrirNcDepuisVerdict'),
+        ncAOuvrir,
       },
     })
-  }
+}
+export const lireAdequationTechnique = (deps: Deps) => (entree: { id: string }): Promise<Result<AdequationTechnique, ErreurCommande>> => construireTechnique(deps, 'lireAdequationTechnique', entree.id)
+/** Aperçu de l'onglet technique avec la saisie du brouillon (verdicts, niveaux, note globale) : la cascade est celle du serveur, rien n'est écrit. */
+export const apercuAdequationTechnique = (deps: Deps) => (entree: { id: string } & SaisieTechnique): Promise<Result<AdequationTechnique, ErreurCommande>> => {
+  const { id, ...saisie } = entree
+  return construireTechnique(deps, 'apercuAdequationTechnique', id, saisie)
+}
+
 

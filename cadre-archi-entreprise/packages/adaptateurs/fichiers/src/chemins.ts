@@ -13,7 +13,6 @@ export const DOSSIER_PAR_TYPE = {
   instance: 'instances',
   exercice: 'exercices',
   technologie: 'technologies',
-  evaluation: 'evaluations',
   idee: 'idees',
 } as const satisfies Record<TypeObjet, string>
 

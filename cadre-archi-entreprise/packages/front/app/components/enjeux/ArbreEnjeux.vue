@@ -118,7 +118,11 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
                 </span>
               </div>
               <div class="kr-valeur">
-                <b>{{ valeurActuelle(r) ?? t('enjeux.a_mesurer') }}</b> <span v-if="valeurCibleFormatee(r) !== null">{{ t('enjeux.cible', { cible: valeurCibleFormatee(r) }) }}</span>
+                <b>{{ valeurActuelle(r) ?? t('enjeux.a_mesurer') }}</b> <span v-if="valeurCibleFormatee(r) !== null">{{ t('enjeux.cible', { cible: valeurCibleFormatee(r) }) }}</span> <span
+                  v-if="r.progression !== null"
+                  class="muted"
+                  data-testid="progression-resultat"
+                >{{ t('enjeux.progression_atteinte', { n: r.progression }) }}</span>
               </div>
               <div
                 class="barre"

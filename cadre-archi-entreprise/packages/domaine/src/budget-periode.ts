@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CampagneId, type ExerciceId, type IniId } from './id.ts'
 import { EtatCampagne, NatureCampagne, PeriodeCampagne } from './budget.ts'
-import { campagneDe, dureePeriode, debutPeriode, estProjetee, estRetenueSurExercice, idCampagne, rangsPeriode, trimestresPeriode } from './budget-campagnes.ts'
+import { campagneDe, dureePeriode, debutPeriode, estNonRetenueSurExercice, estProjetee, estRetenueSurExercice, idCampagne, rangsPeriode, trimestresPeriode } from './budget-campagnes.ts'
 import type { MontantsInitiative } from './budget-montants.ts'
 import { CodeParametre } from './codes.ts'
 import { Trimestre } from './consolidation.ts'
@@ -25,6 +25,8 @@ export type LignePeriode = {
   readonly retenue: boolean
   /** V13-3 (révisé après audit) : close ou abandonnée. Son consommé compte au passé (trimestres traités, passé, base réévaluée), jamais à l'avenir (trimestres non traités). */
   readonly finale: boolean
+  /** Non retenue au sens de `estNonRetenueSurExercice` (comprend les initiatives sans budget) : un seul compteur pour l'arbitrage, le bandeau et la Roadmap. */
+  readonly nonRetenue: boolean
   /** V13-4 : projetée (dans la campagne, pas `non_retenue`) et non retenue ; vivante, pas un reliquat. */
   readonly projetee: boolean
   /** RG-BUD-18 : reliquat engagé (déjà retiré du disponible). */
@@ -74,7 +76,7 @@ export const lignePeriode = (
   const retenue = compte && estRetenueSurExercice(i, exercice)
   const partCapex = m.buildExercice > 0 ? m.compositionExercice.capex / m.buildExercice : 0
   return {
-    initiative: i.id, portefeuille: i.portefeuille, retenue, finale, projetee: compte && !retenue && !finale, reliquat: m.reliquatEngage,
+    initiative: i.id, portefeuille: i.portefeuille, retenue, finale, nonRetenue: estNonRetenueSurExercice(i, m, exercice), projetee: compte && !retenue && !finale, reliquat: m.reliquatEngage,
     consommation: RANGS.map((r) => m.trimestresExercice[r - 1]?.total ?? 0),
     runTrimestre: RANGS.map((r) => m.trimestresExercice[r - 1]?.run ?? 0),
     reliquatTrimestre: RANGS.map((r) => (m.reliquatEngage ? (m.trimestresExercice[r - 1]?.total ?? 0) : 0)),
@@ -299,10 +301,17 @@ export const atterrissagePortefeuille = (cadre: CadrePeriode, lignes: readonly L
     const consommation = consommationPortefeuille(cadre, lignes, p, [rang], !traite)
     return { rang, traite, consommation, base: baseTrimestre(cadre, lignes, p, rang), atterri: traite || bq === null ? consommation : Math.max(bq, consommation) }
   })
-  const consomme = somme(trimestres.filter((t) => t.traite).map((t) => t.atterri))
-  const restant = somme(trimestres.filter((t) => !t.traite).map((t) => t.atterri))
+  // Décision porteur (13 déc.) : l'atterrissage est celui du retenu, il peut dépasser le budget mais jamais descendre sous le retenu ;
+  // un trimestre non engagé prend toujours sa part (base réévaluée) ; l'écart éventuel au retenu est porté par le dernier trimestre à venir.
+  const retenu = montantRetenu(cadre, lignes, p)
+  const brut = somme(trimestres.map((t) => t.atterri))
+  const manque = Math.max(0, retenu - brut)
+  const dernierAVenir = trimestres.reduce((k, t, i) => (t.traite ? k : i), -1)
+  const ajuste = trimestres.map((t, i) => (i === dernierAVenir ? { ...t, atterri: t.atterri + manque } : t))
+  const consomme = somme(ajuste.filter((t) => t.traite).map((t) => t.atterri)) + (dernierAVenir === -1 ? manque : 0)
+  const restant = somme(ajuste.filter((t) => !t.traite).map((t) => t.atterri))
   const total = consomme + restant
-  return { portefeuille: p, enveloppe, baseReevaluee: bq, consomme, restant, total, ecart: enveloppe === null ? null : total - enveloppe, trimestres }
+  return { portefeuille: p, enveloppe, baseReevaluee: bq, consomme, restant, total, ecart: enveloppe === null ? null : total - enveloppe, trimestres: ajuste }
 }
 
 /** RG-PER-09 à 11, 13 : atterrissage de l'exercice ; le groupe « sans portefeuille » n'apparaît que s'il a de l'engagé. */

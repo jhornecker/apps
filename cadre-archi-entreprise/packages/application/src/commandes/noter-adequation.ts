@@ -85,8 +85,12 @@ const appliquerVerdicts = (c: NotationConformite, saisis: readonly VerdictSaisi[
       continue
     }
     if (!NiveauConformite.safeParse(s.niveau).success) return err(validation(`verdicts.${i}.niveau`, 'valeur_invalide'))
+    // Raison et explication non envoyées : on garde celles du verdict (la question d'un « à confirmer », l'explication de l'assistant).
+    // La raison ne vaut que pour un « non applicable ».
+    const raison = s.niveau !== 'non_applicable' ? null : s.raison === undefined ? (actuel?.raison ?? null) : texte(s.raison)
+    const explication = s.explication === undefined ? (actuel?.explication ?? null) : texte(s.explication)
     const lu = VerdictApplication.safeParse({
-      regle: s.regle, niveau: s.niveau, raison: texte(s.raison), explication: texte(s.explication),
+      regle: s.regle, niveau: s.niveau, raison, explication,
       preuve: actuel?.preuve ?? null, appui: actuel?.appui ?? null, nc: s.niveau === 'non_conforme' ? (actuel?.nc ?? null) : null, provenance: 'saisi', par, le,
     })
     if (!lu.success) return err(validation(`verdicts.${i}.${lu.error.issues[0]?.path.join('.') ?? 'niveau'}`, lu.error.issues[0]?.message === 'verdict_incoherent' ? 'verdict_incoherent' : 'valeur_invalide'))
@@ -156,7 +160,7 @@ const noterOnglet = async (
     const motifs: string[] = []
     if (retenue !== undefined) {
       const technologies = await technologiesDe(app, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined })
-      const entrees = entreesProposition(app, technologies, le, null, regles)
+      const entrees = entreesProposition(app, technologies, le, regles)
       const r = retenirUnAxe(axe, retenue, avant, entrees, par, le)
       if (!r.ok) return r
       if (r.valeur !== null) {
@@ -174,46 +178,61 @@ const noterOnglet = async (
   })
 }
 
+export type Appliquer = (app: Application, regles: ReglesLues, par: string, le: string) => Result<Application, ErreurCommande>
+export type SaisieFonctionnelle = Omit<EntreeNoterAdequationFonctionnelle, 'id' | 'avis' | 'retenue'>
+export type SaisieTechnique = Omit<EntreeNoterAdequationTechnique, 'id' | 'avis' | 'retenue'>
+
+/** Ce que saisit l'onglet fonctionnel, contrôlé, sous forme d'une transformation de l'application (partagée avec l'aperçu, qui n'écrit rien). */
+export const transformationFonctionnelle = (entree: SaisieFonctionnelle): Result<Appliquer, ErreurCommande> => {
+  const criticite = entree.criticite === undefined ? undefined : Criticite.safeParse(entree.criticite)
+  if (criticite?.success === false) return err(validation('criticite', 'valeur_invalide'))
+  const permis = controlerCriteres(entree.criteres, CRITERES_FONCTIONNELS)
+  if (!permis.ok) return permis
+  return ok((app, _regles, par, le) => {
+    const base: Application = criticite === undefined || criticite.data === app.criticite ? app : { ...app, criticite: criticite.data }
+    return appliquerCriteres(base, { criteres: entree.criteres, nombreUtilisateurs: entree.nombreUtilisateurs }, par, le)
+  })
+}
+
+/** Ce que saisit l'onglet technique, contrôlé, sous forme d'une transformation de l'application (partagée avec l'aperçu). */
+export const transformationTechnique = (entree: SaisieTechnique): Result<Appliquer, ErreurCommande> => {
+  const permis = controlerCriteres(entree.criteres, CRITERES_TECHNIQUES)
+  if (!permis.ok) return permis
+  return ok((app, regles, par, le) => {
+    const criteres = appliquerCriteres(app, { criteres: entree.criteres }, par, le)
+    if (!criteres.ok) return criteres
+    let conformite = criteres.valeur.conformite
+    if (entree.verdicts !== undefined) {
+      const verdicts = appliquerVerdicts(conformite, entree.verdicts, regles, par, le)
+      if (!verdicts.ok) return verdicts
+      conformite = { ...conformite, verdicts: verdicts.valeur }
+    }
+    if (entree.familles !== undefined) {
+      const familles = appliquerFamilles(conformite, entree.familles, par, le)
+      if (!familles.ok) return familles
+      conformite = { ...conformite, familles: familles.valeur }
+    }
+    if (entree.globale !== undefined) {
+      const globale = appliquerGlobale(conformite, entree.globale, par, le)
+      if (!globale.ok) return globale
+      conformite = { ...conformite, globale: globale.valeur }
+    }
+    return ok({ ...criteres.valeur, conformite })
+  })
+}
+
 /** Onglet « Adéquation fonctionnelle » : criticité et poids, trois critères, retenue de l'axe adéquation, avis général. */
 export const noterAdequationFonctionnelle =
   (deps: DepsEcriture) =>
   async (entree: EntreeNoterAdequationFonctionnelle): Promise<Result<Application, ErreurCommande>> => {
-    const criticite = entree.criticite === undefined ? undefined : Criticite.safeParse(entree.criticite)
-    if (criticite?.success === false) return err(validation('criticite', 'valeur_invalide'))
-    const permis = controlerCriteres(entree.criteres, CRITERES_FONCTIONNELS)
-    if (!permis.ok) return permis
-    return noterOnglet(deps, 'fonctionnelle', entree.id, entree.avis, entree.retenue, (app, _regles, par, le) => {
-      const base: Application = criticite === undefined || criticite.data === app.criticite ? app : { ...app, criticite: criticite.data }
-      return appliquerCriteres(base, { criteres: entree.criteres, nombreUtilisateurs: entree.nombreUtilisateurs }, par, le)
-    })
+    const t = transformationFonctionnelle(entree)
+    return t.ok ? noterOnglet(deps, 'fonctionnelle', entree.id, entree.avis, entree.retenue, t.valeur) : t
   }
 
 /** Onglet « Adéquation technique » : dette et stabilité, verdicts par règle, niveaux de famille, note globale, retenue de l'axe santé, avis. */
 export const noterAdequationTechnique =
   (deps: DepsEcriture) =>
   async (entree: EntreeNoterAdequationTechnique): Promise<Result<Application, ErreurCommande>> => {
-    const permis = controlerCriteres(entree.criteres, CRITERES_TECHNIQUES)
-    if (!permis.ok) return permis
-    return noterOnglet(deps, 'technique', entree.id, entree.avis, entree.retenue, (app, regles, par, le) => {
-      const criteres = appliquerCriteres(app, { criteres: entree.criteres }, par, le)
-      if (!criteres.ok) return criteres
-      let conformite = criteres.valeur.conformite
-      if (entree.verdicts !== undefined) {
-        const verdicts = appliquerVerdicts(conformite, entree.verdicts, regles, par, le)
-        if (!verdicts.ok) return verdicts
-        conformite = { ...conformite, verdicts: verdicts.valeur }
-      }
-      if (entree.familles !== undefined) {
-        const familles = appliquerFamilles(conformite, entree.familles, par, le)
-        if (!familles.ok) return familles
-        conformite = { ...conformite, familles: familles.valeur }
-      }
-      if (entree.globale !== undefined) {
-        const globale = appliquerGlobale(conformite, entree.globale, par, le)
-        if (!globale.ok) return globale
-        conformite = { ...conformite, globale: globale.valeur }
-      }
-      return ok({ ...criteres.valeur, conformite })
-    })
+    const t = transformationTechnique(entree)
+    return t.ok ? noterOnglet(deps, 'technique', entree.id, entree.avis, entree.retenue, t.valeur) : t
   }
-

@@ -3,7 +3,7 @@ import type { CouleurStatut } from '~/utils/statuts'
 import type { ProfilFlash } from '~/utils/flash-profil'
 
 /** Flash par profil (`GET /flash-profil`) : ce que le serveur sert, à afficher tel quel. Le front ne calcule ni total, ni droit, ni périmètre. */
-export type PastilleFlash = { code: string; n?: number; couleur: CouleurStatut }
+export type PastilleFlash = { code: string; n?: number; periode?: string; couleur: CouleurStatut }
 export type LienFlash = { cle: string; chemin: string }
 export type TuileFlash = {
   code: string

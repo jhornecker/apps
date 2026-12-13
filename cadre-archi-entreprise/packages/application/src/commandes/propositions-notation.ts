@@ -1,10 +1,10 @@
 import { comparerCodes,
   AppId, axeDuCritere, CitationNotation, CritereProposable, err, noteProposee, ok, PropositionsNotation,
-  propositionDejaEnPlace, retenirNote, valeurProposeeValide, avecPropositions, type Application, type NoteRetenue, type PropositionCritere, type Result,
+  propositionDejaEnPlace, retenirNote, valeurProposeeValide, avecPropositions, type Application, type NoteRetenue, type PropositionCritere, type Regle, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
-import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
+import { entreesProposition, technologiesDe } from '../requetes/notation.ts'
 import { actif, appeler, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type ErreurCommande } from './commun.ts'
 import { sourcesApplication, verifierCitation, type DepsSources } from './sources-notation.ts'
@@ -35,7 +35,6 @@ const CONSIGNE = [
   '  completude : complete | partielle | insuffisante',
   '  satisfaction : bonne | moyenne | mauvaise',
   '  contournements : aucun | quelques_uns | nombreux',
-  '  architecture : note entière de 1 à 5',
   'Citer pour chaque proposition le nom exact du bloc source et un extrait recopié mot pour mot.',
 ].join('\n')
 
@@ -135,7 +134,7 @@ const avecStatut = (bloc: PropositionsNotation, criteres: ReadonlySet<string>, s
 
 /**
  * Retient des propositions en attente (N12-9, N12-10) : sans `criteres` ni `axe`, toutes ; un critère prend la provenance `assistant`
- * (auteur : celui qui retient) ; `architecture` pose la note de l'architecte. Avec `axe` (case ✓ du parc) : les propositions de l'axe
+ * (auteur : celui qui retient). Avec `axe` (case ✓ du parc) : les propositions de l'axe
  * **et** la note proposée qui en résulte, retenue en mode `proposee` avec la provenance `assistant`. Une seule écriture.
  */
 export const retenirPropositionsNotation =
@@ -164,7 +163,7 @@ export const retenirPropositionsNotation =
       const champs: Record<string, unknown> = {}
       if (axe !== null) {
         const technologies = await technologiesDe(modifiee, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined })
-        const proposee = noteProposee(axe.data, entreesProposition(modifiee, technologies, le, evaluationRetenueDe(modifiee, await deps.depot.lister('evaluation')))).note
+        const proposee = noteProposee(axe.data, entreesProposition(modifiee, technologies, le, (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle'))).note
         if (proposee === null) return err(validation('axe', 'aucune_note_proposee'))
         const note = retenirNote(axe.data, { mode: 'proposee' }, proposee)
         if (!note.ok) return note

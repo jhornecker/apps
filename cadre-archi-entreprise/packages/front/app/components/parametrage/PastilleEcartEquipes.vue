@@ -14,6 +14,7 @@ const props = defineProps<{ ligne: LigneEcartEquipesApi | undefined; trimestre: 
 const { t } = useI18n()
 const { formaterMontantK } = useFormatBudget()
 const t2 = computed(() => props.trimestre.split('-').toReversed().join(' '))
+const annee = computed(() => props.trimestre.slice(0, 4))
 const montant = (euros: number | null): string => formaterMontantK(Math.abs(euros ?? 0))
 const montants = (l: LigneEcartEquipesApi): { enveloppe: string; staffing: string; ecart: string } => ({ enveloppe: montant(l.capaciteAnnuelle), staffing: montant(l.coutAnnuel), ecart: montant(l.ecartAnnuel) })
 /** Capacité complète du portefeuille (enveloppe annuelle − staffing annuel), lue au serveur : la même chose que la fenêtre Équipes. */
@@ -23,7 +24,7 @@ const completAnnuel = computed(() => {
   if (l.statutAnnuel === 'cout_non_renseigne') return t('equipes.ecart.cout_non_renseigne')
   if (l.statutAnnuel === 'capacite_non_fixee') return t('equipes.ecart.bande_sans_enveloppe', montants(l))
   const dit = l.statutAnnuel === 'depassement' ? 'annuel_depassement' : l.statutAnnuel === 'disponible' ? 'annuel_disponible' : 'annuel_equilibre'
-  return t('equipes.ecart.bande', { ...montants(l), ecart: t(`equipes.ecart.${dit}`, { ecart: montant(l.ecartAnnuel) }) })
+  return t('equipes.ecart.bande', { ...montants(l), ecart: t(`equipes.ecart.${dit}`, { ecart: montant(l.ecartAnnuel), annee: annee.value }) })
 })
 const complet = computed(() => {
   const l = props.ligne
@@ -40,13 +41,13 @@ const texte = computed(() => {
   const l = props.ligne
   if (props.court !== true || l === undefined || complet.value === '') return complet.value
   if (props.annuel === true) {
-    if (l.statutAnnuel === 'disponible') return t('equipes.ecart.annuel_court_disponible', { ecart: montant(l.ecartAnnuel) })
-    if (l.statutAnnuel === 'depassement') return t('equipes.ecart.annuel_court_depassement', { ecart: montant(l.ecartAnnuel) })
-    if (l.statutAnnuel === 'equilibre') return t('equipes.ecart.annuel_equilibre')
+    if (l.statutAnnuel === 'disponible') return t('equipes.ecart.annuel_court_disponible', { ecart: montant(l.ecartAnnuel), annee: annee.value })
+    if (l.statutAnnuel === 'depassement') return t('equipes.ecart.annuel_court_depassement', { ecart: montant(l.ecartAnnuel), annee: annee.value })
+    if (l.statutAnnuel === 'equilibre') return t('equipes.ecart.annuel_equilibre', { annee: annee.value })
     return l.statutAnnuel === 'cout_non_renseigne' ? t('equipes.ecart.court_cout_non_renseigne') : t('equipes.ecart.court_incomplet')
   }
-  if (l.statut === 'disponible') return t('equipes.ecart.court_disponible', { ecart: montant(l.ecart) })
-  if (l.statut === 'depassement') return t('equipes.ecart.court_depassement', { ecart: montant(l.ecart) })
+  if (l.statut === 'disponible') return t('equipes.ecart.court_disponible', { ecart: montant(l.ecart), trimestre: t2.value })
+  if (l.statut === 'depassement') return t('equipes.ecart.court_depassement', { ecart: montant(l.ecart), trimestre: t2.value })
   return l.statut === 'cout_non_renseigne' ? t('equipes.ecart.court_cout_non_renseigne') : t('equipes.ecart.court_incomplet')
 })
 const couleur = computed(() => {
