@@ -1,0 +1,21 @@
+# UX-E21-F02 · Préparer une revue en séance
+
+**Epic** : UX-E21 · Revue d'engagement  
+**Périmètre** : application, API, front  
+**LLD** : `docs/lld/revue-engagement.md` (§ 2.2, 2.8)
+
+## Story
+
+En tant qu'architecte ou porteur, je veux préparer une revue en choisissant une séance du calendrier, pour que la date de la revue soit celle d'un vrai comité.
+
+## Règles
+
+| RG-REV-05 | La séance doit convenir (même type d'instance, portefeuille compatible) et ne pas être close ; une séance passée est possible pour régulariser, signalée. |
+| RG-REV-08 | Droits : architecte et porteur (sur ses initiatives) préparent, modifient, retirent ; seul l'architecte propose la décision. Contrôlé par le serveur. |
+| RG-REV-09 | « Proposer un arbitrage » offre en premier « Revue d'engagement de cette initiative » ; l'arbitrage entre initiatives ne change pas. |
+
+## Critères d'acceptation
+
+- [ ] La date d'une revue n'est jamais saisie à la main : elle vient de la séance.
+- [ ] Un rôle non autorisé reçoit un refus serveur.
+- [ ] La frise dit où on en est (étape, prochaine revue, séance, attendus) avec un seul bouton d'action.
