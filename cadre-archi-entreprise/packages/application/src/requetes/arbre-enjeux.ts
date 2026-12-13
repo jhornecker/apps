@@ -72,6 +72,14 @@ const calculer = (calcul: CodeCalcul, ref: Referentiel): number | null => {
       let evaluees = 0
       let conformes = 0
       for (const app of actuelles) {
+        // UX-E19 : le verdict de l'application (seul « conforme » compte conforme ; N/A écarté) ; à défaut, l'ancienne évaluation validée.
+        const niveau = app.conformite.verdicts.find((v) => v.regle === calcul.regle)?.niveau
+        if (niveau !== undefined) {
+          if (niveau === 'non_applicable') continue
+          evaluees += 1
+          if (niveau === 'conforme') conformes += 1
+          continue
+        }
         const verdict = evaluationRetenueDe(app, ref.evaluations)?.verdicts.find((v) => v.regle === calcul.regle)
         if (verdict === undefined || (verdict.statut !== 'conforme' && verdict.statut !== 'ecart')) continue
         evaluees += 1
