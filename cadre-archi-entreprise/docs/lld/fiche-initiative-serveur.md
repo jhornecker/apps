@@ -20,7 +20,7 @@ suite complète au versement.
 - **Un seul coût de build et un seul coût de run** (question Q2) : le formulaire et l'onglet Planning et budget lisent et écrivent les mêmes montants.
 - **Petites lectures serveur** qui remplacent du calcul ou des appels en rafale du front : réponses de qualification « déduites », noms de l'annuaire
   partout sur la fiche, criticité et TIME des applications touchées dans la même lecture, recherche d'un enjeu par son code (`O1.1`).
-- **L'onglet Gouvernance n'est pas dans ce lot** (question Q1, recommandé) : date de porte prise sur une séance, attendus cochés tout seuls (dont ceux
+- **L'onglet Gouvernance n'est pas dans ce lot** (Q1, tranchée le 13 décembre : avec la revue d'engagement) : date de porte prise sur une séance, attendus cochés tout seuls (dont ceux
   qui dépendent de l'avis de la Design Authority), porte non passée, maturité du chiffrage, phrase de la frise et bouton principal sont déjà conçus
   dans la LLD de la revue d'engagement (`docs/lld/revue-engagement.md`, UX-E21, § 2.5 à 2.9) sur le **nouveau** modèle des revues. Les écrire ici sur
   l'ancien modèle des portes, puis les réécrire au lot R2, serait du travail jeté. La maquette garde ces simulations jusqu'à R6.
@@ -275,6 +275,7 @@ Branche dédiée (consigne du porteur) : `lot/fiche-initiative-serveur` sur la m
 - **Q1 — Gouvernance dans ce lot ou avec la revue d'engagement ?** Recommandé : avec la revue d'engagement (date de séance, attendus automatiques,
   avis de la Design Authority, porte non passée, frise), parce que ses règles sont déjà conçues sur le nouveau modèle des revues ; la maquette garde
   la simulation d'ici là. Autre choix : les écrire maintenant sur les portes A et B, puis les réécrire au lot R2.
+  *Tranchée par le porteur (13 décembre 2026, 23 h 32) : avec la revue d'engagement.*
 - **Q2 — Un seul coût de build ?** Recommandé : le budget fait foi ; le coût de build du formulaire est le coût total demandé (une seule ligne tant que
   l'initiative n'est pas découpée, lecture seule sinon). Autre choix : garder un coût « estimé » à côté du budget, avec l'écart affiché.
 - **Q3 — Sans équipe sur l'initiative, quel coût trimestriel ?** Recommandé : la moyenne des équipes du portefeuille (à défaut, de toutes). Autre choix :
