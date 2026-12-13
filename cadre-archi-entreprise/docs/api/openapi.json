@@ -11474,6 +11474,116 @@
         }
       }
     },
+    "/catalogue/types/{type}": {
+      "get": {
+        "operationId": "get_catalogue_types_type",
+        "summary": "Decrire type saisie",
+        "tags": [
+          "referentiel"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "decrireTypeSaisie",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "initiative",
+                        "lot",
+                        "application",
+                        "decision",
+                        "nc",
+                        "capacite",
+                        "regle",
+                        "enjeu",
+                        "gap",
+                        "instance"
+                      ]
+                    },
+                    "libelle": {
+                      "type": "string"
+                    },
+                    "identifiant": {
+                      "type": "string"
+                    },
+                    "creable": {
+                      "type": "boolean"
+                    },
+                    "modifiable": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S_c9354f95b4de"
+                      }
+                    },
+                    "creation": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S_c9354f95b4de"
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "libelle",
+                    "identifiant",
+                    "creable",
+                    "modifiable",
+                    "creation"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/chat/conversations": {
       "get": {
         "operationId": "get_chat_conversations",
@@ -72254,6 +72364,163 @@
             "type": "null"
           }
         ]
+      },
+      "S_c9354f95b4de": {
+        "type": "object",
+        "properties": {
+          "champ": {
+            "type": "string"
+          },
+          "libelle": {
+            "type": "string"
+          },
+          "genre": {
+            "type": "string",
+            "enum": [
+              "texte",
+              "texte_long",
+              "code",
+              "code_parametre",
+              "nombre",
+              "montant",
+              "trimestre",
+              "date",
+              "liste_textes",
+              "sous_enveloppes",
+              "run",
+              "note_valeur",
+              "note_taille",
+              "statut",
+              "reference"
+            ]
+          },
+          "valeurs": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "libelle": {
+                      "type": "string"
+                    },
+                    "synonymes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "libelle",
+                    "synonymes"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "euros",
+                  "euros_par_an",
+                  "trimestre",
+                  "trimestres",
+                  "note_1_5",
+                  "note_fibonacci"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ambiguites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "source_sous_enveloppe",
+                    "nature_sous_enveloppe",
+                    "ajout_ou_remplacement",
+                    "opex_projet_ou_run",
+                    "perimetre_budget"
+                  ]
+                },
+                "question": {
+                  "type": "string"
+                },
+                "choix": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "libelle": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "libelle"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "code",
+                "question",
+                "choix"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "creation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "obligatoire": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "obligatoire"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "champ",
+          "libelle",
+          "genre",
+          "valeurs",
+          "unite",
+          "ambiguites",
+          "creation"
+        ],
+        "additionalProperties": false
       },
       "S_c93c3e379975a928": {
         "base": {

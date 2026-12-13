@@ -41,6 +41,7 @@
 | GET | `/budget/snapshots/:id/acte` | lecture | previsualiserActe | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/snapshots/:id/comparaison` | lecture | comparerSnapshot | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/carte-capacites` | lecture | carteCapacites | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/catalogue/types/:type` | lecture | decrireTypeSaisie | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/chat/conversations` | lecture | listerConversations | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/chat/conversations/:id` | lecture | lireConversation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/chat/conversations/:id/propositions/:proposition/arbitrage.xlsx` | lecture | telechargerArbitrage | architecte, decideur, porteur, lecteur, responsable_production |

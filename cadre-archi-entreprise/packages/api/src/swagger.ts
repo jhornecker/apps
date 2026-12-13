@@ -34,7 +34,9 @@ export const swaggerDemande = (env: Readonly<Record<string, string | undefined>>
   return true
 }
 
-export const estRouteSwagger = (chemin: string): boolean => chemin === PREFIXE_SWAGGER || chemin.startsWith(`${PREFIXE_SWAGGER}/`)
+/** Les seuls chemins servis par la documentation : le reste de `/catalogue/…` (ex. `/catalogue/types/:type`) est une route métier, avec jeton et catalogue. */
+const CHEMINS_SWAGGER: ReadonlySet<string> = new Set([PREFIXE_SWAGGER, `${PREFIXE_SWAGGER}/`, `${PREFIXE_SWAGGER}/init.js`, `${PREFIXE_SWAGGER}/openapi.json`, ...Object.keys(FICHIERS).map((f) => `${PREFIXE_SWAGGER}/${f}`)])
+export const estRouteSwagger = (chemin: string): boolean => CHEMINS_SWAGGER.has(chemin)
 
 /** Enregistre la documentation interactive. À appeler APRÈS toutes les routes métier : le document est généré à la première demande. */
 export const enregistrerSwagger = (serveur: FastifyInstance): void => {

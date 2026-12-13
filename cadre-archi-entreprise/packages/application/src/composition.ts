@@ -66,6 +66,7 @@ import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsu
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
+import { decrireTypeSaisie } from './requetes/decrire-type.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, proposerComplexite, proposerPorte, renseignerAttendu, validerComplexite } from './commandes/validation.ts'
 import { lireValidation } from './requetes/validation.ts'
@@ -438,6 +439,7 @@ const composerBase = (deps: DepsApplication) => {
     lireAgenda: lireAgenda(deps),
     lireEcheancesInstances: lireEcheancesInstances(deps),
     lireExtensions: lireExtensions(deps),
+    decrireTypeSaisie: decrireTypeSaisie(deps),
     // ADR
     redigerBrouillonDecision: redigerBrouillonDecision(deps),
     soumettreDecision: soumettreDecision(deps),
