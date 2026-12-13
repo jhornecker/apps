@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ecartMontantBudget } from './budget-synthese.ts'
 import { capaciteMoyenne, SANS_CAPACITE, type CapaciteParTrimestre } from './capacite-staffee.ts'
 import { CodeParametre } from './codes.ts'
 import { Trimestre } from './consolidation.ts'
@@ -146,7 +147,7 @@ export type ConsommationEnveloppe = z.infer<typeof ConsommationEnveloppe>
 export const consommationEnveloppe = (demande: number, reference: number | null): ConsommationEnveloppe | null => {
   if (reference === null || reference <= 0) return null
   const part = demande / reference
-  return { niveau: part > 1 ? 'depasse' : part >= SEUIL_ATTENTION_CONSOMMATION ? 'attention' : 'ok', pourcent: Math.round(part * 100), ecart: Math.max(0, demande - reference) }
+  return { niveau: part > 1 ? 'depasse' : part >= SEUIL_ATTENTION_CONSOMMATION ? 'attention' : 'ok', pourcent: Math.round(part * 100), ecart: ecartMontantBudget(demande, reference).depassement }
 }
 
 /** RG-EXE-10 : assemble les règles en synthèse. Les portefeuilles : ceux du paramétrage, puis ceux seulement présents dans l'exercice. */

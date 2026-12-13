@@ -199,6 +199,8 @@ export type LecturesFlashProfil = {
   readonly resultatsCles: readonly ResultatCleSuivi[]
   /** Enveloppes des portefeuilles de la campagne retenue : seules celles qui ont une enveloppe. */
   readonly budget: readonly { libelle: string; enveloppe: number; retenu: number }[]
+  /** Chiffres du budget de l'exercice, lus tels que le serveur les synthétise (`chiffresBudget`) ; absents sans exercice. Utilisés par les profils sans périmètre de portefeuille. */
+  readonly budgetExercice?: { readonly disponible: number | null; readonly arbitre: number; readonly depassement: number } | undefined
   readonly ecarts: readonly { libelle: string; ecart: number | null }[]
   readonly decisionsRecentes: readonly { id: string; titre: string; statut: string; dateDecision: string | null }[]
   /** Enjeux opérationnels servis par une initiative du périmètre (progression : la plus basse de leurs résultats clés). */
@@ -352,7 +354,15 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const tuileEcheances: TuileFlash = { code: 'echeances', valeur: echeances.length, format: 'entier', precision: { code: 'dont_demain', n: seances.filter((s) => s.date === demain).length }, couleur: 'attente', lien: lien('calendrier', '/instances') }
   const tuileIni: TuileFlash = { code: 'initiatives_a_qualifier', valeur: iniAQualifier.length, format: 'entier', precision: { code: 'en_cours_de_qualification', n: iniEnCours.length }, couleur: null, lien: lien(action('initiatives'), '/initiatives') }
   const tuileApps: TuileFlash = { code: 'applications_a_qualifier', valeur: appsAQualifier.length, format: 'entier', precision: { code: 'en_cours_de_qualification', n: appsEnCours.length }, couleur: null, lien: lien(action('applications'), '/applications') }
-  const tuileBudget: TuileFlash = { code: 'budget_engage', valeur: totalEngage, format: 'euros', sur: totalEnveloppe, precision: { code: 'sur_enveloppes', n: totalEnveloppe, m: part(totalEngage, totalEnveloppe) }, couleur: null, lien: lien(action('budget'), '/budget') }
+  // Profil sans périmètre : le chiffre est celui de l'exercice (le même que le bandeau de l'arbitrage), dépassement compris. Un manager voit ses portefeuilles.
+  const be = l.budgetExercice
+  const tuileBudget: TuileFlash = be !== undefined && be.disponible !== null && profil !== 'manager_portfolio' && profil !== 'directeur_hors_dsi'
+    ? {
+        code: 'budget_engage', valeur: be.arbitre, format: 'euros', sur: be.disponible,
+        precision: be.depassement > 0 ? { code: 'depassement', n: be.depassement } : { code: 'sur_budget', n: be.disponible, m: part(be.arbitre, be.disponible) },
+        couleur: be.depassement > 0 ? 'ecart' : null, lien: lien(action('budget'), '/budget'),
+      }
+    : { code: 'budget_engage', valeur: totalEngage, format: 'euros', sur: totalEnveloppe, precision: { code: 'sur_enveloppes', n: totalEnveloppe, m: part(totalEngage, totalEnveloppe) }, couleur: null, lien: lien(action('budget'), '/budget') }
   const entete: Pick<FlashProfil, 'profil' | 'lectureSeule' | 'perimetre' | 'derniereVisite' | 'simule'> = { profil, lectureSeule, perimetre, derniereVisite: l.derniereVisite, simule: [...l.simule] }
   const liste = (code: string, largeur: number, lienBloc: LienFlash | null, lignes: LigneListeFlash[]): BlocFlash => ({ code, largeur, lien: lienBloc, type: 'liste', lignes })
 

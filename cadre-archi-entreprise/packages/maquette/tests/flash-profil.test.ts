@@ -57,13 +57,12 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     expect((await lire('architecte')).lectureSeule).toBe(false)
   })
 
-  it('le budget engagé est celui des synthèses de campagne du serveur (aucun chiffre inventé)', async () => {
+  it('le budget engagé est la synthèse budgétaire unique du serveur (le même chiffre que le bandeau de l\'arbitrage)', async () => {
     const s = creerFauxServeur()
-    const synthese = await s.fetcher<{ campagnes: { nature: string; portefeuilles: { enveloppe: number | null; retenu: number }[] }[] }>('/api/budget/exercices/EXE-2027/syntheses-campagnes')
-    const annuelle = synthese.campagnes.find((c) => c.nature === 'annuelle')?.portefeuilles.filter((p) => p.enveloppe !== null) ?? []
+    const synthese = await s.fetcher<{ budget: { arbitre: number; disponible: number | null } }>('/api/budget/exercices/EXE-2027/syntheses-campagnes')
     const tuile = (await lire('architecte')).tuiles.find((t) => t.code === 'budget_engage')
-    expect(tuile?.valeur).toBe(annuelle.reduce((s2, p) => s2 + p.retenu, 0))
-    expect(tuile?.sur).toBe(annuelle.reduce((s2, p) => s2 + (p.enveloppe ?? 0), 0))
+    expect(tuile?.valeur).toBe(synthese.budget.arbitre)
+    expect(tuile?.sur).toBe(synthese.budget.disponible ?? undefined)
   })
 
   it('la couverture des gaps est servie en pourcentage, calculé côté serveur depuis `GET /flash`', async () => {

@@ -11,10 +11,6 @@
     "na": "N/A",
     "non_renseigne": "non renseigné"
   },
-  "simule": "Simulé en maquette : {quoi}. Le serveur ne le porte pas encore.",
-  "simule_verdicts": "verdicts d'architecture en trois niveaux, cascade règles, familles, note globale, forçage",
-  "simule_avis": "avis général obligatoire et date de mise à jour par onglet",
-  "simule_schemas": "schémas C1 et C2 portés par l'application",
   "avis": {
     "titre": "Avis général",
     "obligatoire": "obligatoire pour enregistrer",

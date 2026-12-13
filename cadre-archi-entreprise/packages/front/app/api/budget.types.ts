@@ -344,7 +344,15 @@ export type LecturePortefeuilleApi = {
   atterrissage: number
   ecartAtterrissage: number | null
 }
+export type EcartMontantBudgetApi = { etat: 'sans_reference' | 'dedans' | 'depasse'; depassement: number; reste: number | null }
+export type ChiffresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi }
+/** Synthèse budgétaire unique du serveur : tous les écrans la lisent, aucun ne recalcule. */
+export type ChiffresBudgetApi = {
+  disponible: number | null; enveloppes: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi
+  portefeuilles: readonly ChiffresPortefeuilleApi[]; portefeuillesEnDepassement: number
+}
 export type SynthesesCampagnesApi = {
+  budget: ChiffresBudgetApi
   exercice: string
   disponible: number | null
   campagnes: readonly SynthesePeriodeApi[]

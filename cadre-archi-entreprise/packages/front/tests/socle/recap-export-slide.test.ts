@@ -5,7 +5,7 @@ import { creerI18n } from '~/i18n/options'
 
 const i18n = creerI18n()
 const lire = vi.fn(async (url: string) => {
-  if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, atterrissage: 700_000 }] }
+  if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, atterrissage: 700_000 }], budget: { portefeuillesEnDepassement: 0, ecart: { etat: 'dedans', depassement: 0 }, portefeuilles: [{ portefeuille: 'digital', arbitre: 800_000 }] } }
   if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
   return { complements: { portefeuilles: { digital: { demande: 800_000 } } } }
 })
@@ -66,5 +66,17 @@ describe('récapitulatif en accordéon', () => {
     expect(w.text()).toContain('1 portefeuille, aucun dépassement')
     await entete.trigger('click')
     expect(entete.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('le résumé vient de la synthèse budgétaire du serveur : un budget dépassé ne se dit jamais « aucun dépassement »', async () => {
+    lire.mockImplementation(async (url: string) => {
+      if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, atterrissage: 700_000 }], budget: { portefeuillesEnDepassement: 0, ecart: { etat: 'depasse', depassement: 318_000 }, portefeuilles: [{ portefeuille: 'digital', arbitre: 800_000 }] } }
+      if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
+      return {}
+    })
+    const w = monter('arbitrage')
+    await flushPromises()
+    expect(w.text()).not.toContain('aucun dépassement')
+    expect(w.text()).toContain('budget dépassé de')
   })
 })

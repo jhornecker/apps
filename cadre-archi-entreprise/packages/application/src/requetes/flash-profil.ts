@@ -45,7 +45,7 @@ const lireSources = async (deps: DepsFlashProfil) => {
   const trimestre = campagne?.trimestres[0]
   const ecarts = trimestre === undefined ? undefined : valeurDe(await lireEcartEquipes(deps)({ trimestre }))
   const montants = exercice === undefined ? undefined : valeurDe(await listerMontantsExercice(deps)({ exercice }))
-  return { initiatives, applications, decisions, ncs, gaps, enjeux, vue: valeurDe(vueFlash), agenda: valeurDe(agenda), arbre: valeurDe(arbre), portefeuilles: valeurDe(portefeuilles), campagne, ecarts, montants }
+  return { initiatives, applications, decisions, ncs, gaps, enjeux, vue: valeurDe(vueFlash), agenda: valeurDe(agenda), arbre: valeurDe(arbre), portefeuilles: valeurDe(portefeuilles), campagne, ecarts, montants, budget: syntheses?.budget }
 }
 
 type Sources = Awaited<ReturnType<typeof lireSources>>
@@ -118,6 +118,7 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
       o.resultatsCles.map((k) => ({ enjeu: o.id, code: o.code, libelle: k.libelle, progression: k.progression, echeance: k.echeance, horizon: o.horizon, creeLe: creeLe.get(o.id) ?? aujourdhui })),
     ),
     budget: (s.campagne?.portefeuilles ?? []).filter(dansBorne).flatMap((p) => (p.enveloppe === null ? [] : [{ libelle: libelle(p.portefeuille), enveloppe: p.enveloppe, retenu: p.retenu }])),
+    budgetExercice: s.budget === undefined ? undefined : { disponible: s.budget.disponible, arbitre: s.budget.arbitre, depassement: s.budget.ecart.depassement },
     ecarts: (s.ecarts?.portefeuilles ?? []).filter(dansBorne).map((p) => ({ libelle: p.libelle, ecart: p.ecart })),
     decisionsRecentes: s.decisions.map((d) => ({ id: d.id, titre: d.titre, statut: d.statut, dateDecision: d.dateDecision })),
     enjeuxServis: operationnels.filter((o) => servis.has(o.id)).map((o) => ({ id: o.id, code: o.code, titre: o.titre, progression: progressionMinimale(o.resultatsCles) })),

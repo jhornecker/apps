@@ -174,9 +174,6 @@ const dernier = computed(() => etatAdequation(props.id).maj[props.volet])
           <span class="discret">{{ t('adequation.pied.aide') }}</span>
           <MessageErreur :message="erreur" />
         </div>
-        <p class="simule">
-          {{ t('adequation.simule', { quoi: technique ? `${t('adequation.simule_verdicts')}, ${t('adequation.simule_schemas')}, ${t('adequation.simule_avis')}` : t('adequation.simule_avis') }) }}
-        </p>
       </div>
       <div class="colonne">
         <PanneauResultat
@@ -208,7 +205,6 @@ const dernier = computed(() => etatAdequation(props.id).maj[props.volet])
 .grille { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .colonne { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .lecture { margin: 0; color: var(--texte-secondaire); font-size: 0.88rem; }
-.simule { margin: 0; padding: 0.5rem 0.8rem; font-size: 0.8rem; color: var(--texte-secondaire); border: 1px dashed var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
 .pied { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.7rem 1.1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau); }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 .ok { color: color-mix(in srgb, var(--statut-conforme) 60%, var(--texte)); font-size: 0.85rem; font-weight: 600; }
