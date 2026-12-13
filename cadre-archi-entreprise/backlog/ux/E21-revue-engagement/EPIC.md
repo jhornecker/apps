@@ -22,7 +22,7 @@
 - Q1 : **tranchée le 13 décembre 2026** : confirmer, réduire, suspendre (nouvel état « suspendue »), arrêter ; « réduire » propose l'ajustement du coût alloué sans l'écrire.
 - Q2 : **tranchée le 13 décembre 2026** : la revue intermédiaire engage un montant (requis) ; la durée n'est pas imposée (début et fin facultatifs).
 - Q3 : **tranchée le 13 décembre 2026** : à la demande pour tous ; trimestriel quand le portefeuille travaille en campagnes trimestrielles.
-- Q4 : revues attendues calculées et affichées, jamais créées d'office. *En attente.*
+- Q4 : **tranchée le 13 décembre 2026** : les revues attendues sont créées d'office par le code, « à planifier ».
 - Q5 à Q9 (relecture de cohérence du 13 décembre, fichier projet `usabilite/relecture-revue-engagement.md`) : lot réservé à l'intermédiaire, conversion ou réécriture des jeux, intermédiaire avant la porte B, noms à l'écran, avis avec réserves et comité d'investissement. *En attente.*
 
 ## Features

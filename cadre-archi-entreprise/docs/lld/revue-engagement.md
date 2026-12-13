@@ -166,13 +166,20 @@ Une initiative `en_realisation` ou `livree` sans revue `a` (ou `b`) franchie : l
 
 ### 2.7 Revues attendues (déclencheurs) et lien avec le budget
 
-Les revues **attendues** sont **calculées à la lecture**, jamais écrites d'office (Q4) :
+Les revues attendues sont **créées d'office par le code** (Q4 tranchée), à l'état « à planifier » (séance nulle), déclencheur `trimestre` ou `lot`. Elles sont créées dans les cas suivants :
 
 - `trimestre` (portefeuille en campagnes trimestrielles, Q3) : pour chaque campagne de période ouverte où l'initiative est « planifiée » et `en_realisation`, sans revue intermédiaire non retirée pour ce trimestre et **hors de la période déjà validée par la revue B** (C2) → revue attendue « Tn » ;
 - `lot` (si `avant_lot`) : pour chaque lot `planifie` sans revue liée, dont le début tombe dans `delai_lot_jours`, hors premier lot couvert par la revue B (C2) → revue attendue « avant le lot L2 » ;
 - `demande` : rien n'est attendu ; le geste « Demander une revue » est toujours offert.
 
-Une revue attendue s'affiche « à préparer » sur la frise ; le geste « Préparer » la **crée** (avec la séance choisie). Alerte orange `trimestre_non_revu` : initiative planifiée sur un trimestre en cours sans revue confirmée couvrant ce trimestre, **seulement** pour un portefeuille en campagnes trimestrielles. Les revues attendues, cette alerte, la frise et le Flash lisent **la même fonction** (D1). Jamais bloquant : la campagne et les montants ne changent pas.
+Création et retrait (RG-REV-17) :
+- **Quand** : à l'ouverture d'une campagne de période (`ouvrirCampagne`, `ajouterPortefeuilleACampagne`) pour chaque initiative déjà planifiée qui remplit la règle, et quand une initiative est planifiée ensuite (`retenirDansCampagne`) ; pour un lot, quand il passe `planifie` (si `avant_lot`). Écrite par le code dans la même commande, auteur = la personne qui fait le geste, note d'écriture `creerRevueAttendue`.
+- **Idempotente** : aucune création si une revue (non retirée) existe déjà pour ce trimestre ou ce lot.
+- **Retrait** : si l'initiative est retirée de la campagne (`retirerDeCampagne`) ou le lot abandonné, la revue « à planifier » sans décision est retirée par le code (motif composé : « Retirée avec la campagne T2 »). Une revue qui a une séance ou une décision n'est jamais retirée d'office.
+- **Écriture composite** : l'exercice d'abord, puis les initiatives une à une. Un échec sur une initiative ne défait pas la campagne : l'alerte `trimestre_non_revu` la signale et le geste « Créer les revues manquantes » (commande `creerRevuesAttendues`, idempotente, mêmes droits que l'ouverture de campagne) relance.
+- **Fichiers budget** : ces trois commandes de campagne sont touchées (appel d'une fonction du domaine des revues après leur écriture) : à coordonner avec le fil budget, sans changer leurs calculs.
+
+Sur la frise, une revue « à planifier » s'affiche « à préparer » ; « Préparer » lui choisit sa séance. Alerte orange `trimestre_non_revu` : initiative planifiée sur un trimestre en cours sans revue confirmée couvrant ce trimestre, **seulement** pour un portefeuille en campagnes trimestrielles. Les revues attendues, cette alerte, la frise et le Flash lisent **la même fonction** (D1). Jamais bloquant : la campagne et les montants ne changent pas.
 
 Le montant validé en revue (Q2) est **comparé**, jamais additionné, et la comparaison est **calculée par la synthèse budgétaire unique** (une fonction de `budget-synthese.ts`), jamais par la fiche (C1). Trimestre par trimestre sur la période de la revue, puis la somme (C5) ; sans période, contre le reste de l'initiative sur l'exercice. Un écart s'affiche en positif (« dépassement de 40 k€ sur le validé en revue »). Le mot « engagé » n'est pas employé (lexique budget : disponible, retenu, reliquat, dépassement).
 
@@ -254,7 +261,7 @@ Le calcul budgétaire (synthèse unique), les campagnes et leurs gestes, l'arbit
 | R2 | Domaine : schéma `RevueEngagement`, paramétrage, issues, effets, attendus dérivés, état `non_passee`, retrait de `porte_non_tracee` ; tests unitaires | Sonnet | tests ciblés |
 | R3 | Conversion : étape `revues_engagement`, lecture tolérante, seeds et jeu régénérés | Sonnet | migration à blanc sur les seeds, idempotence |
 | R4 | Application et API : commandes § 2.8, alias, `lireValidation`, droits | Sonnet | tests de use case et API |
-| R5 | Revues attendues, alertes `trimestre_non_revu` et `budget_non_aligne_revue`, Flash, pastille Budget, catalogue d'API | Sonnet | tests ciblés |
+| R5 | Création d'office des revues attendues (commandes de campagne et de lot, `creerRevuesAttendues`), alertes `trimestre_non_revu` et `budget_non_aligne_revue`, Flash, pastille Budget, catalogue d'API | Sonnet | tests ciblés |
 | R6 | Front branché sur le serveur, relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | Sonnet puis Opus | suite complète au versement |
 
 Une étape serveur à la fois ; R2 à R4 ne touchent pas les fichiers budget du fil « Rendre cohérents le jeu hôpital et le budget ».
@@ -273,6 +280,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D7 (Q1) : issues de la revue intermédiaire = confirmer, réduire, suspendre, arrêter ; nouvel état « suspendue » ; « réduire » propose l'ajustement du coût alloué sans l'écrire.
 - D8 (Q2) : la revue intermédiaire engage un montant (requis) ; la période (trimestres de début et de fin) est facultative.
 - D9 (Q3) : rythme à la demande pour tous ; trimestriel dès que le portefeuille travaille en campagnes trimestrielles.
+- D10 (Q4) : les revues attendues sont créées d'office par le code, « à planifier ».
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -280,7 +288,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q1 — Issues de la revue intermédiaire.** Proposé : confirmer, réduire, suspendre, arrêter. « Suspendre » crée un nouvel état « suspendue » de l'initiative ; « réduire » propose l'ajustement du coût alloué sans l'écrire tout seul. *Réponse (13 décembre 2026) : retenu tel quel : confirmer, réduire, suspendre, arrêter, avec l'état « suspendue ».*
 - **Q2 — Montant et période engagés.** Proposé : la revue intermédiaire porte un montant et une période (trimestres de début et de fin), comparés au planifié de la synthèse budgétaire, sans changer aucun chiffre. *Réponse (13 décembre 2026) : la revue engage d'abord un budget (montant requis) ; la durée n'est pas fixée : début et fin sont facultatifs.*
 - **Q3 — Rythme par client.** *Réponse (13 décembre 2026) : à la demande pour tous ; trimestriel quand le portefeuille travaille en campagnes trimestrielles.*
-- **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul ; on les crée en choisissant la séance. *Réponse : —*
+- **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul. *Réponse (13 décembre 2026) : les créer d'office.*
 - **Q5 — Lot (A4).** Proposé : A et B restent au niveau de l'initiative ; seule la revue intermédiaire se lie à un lot. *Réponse : —*
 - **Q6 — Conversion (E1).** Proposé : comme pour UX-E19, pas de conversion (rien en production) ; seeds et jeu réécrits. *Réponse : —*
 - **Q7 — Revue intermédiaire avant la porte B (E2).** Proposé : non, réservée au projet lancé ; avant B, on repasse en revue A ou on avance la B. *Réponse : —*
