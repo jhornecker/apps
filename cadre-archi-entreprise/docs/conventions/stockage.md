@@ -117,7 +117,7 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 > Section historique : plus de dossier `evaluations/` ni de lien `cite` (voir la section UX-E19 ci-dessus).
 
 
-- Aucune migration. Clé `architecture` de l'application (`note_architecte`, `avis_familles`) **omise tant qu'elle est vide** (`sansNotationVide`) ; `commentaire` nul omis.
+- Aucune migration. L'ancienne clé `architecture` de l'application (note de l'architecte, avis par famille) est retirée : la conformité à l'architecture vit dans `conformite` (UX-E19), omise tant qu'elle est vide.
 - Dossier `evaluations/`, un fichier `EVA-NNN.md` (exporté avec les autres types). Lien `{ type: porte_sur, cible: APP-… }` posé à la création ; clés omises tant qu'elles sont nulles : `graphe_valide_le`, `graphe_valide_par`, `validee_le`, `validee_par`, et dans les éléments, échanges, contradictions et verdicts toute clé nulle. L'ADR des points à trancher porte `{ type: cite, cible: EVA-… }`. Une NC créée depuis une évaluation porte `source: evaluation`.
 - Notes d'écriture : `noterArchitecture`, `evaluerFamilles` sur l'application (et `noterApplication`, ci-dessous) ; `modifierGraphe`, `importerGrapheMarkdown`, `trancherContradiction`, `validerGraphe`, `enregistrerVerdict`, `creerNcDepuisEvaluation`, `validerEvaluation` sur l'évaluation. Aucune écriture croisée : la note de niveau 3 et le signal `revue_architecture` se calculent à la lecture. Une évaluation validée ne change plus, sauf l'ID d'une NC créée depuis un écart, noté après chaque NC (une relance ne crée pas de doublon).
 

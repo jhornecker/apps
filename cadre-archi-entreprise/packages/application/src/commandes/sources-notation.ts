@@ -1,5 +1,5 @@
 import {
-  conformiteRenseignee, extraitPresent, finDeSupportApplication, noteArchitecture, noteArchitectureCascade, objetVisible, versionsUtilisees,
+  conformiteRenseignee, extraitPresent, finDeSupportApplication, noteArchitectureCascade, objetVisible, versionsUtilisees,
   type Application, type CitationNotation, type Extension, type Initiative, type Instance, type Nc, type Objet, type Regle, type SourceProposition, type Technologie,
 } from '@cadre/domaine'
 import type { DonneeAssistant } from '../ports/assistant.ts'
@@ -35,7 +35,6 @@ export const faitsApplication = (
   regles: readonly Pick<Regle, 'id' | 'famille'>[] = [],
 ): string => {
   const fin = finDeSupportApplication(app, technologies)
-  const archi = noteArchitecture(app.architecture)
   // UX-E19 : la conformité portée par l'application (cascade règles → familles → note globale) remplace l'ancien calcul quand elle est renseignée.
   const cascade = regles.length > 0 && conformiteRenseignee(app.conformite) ? noteArchitectureCascade(app.conformite, regles) : null
   const criteres = Object.entries(app.criteres).map(([c, v]) => `  ${c} : ${v === null ? 'non renseigné' : `${v.valeur} (${v.provenance})`}`)
@@ -50,13 +49,9 @@ export const faitsApplication = (
     `Fin de support retenue : ${fin === null ? 'inconnue' : (fin.le ?? 'atteinte')} (au ${aujourdhui})`,
     'Critères actuels :',
     ...criteres,
-    ...(cascade === null
-      ? [`Note d'architecture : ${archi.note === null ? 'aucune' : `${String(archi.note)} (niveau ${archi.niveau ?? '?'})`}`, ...app.architecture.avisFamilles.map((a) => `  avis ${a.cible} : ${a.avis}`)]
-      : [
-          `Note d'architecture : ${cascade.note === null ? 'aucune' : `${String(cascade.note)} (${cascade.etat ?? '?'})`}`,
-          ...cascade.familles.filter((f) => f.effectif !== null).map((f) => `  famille ${f.famille} : ${f.effectif ?? '?'} (${f.etat})`),
-          `Verdicts par règle déjà posés : ${String(app.conformite.verdicts.length)}`,
-        ]),
+    `Note d'architecture : ${cascade === null || cascade.note === null ? 'aucune' : `${String(cascade.note)} (${cascade.etat ?? '?'})`}`,
+    ...(cascade === null ? [] : cascade.familles.filter((f) => f.effectif !== null).map((f) => `  famille ${f.famille} : ${f.effectif ?? '?'} (${f.etat})`)),
+    `Verdicts par règle déjà posés : ${String(app.conformite.verdicts.length)}`,
     // RG-IAN-01 (audit m10) : les écarts relevés sans NC sont des « NC proposées » ; sans l'extension Architecture, de simples écarts.
     avecNc ? 'NC proposées (écarts sans NC) :' : 'Écarts relevés :',
     ...(ecarts.length === 0 ? ['  aucun'] : ecarts.map((v) => `  ${v.regle}${v.explication === null ? '' : ` : ${v.explication}`}`)),

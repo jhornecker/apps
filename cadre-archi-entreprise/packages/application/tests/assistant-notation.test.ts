@@ -17,7 +17,7 @@ const SORTIE = JSON.stringify({
   propositions: [
     { critere: 'dette', valeur: 'forte', motif: 'Pas de tests automatisés.', citations: [citation] },
     { critere: 'stabilite', valeur: 'mauvaise', motif: 'Deux incidents majeurs.', citations: [{ ...citation, extrait: 'deux incidents majeurs' }] },
-    { critere: 'architecture', valeur: 2, motif: 'Invérifiable.', citations: [{ ...citation, extrait: 'texte absent de la source' }] },
+    { critere: 'completude', valeur: 'partielle', motif: 'Invérifiable.', citations: [{ ...citation, extrait: 'texte absent de la source' }] },
   ],
 })
 

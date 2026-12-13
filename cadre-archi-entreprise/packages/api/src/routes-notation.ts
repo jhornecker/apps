@@ -1,5 +1,5 @@
 import { AdequationFonctionnelle, AdequationTechnique, SyntheseAdequation, ApercuNotation, ApercuSeuils, CarteTime, EcranSeuils, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
-import { GrapheEvaluation, GraviteNc, IssueContradiction, NiveauSchema, TAILLE_MAX_GRAPHE_MARKDOWN, CleElement, ok, AppId, AvisFamilleArchitecture, AxeNotation, FamilleRegle, NiveauConformite, RegId, CibleAvis, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
+import { GrapheEvaluation, GraviteNc, IssueContradiction, NiveauSchema, TAILLE_MAX_GRAPHE_MARKDOWN, CleElement, ok, AppId, AxeNotation, FamilleRegle, NiveauConformite, RegId, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
@@ -29,8 +29,6 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     criticite: Criticite.optional(),
     nombreUtilisateurs: nul(entier),
     criteres: criteres.optional(),
-    architecte: nul(entier),
-    familles: z.array(strict({ cible: CibleAvis, avis: AvisFamilleArchitecture.nullable() })).max(50).optional(),
     sante: choixAxe.optional(),
     adequation: choixAxe.optional(),
   }), Objet, (c, e) => c.noterApplication(e), { bodyLimit: 16_384 })
@@ -122,7 +120,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
   lecture(serveur, deps, '/applications/:id/notation/synthese', z.object({ id: AppId }), SyntheseNotation, (c, e) => c.lireSyntheseNotation(e))
   lecture(serveur, deps, '/applications/:id/notation/apercu', z.object({
     id: AppId, dette: court(20), stabilite: court(20), completude: court(20), satisfaction: court(20), contournements: court(20),
-    utilisateurs: court(12), architecte: court(1), familles: court(2000), sante: court(10), adequation: court(10),
+    utilisateurs: court(12), sante: court(10), adequation: court(10),
   }), ApercuNotation, (c, e) => c.apercuNotation(e))
   lecture(serveur, deps, '/parametrage/notation', z.object({}), EtatSeuilsNotation, (c) => c.lireSeuilsNotation())
   // Écran des seuils (maquette 08) et aperçu de l'effet sur le parc avant d'enregistrer.

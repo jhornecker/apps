@@ -47,7 +47,7 @@ export const CALIBRAGE_NOTATION: readonly CasCalibrageNotation[] = [
     { id: 'APP-903', titre: 'Extranet des partenaires fictifs', nature: 'saas', hebergement: 'saas' },
     { id: 'INI-903', titre: 'Remplacer l’extranet', corps: 'L’extranet échange avec le CRM par fichiers plats déposés la nuit, sans API. La moitié des besoins des partenaires ne sont pas couverts.' },
     [
-      ['architecture', 2, 'Échanges par fichiers plats, sans API.', 'fichiers plats déposés la nuit, sans API'],
+      ['contournements', 'nombreux', 'Échanges par fichiers plats, sans API.', 'fichiers plats déposés la nuit, sans API'],
       ['completude', 'insuffisante', 'La moitié des besoins non couverts.', 'La moitié des besoins des partenaires ne sont pas couverts'],
     ],
   ),

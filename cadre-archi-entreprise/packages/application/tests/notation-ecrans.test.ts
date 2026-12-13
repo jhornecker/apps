@@ -100,15 +100,11 @@ describe('apercuNotation', () => {
     expect(force.finDeSupport).toMatchObject({ niveau: 'moins_de_2_ans', le: '2027-04-30', ref: 'TEC-001:22', objet: 'Node.js 22' })
   })
 
-  it('note et avis d\'architecture non enregistrés entrent dans la santé ; saisie invalide refusée ; rien n\'est écrit', async () => {
+  it('saisie invalide refusée ; rien n\'est écrit', async () => {
     const m = await mondeParc()
     const avant = (await m.depot.versions('APP-002' as never)).length
-    const ap = valeur(await apercuNotation(m.deps)({ id: 'APP-002', architecte: '1', familles: 'integration:ecart_majeur,securite:conforme' }))
-    expect(ap.architecture).toEqual({ note: 3, niveau: 'familles' })
-    expect(ap.sante.proposition.comptes.map((x) => x.critere)).toContain('architecture')
     expect(await apercuNotation(m.deps)({ id: 'APP-002', dette: 'enorme' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
     expect(await apercuNotation(m.deps)({ id: 'APP-002', sante: '9' })).toMatchObject({ ok: false, erreur: { chemin: 'sante' } })
-    expect(await apercuNotation(m.deps)({ id: 'APP-002', familles: 'inconnue:conforme' })).toMatchObject({ ok: false, erreur: { chemin: 'familles' } })
     expect((await m.depot.versions('APP-002' as never)).length).toBe(avant)
   })
 })
@@ -129,7 +125,7 @@ describe('lireOngletNotation', () => {
     expect(o.gestes.assistant.raison).toBe('assistant_inactif')
     const lecteur = await mondeParc(['lecteur'])
     const lu = valeur(await lireOngletNotation(lecteur.deps)({ id: 'APP-002' }))
-    expect([lu.gestes.noter, lu.gestes.revue, lu.gestes.architecture, lu.gestes.technologies].every((g) => g.raison === 'role')).toBe(true)
+    expect([lu.gestes.noter, lu.gestes.revue, lu.gestes.technologies].every((g) => g.raison === 'role')).toBe(true)
     expect(await lireOngletNotation(m.deps)({ id: 'APP-404' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })

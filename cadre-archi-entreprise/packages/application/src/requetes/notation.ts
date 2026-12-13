@@ -1,5 +1,5 @@
 import {
-  AppId, choixCourant, conformiteRenseignee, critereFinDeSupport, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteArchitecture, noteGlobaleEffective, noteProposee, ok,
+  AppId, choixCourant, conformiteRenseignee, critereFinDeSupport, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteGlobaleEffective, noteProposee, ok,
   prioriteRefonte, SEUILS_NOTATION_PAR_DEFAUT, signauxLivraison, signauxReferentielTechno, timePropose,
   type Application, type AxeNotation, type EntreesProposition, type EtatSeuilsNotation, type NotationApplication, type Objet, type ObjetId, type Regle, type Result, type SeuilsNotation, type Technologie,
 } from '@cadre/domaine'
@@ -33,12 +33,9 @@ export const entreesProposition = (
   noteArchitecture: noteArchitectureDeLApplication(app, regles),
 })
 
-/**
- * Note du critère « architecture » (UX-E19) : la cascade de la conformité portée par l'application quand elle est renseignée et que les
- * règles sont fournies ; sinon l'ancien calcul à trois niveaux (retiré avec `architecture` à l'étape 5).
- */
+/** Note du critère « architecture » (UX-E19) : la cascade de la conformité portée par l'application, `null` tant qu'elle n'est pas renseignée. */
 export const noteArchitectureDeLApplication = (app: Application, regles: readonly Pick<Regle, 'id' | 'famille'>[]): number | null =>
-  regles.length > 0 && conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : noteArchitecture(app.architecture).note
+  regles.length > 0 && conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : null
 
 /** Technologies citées par les liens `utilise` d'une application, lues par `lire` (l'index pour une requête, le dépôt pour une commande). */
 export const technologiesDe = async (app: Pick<Application, 'liens'>, lire: (id: ObjetId) => Promise<Objet | undefined>): Promise<Technologie[]> => {

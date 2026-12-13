@@ -35,7 +35,6 @@ const CONSIGNE = [
   '  completude : complete | partielle | insuffisante',
   '  satisfaction : bonne | moyenne | mauvaise',
   '  contournements : aucun | quelques_uns | nombreux',
-  '  architecture : note entière de 1 à 5',
   'Citer pour chaque proposition le nom exact du bloc source et un extrait recopié mot pour mot.',
 ].join('\n')
 
@@ -135,7 +134,7 @@ const avecStatut = (bloc: PropositionsNotation, criteres: ReadonlySet<string>, s
 
 /**
  * Retient des propositions en attente (N12-9, N12-10) : sans `criteres` ni `axe`, toutes ; un critère prend la provenance `assistant`
- * (auteur : celui qui retient) ; `architecture` pose la note de l'architecte. Avec `axe` (case ✓ du parc) : les propositions de l'axe
+ * (auteur : celui qui retient). Avec `axe` (case ✓ du parc) : les propositions de l'axe
  * **et** la note proposée qui en résulte, retenue en mode `proposee` avec la provenance `assistant`. Une seule écriture.
  */
 export const retenirPropositionsNotation =

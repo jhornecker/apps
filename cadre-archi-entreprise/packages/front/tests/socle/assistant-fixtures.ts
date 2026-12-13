@@ -160,10 +160,6 @@ export const onglet: OngletNotationApi = {
       "choix": null,
       "motifDemande": false
     },
-    "architecture": {
-      "note": null,
-      "niveau": null
-    },
     "finDeSupport": null,
     "time": {
       "propose": null,
@@ -179,22 +175,6 @@ export const onglet: OngletNotationApi = {
   "technologies": [],
   "ajoutables": [],
   "signaux": [],
-  "architecture": {
-    "application": "APP-001",
-    "note": null,
-    "niveau": null,
-    "architecte": null,
-    "familles": null,
-    "cibles": [
-      "donnees",
-      "integration",
-      "build",
-      "saas",
-      "code",
-      "securite",
-      "REG-INT-01"
-    ]
-  },
   "propositions": {
     "demandeeLe": "2026-11-29",
     "sources": [
@@ -298,10 +278,6 @@ export const onglet: OngletNotationApi = {
       "raison": null
     },
     "revue": {
-      "permis": true,
-      "raison": null
-    },
-    "architecture": {
       "permis": true,
       "raison": null
     },
@@ -479,10 +455,6 @@ export const ongletLecteur: OngletNotationApi = {
       "choix": null,
       "motifDemande": false
     },
-    "architecture": {
-      "note": null,
-      "niveau": null
-    },
     "finDeSupport": null,
     "time": {
       "propose": null,
@@ -498,22 +470,6 @@ export const ongletLecteur: OngletNotationApi = {
   "technologies": [],
   "ajoutables": [],
   "signaux": [],
-  "architecture": {
-    "application": "APP-001",
-    "note": null,
-    "niveau": null,
-    "architecte": null,
-    "familles": null,
-    "cibles": [
-      "donnees",
-      "integration",
-      "build",
-      "saas",
-      "code",
-      "securite",
-      "REG-INT-01"
-    ]
-  },
   "propositions": {
     "demandeeLe": "2026-11-29",
     "sources": [
@@ -620,10 +576,6 @@ export const ongletLecteur: OngletNotationApi = {
       "permis": false,
       "raison": "role"
     },
-    "architecture": {
-      "permis": false,
-      "raison": "role"
-    },
     "technologies": {
       "permis": false,
       "raison": "role"
@@ -715,10 +667,6 @@ export const apercu: ApercuNotation = {
     ],
     "choix": null,
     "motifDemande": false
-  },
-  "architecture": {
-    "note": null,
-    "niveau": null
   },
   "finDeSupport": null,
   "time": {

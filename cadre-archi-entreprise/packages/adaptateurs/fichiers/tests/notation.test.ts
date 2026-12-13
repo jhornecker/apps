@@ -49,23 +49,6 @@ describe('UX-E10-L1 : fichiers de l\'application et de l\'initiative', () => {
   })
 })
 
-describe('UX-E10-L3 : note d\'architecture et évaluation', () => {
-  it('application : clé architecture omise tant que vide, aller-retour sinon (commentaire nul omis)', () => {
-    expect(serialiser(application())).not.toContain('architecture')
-    const app = application({
-      architecture: {
-        noteArchitecte: { note: 3, commentaire: null, provenance: 'saisi', par: 'a.durand', le: '2026-12-04' },
-        avisFamilles: [{ cible: 'integration', avis: 'ecart_majeur', par: 'a.durand', le: '2026-12-04' }],
-      },
-    })
-    const texte = serialiser(app)
-    expect(texte).toContain('architecture:\n  note_architecte:\n    note: 3')
-    expect(texte).toContain('avis_familles:')
-    expect(texte).not.toMatch(/\bcommentaire:/)
-    expect(analyser(texte)).toEqual({ ok: true, valeur: app })
-  })
-})
-
 describe('ParametrageNotationFichiers', () => {
   const fichier = () => join(racine, 'parametrage', 'notation.yaml')
 

@@ -14,8 +14,6 @@ export type Brouillon = {
   criticite: Criticite
   utilisateurs: string
   criteres: Record<CritereSaisi, string>
-  architecte: string
-  familles: Record<string, string>
   sante: string
   adequation: string
   motifs: Record<Axe, string>
@@ -30,8 +28,6 @@ export const brouillonDe = (lu: OngletNotationApi): Brouillon => ({
   criticite: lu.application.criticite,
   utilisateurs: lu.notation.nombreUtilisateurs === null ? '' : String(lu.notation.nombreUtilisateurs.valeur),
   criteres: Object.fromEntries(CRITERES.map((c) => [c, lu.notation.criteres[c]?.valeur ?? ''])) as Record<CritereSaisi, string>,
-  architecte: lu.architecture.architecte === null ? '' : String(lu.architecture.architecte.note),
-  familles: Object.fromEntries(lu.architecture.cibles.map((c) => [c, lu.architecture.familles?.avis.find((a) => a.cible === c)?.avis ?? ''])),
   sante: lu.choix.sante ?? '',
   adequation: lu.choix.adequation ?? '',
   motifs: { sante: lu.notation.sante.motif ?? '', adequation: lu.notation.adequation.motif ?? '' },
@@ -42,9 +38,6 @@ export const parametresApercu = (b: Brouillon): string => {
   const p = new URLSearchParams()
   for (const c of CRITERES) p.set(c, b.criteres[c])
   p.set('utilisateurs', b.utilisateurs.replace(ESPACES, ''))
-  p.set('architecte', b.architecte)
-  const familles = Object.entries(b.familles).map(([cible, avis]) => `${cible}:${avis}`).join(',')
-  if (familles !== '') p.set('familles', familles)
   p.set('sante', b.sante)
   p.set('adequation', b.adequation)
   return p.toString()
@@ -52,7 +45,7 @@ export const parametresApercu = (b: Brouillon): string => {
 
 export const useNotationBrouillon = (lu: Ref<OngletNotationApi | null>) => {
   const api = useApiNotation()
-  const brouillon = reactive<Brouillon>({ criticite: 'basse', utilisateurs: '', criteres: { dette: '', stabilite: '', completude: '', satisfaction: '', contournements: '' }, architecte: '', familles: {}, sante: '', adequation: '', motifs: { sante: '', adequation: '' } })
+  const brouillon = reactive<Brouillon>({ criticite: 'basse', utilisateurs: '', criteres: { dette: '', stabilite: '', completude: '', satisfaction: '', contournements: '' }, sante: '', adequation: '', motifs: { sante: '', adequation: '' } })
   const initial = ref<string>('')
   const apercu = ref<ApercuNotation | null>(null)
   const { erreur: erreurApercu, dire: direApercu } = useEnvoi()
@@ -109,15 +102,12 @@ export const useNotationBrouillon = (lu: Ref<OngletNotationApi | null>) => {
   /** Corps de `noterApplication` : toute la saisie ; le serveur ne réécrit que ce qui change et garde la trace du reste. */
   const corps = (id: string) => {
     const utilisateurs = brouillon.utilisateurs.replace(ESPACES, '')
-    const familles = Object.entries(brouillon.familles).map(([cible, avis]) => ({ cible, avis: avis === '' ? null : avis }))
     const axe = (a: Axe) => ({ choix: brouillon[a] === '' ? null : brouillon[a], motif: brouillon.motifs[a].trim() === '' ? null : brouillon.motifs[a].trim() })
     return {
       id,
       criticite: brouillon.criticite,
       nombreUtilisateurs: utilisateurs === '' ? null : Number(utilisateurs),
       criteres: Object.fromEntries(CRITERES.map((c) => [c, brouillon.criteres[c] === '' ? null : brouillon.criteres[c]])),
-      architecte: brouillon.architecte === '' ? null : Number(brouillon.architecte),
-      ...(familles.length > 0 ? { familles } : {}),
       sante: axe('sante'),
       adequation: axe('adequation'),
     }

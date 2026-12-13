@@ -60,9 +60,9 @@ const proposees = async (app: Application, c: Contexte): Promise<Record<AxeNotat
   return { sante: noteProposee('sante', e).note, adequation: noteProposee('adequation', e).note }
 }
 
-/** Note globale d'architecture en place (UX-E19) : la cascade de la conformité si elle est renseignée, sinon l'ancienne note de l'architecte. */
+/** Note globale d'architecture en place (UX-E19) : la cascade de la conformité si elle est renseignée. */
 const noteGlobale = (app: Application, regles: readonly Regle[]): number | null =>
-  conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : (app.architecture.noteArchitecte?.note ?? null)
+  conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : null
 
 const valeurActuelle = (app: Application, champ: ChampNotationImporte, regles: readonly Regle[]): ValeurChamp => {
   switch (champ) {
@@ -139,8 +139,7 @@ const lireValeur = (champ: ChampNotationImporte, c: Cellule | undefined): Valeur
 type Analyse = { ligne: LigneImportNotation; app: Application | null; appliquee: Application | null }
 
 /**
- * Application de la ligne en mémoire (N14-7) : mêmes mutations que la saisie (`appliquerCriteres`, `appliquerNoteArchitecte`, le
- * commentaire de l'architecte est gardé), puis provenance `importe` sur les valeurs posées ; notes d'axe par `retenueImportee`.
+ * Application de la ligne en mémoire (N14-7) : mêmes mutations que la saisie (`appliquerCriteres`), puis provenance `importe` sur les valeurs posées ; notes d'axe par `retenueImportee`.
  */
 const appliquerLigne = async (app: Application, valeurs: ReadonlyMap<ChampNotationImporte, ValeurChamp>, motif: string | null, par: string, c: Contexte): Promise<Application> => {
   const importe = <T extends { provenance: string } | null>(v: T): T => (v === null ? v : { ...v, provenance: 'importe' })
