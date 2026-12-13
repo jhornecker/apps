@@ -94,7 +94,7 @@ Le champ `portes` de l'initiative **disparaît** (conversion § 3). Les fonction
 
 Refus serveur (`ErreurMetier`) :
 - RG-REV-01 (A5) : au plus une revue `a` et une `b` **franchies**, et une seule `a` ou `b` non tranchée à la fois ; pour l'intermédiaire, une seule non tranchée **par trimestre** (déclencheur `trimestre`) et **par lot** (déclencheur `lot`) ; aucune limite pour `demande`.
-- RG-REV-03 : une revue `intermediaire` suppose l'initiative `en_realisation` ou `suspendue` (avant la porte B : **Q7**).
+- RG-REV-03 : une revue `intermediaire` suppose l'initiative `en_realisation` ou `suspendue` (Q7 tranchée : jamais avant la porte B ; un cadrage qui dérape repasse une revue A ou avance la B).
 - RG-REV-04 : une revue tranchée ne se modifie plus, **sauf** le rattachement d'un avis de la Design Authority rendu après elle (A3, G3) ; une revue non tranchée sans décision soumise se retire.
 - RG-REV-05 (A2) : la séance choisie doit convenir (`seanceConvient` : même type d'instance, portefeuille compatible). Une séance passée ou close est **acceptée** et signalée « régularisation » (reprise de l'historique).
 
@@ -275,6 +275,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D9 (Q3) : rythme à la demande pour tous ; trimestriel dès que le portefeuille travaille en campagnes trimestrielles.
 - D10 (Q4) : les revues attendues sont calculées et montrées « à préparer » ; une revue n'est créée que quand quelqu'un choisit sa séance.
 - D11 (Q6) : pas de conversion des données ; seeds et jeu réécrits.
+- D12 (Q7) : revue intermédiaire seulement pour un projet lancé (en réalisation ou suspendu).
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -285,6 +286,6 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul. *Réponse (13 décembre 2026) : les montrer seulement ; ce sont les gens qui choisissent la séance (le porteur est revenu sur un premier choix « créer d'office »).*
 - **Q5 — Lot (A4).** Proposé : A et B restent au niveau de l'initiative ; seule la revue intermédiaire se lie à un lot. *Réponse : —*
 - **Q6 — Conversion (E1).** *Réponse (13 décembre 2026) : réécrire les jeux, sans conversion.*
-- **Q7 — Revue intermédiaire avant la porte B (E2).** Proposé : non, réservée au projet lancé ; avant B, on repasse en revue A ou on avance la B. *Réponse : —*
+- **Q7 — Revue intermédiaire avant la porte B (E2).** *Réponse (13 décembre 2026) : non, projet lancé seulement.*
 - **Q8 — Noms à l'écran (B6).** Proposé : objet « Revue d'engagement » ; types « Porte A », « Porte B », « Revue intermédiaire » ; bouton « Préparer la porte B » / « Préparer la revue ». *Réponse : —*
 - **Q9 — Avis avec réserves et comité d'investissement (B3, B9).** Proposé : avis « avec réserves » = attendu coché avec la mention ; « comité d'investissement » = libellé des séances du comité DSI (porte B et revues intermédiaires). *Réponse : —*
