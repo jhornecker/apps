@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
-import { montantProjete, montantRetenu, type CadrePeriode, type LignePeriode } from './budget-periode.ts'
+import { atterrissageExercice, montantProjete, montantRetenu, type CadrePeriode, type LignePeriode } from './budget-periode.ts'
+import { EnteteBande } from './budget-roadmap.ts'
+import { enteteBande } from './budget-roadmap-campagne.ts'
 
 // Synthèse budgétaire : LA lecture des chiffres du budget (disponible, enveloppe, retenu, projeté, arbitré, dépassement), calculée une fois par le serveur
 // sur les mêmes lignes. Le bandeau, le Flash, les slides, le récapitulatif et le dossier de porte lisent ce résultat au lieu de recalculer. Euros non arrondis
@@ -30,6 +32,8 @@ export const ChiffresPortefeuille = z.strictObject({
   /** Retenu + projeté : le chiffre que l'arbitrage, le Flash et les slides appellent « retenu » ou « arbitré ». */
   arbitre: z.number(),
   ecart: EcartMontantBudget,
+  /** LA ligne de pilotage du portefeuille (modèle de l'en-tête de la Roadmap) : initiatives · enveloppe · engagé · projeté · atterrissage · reste ou dépassement. */
+  entete: EnteteBande,
 })
 export type ChiffresPortefeuille = z.infer<typeof ChiffresPortefeuille>
 
@@ -48,15 +52,24 @@ export const ChiffresBudget = z.strictObject({
   portefeuillesEnDepassement: z.number().int(),
   /** Initiatives non retenues, sans budget comprises : LE compteur lu par la Roadmap (« masquées »), l'arbitrage et le bandeau. */
   nonRetenues: z.number().int(),
+  /** La même ligne de pilotage pour l'exercice entier (enveloppe = disponible de l'exercice) : la clôture, les bandeaux et les récapitulatifs la lisent. */
+  entete: EnteteBande,
 })
 export type ChiffresBudget = z.infer<typeof ChiffresBudget>
+
+/** Initiatives comptées au budget : retenues, projetées ou reliquats engagés (celles de l'engagé et du projeté). */
+const nombreInitiatives = (lignes: readonly LignePeriode[]): number => lignes.filter((l) => l.retenue || l.projetee || l.reliquat).length
 
 export const chiffresBudget = (cadre: CadrePeriode, lignes: readonly LignePeriode[]): ChiffresBudget => {
   const portefeuilles = cadre.exercice.portefeuilles.map((x): ChiffresPortefeuille => {
     const retenu = montantRetenu(cadre, lignes, x.portefeuille)
     const projete = montantProjete(cadre, lignes, x.portefeuille)
-    return { portefeuille: x.portefeuille, enveloppe: x.enveloppe, retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, x.enveloppe) }
+    return {
+      portefeuille: x.portefeuille, enveloppe: x.enveloppe, retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, x.enveloppe),
+      entete: enteteBande(cadre, lignes, x.portefeuille, nombreInitiatives(lignes.filter((l) => l.portefeuille === x.portefeuille))),
+    }
   })
+  const att = atterrissageExercice(cadre, lignes)
   const avecEnveloppe = portefeuilles.flatMap((p) => (p.enveloppe === null ? [] : [p.enveloppe]))
   const retenu = montantRetenu(cadre, lignes)
   const projete = montantProjete(cadre, lignes)
@@ -65,5 +78,9 @@ export const chiffresBudget = (cadre: CadrePeriode, lignes: readonly LignePeriod
     retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, cadre.disponible),
     portefeuilles, portefeuillesEnDepassement: portefeuilles.filter((p) => p.ecart.etat === 'depasse').length,
     nonRetenues: lignes.filter((l) => l.nonRetenue).length,
+    entete: {
+      initiatives: nombreInitiatives(lignes), enveloppe: cadre.disponible === null ? null : Math.round(cadre.disponible), engage: Math.round(retenu), projete: Math.round(projete),
+      atterrissage: Math.round(att.total ?? retenu + projete), ecart: att.ecart === null ? null : Math.round(att.ecart),
+    },
   }
 }

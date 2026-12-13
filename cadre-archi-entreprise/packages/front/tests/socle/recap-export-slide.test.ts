@@ -81,11 +81,11 @@ describe('récapitulatif en accordéon', () => {
   })
 
   it('A6 : au Suivi, le titre lit l\'atterrissage (un dépassement d\'atterrissage n\'est jamais « aucun dépassement »)', async () => {
-    lire.mockImplementation(async (url: string) => {
+    lire.mockImplementation((async (url: string) => {
       if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_150_000, atterrissage: 1_191_000, ecartAtterrissage: 41_000 }], atterrissage: { ecart: 41_000 }, budget: { portefeuillesEnDepassement: 0, nonRetenues: 0, ecart: { etat: 'dedans', depassement: 0 }, portefeuilles: [] } } as never
       if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
       return { complements: { portefeuilles: {} } }
-    })
+    }) as never)
     const w = monter('suivi')
     await flushPromises()
     expect(w.text()).toContain('1 en dépassement')
