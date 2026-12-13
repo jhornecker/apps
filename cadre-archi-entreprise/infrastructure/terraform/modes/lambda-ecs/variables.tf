@@ -66,7 +66,7 @@ variable "concurrence_spawner" {
   default     = 1
 }
 variable "age_destinataires" {
-  description = "Clé publique age (age1…, non secrète) qui chiffre les secrets des clients : la même que la clé du spawner (README § 3.4). Vide : à mettre dans le secret du hub (SOPS_AGE_RECIPIENTS)."
+  description = "Clé publique age (age1…, non secrète) qui chiffre les secrets des clients : la même que la clé du spawner (README § 3.4). Posée dans les Lambdas du hub et du spawner."
   type        = string
   default     = ""
   validation {
