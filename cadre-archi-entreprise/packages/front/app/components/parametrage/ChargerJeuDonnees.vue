@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ApercuJeuDonneesApi as Apercu, ResultatChargementJeuApi as Resultat } from '~/api/parametrage.types'
 import { useApiParametrage } from '~/api/parametrage'
 import { lireErreurApi } from '~/utils/actions'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 
@@ -22,6 +23,19 @@ const envoi = ref(false)
 const erreur = ref('')
 const resultat = ref<Resultat | undefined>(undefined)
 
+const colonnes = computed<readonly Colonne[]>(() => [
+  { cle: 'libelle', libelle: '', entete: true },
+  { cle: 'avant', libelle: t('chargement.actuel'), aligne: 'droite' },
+  { cle: 'apres', libelle: t('chargement.apres'), aligne: 'droite' },
+])
+const lignes = computed(() => {
+  const a = apercu.value
+  if (a === undefined) return []
+  return [
+    ...a.lignes.map((l) => ({ type: l.type, libelle: t(`chargement.type.${l.type}`), avant: n(l.avant), apres: n(l.apres) })),
+    { type: 'total', libelle: t('chargement.total'), avant: n(a.totalAvant), apres: n(a.totalApres) },
+  ]
+})
 const ko = (o: number): number => Math.max(1, Math.round(o / 1024))
 const dire = (e: unknown): void => {
   const err = lireErreurApi(e)
@@ -118,24 +132,13 @@ const remplacer = async (): Promise<void> => {
       </label>
       <template v-if="apercu && apercu.valide">
         <p>{{ t('chargement.fichier', { nom: apercu.nom, objets: n(apercu.totalApres), taille: n(ko(apercu.taille)) }) }}</p>
-        <table class="tableau">
-          <thead>
-            <tr>
-              <th /><th>{{ t('chargement.actuel') }}</th><th>{{ t('chargement.apres') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="l in apercu.lignes"
-              :key="l.type"
-            >
-              <td>{{ t(`chargement.type.${l.type}`) }}</td><td>{{ n(l.avant) }}</td><td>{{ n(l.apres) }}</td>
-            </tr>
-            <tr>
-              <th>{{ t('chargement.total') }}</th><td>{{ n(apercu.totalAvant) }}</td><td><strong>{{ n(apercu.totalApres) }}</strong></td>
-            </tr>
-          </tbody>
-        </table>
+        <Tableau
+          :colonnes="colonnes"
+          :lignes="lignes"
+          cle-ligne="type"
+          lisible
+          :classe-ligne="(l) => (l['type'] === 'total' ? 'total' : undefined)"
+        />
         <p
           role="alert"
           class="avertissement"
@@ -171,9 +174,6 @@ const remplacer = async (): Promise<void> => {
 
 <style scoped>
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
-.tableau { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
-.tableau th, .tableau td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); }
-.tableau thead th { background: var(--tableau-entete); }
 .resultat { margin: 0.75rem 0 0; }
 .fichier { position: relative; display: flex; align-items: center; gap: 0.9rem; border: 1.5px dashed var(--bordure-controle); border-radius: var(--rayon); padding: 0.9rem 1rem; margin: 0.5rem 0 0.75rem; cursor: pointer; background: var(--surface-douce); transition: border-color var(--duree-effet), background var(--duree-effet); }
 .fichier:hover, .fichier.survol, .fichier:focus-within { border-color: var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
