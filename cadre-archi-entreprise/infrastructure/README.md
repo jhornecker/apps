@@ -48,7 +48,7 @@ Clé de chiffrement des secrets (une fois par machine) :
 
 ```sh
 mkdir -p ~/cadre-registre ~/.config/sops/age
-age-keygen -o ~/.config/sops/age/keys.txt         # affiche la clé publique « age1… » : la noter
+age-keygen -pq=false -o ~/.config/sops/age/keys.txt   # clé classique (les age récents créent par défaut une clé post-quantique, que sops ne gère pas) ; affiche la clé publique « age1… » : la noter
 cat > ~/cadre-registre/.sops.yaml <<'YAML'
 creation_rules:
   - path_regex: .*secrets.*\.yaml$

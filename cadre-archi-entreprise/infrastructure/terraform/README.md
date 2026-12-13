@@ -190,11 +190,11 @@ Le rôle `cadre-github-ecr` (section 5) a la même forme. Son `sub` est limité 
 Le spawner chiffre les secrets de chaque client avec SOPS et age, comme sur la VM. Créez sa clé :
 
 ```bash
-age-keygen -o cadre-spawner.age.txt
+age-keygen -pq=false -o cadre-spawner.age.txt   # -pq=false : clé classique ; les age récents créent par défaut une clé post-quantique (age1pq1…), refusée par Terraform et non gérée par sops 3.9.4
 grep 'public key' cadre-spawner.age.txt   # age1… : la clé publique (destinataire)
 ```
 
-Gardez ce fichier hors du dépôt, par exemple dans un gestionnaire de mots de passe. Il ira dans Secrets Manager à la section 7.3.
+Si `age-keygen` répond « flag provided but not defined: -pq », votre version est ancienne et crée déjà une clé classique : relancez sans l'option. Gardez ce fichier hors du dépôt, par exemple dans un gestionnaire de mots de passe. Il ira dans Secrets Manager à la section 7.3.
 
 ## 4. Régler GitHub : environnement, variables, secret
 
