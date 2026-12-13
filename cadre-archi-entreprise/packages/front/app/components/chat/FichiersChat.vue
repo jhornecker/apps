@@ -128,7 +128,7 @@ const ACCEPTEES = ['pptx', 'docx', 'pdf', 'md', 'xlsx', 'csv', 'txt'] as const
 .liste li.retire .nom { text-decoration: line-through; }
 .mention { font-size: 0.75rem; font-style: italic; color: var(--texte-secondaire); white-space: nowrap; }
 .retirer { font: inherit; font-size: 0.75rem; padding: 0 0.4rem; border: 0; background: none; color: var(--texte-secondaire); text-decoration: underline; cursor: pointer; }
-.retirer:hover { color: var(--couleur-danger, var(--couleur-accent)); }
+.retirer:hover { color: var(--statut-ecart, var(--couleur-accent)); }
 .danger { background: var(--statut-ecart); color: var(--couleur-sur-statut); }
 .cible { font-weight: 600; }
 .zone { flex: 1 1 100%; display: grid; gap: 0.4rem; }
