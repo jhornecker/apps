@@ -48,7 +48,7 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
     const w = monter(avec(DANS_LES_LIMITES))
     expect(w.findAll('[data-testid^="case-"]').map((c) => c.attributes('data-testid'))).toEqual(['case-budget', 'case-retenus', 'case-reste', 'case-non_retenues'])
     expect(texte(w, 'budget')).toBe('Budget de l\'exercice 3 000 K€ CAPEX 1 800 OPEX 1 200')
-    expect(texte(w, 'retenus')).toBe('Retenus 1 499 K€ CAPEX 900 OPEX 599')
+    expect(texte(w, 'retenus')).toBe('Retenus 1 499 K€ CAPEX 900 OPEX 599 engagé 0 · projeté 0')
     expect(texte(w, 'reste')).toBe('Reste à affecter 1 501 K€ CAPEX 900 OPEX 601')
     expect(texte(w, 'non_retenues')).toBe('Initiatives non retenues 1 713 K€ CAPEX 1 000 OPEX 713 4 initiatives au total, dont 3 non chiffrées, non comptées')
     expect(w.findAll('.rouge')).toHaveLength(0)
@@ -60,7 +60,7 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
     expect(texte(w, 'reste')).toBe('Dépassement 300 K€ CAPEX dépassé 150 OPEX dépassé 150')
     expect(texte(w, 'reste')).not.toContain('−')
     expect(texte(w, 'reste')).not.toContain('-')
-    expect(texte(w, 'retenus')).toBe('Retenus 3 300 K€ CAPEX 1 950 OPEX 1 350')
+    expect(texte(w, 'retenus')).toBe('Retenus 3 300 K€ CAPEX 1 950 OPEX 1 350 engagé 0 · projeté 0')
     for (const [cle, sel] of [['retenus', '[data-testid="total"]'], ['retenus', '[data-testid="ligne-capex"]'], ['retenus', '[data-testid="ligne-opex"]'],
       ['reste', '[data-testid="total"]'], ['reste', '[data-testid="ligne-capex"]'], ['reste', '[data-testid="ligne-opex"]']] as const) {
       expect(rouge(w, cle, sel), `${cle} ${sel}`).toBe(true)
@@ -72,7 +72,7 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
   it('une seule nature dépasse : le titre et le total restent noirs, seule la ligne CAPEX passe en rouge (« CAPEX dépassé »), dans Retenus et dans le reste', () => {
     const w = monter(avec(UNE_NATURE))
     expect(texte(w, 'reste')).toBe('Reste à affecter 150 K€ CAPEX dépassé 150 OPEX 300')
-    expect(texte(w, 'retenus')).toBe('Retenus 2 850 K€ CAPEX 1 950 OPEX 900')
+    expect(texte(w, 'retenus')).toBe('Retenus 2 850 K€ CAPEX 1 950 OPEX 900 engagé 0 · projeté 0')
     expect(rouge(w, 'retenus', '[data-testid="total"]')).toBe(false)
     expect(rouge(w, 'reste', '[data-testid="total"]')).toBe(false)
     expect(rouge(w, 'retenus', '[data-testid="ligne-capex"]')).toBe(true)

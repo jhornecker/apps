@@ -97,3 +97,15 @@ export const chiffresBudget = (cadre: CadrePeriode, lignes: readonly LignePeriod
     },
   }
 }
+
+/** La ligne de pilotage d'une portée (les portefeuilles d'une campagne de période) : somme de celles des portefeuilles, lues dans la synthèse, jamais recalculées ailleurs. */
+export const enteteDePortee = (chiffres: ChiffresBudget, portefeuilles: readonly string[]): EnteteBudget => {
+  const dans = chiffres.portefeuilles.filter((p) => portefeuilles.includes(p.portefeuille)).map((p) => p.entete)
+  const somme = (v: readonly number[]): number => v.reduce((a, b) => a + b, 0)
+  const nonNuls = (v: readonly (number | null)[]): number[] => v.flatMap((x) => (x === null ? [] : [x]))
+  const env = nonNuls(dans.map((e) => e.enveloppe)), ec = nonNuls(dans.map((e) => e.ecart))
+  return {
+    initiatives: somme(dans.map((e) => e.initiatives)), enveloppe: env.length === 0 ? null : somme(env), engage: somme(dans.map((e) => e.engage)),
+    projete: somme(dans.map((e) => e.projete)), atterrissage: somme(dans.map((e) => e.atterrissage)), ecart: ec.length === 0 ? null : somme(ec),
+  }
+}
