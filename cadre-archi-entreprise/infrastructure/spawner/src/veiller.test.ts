@@ -204,6 +204,16 @@ describe('cadre-spawn veiller : demandes du hub', () => {
     expect(readFileSync(join(racine, 'clients', 'acme', 'jeton-hub.sha256'), 'utf8')).toBe(jeton)
   })
 
+  it('« mettre-a-jour » sur un client jamais déployé fixe la version et déploie (au lieu de réclamer une sauvegarde)', async () => {
+    const { executeur, appels } = fabrique()
+    deposerFiche()
+    const nom = demander('mettre-a-jour', 'acme', { version: '2026.12.19' })
+    await passer(ctxDe(executeur), 'compose')
+    expect(resultat(nom).statut).toBe('ok')
+    expect(readFileSync(join(racine, 'clients', 'acme', 'client.yaml'), 'utf8')).toContain('2026.12.19')
+    expect(dockerAppels(appels).some((l) => l.includes('up'))).toBe(true)
+  })
+
   it('une demande illisible ou hors schéma est classée sans rien exécuter', async () => {
     const { appels, executeur } = fabrique()
     mkdirSync(join(racine, 'demandes'), { recursive: true })
