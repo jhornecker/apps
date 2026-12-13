@@ -16,7 +16,9 @@ import {
   CreateServiceCommand,
   DeleteServiceCommand,
   DescribeServicesCommand,
+  DescribeTasksCommand,
   ECSClient,
+  ListTasksCommand,
   RegisterTaskDefinitionCommand,
   UpdateServiceCommand,
   waitUntilServicesInactive,
@@ -467,6 +469,21 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
         const morceaux: string[] = []
         if (primaire?.rolloutStateReason !== undefined && deploiement !== 'termine') morceaux.push(primaire.rolloutStateReason)
         for (const ev of (s.events ?? []).slice(0, 2)) if (ev.message !== undefined) morceaux.push(ev.message.replace(/^\(service [^)]*\) /, ''))
+        // Pourquoi des tâches s'arrêtent : raison d'arrêt et code de sortie des dernières tâches arrêtées du service.
+        if (deploiement !== 'termine' || (s.runningCount ?? 0) < (s.desiredCount ?? 0)) {
+          try {
+            const arrets = (await ecs.send(new ListTasksCommand({ cluster: c.cluster, serviceName: s.serviceName ?? '', desiredStatus: 'STOPPED', maxResults: 3 }))).taskArns ?? []
+            if (arrets.length > 0) {
+              const taches = (await ecs.send(new DescribeTasksCommand({ cluster: c.cluster, tasks: arrets }))).tasks ?? []
+              for (const t of taches.slice(0, 2)) {
+                const conteneurs = (t.containers ?? []).filter((x) => x.exitCode !== undefined || x.reason !== undefined).map((x) => `${x.name ?? '?'} sortie ${x.exitCode !== undefined ? String(x.exitCode) : '?'}${x.reason !== undefined ? ` ${x.reason.slice(0, 120)}` : ''}`)
+                morceaux.unshift(`tâche arrêtée : ${(t.stoppedReason ?? 'raison inconnue').slice(0, 160)}${conteneurs.length > 0 ? ` [${conteneurs.join(', ')}]` : ''}`)
+              }
+            }
+          } catch (e) {
+            morceaux.unshift(`tâches arrêtées illisibles (${e instanceof Error ? e.name : 'erreur'})`)
+          }
+        }
         // Santé vue par l'ALB, seulement pour les briques exposées et dont les tâches tournent.
         let sain: boolean | undefined
         const groupeCible = s.loadBalancers?.[0]?.targetGroupArn
@@ -479,7 +496,7 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
             morceaux.push(`ALB : santé illisible (${e instanceof Error ? e.name : 'erreur'})`)
           }
         }
-        const detail = morceaux.join(' ; ').slice(0, 380)
+        const detail = morceaux.join(' ; ').slice(0, 395)
         sortie.set(brique, { voulu: s.desiredCount ?? 0, enCours: s.runningCount ?? 0, deploiement, ...(sain !== undefined ? { sain } : {}), ...(detail !== '' ? { detail } : {}) })
       }
       return sortie
