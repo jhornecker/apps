@@ -16,6 +16,5 @@
   "en_cours": "Chargement en cours…",
   "fait": "Référentiel remplacé : {charges} objets chargés, {supprimes} supprimés.",
   "fait_sauvegarde": "Sauvegarde de l'ancien : {nom} (téléchargée).",
-  "fait_simule": "Maquette : chargement simulé, aucune donnée n'a été modifiée.",
   "invalide": "Ce fichier n'est pas un jeu de données lisible (aucun objet trouvé)."
 }

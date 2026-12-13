@@ -147,6 +147,9 @@ const remplacer = async (): Promise<void> => {
 
 <style scoped>
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
+.tableau { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
+.tableau th, .tableau td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); }
+.tableau thead th { background: var(--tableau-entete); }
 .resultat { margin: 0.75rem 0 0; }
 .fichier { display: block; border: 1.5px dashed var(--bordure-controle); border-radius: var(--rayon); padding: 0.9rem; margin: 0.5rem 0; color: var(--texte-secondaire); }
 .avertissement { padding: 0.5rem 0.8rem; border-radius: var(--rayon-petit); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
