@@ -112,7 +112,7 @@
     "charge_transverse": "Charge transverse estimée"
   },
   "avis": {
-    "titre": "Avis de la design authority",
+    "titre": "Avis de la Design Authority",
     "non_demande": "Non demandé",
     "demande": "Demandé · {decision}",
     "rendu": "{avis} · {decision}",
@@ -133,7 +133,7 @@
       "orange": "Alerte orange"
     },
     "porte_b_sans_avis": {
-      "titre": "Porte B sans avis de la design authority",
+      "titre": "Porte B sans avis de la Design Authority",
       "detail": "Prérequis de la porte B (RG-GAT-02). Rien n'est bloqué : la porte peut être présentée, l'alerte suit dans le dossier."
     },
     "chiffrage_non_ferme": {

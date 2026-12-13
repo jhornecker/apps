@@ -49,7 +49,7 @@ const charger = async (): Promise<void> => {
       titre: `${fiche.value.id} · ${fiche.value.titre}`,
       fil: [
         ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
-        { libelle: fiche.value.id },
+        { libelle: fiche.value.type === 'initiative' ? fiche.value.titre : fiche.value.id },
       ],
     })
   } catch (e) {

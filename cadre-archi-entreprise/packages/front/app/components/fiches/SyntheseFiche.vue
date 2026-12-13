@@ -190,6 +190,7 @@ const attributsInitiative = computed(() => {
       :id="fiche.id"
     />
     <CitePar
+      v-if="fiche.type !== 'initiative'"
       :groupes="fiche.citePar"
       @change="emit('change')"
     />

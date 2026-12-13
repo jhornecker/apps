@@ -74,7 +74,7 @@ describe('parcours et alertes', () => {
   it('alertes : titre, niveau, explication ; rien n\'est bloqué ; état vide explicite', () => {
     const w = monterAvec(AlertesValidation, { alertes: [{ code: 'porte_b_sans_avis', niveau: 'rouge' }, { code: 'chiffrage_non_ferme', niveau: 'orange' }] })
     expect(w.findAll('li.alerte')).toHaveLength(2)
-    expect(w.find('li.alerte--rouge').text()).toContain('Porte B sans avis de la design authority')
+    expect(w.find('li.alerte--rouge').text()).toContain('Porte B sans avis de la Design Authority')
     expect(w.text()).toContain('Rien n\'est bloqué')
     const vide = monterAvec(AlertesValidation, { alertes: [] })
     expect(vide.text()).toContain('Aucune alerte de validation.')
@@ -110,7 +110,7 @@ describe('onglet Validation', () => {
     expect(w.text()).toContain('Calculé')
     expect(w.text()).toContain('Taille L')
     expect(w.text()).toContain('Complexité : Complexe')
-    expect(w.text()).toContain('Avis de la design authority')
+    expect(w.text()).toContain('Avis de la Design Authority')
     expect(w.text()).toContain('Non demandé')
     expect(w.text()).toContain('prochaine séance le 2027-01-12')
     expect(w.findAll('li.alerte')).toHaveLength(2)
