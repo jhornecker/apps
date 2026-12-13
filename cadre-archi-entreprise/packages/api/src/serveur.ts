@@ -154,7 +154,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
       return reponse.code(401).header('www-authenticate', 'Bearer').send({ erreur: 'non_authentifie' })
     }
     // Jeton valide mais aucun rôle Cadre (personne du tenant sans rôle d'application) : rien n'est lisible, sauf l'idéation (UX-E17) ; ailleurs le front affiche « accès refusé ».
-    if (utilisateur.roles.length === 0 && !routeSansRole(chemin)) return reponse.code(403).send({ erreur: 'aucun_role' })
+    if (utilisateur.roles.length === 0 && !routeSansRole(req.method, chemin)) return reponse.code(403).send({ erreur: 'aucun_role' })
     req.identite = { utilisateur: () => utilisateur }
   })
 

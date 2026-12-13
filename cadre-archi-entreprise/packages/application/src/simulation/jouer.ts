@@ -1,16 +1,18 @@
-import { ok, type Result } from '@cadre/domaine'
+import { fusionnerSeuils, ok, type Result } from '@cadre/domaine'
 import type { DepsApplication } from '../deps-application.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { DepotSimulation, indexDeSimulation, type DifferenceObjet } from './depot-simulation.ts'
 
 /** Effet hors du dépôt d'objets qu'une commande a tenté pendant la simulation : **non exécuté**, seulement noté (LLD § 5.2, Q5). */
-export type EffetSimule = 'notification' | 'fichier' | 'parametrage'
+export type EffetSimule = 'notification' | 'fichier' | 'parametrage' | 'preparation'
 export type ResultatSimulation = { readonly resultat: Result<unknown, ErreurCommande>; readonly differences: readonly DifferenceObjet[]; readonly effets: readonly EffetSimule[] }
 
 /**
- * Dépendances à effet neutralisées : un mail n'est pas envoyé, un envoi n'est pas marqué, un fichier n'est pas déposé, un réglage n'est pas écrit,
- * un document figé n'est pas ajouté. Les lectures passent aux vraies dépendances. Le reste (lots d'écriture, conversations, appel au modèle)
- * n'est pas neutralisé ici : une commande qui s'en sert n'est pas simulable et doit être déclarée comme telle au catalogue.
+ * Dépendances à effet neutralisées : un mail n'est pas envoyé, un envoi n'est pas marqué, un fichier n'est pas déposé, un réglage n'est pas écrit (notifications,
+ * portefeuilles, équipes, seuils de notation, idéation, périmètres), une réaction à une idée n'est pas posée, un lot d'import en revue ou un lot d'écriture
+ * n'est pas réécrit, un document figé n'est pas ajouté, le journal de synchronisation n'est pas complété. Les lectures passent aux vraies dépendances.
+ * Le reste (conversations, appel au modèle, source externe des cycles de vie) n'est pas neutralisé ici : une commande qui s'en sert n'est pas simulable et
+ * doit être déclarée comme telle au catalogue (`EFFETS_COMMANDES`, sans aperçu). Toute nouvelle dépendance qui écrit hors du dépôt d'objets s'ajoute ici.
  */
 type Cliches = NonNullable<DepsApplication['cliches']>
 const clichesNeutralises = (base: Cliches, noter: (e: EffetSimule) => void): Cliches => ({
@@ -34,6 +36,43 @@ const depsNeutralisees = (deps: DepsApplication, noter: (e: EffetSimule) => void
     lire: (chemin) => deps.documents.lire(chemin),
   },
   ...(deps.cliches === undefined ? {} : { cliches: clichesNeutralises(deps.cliches, noter) }),
+  ...(deps.ecrivainPortefeuilles === undefined ? {} : {
+    ecrivainPortefeuilles: { ajouter: async () => { noter('parametrage'); return true }, remplacer: async () => { noter('parametrage'); return true } },
+  }),
+  ...(deps.ecrivainEquipes === undefined ? {} : {
+    ecrivainEquipes: { ajouterEquipe: async () => { noter('parametrage'); return true }, remplacerEquipe: async () => { noter('parametrage'); return true } },
+  }),
+  ...(deps.seuilsNotation === undefined ? {} : ((seuils) => ({
+    seuilsNotation: { lire: () => seuils.lire(), ecrire: async (saisie: unknown) => { noter('parametrage'); return fusionnerSeuils((await seuils.lire()).seuils, saisie) } },
+  }))(deps.seuilsNotation)),
+  ...(deps.parametrageIdees === undefined ? {} : ((p) => ({
+    parametrageIdees: { lire: () => p.lire(), ecrire: async (reglages: Parameters<typeof p.ecrire>[0]) => { noter('parametrage'); return ok(reglages) } },
+  }))(deps.parametrageIdees)),
+  ...(deps.perimetres === undefined ? {} : ((p) => ({
+    perimetres: { lire: () => p.lire(), ecrire: async () => { noter('parametrage'); return ok((await p.lire()).parametrage) } },
+  }))(deps.perimetres)),
+  ...(deps.reactions === undefined ? {} : ((r) => ({
+    reactions: {
+      soutiens: () => r.soutiens(),
+      passees: (personne: string) => r.passees(personne),
+      basculerSoutien: async () => { noter('parametrage'); return ok({ votes: 0, aVote: true }) },
+      definirPassee: async () => { noter('parametrage'); return ok(undefined) },
+      retirerIdee: async () => { noter('parametrage'); return ok(undefined) },
+    },
+  }))(deps.reactions)),
+  preparation: {
+    lire: (id) => deps.preparation.lire(id),
+    lister: () => deps.preparation.lister(),
+    identifiants: () => deps.preparation.identifiants(),
+    creer: async () => { noter('preparation') },
+    ecrire: async () => { noter('preparation') },
+  },
+  ...(deps.lots === undefined ? {} : ((l) => ({
+    lots: { prochainId: () => l.prochainId(), lire: (proprietaire: string, id: string) => l.lire(proprietaire, id), lister: (proprietaire: string) => l.lister(proprietaire), ecrire: async () => { noter('parametrage') } },
+  }))(deps.lots)),
+  ...(deps.journalSynchronisation === undefined ? {} : ((j) => ({
+    journalSynchronisation: { lire: () => j.lire(), ajouter: async () => undefined },
+  }))(deps.journalSynchronisation)),
 })
 
 /**

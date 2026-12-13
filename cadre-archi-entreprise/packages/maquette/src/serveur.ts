@@ -96,7 +96,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     if (manuelle !== undefined) return (await manuelle(options, url)) as T
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     // Même filtre que le hook de l'API : une personne connectée sans rôle n'atteint que les routes de l'idéation (403 `aucun_role` ailleurs).
-    if (rolesDe(personne).length === 0 && !routeSansRole(chemin.slice('/api'.length))) throw erreurHttp(403, 'aucun_role')
+    if (rolesDe(personne).length === 0 && !routeSansRole(methode, chemin.slice('/api'.length))) throw erreurHttp(403, 'aucun_role')
     const { routeur } = await etat
     try {
       const r = await routeur.appeler(methode, url.slice('/api'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), { utilisateur }, options.headers)

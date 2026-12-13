@@ -1,6 +1,6 @@
 import {
   AssistantFactice, ConnaissanceMemoire, DepotConversationsMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire,
-  AleatoireFixe, ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
+  AleatoireFixe, ParametrageNotificationsMemoire, ParametragePortefeuillesMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
 } from '@cadre/application'
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
@@ -16,6 +16,7 @@ const auth = (j: string) => ({ authorization: `Bearer ${j}` })
 
 const demarrer = async (tours: readonly TourScripte[], assistantMcp: boolean) => {
   const horloge = new HorlogeFixe()
+  const portefeuilles = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', plafondP1: 5, enveloppeSquads: 3 }], origines: ['metier'] })
   const assistant = new AssistantFactice([], true, tours)
   const refus: { provenance: string }[] = []
   const serveur = await creerServeur({
@@ -28,6 +29,7 @@ const demarrer = async (tours: readonly TourScripte[], assistantMcp: boolean) =>
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), assistant, traces: new JournalIaMemoire(), rendu: new RenduFactice(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       conversationnel: assistant, conversations: new DepotConversationsMemoire(), connaissance: new ConnaissanceMemoire(), aleatoire: new AleatoireFixe(),
+      portefeuilles, ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles,
     },
   })
   const creer = async (qui: string): Promise<string> => (await serveur.inject({ method: 'POST', url: '/commandes/creerConversation', headers: auth(qui), payload: {} })).json<{ id: string }>().id
@@ -89,6 +91,19 @@ describe('l’assistant propose une commande du catalogue (UX-E18-F08)', () => {
     expect((await a.get('/objets?type=initiative', 'arch')).json()).toHaveLength(1)
   })
 
+  it("une commande qui écrit hors du dépôt d'objets (équipe) : la proposition n'écrit rien, la carte annonce l'effet, seul le clic écrit", async () => {
+    const a = await demarrer([{ appels: [{ nom: 'proposer_commande', entree: { commande: 'creerEquipe', entree: { libelle: 'Equipe Portail' } } }] }, { texte: 'ok' }], true)
+    const equipes = async () => JSON.stringify((await a.get('/equipes', 'arch')).json())
+    const conv = await a.creer('arch')
+    await a.dire('arch', 'Crée une équipe Portail', conv)
+    expect(await equipes()).not.toContain('Equipe Portail')
+    const p = (await a.get(`/chat/conversations/${conv}`, 'arch')).json<{ propositions: { id: string; jeton: string; commande: { effets: string[] } | null }[] }>().propositions[0]
+    expect(p?.commande?.effets).toEqual(['Un réglage sera modifié.'])
+    const c = await a.post('/commandes/confirmerCommande', 'arch', { conversation: conv, proposition: p?.id, jeton: p?.jeton })
+    expect(c.json()).toMatchObject({ statut: 'executee' })
+    expect(await equipes()).toContain('Equipe Portail')
+  })
+
   it('un lecteur ne peut ni proposer ni confirmer', async () => {
     const a = await demarrer([{ appels: [{ nom: 'proposer_commande', entree: { commande: 'creerInitiative', entree: { titre: 'X', categorie: 'evolution' } } }] }, { texte: 'non' }], true)
     const conv = await a.creer('lecteur')
@@ -109,6 +124,7 @@ describe('l’assistant propose une commande du catalogue (UX-E18-F08)', () => {
     const noms = new Set(commandesProposables(a.serveur).map((e) => e.operation))
     for (const interdit of COMMANDES_JAMAIS_PROPOSEES) expect(noms.has(interdit), interdit).toBe(false)
     for (const e of catalogueDe(a.serveur)) if (e.domaine === 'chat' && e.nature === 'commande') expect(noms.has(e.operation), e.operation).toBe(false)
+    for (const nom of ['creerLot', 'validerLot', 'refuserLot', 'appliquerLot']) expect(noms.has(nom), nom).toBe(false)
     const toutes = new Set(catalogueDe(a.serveur).map((e) => e.operation))
     for (const nom of [...COMMANDES_JAMAIS_PROPOSEES, ...Object.keys(EFFETS_COMMANDES)]) expect(toutes.has(nom), nom).toBe(true)
     expect(noms.size).toBeGreaterThan(100)

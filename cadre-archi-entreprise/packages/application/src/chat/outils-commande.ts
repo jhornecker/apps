@@ -15,7 +15,7 @@ export const EntreeProposerCommande = z.strictObject({
 })
 export type EntreeProposerCommande = z.infer<typeof EntreeProposerCommande>
 
-const PHRASE_EFFET = { notification: 'Une notification partira.', fichier: 'Un fichier sera produit.', parametrage: 'Un réglage sera modifié.' } as const
+const PHRASE_EFFET = { notification: 'Une notification partira.', fichier: 'Un fichier sera produit.', parametrage: 'Un réglage sera modifié.', preparation: 'Le lot d’import en revue sera mis à jour.' } as const
 const plusMinutes = (instant: string, minutes: number): string => new Date(Date.parse(instant) + minutes * 60_000).toISOString()
 
 /**
@@ -50,7 +50,8 @@ export const creerOutilProposerCommande = (simuler: (nom: string, entree: Record
       const s = await simuler(e.commande, valide.entree)
       if (s === undefined) return erreur({ code: 'non_simulable' })
       if (!s.resultat.ok) return erreur({ code: s.resultat.erreur.code, refus_simulation: true })
-      if (s.differences.length === 0) return erreur({ code: 'sans_effet' })
+      // Une commande qui n'écrit que hors du dépôt d'objets (réglage, équipe, réaction) a une carte : ses effets, sans objet modifié.
+      if (s.differences.length === 0 && s.effets.length === 0) return erreur({ code: 'sans_effet' })
       differences = s.differences.slice(0, 30).map((d) => ({
         id: d.id, type: d.type, titre: ((d.apres ?? d.avant) as { titre?: string } | null)?.titre?.slice(0, 200) ?? d.id,
         nature: d.avant === null ? 'creation' as const : d.apres === null ? 'suppression' as const : 'modification' as const, champs: d.champs.slice(0, 40),

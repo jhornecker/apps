@@ -4,6 +4,8 @@ import { creerServeur } from '../src/index.ts'
 import { creerSecretsInternes, emettreJetonAssistant, ENTETE_INTERNE, lireReglageProvenanceAutre, naturePermise, verifierJetonAssistant } from '../src/provenance.ts'
 import { ErreurDemarrage } from '../src/configuration.ts'
 import { serveurPourCatalogue } from '../src/catalogue-serveur.ts'
+import { catalogueDe } from '../src/catalogue.ts'
+import { cheminUrl } from '../src/chemins.ts'
 
 const jean: Utilisateur = { id: 'u-jean', roles: ['architecte'] }
 const T0 = new Date('2026-12-13T10:00:00Z')
@@ -118,6 +120,35 @@ describe('hook de provenance sur le serveur', () => {
     const serveur = await monter()
     expect((await serveur.inject({ method: 'HEAD', url: '/moi', headers: { authorization: 'Bearer jeton-mcp' } })).statusCode).toBe(200)
     expect((await appel(serveur, 'GET', '/nexiste/pas', 'jeton-mcp')).statusCode).toBe(404)
+  })
+
+  it('chemins par ressource (F11) : chaque commande migrée, à son nouveau chemin comme à son alias, suit la règle de sa nature pour l’assistant et le MCP', async () => {
+    const serveur = await monter()
+    const jeton = emettreJetonAssistant(secrets, jean, 'c1', s0)
+    const ecarts: string[] = []
+    const migrees = catalogueDe(serveur).filter((e) => e.alias !== undefined)
+    expect(migrees.length).toBeGreaterThan(150)
+    for (const e of migrees) {
+      const url = cheminUrl(e.chemin.replaceAll(/(?<!:):([A-Za-z_]+)/g, 'X-1'))
+      for (const [provenance, entetes, permis] of [
+        ['assistant', { [ENTETE_INTERNE]: secrets.entete }, e.nature !== 'commande'],
+        ['autre', {}, e.nature === 'lecture'],
+      ] as const) {
+        const j = provenance === 'assistant' ? jeton : 'jeton-mcp'
+        for (const [methode, cible] of [[e.methode, url], ['POST', e.alias ?? '']] as const) {
+          const r = await serveur.inject({ method: methode, url: cible, headers: { authorization: `Bearer ${j}`, ...entetes }, ...(methode === 'DELETE' ? {} : { payload: {} }) })
+          const refuse = r.statusCode === 403 && r.body.includes('provenance_non_permise')
+          if (refuse === permis) ecarts.push(`${provenance} ${methode} ${cible} (${e.nature}) : ${String(r.statusCode)}`)
+        }
+      }
+    }
+    expect(ecarts).toEqual([])
+  })
+
+  it('chemins par ressource : un deux-points encodé (%3A) ne contourne pas la provenance', async () => {
+    const serveur = await monter()
+    const r = await serveur.inject({ method: 'POST', url: '/lots/INI-001-L1%3Achanger-statut', headers: { authorization: 'Bearer jeton-mcp' }, payload: {} })
+    expect(r.statusCode === 403 || r.statusCode === 404).toBe(true)
   })
 
   it('en-tête interne répété : refusé (401)', async () => {

@@ -62,13 +62,25 @@ describe('authentification des appels', () => {
     const r = await serveur.inject({ method: 'GET', url: '/moi', headers: bearer('jeton-sans-role') })
     expect(r.statusCode).toBe(200)
     expect(r.json()).toEqual({ id: 'u-0', roles: [] })
-    for (const url of ['/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs', '/idees/IDE-001', '/idees/IDE-001/documents', '/commandes/deposerIdee', '/commandes/soutenirIdee'])
-      expect(routeSansRole(url), url).toBe(true)
+    for (const url of ['/moi', '/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs', '/idees/IDE-001', '/idees/IDE-001/documents'])
+      expect(routeSansRole('GET', url), url).toBe(true)
+    for (const url of ['/commandes/deposerIdee', '/commandes/soutenirIdee', '/idees/IDE-001:soutenir', '/idees/IDE-001:passer', '/idees/IDE-001:commenter'])
+      expect(routeSansRole('POST', url), url).toBe(true)
+  })
+
+  it('sans rôle : la méthode compte (pas de DELETE sur une idée, pas de geste réservé, pas de commande en GET)', async () => {
+    for (const [m, url] of [['DELETE', '/idees/IDE-001'], ['PATCH', '/idees/IDE-001'], ['POST', '/idees/IDE-001'], ['GET', '/idees/IDE-001:soutenir'], ['GET', '/commandes/soutenirIdee'],
+      ['POST', '/idees/IDE-001:ecarter'], ['POST', '/idees/IDE-001:incorporer'], ['POST', '/idees/IDE-001:restaurer'], ['POST', '/idees:archiver'], ['PATCH', '/idees/parametrage'],
+      ['POST', '/idees/IDE-001%3Asoutenir'], ['POST', '/idees/IDE-001:soutenir/']] as const)
+      expect(routeSansRole(m, url), `${m} ${url}`).toBe(false)
+    const r = await serveur.inject({ method: 'DELETE', url: '/idees/IDE-001', headers: bearer('jeton-sans-role') })
+    expect(r.statusCode).toBe(403)
+    expect(r.json()).toEqual({ erreur: 'aucun_role' })
   })
 
   it('les commandes ouvertes sans rôle sont exactement des actions AUTHENTIFIES (le use case reste le contrôle)', () => {
     for (const c of COMMANDES_SANS_ROLE) expect(ouverteAuxAuthentifies(c), c).toBe(true)
-    for (const c of ['archiverIdees', 'restaurerIdee', 'supprimerIdee', 'incorporerIdee', 'ecarterIdee', 'remettreALEtude', 'modifierParametrageIdees']) expect(routeSansRole(`/commandes/${c}`), c).toBe(false)
+    for (const c of ['archiverIdees', 'restaurerIdee', 'supprimerIdee', 'incorporerIdee', 'ecarterIdee', 'remettreALEtude', 'modifierParametrageIdees']) expect(routeSansRole('POST', `/commandes/${c}`), c).toBe(false)
   })
 
   it('expose l\'identité et les rôles de l\'appelant', async () => {

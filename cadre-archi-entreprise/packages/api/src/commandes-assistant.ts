@@ -13,8 +13,12 @@ export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   'inviterPersonne', 'retirerAccesPersonne', 'changerRolePersonne', 'definirPerimetre',
 ]
 
-/** Domaines dont aucune commande n'est proposée : la conversation elle-même (confirmer, déposer, annuler) et les périmètres. */
-export const DOMAINES_COMMANDES_FERMES: readonly string[] = ['chat', 'perimetres']
+/**
+ * Domaines dont aucune commande n'est proposée : la conversation elle-même (confirmer, déposer, annuler), les périmètres, et les lots d'écriture : un lot se
+ * valide sur sa page de Cadre (`moyen: 'page_cadre'` posé par la route, jamais par l'appelant), et la confirmation d'une carte rejoue le use case sans cette
+ * route (le lot serait créé sous le canal `mcp` et validé sans moyen).
+ */
+export const DOMAINES_COMMANDES_FERMES: readonly string[] = ['chat', 'perimetres', 'lots']
 
 /** Commandes qui ont un effet hors du dépôt d'objets : pas d'aperçu possible, la carte énonce ces phrases (Q5). */
 export const EFFETS_COMMANDES: Readonly<Record<string, readonly string[]>> = {
@@ -28,6 +32,8 @@ export const EFFETS_COMMANDES: Readonly<Record<string, readonly string[]>> = {
   proposerIssuesDepuisTranscription: ['Le modèle analysera la transcription.'],
   proposerOrdreDuJour: ['Le modèle proposera un ordre du jour.'],
   redigerBrouillonDecision: ['Le modèle rédigera un brouillon de décision.'],
+  // Interroge la source publique des cycles de vie : rien ne doit partir vers l'extérieur avant le clic de l'utilisateur.
+  synchroniserTechnologies: ['Cadre interrogera la source publique des cycles de vie des technologies.'],
 }
 
 const proposable = (e: EntreeCatalogue): boolean =>
