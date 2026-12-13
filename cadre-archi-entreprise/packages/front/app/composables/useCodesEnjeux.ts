@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { useApiEnjeux } from '~/api/enjeux'
+import type { ArbreEnjeuxApi } from '~/api/enjeux.types'
 
 /**
  * Codes hiérarchiques des enjeux (S1, O1.1) : un seul code partout à l'écran, l'identifiant technique (ENJ-04) ne reste qu'au survol et dans les liens
@@ -11,11 +11,12 @@ let demande: Promise<void> | undefined
 
 export const codeEnjeuAffiche = (id: string): string | undefined => codes[id]
 
-export const chargerCodesEnjeux = (): Promise<void> => {
+/** `lireArbre` : le client d'API, obtenu par l'appelant pendant son `setup` (un composable ne s'appelle pas hors contexte). */
+export const chargerCodesEnjeux = (lireArbre: () => Promise<ArbreEnjeuxApi>): Promise<void> => {
   if (typeof window === 'undefined') return Promise.resolve()
   demande ??= (async (): Promise<void> => {
     try {
-      const arbre = await useApiEnjeux().lireArbreEnjeux()
+      const arbre = await lireArbre()
       for (const s of arbre.strategiques) {
         codes[s.id] = s.code
         for (const o of s.operationnels) codes[o.id] = o.code
