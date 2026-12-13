@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 import { decrire, noterRouteFastify } from './catalogue.ts'
+import { enregistrerSwagger, estRouteSwagger } from './swagger.ts'
 import { enregistrerRoutesPersonnes } from './routes-personnes.ts'
 import { routeSansRole } from './routes-sans-role.ts'
 
@@ -24,6 +25,8 @@ export type OptionsServeur = {
   /** Observabilité (L5-E02) : une mesure et une ligne de journal par requête, sans URL, en-tête, corps ni utilisateur. Absente : rien n'est mesuré. */
   readonly telemetrie?: Telemetrie
   /** Annuaire des personnes du client (UX-E15-F07) et nom d'affichage du client ; sans annuaire (`aucun`), l'écran Utilisateurs est fermé. */
+  /** Documentation interactive du catalogue (UX-E18-F04) : développement local seulement, sans jeton ; jamais en production. */
+  readonly swagger?: boolean
   readonly personnes?: { readonly annuaire: AnnuairePersonnes; readonly nomClient?: string | undefined; readonly journalTechnique?: Journal | undefined }
 }
 
@@ -91,7 +94,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   // Pas de logs de requêtes : ils porteraient les en-têtes (jeton) en cas de mise au point.
   const serveur = Fastify({ logger: false, bodyLimit: 1_048_576 })
   // Catalogue d'API (UX-E18-F02) : on note les routes que Fastify enregistre pour vérifier qu'aucune n'échappe au catalogue.
-  serveur.addHook('onRoute', (r) => { for (const m of [r.method].flat()) noterRouteFastify(serveur, m, r.url) })
+  serveur.addHook('onRoute', (r) => { for (const m of [r.method].flat()) { if (!estRouteSwagger(r.url)) noterRouteFastify(serveur, m, r.url) } })
 
   // Les refus d'authentification sont comptés par IP, avant toute vérification coûteuse : sinon des jetons forgés
   // (hors limite par utilisateur) pourraient saturer le CPU et l'IdP.
@@ -100,7 +103,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   serveur.addHook('onRequest', async (req, reponse) => {
     req.identite = AUCUNE_IDENTITE
     const chemin = req.url.split('?')[0] ?? ''
-    if (ROUTES_PUBLIQUES.has(chemin)) return
+    if (ROUTES_PUBLIQUES.has(chemin) || (options.swagger === true && estRouteSwagger(chemin))) return
     if (echecs.bloque(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
     const jeton = jetonBearer(req)
     let utilisateur: Utilisateur | undefined
@@ -124,7 +127,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   // (un appelant non authentifié reçoit son 401) ; les écritures en file sur le verrou ne s'exécutent donc pas sur un référentiel qu'elles n'ont pas lu.
   serveur.addHook('onRequest', async (req, reponse) => {
     const chemin = req.url.split('?')[0] ?? ''
-    if (ROUTES_PUBLIQUES.has(chemin) || (req.method === 'GET' && chemin === '/moi')) return
+    if (ROUTES_PUBLIQUES.has(chemin) || (options.swagger === true && estRouteSwagger(chemin)) || (req.method === 'GET' && chemin === '/moi')) return
     if (chargementEnCours()) return reponse.code(503).send({ erreur: { code: 'referentiel_en_chargement' } })
   })
 
@@ -175,7 +178,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   // CORS fermé : aucun plugin CORS, donc aucun `Access-Control-*`. L'API n'est jointe que par le BFF.
   serveur.addHook('onSend', async (_req, reponse, charge) => {
     reponse.headers({
-      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+      ...(options.swagger === true && estRouteSwagger(_req.url.split('?')[0] ?? '') ? {} : { 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" }),
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
       'cache-control': 'no-store',
@@ -206,5 +209,6 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   })
   if (options.application !== undefined) enregistrerRoutes(serveur, options.application)
   if (options.application !== undefined) enregistrerRoutesPersonnes(serveur, { journal: options.application.journal, horloge: options.application.horloge, annuaire: options.personnes?.annuaire ?? new AnnuairePersonnesAucun(), nomClient: options.personnes?.nomClient, journalTechnique: options.personnes?.journalTechnique })
+  if (options.swagger === true) enregistrerSwagger(serveur)
   return serveur
 }

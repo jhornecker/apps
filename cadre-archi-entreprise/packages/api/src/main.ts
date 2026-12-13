@@ -20,6 +20,7 @@ import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
 import { creerServeur, journalAccesStructure } from './serveur.ts'
+import { swaggerDemande } from './swagger.ts'
 
 /** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
 const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] === '1' && process.env['NODE_ENV'] !== 'production'
@@ -148,6 +149,7 @@ try {
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }
   const serveur = await creerServeur({
+    swagger: swaggerDemande(process.env),
     personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },
     authentifier: creerVerificateurJetons(
       {
