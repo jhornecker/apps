@@ -2,7 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiEnjeux } from '~/api/enjeux'
-import { chargerCodesEnjeux, codeEnjeuAffiche } from '~/composables/useCodesEnjeux'
+import { chargerCodesEnjeux, codeEnjeuAffiche, titreEnjeuNonRattache } from '~/composables/useCodesEnjeux'
 import { estId, lienFiche } from '~/utils/ids'
 
 /**
@@ -20,17 +20,20 @@ const apiEnjeux = props.id.startsWith('ENJ-') ? apiDe() : undefined
 const valide = computed(() => estId(props.id))
 /** Un enjeu se montre par son code hiérarchique (S1, O1.1) quand le serveur l'a donné ; l'identifiant technique reste dans l'infobulle et le lien. */
 const estEnjeu = computed(() => props.id.startsWith('ENJ-'))
-const affiche = computed(() => (estEnjeu.value ? (codeEnjeuAffiche(props.id) ?? props.id) : props.id))
+const nonRattache = computed(() => estEnjeu.value && codeEnjeuAffiche(props.id) === undefined && titreEnjeuNonRattache(props.id) !== undefined)
+const affiche = computed(() => (nonRattache.value ? t('enjeux.a_rattacher_court') : estEnjeu.value ? (codeEnjeuAffiche(props.id) ?? props.id) : props.id))
+/** Un enjeu non rattaché se montre par son titre suivi de « à rattacher », jamais par ENJ-xx. */
+const libelle = computed(() => props.titre ?? (nonRattache.value ? titreEnjeuNonRattache(props.id) : undefined))
 const bulle = computed(() => (affiche.value !== props.id ? `${props.titre === undefined ? '' : `${props.titre} · `}${t('enjeux.identifiant_technique', { id: props.id })}` : undefined))
 onMounted(() => { if (estEnjeu.value) if (apiEnjeux !== undefined) void chargerCodesEnjeux(() => apiEnjeux.lireArbreEnjeux()) })
 </script>
 
 <template>
   <span
-    v-if="titre"
+    v-if="libelle"
     class="ref"
     :class="{ 'en-ligne': enLigne }"
-    :title="bulle ?? `${id} · ${titre}`"
+    :title="bulle ?? `${id} · ${libelle}`"
   >
     <NuxtLink
       v-if="valide"
@@ -41,7 +44,7 @@ onMounted(() => { if (estEnjeu.value) if (apiEnjeux !== undefined) void chargerC
       v-else
       class="id-texte"
     >{{ id }}</span>
-    <span class="id-libelle">{{ titre }}</span>
+    <span class="id-libelle">{{ libelle }}</span>
   </span>
   <NuxtLink
     v-else-if="valide"

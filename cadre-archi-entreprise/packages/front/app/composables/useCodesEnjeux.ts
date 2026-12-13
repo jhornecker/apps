@@ -7,9 +7,12 @@ import type { ArbreEnjeuxApi } from '~/api/enjeux.types'
  * Côté serveur de rendu rien n'est partagé : la table n'existe que dans le navigateur, un enjeu sans code s'affiche par son identifiant.
  */
 const codes = reactive<Record<string, string>>({})
+/** Enjeux sans enjeu stratégique (à rattacher) : titre par identifiant ; jamais montrés par leur identifiant technique. */
+const nonRattaches = reactive<Record<string, string>>({})
 let demande: Promise<void> | undefined
 
 export const codeEnjeuAffiche = (id: string): string | undefined => codes[id]
+export const titreEnjeuNonRattache = (id: string): string | undefined => nonRattaches[id]
 
 /** `lireArbre` : le client d'API, obtenu par l'appelant pendant son `setup` (un composable ne s'appelle pas hors contexte). */
 export const chargerCodesEnjeux = (lireArbre: () => Promise<ArbreEnjeuxApi>): Promise<void> => {
@@ -21,6 +24,7 @@ export const chargerCodesEnjeux = (lireArbre: () => Promise<ArbreEnjeuxApi>): Pr
         codes[s.id] = s.code
         for (const o of s.operationnels) codes[o.id] = o.code
       }
+      for (const n of arbre.nonRattaches) nonRattaches[n.id] = n.titre
     } catch {
       demande = undefined
     }
@@ -31,5 +35,6 @@ export const chargerCodesEnjeux = (lireArbre: () => Promise<ArbreEnjeuxApi>): Pr
 /** Oublie les codes lus (après la création ou le rattachement d'un enjeu, ou en test). */
 export const oublierCodesEnjeux = (): void => {
   for (const k of Object.keys(codes)) Reflect.deleteProperty(codes, k)
+  for (const k of Object.keys(nonRattaches)) Reflect.deleteProperty(nonRattaches, k)
   demande = undefined
 }
