@@ -1,0 +1,304 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useApiBudget } from '~/api/budget'
+import { useApiObjets } from '~/api/objets'
+import FormulaireDependance from '~/components/dependances/FormulaireDependance.vue'
+import ChargesInitiative from '~/components/budget/ChargesInitiative.vue'
+import RunInitiative from '~/components/budget/RunInitiative.vue'
+import SansBudgetInitiative from '~/components/budget/SansBudgetInitiative.vue'
+import SousEnveloppesInitiative from '~/components/budget/SousEnveloppesInitiative.vue'
+import Carte from '~/components/socle/Carte.vue'
+import Chargement from '~/components/socle/Chargement.vue'
+import Erreur from '~/components/socle/Erreur.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { creerPlanning, fournirPlanning } from '~/composables/planning/contexte'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { useModeEdition } from '~/composables/useModeEdition'
+import { lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi } from '~/utils/budget'
+import type { SaisieInitiative } from '~/api/budget.types'
+import { lireTrimestre } from '~/utils/trimestres'
+import BarreCalendrier from './planning-budget/BarreCalendrier.vue'
+import TableauCout from './planning-budget/TableauCout.vue'
+import PlanningGrille from './planning/PlanningGrille.vue'
+
+/**
+ * Onglet « Planning et budget » de la fiche initiative (UX-E20) : le calendrier se saisit ici, une seule fois ; dessous, les lots dans le temps
+ * (en lecture : ils se créent dans Réalisation), le coût en k€ en cinq lignes, la répartition dans le temps et la charge des équipes.
+ * Tous les chiffres viennent de la synthèse du serveur (`GET /budget/initiatives/:id/montants`) ; rien n'est recalculé ici, sauf la fin
+ * du calendrier (simulée, J6). Les montants se modifient dans un volet qu'ouvre « Modifier les montants ».
+ */
+const props = withDefaults(defineProps<{ id: string; budget?: boolean; exerciceId?: string | undefined }>(), { budget: true, exerciceId: undefined })
+const emit = defineEmits<{ change: [] }>()
+const { t } = useI18n()
+const api = useApiBudget()
+const apiObjets = useApiObjets()
+const { formaterMontantK, formaterNombre } = useFormatBudget()
+const { mode } = useModeEdition()
+const { erreur: message, dire } = useEnvoi()
+
+const plan = creerPlanning(() => props.id, () => emit('change'))
+// Les lots se créent et se règlent dans Réalisation : le graphique est en lecture ; seule « + Dépendance » reste (le mode « lier » ne dépend pas de `modifiable`).
+fournirPlanning({ ...plan, modifiable: computed(() => false) } as typeof plan)
+const { etat: etatPlan, lots, deps, erreur: erreurPlan, lienDepuis, cibleLien, placement, choisi, modifiable: planModifiable, demarrerLien, annulerLien, apresFormulaire, identifiant, nbNonTenues } = plan
+
+const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
+const exercice = ref<ResumeExerciceApi | undefined>(undefined)
+const lecture = ref<LectureMontantsInitiativeApi | undefined>(undefined)
+const objet = ref<Record<string, unknown>>({})
+const montantsOuverts = ref(false)
+const transverseOuverte = ref(false)
+const occupe = ref(false)
+const { libelle, charger: chargerParametrage } = useParametrage()
+
+const droitChiffrer = computed(() => lecture.value?.complements.droits.chiffrer === true)
+const sousEnveloppes = computed<readonly SousEnveloppeApi[]>(() => (Array.isArray(objet.value['sousEnveloppes']) ? (objet.value['sousEnveloppes'] as SousEnveloppeApi[]) : []))
+const run = computed<RunApi | null>(() => (objet.value['run'] as RunApi | null | undefined) ?? null)
+const demarrage = computed<string | null>(() => (typeof objet.value['demarrage'] === 'string' ? objet.value['demarrage'] : null))
+const duree = computed<number | null>(() => (typeof objet.value['dureeTrimestres'] === 'number' ? objet.value['dureeTrimestres'] : null))
+const surcharges = computed<Record<string, number>>(() => (objet.value['transversesPct'] ?? {}) as Record<string, number>)
+const portefeuille = computed(() => (typeof objet.value['portefeuille'] === 'string' ? libelle(objet.value['portefeuille']) : ''))
+const sansBudget = computed(() => lecture.value !== undefined && lecture.value.montants.coutTotalDemande === 0)
+
+const lire = async (): Promise<void> => {
+  const lu = await lireBudgetInitiative(api, props.id, props.exerciceId)
+  if (lu === null) { etat.value = 'vide'; return }
+  const fiche = await apiObjets.lireFiche({ id: props.id })
+  exercice.value = lu.exercice
+  lecture.value = lu.lecture
+  objet.value = fiche.objet
+  etat.value = 'pret'
+}
+const charger = async (): Promise<void> => {
+  try {
+    await chargerParametrage()
+    await lire()
+  } catch {
+    etat.value = 'erreur'
+  }
+}
+onMounted(() => { if (props.budget) void charger(); else etat.value = 'vide' })
+watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
+
+const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
+  const l = lecture.value
+  if (l === undefined || occupe.value) return
+  const cible = { id: props.id, empreinte: l.empreinte }
+  const chiffrage = exercice.value === undefined ? {} : { exercice: exercice.value.id }
+  occupe.value = true
+  message.value = ''
+  try {
+    switch (saisie[0]) {
+      case 'definirSousEnveloppes': await api.definirSousEnveloppes({ ...cible, ...chiffrage, ...saisie[1] }); break
+      case 'definirRunInitiative': await api.definirRunInitiative({ ...cible, ...chiffrage, ...saisie[1] }); break
+      case 'definirTransversesInitiative': await api.definirTransversesInitiative({ ...cible, ...chiffrage, ...saisie[1] }); break
+      case 'definirDemarrage': await api.definirDemarrage({ ...cible, ...saisie[1] }); break
+      default: break
+    }
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+  try { await lire() } catch { etat.value = 'erreur' }
+  emit('change')
+}
+const surcharger = (code: string, pourcentage: number | null): Promise<void> => {
+  const autres = Object.fromEntries(Object.entries(surcharges.value).filter(([c]) => c !== code))
+  return ecrire('definirTransversesInitiative', { transversesPct: pourcentage === null ? autres : { ...autres, [code]: pourcentage } })
+}
+const ouvrirMontants = (): void => { mode.value = 'edition'; montantsOuverts.value = !montantsOuverts.value }
+
+const trimestre = (q: string): string => {
+  const l = lireTrimestre(q)
+  return l === undefined ? q : t('budget.trimestre', { rang: l.rang, annee: l.annee })
+}
+/** Répartition : les trimestres et les montants viennent du phasage du serveur (comptés, pas recalculés). */
+const repartition = computed(() => {
+  const l = lecture.value
+  if (l === undefined || !l.montants.chiffree || l.montants.debutEffectif === null) return null
+  const cases = l.complements.phasage.trimestres.filter((c) => c.build > 0)
+  const dans = cases.filter((c) => c.dansExercice).length
+  return { debut: trimestre(l.montants.debutEffectif), parTrimestre: formaterMontantK(l.complements.phasage.parTrimestre), dans, apres: cases.length - dans, annee: exercice.value?.annee ?? 0, part: formaterMontantK(l.montants.buildExercice), report: formaterMontantK(l.montants.report) }
+})
+const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
+</script>
+
+<template>
+  <div class="planning-budget">
+    <Chargement v-if="etat === 'chargement' || etatPlan === 'chargement'" />
+    <Erreur
+      v-else-if="etat === 'erreur'"
+      @reessayer="charger"
+    />
+    <template v-else>
+      <MessageErreur
+        :message="message"
+        classe="alerte"
+      />
+      <BarreCalendrier
+        v-if="lecture && exercice"
+        :demarrage="demarrage"
+        :duree="duree"
+        :annee="exercice.annee"
+        :modifiable="droitChiffrer"
+        @changer="(d, n) => ecrire('definirDemarrage', { demarrage: d, dureeTrimestres: n })"
+      />
+
+      <Carte
+        v-if="lots && deps"
+        :titre="t('fiche.planning_budget.lots_titre')"
+      >
+        <MessageErreur
+          :message="erreurPlan"
+          classe="alerte"
+        />
+        <PlanningGrille />
+        <div class="pied">
+          <button
+            v-if="planModifiable"
+            type="button"
+            class="bouton"
+            @click="demarrerLien(choisi ?? placement[0]?.id ?? identifiant)"
+          >
+            {{ t('fiche.planning_budget.dependance_plus') }}
+          </button>
+          <span class="aide">{{ t('fiche.planning_budget.lots_aide') }}</span>
+          <span
+            v-if="nbNonTenues > 0"
+            class="aide"
+          >· {{ t('planning.non_tenues', { n: nbNonTenues }, nbNonTenues) }}</span>
+        </div>
+        <FormulaireDependance
+          v-if="lienDepuis"
+          :key="`${lienDepuis}-${cibleLien ?? ''}`"
+          :initiative="id"
+          :noeuds="deps.noeuds"
+          :source-initiale="lienDepuis"
+          :cible-initiale="cibleLien"
+          @fait="apresFormulaire"
+          @annule="annulerLien"
+        />
+      </Carte>
+
+      <template v-if="lecture && exercice">
+        <SansBudgetInitiative
+          v-if="sansBudget"
+          :peut-chiffrer="droitChiffrer"
+          @chiffrer="ouvrirMontants"
+        />
+        <div class="deux">
+          <div class="colonne">
+            <TableauCout
+              :complements="lecture.complements"
+              :run="run"
+              :annee="exercice.annee"
+              :peut-modifier="droitChiffrer"
+              @modifier="ouvrirMontants"
+            />
+          </div>
+          <div class="colonne">
+            <Carte :titre="t('fiche.planning_budget.repartition_titre')">
+              <p
+                v-if="repartition"
+                class="phrases"
+              >
+                <i18n-t
+                  keypath="fiche.planning_budget.repartition_lineaire"
+                  tag="span"
+                >
+                  <template #montant>
+                    <strong>{{ repartition.parTrimestre }}</strong>
+                  </template>
+                  <template #debut>
+                    {{ repartition.debut }}
+                  </template>
+                </i18n-t>
+                <br v-if="repartition.apres > 0">
+                <span
+                  v-if="repartition.apres > 0"
+                  class="aide"
+                >{{ t('fiche.planning_budget.repartition_detail', { n: repartition.dans, annee: repartition.annee, part: repartition.part, m: repartition.apres, report: repartition.report }) }}</span>
+              </p>
+              <p
+                v-else
+                class="aide"
+              >
+                {{ t('fiche.planning_budget.repartition_vide') }}
+              </p>
+            </Carte>
+            <Carte :titre="t('fiche.planning_budget.charge_titre')">
+              <dl class="charge">
+                <dt>{{ t('fiche.planning_budget.charge_interne', { annee: exercice.annee }) }}</dt>
+                <dd>
+                  {{ t('fiche.planning_budget.charge_interne_valeur', { jh: formaterNombre(lecture.complements.chargeExercice.jh, 0), etp: etp === undefined ? '—' : formaterNombre(etp, 1) }) }}
+                </dd>
+                <dt>{{ t('fiche.planning_budget.charge_transverse') }}</dt>
+                <dd>
+                  <button
+                    type="button"
+                    class="lien"
+                    :aria-expanded="transverseOuverte"
+                    :aria-label="t('fiche.planning_budget.detail_transverse')"
+                    @click="transverseOuverte = !transverseOuverte"
+                  >
+                    {{ t('fiche.planning_budget.charge_transverse_valeur', { jh: formaterNombre(lecture.complements.totalTransverses.jh, 0) }) }} {{ transverseOuverte ? '▾' : '▸' }}
+                  </button>
+                </dd>
+              </dl>
+            </Carte>
+          </div>
+        </div>
+        <ChargesInitiative
+          v-if="transverseOuverte"
+          :montants="lecture.montants"
+          :complements="lecture.complements"
+          :annee="exercice.annee"
+          :libelle="portefeuille"
+          :modifiable="montantsOuverts && droitChiffrer"
+          @surcharger="surcharger"
+        />
+        <Carte
+          v-if="montantsOuverts && droitChiffrer"
+          :titre="t('fiche.planning_budget.modifier_montants')"
+        >
+          <SousEnveloppesInitiative
+            :sous-enveloppes="sousEnveloppes"
+            :montants="lecture.montants"
+            :complements="lecture.complements"
+            :annee="exercice.annee"
+            :modifiable="true"
+            @changer="(liste) => ecrire('definirSousEnveloppes', { sousEnveloppes: liste })"
+          />
+          <RunInitiative
+            :run="run"
+            :modifiable="true"
+            @changer="(r) => ecrire('definirRunInitiative', { run: r })"
+          />
+          <button
+            type="button"
+            class="bouton"
+            @click="montantsOuverts = false"
+          >
+            {{ t('fiche.planning_budget.fermer_montants') }}
+          </button>
+        </Carte>
+      </template>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.planning-budget { display: grid; gap: 1.1rem; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
+.colonne { display: grid; gap: 1.1rem; align-content: start; }
+.pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.6rem; }
+.aide { color: var(--texte-secondaire); font-size: 0.9rem; }
+.phrases { margin: 0; line-height: 1.6; }
+.charge { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; }
+.charge dt { color: var(--texte-secondaire); }
+.charge dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lien { font: inherit; font-weight: 700; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; }
+.alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
+</style>
