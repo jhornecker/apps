@@ -1149,6 +1149,7 @@
     "base_annuelle_portefeuille": "Disponible du portefeuille : {montant} K€",
     "base_annuelle_portefeuille_apres": "Disponible du portefeuille : {montant} K€ · reste {reste} K€",
     "reste": "reste {montant} K€",
+    "depassement": "dépassement {montant} K€",
     "bloc_periode": "· base {periode} {base} · planifié sur {periode} {retenu}",
     "bloc_annuelle": "· enveloppe {base} · retenu {retenu}",
     "hors_portefeuille": "Hors portefeuilles de l'exercice",
