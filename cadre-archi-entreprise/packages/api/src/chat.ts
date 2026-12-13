@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { decrire } from './catalogue.ts'
+import { passerelleAssistantDe, registreViaMcp } from './registre-assistant.ts'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 
@@ -184,7 +185,11 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
       const [p] = lu.error.issues
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
-    const pret = await composerUseCases({ ...deps, identite: req.identite }).envoyerMessage(lu.data)
+    // UX-E18-F07 : avec `CADRE_ASSISTANT_MCP=actif`, les outils de lecture de l'assistant sont ceux du MCP (jeton interne, provenance `assistant`).
+    const passerelle = passerelleAssistantDe(serveur)
+    const utilisateur = req.identite.utilisateur()
+    const registreOutils = passerelle === undefined || utilisateur === undefined ? undefined : registreViaMcp(serveur, passerelle, utilisateur, lu.data.conversation)
+    const pret = await composerUseCases({ ...deps, ...(registreOutils === undefined ? {} : { registreOutils }), identite: req.identite }).envoyerMessage(lu.data)
     if (!pret.ok) {
       reponse.code(statutHttp(pret.erreur))
       console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'commande_refusee', route: '/chat/messages', statut: reponse.statusCode, code: pret.erreur.code })))

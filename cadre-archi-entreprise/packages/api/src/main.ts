@@ -159,6 +159,7 @@ try {
     provenanceAutre: lireReglageProvenanceAutre(process.env),
     secretsInternes: creerSecretsInternes(),
     // MCP unique dans l'API (UX-E18-F06) : `POST /mcp`, seulement si `CADRE_MCP_UNIQUE=actif` (le MCP séparé reste en place jusqu'à la bascule).
+    assistantMcp: process.env['CADRE_ASSISTANT_MCP'] === 'actif',
     ...(process.env['CADRE_MCP_UNIQUE'] === 'actif' ? { mcp: { journaliser: (a: { outil: string; statut: string; provenance: string; dureeMs: number }) => journal.ecrire('info', 'mcp_appel', { ...a }) } } : {}),
     refusProvenance: (e) => journal.ecrire('avertissement', 'provenance_non_permise', { ...e }),
     personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },

@@ -6,6 +6,7 @@ import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 import { catalogueDe, decrire, noterRouteFastify, type EntreeCatalogue } from './catalogue.ts'
 import { ENTETE_INTERNE, naturePermise, verifierJetonAssistant, type Provenance, type ReglageProvenanceAutre, type SecretsInternes } from './provenance.ts'
 import { enregistrerSwagger, estRouteSwagger } from './swagger.ts'
+import { activerAssistantMcp } from './registre-assistant.ts'
 import { CHEMIN_MCP_API, enregistrerMcpApi, type AppelOutilJournal } from './mcp-api.ts'
 import { enregistrerRoutesPersonnes } from './routes-personnes.ts'
 import { routeSansRole } from './routes-sans-role.ts'
@@ -38,6 +39,8 @@ export type OptionsServeur = {
   /** Secrets du processus pour les appels internes de l'assistant (jeton signé + en-tête réservé). Absents : provenance `assistant` impossible. */
   readonly secretsInternes?: SecretsInternes
   /** MCP unique dans l'API (UX-E18-F06) : `POST /mcp`. Absent : pas de route. */
+  /** UX-E18-F07 : l'assistant de Cadre lit par les tools du MCP (provenance `assistant`). Exige `secretsInternes`. */
+  readonly assistantMcp?: boolean
   readonly mcp?: { readonly journaliser?: (a: AppelOutilJournal) => void }
   readonly maintenant?: () => Date
   /** Refus `provenance_non_permise` : provenance, nature et opération seulement (jamais d'identité ni de corps). */
@@ -254,6 +257,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   })
   if (options.application !== undefined) enregistrerRoutes(serveur, options.application)
   if (options.application !== undefined) enregistrerRoutesPersonnes(serveur, { journal: options.application.journal, horloge: options.application.horloge, annuaire: options.personnes?.annuaire ?? new AnnuairePersonnesAucun(), nomClient: options.personnes?.nomClient, journalTechnique: options.personnes?.journalTechnique })
+  if (options.assistantMcp === true && options.secretsInternes !== undefined) activerAssistantMcp(serveur, { secrets: options.secretsInternes, reglageAutre, maintenant: options.maintenant ?? (() => new Date()) })
   if (options.swagger === true) enregistrerSwagger(serveur)
   if (options.mcp !== undefined) enregistrerMcpApi(serveur, { reglageAutre, journaliser: options.mcp.journaliser })
   return serveur

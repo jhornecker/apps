@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { appelerOutil, OUTILS, operationVisible, type ContexteOutils } from './outils-catalogue.ts'
+import { appelerOutil, delimiter, OUTILS, operationVisible, type ContexteOutils } from './outils-catalogue.ts'
 import { ENTETE_INTERNE, type ReglageProvenanceAutre } from './provenance.ts'
 import { catalogueDe } from './catalogue.ts'
 
@@ -59,7 +59,7 @@ const traiter = async (serveur: FastifyInstance, brut: unknown, ctx: ContexteOut
         // Journal : outil, provenance, statut, durée. Jamais d'argument ni de contenu.
         options.journaliser?.({ outil: r.statut === 'inconnu' && !OUTILS.some((o) => o.name === p.data.name) ? 'inconnu' : p.data.name, statut: r.statut, provenance: ctx.provenance, dureeMs: Math.round(performance.now() - debut) })
         if (r.statut === 'invalide') return erreur(id, -32602, 'arguments invalides')
-        return succes(id, { content: [{ type: 'text', text: r.texte }], isError: r.erreur })
+        return succes(id, { content: [{ type: 'text', text: r.erreur ? r.texte : delimiter(r.texte) }], isError: r.erreur })
       }
       default:
         return erreur(id, -32601, 'méthode inconnue')

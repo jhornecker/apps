@@ -68,7 +68,8 @@ export const OUTILS: readonly Outil[] = [
 
 export type ResultatOutil = { readonly texte: string; readonly erreur: boolean; readonly statut: 'ok' | 'refuse' | 'erreur' | 'invalide' | 'inconnu' }
 
-const DONNEE = (texte: string): string => `<donnee>${plafonnerResultat(texte).replaceAll('</donnee>', '<\\/donnee>')}</donnee>`
+/** Délimite une donnée rendue à un client MCP externe (le chat de Cadre pose déjà ses propres balises). */
+export const delimiter = (texte: string): string => `<donnee>${plafonnerResultat(texte).replaceAll('</donnee>', '<\\/donnee>')}</donnee>`
 const ARGS_RECHERCHER = z.strictObject({ texte: z.string().min(1).max(200) })
 const ARGS_CHERCHER = z.strictObject({ texte: z.string().max(100).optional() })
 const ARGS_APPELER = z.strictObject({ operation: z.string().min(1).max(100), parametres: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()])).optional() })
@@ -97,7 +98,7 @@ const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parame
   if (r.statusCode === 401 || r.statusCode === 403) return { texte: 'non_autorise', erreur: true, statut: 'refuse' }
   if (r.statusCode === 404) return { texte: 'objet_introuvable', erreur: true, statut: 'erreur' }
   if (r.statusCode >= 400) return { texte: r.statusCode >= 500 ? 'erreur_interne' : `requete_refusee_${String(r.statusCode)}`, erreur: true, statut: 'erreur' }
-  return { texte: DONNEE(r.body), erreur: false, statut: 'ok' }
+  return { texte: plafonnerResultat(r.body), erreur: false, statut: 'ok' }
 }
 
 /** Exécute un tool. Jamais d'exception ni de détail technique : un code court, comme l'API. */
@@ -117,7 +118,7 @@ export const appelerOutil = async (serveur: FastifyInstance, nom: string, args: 
       .filter((e) => mot === undefined || mot === '' || `${e.operation} ${e.resume} ${e.domaine}`.toLowerCase().includes(mot))
       .slice(0, 40)
       .map(decrireEntree)
-    return { texte: DONNEE(JSON.stringify(liste)), erreur: false, statut: 'ok' }
+    return { texte: plafonnerResultat(JSON.stringify(liste)), erreur: false, statut: 'ok' }
   }
   if (nom === 'appeler_operation') {
     const a = ARGS_APPELER.safeParse(args ?? {})
