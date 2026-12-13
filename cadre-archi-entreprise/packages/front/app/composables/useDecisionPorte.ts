@@ -1,0 +1,62 @@
+import { computed, onMounted, ref, watch, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
+import { codeLot, dejaValidePorteA, demandePorteB, perimetres } from '~/utils/revue-engagement-simulee'
+import { nomAffiche } from '~/utils/personnes'
+import type { FicheVue } from '~/utils/fiches/types'
+import type { ValidationApi } from '~/utils/validation'
+
+/**
+ * Données d'une décision de porte (UX-E21, R1), partagées par les tuiles du haut de fiche et par la synthèse : l'initiative visée, sa validation,
+ * la séance, le décideur et les chiffres de chaque option. SIMULÉ : le serveur n'a ni options ni périmètre de décision ; les montants se déduisent du
+ * coût de build (voir `utils/revue-engagement-simulee.ts`).
+ */
+export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
+  const { t, te } = useI18n()
+  const api = useApiObjets()
+  const lien = computed(() => (Array.isArray(fiche.value.brut['liens']) ? (fiche.value.brut['liens'] as { type: string; cible: string; porte?: string }[]).find((l) => l.type === 'franchit') : undefined))
+  const idInitiative = computed(() => lien.value?.cible ?? '')
+  const porteCode = computed(() => lien.value?.porte ?? 'b')
+  const initiative = ref<Record<string, unknown> | null>(null)
+  const validation = ref<ValidationApi | null>(null)
+  const charger = async (): Promise<void> => {
+    if (idInitiative.value === '') return
+    try { initiative.value = (await api.lireFiche({ id: idInitiative.value })).objet } catch { initiative.value = null }
+    try { validation.value = await api.lireValidation({ id: idInitiative.value }) } catch { validation.value = null }
+  }
+  onMounted(charger)
+  watch(() => fiche.value.id, charger)
+
+  const tranchee = computed(() => fiche.value.statut !== 'brouillon' && fiche.value.statut !== 'soumise')
+  const build = computed(() => {
+    const v = initiative.value?.['valeur'] as { cout?: { build?: number } } | undefined
+    return typeof v?.cout?.build === 'number' ? v.cout.build : 0
+  })
+  const lots = computed(() => (Array.isArray(initiative.value?.['lots']) ? (initiative.value?.['lots'] as { id: string }[]).map((l) => l.id) : []))
+  const debut = computed(() => (typeof initiative.value?.['dateSouhaitee'] === 'string' ? initiative.value['dateSouhaitee'] : ''))
+  const titreInitiative = computed(() => (typeof initiative.value?.['titre'] === 'string' ? initiative.value['titre'] : idInitiative.value))
+  const porte = computed(() => validation.value?.portes.find((p) => p.code === porteCode.value))
+  const decideur = computed(() => {
+    const d = typeof fiche.value.brut['decideur'] === 'string' ? fiche.value.brut['decideur'] : null
+    return d !== null && fiche.value.noms?.[d] === undefined && te(`validation.porte.instance.${d}`) ? t('revue.instance_investissement') : nomAffiche(fiche.value.noms, d)
+  })
+  const seance = computed(() => porte.value?.prevue ?? (typeof fiche.value.brut['dateDecision'] === 'string' ? fiche.value.brut['dateDecision'] : null))
+
+  /** Deux options simulées : les lots sauf le dernier d'abord (le dernier repasse en revue), ou toute l'initiative en une fois. */
+  const nbLots = computed(() => lots.value.length)
+  const demandeTotale = computed(() => (porteCode.value === 'a' ? dejaValidePorteA(build.value) : demandePorteB(build.value)))
+  const optionsChiffrees = computed(() => {
+    const n = nbLots.value
+    const codes = lots.value.map(codeLot)
+    const partiel = n >= 2
+    const lotsPartiels = partiel ? codes.slice(0, -1) : codes
+    const montantPartiel = partiel ? Math.round((demandeTotale.value * (n - 1)) / n / 10_000) * 10_000 : demandeTotale.value
+    const libelle = (l: readonly string[]): string => (l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} et ${l.at(-1) ?? ''}`)
+    return [
+      { lots: lotsPartiels, libelleLots: libelle(lotsPartiels), montant: montantPartiel, duree: 3, horsDemande: partiel ? codes.slice(-1) : [] },
+      { lots: codes, libelleLots: libelle(codes), montant: demandeTotale.value, duree: partiel ? 5 : 3, horsDemande: [] as string[] },
+    ]
+  })
+  const perimetreCarte = computed(() => (optionsChiffrees.value[0]?.lots.length ? optionsChiffrees.value[0].libelleLots : perimetres(lots.value).at(-1)?.libelle ?? ''))
+  return { idInitiative, porteCode, initiative, validation, tranchee, build, lots, debut, titreInitiative, porte, decideur, seance, optionsChiffrees, perimetreCarte, demandeTotale }
+}

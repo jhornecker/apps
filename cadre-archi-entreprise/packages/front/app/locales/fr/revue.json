@@ -37,7 +37,9 @@
     "valide_en_porte_a": "validé en porte A",
     "figee": "figée",
     "valide_le": "Validée le {date}",
-    "unite": "k€"
+    "unite": "k€",
+    "suit_option": "chiffres de l'option recommandée ; ils suivent l'option retenue",
+    "du_a": "{debut} → {fin}"
   },
   "intermediaire": {
     "titre": "Revue intermédiaire",
@@ -67,8 +69,8 @@
     "retenue": "retenue",
     "ecartee": "écartée",
     "option1_titre": "{lots} d'abord",
-    "option1_detail": "{montant} sur {duree}, le reste repasse en revue.",
-    "option2_titre": "Toute l'initiative en une fois",
+    "option1_detail": "{montant} sur {duree}, {reste} repasse en revue.",
+    "option2_titre": "Tous les lots en une fois",
     "option2_detail": "{montant} sur {duree}, un seul passage en comité.",
     "ajouter_option": "+ Ajouter une option",
     "ajouter_aide": "deux options ou plus",
@@ -108,6 +110,23 @@
     "validee_le": "Validée le {date} · option {n} retenue",
     "exporter": "Exporter en slide",
     "historique": "Historique des modifications",
-    "euro": "€"
+    "euro": "€",
+    "a_trancher": "À trancher",
+    "decision_comparable": "Décision comparable : {id} « {titre} », validée en partie le {date}",
+    "regle_zero": "0 règle",
+    "nc_zero": "0 non-conformité acceptée",
+    "option1_detail_seul": "{montant} sur {duree}.",
+    "demande_option": "Demande initiale · Option {n}",
+    "aucun_element": "Aucun élément.",
+    "du": "du {date}",
+    "presidente": "président du comité"
+  },
+  "instance_investissement": "Comité d'investissement",
+  "porte": {
+    "avis_da": "Design Authority du {date}",
+    "avant_porte": "avant la porte",
+    "prochaine": "prochaine porte",
+    "perimetre": "périmètre : {lots}",
+    "proposer": "Proposer la décision"
   }
 }

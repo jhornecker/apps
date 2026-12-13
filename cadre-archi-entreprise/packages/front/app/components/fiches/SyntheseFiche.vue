@@ -23,7 +23,7 @@ import { nomAffiche } from '~/utils/personnes'
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
-const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean }>()
+const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number }>()
 
 /**
  * Initiative (UX-E20) : les « Caractéristiques » ne gardent que ce que l'en-tête et les autres blocs ne disent pas. « Échéance » et « Date souhaitée »
@@ -85,6 +85,7 @@ const attributsInitiative = computed(() => {
     <FicheDecisionPorte
       v-if="!edition && fiche.type === 'decision' && fiche.brut['typeDecision'] === 'porte'"
       :fiche="fiche"
+      :rendre="rendre"
     />
     <AlertesDecision
       v-if="!edition && fiche.type === 'decision'"

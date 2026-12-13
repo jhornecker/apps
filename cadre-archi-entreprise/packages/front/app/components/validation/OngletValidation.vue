@@ -41,6 +41,8 @@ const agendas = ref<{ typeInstance: string; seances: readonly { id: string; titr
 const documents = ref<{ hld?: boolean; securite?: boolean; conformite?: boolean }>({})
 /** Base des chiffres simulés du volet budgétaire (UX-E21, R1) : coût de build, lots et début de l'initiative. */
 const budget = ref<{ build: number; lots: readonly string[]; debut: string } | null>(null)
+/** Date de la porte A franchie, reprise par le volet budgétaire (« déjà validé · porte A du … »). */
+const dateA = computed(() => { const d = donnees.value?.portes.find((p) => p.code === 'a')?.franchieLe; return d ? formaterDate(d) : undefined })
 const chargerBudget = async (): Promise<void> => {
   try {
     const o = (await api.lireFiche({ id: props.id })).objet
@@ -64,7 +66,7 @@ const chargerContexte = async (): Promise<void> => {
 const seancesDe = (instance: string): { id: string; date: string; titre: string }[] =>
   (agendas.value.find((a) => a.typeInstance === instance)?.seances ?? [])
     .filter((s) => s.statut === 'planifiee')
-    .map((s) => ({ id: s.id, date: s.date, titre: t(`validation.porte.instance.${instance}`) }))
+    .map((s) => ({ id: s.id, date: s.date, titre: t('revue.instance_investissement') }))
     .toSorted((a, b) => a.date.localeCompare(b.date))
 
 const charger = async (): Promise<void> => {
@@ -195,7 +197,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       :maturite="donnees.maturiteChiffrage"
       :dossier-en-cours="generation.porteEnCours.value !== null"
       :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
-      :budget="budget"
+      :budget="budget ? { ...budget, dateA: dateA } : null"
       @planifier="planifier"
       @attendu="attendu"
       @proposer="proposer"

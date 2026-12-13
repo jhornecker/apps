@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import PastillesDepliables, { type PastilleDepliable } from './PastillesDepliables.vue'
 import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
 import IdLink from '~/components/socle/IdLink.vue'
-import { codeLot, dejaValidePorteA, demandePorteB, kEuros, perimetres } from '~/utils/revue-engagement-simulee'
-import { nomAffiche } from '~/utils/personnes'
+import { codeLot, kEuros } from '~/utils/revue-engagement-simulee'
+import { useDecisionPorte } from '~/composables/useDecisionPorte'
 import type { FicheVue } from '~/utils/fiches/types'
-import type { ValidationApi } from '~/utils/validation'
 
 /**
  * Fiche d'une décision de porte dans le nouveau modèle (UX-E21, R1) : un titre qui dit sur quoi elle porte, quatre cases (porte sur, séance, décideur,
@@ -16,68 +15,36 @@ import type { ValidationApi } from '~/utils/validation'
  * décision » sur place, puis « Ce que touche la décision ». SIMULÉ : les options, le document unique, le panneau et les montants ne sont pas dans le
  * serveur (la LLD n'a ni options ni document lié) ; rien n'est écrit, la décision rendue ne vit que dans l'écran.
  */
-const props = defineProps<{ fiche: FicheVue }>()
-const { t, te } = useI18n()
+const props = defineProps<{ fiche: FicheVue; /** Compteur incrémenté par le bouton « Rendre la décision » de l'en-tête : ouvre le panneau. */ rendre?: number }>()
+const { t } = useI18n()
 const api = useApiObjets()
 const { date: formaterDate } = useFormat()
+const ficheRef = toRef(props, 'fiche')
+const { idInitiative, porteCode, tranchee, build, lots, debut, titreInitiative, porte, decideur, seance, optionsChiffrees } = useDecisionPorte(ficheRef)
 
-const lienPorte = computed(() => (Array.isArray(props.fiche.brut['liens']) ? (props.fiche.brut['liens'] as { type: string; cible: string; porte?: string }[]).find((l) => l.type === 'franchit') : undefined))
-const idInitiative = computed(() => lienPorte.value?.cible ?? '')
-const porteCode = computed(() => lienPorte.value?.porte ?? 'b')
-const initiative = ref<Record<string, unknown> | null>(null)
-const validation = ref<ValidationApi | null>(null)
-const charger = async (): Promise<void> => {
-  if (idInitiative.value === '') return
-  try { initiative.value = (await api.lireFiche({ id: idInitiative.value })).objet } catch { initiative.value = null }
-  try { validation.value = await api.lireValidation({ id: idInitiative.value }) } catch { validation.value = null }
-}
-onMounted(charger)
-watch(() => props.fiche.id, charger)
-
-const tranchee = computed(() => props.fiche.statut !== 'brouillon' && props.fiche.statut !== 'soumise')
-const build = computed(() => {
-  const v = initiative.value?.['valeur'] as { cout?: { build?: number } } | undefined
-  return typeof v?.cout?.build === 'number' ? v.cout.build : 0
+/** Options présentées (SIMULÉ : le serveur n'a pas d'options) : deux options chiffrées depuis les lots, la première recommandée. */
+const extras = ref<{ titre: string; detail: string }[]>([])
+const options = computed(() => {
+  const [o1, o2] = optionsChiffrees.value
+  if (o1 === undefined || o2 === undefined || build.value === 0) return []
+  const d1 = o1.horsDemande.length > 0
+    ? t('revue.decision.option1_detail', { montant: kEuros(o1.montant), duree: t('revue.budget.trimestres', { n: o1.duree }, o1.duree), reste: o1.horsDemande.join(', ') })
+    : t('revue.decision.option1_detail_seul', { montant: kEuros(o1.montant), duree: t('revue.budget.trimestres', { n: o1.duree }, o1.duree) })
+  const base = [{ titre: t('revue.decision.option1_titre', { lots: o1.libelleLots }), detail: d1, chiffres: o1 }]
+  if (o1.horsDemande.length > 0) base.push({ titre: t('revue.decision.option2_titre'), detail: t('revue.decision.option2_detail', { montant: kEuros(o2.montant), duree: t('revue.budget.trimestres', { n: o2.duree }, o2.duree) }), chiffres: o2 })
+  return [...base, ...extras.value.map((x) => ({ ...x, chiffres: o1 }))]
 })
-const lots = computed(() => (Array.isArray(initiative.value?.['lots']) ? (initiative.value?.['lots'] as { id: string }[]).map((l) => l.id) : []))
-const debut = computed(() => (typeof initiative.value?.['dateSouhaitee'] === 'string' ? initiative.value['dateSouhaitee'] : ''))
-const porte = computed(() => validation.value?.portes.find((p) => p.code === porteCode.value))
-const decideur = computed(() => {
-  const d = typeof props.fiche.brut['decideur'] === 'string' ? props.fiche.brut['decideur'] : null
-  // Le décideur d'une porte proposée est l'instance (code), pas encore une personne : on affiche le nom de l'instance.
-  return d !== null && props.fiche.noms?.[d] === undefined && te(`validation.porte.instance.${d}`) ? t(`validation.porte.instance.${d}`) : nomAffiche(props.fiche.noms, d)
-})
-const seance = computed(() => porte.value?.prevue ?? (typeof props.fiche.brut['dateDecision'] === 'string' ? props.fiche.brut['dateDecision'] : null))
-const joursRestants = computed(() => (seance.value === null ? null : Math.max(0, Math.round((new Date(seance.value).getTime() - new Date().getTime()) / 86_400_000))))
-const libellesLots = computed(() => perimetres(lots.value))
-const perimetreCourt = computed(() => {
-  const p = libellesLots.value.at(libellesLots.value.length <= 2 ? -1 : -2)
-  return p === undefined || p.libelle === 'toute' ? '' : p.libelle
-})
-const periodeLots = computed(() => (perimetreCourt.value === '' ? t('revue.budget.toute') : perimetreCourt.value))
-const montantDemande = computed(() => (porteCode.value === 'a' ? dejaValidePorteA(build.value) : demandePorteB(build.value)))
-
-/** Options présentées (SIMULÉ : le serveur n'a pas d'options) : deux options par défaut, la première recommandée. */
-const options = ref<{ titre: string; detail: string }[]>([])
-const initOptions = (): void => {
-  if (options.value.length > 0 || build.value === 0) return
-  options.value = [
-    { titre: t('revue.decision.option1_titre', { lots: perimetreCourt.value === '' ? lots.value.map(codeLot).join(' et ') : perimetreCourt.value }), detail: t('revue.decision.option1_detail', { montant: kEuros(montantDemande.value), duree: t('revue.budget.trimestres', { n: 3 }, 3) }) },
-    { titre: t('revue.decision.option2_titre'), detail: t('revue.decision.option2_detail', { montant: kEuros(build.value), duree: t('revue.budget.trimestres', { n: 5 }, 5) }) },
-  ]
-}
-watch([build, perimetreCourt], initOptions, { immediate: true })
 const ajout = ref(false)
 const nouvelle = ref('')
 const ajouterOption = (): void => {
   if (nouvelle.value.trim() === '') return
-  options.value.push({ titre: nouvelle.value.trim(), detail: '' })
+  extras.value.push({ titre: nouvelle.value.trim(), detail: '' })
   nouvelle.value = ''
   ajout.value = false
 }
 const document = computed(() => props.fiche.piecesJointes.at(0) ?? null)
 
-/** Panneau « Rendre la décision » (SIMULÉ). */
+/** Panneau « Rendre la décision » (SIMULÉ) : montant et durée préremplis depuis l'option retenue. */
 const panneau = ref(false)
 const retenue = ref<number | null>(0)
 const issue = ref<'valide' | 'partie' | 'refuse'>('valide')
@@ -85,26 +52,48 @@ const montant = ref('')
 const duree = ref('3')
 const motif = ref('')
 const rendue = ref<{ issue: string; option: number | null } | null>(null)
-const ouvrirPanneau = (): void => { montant.value = String(Math.round(montantDemande.value / 1000) * 1000); panneau.value = true }
+const prerempli = (): void => {
+  const o = retenue.value === null ? undefined : options.value[retenue.value]
+  montant.value = o === undefined ? '0' : String(o.chiffres.montant)
+  duree.value = o === undefined ? '0' : String(o.chiffres.duree)
+}
+const choisirOption = (i: number | null): void => { retenue.value = i; prerempli() }
+const ouvrirPanneau = (): void => { prerempli(); panneau.value = true }
+watch(() => props.rendre, (n, avant) => { if (n !== undefined && n !== avant) ouvrirPanneau() })
 const enregistrer = (): void => { rendue.value = { issue: issue.value, option: retenue.value }; panneau.value = false }
 const accordeSimule = computed<'total' | 'partie' | 'refuse' | undefined>(() => (rendue.value === null ? undefined : rendue.value.issue === 'partie' ? 'partie' : rendue.value.issue === 'refuse' ? 'refuse' : 'total'))
 const estTranchee = computed(() => tranchee.value || rendue.value !== null)
 const issueFigee = computed<'total' | 'partie' | 'refuse'>(() => accordeSimule.value ?? (props.fiche.statut === 'rejetee' ? 'refuse' : 'total'))
+/** Option affichée par le volet : la retenue après la décision, sinon la recommandée. */
+const optionVolet = computed(() => options.value[rendue.value?.option ?? 0] ?? options.value[0])
+const lectureVolet = computed(() => (optionVolet.value === undefined ? undefined : { option: (rendue.value?.option ?? 0) + 1, montant: optionVolet.value.chiffres.montant, duree: optionVolet.value.chiffres.duree, lots: optionVolet.value.chiffres.libelleLots, horsDemande: optionVolet.value.chiffres.horsDemande }))
 
-const attendus = computed(() => porte.value?.score)
+/** Décision comparable (SIMULÉ) : une autre décision de porte déjà rendue. */
+const comparable = ref<{ id: string; titre: string; date: string } | null>(null)
+onMounted(async () => {
+  for (const id of ['DEC-016', 'DEC-014']) {
+    if (id === props.fiche.id) continue
+    try {
+      const o = (await api.lireFiche({ id })).objet
+      comparable.value = { id, titre: o.titre, date: typeof o['dateDecision'] === 'string' ? formaterDate(o['dateDecision']) : '' }
+      return
+    } catch { /* suivante */ }
+  }
+})
+
 const avis = computed(() => porte.value?.avis ?? null)
 const pastilles = computed<readonly PastilleDepliable[]>(() => [
   { cle: 'initiative', libelle: t('revue.decision.initiative_un') },
   { cle: 'lots', libelle: t('revue.decision.lots_n', { n: lots.value.length }, lots.value.length) },
   { cle: 'seance', libelle: t('revue.decision.seance_un') },
   { cle: 'avis', libelle: t('revue.decision.avis_un') },
+  { cle: 'regle', libelle: t('revue.decision.regle_zero'), vide: true },
+  { cle: 'nc', libelle: t('revue.decision.nc_zero'), vide: true },
 ])
-const titreInitiative = computed(() => (typeof initiative.value?.['titre'] === 'string' ? initiative.value['titre'] : idInitiative.value))
 const texteDemande = computed(() => {
-  const n = perimetreCourt.value
-  const montantTxt = kEuros(montantDemande.value)
-  const dureeTxt = t('revue.budget.trimestres', { n: 3 }, 3)
-  return n === '' ? t('revue.decision.demande_texte_toute', { initiative: titreInitiative.value, montant: montantTxt, duree: dureeTxt }) : t('revue.decision.demande_texte', { lots: t('revue.budget.lots', { liste: n }), initiative: titreInitiative.value, montant: montantTxt, duree: dureeTxt })
+  const o = optionVolet.value
+  if (o === undefined) return ''
+  return t('revue.decision.demande_texte', { lots: t(o.chiffres.lots.length === 1 ? 'revue.budget.lot' : 'revue.budget.lots', { liste: o.chiffres.libelleLots }), initiative: titreInitiative.value, montant: kEuros(o.chiffres.montant), duree: t('revue.budget.trimestres', { n: o.chiffres.duree }, o.chiffres.duree) })
 })
 </script>
 
@@ -113,74 +102,6 @@ const texteDemande = computed(() => {
     class="decision"
     data-testid="fiche-decision-porte"
   >
-    <p class="simule-note">
-      {{ t('revue.budget.simule') }} · {{ t('revue.decision.panneau_aide') }}
-    </p>
-
-    <div
-      v-if="!estTranchee"
-      class="actions-haut"
-    >
-      <button
-        type="button"
-        class="principal"
-        data-testid="rendre-decision"
-        @click="ouvrirPanneau"
-      >
-        {{ t('revue.decision.rendre') }}
-      </button>
-    </div>
-
-    <div class="quatre">
-      <div class="carte-info">
-        <p class="etiquette">
-          {{ t('revue.decision.porte_sur') }}
-        </p>
-        <p class="gras">
-          <IdLink :id="idInitiative" /> {{ titreInitiative }}
-        </p>
-        <p class="detail">
-          {{ t('revue.decision.perimetre', { lots: periodeLots }) }}
-        </p>
-      </div>
-      <div class="carte-info">
-        <p class="etiquette">
-          {{ t('revue.decision.seance') }}
-        </p>
-        <p class="gras">
-          {{ seance ? formaterDate(seance) : t('revue.decision.pas_de_seance') }}
-        </p>
-        <p
-          v-if="joursRestants !== null && !estTranchee"
-          class="detail"
-        >
-          {{ t('revue.decision.dans_jours', { n: joursRestants }) }}
-        </p>
-      </div>
-      <div class="carte-info">
-        <p class="etiquette">
-          {{ t('revue.decision.decideur') }}
-        </p>
-        <p class="gras">
-          {{ decideur }}
-        </p>
-      </div>
-      <div class="carte-info">
-        <p class="etiquette">
-          {{ t('revue.decision.dossier') }}
-        </p>
-        <p
-          v-if="attendus"
-          class="gras"
-        >
-          {{ t('revue.decision.attendus', { fournis: attendus.fournis, total: attendus.total }) }}
-        </p>
-        <p class="detail">
-          {{ avis?.decision ? t('revue.decision.avis_rendu') : avis?.demande ? t('revue.decision.avis_demande') : t('revue.decision.avis_non_demande') }}
-        </p>
-      </div>
-    </div>
-
     <section class="bloc">
       <h2>{{ t('revue.decision.demande_titre') }}</h2>
       <p>{{ texteDemande }}</p>
@@ -260,8 +181,8 @@ const texteDemande = computed(() => {
     </section>
 
     <VoletBudgetRevue
-      v-if="build > 0"
-      :key="`${estTranchee}`"
+      v-if="build > 0 && lectureVolet"
+      :key="`${estTranchee}-${rendue?.option}`"
       variante="porte"
       :porte-a="porteCode === 'a'"
       :figee="estTranchee"
@@ -270,6 +191,7 @@ const texteDemande = computed(() => {
       :build="build"
       :lots="lots"
       :debut="debut"
+      :lecture="lectureVolet"
     />
 
     <section
@@ -289,7 +211,7 @@ const texteDemande = computed(() => {
           type="button"
           :class="{ actif: retenue === i }"
           :aria-pressed="retenue === i"
-          @click="retenue = i"
+          @click="choisirOption(i)"
         >
           {{ t('revue.decision.option', { n: i + 1, titre: o.titre }) }}
         </button>
@@ -297,7 +219,7 @@ const texteDemande = computed(() => {
           type="button"
           :class="{ actif: retenue === null }"
           :aria-pressed="retenue === null"
-          @click="retenue = null"
+          @click="choisirOption(null)"
         >
           {{ t('revue.decision.aucune') }}
         </button>
@@ -370,6 +292,9 @@ const texteDemande = computed(() => {
           <p v-else-if="cle === 'seance'">
             {{ seance ? formaterDate(seance) : t('revue.decision.pas_de_seance') }}
           </p>
+          <p v-else-if="cle === 'regle' || cle === 'nc'">
+            {{ t('revue.decision.aucun_element') }}
+          </p>
           <p v-else>
             {{ avis?.decision ? t('revue.decision.avis_rendu') : avis?.demande ? t('revue.decision.avis_demande') : t('revue.decision.avis_non_demande') }}
           </p>
@@ -388,6 +313,12 @@ const texteDemande = computed(() => {
           class="detail"
         >
           {{ t('revue.decision.aucune_alerte') }}
+        </p>
+        <p
+          v-if="comparable"
+          class="detail comparable"
+        >
+          {{ t('revue.decision.decision_comparable', { id: comparable.id, titre: comparable.titre, date: comparable.date }) }}
         </p>
       </section>
     </div>

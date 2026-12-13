@@ -32,6 +32,8 @@ const libelleBandeau = (c: FicheVue['bandeau'][number]): string => {
   const base = c.format === 'note10' ? t('fiche.bandeau_champ', { champ: t(`fiche.champ.${c.cle}`), valeur: formater(c) }) : formater(c)
   return c.cle === 'time' && ecartTime.value ? `${base} ${t('adequation.symbole.point_median')} ${t('adequation.synthese.ecart_time')}` : base
 }
+/** Décision de porte proposée et pas encore rendue (UX-E21) : la pastille dit « À trancher », le menu de statut revient une fois la décision rendue. */
+const aTrancher = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && (props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise') && props.figee !== true)
 const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.hierarchie?.orpheline === true)
 </script>
 
@@ -48,7 +50,13 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
     >
       {{ fiche.titre }}
     </h1>
+    <Pill
+      v-if="aTrancher"
+      couleur="attente"
+      :libelle="t('revue.decision.a_trancher')"
+    />
     <MenuStatut
+      v-else
       :id="fiche.id"
       :type="fiche.type"
       :statut="fiche.statut"

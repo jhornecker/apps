@@ -21,6 +21,8 @@ const props = defineProps<{
   accorde?: 'total' | 'partie' | 'refuse'
   dateA?: string
   decideur?: string
+  /** Fiche décision : le volet est en lecture, les chiffres suivent l'option (recommandée, puis retenue) au lieu d'être saisis. */
+  lecture?: { option: number; montant: number; duree: number; lots: string; horsDemande: readonly string[] }
 }>()
 const { t } = useI18n()
 
@@ -29,19 +31,21 @@ const deja = computed(() => (intermediaire.value ? props.build : props.porteA ? 
 const demandeBase = computed(() => (intermediaire.value ? demandeIntermediaire(props.build) : props.porteA ? dejaValidePorteA(props.build) : demandePorteB(props.build)))
 const type = ref<'initiale' | 'supplementaire'>(intermediaire.value ? 'supplementaire' : 'initiale')
 const montantK = ref(String(Math.round(demandeBase.value / 1000)))
-const demande = computed(() => (Number(montantK.value.replaceAll(/\s/g, '')) || 0) * 1000)
+const demande = computed(() => (props.lecture ? props.lecture.montant : (Number(montantK.value.replaceAll(/\s/g, '')) || 0) * 1000))
 const choixPerimetres = computed(() => perimetres(props.lots))
 const perimetre = ref(choixPerimetres.value.at(intermediaire.value || choixPerimetres.value.length <= 2 ? -1 : -2)?.cle ?? '')
 const duree = ref(intermediaire.value ? 2 : 3)
 const libellePerimetre = (p: { libelle: string; lots: readonly string[] }): string => (p.libelle === 'toute' ? t('revue.budget.toute') : t(p.lots.length === 1 ? 'revue.budget.lot' : 'revue.budget.lots', { liste: p.libelle }))
 const horsDemande = computed(() => {
+  if (props.lecture) return [...props.lecture.horsDemande]
   const choisi = choixPerimetres.value.find((p) => p.cle === perimetre.value)
   const tous = props.lots.map(codeLot)
   return choisi === undefined ? [] : tous.filter((l) => !choisi.lots.includes(l))
 })
 const apres = computed(() => deja.value + demande.value)
 const accordeEuros = computed(() => (props.accorde === 'refuse' ? 0 : props.accorde === 'partie' ? Math.round(demande.value * 0.6 / 10_000) * 10_000 : demande.value))
-const calendrier = computed(() => resoudreCalendrier({ mode: 'debut', debut: props.debut, fin: '', duree: String(duree.value), build: '', coutTrimestriel: null }))
+const dureeEff = computed(() => (props.lecture ? props.lecture.duree : duree.value))
+const calendrier = computed(() => resoudreCalendrier({ mode: 'debut', debut: props.debut, fin: '', duree: String(dureeEff.value), build: '', coutTrimestriel: null }))
 const accordeLibelle = computed(() => (props.accorde === 'refuse' ? t('revue.budget.refuse') : props.accorde === 'partie' ? t('revue.budget.en_partie') : t('revue.budget.en_totalite')))
 const nomsLots = computed(() => {
   const choisi = choixPerimetres.value.find((p) => p.cle === perimetre.value)
@@ -61,7 +65,10 @@ const nomsLots = computed(() => {
         v-if="!intermediaire"
         class="note-bleue"
       >{{ t('revue.budget.macro_ferme') }}</span>
-      <span class="simule">{{ t('revue.budget.simule') }}</span>
+      <span
+        v-if="lecture"
+        class="note-bleue"
+      >{{ t('revue.budget.suit_option') }}</span>
     </h3>
 
     <div
@@ -85,9 +92,10 @@ const nomsLots = computed(() => {
       >{{ '+' }}</span>
       <div class="case case--demande">
         <p class="etiquette">
-          {{ t('revue.budget.demande') }}
+          {{ lecture ? t('revue.decision.demande_option', { n: lecture.option }) : t('revue.budget.demande') }}
         </p>
         <div
+          v-if="!lecture"
           class="bascule"
           role="group"
         >
@@ -108,7 +116,22 @@ const nomsLots = computed(() => {
             {{ t('revue.budget.supplementaire') }}
           </button>
         </div>
-        <p class="montant">
+        <p
+          v-if="lecture"
+          class="montant"
+        >
+          {{ kEuros(lecture.montant) }}
+        </p>
+        <p
+          v-if="lecture"
+          class="detail"
+        >
+          {{ lecture.lots }} · {{ calendrier.fin !== '' ? t('revue.budget.du_a', { debut: libelleTrimestre(calendrier.debut), fin: libelleTrimestre(calendrier.fin) }) : '' }}
+        </p>
+        <p
+          v-if="!lecture"
+          class="montant"
+        >
           <input
             v-model="montantK"
             type="text"
@@ -117,7 +140,10 @@ const nomsLots = computed(() => {
             :aria-label="t('revue.budget.montant')"
           > {{ t('revue.budget.unite') }}
         </p>
-        <p class="reglages">
+        <p
+          v-if="!lecture"
+          class="reglages"
+        >
           <label>{{ t('revue.budget.perimetre') }}
             <select v-model="perimetre">
               <option
@@ -138,7 +164,7 @@ const nomsLots = computed(() => {
           </label>
         </p>
         <p
-          v-if="calendrier.fin !== ''"
+          v-if="calendrier.fin !== '' && !lecture"
           class="detail"
         >
           {{ t('revue.budget.fin_recalculee', { debut: libelleTrimestre(calendrier.debut), fin: libelleTrimestre(calendrier.fin) }) }}
@@ -203,7 +229,7 @@ const nomsLots = computed(() => {
           {{ kEuros(demande) }}
         </p>
         <p class="detail">
-          {{ nomsLots }} · {{ t('revue.budget.trimestres', { n: duree }, duree) }}
+          {{ nomsLots }} · {{ t('revue.budget.trimestres', { n: dureeEff }, dureeEff) }}
         </p>
       </div>
       <span
