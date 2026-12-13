@@ -410,18 +410,6 @@ function listeSansNuls(v: unknown): unknown {
   return Array.isArray(v) ? v.map((x: unknown) => (estObjet(x) ? sansNuls(x) : x)) : v
 }
 
-/** UX-E10-F06 : `architecture` omise si vide ; note de l'architecte nulle et commentaire nul omis. */
-const sansArchitectureVide = (garde: Record<string, unknown>): void => {
-  const a = garde['architecture']
-  if (!estObjet(a)) return
-  const avis = Array.isArray(a['avisFamilles']) ? a['avisFamilles'] : []
-  if (a['noteArchitecte'] === null && avis.length === 0) {
-    delete garde['architecture']
-    return
-  }
-  garde['architecture'] = sansNuls(a)
-}
-
 /** UX-E19 : `conformite` omise si vide ; sinon sans ses clés nulles (graphe, verdicts, niveaux de famille, note globale). */
 const sansConformiteVide = (garde: Record<string, unknown>): void => {
   const c = garde['conformite']
@@ -454,7 +442,6 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
       if (Object.keys(pleins).length === 0) delete garde['criteres']
       else garde['criteres'] = pleins
     }
-    sansArchitectureVide(garde)
     sansConformiteVide(garde)
     for (const avis of ['avisFonctionnel', 'avisTechnique'] as const) if (estObjet(garde[avis])) garde[avis] = sansNuls(garde[avis])
     if (estObjet(garde['propositionsNotation'])) garde['propositionsNotation'] = sansNuls(garde['propositionsNotation'])

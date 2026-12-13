@@ -23,7 +23,7 @@ describe('UX-E10-F12 : schéma des propositions', () => {
   })
 
   it('axe du critère, attente, valeur déjà en place', () => {
-    expect(axeDuCritere('architecture')).toBe('sante')
+    expect(axeDuCritere('dette')).toBe('sante')
     expect(axeDuCritere('contournements')).toBe('adequation')
     const b = bloc([{ critere: 'dette', valeur: 'forte', motif: 'x', citations: [citation] }, { critere: 'completude', valeur: 'partielle', motif: 'x', citations: [citation], statut: 'ecartee' }])
     expect(propositionsEnAttente(b).map((p) => p.critere)).toEqual(['dette'])
@@ -32,11 +32,10 @@ describe('UX-E10-F12 : schéma des propositions', () => {
     expect(propositionDejaEnPlace(app, { critere: 'dette', valeur: 'forte' })).toBe(false)
   })
 
-  it('application en mémoire : provenance assistant, architecture au niveau 1, rien si inchangé', () => {
+  it('application en mémoire : provenance assistant, rien si inchangé', () => {
     const trace = { par: 'b.martin', le: '2026-12-06' }
-    const a = avecPropositions(app, [{ critere: 'dette', valeur: 'forte', motif: 'm' }, { critere: 'architecture', valeur: 3, motif: 'Intégration directe.' }], trace)
+    const a = avecPropositions(app, [{ critere: 'dette', valeur: 'forte', motif: 'm' }], trace)
     expect(a.criteres.dette).toEqual({ valeur: 'forte', provenance: 'assistant', par: 'b.martin', le: '2026-12-06' })
-    expect(a.architecture.noteArchitecte).toMatchObject({ note: 3, commentaire: 'Intégration directe.', provenance: 'assistant' })
     expect(avecPropositions(app, [{ critere: 'completude', valeur: 'partielle', motif: 'm' }], trace)).toBe(app)
     expect(avecPropositions(app, [{ critere: 'stabilite', valeur: 'bonne', motif: 'm' }], trace, 'importe').criteres.stabilite?.provenance).toBe('importe')
   })

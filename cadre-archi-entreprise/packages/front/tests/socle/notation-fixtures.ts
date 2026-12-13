@@ -2046,10 +2046,6 @@ export const onglet: OngletNotationApi = {
       },
       "motifDemande": false
     },
-    "architecture": {
-      "note": null,
-      "niveau": null
-    },
     "finDeSupport": {
       "niveau": "moins_de_2_ans",
       "le": "2027-04-30",
@@ -2158,21 +2154,6 @@ export const onglet: OngletNotationApi = {
       "dansMois": 4
     }
   ],
-  "architecture": {
-    "application": "APP-002",
-    "note": null,
-    "niveau": null,
-    "architecte": null,
-    "familles": null,
-    "cibles": [
-      "donnees",
-      "integration",
-      "build",
-      "saas",
-      "code",
-      "securite"
-    ]
-  },
   "propositions": null,
   "gestes": {
     "noter": {
@@ -2180,10 +2161,6 @@ export const onglet: OngletNotationApi = {
       "raison": null
     },
     "revue": {
-      "permis": true,
-      "raison": null
-    },
-    "architecture": {
       "permis": true,
       "raison": null
     },
@@ -2454,10 +2431,6 @@ export const ongletLecteur: OngletNotationApi = {
       },
       "motifDemande": false
     },
-    "architecture": {
-      "note": null,
-      "niveau": null
-    },
     "finDeSupport": {
       "niveau": "moins_de_2_ans",
       "le": "2027-04-30",
@@ -2566,21 +2539,6 @@ export const ongletLecteur: OngletNotationApi = {
       "dansMois": 4
     }
   ],
-  "architecture": {
-    "application": "APP-002",
-    "note": null,
-    "niveau": null,
-    "architecte": null,
-    "familles": null,
-    "cibles": [
-      "donnees",
-      "integration",
-      "build",
-      "saas",
-      "code",
-      "securite"
-    ]
-  },
   "propositions": null,
   "gestes": {
     "noter": {
@@ -2588,10 +2546,6 @@ export const ongletLecteur: OngletNotationApi = {
       "raison": "role"
     },
     "revue": {
-      "permis": false,
-      "raison": "role"
-    },
-    "architecture": {
       "permis": false,
       "raison": "role"
     },
@@ -2717,10 +2671,6 @@ export const apercuDetteForte: ApercuNotation = {
     },
     "motifDemande": false
   },
-  "architecture": {
-    "note": null,
-    "niveau": null
-  },
   "finDeSupport": {
     "niveau": "moins_de_2_ans",
     "le": "2027-04-30",
@@ -2839,10 +2789,6 @@ export const apercuForce: ApercuNotation = {
       "note": 3
     },
     "motifDemande": false
-  },
-  "architecture": {
-    "note": null,
-    "niveau": null
   },
   "finDeSupport": {
     "niveau": "moins_de_2_ans",

@@ -74,23 +74,24 @@ describe('routes des écrans de la notation (UX-E10-L4)', () => {
     const carte = await get('/notation/carte-time?criticite=haute')
     expect(carte.json()).toMatchObject({ points: [{ application: 'APP-001', sante: 5, adequation: 3, propose: 'invest' }] })
     expect((await get('/applications/APP-001/notation/onglet')).json()).toMatchObject({ choix: { sante: 'proposee' }, gestes: { noter: { permis: true } } })
-    const apercu = await get('/applications/APP-001/notation/apercu?dette=forte&sante=proposee&familles=securite:conforme')
+    const apercu = await get('/applications/APP-001/notation/apercu?dette=forte&sante=proposee')
     expect(apercu.statusCode).toBe(200)
-    expect(apercu.json()).toMatchObject({ sante: { proposition: { note: 2, plafonnee: true }, choix: { mode: 'proposee', note: 2 } }, architecture: { note: 5, niveau: 'familles' } })
+    expect(apercu.json()).toMatchObject({ sante: { proposition: { note: 1, plafonnee: false }, choix: { mode: 'proposee', note: 1 } } })
     expect((await get('/applications/APP-001/notation/apercu?dette=enorme')).statusCode).toBe(400)
     expect((await get('/applications/APP-001/notation/synthese', 'lecteur')).json()).toMatchObject({ decisionTime: null, noter: { permis: false, raison: 'role' } })
   })
 
-  it('noterApplication : toute la saisie de l\'onglet en une écriture ; entrée stricte ; architecte', async () => {
+  it('noterApplication : toute la saisie de l\'onglet en une écriture ; entrée stricte', async () => {
     await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })
     const r = await post('noterApplication', {
-      id: 'APP-001', criticite: 'moyenne', nombreUtilisateurs: 900, criteres: { dette: 'forte' }, architecte: 3, familles: [{ cible: 'securite', avis: 'conforme' }],
+      id: 'APP-001', criticite: 'moyenne', nombreUtilisateurs: 900, criteres: { dette: 'forte' },
       sante: { choix: 'proposee', motif: null }, adequation: { choix: null },
     })
     expect(r.statusCode).toBe(200)
-    expect(r.json()).toMatchObject({ criticite: 'moyenne', santeTechnique: 2, retenueSante: { mode: 'proposee' } })
+    expect(r.json()).toMatchObject({ criticite: 'moyenne', santeTechnique: 1, retenueSante: { mode: 'proposee' } })
     expect((await post('noterApplication', { id: 'APP-001', sante: { choix: '9' } })).statusCode).toBe(400)
     expect((await post('noterApplication', { id: 'APP-001', autre: 1 })).statusCode).toBe(400)
+    expect((await post('noterApplication', { id: 'APP-001', architecte: 3 })).statusCode).toBe(400)
     expect((await post('noterApplication', { id: 'APP-001', criticite: 'basse' }, 'lecteur')).statusCode).toBe(403)
   })
 

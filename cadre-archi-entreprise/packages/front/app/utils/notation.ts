@@ -2,7 +2,7 @@ import type { CodeTime } from '~/utils/capacites'
 import type { CouleurStatut } from '~/utils/statuts'
 import type { Criticite, Priorite, CritereSaisi, OngletNotationApi, CritereProposable, PropositionNotationApi } from '~/api/notation.types'
 
-export type { Criticite, Provenance, ModeNote, Priorite, NiveauFin, CritereSaisi, Axe, OptionRetenue, Trace, SignalRevue, SignalEcran, Marques, TimeLigne, Proposition, AxeNotation, NotationApplication, AxeApercu, ApercuNotation, TechnologieUtilisee, ArchitectureApi, OngletNotationApi, CritereProposable, SourcePropositionApi, CitationNotationApi, PropositionNotationApi, PropositionsNotationApi, ResultatDemandeNotationApi, ValeurImport, LigneImportNotationApi, ApercuImportNotationApi, ResultatImportNotationApi, SyntheseNotationApi, AxeParc, LigneParc, NotationParcApi, Tranche, PointCarte, CarteTimeApi } from '~/api/notation.types'
+export type { Criticite, Provenance, ModeNote, Priorite, NiveauFin, CritereSaisi, Axe, OptionRetenue, Trace, SignalRevue, SignalEcran, Marques, TimeLigne, Proposition, AxeNotation, NotationApplication, AxeApercu, ApercuNotation, TechnologieUtilisee, OngletNotationApi, CritereProposable, SourcePropositionApi, CitationNotationApi, PropositionNotationApi, PropositionsNotationApi, ResultatDemandeNotationApi, ValeurImport, LigneImportNotationApi, ApercuImportNotationApi, ResultatImportNotationApi, SyntheseNotationApi, AxeParc, LigneParc, NotationParcApi, Tranche, PointCarte, CarteTimeApi } from '~/api/notation.types'
 export type { RaisonGeste, Geste } from '~/api/communs.types'
 
 

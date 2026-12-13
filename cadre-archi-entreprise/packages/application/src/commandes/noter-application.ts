@@ -1,12 +1,10 @@
 import {
-  AppId, Criticite, err, noteProposee, NoteSurCinq, ok, resoudreChoix,
+  AppId, Criticite, err, noteProposee, ok, resoudreChoix,
   type Application, type AxeNotation, type CritereSaisi, type Regle, type Result,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import { choixLus, entreesProposition, technologiesDe } from '../requetes/notation.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
-import { appliquerAvis, controlerAvis, controlerPrincipes, type EntreeEvaluerFamilles } from './evaluer-familles.ts'
-import { appliquerNoteArchitecte } from './noter-architecture.ts'
 import { appliquerCriteres } from './renseigner-criteres.ts'
 import { motifEcriture, retenirAxe } from './retenir-notes.ts'
 
@@ -19,9 +17,6 @@ export type EntreeNoterApplication = {
   criticite?: string | undefined
   nombreUtilisateurs?: number | null | undefined
   criteres?: Partial<Record<CritereSaisi, string | null | undefined>> | undefined
-  /** Note de l'architecte (niveau 1), `null` l'efface ; le commentaire en place est gardé. */
-  architecte?: number | null | undefined
-  familles?: EntreeEvaluerFamilles['avis'] | undefined
   sante?: ChoixAxe | undefined
   adequation?: ChoixAxe | undefined
 }
@@ -39,16 +34,11 @@ const axeTouche = (app: Application, axe: AxeNotation, choix: string | null, mot
   return resolu === null || resolu.note !== note || resolu.mode !== (retenue?.mode ?? 'manuelle') || (resolu.mode === 'forcee' && motif !== (retenue?.motif ?? null))
 }
 
-/** Contrôles synchrones de l'entrée (identifiant, criticité, note de l'architecte, avis) ; renvoie la criticité demandée, s'il y en a une. */
+/** Contrôles synchrones de l'entrée (identifiant, criticité) ; renvoie la criticité demandée, s'il y en a une. */
 const validerEntree = (entree: EntreeNoterApplication): Result<Application['criticite'] | undefined, ErreurCommande> => {
   if (!AppId.safeParse(entree.id).success) return err(validation('id', 'id_invalide'))
   const criticite = entree.criticite === undefined ? undefined : Criticite.safeParse(entree.criticite)
   if (criticite?.success === false) return err(validation('criticite', 'valeur_invalide'))
-  if (entree.architecte !== undefined && entree.architecte !== null && !NoteSurCinq.safeParse(entree.architecte).success) return err(validation('architecte', 'valeur_invalide'))
-  if (entree.familles !== undefined && entree.familles.length > 0) {
-    const controle = controlerAvis(entree.familles)
-    if (!controle.ok) return controle
-  }
   return ok(criticite?.data)
 }
 
@@ -88,21 +78,14 @@ const retenirAxes = (
   return ok({ app, motifs, retenue })
 }
 
-/** Applique en mémoire critères, utilisateurs, note de l'architecte et avis par famille (le commentaire de la note en place est gardé). */
-const appliquerSaisies = (entree: EntreeNoterApplication, avant: Application, depart: Application, par: string, le: string): Result<Application, ErreurCommande> => {
-  const criteres = appliquerCriteres(depart, { criteres: entree.criteres, nombreUtilisateurs: entree.nombreUtilisateurs }, par, le)
-  if (!criteres.ok) return criteres
-  let app = criteres.valeur
-  if (entree.architecte !== undefined) app = appliquerNoteArchitecte(app, entree.architecte, avant.architecture.noteArchitecte?.commentaire ?? null, par, le)
-  if (entree.familles === undefined || entree.familles.length === 0) return ok(app)
-  return appliquerAvis(app, entree.familles, par, le)
-}
+/** Applique en mémoire critères et utilisateurs. */
+const appliquerSaisies = (entree: EntreeNoterApplication, depart: Application, par: string, le: string): Result<Application, ErreurCommande> =>
+  appliquerCriteres(depart, { criteres: entree.criteres, nombreUtilisateurs: entree.nombreUtilisateurs }, par, le)
 
 /**
- * Enregistre en une fois la notation saisie dans l'onglet (UX-E10-F08, audit L4 M2) : criticité et utilisateurs, critères, note de
- * l'architecte, avis par famille, choix de retenue. Tout est revalidé, puis l'application est écrite **une seule fois** (note d'écriture
+ * Enregistre en une fois la notation saisie dans l'onglet (UX-E10-F08, audit L4 M2) : criticité et utilisateurs, critères, choix de retenue. Tout est revalidé, puis l'application est écrite **une seule fois** (note d'écriture
  * `noterApplication`) : un refus n'écrit rien. La proposée se calcule sur les critères envoyés, pas sur ceux déjà stockés. Les commandes
- * unitaires restent pour la saisie directe du parc. Architecte.
+ * unitaires restent pour la saisie directe du parc.
  */
 export const noterApplication =
   (deps: DepsEcriture) =>
@@ -113,16 +96,12 @@ export const noterApplication =
     const criticite = validerEntree(entree)
     if (!criticite.ok) return criticite
     return enEcriture(async () => {
-      if (entree.familles !== undefined) {
-        const principes = await controlerPrincipes(deps, entree.familles)
-        if (!principes.ok) return principes
-      }
       const lu = await charger(deps.depot, entree.id, 'application')
       if (!lu.ok) return lu
       const avant = lu.valeur
       const le = deps.horloge.aujourdhui()
       let app: Application = criticite.valeur === undefined || criticite.valeur === avant.criticite ? avant : { ...avant, criticite: criticite.valeur }
-      const saisie = appliquerSaisies(entree, avant, app, par, le)
+      const saisie = appliquerSaisies(entree, app, par, le)
       if (!saisie.ok) return saisie
       app = saisie.valeur
       // La proposée suit les critères envoyés (application modifiée en mémoire), comme l'aperçu.
