@@ -450,6 +450,18 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
       return reponse.redirect(`/clients/${c.code}?demande=${a}`)
     })
   }
+  // Le hub ne peut pas lire le consentement dans Entra : l'opérateur le déclare, et la fiche l'affiche « donné ».
+  app.post<{ Params: { code: string } }>('/clients/:code/consentement', async (req, reponse) => {
+    const s = session(req)
+    const c = await charger(req.params.code)
+    if (c === undefined) return introuvable(req, reponse)
+    const appli = await lireAppliEntra(config.racine, c.code)
+    if (appli === undefined) return introuvable(req, reponse)
+    await ecrireAppliEntra(config.racine, c.code, { ...appli, consentementLe: maintenant().toISOString() })
+    await tracer(s, c.code, 'consentement', `Consentement administrateur déclaré donné pour l'application ${appli.appId}`)
+    return reponse.redirect(`/clients/${c.code}`)
+  })
+
   action('arreter', 'arreter', 'arret', 'Demande déposée')
   action('demarrer', 'demarrer', 'demarrage', 'Demande déposée')
   action('appliquer', 'appliquer', 'application', 'Demande déposée (application ou nouvel essai du déploiement)')
