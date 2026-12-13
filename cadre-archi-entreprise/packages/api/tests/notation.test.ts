@@ -107,4 +107,16 @@ describe('routes des écrans de la notation (UX-E10-L4)', () => {
     expect((await post('noterAdequationFonctionnelle', { id: 'APP-001', avis: 'Bon', autre: 1 })).statusCode).toBe(400)
     expect((await post('noterAdequationFonctionnelle', { id: 'APP-001', avis: 'Bon' }, 'lecteur')).statusCode).toBe(403)
   })
+
+  it('lectures des onglets d\'adéquation : sorties validées, tout rôle lit (UX-E19)', async () => {
+    await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })
+    await post('noterAdequationTechnique', { id: 'APP-001', avis: 'À surveiller.', familles: [{ famille: 'donnees', niveau: 'conforme', motif: null }] })
+    const s = await get('/applications/APP-001/adequation/synthese', 'lecteur')
+    expect(s.statusCode).toBe(200)
+    expect(s.json()).toMatchObject({ technique: { avis: { texte: 'À surveiller.' } }, gestes: { noterTechnique: { permis: false, raison: 'role' } } })
+    expect((await get('/applications/APP-001/adequation/fonctionnelle')).json()).toMatchObject({ avis: null, gestes: { noter: { permis: true } } })
+    expect((await get('/applications/APP-001/adequation/technique')).json()).toMatchObject({ conformite: { note: 5, etat: 'calculee' }, graphe: { valide: false } })
+    expect((await get('/applications/APP-404/adequation/technique')).statusCode).toBe(404)
+    expect((await get('/applications/bidon/adequation/synthese')).statusCode).toBe(400)
+  })
 })
