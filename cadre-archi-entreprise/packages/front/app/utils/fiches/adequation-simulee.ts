@@ -90,9 +90,9 @@ export const cleNiveau = (n: Niveau): string => `adequation.niveau.${n}`
 const copie = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
 export const techniqueVide = (): EtatTechnique => ({ verdicts: {}, familles: {}, globale: null })
 
-/** État initial d'une application : APP-006 est la fiche des maquettes validées, les autres partent sans verdict ni avis. */
+/** État initial d'une application : APP-010 est la fiche des maquettes validées, les autres partent sans verdict ni avis. */
 const initial = (id: string): EtatAdequation => {
-  if (id !== 'APP-006') return { schema: { valide: null, contradictions: [] }, avis: { fonctionnelle: '', technique: '' }, maj: { fonctionnelle: null, technique: null }, technique: techniqueVide() }
+  if (id !== 'APP-010') return { schema: { valide: null, contradictions: [] }, avis: { fonctionnelle: '', technique: '' }, maj: { fonctionnelle: null, technique: null }, technique: techniqueVide() }
   return {
     schema: { valide: null, contradictions: [{ cle: 'c1', texte: 'Le flux vers le PACS est un échange par fichier dans la documentation, une API dans l\'architecture cible.', tranchee: false }] },
     avis: {
