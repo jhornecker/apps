@@ -9,21 +9,34 @@ const retour = (): Promise<void> => clearError({ redirect: '/' })
 </script>
 
 <template>
-  <NuxtLayout>
-    <Carte>
-      <EtatVide
-        :titre="t(introuvable ? 'navigation.page_introuvable' : 'navigation.erreur_generique')"
-        :texte="t(introuvable ? 'navigation.page_introuvable_texte' : 'navigation.erreur_generique_texte')"
-      >
-        <template #action>
-          <button
-            type="button"
-            @click="retour"
-          >
-            {{ t('navigation.retour_accueil') }}
-          </button>
-        </template>
-      </EtatVide>
-    </Carte>
-  </NuxtLayout>
+  <!-- Page blanche, sans menu ni mise en page : rien de l'application n'est révélé à qui tombe sur une ressource inexistante. -->
+  <main class="erreur">
+    <h1>{{ t(introuvable ? 'navigation.ressource_introuvable' : 'navigation.erreur_generique') }}</h1>
+    <p>{{ t(introuvable ? 'navigation.ressource_introuvable_texte' : 'navigation.erreur_generique_texte') }}</p>
+    <button
+      type="button"
+      @click="retour"
+    >
+      {{ t('navigation.retour_accueil') }}
+    </button>
+  </main>
 </template>
+
+<style scoped>
+.erreur {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: white;
+  color: black;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+.erreur h1 { font-size: 1.25rem; margin: 0; }
+.erreur p { margin: 0; }
+</style>
