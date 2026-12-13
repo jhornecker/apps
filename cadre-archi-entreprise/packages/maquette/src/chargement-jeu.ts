@@ -1,5 +1,5 @@
 /**
- * Chargement d'un jeu de données (UX-E18) : SIMULÉ en maquette. Le vrai serveur n'existe pas encore (LLD à écrire) ; la maquette lit seulement les noms
+ * Chargement d'un jeu de données (UX-E19) : SIMULÉ en maquette. Le vrai serveur n'existe pas encore (LLD à écrire) ; la maquette lit seulement les noms
  * de fichiers du zip (annuaire central) pour compter les objets par dossier, et ne modifie rien. Signalé comme route prévue sans vrai serveur dans la concordance.
  */
 export type LigneJeu = { type: string; avant: number; apres: number }

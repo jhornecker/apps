@@ -97,7 +97,7 @@ export type BilanEnvoiAlertesApi = { alertesEnvoyees: number; resumesEnvoyes: nu
 export type ExtensionsActivesApi = { actives: readonly string[] }
 export type ResumeExportReferentielApi = { nom: string; type: string; contenuBase64: string; taille: number; genereLe: string; totalObjets: number; fichiers: number; ignores: number }
 
-/** Aperçu d'un jeu de données à charger (UX-E18) : effectifs actuels et après chargement ; rien n'est modifié. */
+/** Aperçu d'un jeu de données à charger (UX-E19) : effectifs actuels et après chargement ; rien n'est modifié. */
 export type ApercuJeuDonneesApi = { nom: string; taille: number; valide: boolean; totalAvant: number; totalApres: number; rejetes: number; lignes: { type: string; avant: number; apres: number }[] }
 /** Résultat du remplacement : objets chargés et supprimés, et la sauvegarde de l'existant (zip) si elle a été demandée. */
 export type ResultatChargementJeuApi = { charges: number; supprimes: number; sauvegarde?: ResumeExportReferentielApi | undefined }

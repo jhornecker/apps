@@ -87,7 +87,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
     'GET /api/moi': () => ({ id: personne, roles: rolesDe(personne) }),
     'GET /api/chat/etat': () => ({ actif: false, limites: limitesAffichees() }),
-    // Chargement d'un jeu de données (UX-E18) : SIMULÉ, rien n'est modifié (voir chargement-jeu.ts).
+    // Chargement d'un jeu de données (UX-E19) : SIMULÉ, rien n'est modifié (voir chargement-jeu.ts).
     'POST /api/commandes/analyserJeuDonnees': async (o) => {
       const e = o.body as { nom: string; contenuBase64: string }
       return apercuJeu(e.nom, e.contenuBase64, await comptesActuels())

@@ -10,7 +10,7 @@ import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
- * Chargement d'un jeu de données (UX-E18) : l'architecte choisit un zip, voit l'aperçu (actuel / après), confirme ; le serveur remplace TOUT le référentiel,
+ * Chargement d'un jeu de données (UX-E19) : l'architecte choisit un zip, voit l'aperçu (actuel / après), confirme ; le serveur remplace TOUT le référentiel,
  * sans fusion, après avoir exporté l'existant (case cochée par défaut, le zip revient dans la réponse). Le rôle est contrôlé par le serveur.
  */
 const { t, te, n } = useI18n()

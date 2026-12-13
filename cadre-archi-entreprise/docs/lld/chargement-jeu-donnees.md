@@ -300,15 +300,17 @@ Les lots 2a, 2b, 2c se mènent en worktrees, chacun sur sa branche ; aucune ne t
 - **Hors référentiel, intacts** : index (reconstruit), conversations du chat, traces IA, zone de préparation, lots d'écriture, `_migrations/`, utilisateurs et rôles (IdP), extensions (environnement).
 - **Utilisateurs connectés** : les sessions restent ouvertes. Pendant l'opération, toute requête reçoit 503 `referentiel_en_chargement`. Ensuite, une page ouverte montre l'ancien état jusqu'à sa relecture. Une écriture avec empreinte est refusée (`conflit_modification`). Une proposition du chat en attente échoue de même. Limite : une écriture **sans empreinte** sur un ID qui désigne désormais un autre objet s'appliquerait (À valider, 3).
 
-## Questions ouvertes pour le porteur
+## Décisions du porteur (13 décembre 2026)
 
-1. **Paramétrage du zip** : faut-il charger le paramétrage métier (portefeuilles, équipes, seuils, plafond d'enjeux, durée des idées) et garder celui propre au déploiement et aux personnes (périmètres, notifications, visites) ? *Recommandation : oui, c'est la règle de ce LLD ; tout charger mettrait les adresses et préférences d'un autre client dans ce déploiement.*
-2. **Verrou de déploiement** : faut-il une variable `CADRE_CHARGEMENT=inactif` qui retire la fonction (réponse `indisponible`), comme `CADRE_ENDOFLIFE`, pour qu'un référentiel de production ne puisse pas être remplacé par un jeu de démonstration ? *Recommandation : oui, active par défaut, et à mettre à `inactif` en production avec `CADRE_SEEDS=0`.*
-3. **Taille maximale** : 48 Mio de zip (corps JSON en base64), alors que l'export peut produire une archive plus grosse (256 Mio de contenu, pièces jointes non recompressées). Un gros export ne se rechargerait donc pas. *Recommandation : 48 Mio en V1, en le disant dans l'aide de la carte ; un envoi en flux (multipart) dans un lot ultérieur si un client dépasse.*
+1. **Paramétrage du zip** : oui, on charge le paramétrage métier ; celui du déploiement et des personnes reste à la main.
+2. **Verrou de déploiement** : oui, `CADRE_CHARGEMENT=inactif` ; à `inactif` en production avec `CADRE_SEEDS=0`.
+3. **Taille maximale** : 48 Mio en V1, dite dans l'aide de la carte.
+
+Rattachement : epic **UX-E19** (`backlog/ux/E19-chargement-jeu-de-donnees/`). Les recommandations 2, 4, 6 et 7 de « À valider » sont retenues en attendant un avis contraire du porteur. Constat : les zips de démo actuels n'ont pas de manifeste (UX-E19-F07).
 
 ## À valider
 
-1. Aucune feature du backlog ne porte ce chargement (le composant cite « UX-E18 », qui est l'epic du catalogue d'API) : choisir son rattachement.
+1. Aucune feature du backlog ne porte ce chargement (UX-E18 est l'epic du catalogue d'API ; rattaché à UX-E19) : choisir son rattachement.
 2. Un seul rejet bloque tout (RG-CHG-07). Les liens sans cible ne bloquent pas.
 3. Écriture sans empreinte après un chargement (§ 12) : accepter la limite, ou ajouter une « génération du référentiel » vérifiée par les commandes.
 4. Lots d'écriture antérieurs au chargement : *recommandé* de refuser leur annulation (un lot annulé réécrirait d'anciennes versions sur le nouveau référentiel).
