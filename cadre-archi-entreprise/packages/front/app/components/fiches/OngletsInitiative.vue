@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
 import { useI18n } from 'vue-i18n'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import OngletCommentaires from '~/components/fiches/OngletCommentaires.vue'
@@ -96,34 +97,50 @@ const { t } = useI18n()
       </section>
     </template>
     <template v-else-if="onglet === 'architecture'">
-      <OngletSchemas
-        :id="fiche.id"
-        @change="emit('change')"
-      />
+      <div class="deux-colonnes deux-colonnes--architecture">
+        <OngletSchemas
+          :id="fiche.id"
+          @change="emit('change')"
+        />
+        <div class="colonne-droite">
+          <DocumentsGouvernance :id="fiche.id" />
+        </div>
+      </div>
     </template>
     <template v-else-if="onglet === 'echanges'">
-      <section aria-labelledby="g-commentaires">
-        <h2 id="g-commentaires">
-          {{ t('fiche.groupe.commentaires') }}
-        </h2>
-        <OngletCommentaires
-          :id="fiche.id"
-          :commentaires="fiche.commentaires"
-          :noms="fiche.noms"
-          @change="emit('change')"
-        />
-      </section>
-      <section aria-labelledby="g-documents">
-        <h2 id="g-documents">
-          {{ t('fiche.groupe.documents') }}
-        </h2>
-        <OngletDocuments
-          :id="fiche.id"
-          :pieces="fiche.piecesJointes"
-          :noms="fiche.noms"
-          @change="emit('change')"
-        />
-      </section>
+      <div class="deux-colonnes">
+        <section
+          class="carte-onglet"
+          aria-labelledby="g-commentaires"
+        >
+          <h2 id="g-commentaires">
+            {{ t('fiche.groupe.commentaires_n', { n: fiche.commentaires.length }) }}
+          </h2>
+          <OngletCommentaires
+            :id="fiche.id"
+            :commentaires="fiche.commentaires"
+            :noms="fiche.noms"
+            @change="emit('change')"
+          />
+        </section>
+        <section
+          class="carte-onglet"
+          aria-labelledby="g-documents"
+        >
+          <h2 id="g-documents">
+            {{ t('fiche.groupe.documents_n', { n: fiche.piecesJointes.length }) }}
+          </h2>
+          <OngletDocuments
+            :id="fiche.id"
+            :pieces="fiche.piecesJointes"
+            :noms="fiche.noms"
+            @change="emit('change')"
+          />
+          <p class="note-onglet">
+            {{ t('fiche.groupe.documents_note') }}
+          </p>
+        </section>
+      </div>
     </template>
     <template v-else>
       <p>
@@ -143,6 +160,12 @@ const { t } = useI18n()
 <style scoped>
 .regroupe { display: grid; gap: 1.75rem; }
 h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+
+.colonne-droite { display: grid; gap: 1rem; min-width: 0; }
+.deux-colonnes--architecture { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
+.carte-onglet { border: 1px solid var(--couleur-bordure, #e2e8f0); border-radius: 0.75rem; padding: 1rem 1.25rem; background: var(--couleur-fond-carte, #fff); min-width: 0; }
+.note-onglet { margin: 0.75rem 0 0; color: var(--couleur-texte-secondaire, #64748b); font-size: 0.9rem; }
 .retour::before { content: '← '; }
 .retour { font: inherit; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; padding: 0; }
 </style>

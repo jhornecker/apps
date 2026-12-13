@@ -19,6 +19,7 @@ const { date } = useFormat()
 const { aRole } = useSession()
 const api = useApiSchemas()
 const { traduire } = useEnvoi()
+const niveauActif = ref<Niveau>('c1')
 const peutGenerer = computed(() => aRole('architecte'))
 
 type Etat = { chargement: boolean; vue: VueSchemaApi | null; occupe: boolean; erreur: string; degrade: boolean; precision: string; edition: boolean; source: string }
@@ -74,8 +75,24 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 
 <template>
   <div class="schemas">
+    <div
+      class="sous-onglets"
+      role="tablist"
+    >
+      <button
+        v-for="n in NIVEAUX_SCHEMA"
+        :key="n"
+        type="button"
+        role="tab"
+        class="sous-onglet"
+        :aria-selected="niveauActif === n"
+        @click="niveauActif = n"
+      >
+        {{ t(`schemas.${n}.titre`) }}
+      </button>
+    </div>
     <Carte
-      v-for="n in NIVEAUX_SCHEMA"
+      v-for="n in NIVEAUX_SCHEMA.filter((x) => x === niveauActif)"
       :key="n"
       :titre="t(`schemas.${n}.titre`)"
     >
@@ -191,6 +208,9 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 
 <style scoped>
 .schemas { display: grid; gap: 1.25rem; }
+.sous-onglets { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--bordure); }
+.sous-onglet { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
+.sous-onglet[aria-selected='true'] { color: var(--texte); font-weight: 600; border-bottom-color: var(--couleur-accent); }
 .aide, .meta { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .meta { margin: 0.5rem 0 0; }
 .liens { display: flex; gap: 1.25rem; margin: 0.5rem 0 0; }

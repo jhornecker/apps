@@ -272,7 +272,10 @@
     "seances": "Séances",
     "schemas": "Schémas",
     "commentaires": "Commentaires",
-    "documents": "Documents"
+    "documents": "Documents",
+    "commentaires_n": "Commentaires · {n}",
+    "documents_n": "Documents libres · {n}",
+    "documents_note": "Les documents attendus par une porte (HLD, sécurité, conformité) sont dans l'onglet Architecture."
   },
   "historique_lien": "Historique des modifications",
   "historique_retour": "Retour à la synthèse",

@@ -8,7 +8,6 @@ import AlertesValidation from './AlertesValidation.vue'
 import CartePorte from './CartePorte.vue'
 import MeteoGouvernance from './MeteoGouvernance.vue'
 import ParcoursValidation from './ParcoursValidation.vue'
-import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
 import type { ValidationApi } from '~/utils/validation'
 import { nomAffiche } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -175,8 +174,6 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         :maturite="donnees.maturiteChiffrage"
       />
     </Carte>
-
-    <DocumentsGouvernance :id="id" />
 
     <div class="colonnes">
       <CartePorte
