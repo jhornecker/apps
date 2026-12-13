@@ -107,7 +107,7 @@ describe('OngletLots', () => {
     expect(w.find('table.table-lots tbody tr').text()).toContain('A, B')
   })
   it('alertes : « non tenu » cliquable qui ouvre le détail', async () => {
-    lire.mockResolvedValue(donnees({ lots: [lot(1, 'en_cours', { alertes: ['lot_en_cours_avant_porte_b'], alertesDependances: [{ code: 'prerequis_non_tenu', niveau: 'rouge', cible: 'INI-006-L1' }] })] }))
+    lire.mockResolvedValue(donnees({ lots: [lot(1, 'en_cours', { liens: [{ type: 'depend_de', cible: 'INI-006-L1', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }], alertes: ['lot_en_cours_avant_porte_b'], alertesDependances: [{ code: 'prerequis_non_tenu', niveau: 'rouge', cible: 'INI-006-L1' }] })] }))
     const w = monter()
     await flushPromises()
     const bouton = w.find('table.table-lots .rouge')

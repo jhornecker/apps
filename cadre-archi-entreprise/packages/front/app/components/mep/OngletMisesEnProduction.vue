@@ -7,6 +7,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import DialogueRelease from './DialogueRelease.vue'
 import { couleurEtatRelease, type NcApi, type ReleaseApi, type VueInitiativeMepApi } from '~/utils/mep'
+import { lienFiche } from '~/utils/ids'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
@@ -41,6 +42,7 @@ const colonnes = computed<Colonne[]>(() => [
   ...(vue.value?.gestes.releases ? [{ cle: 'actions', libelle: t('mep.onglet.colonne.actions') }] : []),
 ])
 const lignes = computed(() => (vue.value?.releases ?? []).map((r) => ({ ...r })))
+const courtLot = (lot: string): string => (lot.startsWith(`${props.id}-`) ? lot.slice(props.id.length + 1) : lot)
 const rel = (ligne: unknown): ReleaseApi => ligne as ReleaseApi
 const ncDe = (r: ReleaseApi): NcApi | undefined => (vue.value?.ncs ?? []).find((n) => n.id === r.nc)
 const ouvertes = computed(() => (vue.value?.ncs ?? []).filter((n) => !n.levee))
@@ -121,7 +123,7 @@ const apres = async (): Promise<void> => {
         </template>
         <template #cell-rattache="{ ligne }">
           <template v-if="rel(ligne).lot !== null">
-            <code>{{ rel(ligne).lot }}</code>
+            <code>{{ courtLot(rel(ligne).lot ?? '') }}</code>
           </template>
           <Pill
             v-else
@@ -138,8 +140,7 @@ const apres = async (): Promise<void> => {
             v-if="rel(ligne).dateSeance"
             class="aide bloc"
           >
-            {{ t('mep.onglet.seance_du', { date: date(rel(ligne).dateSeance ?? '') }) }}
-            <code>{{ rel(ligne).seance }}</code>
+            <NuxtLink :to="lienFiche(rel(ligne).seance ?? '')">{{ t('mep.onglet.seance_du', { date: date(rel(ligne).dateSeance ?? '') }) }}</NuxtLink>
             <template v-if="ncDe(rel(ligne))">
               {{ t('mep.onglet.point') }} <IdLink :id="ncDe(rel(ligne))?.id ?? ''" /> {{ t(ncDe(rel(ligne))?.bloquante ? 'mep.onglet.nc_bloquante' : 'mep.onglet.nc_non_bloquante') }}
             </template>
