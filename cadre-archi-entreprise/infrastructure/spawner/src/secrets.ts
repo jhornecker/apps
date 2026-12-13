@@ -120,6 +120,6 @@ export const chiffrerSecrets = async (secrets: Secrets, cheminSortie: string, ex
     entree: clair,
     ...(cwd !== undefined ? { cwd } : {}),
   })
-  if (r.code !== 0 || r.sortie.trim() === '') throw new ErreurSecrets(`Chiffrement SOPS impossible pour ${cheminSortie} (code ${String(r.code)}) : vérifier .sops.yaml ou SOPS_AGE_RECIPIENTS`)
+  if (r.code !== 0 || r.sortie.trim() === '') throw new ErreurSecrets(`Chiffrement SOPS impossible pour ${cheminSortie} (code ${String(r.code)}) : vérifier .sops.yaml ou SOPS_AGE_RECIPIENTS${r.erreur.trim() === '' ? '' : ` — ${r.erreur.trim().replace(/\s+/g, ' ').slice(0, 300)}`}`)
   return r.sortie
 }
