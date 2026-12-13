@@ -28,9 +28,11 @@ describe('jeton interne de l’assistant (UX-E18-F05)', () => {
 })
 
 describe('natures permises par provenance', () => {
-  it('interface et assistant : tout ; autre : lecture par défaut', () => {
+  it('interface : tout ; assistant : lecture et aperçu, jamais de commande ; autre : lecture par défaut', () => {
     expect(naturePermise('interface', 'commande', 'lecture')).toBe(true)
-    expect(naturePermise('assistant', 'commande', 'lecture')).toBe(true)
+    expect(naturePermise('assistant', 'commande', 'tout')).toBe(false)
+    expect(naturePermise('assistant', 'lecture', 'lecture')).toBe(true)
+    expect(naturePermise('assistant', 'apercu', 'lecture')).toBe(true)
     expect(naturePermise('autre', 'lecture', 'lecture')).toBe(true)
     expect(naturePermise('autre', 'apercu', 'lecture')).toBe(false)
     expect(naturePermise('autre', 'commande', 'lecture')).toBe(false)
@@ -47,7 +49,7 @@ describe('natures permises par provenance', () => {
 
 describe('hook de provenance sur le serveur', () => {
   const secrets = creerSecretsInternes()
-  const refus: { nature: string; operation: string }[] = []
+  const refus: { provenance: string; nature: string; operation: string }[] = []
   const monter = async () => {
     const serveur = await serveurPourCatalogue({
       authentifier: async (j) => (j === 'jeton-interface' ? jean : undefined),
@@ -93,11 +95,36 @@ describe('hook de provenance sur le serveur', () => {
     expect((await appel(serveur, 'GET', '/moi', vieux, { [ENTETE_INTERNE]: secrets.entete })).statusCode).toBe(401)
   })
 
-  it('assistant : peut écrire (nature commande permise)', async () => {
+  it('assistant : une commande est refusée par l’API elle-même (403, journalisé) ; la confirmation passe par l’interface', async () => {
     const serveur = await monter()
     const jeton = emettreJetonAssistant(secrets, jean, 'c1', s0)
     const r = await appel(serveur, 'POST', '/commandes/creerEquipe', jeton, { [ENTETE_INTERNE]: secrets.entete })
-    expect(r.json()).not.toEqual({ erreur: 'provenance_non_permise' })
+    expect(r.statusCode).toBe(403)
+    expect(r.json()).toEqual({ erreur: 'provenance_non_permise' })
+    expect(refus.at(-1)).toMatchObject({ provenance: 'assistant', nature: 'commande' })
+  })
+
+  it('assistant et MCP : une route absente du catalogue est refusée (pas d’ouverture par oubli) ; l’interface n’est pas concernée', async () => {
+    const serveur = await monter()
+    serveur.post('/route-oubliee', async () => ({ ecrit: true }))
+    const jeton = emettreJetonAssistant(secrets, jean, 'c1', s0)
+    expect((await appel(serveur, 'POST', '/route-oubliee', jeton, { [ENTETE_INTERNE]: secrets.entete })).statusCode).toBe(403)
+    expect((await appel(serveur, 'POST', '/route-oubliee', 'jeton-mcp')).statusCode).toBe(403)
+    expect(refus.at(-1)).toMatchObject({ nature: 'hors_catalogue' })
+    expect((await appel(serveur, 'POST', '/route-oubliee', 'jeton-interface')).statusCode).toBe(200)
+  })
+
+  it('jeton MCP : HEAD sur une lecture suit la règle du GET ; une URL inconnue reste un 404', async () => {
+    const serveur = await monter()
+    expect((await serveur.inject({ method: 'HEAD', url: '/moi', headers: { authorization: 'Bearer jeton-mcp' } })).statusCode).toBe(200)
+    expect((await appel(serveur, 'GET', '/nexiste/pas', 'jeton-mcp')).statusCode).toBe(404)
+  })
+
+  it('en-tête interne répété : refusé (401)', async () => {
+    const serveur = await monter()
+    const jeton = emettreJetonAssistant(secrets, jean, 'c1', s0)
+    const r = await serveur.inject({ method: 'GET', url: '/moi', headers: { authorization: `Bearer ${jeton}`, [ENTETE_INTERNE]: [secrets.entete, secrets.entete] } })
+    expect(r.statusCode).toBe(401)
   })
 
   it('sans canal MCP configuré, un jeton MCP est un simple 401', async () => {

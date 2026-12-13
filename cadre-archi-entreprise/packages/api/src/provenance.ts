@@ -21,6 +21,13 @@ const signer = (donnees: string, cle: Buffer): string => createHmac('sha256', cl
 
 /** Secret de processus : clé de signature et valeur de l'en-tête interne. Générés au démarrage, jamais écrits, jamais journalisés. */
 export type SecretsInternes = { readonly cle: Buffer; readonly entete: string }
+/** Compare l'en-tête interne reçu à la valeur secrète en temps constant ; un en-tête répété (tableau) est refusé. */
+export const enteteInterneValide = (secrets: SecretsInternes, recu: string | string[] | undefined): boolean => {
+  if (typeof recu !== 'string') return false
+  const a = Buffer.from(recu)
+  const b = Buffer.from(secrets.entete)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
 export const creerSecretsInternes = (): SecretsInternes => ({ cle: randomBytes(32), entete: randomBytes(24).toString('base64url') })
 
 export const emettreJetonAssistant = (secrets: SecretsInternes, utilisateur: Utilisateur, conversation: string, maintenantS: number): string => {
@@ -51,9 +58,14 @@ export const verifierJetonAssistant = (secrets: SecretsInternes, jeton: string, 
   }
 }
 
-/** Natures permises à une provenance. `interface` et `assistant` : toutes (les commandes de l'assistant restent confirmées, § 5 de la LLD). */
+/**
+ * Natures permises à une provenance. `interface` : toutes. `assistant` : lectures et aperçus seulement : une commande proposée par l'assistant est
+ * simulée puis rejouée par la confirmation de l'utilisateur, avec la provenance `interface` (LLD § 5.2) ; l'API refuse donc elle-même qu'un appel de
+ * provenance `assistant` écrive (le modèle n'écrit jamais sans le code). `autre` : selon le réglage, lecture par défaut.
+ */
 export const naturePermise = (provenance: Provenance, nature: NatureRoute, reglageAutre: ReglageProvenanceAutre): boolean => {
-  if (provenance !== 'autre') return true
+  if (provenance === 'interface') return true
+  if (provenance === 'assistant') return nature !== 'commande'
   if (reglageAutre === 'tout') return true
   if (nature === 'lecture') return true
   return reglageAutre === 'apercu' && nature === 'apercu'

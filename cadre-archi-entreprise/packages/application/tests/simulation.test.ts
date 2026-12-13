@@ -69,4 +69,17 @@ describe('simulation générique d’une commande', () => {
     expect(nouveau).toBeDefined()
     expect(await m.depot.lister('initiative')).toHaveLength(1)
   })
+
+  it('les effets hors dépôt sont neutralisés et notés : aucun fichier déposé, aucun réglage écrit', async () => {
+    const m = await demarrer()
+    const r = await simulerCommande(m.deps as never, (cas) => cas.joindreDocument({ id: 'INI-001', nom: 'note.pdf', contenu: new Uint8Array([1, 2, 3]) } as never))
+    expect(r.resultat.ok).toBe(true)
+    expect(r.effets).toContain('fichier')
+    expect(await m.documents.lire('documents/INI-001/0001.pdf')).toBeUndefined()
+    const avant = await m.parametrage.lireReglages()
+    const c = await simulerCommande(m.deps as never, (cas) => cas.configurerNotifications({ ...avant, annuaire: [] } as never))
+    expect(c.resultat.ok).toBe(true)
+    expect(c.effets).toContain('parametrage')
+    expect(await m.parametrage.lireReglages()).toEqual(avant)
+  })
 })

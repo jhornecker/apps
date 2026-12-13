@@ -30,7 +30,8 @@ export const registreViaMcp = (serveur: FastifyInstance, p: PasserelleAssistant,
       return outilsOfferts(serveur, ctx).map((o) => ({ nom: o.name, description: o.description, schemaEntree: o.inputSchema }))
     },
     executer: async (nom, entree): Promise<ResultatRegistre> => {
-      const r = await appelerOutil(serveur, nom, entree, contexte())
+      let r: Awaited<ReturnType<typeof appelerOutil>>
+      try { r = await appelerOutil(serveur, nom, entree, contexte()) } catch { return { ok: false, contenu: 'erreur_interne', code: 'erreur_interne' } }
       return { ok: !r.erreur, contenu: r.texte, code: r.statut === 'refuse' ? 'non_autorise' : r.erreur ? r.texte : null }
     },
   }

@@ -125,7 +125,14 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
   const r = await lire(`/objets?${requete.toString()}`)
   if (r.statut === 401 || r.statut === 403) return { statut: 'refuse', texte: 'non_autorise' }
   if (r.statut >= 400) return { statut: 'erreur', texte: `requete_refusee_${String(r.statut)}` }
-  let lignes = JSON.parse(r.corps) as Ligne[]
+  let lignes: Ligne[]
+  try {
+    const lu: unknown = JSON.parse(r.corps)
+    if (!Array.isArray(lu)) return { statut: 'erreur', texte: 'reponse_inattendue' }
+    lignes = lu as Ligne[]
+  } catch {
+    return { statut: 'erreur', texte: 'reponse_inattendue' }
+  }
   const colonne = (l: Ligne, nom: string): string | number | null | undefined => (nom === 'titre' ? l.titre : nom === 'statut' ? l.statut : l.extrait?.[nom])
   for (const [nom, valeur] of Object.entries(c.egalite ?? {})) lignes = lignes.filter((l) => { const v = colonne(l, nom); return v !== undefined && v !== null && norme(String(v)) === norme(valeur) })
   for (const p of c.plages ?? []) {

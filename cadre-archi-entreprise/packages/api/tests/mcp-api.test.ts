@@ -65,6 +65,17 @@ describe('MCP unique dans l’API (UX-E18-F06)', () => {
     expect(inconnu.corps.result?.content?.[0]?.text).toBe('operation_inconnue')
   })
 
+  it('appeler_operation : un paramètre de chemin « . » ou « .. » est refusé (il ferait changer de route)', async () => {
+    const serveur = await monter()
+    const e = catalogueDe(serveur).find((x) => x.methode === 'GET' && /\/:[A-Za-z_]+\//.test(x.chemin) && operationVisible(x, { roles: archi.roles, provenance: 'autre', reglageAutre: 'lecture' }))
+    expect(e).toBeDefined()
+    const nom = /:([A-Za-z_]+)/.exec(e?.chemin ?? '')?.[1] ?? 'id'
+    for (const v of ['..', '.']) {
+      const r = await appel(serveur, 'mcp-archi', 'appeler_operation', { operation: e?.operation, parametres: { [nom]: v } })
+      expect(r.corps.error?.code).toBe(-32602)
+    }
+  })
+
   it('un tool inconnu ou des arguments invalides sont refusés proprement', async () => {
     const serveur = await monter()
     expect((await appel(serveur, 'mcp-archi', 'inconnu', {})).corps.result?.isError).toBe(true)

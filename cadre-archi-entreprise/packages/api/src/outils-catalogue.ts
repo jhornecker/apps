@@ -117,7 +117,12 @@ const decrireEntree = (e: EntreeCatalogue): { operation: string; resume: string;
   return { operation: e.operation, resume: e.resume, domaine: e.domaine, ...(parametres === undefined ? {} : { parametres }) }
 }
 
+/** `.` et `..` sont des segments de chemin que l'URL résout (`/objets/../x` devient `/x`) : un argument du modèle ne doit pas changer de route. */
+const SEGMENT_POINT = /^\.{1,2}$/
+
 const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parametres: Record<string, string | number | boolean>, ctx: ContexteOutils): Promise<ResultatOutil> => {
+  const nomsChemin = [...e.chemin.matchAll(/:([A-Za-z_]+)/g)].map((m) => m[1])
+  if (nomsChemin.some((n) => SEGMENT_POINT.test(String(parametres[n ?? ''] ?? '')))) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
   const restants = new Map(Object.entries(parametres))
   const chemin = e.chemin.replace(/:([A-Za-z_]+)/g, (_m, nom: string) => {
     const v = restants.get(nom)

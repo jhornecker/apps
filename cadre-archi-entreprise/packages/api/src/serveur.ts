@@ -4,7 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 import { catalogueDe, decrire, noterRouteFastify, type EntreeCatalogue } from './catalogue.ts'
-import { ENTETE_INTERNE, naturePermise, verifierJetonAssistant, type Provenance, type ReglageProvenanceAutre, type SecretsInternes } from './provenance.ts'
+import { ENTETE_INTERNE, enteteInterneValide, naturePermise, verifierJetonAssistant, type Provenance, type ReglageProvenanceAutre, type SecretsInternes } from './provenance.ts'
 import { enregistrerSwagger, estRouteSwagger } from './swagger.ts'
 import { activerAssistantMcp } from './registre-assistant.ts'
 import { CHEMIN_MCP_API, enregistrerMcpApi, type AppelOutilJournal } from './mcp-api.ts'
@@ -132,7 +132,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
       if (interne !== undefined) {
         // Appel interne de l'assistant : l'en-tête secret du processus ET un jeton signé valide. Un jeton arrivé par le BFF ou de l'extérieur n'a pas l'en-tête : refusé.
         const secrets = options.secretsInternes
-        if (secrets === undefined || interne !== secrets.entete || jeton === undefined) utilisateur = undefined
+        if (secrets === undefined || !enteteInterneValide(secrets, interne) || jeton === undefined) utilisateur = undefined
         else {
           utilisateur = verifierJetonAssistant(secrets, jeton, Math.floor((options.maintenant?.() ?? new Date()).getTime() / 1000))
           req.provenance = 'assistant'
@@ -159,15 +159,18 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   })
 
   // Provenance (UX-E18-F05) : après l'authentification, avant le cas d'usage. Une nature non permise à la provenance est refusée et journalisée.
+  // Pour `autre` et `assistant`, une route absente du catalogue est refusée (on ne laisse passer que `POST /mcp`, qui n'est pas une route métier) :
+  // une route oubliée au catalogue ne doit pas ouvrir l'écriture à un modèle. Une URL sans route (404) suit son cours.
   const reglageAutre = options.provenanceAutre ?? 'lecture'
   let naturesParRoute: ReadonlyMap<string, EntreeCatalogue> | undefined
   serveur.addHook('onRequest', async (req, reponse) => {
-    if (req.provenance !== 'autre') return
+    if (req.provenance === 'interface') return
+    const gabarit = req.routeOptions.url
+    if (gabarit === undefined || (req.method === 'POST' && gabarit === CHEMIN_MCP_API)) return
     naturesParRoute ??= new Map(catalogueDe(serveur).map((e) => [`${e.methode} ${e.chemin}`, e]))
-    const entree = naturesParRoute.get(`${req.method} ${req.routeOptions.url ?? ''}`)
-    if (entree === undefined) return
-    if (naturePermise('autre', entree.nature, reglageAutre)) return
-    options.refusProvenance?.({ provenance: 'autre', nature: entree.nature, operation: entree.operation })
+    const entree = naturesParRoute.get(`${req.method === 'HEAD' ? 'GET' : req.method} ${gabarit}`)
+    if (entree !== undefined && naturePermise(req.provenance, entree.nature, reglageAutre)) return
+    options.refusProvenance?.({ provenance: req.provenance, nature: entree?.nature ?? 'hors_catalogue', operation: entree?.operation ?? 'hors_catalogue' })
     return reponse.code(403).send({ erreur: 'provenance_non_permise' })
   })
 

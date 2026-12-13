@@ -163,7 +163,7 @@ La provenance dit **par quel canal** arrive l'appel. Elle est calculée par le h
 | Provenance | Preuve | Droits |
 | --- | --- | --- |
 | `interface` | Jeton OIDC d'audience `CADRE_OIDC_AUDIENCE` (celui que le BFF garde). | Rôle de l'utilisateur. |
-| `assistant` | **Jeton interne** signé par l'API (clé tenue par l'API seule), émis au début d'un tour de chat : `sub` = utilisateur, rôles recopiés de son jeton, `aud = cadre-assistant`, identifiant de conversation, durée de vie 5 minutes. Jamais remis au navigateur ni au modèle. | Rôle de l'utilisateur, **toutes** les natures (les commandes restent confirmées, § 5). |
+| `assistant` | **Jeton interne** signé par l'API (clé tenue par l'API seule), émis au début d'un tour de chat : `sub` = utilisateur, rôles recopiés de son jeton, `aud = cadre-assistant`, identifiant de conversation, durée de vie 5 minutes. Jamais remis au navigateur ni au modèle. | Rôle de l'utilisateur, lectures et aperçus. Une **commande** est refusée par l'API (403) : elle est simulée, puis rejouée par la confirmation avec la provenance `interface` (§ 5.2). |
 | `autre` | Jeton OIDC d'audience `CADRE_MCP_AUDIENCE` (Claude, Copilot… par le MCP). | Rôle de l'utilisateur **et** natures permises à `autre` : au départ `lecture` seulement. |
 
 Règle dans l'API, après l'authentification et avant le cas d'usage : si la nature de l'entrée du catalogue n'est pas permise à la provenance, **403** `provenance_non_permise` (journalisé). Le réglage `CADRE_PROVENANCE_AUTRE` (`lecture` par défaut, puis `apercu`, `tout`) permettra d'ouvrir plus tard, client par client, sans changer de code (« le serveur permettra tout »).
