@@ -36,6 +36,29 @@ describe('outils de chemin', () => {
   })
 })
 
+describe('toute commande migrée', () => {
+  const migrees = () => catalogueDe(serveur).filter((e) => e.alias !== undefined)
+
+  it('a une route à son nouveau chemin et une à son alias, et la table est entièrement enregistrée', () => {
+    expect(migrees().map((e) => e.operation).sort()).toEqual(Object.keys(CHEMINS).sort())
+    for (const e of migrees()) {
+      expect(serveur.hasRoute({ method: e.methode, url: cheminFastify(e.chemin) }), e.operation).toBe(true)
+      expect(serveur.hasRoute({ method: 'POST', url: e.alias ?? '' }), e.operation).toBe(true)
+    }
+  })
+
+  it("le nouveau chemin et l'alias répondent de même (statut) à une entrée vide, sans erreur serveur", async () => {
+    const ecarts: string[] = []
+    for (const e of migrees()) {
+      const url = cheminUrl(e.chemin.replaceAll(/(?<!:):([A-Za-z_]+)/g, 'X'))
+      const nouveau = await serveur.inject({ method: e.methode, url, headers: entetes('arch'), ...(e.methode === 'DELETE' ? {} : { payload: {} }) })
+      const ancien = await serveur.inject({ method: 'POST', url: e.alias ?? '', headers: entetes('arch'), payload: {} })
+      if (nouveau.statusCode !== ancien.statusCode || nouveau.statusCode === 500) ecarts.push(`${e.operation} ${e.methode} ${url} : nouveau ${String(nouveau.statusCode)}, ancien ${String(ancien.statusCode)}`)
+    }
+    expect(ecarts).toEqual([])
+  })
+})
+
 describe('chemins par ressource des lots', () => {
   const creer = async () => {
     const r = await serveur.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: entetes('arch'), payload: { titre: 'Refonte CRM', categorie: 'evolution' } })

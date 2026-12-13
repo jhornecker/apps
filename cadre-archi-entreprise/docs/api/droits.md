@@ -3,288 +3,227 @@
 | Méthode | Chemin | Nature | Action | Rôles |
 | --- | --- | --- | --- | --- |
 | GET | `/adherences` | lecture | lireAdherences | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/adherences/:a/:b::generer-note-arbitrage` | commande | genererNoteArbitrage | architecte |
+| POST | `/adherences/:a/:b::proposer-qualification` | commande | proposerQualificationAdherence | architecte, porteur |
+| POST | `/adherences/:a/:b::qualifier` | commande | qualifierAdherence | architecte, porteur |
 | GET | `/adherences/matrice` | lecture | lireMatriceAdherences | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/adherences/ordre` | lecture | lireOrdreConstruction | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/adherences/parametrage` | lecture | lireParametrageAdherences | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/agenda` | lecture | lireAgenda | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/agenda/echeances` | lecture | lireEcheancesInstances | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/applications` | commande | creerApplication | architecte |
+| PATCH | `/applications/:id` | commande | mettreAJourApplication | architecte |
+| POST | `/applications/:id::ecarter-proposition` | commande | ecarterPropositionNotation | architecte |
+| POST | `/applications/:id::marquer-notation-revue` | commande | marquerNotationRevue | architecte |
+| POST | `/applications/:id::noter` | commande | noterApplication | architecte |
+| POST | `/applications/:id::retenir-notes` | commande | retenirNotes | architecte |
+| POST | `/applications/:id::retenir-propositions` | commande | retenirPropositionsNotation | architecte |
 | GET | `/applications/:id/architecture` | lecture | lireNoteArchitecture | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/correspondances-stack` | lecture | lireCorrespondancesStack | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/applications/:id/criteres` | commande | renseignerCriteres | architecte |
 | GET | `/applications/:id/evaluations` | lecture | listerEvaluations | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/evaluations/onglet` | lecture | lireOngletEvaluations | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/notation` | lecture | lireNotationApplication | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/notation/apercu` | lecture | apercuNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/notation/onglet` | lecture | lireOngletNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/notation/synthese` | lecture | lireSyntheseNotation | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/budget/campagnes/:campagne` | commande | modifierCampagne | architecte, decideur |
+| POST | `/budget/campagnes/:campagne::annuler-ouverture` | commande | annulerOuvertureCampagne | architecte, decideur |
+| POST | `/budget/campagnes/:campagne::cloturer` | commande | cloturerCampagne | architecte, decideur |
+| POST | `/budget/campagnes/:campagne::rouvrir` | commande | rouvrirCampagne | architecte, decideur |
+| POST | `/budget/campagnes/:campagne/portefeuilles` | commande | ajouterPortefeuilleACampagne | architecte, decideur |
 | GET | `/budget/campagnes/:id/cloture` | lecture | previsualiserCloture | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/campagnes/:id/cout-valeur` | lecture | lireCoutValeurCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/campagnes/:id/grille` | lecture | lireGrilleCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/campagnes/:id/synthese` | lecture | lireSyntheseCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices` | lecture | listerExercices | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/budget/exercices` | commande | creerExercice | architecte, decideur |
+| POST | `/budget/exercices/:exercice::appliquer-lissage` | commande | appliquerLissageCampagne | architecte |
+| POST | `/budget/exercices/:exercice::arbitrer` | commande | arbitrerInitiatives | architecte, porteur |
+| POST | `/budget/exercices/:exercice::cloturer` | commande | cloturerExercice | architecte, decideur |
+| POST | `/budget/exercices/:exercice::ouvrir-suivant` | commande | ouvrirExerciceSuivant | architecte |
+| POST | `/budget/exercices/:exercice::proposer-lissage` | commande | proposerLissageCampagne | architecte |
+| POST | `/budget/exercices/:exercice::reprendre-engagees` | commande | reprendreEngagees | architecte, decideur |
+| POST | `/budget/exercices/:exercice/campagnes` | commande | ouvrirCampagne | architecte, decideur |
+| POST | `/budget/exercices/:exercice/snapshots` | commande | prendreSnapshot | architecte, decideur, porteur |
 | GET | `/budget/exercices/:id` | lecture | lireExercice | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/apercu-ouverture` | lecture | previsualiserOuvertureCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/arbitrages` | lecture | listerArbitragesBudgetaires | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/campagnes` | lecture | listerCampagnes | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/budget/exercices/:id/fonctions-transverses/:code` | commande | definirFonctionTransverse | architecte, decideur |
 | GET | `/budget/exercices/:id/historique` | lecture | listerHistoriqueExercice | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/montants` | lecture | listerMontantsExercice | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/budget/exercices/:id/parametres` | commande | definirParametresExercice | architecte, decideur |
 | GET | `/budget/exercices/:id/passage` | lecture | previsualiserPassageExercice | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/budget/exercices/:id/portefeuilles/:portefeuille` | commande | definirParametresPortefeuilleExercice | architecte, decideur |
 | GET | `/budget/exercices/:id/reprise-engagees` | lecture | listerRepriseEngagees | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/roadmap` | lecture | lireRoadmapCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/roadmap-budget` | lecture | lireRoadmapBudget | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/roadmap-capacitaire` | lecture | lireRoadmapCapacitaire | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/snapshots` | lecture | listerSnapshots | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/exercices/:id/syntheses-campagnes` | lecture | listerSynthesesCampagnes | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/budget/initiatives/:id::acter-ajustement` | commande | acterAjustement | architecte, decideur |
+| POST | `/budget/initiatives/:id::retenir` | commande | retenirInitiative | architecte, decideur |
+| POST | `/budget/initiatives/:id::retenir-dans-campagne` | commande | retenirDansCampagne | architecte, decideur |
+| POST | `/budget/initiatives/:id::retirer-de-campagne` | commande | retirerDeCampagne | architecte, decideur |
+| POST | `/budget/initiatives/:id::reviser-reste-a-faire` | commande | reviserResteAFaire | architecte, decideur, porteur |
+| PATCH | `/budget/initiatives/:id/annotation-arbitrage` | commande | definirAnnotationArbitrage | architecte, decideur, porteur |
 | GET | `/budget/initiatives/:id/apercu-arbitrage` | lecture | previsualiserArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/budget/initiatives/:id/demarrage` | commande | definirDemarrage | architecte, porteur |
+| PATCH | `/budget/initiatives/:id/etalement` | commande | definirEtalement | architecte, decideur |
 | GET | `/budget/initiatives/:id/fiche-arbitrage` | lecture | lireFicheArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/initiatives/:id/montants` | lecture | lireMontantsInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/initiatives/:id/reste-a-faire` | lecture | previsualiserResteAFaire | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/budget/initiatives/:id/run` | commande | definirRunInitiative | architecte, porteur |
+| PATCH | `/budget/initiatives/:id/sous-enveloppes` | commande | definirSousEnveloppes | architecte, porteur |
+| PATCH | `/budget/initiatives/:id/statut` | commande | definirStatutBudget | architecte, decideur |
+| PATCH | `/budget/initiatives/:id/transverses` | commande | definirTransversesInitiative | architecte, porteur |
+| POST | `/budget/snapshots/:id::acter` | commande | acterSnapshot | architecte, decideur, porteur |
 | GET | `/budget/snapshots/:id/acte` | lecture | previsualiserActe | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/snapshots/:id/comparaison` | lecture | comparerSnapshot | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/capacites` | commande | creerCapacite | architecte |
+| DELETE | `/capacites/:id` | commande | supprimerCapacite | architecte |
+| POST | `/capacites/:id::rattacher` | commande | rattacherCapacite | architecte |
 | GET | `/carte-capacites` | lecture | carteCapacites | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/catalogue/types/:type` | lecture | decrireTypeSaisie | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/chat/conversations` | lecture | listerConversations | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/chat/conversations` | commande | creerConversation | architecte, decideur, porteur, lecteur, responsable_production |
+| DELETE | `/chat/conversations/:conversation/fichiers/:fichier` | commande | retirerFichierChat | architecte, decideur, porteur |
+| PATCH | `/chat/conversations/:conversation/propositions/:proposition` | commande | modifierProposition | architecte, porteur |
+| POST | `/chat/conversations/:conversation/propositions/:proposition::annuler` | commande | annulerProposition | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/chat/conversations/:conversation/propositions/:proposition::arreter` | commande | arreterMasse | architecte, decideur, porteur |
+| POST | `/chat/conversations/:conversation/propositions/:proposition::confirmer` | commande | confirmerProposition | architecte, porteur |
+| POST | `/chat/conversations/:conversation/propositions/:proposition::confirmer-commande` | commande | confirmerCommande | architecte, decideur, porteur |
+| POST | `/chat/conversations/:conversation/propositions/:proposition::confirmer-masse` | commande | confirmerMasse | architecte, decideur, porteur |
+| POST | `/chat/conversations/:conversation/propositions/:proposition::confirmer-modification` | commande | confirmerModification | architecte, decideur, porteur |
+| POST | `/chat/conversations/:conversation/propositions/:proposition::reprendre` | commande | reprendreMasse | architecte, decideur, porteur |
+| DELETE | `/chat/conversations/:id` | commande | supprimerConversation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/chat/conversations/:id` | lecture | lireConversation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/chat/conversations/:id/propositions/:proposition/arbitrage.xlsx` | lecture | telechargerArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/chat/conversations/:id/propositions/:proposition/lignes` | lecture | lireLignesMasse | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/chat/etat` | lecture | lireEtatChat | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/chat/messages` | commande | envoyerMessage | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/abandonnerInitiative` | commande | abandonnerInitiative | architecte |
-| POST | `/commandes/accepterNcParAdr` | commande | accepterNcParAdr | decideur |
-| POST | `/commandes/acterAjustement` | commande | acterAjustement | architecte, decideur |
-| POST | `/commandes/acterSnapshot` | commande | acterSnapshot | architecte, decideur, porteur |
-| POST | `/commandes/affecterEquipeInitiative` | commande | affecterEquipeInitiative | architecte, porteur |
-| POST | `/commandes/ajouterCommentaire` | commande | ajouterCommentaire | architecte, decideur, porteur |
-| POST | `/commandes/ajouterPortefeuilleACampagne` | commande | ajouterPortefeuilleACampagne | architecte, decideur |
-| POST | `/commandes/ajouterRelease` | commande | ajouterRelease | architecte, porteur |
-| POST | `/commandes/ajouterResultatCle` | commande | ajouterResultatCle | architecte |
 | POST | `/commandes/analyserJeuDonnees` | commande | analyserJeuDonnees | architecte |
-| POST | `/commandes/annulerOuvertureCampagne` | commande | annulerOuvertureCampagne | architecte, decideur |
-| POST | `/commandes/annulerProposition` | commande | annulerProposition | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/appliquerImportNotation` | commande | appliquerImportNotation | architecte |
-| POST | `/commandes/appliquerIssuesRetenues` | commande | appliquerIssuesRetenues | decideur |
-| POST | `/commandes/appliquerLissageCampagne` | commande | appliquerLissageCampagne | architecte |
-| POST | `/commandes/appliquerLot` | commande | appliquerLot | architecte, porteur |
-| POST | `/commandes/arbitrerInitiatives` | commande | arbitrerInitiatives | architecte, porteur |
-| POST | `/commandes/arbitrerObjetImporteParAdr` | commande | arbitrerObjetImporteParAdr | architecte |
-| POST | `/commandes/archiverIdees` | commande | archiverIdees | architecte |
-| POST | `/commandes/arreterMasse` | commande | arreterMasse | architecte, decideur, porteur |
-| POST | `/commandes/changerEtapeInitiative` | commande | changerEtapeInitiative | architecte |
-| POST | `/commandes/changerStatut` | commande | changerStatut | architecte |
 | POST | `/commandes/chargerJeuDonnees` | commande | chargerJeuDonnees | architecte |
-| POST | `/commandes/classerInitiative` | commande | classerInitiative | architecte |
-| POST | `/commandes/cloreRevue` | commande | cloreRevue | architecte |
-| POST | `/commandes/cloturerCampagne` | commande | cloturerCampagne | architecte, decideur |
-| POST | `/commandes/cloturerExercice` | commande | cloturerExercice | architecte, decideur |
-| POST | `/commandes/commenterIdee` | commande | commenterIdee | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/configurerNotifications` | commande | configurerNotifications | architecte |
-| POST | `/commandes/confirmerCommande` | commande | confirmerCommande | architecte, decideur, porteur |
-| POST | `/commandes/confirmerMasse` | commande | confirmerMasse | architecte, decideur, porteur |
-| POST | `/commandes/confirmerModification` | commande | confirmerModification | architecte, decideur, porteur |
-| POST | `/commandes/confirmerProposition` | commande | confirmerProposition | architecte, porteur |
-| POST | `/commandes/corrigerObjetImporte` | commande | corrigerObjetImporte | architecte |
-| POST | `/commandes/creerApplication` | commande | creerApplication | architecte |
-| POST | `/commandes/creerCapacite` | commande | creerCapacite | architecte |
-| POST | `/commandes/creerConversation` | commande | creerConversation | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/creerEnjeu` | commande | creerEnjeu | architecte |
-| POST | `/commandes/creerEquipe` | commande | creerEquipe | architecte |
-| POST | `/commandes/creerExercice` | commande | creerExercice | architecte, decideur |
-| POST | `/commandes/creerGap` | commande | creerGap | architecte |
-| POST | `/commandes/creerInitiative` | commande | creerInitiative | architecte, porteur |
-| POST | `/commandes/creerLot` | commande | creerLot | architecte, porteur |
-| POST | `/commandes/creerNcDepuisEvaluation` | commande | creerNcDepuisEvaluation | architecte |
-| POST | `/commandes/creerPortefeuille` | commande | creerPortefeuille | architecte |
-| POST | `/commandes/creerRegle` | commande | creerRegle | architecte |
-| POST | `/commandes/creerTechnologie` | commande | creerTechnologie | architecte |
-| POST | `/commandes/deciderAdr` | commande | deciderAdr | decideur |
-| POST | `/commandes/deciderRelease` | commande | deciderRelease | responsable_production |
-| POST | `/commandes/declarerDependance` | commande | declarerDependance | architecte, porteur |
-| POST | `/commandes/definirAnnotationArbitrage` | commande | definirAnnotationArbitrage | architecte, decideur, porteur |
-| POST | `/commandes/definirDemarrage` | commande | definirDemarrage | architecte, porteur |
-| POST | `/commandes/definirDocumentGouvernance` | commande | definirDocumentGouvernance | architecte, porteur |
-| POST | `/commandes/definirEtalement` | commande | definirEtalement | architecte, decideur |
-| POST | `/commandes/definirFonctionTransverse` | commande | definirFonctionTransverse | architecte, decideur |
-| POST | `/commandes/definirParametresExercice` | commande | definirParametresExercice | architecte, decideur |
-| POST | `/commandes/definirParametresPortefeuilleExercice` | commande | definirParametresPortefeuilleExercice | architecte, decideur |
-| POST | `/commandes/definirPreferencesNotifications` | commande | definirPreferencesNotifications | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/definirPriorite` | commande | definirPriorite | architecte, porteur |
-| POST | `/commandes/definirRunInitiative` | commande | definirRunInitiative | architecte, porteur |
-| POST | `/commandes/definirSousEnveloppes` | commande | definirSousEnveloppes | architecte, porteur |
-| POST | `/commandes/definirStatutBudget` | commande | definirStatutBudget | architecte, decideur |
-| POST | `/commandes/definirTransversesInitiative` | commande | definirTransversesInitiative | architecte, porteur |
-| POST | `/commandes/demanderAvisArchitecture` | commande | demanderAvisArchitecture | architecte, porteur |
-| POST | `/commandes/demanderPropositionsNotation` | commande | demanderPropositionsNotation | architecte |
 | POST | `/commandes/deposerFichierChat` | commande | deposerFichierChat | architecte, decideur, porteur |
-| POST | `/commandes/deposerIdee` | commande | deposerIdee | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/desinscrireAdr` | commande | desinscrireAdr | architecte |
-| POST | `/commandes/ecarterIdee` | commande | ecarterIdee | architecte, decideur, porteur |
-| POST | `/commandes/ecarterPropositionNotation` | commande | ecarterPropositionNotation | architecte |
-| POST | `/commandes/ecarterVerdictPropose` | commande | ecarterVerdictPropose | architecte |
-| POST | `/commandes/enregistrerVerdict` | commande | enregistrerVerdict | architecte |
-| POST | `/commandes/enregistrerVersion` | commande | enregistrerVersion | architecte |
-| POST | `/commandes/envoyerAlertes` | commande | envoyerAlertes | architecte |
-| POST | `/commandes/evaluerFamilles` | commande | evaluerFamilles | architecte |
-| POST | `/commandes/evaluerRegle` | commande | evaluerRegle | architecte |
-| POST | `/commandes/exporterNotationParc` | lecture | exporterNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterReferentiel` | lecture | exporterReferentiel | architecte |
-| POST | `/commandes/exporterRoadmap` | lecture | exporterRoadmap | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideApplications` | lecture | exporterSlideApplications | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideBudget` | lecture | exporterSlideBudget | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideCapacites` | lecture | exporterSlideCapacites | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideCoutEquipes` | lecture | exporterSlideCoutEquipes | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideDecisions` | lecture | exporterSlideDecisions | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideEnjeux` | lecture | exporterSlideEnjeux | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideEquipes` | lecture | exporterSlideEquipes | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideGantt` | lecture | exporterSlideGantt | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideGaps` | lecture | exporterSlideGaps | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideInstance` | lecture | exporterSlideInstance | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideLots` | lecture | exporterSlideLots | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideReglesEcart` | lecture | exporterSlideReglesEcart | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/exporterSlideTime` | lecture | exporterSlideTime | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/extraireDepuisDocuments` | commande | extraireDepuisDocuments | architecte |
-| POST | `/commandes/fusionnerObjetImporte` | commande | fusionnerObjetImporte | architecte |
-| POST | `/commandes/genererBrouillonAdr` | commande | genererBrouillonAdr | architecte |
-| POST | `/commandes/genererDossier` | commande | genererDossier | architecte |
-| POST | `/commandes/genererNoteArbitrage` | commande | genererNoteArbitrage | architecte |
-| POST | `/commandes/genererPackRevue` | commande | genererPackRevue | architecte |
-| POST | `/commandes/genererSchema` | commande | genererSchema | architecte |
-| POST | `/commandes/genererSlideDecision` | commande | genererSlideDecision | architecte |
 | POST | `/commandes/gererActionRevue` | commande | gererActionRevue | architecte |
 | POST | `/commandes/gererLien` | commande | gererLien | architecte, porteur |
 | POST | `/commandes/gererTacheAdr` | commande | gererTacheAdr | architecte, decideur |
 | POST | `/commandes/importerCommentaires` | commande | importerCommentaires | architecte |
 | POST | `/commandes/importerDocuments` | commande | importerDocuments | architecte |
-| POST | `/commandes/importerGrapheMarkdown` | commande | importerGrapheMarkdown | architecte |
 | POST | `/commandes/importerTranscription` | commande | importerTranscription | architecte |
-| POST | `/commandes/incorporerIdee` | commande | incorporerIdee | architecte, decideur, porteur |
-| POST | `/commandes/inscrireAdrARevue` | commande | inscrireAdrARevue | architecte |
-| POST | `/commandes/inscrireRelease` | commande | inscrireRelease | architecte, responsable_production |
 | POST | `/commandes/joindreDocument` | commande | joindreDocument | architecte, porteur |
 | POST | `/commandes/joindreDocumentIdee` | commande | joindreDocumentIdee | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/lancerEvaluation` | commande | lancerEvaluation | architecte |
-| POST | `/commandes/leverNc` | commande | leverNc | architecte |
-| POST | `/commandes/leverNcComite` | commande | leverNcComite | responsable_production |
-| POST | `/commandes/lierInitiative` | commande | lierInitiative | architecte |
-| POST | `/commandes/marquerInitiativeLivree` | commande | marquerInitiativeLivree | architecte |
-| POST | `/commandes/marquerNotationRevue` | commande | marquerNotationRevue | architecte |
-| POST | `/commandes/mettreAJourApplication` | commande | mettreAJourApplication | architecte |
-| POST | `/commandes/modifierCampagne` | commande | modifierCampagne | architecte, decideur |
-| POST | `/commandes/modifierEquipe` | commande | modifierEquipe | architecte |
-| POST | `/commandes/modifierGraphe` | commande | modifierGraphe | architecte |
-| POST | `/commandes/modifierIdee` | commande | modifierIdee | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/modifierObjet` | commande | modifierObjet | architecte, porteur |
-| POST | `/commandes/modifierParametrageIdees` | commande | modifierParametrageIdees | architecte |
-| POST | `/commandes/modifierPortefeuille` | commande | modifierPortefeuille | architecte |
-| POST | `/commandes/modifierProposition` | commande | modifierProposition | architecte, porteur |
-| POST | `/commandes/modifierRegle` | commande | modifierRegle | architecte |
-| POST | `/commandes/modifierRelease` | commande | modifierRelease | architecte, porteur |
-| POST | `/commandes/modifierResultatCle` | commande | modifierResultatCle | architecte |
-| POST | `/commandes/modifierSeuilsNotation` | commande | modifierSeuilsNotation | architecte |
-| POST | `/commandes/modifierTechnologie` | commande | modifierTechnologie | architecte |
-| POST | `/commandes/noterApplication` | commande | noterApplication | architecte |
-| POST | `/commandes/noterArchitecture` | commande | noterArchitecture | architecte |
-| POST | `/commandes/noterValeur` | commande | noterValeur | architecte, porteur |
-| POST | `/commandes/noterWsjf` | commande | noterWsjf | architecte, porteur |
-| POST | `/commandes/ouvrirCampagne` | commande | ouvrirCampagne | architecte, decideur |
-| POST | `/commandes/ouvrirExerciceSuivant` | commande | ouvrirExerciceSuivant | architecte |
-| POST | `/commandes/ouvrirNc` | commande | ouvrirNc | architecte |
-| POST | `/commandes/ouvrirNcComite` | commande | ouvrirNcComite | responsable_production |
-| POST | `/commandes/passerIdee` | commande | passerIdee | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/planifierPorte` | commande | planifierPorte | architecte, porteur |
-| POST | `/commandes/planifierRevue` | commande | planifierRevue | architecte |
-| POST | `/commandes/positionnerVersion` | commande | positionnerVersion | architecte |
-| POST | `/commandes/prendreSnapshot` | commande | prendreSnapshot | architecte, decideur, porteur |
-| POST | `/commandes/preparerDossierPorte` | commande | preparerDossierPorte | architecte, porteur |
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
-| POST | `/commandes/proposerArbitrage` | commande | proposerArbitrage | architecte |
-| POST | `/commandes/proposerComplexite` | commande | proposerComplexite | architecte, porteur |
-| POST | `/commandes/proposerDecisionsComparables` | commande | proposerDecisionsComparables | architecte |
-| POST | `/commandes/proposerIssuesDepuisTranscription` | commande | proposerIssuesDepuisTranscription | architecte |
-| POST | `/commandes/proposerLissageCampagne` | commande | proposerLissageCampagne | architecte |
-| POST | `/commandes/proposerOrdreDuJour` | commande | proposerOrdreDuJour | architecte |
-| POST | `/commandes/proposerPorte` | commande | proposerPorte | architecte |
-| POST | `/commandes/proposerQualificationAdherence` | commande | proposerQualificationAdherence | architecte, porteur |
-| POST | `/commandes/proposerVerdicts` | commande | proposerVerdicts | architecte |
-| POST | `/commandes/qualifierAdherence` | commande | qualifierAdherence | architecte, porteur |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
-| POST | `/commandes/rattacherCapacite` | commande | rattacherCapacite | architecte |
-| POST | `/commandes/rattacherEquipe` | commande | rattacherEquipe | architecte |
-| POST | `/commandes/rattacherInitiative` | commande | rattacherInitiative | architecte, porteur |
-| POST | `/commandes/rattacherNcAGap` | commande | rattacherNcAGap | architecte |
-| POST | `/commandes/rattacherTechnologie` | commande | rattacherTechnologie | architecte |
-| POST | `/commandes/reactiverInitiative` | commande | reactiverInitiative | architecte |
-| POST | `/commandes/redigerAdrEvaluation` | commande | redigerAdrEvaluation | architecte |
-| POST | `/commandes/redigerBrouillonDecision` | commande | redigerBrouillonDecision | architecte |
-| POST | `/commandes/redigerCompteRendu` | commande | redigerCompteRendu | architecte |
-| POST | `/commandes/refuserLot` | commande | refuserLot | architecte, porteur |
-| POST | `/commandes/regenererSchema` | commande | regenererSchema | architecte |
-| POST | `/commandes/reindexer` | commande | reindexer | architecte |
-| POST | `/commandes/rejeterObjetImporte` | commande | rejeterObjetImporte | architecte |
-| POST | `/commandes/remettreALEtude` | commande | remettreALEtude | architecte, decideur, porteur |
-| POST | `/commandes/remplacerAdr` | commande | remplacerAdr | architecte |
-| POST | `/commandes/renseignerAttendu` | commande | renseignerAttendu | architecte, porteur |
-| POST | `/commandes/renseignerCriteres` | commande | renseignerCriteres | architecte |
-| POST | `/commandes/renseignerValeur` | commande | renseignerValeur | architecte, porteur |
-| POST | `/commandes/repondreQualification` | commande | repondreQualification | architecte, porteur |
-| POST | `/commandes/reprendreEngagees` | commande | reprendreEngagees | architecte, decideur |
-| POST | `/commandes/reprendreMasse` | commande | reprendreMasse | architecte, decideur, porteur |
-| POST | `/commandes/requalifierNc` | commande | requalifierNc | responsable_production |
-| POST | `/commandes/restaurerIdee` | commande | restaurerIdee | architecte |
-| POST | `/commandes/retenirDansCampagne` | commande | retenirDansCampagne | architecte, decideur |
-| POST | `/commandes/retenirInitiative` | commande | retenirInitiative | architecte, decideur |
-| POST | `/commandes/retenirNotes` | commande | retenirNotes | architecte |
-| POST | `/commandes/retenirPropositionsNotation` | commande | retenirPropositionsNotation | architecte |
-| POST | `/commandes/retenirVerdictsProposes` | commande | retenirVerdictsProposes | architecte |
-| POST | `/commandes/retirerDeCampagne` | commande | retirerDeCampagne | architecte, decideur |
-| POST | `/commandes/retirerDependance` | commande | retirerDependance | architecte, porteur |
-| POST | `/commandes/retirerFichierChat` | commande | retirerFichierChat | architecte, decideur, porteur |
-| POST | `/commandes/retirerInscription` | commande | retirerInscription | architecte, responsable_production |
-| POST | `/commandes/retirerRelease` | commande | retirerRelease | architecte, porteur |
-| POST | `/commandes/retirerResultatCle` | commande | retirerResultatCle | architecte |
-| POST | `/commandes/retirerVersion` | commande | retirerVersion | architecte |
-| POST | `/commandes/reviserResteAFaire` | commande | reviserResteAFaire | architecte, decideur, porteur |
-| POST | `/commandes/rouvrirCampagne` | commande | rouvrirCampagne | architecte, decideur |
-| POST | `/commandes/soumettreDecision` | commande | soumettreDecision | architecte |
-| POST | `/commandes/soutenirIdee` | commande | soutenirIdee | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/supprimerCapacite` | commande | supprimerCapacite | architecte |
-| POST | `/commandes/supprimerConversation` | commande | supprimerConversation | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/supprimerIdee` | commande | supprimerIdee | architecte |
-| POST | `/commandes/synchroniserTechnologies` | commande | synchroniserTechnologies | architecte |
-| POST | `/commandes/telechargerSchemaEvaluation` | lecture | telechargerSchemaEvaluation | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/commandes/trancherContradiction` | commande | trancherContradiction | architecte |
-| POST | `/commandes/transformerTags` | commande | transformerTags | architecte |
-| POST | `/commandes/validerComplexite` | commande | validerComplexite | architecte, porteur |
-| POST | `/commandes/validerEvaluation` | commande | validerEvaluation | architecte |
-| POST | `/commandes/validerGraphe` | commande | validerGraphe | architecte |
-| POST | `/commandes/validerLot` | commande | validerLot | architecte, porteur |
-| POST | `/commandes/validerObjetImporte` | commande | validerObjetImporte | architecte |
-| POST | `/commandes/validerObjetsImportes` | commande | validerObjetsImportes | architecte |
-| POST | `/commandes/validerOrdreDuJour` | commande | validerOrdreDuJour | architecte |
-| POST | `/commandes/validerPropositionsRevue` | commande | validerPropositionsRevue | architecte |
 | GET | `/decisions-en-attente` | lecture | decisionsEnAttente | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/decisions::proposer-arbitrage` | commande | proposerArbitrage | architecte |
+| POST | `/decisions::rediger-brouillon` | commande | redigerBrouillonDecision | architecte |
+| POST | `/decisions/:adr::desinscrire` | commande | desinscrireAdr | architecte |
+| POST | `/decisions/:id::decider` | commande | deciderAdr | decideur |
+| POST | `/decisions/:id::generer-pack-revue` | commande | genererPackRevue | architecte |
+| POST | `/decisions/:id::generer-slide` | commande | genererSlideDecision | architecte |
+| POST | `/decisions/:id::inscrire-a-revue` | commande | inscrireAdrARevue | architecte |
+| POST | `/decisions/:id::remplacer` | commande | remplacerAdr | architecte |
+| POST | `/decisions/:id::soumettre` | commande | soumettreDecision | architecte |
 | GET | `/decisions/:id/alertes` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/dependances/non-tenues` | lecture | lireDependancesNonTenues | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/enjeux` | commande | creerEnjeu | architecte |
 | GET | `/enjeux-servis` | lecture | enjeuxServis | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/enjeux/:enjeu/resultats-cles` | commande | ajouterResultatCle | architecte |
+| DELETE | `/enjeux/:enjeu/resultats-cles/:resultat` | commande | retirerResultatCle | architecte |
+| PATCH | `/enjeux/:enjeu/resultats-cles/:resultat` | commande | modifierResultatCle | architecte |
 | GET | `/enjeux/arbre` | lecture | lireArbreEnjeux | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/equipes` | lecture | lireEquipes | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/equipes` | commande | creerEquipe | architecte |
+| PATCH | `/equipes/:code` | commande | modifierEquipe | architecte |
+| POST | `/equipes/:equipe::rattacher` | commande | rattacherEquipe | architecte |
 | GET | `/equipes/apercu-cout` | lecture | apercuCoutEquipe | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/equipes/ecart` | lecture | lireEcartEquipes | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/equipes/ecart/apercu` | lecture | apercuEcartEquipes | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/evaluations` | commande | lancerEvaluation | architecte |
 | GET | `/evaluations/:id` | lecture | lireEvaluation | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/evaluations/:id::creer-nc` | commande | creerNcDepuisEvaluation | architecte |
+| POST | `/evaluations/:id::evaluer-familles` | commande | evaluerFamilles | architecte |
+| POST | `/evaluations/:id::noter-architecture` | commande | noterArchitecture | architecte |
+| POST | `/evaluations/:id::rediger-adr` | commande | redigerAdrEvaluation | architecte |
+| POST | `/evaluations/:id::trancher-contradiction` | commande | trancherContradiction | architecte |
+| POST | `/evaluations/:id::valider` | commande | validerEvaluation | architecte |
+| PATCH | `/evaluations/:id/graphe` | commande | modifierGraphe | architecte |
+| POST | `/evaluations/:id/graphe::importer-markdown` | commande | importerGrapheMarkdown | architecte |
+| POST | `/evaluations/:id/graphe::valider` | commande | validerGraphe | architecte |
+| POST | `/evaluations/:id/schema::exporter` | lecture | telechargerSchemaEvaluation | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/evaluations/:id/verdicts` | commande | enregistrerVerdict | architecte |
+| POST | `/evaluations/:id/verdicts::ecarter-proposition` | commande | ecarterVerdictPropose | architecte |
+| POST | `/evaluations/:id/verdicts::proposer` | commande | proposerVerdicts | architecte |
+| POST | `/evaluations/:id/verdicts::retenir-propositions` | commande | retenirVerdictsProposes | architecte |
 | POST | `/exports/liste` | lecture | exporterListe | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/extensions` | lecture | lireExtensions | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/flash` | lecture | flash | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/flash-profil` | lecture | flashProfil | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/flash-profil/visite` | commande | noterVisite | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/gabarits/:gabarit` | lecture | obtenirGabarit | architecte |
+| POST | `/gaps` | commande | creerGap | architecte |
 | GET | `/idees` | lecture | listerIdees | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/idees` | commande | deposerIdee | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/idees::archiver` | commande | archiverIdees | architecte |
+| DELETE | `/idees/:id` | commande | supprimerIdee | architecte |
 | GET | `/idees/:id` | lecture | lireIdee | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/idees/:id` | commande | modifierIdee | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/idees/:id::commenter` | commande | commenterIdee | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/idees/:id::ecarter` | commande | ecarterIdee | architecte, decideur, porteur |
+| POST | `/idees/:id::incorporer` | commande | incorporerIdee | architecte, decideur, porteur |
+| POST | `/idees/:id::passer` | commande | passerIdee | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/idees/:id::remettre-a-etude` | commande | remettreALEtude | architecte, decideur, porteur |
+| POST | `/idees/:id::restaurer` | commande | restaurerIdee | architecte |
+| POST | `/idees/:id::soutenir` | commande | soutenirIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/idees/:id/documents` | lecture | lireDocumentIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/idees/enjeux` | lecture | enjeuxPourIdees | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/idees/matcher` | lecture | piocherIdees | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/idees/mes-matchs` | lecture | mesMatchs | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/idees/parametrage` | commande | modifierParametrageIdees | architecte |
 | GET | `/import/lots` | lecture | listerLotsImport | architecte |
 | GET | `/import/lots/:lot` | lecture | lireLotImport | architecte |
+| POST | `/imports/:lot::valider-objets` | commande | validerObjetsImportes | architecte |
+| POST | `/imports/:lot/objets/:cle::arbitrer-par-adr` | commande | arbitrerObjetImporteParAdr | architecte |
+| POST | `/imports/:lot/objets/:cle::corriger` | commande | corrigerObjetImporte | architecte |
+| POST | `/imports/:lot/objets/:cle::fusionner` | commande | fusionnerObjetImporte | architecte |
+| POST | `/imports/:lot/objets/:cle::rejeter` | commande | rejeterObjetImporte | architecte |
+| POST | `/imports/:lot/objets/:cle::valider` | commande | validerObjetImporte | architecte |
+| POST | `/index::reconstruire` | commande | reindexer | architecte |
+| POST | `/initiatives` | commande | creerInitiative | architecte, porteur |
+| POST | `/initiatives/:id::changer-etape` | commande | changerEtapeInitiative | architecte |
+| POST | `/initiatives/:id::classer` | commande | classerInitiative | architecte |
+| POST | `/initiatives/:id::demander-avis-architecture` | commande | demanderAvisArchitecture | architecte, porteur |
+| POST | `/initiatives/:id::lier` | commande | lierInitiative | architecte |
+| POST | `/initiatives/:id::marquer-livree` | commande | marquerInitiativeLivree | architecte |
+| POST | `/initiatives/:id::proposer-complexite` | commande | proposerComplexite | architecte, porteur |
+| POST | `/initiatives/:id::rattacher-portefeuille` | commande | rattacherInitiative | architecte, porteur |
+| POST | `/initiatives/:id::renseigner-valeur` | commande | renseignerValeur | architecte, porteur |
+| POST | `/initiatives/:id::repondre-qualification` | commande | repondreQualification | architecte, porteur |
+| POST | `/initiatives/:id::valider-complexite` | commande | validerComplexite | architecte, porteur |
+| POST | `/initiatives/:id/evaluations-regles` | commande | evaluerRegle | architecte |
+| POST | `/initiatives/:id/portes/:porte::planifier` | commande | planifierPorte | architecte, porteur |
+| POST | `/initiatives/:id/portes/:porte::proposer` | commande | proposerPorte | architecte |
+| POST | `/initiatives/:id/portes/:porte/attendus/:code::renseigner` | commande | renseignerAttendu | architecte, porteur |
+| PATCH | `/initiatives/:id/priorite` | commande | definirPriorite | architecte, porteur |
+| PATCH | `/initiatives/:id/valeur` | commande | noterValeur | architecte, porteur |
+| PATCH | `/initiatives/:id/wsjf` | commande | noterWsjf | architecte, porteur |
+| POST | `/initiatives/:initiative::abandonner` | commande | abandonnerInitiative | architecte |
+| POST | `/initiatives/:initiative::affecter-equipe` | commande | affecterEquipeInitiative | architecte, porteur |
+| POST | `/initiatives/:initiative::generer-brouillon-adr` | commande | genererBrouillonAdr | architecte |
+| POST | `/initiatives/:initiative::generer-dossier` | commande | genererDossier | architecte |
+| POST | `/initiatives/:initiative::proposer-decisions-comparables` | commande | proposerDecisionsComparables | architecte |
+| POST | `/initiatives/:initiative::reactiver` | commande | reactiverInitiative | architecte |
+| POST | `/initiatives/:initiative/documents-gouvernance` | commande | definirDocumentGouvernance | architecte, porteur |
 | POST | `/initiatives/:initiative/lots` | commande | ajouterLot | architecte, porteur |
+| POST | `/initiatives/:initiative/portes/:porte::preparer-dossier` | commande | preparerDossierPorte | architecte, porteur |
+| POST | `/initiatives/:initiative/schemas/:niveau::generer` | commande | genererSchema | architecte |
+| POST | `/initiatives/:initiative/schemas/:niveau::regenerer` | commande | regenererSchema | architecte |
+| POST | `/initiatives/:source/dependances` | commande | declarerDependance | architecte, porteur |
+| DELETE | `/initiatives/:source/dependances/:cible` | commande | retirerDependance | architecte, porteur |
 | GET | `/instances/:revue/invitation` | lecture | lireInvitationRevue | architecte |
 | GET | `/instances/:revue/propositions` | lecture | lirePropositionsRevue | architecte, decideur |
 | GET | `/instances/:revue/transcription` | lecture | lireTranscriptionRevue | architecte, decideur |
@@ -293,20 +232,40 @@
 | GET | `/licence` | lecture | lireLicence | architecte |
 | GET | `/lots` | lecture | listerLots | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/lots-ecriture` | lecture | listerLotsEcriture | architecte, porteur |
+| POST | `/lots-ecriture` | commande | creerLot | architecte, porteur |
 | GET | `/lots-ecriture/:id` | lecture | lireLot | architecte, porteur |
+| POST | `/lots-ecriture/:id::appliquer` | commande | appliquerLot | architecte, porteur |
+| POST | `/lots-ecriture/:id::refuser` | commande | refuserLot | architecte, porteur |
+| POST | `/lots-ecriture/:id::valider` | commande | validerLot | architecte, porteur |
 | DELETE | `/lots/:lot` | commande | supprimerLot | architecte, porteur |
 | PATCH | `/lots/:lot` | commande | modifierLot | architecte, porteur |
 | POST | `/lots/:lot::changer-statut` | commande | changerStatutLot | architecte, porteur |
 | GET | `/matrice-gaps` | lecture | matriceGaps | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/matrice-time` | lecture | matriceTime | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/moi` | lecture | — | — |
+| POST | `/nc` | commande | ouvrirNc | architecte |
+| POST | `/nc::ouvrir-comite` | commande | ouvrirNcComite | responsable_production |
+| POST | `/nc/:nc::accepter-par-adr` | commande | accepterNcParAdr | decideur |
+| POST | `/nc/:nc::lever` | commande | leverNc | architecte |
+| POST | `/nc/:nc::lever-comite` | commande | leverNcComite | responsable_production |
+| POST | `/nc/:nc::rattacher-a-gap` | commande | rattacherNcAGap | architecte |
+| POST | `/nc/:nc::requalifier` | commande | requalifierNc | responsable_production |
+| POST | `/notation::demander-propositions` | commande | demanderPropositionsNotation | architecte |
+| POST | `/notation::exporter` | lecture | exporterNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/notation/carte-time` | lecture | lireCarteTime | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/notation/parc` | lecture | lireNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/notation/seuils` | commande | modifierSeuilsNotation | architecte |
+| POST | `/notifications::envoyer-alertes` | commande | envoyerAlertes | architecte |
+| PATCH | `/notifications/configuration` | commande | configurerNotifications | architecte |
 | GET | `/notifications/preferences` | lecture | lirePreferencesNotifications | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/notifications/preferences` | commande | definirPreferencesNotifications | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/notifications/reglages` | lecture | lireReglagesNotifications | architecte |
 | GET | `/objets` | lecture | listerObjets | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/objets/:id` | lecture | lireFiche | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/objets/:id` | commande | modifierObjet | architecte, porteur |
+| POST | `/objets/:id::changer-statut` | commande | changerStatut | architecte |
 | GET | `/objets/:id/alertes` | lecture | alertesInitiative | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/objets/:id/commentaires` | commande | ajouterCommentaire | architecte, decideur, porteur |
 | GET | `/objets/:id/decision/gestes` | lecture | lireGestesDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/objets/:id/dependances` | lecture | lireDependancesInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/objets/:id/documents` | lecture | telechargerPieceJointe | architecte, decideur, porteur, lecteur, responsable_production |
@@ -330,14 +289,55 @@
 | GET | `/parametrage/personnes/acces` | lecture | — | — |
 | GET | `/personnes/recherche` | lecture | rechercherPersonnes | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/portefeuilles` | lecture | lirePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/portefeuilles` | commande | creerPortefeuille | architecte |
+| PATCH | `/portefeuilles/:code` | commande | modifierPortefeuille | architecte |
 | GET | `/recherche` | lecture | rechercher | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/references` | lecture | chercherReferences | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/referentiel::exporter` | lecture | exporterReferentiel | architecte |
+| POST | `/regles` | commande | creerRegle | architecte |
+| PATCH | `/regles/:id` | commande | modifierRegle | architecte |
+| POST | `/releases` | commande | ajouterRelease | architecte, porteur |
+| DELETE | `/releases/:release` | commande | retirerRelease | architecte, porteur |
+| PATCH | `/releases/:release` | commande | modifierRelease | architecte, porteur |
+| POST | `/releases/:release::decider` | commande | deciderRelease | responsable_production |
+| POST | `/releases/:release::inscrire` | commande | inscrireRelease | architecte, responsable_production |
+| POST | `/releases/:release::retirer-inscription` | commande | retirerInscription | architecte, responsable_production |
+| POST | `/revues` | commande | planifierRevue | architecte |
+| POST | `/revues/:revue::appliquer-issues` | commande | appliquerIssuesRetenues | decideur |
+| POST | `/revues/:revue::clore` | commande | cloreRevue | architecte |
+| POST | `/revues/:revue::proposer-issues` | commande | proposerIssuesDepuisTranscription | architecte |
+| POST | `/revues/:revue::proposer-ordre-du-jour` | commande | proposerOrdreDuJour | architecte |
+| POST | `/revues/:revue::rediger-compte-rendu` | commande | redigerCompteRendu | architecte |
+| POST | `/revues/:revue::valider-ordre-du-jour` | commande | validerOrdreDuJour | architecte |
+| POST | `/revues/:revue::valider-propositions` | commande | validerPropositionsRevue | architecte |
+| POST | `/roadmap::exporter` | lecture | exporterRoadmap | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/roadmap/vues` | lecture | lireRoadmapVues | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/sante` | lecture | — | — |
 | GET | `/schemas/:initiative/:niveau` | lecture | lireSchema | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/applications::exporter` | lecture | exporterSlideApplications | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/budget::exporter` | lecture | exporterSlideBudget | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/capacites::exporter` | lecture | exporterSlideCapacites | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/cout-equipes::exporter` | lecture | exporterSlideCoutEquipes | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/decisions::exporter` | lecture | exporterSlideDecisions | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/enjeux::exporter` | lecture | exporterSlideEnjeux | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/equipes::exporter` | lecture | exporterSlideEquipes | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/gantt::exporter` | lecture | exporterSlideGantt | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/gaps::exporter` | lecture | exporterSlideGaps | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/instances::exporter` | lecture | exporterSlideInstance | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/lots::exporter` | lecture | exporterSlideLots | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/regles-ecart::exporter` | lecture | exporterSlideReglesEcart | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/slides/time::exporter` | lecture | exporterSlideTime | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/tags::transformer` | commande | transformerTags | architecte |
 | GET | `/tags/parc` | lecture | parcTags | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/technologies` | lecture | lireCatalogueTechnologies | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/technologies` | commande | creerTechnologie | architecte |
+| POST | `/technologies::synchroniser` | commande | synchroniserTechnologies | architecte |
 | GET | `/technologies/:id` | lecture | lireTechnologie | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/technologies/:id` | commande | modifierTechnologie | architecte |
+| POST | `/technologies/:id::rattacher` | commande | rattacherTechnologie | architecte |
+| POST | `/technologies/:id/versions` | commande | enregistrerVersion | architecte |
+| DELETE | `/technologies/:id/versions/:cycle` | commande | retirerVersion | architecte |
+| PATCH | `/technologies/:id/versions/:cycle` | commande | positionnerVersion | architecte |
 | GET | `/technologies/ecran` | lecture | lireEcranTechnologies | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/technologies/produits` | lecture | rechercherProduitsEndoflife | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/technologies/synchronisation` | lecture | lireSynchronisationTechnologies | architecte, decideur, porteur, lecteur, responsable_production |
