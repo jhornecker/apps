@@ -89,9 +89,13 @@ describe('RG-FLP-04 et RG-FLP-05 : qualification', () => {
     expect(etatQualificationInitiative('abandonnee')).toBeNull()
   })
   it('application : aucun critère à qualifier, de 1 à 4 en cours, les cinq qualifiée', () => {
-    expect(etatQualificationApplication(0)).toBe('a_qualifier')
-    for (const n of [1, 2, 3, 4]) expect(etatQualificationApplication(n)).toBe('en_cours')
-    expect(etatQualificationApplication(5)).toBe('qualifiee')
+    const app = (criteresSaisis: number, adequationFonctionnelle: number | null, santeTechnique: number | null) => ({ criteresSaisis, adequationFonctionnelle, santeTechnique })
+    expect(etatQualificationApplication(app(0, null, null))).toBe('a_qualifier')
+    for (const n of [1, 2, 3, 4, 5]) expect(etatQualificationApplication(app(n, null, null))).toBe('en_cours')
+    // B1 : une note retenue seule ou une seule des deux notes : en cours ; les deux notes retenues : qualifiée, avec ou sans critères (même définition que la fiche et la carte TIME).
+    expect(etatQualificationApplication(app(0, 3, null))).toBe('en_cours')
+    expect(etatQualificationApplication(app(0, 3, 2))).toBe('qualifiee')
+    expect(etatQualificationApplication(app(5, 4, null))).toBe('en_cours')
   })
   it('les critères saisis comptent, un critère nul ou une autre clé non', () => {
     expect(nombreCriteresSaisis({ dette: { valeur: 'faible' }, stabilite: null, completude: { valeur: 'complete' }, architecture: { valeur: 3 } })).toBe(2)
@@ -114,7 +118,7 @@ describe('composerFlashProfil', () => {
       { id: 'INI-003', titre: 'Réalisation', statut: 'en_realisation', completude: 10, echeance: '2027-T2' },
       { id: 'INI-004', titre: 'Close', statut: 'cloturee', completude: 10, echeance: null },
     ],
-    applications: [{ id: 'APP-001', titre: 'A', criteresSaisis: 0 }, { id: 'APP-002', titre: 'B', criteresSaisis: 3 }, { id: 'APP-003', titre: 'C', criteresSaisis: 5 }],
+    applications: [{ id: 'APP-001', titre: 'A', criteresSaisis: 0, adequationFonctionnelle: null, santeTechnique: null }, { id: 'APP-002', titre: 'B', criteresSaisis: 3, adequationFonctionnelle: null, santeTechnique: null }, { id: 'APP-003', titre: 'C', criteresSaisis: 5, adequationFonctionnelle: 3, santeTechnique: 4 }],
     aArbitrer: [{ adr: 'ADR-001', titre: 'Choix', attenteJours: 40, initiative: 'INI-003' }],
     decisionsAArbitrer: { total: 1, plusDe30Jours: 1 }, couvertureGaps: { couverts: 1, total: 4 }, dette: { assumee: 1, subie: 2, enResorption: 0 },
     ncOuvertes: [{ id: 'NC-002', titre: 'Mineure', gravite: 'mineure' }, { id: 'NC-001', titre: 'Majeure', gravite: 'majeure' }],
