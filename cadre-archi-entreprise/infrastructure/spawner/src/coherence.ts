@@ -28,6 +28,7 @@ export const EXCEPTIONS_CONFIGURATION: Readonly<Record<string, string>> = {
   CADRE_ENDOFLIFE: 'synchronisation endoflife.date : active par défaut, l\'API sort déjà vers Internet',
   CADRE_ENDOFLIFE_URL: 'défaut de l\'application (https://endoflife.date)',
   CADRE_ENDOFLIFE_DELAI_MS: 'défaut de l\'application (10 s)',
+  CADRE_CHARGEMENT: 'verrou du chargement d\'un jeu de données (« actif » / « inactif », défaut inactif) : réglage de l\'opérateur, rendu par le spawner de la branche infra (à retirer de cette liste à la réintégration)',
   CADRE_HUB_HTTP_DEV: 'rendue seulement quand CADRE_HUB_URL vise http://host.docker.internal (essai sur un poste)',
 }
 
