@@ -95,6 +95,7 @@ describe('onglet Validation', () => {
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     vi.stubGlobal('useSession', () => ({ aRole: (...r: string[]) => r.some((x) => roles.includes(x)) }))
     for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
+    vi.stubGlobal('useFormat', () => ({ date: (iso: string) => { const [a, m, j] = iso.split('-'); return `${j}/${m}/${a}` } }))
   })
   afterEach(() => { vi.unstubAllGlobals() })
 

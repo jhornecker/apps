@@ -134,15 +134,15 @@
     },
     "porte_b_sans_avis": {
       "titre": "Porte B sans avis de la Design Authority",
-      "detail": "Prérequis de la porte B (RG-GAT-02). Rien n'est bloqué : la porte peut être présentée, l'alerte suit dans le dossier."
+      "detail": "Prérequis de la porte B. Rien n'est bloqué : la porte peut être présentée, l'alerte suit dans le dossier."
     },
     "chiffrage_non_ferme": {
       "titre": "Chiffrage non fermé",
-      "detail": "Le budget n'est pas donné alors que la porte B est franchie : le chiffrage n'est pas fermé sur les 2 trimestres qui suivent (RG-GAT-03)."
+      "detail": "Le budget n'est pas donné alors que la porte B est franchie : le chiffrage n'est pas fermé sur les 2 trimestres qui suivent."
     },
     "lot_avant_porte_b": {
       "titre": "Lot en construction avant la porte B",
-      "detail": "Un lot est en cours ou placé avant la porte B (RG-GAT-03, RG-LOT-03)."
+      "detail": "Un lot est en cours ou placé avant la porte B."
     },
     "attendus_incomplets_proche": {
       "titre": "Attendus incomplets",
@@ -150,7 +150,7 @@
     },
     "porte_non_tracee": {
       "titre": "Porte non tracée",
-      "detail": "Le cycle est avancé sans décision de porte (RG-GAT-01) : proposez la décision pour tracer la porte."
+      "detail": "Le cycle est avancé sans décision de porte : proposez la décision pour tracer la porte."
     },
     "complexite_a_valider": {
       "titre": "Complexité à valider",

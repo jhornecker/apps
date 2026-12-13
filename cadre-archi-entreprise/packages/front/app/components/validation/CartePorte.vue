@@ -23,6 +23,7 @@ const emit = defineEmits<{
   demanderAvis: []
 }>()
 const { t, te } = useI18n()
+const { date: formaterDate } = useFormat()
 
 const titreAttendu = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)
 const libellePastille = computed(() => (props.porte.issue === null ? t(`validation.porte.etat.${props.porte.etat}`) : t(`validation.porte.issue.${props.porte.issue}`)))
@@ -185,7 +186,7 @@ const tranchee = computed(() => props.porte.issue !== null)
           @change="changerDate"
         >
         <template v-else>
-          {{ porte.prevue ?? '—' }}
+          {{ porte.prevue ? formaterDate(porte.prevue) : '—' }}
         </template>
       </dd>
     </dl>
