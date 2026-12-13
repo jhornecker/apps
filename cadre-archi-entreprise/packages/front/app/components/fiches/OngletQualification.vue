@@ -54,16 +54,30 @@ const courant = (q: string) => {
   brouillons.value[q] = cree
   return cree
 }
-const enregistrer = async (q: string): Promise<void> => {
-  const b = courant(q)
-  enCours.value = q
+/** Une réponse a changé quand son brouillon diffère de ce que la fiche porte. */
+const modifiee = (q: string): boolean => {
+  const b = brouillons.value[q]
+  const r = props.qualification[q]
+  return b !== undefined && (b.reponse.trim() !== (r?.reponse ?? '') || b.source !== (r?.source ?? 'saisie') || b.valide !== (r?.valide ?? false))
+}
+const nbModifiees = computed(() => QUESTIONS.filter(modifiee).length)
+/** Un seul bouton pour toutes les questions : chaque réponse modifiée part, une par une, puis la fiche se relit (même si l'une d'elles échoue). */
+const enregistrer = async (): Promise<void> => {
+  if (enCours.value !== '') return
   erreur.value = ''
+  enCours.value = 'toutes'
   try {
-    await api.repondreQualification({ id: props.id, question: q, reponse: b.reponse.trim() === '' ? null : b.reponse.trim(), source: b.source, valide: b.valide })
+    for (const q of QUESTIONS.filter(modifiee)) {
+      const b = courant(q)
+      try {
+        await api.repondreQualification({ id: props.id, question: q, reponse: b.reponse.trim() === '' ? null : b.reponse.trim(), source: b.source, valide: b.valide })
+      } catch (e) {
+        const cle = `erreur.${lireErreurApi(e).code}`
+        erreur.value = te(cle) ? t(cle, { champ: t(`qualification.question.${q}`) }) : t('erreur.generique')
+        break
+      }
+    }
     emit('change')
-  } catch (e) {
-    const cle = `erreur.${lireErreurApi(e).code}`
-    erreur.value = te(cle) ? t(cle, { champ: q }) : t('erreur.generique')
   } finally {
     enCours.value = ''
   }
@@ -215,14 +229,6 @@ const enregistrer = async (q: string): Promise<void> => {
               >
               {{ t('qualification.valide') }}
             </label>
-            <button
-              type="button"
-              class="bouton"
-              :disabled="enCours === q"
-              @click="enregistrer(q)"
-            >
-              {{ t('qualification.enregistrer') }}
-            </button>
           </div>
         </template>
         <template v-else>
@@ -232,6 +238,24 @@ const enregistrer = async (q: string): Promise<void> => {
         </template>
       </li>
     </ol>
+    <div
+      v-if="peutRepondre"
+      class="enregistrer-tout"
+    >
+      <button
+        type="button"
+        class="bouton principal"
+        data-testid="enregistrer-qualification"
+        :disabled="enCours !== '' || nbModifiees === 0"
+        @click="enregistrer"
+      >
+        {{ t('qualification.enregistrer') }}
+      </button>
+      <span
+        v-if="nbModifiees > 0"
+        class="aide"
+      >{{ t('qualification.modifiees', { n: nbModifiees }, nbModifiees) }}</span>
+    </div>
   </Carte>
 </template>
 
@@ -257,6 +281,8 @@ textarea { font: inherit; font-size: 0.9375rem; width: 100%; padding: 0.6rem 0.7
 .pied label { display: flex; align-items: center; gap: 0.5rem; }
 .pied .valide { margin-left: auto; }
 .pied .bouton { margin-left: 0; }
+.enregistrer-tout { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; }
+.enregistrer-tout .aide { margin: 0; }
 .legende { font-size: 0.8125rem; font-weight: 600; color: var(--texte-secondaire); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

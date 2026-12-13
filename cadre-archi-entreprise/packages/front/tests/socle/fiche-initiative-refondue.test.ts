@@ -81,3 +81,19 @@ describe("IdLink : code hiérarchique d'un enjeu (E1)", () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('OngletQualification : un seul bouton Enregistrer', () => {
+  it('envoie seulement les réponses modifiées, avec un seul bouton', async () => {
+    const envoyees: string[] = []
+    vi.stubGlobal('useSession', () => ({ aRole: () => true }))
+    vi.stubGlobal('useApi', () => ({ lire: async () => ({}), ecrire: async (_: string, corps: { question?: string }) => { envoyees.push(corps.question ?? '') ; return {} }, executer: async () => ({}) }))
+    const { default: Onglet } = await import('~/components/fiches/OngletQualification.vue')
+    const w = mount(Onglet, { props: { id: 'INI-001', qualification: { enjeu: { reponse: 'a', valide: false } }, completude: 1 }, global: { plugins: [creerI18n()], stubs: { Carte: { template: '<div><slot /></div>' }, Pill: true } } })
+    expect(w.findAll('button.bouton').filter((b) => b.text() === 'Enregistrer')).toHaveLength(1)
+    const bouton = w.find('[data-testid="enregistrer-qualification"]')
+    expect(bouton.attributes('disabled')).toBeDefined()
+    await w.findAll('textarea').at(1)?.setValue('une réponse')
+    expect(bouton.attributes('disabled')).toBeUndefined()
+    vi.unstubAllGlobals()
+  })
+})

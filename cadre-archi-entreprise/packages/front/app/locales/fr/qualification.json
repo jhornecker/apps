@@ -30,5 +30,6 @@
     "ignorees": "{n} question(s) déjà validée(s) n'ont pas été modifiées.",
     "contradictions": "Contradictions signalées :",
     "extrait": "{source} : « {extrait} »"
-  }
+  },
+  "modifiees": "{n} réponse modifiée | {n} réponses modifiées"
 }
