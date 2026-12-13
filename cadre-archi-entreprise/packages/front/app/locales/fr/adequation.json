@@ -1,0 +1,141 @@
+{
+  "onglet": {
+    "fonctionnelle": "Adéquation fonctionnelle",
+    "technique": "Adéquation technique"
+  },
+  "niveau": {
+    "conforme": "Conforme",
+    "moyen": "Moyennement conforme",
+    "moyen_court": "Moyennement",
+    "non_conforme": "Non conforme",
+    "na": "N/A",
+    "non_renseigne": "non renseigné"
+  },
+  "simule": "Simulé en maquette : {quoi}. Le serveur ne le porte pas encore.",
+  "simule_verdicts": "verdicts d'architecture en trois niveaux, cascade règles, familles, note globale, forçage",
+  "simule_avis": "avis général obligatoire et date de mise à jour par onglet",
+  "simule_schemas": "schémas C1 et C2 portés par l'application",
+  "avis": {
+    "titre": "Avis général",
+    "obligatoire": "obligatoire pour enregistrer",
+    "aide_fonctionnelle": "Sans avis, le bouton Enregistrer reste grisé. L'avis est daté et signé, et remplace le précédent à chaque mise à jour.",
+    "aide_technique": "Un avis par onglet. Sans avis, le bouton Enregistrer reste grisé. L'avis est daté et signé.",
+    "aucun": "Aucun avis général pour l'instant.",
+    "etiquette": "Avis général sur l'adéquation"
+  },
+  "note": {
+    "titre_fonctionnelle": "Note fonctionnelle",
+    "titre_technique": "Note technique",
+    "proposee": "Proposée",
+    "retenue": "Retenue",
+    "choix": "Choix : garder la proposée, ou forcer une autre note (1 à 5) avec un motif."
+  },
+  "maj": {
+    "titre": "Mise à jour de la notation",
+    "derniere": "Dernière mise à jour",
+    "par": "par {nom}",
+    "prochaine": "Prochaine conseillée",
+    "annuelle": "Mise à jour annuelle préconisée (délai réglable dans Paramétrage).",
+    "jamais": "jamais",
+    "enregistre": "Notation enregistrée : la date de mise à jour est tracée.",
+    "a_revoir": "À revoir"
+  },
+  "synthese": {
+    "poids": "Poids et état",
+    "criticite": "Criticité",
+    "utilisateurs": "Utilisateurs",
+    "priorite": "Priorité de refonte",
+    "annuelle": "Mise à jour annuelle préconisée",
+    "voir_time": "Voir sur la carte TIME",
+    "noter": "Noter",
+    "proposee": "proposée",
+    "retenue": "retenue",
+    "forcee": "forcée",
+    "criteres": "{n} critères sur {total} renseignés",
+    "aucune_note": "Pas encore notée",
+    "maj": "Mise à jour le {le} par {par}",
+    "prochaine": "prochaine {le}",
+    "jamais_mise_a_jour": "Jamais mise à jour",
+    "avis": "Avis général",
+    "ecart_time": "écart",
+    "retenue_forcee": "retenue ✎",
+    "critere_unite": "/5"
+  },
+  "architecture": {
+    "titre": "Conformité à l'architecture",
+    "note_globale": "Note globale",
+    "calculee": "calculée",
+    "forcee": "forcée",
+    "aide": "Une seule liste. Cliquer sur une famille la déplie et montre ses règles. Le stylo ouvre le choix du niveau sur place. On note au niveau qu'on veut : les règles d'une famille, la famille directement, ou seulement la note globale.",
+    "famille": "Famille",
+    "regles_notees": "Règles notées",
+    "niveau": "Niveau",
+    "n_sur": "{n} sur {total}",
+    "calcule": "calculé",
+    "force": "forcé",
+    "saisi": "saisi",
+    "calcule_texte": "calculé : {niveau}",
+    "non_renseigne": "non renseigné",
+    "na_ne_compte_pas": "N/A · ne compte pas",
+    "forcer": "Modifier le niveau de {cible}",
+    "plier": "Plier {famille}",
+    "deplier": "Déplier {famille}",
+    "panneau_famille": "Niveau de la famille {famille}",
+    "panneau_globale": "Note globale d'architecture",
+    "suivre": "Suivre le calcul",
+    "motif": "Motif",
+    "motif_aide": "Obligatoire pour forcer un niveau calculé.",
+    "valider": "Valider",
+    "annuler": "Annuler",
+    "apres_validation": "Après validation, la ligne affiche le niveau forcé avec la pastille « forcé » et le motif au survol. « Suivre le calcul » retire le forçage.",
+    "comment": "Comment ça se calcule : les règles notées donnent le niveau de leur famille ; les familles donnent la note globale sur 5 (conforme 5, moyennement 3, non conforme 1 ; N/A ne compte pas). Ici : familles {familles} → {note}. Un niveau forcé ou saisi à la main est marqué et l'emporte sur le calcul.",
+    "comment_vide": "Aucune règle ni famille notée : pas encore de note globale.",
+    "regle_niveau": "Verdict de {regle}"
+  },
+  "sante": {
+    "titre": "Santé technique",
+    "sous": "abscisse de la carte TIME · 4 critères, tous facultatifs",
+    "fin_support": "Fin de support",
+    "fin_support_aide": "Calculée depuis les technologies : rien à saisir.",
+    "architecture": "Conformité à l'architecture",
+    "architecture_aide": "Détail dans le bloc ci-dessous.",
+    "calcule_globale": "note globale d'architecture → {note}"
+  },
+  "schemas": {
+    "titre": "Schémas techniques",
+    "grand": "Ouvrir en grand",
+    "fermer": "Fermer",
+    "slide": "Exporter en slide",
+    "aide": "Un schéma à la fois, sur toute la largeur. Repris de l'écran d'évaluation, mais porté par l'application et mis à jour en place.",
+    "export_aide": "« Exporter en slide » exporte le schéma affiché (C1 ou C2), selon la charte des exports. « Ouvrir en grand » l'affiche en plein écran.",
+    "c1": "C1 · Contexte",
+    "c2": "C2 · Conteneurs",
+    "etiquette": "Niveau du schéma",
+    "export_maquette": "Export non simulé en maquette."
+  },
+  "fonctionnelle": {
+    "metier": "Évaluation métier",
+    "metier_sous": "ordonnée de la carte TIME · 3 critères, tous facultatifs"
+  },
+  "pied": {
+    "enregistrer": "Enregistrer",
+    "annuler": "Annuler",
+    "aide": "Enregistre cet onglet seulement. Chaque valeur porte son auteur, sa date et sa provenance.",
+    "sans_avis": "Saisissez l'avis général pour enregistrer."
+  },
+  "famille": {
+    "securite": "Sécurité",
+    "integration": "Intégration",
+    "donnees": "Données",
+    "build": "Build",
+    "code": "Code",
+    "saas": "SaaS"
+  },
+  "symbole": {
+    "stylo": "✎",
+    "agrandir": "⤢",
+    "fleche": "→",
+    "tiret": "—",
+    "sur_cinq": "/5"
+  }
+}

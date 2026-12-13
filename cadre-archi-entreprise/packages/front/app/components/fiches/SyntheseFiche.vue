@@ -39,7 +39,8 @@ const formater = useFormatChamp()
       v-if="!edition && fiche.type === 'application'"
       :id="fiche.id"
       :version="fiche.empreinte"
-      @noter="emit('ouvrir', 'notation')"
+      :criticite="typeof fiche.brut['criticite'] === 'string' ? fiche.brut['criticite'] : null"
+      @noter="emit('ouvrir', `adequation-${$event}`)"
     />
     <AlertesRattachement
       v-if="!edition && fiche.type === 'initiative'"

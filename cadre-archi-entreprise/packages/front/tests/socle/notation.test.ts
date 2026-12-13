@@ -117,9 +117,9 @@ describe('onglet Notation (F08)', () => {
       if (c.includes('dette=forte')) { await new Promise((r) => setTimeout(r, 500)); return F.apercuDetteForte }
       return apercuForce
     })
-    const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
+    const w = mount(OngletNotation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
     await flushPromises()
-    expect(w.find('.etat-revue').text()).toContain('INI-014')
+    expect(w.text()).toContain('INI-014')
     const dette = w.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === 'forte')
     await dette?.setValue(true)
     await vi.advanceTimersByTimeAsync(300)
@@ -132,6 +132,7 @@ describe('onglet Notation (F08)', () => {
     expect(w.find('[data-proposee="sante"]').text()).toBe('4')
     expect(w.find('#motif-sante').exists()).toBe(true)
     const lectures = appels.filter((c) => c.endsWith('/onglet')).length
+    await w.find('textarea[required]').setValue('Avis général')
     await w.find('.pied .bouton.principal').trigger('click')
     await flushPromises()
     expect(ecrire.mock.calls).toEqual([['commandes/noterApplication', 'POST', {
@@ -147,7 +148,7 @@ describe('onglet Notation (F08)', () => {
 
   it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; assistant désactivé par le rôle', async () => {
     api(async (c) => (c.endsWith('/onglet') ? ongletLecteur : ongletLecteur.apercu))
-    const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
+    const w = mount(OngletNotation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
     await flushPromises()
     expect(w.find('.pied').exists()).toBe(false)
     expect(w.find('.ajout').exists()).toBe(false)
@@ -160,12 +161,13 @@ describe('onglet Notation (F08)', () => {
     const w = mount(SyntheseNotation, { props: { id: 'APP-002' }, global: global() })
     await flushPromises()
     expect(w.text()).toContain('1\u202f400')
-    expect(w.text()).toContain('retenue ✎')
-    expect(w.text()).toContain('Forcée par a.durand')
-    expect(w.text()).toContain('DEC-016')
-    expect(w.text()).toContain('du 18/03/2026')
-    await w.find('.bouton.principal').trigger('click')
-    expect(w.emitted('noter')).toHaveLength(1)
+    expect(w.text()).toContain('forcée')
+    expect(w.text()).not.toContain('Classement TIME')
+    const noter = w.findAll('.bouton.principal')
+    expect(noter).toHaveLength(2)
+    await noter[0]?.trigger('click')
+    await noter[1]?.trigger('click')
+    expect(w.emitted('noter')).toEqual([['fonctionnelle'], ['technique']])
   })
 })
 
