@@ -6,6 +6,7 @@ import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import ColonnesCartes, { type ColonneListe } from '~/components/socle/ColonnesCartes.vue'
 import CelluleChamp from '~/components/socle/CelluleChamp.vue'
+import GroupeCases from '~/components/socle/GroupeCases.vue'
 import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
@@ -49,6 +50,10 @@ const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const filtresVides = (): Record<string, string> => Object.fromEntries((LISTES[props.rubrique]?.filtres ?? []).map((f) => [f.cle, '']))
 const filtres = ref<Record<string, string>>(filtresVides())
 const statut = ref('')
+/** Rubrique à cases à cocher (`casesCochables`) : valeurs cochées par filtre (clé `statut` pour le statut), appliquées ici sur les lignes reçues. */
+const cochees = ref<Record<string, string[]>>({})
+const cocher = (cle: string, v: string[]): void => { cochees.value = { ...cochees.value, [cle]: v } }
+const nbCochees = computed(() => Object.values(cochees.value).filter((v) => v.length > 0).length)
 const creer = ref(false)
 const creation = computed(() => (config.value ? creationVisible(config.value.type, session.value.roles, extensions.value) : undefined))
 const codesStatut = computed<string[]>(() => {
@@ -63,7 +68,7 @@ const charger = async (silencieux = false): Promise<void> => {
   if (!c) return
   const numero = ++courante
   if (silencieux !== true || etat.value !== 'pret') etat.value = 'chargement'
-  const filtresActifs = Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
+  const filtresActifs = config.value?.casesCochables === true ? {} : Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
   try {
     const r = await api.listerObjets<Ligne>({ type: c.type, statut: statut.value, filtres: filtresActifs })
     if (numero !== courante) return
@@ -79,6 +84,7 @@ onMounted(() => {
 })
 watch(() => props.rubrique, () => {
   statut.value = ''
+  cochees.value = {}
   filtres.value = filtresVides()
 })
 watch([statut, filtres, () => props.rubrique], () => charger(), { deep: true })
@@ -100,17 +106,32 @@ const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: stri
     : parametrage.value.origines.map((o) => ({ valeur: o, libelle: te(`code.origine.${o}`) ? t(`code.origine.${o}`) : o }))
 }
 /** Filtres actifs : le statut et chaque filtre renseigné (ce que montre le compteur de l'accordéon). */
-const nbFiltres = computed(() => (props.filtresPage ?? 0) + (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
+const nbFiltres = computed(() => (props.filtresPage ?? 0) + nbCochees.value + (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
 const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'id', libelle: t('fiche.champ.id') },
   { cle: 'titre', libelle: t('fiche.champ.titre') },
-  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`) })),
+  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`), ...(c.cle === config.value?.triInitial?.cle ? { texte: (l: Readonly<Record<string, unknown>>) => String(l[`brut_${c.cle}`] ?? '') } : {}) })),
   ...(props.supplements?.colonnes ?? []),
   { cle: 'statutTexte', libelle: t('fiche.champ.statut') },
 ])
+/** Ligne retenue par les cases cochées : au moins une valeur cochée par groupe renseigné. */
+const cochee = (l: Ligne): boolean => Object.entries(cochees.value).every(([cle, v]) => v.length === 0 || v.includes(cle === 'statut' ? l.statut : String(l.extrait[cle] ?? '')))
+/** Tri par défaut de la rubrique (`triInitial`) : appliqué à l'ordre des lignes, donc aussi aux cartes des colonnes. */
+const ordonnees = computed<readonly Ligne[]>(() => {
+  const ti = config.value?.triInitial
+  if (ti === undefined) return lignes.value
+  const val = (l: Ligne): string => String(l.extrait[ti.cle] ?? '')
+  const sens = ti.sens === 'desc' ? -1 : 1
+  return lignes.value.map((l, i) => [l, i] as const).sort(([x, i], [y, j]) => {
+    const vx = val(x)
+    const vy = val(y)
+    if (vx === '' || vy === '') return (vx === '' ? 1 : 0) - (vy === '' ? 1 : 0) || i - j
+    return sens * (vx < vy ? -1 : vx > vy ? 1 : 0) || i - j
+  }).map(([l]) => l)
+})
 const donnees = computed(() =>
-  lignes.value.filter((l) => props.idsVisibles === undefined || props.idsVisibles.has(l.id)).map((l) => ({
+  ordonnees.value.filter((l) => (props.idsVisibles === undefined || props.idsVisibles.has(l.id)) && cochee(l)).map((l) => ({
     id: l.id,
     titre: l.titre,
     type: l.type,
@@ -125,7 +146,7 @@ const donnees = computed(() =>
   })),
 )
 const requeteExport = (): { statut?: string; filtres?: Readonly<Record<string, string>> } => {
-  const posés = Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
+  const posés = config.value?.casesCochables === true ? {} : Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
   return { ...(statut.value === '' ? {} : { statut: statut.value }), ...(Object.keys(posés).length === 0 ? {} : { filtres: posés }) }
 }
 /** Ce que le tableau montre (après tous les filtres) : la page s'en sert pour l'export. */
@@ -176,48 +197,66 @@ const cree = async (resultat: unknown): Promise<void> => {
     </p>
     <div class="barre">
       <FiltresAccordeon :nombre="nbFiltres">
-        <label>
-          <span class="legende">{{ t('fiche.champ.statut') }}</span>
-          <select v-model="statut">
-            <option value="">
-              {{ t('liste.tous_statuts') }}
-            </option>
-            <option
-              v-for="s in codesStatut"
-              :key="s"
-              :value="s"
-            >
-              {{ libelleStatut(config.type, s) }}
-            </option>
-          </select>
-        </label>
-        <label
-          v-for="f in config.filtres"
-          :key="f.cle"
-        >
-          <span class="legende">{{ t(`fiche.champ.${f.cle}`) }}</span>
-          <select
-            v-if="f.kind === 'code' || f.kind === 'parametre'"
-            v-model="filtres[f.cle]"
+        <template v-if="config.casesCochables">
+          <GroupeCases
+            :legende="t('fiche.champ.statut')"
+            :choix="codesStatut.map((s) => ({ valeur: s, libelle: libelleStatut(config!.type, s) }))"
+            :model-value="cochees['statut'] ?? []"
+            @update:model-value="cocher('statut', $event)"
+          />
+          <GroupeCases
+            v-for="f in config.filtres.filter((x) => x.kind !== 'texte')"
+            :key="f.cle"
+            :legende="t(`fiche.champ.${f.cle}`)"
+            :choix="optionsFiltre(f)"
+            :model-value="cochees[f.cle] ?? []"
+            @update:model-value="cocher(f.cle, $event)"
+          />
+        </template>
+        <template v-else>
+          <label>
+            <span class="legende">{{ t('fiche.champ.statut') }}</span>
+            <select v-model="statut">
+              <option value="">
+                {{ t('liste.tous_statuts') }}
+              </option>
+              <option
+                v-for="s in codesStatut"
+                :key="s"
+                :value="s"
+              >
+                {{ libelleStatut(config.type, s) }}
+              </option>
+            </select>
+          </label>
+          <label
+            v-for="f in config.filtres"
+            :key="f.cle"
           >
-            <option value="">
-              {{ te(`liste.tous.${f.cle}`) ? t(`liste.tous.${f.cle}`) : t(`fiche.champ.${f.cle}`) }}
-            </option>
-            <option
-              v-for="o in optionsFiltre(f)"
-              :key="o.valeur"
-              :value="o.valeur"
+            <span class="legende">{{ t(`fiche.champ.${f.cle}`) }}</span>
+            <select
+              v-if="f.kind === 'code' || f.kind === 'parametre'"
+              v-model="filtres[f.cle]"
             >
-              {{ o.libelle }}
-            </option>
-          </select>
-          <input
-            v-else
-            v-model="filtres[f.cle]"
-            type="search"
-            :placeholder="t(`fiche.champ.${f.cle}`)"
-          >
-        </label>
+              <option value="">
+                {{ te(`liste.tous.${f.cle}`) ? t(`liste.tous.${f.cle}`) : t(`fiche.champ.${f.cle}`) }}
+              </option>
+              <option
+                v-for="o in optionsFiltre(f)"
+                :key="o.valeur"
+                :value="o.valeur"
+              >
+                {{ o.libelle }}
+              </option>
+            </select>
+            <input
+              v-else
+              v-model="filtres[f.cle]"
+              type="search"
+              :placeholder="t(`fiche.champ.${f.cle}`)"
+            >
+          </label>
+        </template>
         <slot name="filtres" />
       </FiltresAccordeon>
       <div
@@ -262,6 +301,7 @@ const cree = async (resultat: unknown): Promise<void> => {
       v-else
       :colonnes="colonnes"
       :lignes="donnees"
+      :tri-initial="config.triInitial"
       cle-ligne="id"
       filtrable
       ouvrable
