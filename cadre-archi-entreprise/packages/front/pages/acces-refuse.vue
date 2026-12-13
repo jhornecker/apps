@@ -20,6 +20,9 @@ useHead({ title: t('navigation.acces_refuse') })
   >
     <h1>{{ t('navigation.acces_refuse') }}</h1>
     <p>{{ texte }}</p>
+    <p v-if="route.query['raison'] !== 'domaine_non_autorise'">
+      <a href="/auth/diagnostic">{{ t('navigation.acces_refuse_diagnostic') }}</a>
+    </p>
     <p>
       <button
         type="button"
