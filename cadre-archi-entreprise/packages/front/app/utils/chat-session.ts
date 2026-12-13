@@ -29,7 +29,7 @@ const CODES_CONNUS = new Set([
 
 /** Refus d'une source tableau (UX-E13-L5) : le texte est `chat.question.refus_source.<code>` (les nombres du refus viennent en `parametres`). */
 export const CODES_REFUS_SOURCE = [
-  'types_melanges', 'source_illisible', 'source_vide', 'trop_de_lignes', 'aucune_colonne_utilisable', 'type_inconnu', 'en_tetes_introuvables', 'trop_de_lectures',
+  'types_melanges', 'source_illisible', 'source_vide', 'trop_de_lignes', 'aucune_colonne_utilisable', 'type_inconnu', 'en_tetes_introuvables', 'trop_de_lectures', 'fichier_retire',
 ] as const
 const REFUS_SOURCE = new Set<string>(CODES_REFUS_SOURCE)
 
