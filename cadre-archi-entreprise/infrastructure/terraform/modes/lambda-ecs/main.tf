@@ -180,7 +180,7 @@ resource "aws_lambda_function" "spawner" {
     local_mount_path = "/mnt/cadre"
   }
   environment {
-    variables = {
+    variables = merge({
       CADRE_SPAWNER_PILOTE      = "ecs"
       CADRE_SPAWNER_RACINE      = "/mnt/cadre"
       CADRE_SECRETS_ARN         = aws_secretsmanager_secret.spawner.arn
@@ -201,7 +201,10 @@ resource "aws_lambda_function" "spawner" {
       CADRE_ECS_PREFIXE_S3      = module.reseau.prefixe_s3
       CADRE_ECS_ECOUTEUR        = module.entree.ecouteur_arn
       CADRE_ECS_ARCHITECTURE    = var.architecture
-    }
+      },
+      # Clé publique age (non secrète), la même que pour le hub ; la clé privée SOPS_AGE_KEY reste dans le secret du spawner.
+      var.age_destinataires != "" ? { SOPS_AGE_RECIPIENTS = var.age_destinataires } : {},
+    )
   }
   depends_on = [module.stockage, aws_cloudwatch_log_group.spawner, aws_iam_role_policy.spawner, aws_iam_role_policy_attachment.spawner_vpc]
 }
