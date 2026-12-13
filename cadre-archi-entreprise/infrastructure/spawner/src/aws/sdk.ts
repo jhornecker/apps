@@ -201,19 +201,36 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
 
     assurerPointAcces: async (code, v: VolumeEcs) => {
       const repere = v.partage === true ? `partage:${v.nom}` : `${code}:${v.nom}`
-      const existant = (await pointsDuFs()).find((ap) => etiquette(ap, 'cadre-volume') === repere)
-      if (existant?.AccessPointId !== undefined && existant.AccessPointArn !== undefined) return { id: existant.AccessPointId, arn: existant.AccessPointArn }
-      const r = await efs.send(
-        new CreateAccessPointCommand({
-          ClientToken: createHash('sha256').update(repere).digest('hex').slice(0, 64),
-          FileSystemId: c.efs,
-          PosixUser: { Uid: 1000, Gid: 1000 },
-          RootDirectory: { Path: v.chemin, CreationInfo: { OwnerUid: 1000, OwnerGid: 1000, Permissions: v.partage === true ? '0750' : '0700' } },
-          Tags: [{ Key: 'cadre-volume', Value: repere }, ...(v.partage === true ? [] : etiquettes(code))],
-        }),
-      )
-      if (r.AccessPointId === undefined || r.AccessPointArn === undefined) throw new ErreurSpawner(`Point d'accès EFS ${v.nom} non créé`)
-      return { id: r.AccessPointId, arn: r.AccessPointArn }
+      const jeton = createHash('sha256').update(repere).digest('hex').slice(0, 64)
+      // Retrouve un point d'accès déjà créé : par étiquette, par jeton de création ou par dossier racine (jamais plus d'un par volume).
+      const trouver = async () => {
+        const ap = (await pointsDuFs()).find((x) => x.LifeCycleState !== 'deleting' && x.LifeCycleState !== 'deleted' && (etiquette(x, 'cadre-volume') === repere || x.ClientToken === jeton || x.RootDirectory?.Path === v.chemin))
+        return ap?.AccessPointId !== undefined && ap.AccessPointArn !== undefined ? { id: ap.AccessPointId, arn: ap.AccessPointArn } : undefined
+      }
+      const existant = await trouver()
+      if (existant !== undefined) return existant
+      try {
+        const r = await efs.send(
+          new CreateAccessPointCommand({
+            ClientToken: jeton,
+            FileSystemId: c.efs,
+            PosixUser: { Uid: 1000, Gid: 1000 },
+            RootDirectory: { Path: v.chemin, CreationInfo: { OwnerUid: 1000, OwnerGid: 1000, Permissions: v.partage === true ? '0750' : '0700' } },
+            Tags: [{ Key: 'cadre-volume', Value: repere }, ...(v.partage === true ? [] : etiquettes(code))],
+          }),
+        )
+        if (r.AccessPointId === undefined || r.AccessPointArn === undefined) throw new ErreurSpawner(`Point d'accès EFS ${v.nom} non créé`)
+        return { id: r.AccessPointId, arn: r.AccessPointArn }
+      } catch (e) {
+        if (nomErreur(e) !== 'AccessPointAlreadyExists') throw e
+        // Créé par un essai précédent mais pas encore visible dans la liste (cohérence à terme) : on attend et on le reprend.
+        for (let essai = 0; essai < 6; essai++) {
+          await attendre(2000)
+          const reprise = await trouver()
+          if (reprise !== undefined) return reprise
+        }
+        throw new ErreurSpawner(`Point d'accès EFS ${v.nom} : déjà créé (jeton ${jeton.slice(0, 8)}…) mais introuvable dans la liste ; vérifier les points d'accès du système de fichiers ${c.efs}`)
+      }
     },
     supprimerPointsAcces: async (code) => {
       for (const ap of await pointsDuFs()) {
