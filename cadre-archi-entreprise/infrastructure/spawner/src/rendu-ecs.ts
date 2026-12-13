@@ -24,7 +24,7 @@ import {
  * par brique (traduction des NetworkPolicies du chart), un espace de noms Service Connect `cadre-<code>` (les briques se
  * joignent par `api:4000` et `rendu:8000`, comme dans Kubernetes), un secret Secrets Manager `cadre/clients/<code>`
  * (lu par ECS au démarrage, jamais écrit dans une définition de tâche), et des points d'accès EFS (uid 1000) sur
- * `/clients/<code>/donnees/<volume>`, la même arborescence que `CADRE_VOLUMES=registre` sur la VM.
+ * `/registre/clients/<code>/donnees/<volume>` (le registre du spawner), la même arborescence que `CADRE_VOLUMES=registre` sur la VM.
  */
 
 export type NomBriqueEcs = 'front' | 'api' | 'rendu' | 'mcp'
@@ -113,6 +113,12 @@ export type PlanEcs = {
 }
 
 export const prefixeEcs = (code: string): string => `cadre-${code}`
+/**
+ * Racine, sur l'EFS, du dossier que le spawner monte en `/mnt/cadre` (point d'accès « registre » de Terraform). Les points d'accès des
+ * clients doivent être SOUS cette racine : sinon le spawner ne voit ni les données (sauvegarde) ni les jeux de démonstration qu'il copie.
+ */
+export const RACINE_EFS = '/registre'
+
 export const nomSecretEcs = (code: string): string => `cadre/clients/${code}`
 export const UID_DONNEES = 1000
 
@@ -210,10 +216,10 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
   const hote = new URL(d.url).hostname
   const r = d.ressources
   const mcpActif = d.offre.mcp.actif
-  const donnees = (v: (typeof VOLUMES)[number]): VolumeEcs => ({ nom: v, chemin: `/clients/${d.code}/donnees/${v}` })
+  const donnees = (v: (typeof VOLUMES)[number]): VolumeEcs => ({ nom: v, chemin: `${RACINE_EFS}/clients/${d.code}/donnees/${v}` })
   const volumes: VolumeEcs[] = VOLUMES.map(donnees)
-  if (d.donnees_depart !== 'aucun') volumes.push({ nom: `jeu-${d.donnees_depart}`, chemin: `/jeux/${d.donnees_depart}`, partage: true })
-  if (d.offre.gabarits_rendu) volumes.push({ nom: 'gabarits', chemin: `/clients/${d.code}/gabarits` })
+  if (d.donnees_depart !== 'aucun') volumes.push({ nom: `jeu-${d.donnees_depart}`, chemin: `${RACINE_EFS}/jeux/${d.donnees_depart}`, partage: true })
+  if (d.offre.gabarits_rendu) volumes.push({ nom: 'gabarits', chemin: `${RACINE_EFS}/clients/${d.code}/gabarits` })
 
   const api = separer(variablesApi(d, secrets, ADRESSES_ECS, o.urlHub !== undefined ? { url: o.urlHub } : undefined, o.domainesOperateur))
   const front = separer(variablesFront(d, ADRESSES_ECS))
@@ -240,7 +246,7 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
           commande: [
             'sh',
             '-c',
-            `if [ -f /seeds/appliquer.sh ]; then sh /seeds/appliquer.sh /seeds/referentiel /data/referentiel; else echo "seeds : jeu ${d.donnees_depart} absent de l'EFS (/jeux/${d.donnees_depart}), démarrage sans données" >&2; mkdir -p /data/referentiel; fi`,
+            `if [ -f /seeds/appliquer.sh ]; then sh /seeds/appliquer.sh /seeds/referentiel /data/referentiel; else echo "seeds : jeu ${d.donnees_depart} absent de l'EFS (${RACINE_EFS}/jeux/${d.donnees_depart}), démarrage sans données" >&2; mkdir -p /data/referentiel; fi`,
           ],
         }
 

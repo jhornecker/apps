@@ -205,7 +205,8 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
     },
 
     assurerPointAcces: async (code, v: VolumeEcs) => {
-      const repere = v.partage === true ? `partage:${v.nom}` : `${code}:${v.nom}`
+      // `partage:v2:` : les volumes partagés vivent désormais sous /registre (visibles du spawner) ; l'ancien point d'accès, à la racine, est laissé de côté.
+      const repere = v.partage === true ? `partage:v2:${v.nom}` : `${code}:${v.nom}`
       const jeton = createHash('sha256').update(repere).digest('hex').slice(0, 64)
       // Retrouve un point d'accès déjà créé : par étiquette, par jeton de création ou par dossier racine (jamais plus d'un par volume).
       const trouver = async () => {
