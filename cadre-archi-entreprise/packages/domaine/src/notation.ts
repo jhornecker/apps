@@ -441,18 +441,6 @@ const sansConformiteVide = (garde: Record<string, unknown>): void => {
   garde['conformite'] = sansNuls(sortie)
 }
 
-const CLES_VALIDATION_EVALUATION = ['grapheValideLe', 'grapheValidePar', 'valideeLe', 'valideePar', 'propositionsVerdicts'] as const
-
-/** UX-E10-F07 : évaluation sans ses dates de validation nulles ; éléments, échanges, contradictions et verdicts sans leurs clés nulles. */
-const sansEvaluationVide = (entete: Record<string, unknown>): Record<string, unknown> => {
-  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !((CLES_VALIDATION_EVALUATION as readonly string[]).includes(k) && v === null)))
-  const graphe = garde['graphe']
-  if (estObjet(graphe)) garde['graphe'] = { elements: listeSansNuls(graphe['elements']), echanges: listeSansNuls(graphe['echanges']), contradictions: listeSansNuls(graphe['contradictions']) }
-  garde['verdicts'] = listeSansNuls(garde['verdicts'])
-  if (estObjet(garde['propositionsVerdicts'])) garde['propositionsVerdicts'] = sansNuls(garde['propositionsVerdicts'])
-  return garde
-}
-
 /**
  * Retire du fichier les champs de notation vides (aucune migration) : sur l'application, critères nuls (et `criteres` s'il ne reste rien),
  * `nombreUtilisateurs`, `retenue*`, `revueNotationLe` nuls ; `livreeLe` nul de l'initiative et `livreLe` nul de ses lots.
@@ -473,7 +461,6 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
     return garde
   }
   if (entete['type'] === 'technologie') return sansTechnologieVide(entete)
-  if (entete['type'] === 'evaluation') return sansEvaluationVide(entete)
   if (entete['type'] === 'initiative') {
     const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'livreeLe' && v === null)))
     if (Array.isArray(garde['lots'])) {

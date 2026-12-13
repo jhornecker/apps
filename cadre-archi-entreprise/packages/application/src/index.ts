@@ -204,7 +204,7 @@ export * from './requetes/lire-technologie.ts'
 export * from './requetes/correspondances-stack.ts'
 export * from './requetes/synchronisation-technologies.ts'
 // Note d'architecture et évaluation datée (UX-E10-L3)
-export * from './commandes/evaluation-commun.ts'
+export * from './commandes/graphe-commun.ts'
 export * from './commandes/noter-architecture.ts'
 export * from './commandes/sources-notation.ts'
 export * from './commandes/propositions-notation.ts'

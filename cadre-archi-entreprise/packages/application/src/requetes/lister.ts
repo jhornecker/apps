@@ -21,7 +21,6 @@ export const COLONNES_LISTE = {
   instance: ['typeInstance', 'organe', 'portefeuille', 'date'],
   exercice: ['annee', 'debutMois'],
   technologie: ['categorie', 'produitEndoflife'],
-  evaluation: ['valideeLe'],
   idee: ['portefeuille'],
 } as const satisfies Record<TypeObjet, readonly string[]>
 

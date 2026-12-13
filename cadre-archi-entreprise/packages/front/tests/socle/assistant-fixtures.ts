@@ -185,7 +185,6 @@ export const onglet: OngletNotationApi = {
     "niveau": null,
     "architecte": null,
     "familles": null,
-    "regles": null,
     "cibles": [
       "donnees",
       "integration",
@@ -194,9 +193,7 @@ export const onglet: OngletNotationApi = {
       "code",
       "securite",
       "REG-INT-01"
-    ],
-    "comptesParFamille": [],
-    "evaluation": null
+    ]
   },
   "propositions": {
     "demandeeLe": "2026-11-29",
@@ -507,7 +504,6 @@ export const ongletLecteur: OngletNotationApi = {
     "niveau": null,
     "architecte": null,
     "familles": null,
-    "regles": null,
     "cibles": [
       "donnees",
       "integration",
@@ -516,9 +512,7 @@ export const ongletLecteur: OngletNotationApi = {
       "code",
       "securite",
       "REG-INT-01"
-    ],
-    "comptesParFamille": [],
-    "evaluation": null
+    ]
   },
   "propositions": {
     "demandeeLe": "2026-11-29",

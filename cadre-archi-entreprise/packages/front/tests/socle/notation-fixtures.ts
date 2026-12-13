@@ -2164,7 +2164,6 @@ export const onglet: OngletNotationApi = {
     "niveau": null,
     "architecte": null,
     "familles": null,
-    "regles": null,
     "cibles": [
       "donnees",
       "integration",
@@ -2172,9 +2171,7 @@ export const onglet: OngletNotationApi = {
       "saas",
       "code",
       "securite"
-    ],
-    "comptesParFamille": [],
-    "evaluation": null
+    ]
   },
   "propositions": null,
   "gestes": {
@@ -2575,7 +2572,6 @@ export const ongletLecteur: OngletNotationApi = {
     "niveau": null,
     "architecte": null,
     "familles": null,
-    "regles": null,
     "cibles": [
       "donnees",
       "integration",
@@ -2583,9 +2579,7 @@ export const ongletLecteur: OngletNotationApi = {
       "saas",
       "code",
       "securite"
-    ],
-    "comptesParFamille": [],
-    "evaluation": null
+    ]
   },
   "propositions": null,
   "gestes": {

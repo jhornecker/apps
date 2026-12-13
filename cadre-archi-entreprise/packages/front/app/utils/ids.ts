@@ -12,7 +12,6 @@ const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['instance', String.raw`(?:INS-\d{2,}|REV-\d{4}-\d{2})`],
   ['nc', String.raw`NC-\d{3,}`],
   ['technologie', String.raw`TEC-\d{3,}`],
-  ['evaluation', String.raw`EVA-\d{3,}`],
 ]
 
 /** Une idée (UX-E17) a son écran mais pas de statut d'objet : hors `MOTIFS`, qui alimente les tables par type. */

@@ -117,12 +117,12 @@ export const apercuSeuilsNotation =
   async (entree: EntreeApercuSeuils = {}): Promise<Result<ApercuSeuils, ErreurCommande>> => {
     const acces = autoriser(deps, 'apercuSeuilsNotation')
     if (!acces.ok) return acces
-    const [applications, initiatives, technologies, evaluations, regles, etat] = await Promise.all([
-      tous(deps.index, 'application'), tous(deps.index, 'initiative'), tous(deps.index, 'technologie'), tous(deps.index, 'evaluation'), tous(deps.index, 'regle'), etatSeuils(deps),
+    const [applications, initiatives, technologies, regles, etat] = await Promise.all([
+      tous(deps.index, 'application'), tous(deps.index, 'initiative'), tous(deps.index, 'technologie'), tous(deps.index, 'regle'), etatSeuils(deps),
     ])
     const aujourdhui = deps.horloge.aujourdhui()
     const effet = (seuils: SeuilsNotation): EffetSeuils =>
-      effetSeuils(applications.map((a) => notationDe(a, initiatives, aujourdhui, seuils, technologies, evaluations, regles)), seuils, aujourdhui)
+      effetSeuils(applications.map((a) => notationDe(a, initiatives, aujourdhui, seuils, technologies, regles)), seuils, aujourdhui)
     const fusion = fusionnerSeuils(etat.seuils, saisie(entree))
     const actuel = effet(etat.seuils)
     const apercu = fusion.ok ? effet(fusion.valeur) : null

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { NcId, RegId } from './id.ts'
 import { NoteSurCinq } from './notation-champs.ts'
-import { Contradiction, ElementGraphe, EchangeGraphe, MAX_CONTRADICTIONS, MAX_ECHANGES_GRAPHE, MAX_ELEMENTS_GRAPHE, MAX_VERDICTS, Preuve, PropositionsVerdicts } from './objets/evaluation.ts'
+import { Contradiction, ElementGraphe, EchangeGraphe, MAX_CONTRADICTIONS, MAX_ECHANGES_GRAPHE, MAX_ELEMENTS_GRAPHE, MAX_VERDICTS, Preuve, PropositionsVerdicts } from './objets/graphe-architecture.ts'
 import { Personne } from './objets/commun.ts'
 import { FamilleRegle, type Regle } from './objets/regle.ts'
 import { CleElement } from './schemas.ts'

@@ -4,7 +4,7 @@ import { numeroFinal,
   type Application, type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable, type TypePrepare, type Technologie, type Objet, type Regle,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
-import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
+import { entreesProposition, technologiesDe } from '../requetes/notation.ts'
 import { budgetActif, typeDecisionPermis } from '../extensions.ts'
 import { fusionnerInitiative, notationImportee, type Compose } from '../import/collecte.ts'
 import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../ports/import.ts'
@@ -145,7 +145,7 @@ export const stable = (o: object): string => JSON.stringify({ ...o, modifieLe: '
  * Notes d'une application existante changées par la fusion (UX-E10-L1, EPIC Q6) : chaque axe changé reçoit une retenue cohérente
  * (`retenueImportee`, auteur et date de l'import) ; une note effacée efface sa retenue. Revue de la notation = aujourd'hui si une note est posée.
  */
-const avecNotesImportees = <T extends { type: string }>(cible: { type: string }, fusion: T, par: string, le: string, technologies: readonly Technologie[], evaluations: readonly Objet[], regles: readonly Objet[] = []): T => {
+const avecNotesImportees = <T extends { type: string }>(cible: { type: string }, fusion: T, par: string, le: string, technologies: readonly Technologie[], regles: readonly Objet[] = []): T => {
   if (cible.type !== 'application' || fusion.type !== 'application') return fusion
   const avant = cible as Application
   const apres = fusion as unknown as Application
@@ -157,7 +157,7 @@ const avecNotesImportees = <T extends { type: string }>(cible: { type: string },
       champs[cleRetenue] = null
       continue
     }
-    champs[cleRetenue] = retenueImportee(note, noteProposee(axe, entreesProposition(apres, technologies, le, evaluationRetenueDe(apres, evaluations), regles.filter((o): o is Regle => o.type === 'regle'))).note, par, le)
+    champs[cleRetenue] = retenueImportee(note, noteProposee(axe, entreesProposition(apres, technologies, le, regles.filter((o): o is Regle => o.type === 'regle'))).note, par, le)
     champs.revueNotationLe = le
   }
   return Object.keys(champs).length === 0 ? fusion : { ...fusion, ...champs }
@@ -437,7 +437,6 @@ const composerFusion = async (
   deps: DepsImport, cible: Objet, lu: ReturnType<typeof interpreter>, liens: Objet['liens'], auteur: string,
 ): Promise<Result<Objet, ErreurCommande>> => {
   const technologies = cible.type === 'application' ? await technologiesDe({ liens }, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined }) : []
-  const evaluations = cible.type === 'application' ? await deps.depot.lister('evaluation') : []
   const regles = cible.type === 'application' ? await deps.depot.lister('regle') : []
   // Colonnes de la collecte (UX-E11-F02) : valeur, notes et coût fusionnés sans effacer le reste ; critères et utilisateurs tracés.
   const compose = { champs: sansBudgetInactif(deps, lu.champs), notation: lu.notation, saisieWsjf: lu.saisieWsjf, erreurs: [] }
@@ -448,7 +447,7 @@ const composerFusion = async (
   if (!champsFusionnes.ok) return champsFusionnes
   const note = cible.type === 'application' ? avecNotation({ ...champsFusionnes.valeur, liens }, cible, lu.notation, auteur, deps.horloge.aujourdhui()) : ok({ ...champsFusionnes.valeur, liens })
   if (!note.ok) return note
-  return ok(avecNotesImportees(cible, note.valeur as typeof cible, auteur, deps.horloge.aujourdhui(), technologies, evaluations, regles))
+  return ok(avecNotesImportees(cible, note.valeur as typeof cible, auteur, deps.horloge.aujourdhui(), technologies, regles))
 }
 
 /** Écrit la fusion seulement si elle change quelque chose ; une règle modifiée gagne une version. */

@@ -65,13 +65,10 @@ export type TechnologieUtilisee = {
 export type ArchitectureApi = {
   application: string
   note: number | null
-  niveau: 'architecte' | 'familles' | 'regles' | null
+  niveau: 'architecte' | 'familles' | null
   architecte: { note: number; commentaire: string | null; provenance: Provenance; par: string; le: string } | null
   familles: { note: number; avis: { cible: string; avis: string; par: string; le: string }[] } | null
-  regles: { note: number; evaluation: string; valideeLe: string; conformes: number; ecarts: number; comptees: number } | null
   cibles: string[]
-  comptesParFamille: { famille: string; conformes: number; ecarts: number; aConfirmer: number; nonApplicables: number }[]
-  evaluation: { id: string; titre: string; valideeLe: string } | null
 }
 export type OngletNotationApi = {
   application: { id: string; titre: string; criticite: Criticite }

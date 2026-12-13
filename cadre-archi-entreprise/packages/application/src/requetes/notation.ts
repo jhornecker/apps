@@ -1,7 +1,7 @@
 import {
-  AppId, choixCourant, conformiteRenseignee, critereFinDeSupport, derniereEvaluationValidee, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteArchitecture, noteGlobaleEffective, noteProposee, ok,
-  prioriteRefonte, SEUILS_NOTATION_PAR_DEFAUT, signauxLivraison, signauxReferentielTechno, signauxRevueArchitecture, timePropose,
-  type Application, type AxeNotation, type Evaluation, type EntreesProposition, type EtatSeuilsNotation, type NotationApplication, type Objet, type ObjetId, type Regle, type Result, type SeuilsNotation, type Technologie,
+  AppId, choixCourant, conformiteRenseignee, critereFinDeSupport, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteArchitecture, noteGlobaleEffective, noteProposee, ok,
+  prioriteRefonte, SEUILS_NOTATION_PAR_DEFAUT, signauxLivraison, signauxReferentielTechno, timePropose,
+  type Application, type AxeNotation, type EntreesProposition, type EtatSeuilsNotation, type NotationApplication, type Objet, type ObjetId, type Regle, type Result, type SeuilsNotation, type Technologie,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { ParametrageNotationPort } from '../ports/parametrage-notation.ts'
@@ -23,27 +23,22 @@ export const etatSeuils = async (deps: DepsSeuilsNotation): Promise<EtatSeuilsNo
 
 /**
  * Entrées du calcul de la note proposée (F01, LLD N1-5) : un seul point d'accroche. La fin de support se calcule depuis les technologies
- * utilisées (F04, RG-TEC-07, 08) ; la note d'architecture (F06, RG-NAR-07) est celle du niveau le plus fin, avec la dernière évaluation
- * validée fournie par l'appelant (`evaluationRetenueDe`).
+ * utilisées (F04, RG-TEC-07, 08) ; la note d'architecture est celle de la conformité de l'application (UX-E19).
  */
 export const entreesProposition = (
-  app: Application, technologies: readonly Technologie[], aujourdhui: string, evaluation: Evaluation | null = null, regles: readonly Pick<Regle, 'id' | 'famille'>[] = [],
+  app: Application, technologies: readonly Technologie[], aujourdhui: string, regles: readonly Pick<Regle, 'id' | 'famille'>[] = [],
 ): EntreesProposition => ({
   criteres: app.criteres,
   finDeSupport: critereFinDeSupport(finDeSupportApplication(app, technologies), aujourdhui),
-  noteArchitecture: noteArchitectureDeLApplication(app, evaluation, regles),
+  noteArchitecture: noteArchitectureDeLApplication(app, regles),
 })
 
 /**
  * Note du critère « architecture » (UX-E19) : la cascade de la conformité portée par l'application quand elle est renseignée et que les
  * règles sont fournies ; sinon l'ancien calcul à trois niveaux (retiré avec `architecture` à l'étape 5).
  */
-export const noteArchitectureDeLApplication = (app: Application, evaluation: Evaluation | null, regles: readonly Pick<Regle, 'id' | 'famille'>[]): number | null =>
-  regles.length > 0 && conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : noteArchitecture(app.architecture, evaluation).note
-
-/** Dernière évaluation validée de l'application (UX-E10-F06, LLD N6-4), parmi les objets lus. */
-export const evaluationRetenueDe = (app: Pick<Application, 'id'>, objets: readonly Objet[]): Evaluation | null =>
-  derniereEvaluationValidee(objets.filter((o): o is Evaluation => o.type === 'evaluation'), app.id)
+export const noteArchitectureDeLApplication = (app: Application, regles: readonly Pick<Regle, 'id' | 'famille'>[]): number | null =>
+  regles.length > 0 && conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : noteArchitecture(app.architecture).note
 
 /** Technologies citées par les liens `utilise` d'une application, lues par `lire` (l'index pour une requête, le dépôt pour une commande). */
 export const technologiesDe = async (app: Pick<Application, 'liens'>, lire: (id: ObjetId) => Promise<Objet | undefined>): Promise<Technologie[]> => {
@@ -68,10 +63,9 @@ const axe = (app: Application, nom: AxeNotation, entrees: EntreesProposition): N
 /** Notation complète d'une application (pure, sur ce qui a été lu) : le front ne calcule rien. */
 export const notationDe = (
   app: Application, initiatives: Parameters<typeof signauxLivraison>[1], aujourdhui: string, seuils: SeuilsNotation, technologies: readonly Technologie[] = [],
-  evaluations: readonly Evaluation[] = [],
   regles: readonly Pick<Regle, 'id' | 'famille'>[] = [],
 ): NotationApplication => {
-  const entrees = entreesProposition(app, technologies, aujourdhui, evaluationRetenueDe(app, evaluations), regles)
+  const entrees = entreesProposition(app, technologies, aujourdhui, regles)
   const fin = finDeSupportApplication(app, technologies)
   const sante = axe(app, 'sante', entrees)
   const adequation = axe(app, 'adequation', entrees)
@@ -88,7 +82,7 @@ export const notationDe = (
     finDeSupport: fin === null || entrees.finDeSupport === null ? null : { ...fin, niveau: entrees.finDeSupport },
     revue: etatRevue({
       app,
-      evenements: [...signauxLivraison(app.id, initiatives), ...signauxReferentielTechno(app, technologies), ...signauxRevueArchitecture(app.id, evaluations)],
+      evenements: [...signauxLivraison(app.id, initiatives), ...signauxReferentielTechno(app, technologies)],
       finDeSupport: fin === null ? null : { le: fin.le, connueLe: fin.connueLe, ref: fin.ref },
       aujourdhui,
       seuils,
@@ -107,10 +101,10 @@ export const lireNotationApplication =
     if (!id.success) return err({ code: 'validation', chemin: 'id', detail: 'id_invalide' })
     const app = await deps.index.lire(id.data)
     if (app?.type !== 'application') return err({ code: 'objet_introuvable', id: entree.id })
-    const [etat, initiatives, technologies, evaluations, regles] = await Promise.all([
-      etatSeuils(deps), tous(deps.index, 'initiative'), technologiesDe(app, (i) => deps.index.lire(i)), tous(deps.index, 'evaluation'), tous(deps.index, 'regle'),
+    const [etat, initiatives, technologies, regles] = await Promise.all([
+      etatSeuils(deps), tous(deps.index, 'initiative'), technologiesDe(app, (i) => deps.index.lire(i)), tous(deps.index, 'regle'),
     ])
-    return ok(notationDe(app, initiatives, deps.horloge.aujourdhui(), etat.seuils, technologies, evaluations, regles))
+    return ok(notationDe(app, initiatives, deps.horloge.aujourdhui(), etat.seuils, technologies, regles))
   }
 
 /** Seuils de la notation et leur trace (tout rôle reconnu : ce sont des règles de calcul, pas des données personnelles sensibles). */

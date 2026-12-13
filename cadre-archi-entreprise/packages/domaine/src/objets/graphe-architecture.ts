@@ -1,17 +1,15 @@
 import { z } from 'zod'
-import { AppId, EvaId, NcId, RegId } from '../id.ts'
+import { AppId, NcId, RegId } from '../id.ts'
 import { SourceProposition } from '../notation-champs.ts'
 import { CleElement } from '../schemas.ts'
 import { DateIso } from '../temps.ts'
-import { champsCommuns, Personne } from './commun.ts'
+import { Personne } from './commun.ts'
 import { GraviteNc } from './nc.ts'
 
 // Évaluation d'architecture datée d'une application (UX-E10-F07, LLD docs/lld/UX-E10-F07.md). Codes neutres ; libellés dans
 // `locales/fr/evaluation.json`. Le graphe est saisi à la main ou rechargé d'un `.md` (N7-5) ; l'assistant viendra en F13.
 
 /** Cycle : brouillon → validée (finale). Une nouvelle évaluation est une nouvelle fiche (N7-1). */
-export const StatutEvaluation = z.enum(['brouillon', 'validee'])
-export type StatutEvaluation = z.infer<typeof StatutEvaluation>
 
 export const TypeElementGraphe = z.enum(['acteur', 'systeme_externe', 'conteneur'])
 export type TypeElementGraphe = z.infer<typeof TypeElementGraphe>
@@ -167,28 +165,3 @@ export const PropositionsVerdicts = z.strictObject({
     .refine((l) => new Set(l.map((p) => p.regle)).size === l.length, { message: 'regle_en_double' }),
 })
 export type PropositionsVerdicts = z.infer<typeof PropositionsVerdicts>
-
-export const Evaluation = z
-  .strictObject({
-    id: EvaId,
-    type: z.literal('evaluation'),
-    statut: StatutEvaluation,
-    graphe: GrapheEvaluation.prefault({}),
-    grapheValideLe: DateIso.nullable().default(null),
-    grapheValidePar: Personne.nullable().default(null),
-    verdicts: z.array(Verdict).max(MAX_VERDICTS).default([]),
-    valideeLe: DateIso.nullable().default(null),
-    valideePar: Personne.nullable().default(null),
-    propositionsVerdicts: PropositionsVerdicts.nullable().default(null),
-    ...champsCommuns,
-  })
-  .superRefine((e, ctx) => {
-    const issue = (path: string, message: string): void => ctx.addIssue({ code: 'custom', path: [path], message })
-    const regles = e.verdicts.map((v) => v.regle)
-    if (new Set(regles).size !== regles.length) issue('verdicts', 'regle_en_double')
-    if ((e.grapheValideLe === null) !== (e.grapheValidePar === null)) issue('grapheValidePar', 'validation_incoherente')
-    if ((e.valideeLe === null) !== (e.valideePar === null) || (e.statut === 'validee') !== (e.valideeLe !== null)) issue('valideeLe', 'validation_incoherente')
-    if (e.statut === 'validee' && e.grapheValideLe === null) issue('grapheValideLe', 'graphe_non_valide')
-    if (e.grapheValideLe === null && e.verdicts.length > 0) issue('verdicts', 'graphe_non_valide')
-  })
-export type Evaluation = z.infer<typeof Evaluation>
