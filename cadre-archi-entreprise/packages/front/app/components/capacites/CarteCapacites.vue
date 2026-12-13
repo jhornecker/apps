@@ -249,7 +249,9 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 }
 .cellule:hover { background: color-mix(in srgb, var(--cellule-couleur) 24%, var(--surface)); }
 .cellule--ilot { padding: 0.55rem 0.65rem; font-weight: 700; font-size: 0.9375rem; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
-.cellule--metier { padding: 0.35rem 0.55rem; font-weight: 600; font-size: 0.8125rem; }
+.cellule--metier { padding: 0.35rem 0.55rem; font-weight: 600; font-size: 0.8125rem; flex-wrap: wrap; min-width: 0; box-sizing: border-box; }
+.cellule--metier .cellule-titre { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
+.cellule--metier .cellule-mention { white-space: normal; margin-left: auto; text-align: right; }
 .cellule--conforme { --cellule-couleur: var(--statut-conforme); }
 .cellule--attente { --cellule-couleur: var(--statut-attente); }
 .cellule--ecart { --cellule-couleur: var(--statut-ecart); }
