@@ -85,7 +85,7 @@ const causes = computed(() => (validation.value?.alertes ?? []).map((a) => minus
         v-if="phrase"
         class="phrase"
       >
-        {{ phrase }}
+        <span>{{ phrase }}</span>
         <progress
           v-if="attendus"
           class="barre"

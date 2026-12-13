@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import Carte from '~/components/socle/Carte.vue'
@@ -27,6 +27,14 @@ const tags = computed<readonly string[]>(() => {
 })
 const modifiable = computed(() => props.fiche.modifiable.includes('tags'))
 const saisie = ref('')
+/** La saisie d'un tag n'apparaît qu'au clic sur « + tag » : la carte se lit comme du texte tant qu'on ne modifie rien. */
+const saisieOuverte = ref(false)
+const champ = ref<HTMLInputElement | null>(null)
+const ouvrirSaisie = async (): Promise<void> => {
+  saisieOuverte.value = true
+  await nextTick()
+  champ.value?.focus()
+}
 const actif = ref(0)
 const ouvert = ref(false)
 const suggestions = computed(() => suggererTags(saisie.value, parc.value, tags.value))
@@ -109,11 +117,20 @@ const CROIX = '×'
     >
       {{ t('tags.aucun') }}
     </p>
+    <button
+      v-if="modifiable && !saisieOuverte"
+      type="button"
+      class="ajouter-tag"
+      @click="ouvrirSaisie"
+    >
+      {{ t('tags.saisie.ajouter') }}
+    </button>
     <div
-      v-if="modifiable"
+      v-if="modifiable && saisieOuverte"
       class="saisie"
     >
       <input
+        ref="champ"
         v-model="saisie"
         type="text"
         role="combobox"
@@ -126,7 +143,7 @@ const CROIX = '×'
         maxlength="80"
         @input="ouvert = true; actif = 0"
         @focus="ouvert = true"
-        @blur="ouvert = false"
+        @blur="ouvert = false; if (saisie === '') saisieOuverte = false"
         @keydown="clavier"
       >
       <div
@@ -166,6 +183,7 @@ const CROIX = '×'
 .tag { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.7rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface-douce); font-size: 0.9rem; }
 .famille { color: var(--texte-secondaire); font-weight: 600; }
 .retirer { border: 0; background: none; color: var(--texte-secondaire); cursor: pointer; font-size: 1.05rem; padding: 0; line-height: 1; }
+.ajouter-tag { font: inherit; font-size: 0.875rem; padding: 0.15rem 0.7rem; border: 1px dashed var(--bordure-controle); border-radius: 999px; background: none; color: var(--couleur-accent); cursor: pointer; }
 .saisie { position: relative; max-width: 28rem; }
 input { width: 100%; font: inherit; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }

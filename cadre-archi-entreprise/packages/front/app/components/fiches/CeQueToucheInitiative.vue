@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiAdherences } from '~/api/adherences'
+import type { DependanceApi } from '~/api/adherences.types'
 import { useApiEnjeux } from '~/api/enjeux'
 import { useApiObjets } from '~/api/objets'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -33,7 +34,8 @@ const champDe = (champs: readonly ChampVue[], cle: string): string => { const c 
 const { erreur, executer, envoi: occupe } = useEnvoi({ generique: 'environnement.erreur' })
 
 const enjeux = ref<readonly LigneEnjeuServi[] | undefined>(undefined)
-const nbDependances = ref(0)
+const dependances = ref<readonly DependanceApi[]>([])
+const nbDependances = computed(() => dependances.value.length)
 /** Criticité et classement TIME des applications touchées (lus sur chaque application, tolérant : absents si la lecture échoue). */
 const detailsApplications = ref<Record<string, { criticite: string | null; time: string | null }>>({})
 
@@ -45,9 +47,9 @@ const charger = async (): Promise<void> => {
   }
   try {
     const d = await apiAdherences.lireDependancesInitiative({ id: props.fiche.id })
-    nbDependances.value = d.noeuds.flatMap((n) => n.dependDe).length
+    dependances.value = d.noeuds.flatMap((n) => n.dependDe)
   } catch {
-    nbDependances.value = 0
+    dependances.value = []
   }
   await chargerApplications()
 }
@@ -66,7 +68,8 @@ const chargerApplications = async (): Promise<void> => {
 onMounted(charger)
 watch(() => [props.fiche.id, props.fiche.empreinte], () => { void charger() })
 
-const section = (cle: string): SectionVue | undefined => props.fiche.sections.find((s) => s.cle === cle)
+/** La pastille « séances » lit la section des instances qui ont traité l'initiative. */
+const section = (cle: string): SectionVue | undefined => props.fiche.sections.find((s) => s.cle === (cle === 'seances' ? 'entrant_traite_instance' : cle))
 const nb = (cle: string): number => section(cle)?.lignes.length ?? 0
 const libelle = (cle: string, n: number): string => t(`fiche.touche.${cle}`, { n }, n)
 
@@ -76,8 +79,8 @@ const pastilles = computed<readonly PastilleDepliable[]>(() => [
   { cle: 'sortant_touche', libelle: libelle('applications', nb('sortant_touche')) },
   { cle: 'sortant_evaluee_sur', libelle: libelle('regles', nb('sortant_evaluee_sur')) },
   { cle: 'entrant_concerne_nc', libelle: libelle('nc', nb('entrant_concerne_nc')) },
-  { cle: 'dependances', libelle: libelle('dependances', nbDependances.value), renvoi: { onglet: 'planning-budget', vers: t('fiche.onglet.planning_budget') } },
-  { cle: 'seances', libelle: libelle('seances', nb('entrant_traite_instance')), renvoi: { onglet: 'gouvernance', vers: t('fiche.onglet.gouvernance') } },
+  { cle: 'dependances', libelle: libelle('dependances', nbDependances.value) },
+  { cle: 'seances', libelle: libelle('seances', nb('entrant_traite_instance')) },
 ])
 
 /** Colonnes de chaque liste : un en-tête et une valeur par colonne (les listes n'ont pas les mêmes). */
@@ -204,9 +207,42 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
           </tr>
         </tbody>
       </table>
+      <!-- Dépendances de l'initiative et de ses lots -->
+      <table
+        v-else-if="cle === 'dependances' && dependances.length > 0"
+        class="tableau"
+      >
+        <thead>
+          <tr>
+            <th scope="col">
+              {{ t('fiche.touche.colonne.dependance') }}
+            </th>
+            <th scope="col">
+              {{ t('fiche.touche.colonne.cible') }}
+            </th>
+            <th scope="col">
+              {{ t('fiche.touche.colonne.criticite_dep') }}
+            </th>
+            <th scope="col">
+              {{ t('fiche.touche.colonne.etat') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="d in dependances"
+            :key="d.id"
+          >
+            <td><IdLink :id="d.source" /></td>
+            <td><IdLink :id="d.cibleResolue ?? d.cible" /> {{ d.cibleTitre ?? '' }}</td>
+            <td>{{ te(`dependances.criticite.${d.criticite}`) ? t(`dependances.criticite.${d.criticite}`) : d.criticite }}</td>
+            <td>{{ te(`dependances.etat.${d.etat}`) ? t(`dependances.etat.${d.etat}`) : d.etat }}</td>
+          </tr>
+        </tbody>
+      </table>
       <!-- Listes issues des liens de la fiche -->
       <table
-        v-else-if="section(cle) !== undefined && section(cle)!.lignes.length > 0"
+        v-else-if="cle !== 'dependances' && section(cle) !== undefined && section(cle)!.lignes.length > 0"
         class="tableau"
       >
         <thead>
