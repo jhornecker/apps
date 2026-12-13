@@ -259,6 +259,7 @@ resource "aws_lambda_function" "hub" {
   environment {
     variables = merge({
       NODE_ENV                 = "production"
+      CADRE_SPAWNER_PILOTE     = "ecs"
       CADRE_SPAWNER_RACINE     = "/mnt/cadre"
       CADRE_SECRETS_ARN        = aws_secretsmanager_secret.hub.arn
       CADRE_HUB_HOTE           = "127.0.0.1"
