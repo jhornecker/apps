@@ -2,13 +2,13 @@
 import { useI18n } from 'vue-i18n'
 import ChampCritere from '~/components/notation/ChampCritere.vue'
 import PropositionAssistant from '~/components/notation/PropositionAssistant.vue'
-import type { Brouillon } from '~/composables/useNotationBrouillon'
+import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
 import { CRITERES_ADEQUATION, propositionDe, type OngletNotationApi } from '~/utils/notation'
 
 /** Bloc « Adéquation fonctionnelle » de l'onglet Notation : complétude, satisfaction, contournements (et la proposition de l'assistant), note proposée. */
 defineProps<{ lu: OngletNotationApi; modifiable: boolean }>()
 /** Le brouillon de l'onglet (`useNotationBrouillon`), modifié sur place. */
-const brouillon = defineModel<Brouillon>('brouillon', { required: true })
+const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 </script>
@@ -23,10 +23,11 @@ const { t } = useI18n()
     <ChampCritere
       v-for="c in CRITERES_ADEQUATION"
       :key="c"
-      v-model="brouillon.criteres[c]"
+      :model-value="brouillon.criteres[c] ?? ''"
       :critere="c"
       :trace="lu.notation.criteres[c]"
       :modifiable="modifiable"
+      @update:model-value="brouillon.criteres[c] = $event"
     >
       <PropositionAssistant
         :application="lu.application.id"
