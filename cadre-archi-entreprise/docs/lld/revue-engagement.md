@@ -150,9 +150,9 @@ RG-VPB-06 reste : une revue `b` ne se franchit pas sans valeur déclarée. L'acc
 | `macro_chiffrage` | A | confiance « macro » ou « ferme » | « macro » ou « ferme » |
 | `chiffrage_ferme` | B | fourni si « ferme », partiel si « macro » | « macro » ou « ferme » |
 | `charge_transverse` | B | coût saisi (la charge transverse est alors calculée et non nulle) (B2) | — |
-| `archi_simple` | A | avis **favorable** de la Design Authority rattaché à la revue ; « avec réserves » : proposé fourni avec la mention (B3, **Q9**) | nom et date de la séance DA |
-| `hld` | B | document `hld` lié (UX-E16) **et** avis favorable de la Design Authority | partiel si un seul des deux |
-| `analyse_secu` | B | document `securite` lié **et** avis favorable de la Design Authority | partiel si un seul des deux |
+| `archi_simple` | A | avis **favorable** de la Design Authority rattaché à la revue ; « avec réserves » = **partiel** tant qu'un nouvel avis favorable ne lève pas les réserves (Q9a tranchée) | nom et date de la séance DA |
+| `hld` | B | document `hld` lié (UX-E16) **et** avis favorable de la Design Authority | partiel si un seul des deux, ou avis « avec réserves » |
+| `analyse_secu` | B | document `securite` lié **et** avis favorable de la Design Authority | partiel si un seul des deux, ou avis « avec réserves » |
 | `cadrage` | B | **à la main** (décision du porteur) | — |
 | `engagement_chiffre` | intermédiaire | montant validé en revue présent (prérempli ou saisi) | — |
 | `avancement_lots` | intermédiaire | tous les lots non abandonnés ont un statut à jour (aucun « planifié » dont le début est passé) | — |
@@ -277,6 +277,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D11 (Q6) : pas de conversion des données ; seeds et jeu réécrits.
 - D12 (Q7) : revue intermédiaire seulement pour un projet lancé (en réalisation ou suspendu).
 - D13 (Q8) : noms à l'écran « Porte A », « Porte B », « Revue intermédiaire », ensemble « Revue d'engagement ».
+- D14 (Q9a) : avis « avec réserves » de la Design Authority = attendu partiel jusqu'à un avis favorable.
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -289,4 +290,5 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q6 — Conversion (E1).** *Réponse (13 décembre 2026) : réécrire les jeux, sans conversion.*
 - **Q7 — Revue intermédiaire avant la porte B (E2).** *Réponse (13 décembre 2026) : non, projet lancé seulement.*
 - **Q8 — Noms à l'écran (B6).** *Réponse (13 décembre 2026) : « Revue d'engagement » pour l'ensemble ; « Porte A », « Porte B », « Revue intermédiaire » ; « Préparer la porte B », « Préparer la revue ».*
-- **Q9 — Avis avec réserves et comité d'investissement (B3, B9).** Proposé : avis « avec réserves » = attendu coché avec la mention ; « comité d'investissement » = libellé des séances du comité DSI (porte B et revues intermédiaires). *Réponse : —*
+- **Q9a — Avis avec réserves (B3).** *Réponse (13 décembre 2026) : à moitié seulement (partiel) tant que les réserves ne sont pas levées par un nouvel avis favorable.*
+- **Q9b — Comité d'investissement (B9).** Proposé : libellé des séances du comité DSI (porte B et revues intermédiaires), sans nouveau type d'instance. *Réponse : —*

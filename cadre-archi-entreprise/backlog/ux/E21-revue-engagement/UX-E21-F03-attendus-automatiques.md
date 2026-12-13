@@ -12,7 +12,7 @@ En tant que porteur, je veux que les attendus d'une revue se cochent dès que la
 ## Règles
 
 | RG-REV-10 | Macro-chiffrage (A) et chiffrage fermé (B) : automatiques, avec l'indication « macro » ou « ferme ». |
-| RG-REV-11 | Architecture simple (A) : avis favorable de la Design Authority rattaché à la revue. HLD et analyse sécurité (B) : document lié **et** avis favorable de la Design Authority ; un seul des deux = partiel. |
+| RG-REV-11 | Architecture simple (A) : avis favorable de la Design Authority rattaché à la revue. HLD et analyse sécurité (B) : document lié **et** avis favorable de la Design Authority ; un seul des deux, ou un avis « avec réserves », = partiel jusqu'à un avis favorable (porteur, 13 décembre 2026). |
 | RG-REV-12 | Cadrage détaillé : reste à la main. Valeur, complexité, portefeuille et origine, lots, charge transverse : automatiques. |
 | RG-REV-13 | Un attendu automatique ne se coche pas à la main (refus serveur). |
 | RG-REV-21 | Confiance du chiffrage déduite de la donnée : macro = coût total saisi, ferme = coût phasé sur les trimestres fermes. |
