@@ -40,6 +40,22 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   jour('2026-11-09')
   await commande('ajouterCommentaire', { id: 'INI-001', texte: 'À traiter avant la porte B : les flux partenaires du HLD (voir la fiche de l\'ERP, INI-002).' })
   await commande('joindreDocument', { id: 'INI-001', nom: 'Note-de-cadrage-v1-2.md', contenuBase64: base64('# Note de cadrage v1.2\n\nPortail self-service distributeurs : périmètre, utilisateurs, intégrations (document fictif de la maquette).\n') })
+  // Schéma C1 conservé de l'initiative (source markdown déposée comme pièce jointe) : l'aperçu se dessine sans service de rendu, « Ouvrir en grand » aussi.
+  const sourceC1 = {
+    niveau: 'c1', titre: 'C1 · Portail self-service distributeurs', origine: 'manuel', genereLe: '2026-11-09',
+    elements: [
+      { cle: 'distributeur', nom: 'Distributeurs', type: 'personne', description: 'Passent et suivent leurs commandes', application: null },
+      { cle: 'portail', nom: 'Portail self-service', type: 'systeme', description: 'Commandes, suivi des livraisons, factures', application: null },
+      { cle: 'erp', nom: 'ERP commandes', type: 'externe', description: 'Référentiel des commandes et des stocks', application: null },
+      { cle: 'facturation', nom: 'Facturation', type: 'externe', description: 'Émission des factures', application: null },
+    ],
+    relations: [
+      { de: 'distributeur', vers: 'portail', libelle: 'Commande et suit', technologie: 'Web' },
+      { de: 'portail', vers: 'erp', libelle: 'Lit et crée les commandes', technologie: 'API' },
+      { de: 'portail', vers: 'facturation', libelle: 'Récupère les factures', technologie: 'API' },
+    ],
+  }
+  await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c1-INI-001.source.md', contenuBase64: base64(`# ${sourceC1.titre}\n\nSource du schéma C1 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC1, null, 2)}\n\`\`\`\n`) })
   jour('2026-11-18')
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale et ADV' } })
   // Le sponsor est ramené à l'intitulé de la direction : l'historique garde la modification, et la direction retrouve ses trois initiatives dans le Flash.

@@ -81,7 +81,10 @@ const { t } = useI18n()
           sous-onglets
           @change="emit('change')"
         />
-        <OngletArchitecture :id="fiche.id" />
+        <OngletArchitecture
+          :fiche="fiche"
+          @change="emit('change')"
+        />
       </div>
     </template>
     <template v-else-if="onglet === 'echanges'">

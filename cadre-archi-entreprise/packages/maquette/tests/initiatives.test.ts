@@ -33,7 +33,7 @@ describe('faux serveur : écrans Initiatives et Lots', () => {
       await s.fetcher(`/api/objets/${id}/validation`)
       await s.fetcher(`/api/objets/${id}/valeur/apercu`)
     }
-    expect((await s.fetcher<{ objet: { piecesJointes: unknown[] } }>('/api/objets/INI-001')).objet.piecesJointes).toHaveLength(1)
+    expect((await s.fetcher<{ objet: { piecesJointes: unknown[] } }>('/api/objets/INI-001')).objet.piecesJointes).toHaveLength(2)
   })
 
   it('écrit par les vrais use cases : lot, dépendance, valeur, commentaire, statut, rattachement', async () => {
