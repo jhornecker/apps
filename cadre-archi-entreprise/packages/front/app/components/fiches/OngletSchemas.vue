@@ -12,7 +12,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * Schémas C1 et C2 d'une initiative : générés à la demande (l'assistant propose la structure, le moteur Python dessine
  * le pptx), stockés avec l'initiative avec leur source ; la source se modifie et le schéma se régénère sans IA.
  */
-const props = defineProps<{ id: string }>()
+const props = defineProps<{ id: string; sousOnglets?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -76,6 +76,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 <template>
   <div class="schemas">
     <div
+      v-if="sousOnglets"
       class="sous-onglets"
       role="tablist"
     >
@@ -92,7 +93,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
       </button>
     </div>
     <Carte
-      v-for="n in NIVEAUX_SCHEMA.filter((x) => x === niveauActif)"
+      v-for="n in NIVEAUX_SCHEMA.filter((x) => !sousOnglets || x === niveauActif)"
       :key="n"
       :titre="t(`schemas.${n}.titre`)"
     >

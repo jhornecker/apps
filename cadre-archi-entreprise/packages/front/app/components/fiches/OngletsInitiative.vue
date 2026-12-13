@@ -100,6 +100,7 @@ const { t } = useI18n()
       <div class="deux-colonnes deux-colonnes--architecture">
         <OngletSchemas
           :id="fiche.id"
+          sous-onglets
           @change="emit('change')"
         />
         <div class="colonne-droite">
@@ -164,8 +165,8 @@ h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
 .colonne-droite { display: grid; gap: 1rem; min-width: 0; }
 .deux-colonnes--architecture { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
-.carte-onglet { border: 1px solid var(--couleur-bordure, #e2e8f0); border-radius: 0.75rem; padding: 1rem 1.25rem; background: var(--couleur-fond-carte, #fff); min-width: 0; }
-.note-onglet { margin: 0.75rem 0 0; color: var(--couleur-texte-secondaire, #64748b); font-size: 0.9rem; }
+.carte-onglet { border: 1px solid var(--bordure); border-radius: 0.75rem; padding: 1rem 1.25rem; background: var(--surface); min-width: 0; }
+.note-onglet { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .retour::before { content: '← '; }
 .retour { font: inherit; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; padding: 0; }
 </style>
