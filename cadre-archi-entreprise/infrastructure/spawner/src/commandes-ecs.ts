@@ -17,7 +17,7 @@ import {
 } from './commandes.ts'
 import { lireDescripteur, type Descripteur } from './descripteur.ts'
 import type { EtatBriqueValeur, NomBrique } from './echanges.ts'
-import type { Pilotage } from './etat.ts'
+import type { BriqueObservee, Pilotage } from './etat.ts'
 import {
   creerDossier,
   dossierClient,
@@ -221,10 +221,11 @@ export const supprimer = async (ctx: Contexte, code: string, opts: OptionsSuppre
   ctx.ecrire(`Client ${code} supprimé (services, réseau, rôle, secret, données et registre). La sauvegarde est conservée dans ${dossierSauvegardes(ctx.racine, code)}`)
 }
 
-const valeurBrique = (e: { readonly voulu: number; readonly enCours: number; readonly deploiement: string }): EtatBriqueValeur => {
+export const valeurBrique = (e: { readonly voulu: number; readonly enCours: number; readonly deploiement: string; readonly sain?: boolean }): EtatBriqueValeur => {
   if (e.voulu === 0) return 'arretee'
   if (e.deploiement === 'echec') return 'ne-repond-pas'
-  if (e.enCours >= e.voulu && e.deploiement === 'termine') return 'repond'
+  // Les tâches tournent ET l'ALB juge les cibles saines (briques exposées) : sinon la brique démarre encore.
+  if (e.enCours >= e.voulu && e.deploiement === 'termine') return e.sain === false ? 'demarrage' : 'repond'
   return e.deploiement === 'en_cours' ? 'demarrage' : 'ne-repond-pas'
 }
 
@@ -266,8 +267,8 @@ export const pilotageEcs: Pilotage = {
   briques: async (ctx, d) => {
     const services = await outils(ctx).aws.etatServices(d.code)
     if (services === undefined) return undefined
-    const sortie = new Map<NomBrique, EtatBriqueValeur>()
-    for (const [nom, e] of services) sortie.set(nom, valeurBrique(e))
+    const sortie = new Map<NomBrique, BriqueObservee>()
+    for (const [nom, e] of services) sortie.set(nom, { valeur: valeurBrique(e), ...(e.detail !== undefined ? { detail: e.detail } : {}) })
     return sortie
   },
 }

@@ -92,7 +92,7 @@ export const contenuResume = (a: ArgsResume): Brut => {
   const e = c.etat
   const plusRecente = a.versionCible !== undefined && a.versionCible !== (e?.version_installee ?? d.version)
   const lignes = (e?.briques ?? []).map(
-    (b) => h`<tr><td>${b.nom}</td><td><span class="dot${CLASSE_POINT[b.etat]}"></span> ${LIBELLE_BRIQUE[b.etat]}</td><td class="sec">${b.etat === 'desactivee' ? 'hors de l\'offre' : ilYa(b.controle, maintenant)}</td></tr>`,
+    (b) => h`<tr><td>${b.nom}</td><td><span class="dot${CLASSE_POINT[b.etat]}"></span> ${LIBELLE_BRIQUE[b.etat]}${b.detail !== undefined ? h`<div class="sec petit">${b.detail}</div>` : ''}</td><td class="sec">${b.etat === 'desactivee' ? 'hors de l\'offre' : ilYa(b.controle, maintenant)}</td></tr>`,
   )
   const avisAppli = a.appli !== undefined && a.avisAppli === 'creee' ? h`<div class="card bandeau-info"><b>Application Entra créée.</b> Il reste une étape : un administrateur du tenant donne le consentement (bouton dans la carte « Application Entra »).</div>` : ''
   return h`

@@ -58,7 +58,15 @@ export type ServiceVoulu = {
   readonly cible?: { readonly arn: string; readonly port: number }
 }
 
-export type EtatService = { readonly voulu: number; readonly enCours: number; readonly deploiement: 'termine' | 'en_cours' | 'echec' }
+export type EtatService = {
+  readonly voulu: number
+  readonly enCours: number
+  readonly deploiement: 'termine' | 'en_cours' | 'echec'
+  /** Santé vue par l'ALB (cibles saines) ; absent : brique sans cible ALB. */
+  readonly sain?: boolean
+  /** Cause lisible (derniers événements du service, raison du déploiement, état des cibles ALB) ; jamais de secret. */
+  readonly detail?: string
+}
 
 export type PortAws = {
   /** Crée ou remplace la valeur JSON du secret ; retourne son ARN. */
