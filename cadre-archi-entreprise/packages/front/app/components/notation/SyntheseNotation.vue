@@ -83,7 +83,7 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
           />
           <Pill
             v-else
-            :libelle="t('notation.priorite.aucune')"
+            :libelle="t('adequation.synthese.priorite_aucune')"
             couleur="brouillon"
           />
         </dd>
@@ -163,7 +163,7 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
       <p
         class="pied discret"
       >
-        {{ c.revue?.revueLe && c.avis ? `${t('adequation.synthese.maj', { le: date(c.revue.revueLe), par: c.avis.par })} · ${t('adequation.synthese.prochaine', { le: date(c.revue.prochaineRevue ?? c.revue.revueLe) })}` : t('adequation.synthese.jamais_mise_a_jour') }}
+        {{ c.revue?.revueLe ? `${c.avis ? t('adequation.synthese.maj', { le: date(c.revue.revueLe), par: c.avis.par }) : t('adequation.synthese.maj_sans_auteur', { le: date(c.revue.revueLe) })} · ${t('adequation.synthese.prochaine', { le: date(c.revue.prochaineRevue ?? c.revue.revueLe) })}` : t('adequation.synthese.jamais_mise_a_jour') }}
       </p>
     </Carte>
   </div>

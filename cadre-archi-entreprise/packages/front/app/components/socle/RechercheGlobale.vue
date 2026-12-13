@@ -123,7 +123,7 @@ const sortie = (e: FocusEvent): void => {
 </template>
 
 <style scoped>
-.recherche { position: relative; width: min(28rem, 100%); }
+.recherche { position: relative; width: min(28rem, 100%); flex: 0 100 28rem; min-width: 8rem; }
 .champ { display: block; }
 input {
   font: inherit;

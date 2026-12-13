@@ -18,7 +18,21 @@ const zipDe = (jeu: string): string => {
 type Objet = Record<string, unknown> & { id: string }
 type Apercu = { valide: boolean; rejetes: number }
 
+// Applications qui portent une conformité à l'architecture dans chaque jeu (cascade règles, familles, note globale visible à l'écran).
+const AVEC_CONFORMITE: Record<string, string[]> = { 'hopital-helianthe': ['APP-001', 'APP-003', 'APP-004', 'APP-011'], 'assurance-lumenor': ['APP-001', 'APP-002', 'APP-008', 'APP-010', 'APP-013', 'APP-029'] }
+
 describe.each(['hopital-helianthe', 'assurance-lumenor'])('jeu %s', (jeu) => {
+  it('porte des verdicts de conformité sur ses applications de démonstration', async () => {
+    const s = creerFauxServeur()
+    const contenuBase64 = zipDe(jeu)
+    await s.fetcher('/api/commandes/chargerJeuDonnees', { method: 'POST', body: { nom: `${jeu}.zip`, contenuBase64, sauvegarde: false } })
+    for (const id of AVEC_CONFORMITE[jeu] ?? []) {
+      const t = await s.fetcher<{ conformite: { comptes: Record<string, number> } }>(`/api/applications/${id}/adequation/technique`)
+      const c = t.conformite.comptes
+      expect((c['conforme'] ?? 0) + (c['moyennementConforme'] ?? 0) + (c['nonConforme'] ?? 0), `${id} sans verdict`).toBeGreaterThan(0)
+    }
+  })
+
   it('se charge sans rejet, chaque décision de porte acceptée a sa séance tenue, échéance = démarrage + durée', async () => {
     const s = creerFauxServeur()
     const contenuBase64 = zipDe(jeu)
