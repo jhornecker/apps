@@ -16,7 +16,7 @@ En tant que porteur, je veux que les attendus d'une revue se cochent dès que la
 | RG-REV-12 | Cadrage détaillé : reste à la main. Valeur, complexité, portefeuille et origine, lots, charge transverse : automatiques. |
 | RG-REV-13 | Un attendu automatique ne se coche pas à la main (refus serveur). |
 | RG-REV-23 | Exception : un attendu d'architecture partiel à cause d'un avis « avec réserves » peut être forcé par l'architecte, motif obligatoire, affiché « forcé ». |
-| RG-REV-21 | Confiance du chiffrage déduite de la donnée : macro = coût total saisi, ferme = coût phasé sur les trimestres fermes. |
+| RG-REV-21 | Confiance du chiffrage déclarée une fois dans le formulaire (indicative, macro, ferme), plafonnée par le serveur (pas de macro sans coût, pas de ferme sans démarrage), lue par les attendus, la Roadmap et la frise. |
 | RG-REV-22 | Les attendus d'une revue tranchée sont figés : son score ne bouge plus. |
 
 ## Critères d'acceptation
