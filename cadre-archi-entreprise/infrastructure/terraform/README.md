@@ -307,6 +307,7 @@ Secret du hub : mêmes clés que `hub/.env`, en JSON. Une clé qui finit par `__
 cat > /tmp/hub.json <<'JSON'
 {
   "CADRE_HUB_SESSION_CLE": "<openssl rand -base64 48>",
+  "SOPS_AGE_RECIPIENTS": "<clé publique age1… : la même que pour le spawner>",
   "CADRE_HUB_OIDC_ISSUER": "https://login.microsoftonline.com/<tenant>/v2.0",
   "CADRE_HUB_OIDC_CLIENT_ID": "<id de l'appli Cadre hub>",
   "CADRE_HUB_OIDC_CLIENT_SECRET": "<secret de l'appli Cadre hub>",
