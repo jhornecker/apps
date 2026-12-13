@@ -8,7 +8,7 @@ import { sensEcartCampagne, type AtterrissageApi } from '~/utils/exercice-campag
 /** Cartouche de l'écran Exercice (F16) : enveloppe, charges fixes, reliquats, disponible (et par mois) et atterrissage, tels que le serveur les donne : rien n'est additionné ni divisé ici. */
 const props = defineProps<{ annee: number; synthese: SyntheseExerciceApi; complements: ComplementsExerciceApi; atterrissage: AtterrissageApi }>()
 const { t } = useI18n()
-const { formaterK, formaterMontantK, ecartK, partSignee } = useFormatBudget()
+const { formaterK, formaterMontantK, resteOuDepassement, partAbsolue } = useFormatBudget()
 const d = computed(() => props.synthese.detail)
 const sens = computed(() => sensEcartCampagne(props.atterrissage.ecart))
 </script>
@@ -52,7 +52,7 @@ const sens = computed(() => sensEcartCampagne(props.atterrissage.ecart))
       <span
         v-if="atterrissage.total !== null"
         class="m"
-      >{{ t('budget.exercice_campagnes.cartouche.atterrissage_precision', { ecart: ecartK(atterrissage.ecart), pourcent: partSignee(atterrissage.ecartPart) }) }}</span>
+      >{{ t('budget.exercice_campagnes.cartouche.atterrissage_precision', { ecart: resteOuDepassement(atterrissage.ecart), pourcent: partAbsolue(atterrissage.ecartPart) }) }}</span>
     </div>
   </section>
 </template>

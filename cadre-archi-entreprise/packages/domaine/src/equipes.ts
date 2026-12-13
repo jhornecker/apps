@@ -247,6 +247,12 @@ const auMillierOuNul = (euros: number | null): number | null => (euros === null 
  * Écart entre la capacité fixée (Budget et Arbitrage) et le coût facial des équipes actives d'un trimestre. Un signal de pilotage, jamais une
  * limite ni une affectation : rien d'autre n'en dépend. Un coût partiel (une équipe sans coût) ne donne pas d'écart, il le dit.
  */
+/** A12 : coût d'une équipe sur l'année du trimestre regardé : son enveloppe annuelle au prorata des trimestres de l'année où elle est active (une équipe qui démarre en T3 coûte la moitié). */
+const coutDeLAnnee = (e: Pick<Equipe, 'active' | 'debut' | 'fin' | 'coutInternes' | 'coutExternes'>, annee: string): number => {
+  const trimestresActifs = [1, 2, 3, 4].filter((k) => equipeActiveAuTrimestre(e, `${annee}-T${String(k)}`)).length
+  return (((e.coutInternes ?? 0) + (e.coutExternes ?? 0)) * trimestresActifs) / 4
+}
+
 export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuille' | 'active' | 'debut' | 'fin' | 'coutInternes' | 'coutExternes' | 'personnes'>[], portefeuille: string | null, trimestre: string, capaciteBrute: number | null, capaciteAnnuelleBrute: number | null = null): EcartCapaciteEquipes => {
   const capaciteTrimestre = auMillierOuNul(capaciteBrute), capaciteAnnuelle = auMillierOuNul(capaciteAnnuelleBrute)
   const actives = equipes.filter((e) => e.portefeuille === portefeuille && equipeActiveAuTrimestre(e, trimestre))
@@ -258,7 +264,7 @@ export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuill
   if (actives.length === 0) return { ...base, ...vide, statutAnnuel: 'aucune_equipe', coutTrimestre: null, ecart: null, statut: 'aucune_equipe' }
   if (equipesSansCout > 0) return { ...base, ...vide, statutAnnuel: 'cout_non_renseigne', coutTrimestre: null, ecart: null, statut: 'cout_non_renseigne' }
   const coutTrimestre = auMillier(couts.reduce<number>((s, c) => s + (c ?? 0), 0))
-  const coutAnnuel = auMillier(actives.reduce<number>((s, e) => s + (e.coutInternes ?? 0) + (e.coutExternes ?? 0), 0))
+  const coutAnnuel = auMillier(equipes.filter((e) => e.portefeuille === portefeuille).reduce<number>((s, e) => s + coutDeLAnnee(e, trimestre.slice(0, 4)), 0))
   const ecartAnnuel = capaciteAnnuelle === null ? null : capaciteAnnuelle - coutAnnuel
   const statutAnnuel = ecartAnnuel === null ? 'capacite_non_fixee' : ecartAnnuel > 0 ? 'disponible' : ecartAnnuel < 0 ? 'depassement' : 'equilibre'
   if (capaciteTrimestre === null) return { ...base, coutAnnuel, ecartAnnuel, statutAnnuel, coutTrimestre, ecart: null, statut: 'capacite_non_fixee' }
