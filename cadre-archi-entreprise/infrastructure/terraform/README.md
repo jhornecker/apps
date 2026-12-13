@@ -223,6 +223,7 @@ Une par une :
 | `CADRE_DOMAINE` | `cadre.exemple.fr` | votre domaine de base (zone Route 53) |
 | `CADRE_ZONE_ROUTE53_ID` | `Z0123456789ABCDEFGHIJ` | section 2 |
 | `CADRE_VERSION_IMAGES` | `2026.12.18` | la version publiée à la section 6, **à poser après** |
+| `CADRE_AGE_DESTINATAIRES` | `age1…` | la clé **publique** age du spawner (`grep 'public key' cadre-spawner.age.txt`), non secrète : le hub s'en sert pour chiffrer les secrets d'un nouveau client |
 | `CADRE_DOMAINES_OPERATEUR` | `["atic-si.com"]` | format liste JSON ; domaines admis chez tous les clients |
 | `CADRE_IP_OPERATEURS` | `[]` ou `["203.0.113.10/32"]` | facultatif : n'ouvrir le hub qu'à ces IP (WAF) |
 | `CADRE_ADMINISTRATEURS_EKS` | `["arn:aws:iam::…:user/moi"]` | mode kubernetes : qui peut lancer `kubectl` |
@@ -307,7 +308,6 @@ Secret du hub : mêmes clés que `hub/.env`, en JSON. Une clé qui finit par `__
 cat > /tmp/hub.json <<'JSON'
 {
   "CADRE_HUB_SESSION_CLE": "<openssl rand -base64 48>",
-  "SOPS_AGE_RECIPIENTS": "<clé publique age1… : la même que pour le spawner>",
   "CADRE_HUB_OIDC_ISSUER": "https://login.microsoftonline.com/<tenant>/v2.0",
   "CADRE_HUB_OIDC_CLIENT_ID": "<id de l'appli Cadre hub>",
   "CADRE_HUB_OIDC_CLIENT_SECRET": "<secret de l'appli Cadre hub>",
