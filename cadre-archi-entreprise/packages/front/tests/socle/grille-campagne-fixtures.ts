@@ -11,6 +11,7 @@ const K = 1_000
 const TRIMESTRES = ['2027-T1', '2027-T2', '2027-T3', '2027-T4']
 
 export const synthesesAvecCampagnes = (): SynthesesCampagnesApi => ({
+  budget: { disponible: 2_205 * K, enveloppes: 0, retenu: 0, projete: 0, arbitre: 0, ecart: { etat: 'dedans', depassement: 0, reste: 2_205 * K }, portefeuilles: [], portefeuillesEnDepassement: 0 },
   exercice: 'EXE-2027', disponible: 2_205 * K,
   campagnes: [
     { campagne: 'EXE-2027-A', periode: 'annuelle', nature: 'annuelle', etat: 'en_cours', trimestres: TRIMESTRES, base: 2_205 * K, retenu: 1_900 * K, ecart: -305 * K,

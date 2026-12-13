@@ -141,7 +141,7 @@ export const montantsIni012 = (opts: { capacite: boolean; droits?: { chiffrer: b
 
 /** Synthèses des campagnes d'un exercice sans campagne (onglet « Exercice et campagnes », F16) : la page s'ouvre sur cet onglet. */
 export const synthesesSansCampagne = (): SynthesesCampagnesApi => ({
-  exercice: 'EXE-2027', disponible: 2_205 * K, campagnes: [],
+  exercice: 'EXE-2027', disponible: 2_205 * K, campagnes: [], budget: { disponible: 2_205 * K, enveloppes: 0, retenu: 0, projete: 0, arbitre: 0, ecart: { etat: 'dedans', depassement: 0, reste: 2_205 * K }, portefeuilles: [], portefeuillesEnDepassement: 0 },
   atterrissage: { disponible: 2_205 * K, engage: 0, restant: 1_900 * K, sansEnveloppe: 0, reserve: 305 * K, reserveComptee: 305 * K, total: 2_205 * K, ecart: 0, ecartPart: 0, projection: 0 },
   aOuvrir: [], portefeuilles: [], dernierTraite: 0, ordre: [],
 })
