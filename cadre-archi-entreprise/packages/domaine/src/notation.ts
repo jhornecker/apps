@@ -401,7 +401,9 @@ const sansTechnologieVide = (entete: Record<string, unknown>): Record<string, un
   return garde
 }
 
-const CLES_NOTATION_APPLICATION = ['nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe', 'propositionsNotation'] as const
+const CLES_NOTATION_APPLICATION = [
+  'nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe', 'revueFonctionnelLe', 'revueTechniqueLe', 'avisFonctionnel', 'avisTechnique', 'propositionsNotation',
+] as const
 
 const estObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 /** Objet sans ses clés nulles, récursivement dans ses sous-objets et ses listes d'objets (preuves, versions). */
@@ -450,6 +452,7 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
       else garde['criteres'] = pleins
     }
     sansArchitectureVide(garde)
+    for (const avis of ['avisFonctionnel', 'avisTechnique'] as const) if (estObjet(garde[avis])) garde[avis] = sansNuls(garde[avis])
     if (estObjet(garde['propositionsNotation'])) garde['propositionsNotation'] = sansNuls(garde['propositionsNotation'])
     return garde
   }
