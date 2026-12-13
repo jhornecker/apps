@@ -263,7 +263,7 @@ describe('création d\'un client : application Entra automatique', () => {
     const appli = JSON.parse(readFileSync(join(b.racine, 'clients', 'acme', 'appli-entra.json'), 'utf8')) as Record<string, unknown>
     expect(appli).toEqual({ appId: APP, objectId: OBJ, nom: 'Cadre ACME Industrie (acme)', creeeLe: '2026-12-11T14:32:00.000Z', secretExpire: '2028-12-11T14:32:00.000Z', premierArchitecte: ARCHITECTE, creeeParHub: true })
 
-    // le secret généré n'est chiffré que par l'entrée standard de sops ; nulle part en clair
+    // le secret généré n'est chiffré que par un fichier temporaire de sops ; nulle part en clair
     const sops = b.appels.filter((x) => x.commande === 'sops')
     expect(sops).toHaveLength(1)
     expect(sops[0]?.options?.entree).toContain(`CADRE_OIDC_CLIENT_SECRET: ${SECRET_GENERE}`)

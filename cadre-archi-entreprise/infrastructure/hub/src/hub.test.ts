@@ -215,7 +215,7 @@ describe('accès et CSRF', () => {
 })
 
 describe('création d\'un client', () => {
-  it('écrit la fiche, chiffre les secrets (clair par stdin), dépose la demande ; aucun secret en clair nulle part', async () => {
+  it('écrit la fiche, chiffre les secrets (clair par fichier temporaire), dépose la demande ; aucun secret en clair nulle part', async () => {
     const b = await creerBanc()
     const r = await b.post('/clients', formulaireValide())
     expect(r.statusCode).toBe(302)
@@ -232,7 +232,7 @@ describe('création d\'un client', () => {
     expect(noms[0]).toMatch(/^20261211T143200000Z-brico-demo-creer\.json$/)
     const d = JSON.parse(readFileSync(join(b.racine, 'demandes', noms[0] ?? ''), 'utf8')) as Record<string, unknown>
     expect(d).toMatchObject({ version: 1, code: 'brico-demo', action: 'creer', par: 'op-1' })
-    // le clair n'a voyagé que par l'entrée standard de sops
+    // le clair n'a voyagé que par un fichier temporaire de sops, jamais en argument
     const sops = b.appels.filter((a) => a.commande === 'sops')
     expect(sops).toHaveLength(1)
     expect(sops[0]?.options?.entree).toContain(SECRET_OIDC)
