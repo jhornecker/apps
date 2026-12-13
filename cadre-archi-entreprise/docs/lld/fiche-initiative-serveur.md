@@ -151,7 +151,7 @@ deux chiffres à expliquer ; non recommandée.
 
 - **Réponses déduites (S9)** : `lireFiche` rend `qualificationDeduite: { sponsor?: string; nature?: string }` calculée par le domaine
   (`reponsesDeduites(i)` : sponsor = champ `sponsor` ; nature = libellé de la catégorie). Une réponse déduite n'est pas stockée ; si l'utilisateur la
-  remplace, `repondreQualification` la range comme aujourd'hui. Question Q4 : compte-t-elle dans la complétude ? Recommandé : oui, comme une réponse
+  remplace, `repondreQualification` la range comme aujourd'hui. Q4 tranchée : elle compte comme une réponse
   validée (la donnée vient de la fiche, rien à valider de plus) ; `completude` devient `reponses validées + déduites non remplacées`.
 - **Noms (S10)** : `personnesDeLaFiche` ajoute, pour une initiative, `complexiteValidePar`, `creePar`, `modifiePar` ; le front n'affiche plus
   d'identifiant (règle existante de la LLD `noms-personnes.md`). Le sponsor reste un texte libre (la direction, utilisée telle quelle par le Flash).
@@ -283,3 +283,6 @@ Branche dédiée (consigne du porteur) : `lot/fiche-initiative-serveur` sur la m
   un coût par défaut fixé dans le paramétrage.
   *Tranchée par le porteur (13 décembre 2026, 23 h 34) : la moyenne des équipes du portefeuille.*
 - **Q4 — Une réponse de qualification déduite (sponsor, nature) compte-t-elle dans la complétude ?** Recommandé : oui, comme une réponse validée.
+  *Tranchée par le porteur (13 décembre 2026, 23 h 36) : oui, comme une réponse validée.*
+
+Toutes les questions sont tranchées : la LLD est close. Le développement (F1 à F6) attend la fin de la refonte d'API (consigne du porteur, 13 décembre 2026, 23 h 31) et le versement de la PR 172.
