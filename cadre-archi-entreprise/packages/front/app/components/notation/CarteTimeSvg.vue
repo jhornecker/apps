@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { axes, bulle, graduations, quadrants, seuils, VUE } from '~/utils/carte-time'
+import { axes, bulle, nomCourt, notesPlacement, graduations, quadrants, seuils, VUE } from '~/utils/carte-time'
 import { lienNotation, type PointCarte } from '~/utils/notation'
 
 /**
@@ -24,14 +24,25 @@ onMounted(() => {
 onBeforeUnmount(() => observateur?.disconnect())
 const { t, n } = useI18n()
 const idTitre = useId()
-const placees = computed(() => props.points.map((p) => ({ p, b: bulle(p, props.points) })))
+// La case décidée fait foi : un TIME forcé place la bulle dans sa case décidée, signalée par l'anneau pointillé.
+const posees = computed(() => {
+  const vus = new Map<string, number>()
+  return props.points.map((p) => {
+    const notes = notesPlacement(p)
+    const cle = `${notes.sante}/${notes.adequation}`
+    const rang = vus.get(cle) ?? 0
+    vus.set(cle, rang + 1)
+    return { p, plac: { ...p, ...notes, rang: p.ecart ? rang : p.rang } }
+  })
+})
+const placees = computed(() => posees.value.map(({ p, plac }) => ({ p, b: bulle(plac, posees.value.map((v) => v.plac)) })))
 const teinte = (p: PointCarte): string => (props.mode === 'criticite' ? `t-${p.criticite}` : `t-${p.tranche}`)
-const sous = (p: PointCarte): string => [p.application, ...(p.marques.placeeALaMain ? [t('notation.carte.marque_main')] : []), ...(p.marques.forcee ? [t('notation.carte.marque_forcee')] : [])].join(t('notation.symbole.point'))
+const marques = (p: PointCarte): string => [...(p.marques.placeeALaMain ? [t('notation.carte.marque_main_info')] : []), ...(p.marques.forcee ? [t('notation.carte.marque_forcee')] : [])].join(t('notation.symbole.point'))
 const detail = (p: PointCarte): string => t('notation.carte.bulle_detail', {
   id: p.application, titre: p.titre, adequation: p.adequation, sante: p.sante,
   utilisateurs: p.utilisateurs === null ? t('notation.carte.bulle_sans_utilisateurs') : t('notation.carte.bulle_utilisateurs', { n: n(p.utilisateurs, 'entier') }),
   propose: t(`notation.time.${p.propose}`), decide: p.decide !== null && p.ecart ? t('notation.carte.bulle_decide', { time: t(`notation.time.${p.decide}`) }) : '',
-})
+}) + (marques(p) === '' ? '' : ` · ${marques(p)}`)
 const ouvrir = (e: MouseEvent, id: string): void => {
   e.preventDefault()
   void navigateTo(lienNotation(id))
@@ -132,13 +143,14 @@ const ouvrir = (e: MouseEvent, id: string): void => {
         :data-app="p.application"
         @click="ouvrir($event, p.application)"
       >
+        <title>{{ detail(p) }}</title>
         <circle
           :cx="b.cx"
           :cy="b.cy"
           :r="b.r"
           class="bulle"
           :class="[teinte(p), { inconnu: b.inconnu }]"
-        ><title>{{ detail(p) }}</title></circle>
+        />
         <circle
           v-if="p.aRevoir"
           :cx="b.revoir.x"
@@ -153,25 +165,13 @@ const ouvrir = (e: MouseEvent, id: string): void => {
             :r="b.anneau"
             class="anneau"
           />
-          <text
-            :x="b.decide.x"
-            :y="b.decide.y"
-            class="ecart-lib"
-            text-anchor="middle"
-          >{{ t('notation.carte.decide', { time: t(`notation.time.${p.decide}`) }) }}</text>
         </template>
         <text
           :x="b.etiquette.x"
           :y="b.etiquette.y"
           class="lib"
           :text-anchor="b.etiquette.ancre"
-        >{{ p.titre }}</text>
-        <text
-          :x="b.etiquette.x"
-          :y="b.etiquette.y + 14"
-          class="lib-id"
-          :text-anchor="b.etiquette.ancre"
-        >{{ sous(p) }}</text>
+        >{{ nomCourt(p.titre) }}</text>
       </a>
     </svg>
   </section>
@@ -201,10 +201,8 @@ const ouvrir = (e: MouseEvent, id: string): void => {
 .bulle.inconnu { fill: var(--surface); fill-opacity: 1; stroke-dasharray: 4 3; stroke-width: 2; }
 .revoir { fill: var(--statut-attente); stroke: var(--surface); stroke-width: 2; }
 .anneau { fill: none; stroke: var(--statut-ecart); stroke-width: 2; stroke-dasharray: 5 3; }
-.lib, .lib-id, .ecart-lib { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.lib { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .lib { font-size: 12.5px; font-weight: 500; fill: var(--texte); }
-.lib-id { font-size: 10.5px; font-family: var(--police-mono); fill: var(--texte-secondaire); }
-.ecart-lib { font-size: 11px; font-weight: 700; fill: var(--texte-ecart); }
 .app-lien { cursor: pointer; }
 .app-lien:hover .lib, .app-lien:focus .lib { fill: var(--couleur-accent); text-decoration: underline; }
 .app-lien:focus { outline: none; }
