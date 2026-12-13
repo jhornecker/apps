@@ -71,6 +71,9 @@ describe('rendu ecs : plan', () => {
     expect(seeds?.essentiel).toBe(false)
     expect(seeds?.montages.find((m) => m.dans === '/seeds')?.lectureSeule).toBe(true)
     expect(api?.attend).toBe('seeds')
+    // Jeu absent de l'EFS : le conteneur seeds ne doit pas faire échouer le démarrage de l'API.
+    expect(seeds?.commande?.join(' ')).toContain('else echo')
+    expect(seeds?.commande?.join(' ')).toContain('/jeux/demo-assurance')
   })
 
   it('cloisonne le réseau par groupes de sécurité : front ← ALB, api ← front, rendu ← api, rendu sans Internet', () => {

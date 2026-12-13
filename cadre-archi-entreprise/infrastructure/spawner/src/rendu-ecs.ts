@@ -235,7 +235,13 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
           secrets: {},
           montages: [{ volume: `jeu-${d.donnees_depart}`, dans: '/seeds', lectureSeule: true }, { volume: 'referentiel', dans: '/data/referentiel', lectureSeule: false }, TMP],
           // Copie seulement au premier démarrage : appliquer.sh ne remplace jamais un référentiel existant.
-          commande: ['sh', '/seeds/appliquer.sh', '/seeds/referentiel', '/data/referentiel'],
+          // Le jeu doit avoir été copié sur l'EFS du registre (/jeux/<nom>, comme /srv/cadre/jeux sur la VM). Absent : on démarre
+          // sans données plutôt que de bloquer l'API (le conteneur seeds est un prérequis de son démarrage).
+          commande: [
+            'sh',
+            '-c',
+            `if [ -f /seeds/appliquer.sh ]; then sh /seeds/appliquer.sh /seeds/referentiel /data/referentiel; else echo "seeds : jeu ${d.donnees_depart} absent de l'EFS (/jeux/${d.donnees_depart}), démarrage sans données" >&2; mkdir -p /data/referentiel; fi`,
+          ],
         }
 
   const briques: BriqueEcs[] = [
