@@ -26,6 +26,12 @@ export type ValeursFormulaire = {
 
 export const PALIERS_PROPOSES = [25, 50, 100, 250, 500] as const
 
+/** Hébergement proposé d'office : celui du spawner de la plateforme (CADRE_SPAWNER_PILOTE, posé par Terraform en mode lambda-ecs). */
+const piloteParDefaut = (): string => {
+  const p = process.env['CADRE_SPAWNER_PILOTE']
+  return p === 'ecs' || p === 'kubernetes' || p === 'compose' ? p : 'compose'
+}
+
 export const valeursParDefaut = (): ValeursFormulaire => ({
   nom: '',
   code: '',
@@ -43,7 +49,7 @@ export const valeursParDefaut = (): ValeursFormulaire => ({
   assistantFournisseur: 'aucun',
   assistantModele: '',
   donneesDepart: 'aucun',
-  pilote: 'compose',
+  pilote: piloteParDefaut(),
   topologie: 'separee',
 })
 
