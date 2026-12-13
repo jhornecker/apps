@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
 import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
@@ -52,15 +52,18 @@ const etatAvis = computed(() => {
   return a.demande !== null ? t('validation.onglet.avis_demande') : t('validation.onglet.avis_non_demande')
 })
 const dateAvis = computed(() => avis.value?.prochaineSeance?.date ?? null)
-const perimetreLibelle = computed(() => { const l = (props.budget?.lots ?? []).map((x) => /-(L\d+)$/.exec(x)?.[1] ?? x); return l.length === 0 ? '' : l.length === 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} et ${l.at(-1) ?? ''}` })
+const perimetreLibelle = ref('')
 const libelleComplexite = (c: string): string => (te(`validation.complexite.niveau.${c}`) ? t(`validation.complexite.niveau.${c}`) : c)
 /** Portes A et B : séance du comité d'investissement (UX-E21, SIMULÉ : l'instance du serveur est encore le comité DSI ou portefeuille). */
+/** Porte B tranchée en partie : « Validé en partie » (vocabulaire de la revue d'engagement). */
+const issueLibelle = (issue: string | null): string => (issue === 'go_reserves' ? t('revue.budget.valide_en_partie') : t(`validation.porte.issue.${issue ?? ''}`))
 const instance = computed(() => t('revue.instance_investissement'))
 </script>
 
 <template>
   <details
     v-if="tranchee || ignoree || !deplie"
+    :open="tranchee && porte.code === 'b'"
     class="porte porte--repliee"
     :class="{ 'porte--ignoree': ignoree }"
   >
@@ -70,7 +73,7 @@ const instance = computed(() => t('revue.instance_investissement'))
         <span class="note">{{ porte.prevue ? t('validation.parcours.prevue', { date: formaterDate(porte.prevue) }) : t('validation.parcours.a_preparer') }}</span>
       </template>
       <template v-else-if="!ignoree">
-        <span class="issue">{{ porte.franchieLe ? t('validation.onglet.issue_le', { issue: t(`validation.porte.issue.${porte.issue}`), date: formaterDate(porte.franchieLe) }) : t(`validation.porte.issue.${porte.issue}`) }}</span>
+        <span class="issue">{{ porte.franchieLe ? t('validation.onglet.issue_le', { issue: issueLibelle(porte.issue), date: formaterDate(porte.franchieLe) }) : issueLibelle(porte.issue) }}</span>
         <span>{{ porte.decision ? t('validation.onglet.instance_decision', { instance }) : instance }}</span>
         <IdLink
           v-if="porte.decision"
@@ -93,6 +96,7 @@ const instance = computed(() => t('revue.instance_investissement'))
       v-if="!ignoree && tranchee && budget"
       variante="porte"
       figee
+      :validee-le="porte.franchieLe ? formaterDate(porte.franchieLe) : undefined"
       :porte-a="porte.code === 'a'"
       :accorde="porte.issue === 'no_go' ? 'refuse' : porte.issue === 'go_reserves' ? 'partie' : 'total'"
       :build="budget.build"
@@ -257,6 +261,7 @@ const instance = computed(() => t('revue.instance_investissement'))
       :build="budget.build"
       :lots="budget.lots"
       :debut="budget.debut"
+      @perimetre="(v) => { perimetreLibelle = v }"
     />
     <div class="gestes">
       <button

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { codeLot, dejaValidePorteA, demandeIntermediaire, demandePorteB, kEuros, perimetres } from '~/utils/revue-engagement-simulee'
 import { libelleTrimestre, resoudreCalendrier } from '~/utils/edition-rubriques'
@@ -21,19 +21,22 @@ const props = defineProps<{
   accorde?: 'total' | 'partie' | 'refuse'
   dateA?: string
   decideur?: string
+  valideeLe?: string
   /** Fiche décision : le volet est en lecture, les chiffres suivent l'option (recommandée, puis retenue) au lieu d'être saisis. */
   lecture?: { option: number; montant: number; duree: number; lots: string; horsDemande: readonly string[] }
 }>()
+const emit = defineEmits<{ perimetre: [libelle: string] }>()
 const { t } = useI18n()
 
 const intermediaire = computed(() => props.variante === 'intermediaire')
-const deja = computed(() => (intermediaire.value ? props.build : props.porteA ? 0 : dejaValidePorteA(props.build)))
+// Revue intermédiaire : budget déjà validé = porte A + part accordée à la porte B (60 %, comme l'état figé de la porte B).
+const deja = computed(() => (intermediaire.value ? dejaValidePorteA(props.build) + Math.round((demandePorteB(props.build) * 0.6) / 10_000) * 10_000 : props.porteA ? 0 : dejaValidePorteA(props.build)))
 const demandeBase = computed(() => (intermediaire.value ? demandeIntermediaire(props.build) : props.porteA ? dejaValidePorteA(props.build) : demandePorteB(props.build)))
 const type = ref<'initiale' | 'supplementaire'>(intermediaire.value ? 'supplementaire' : 'initiale')
 const montantK = ref(String(Math.round(demandeBase.value / 1000)))
 const demande = computed(() => (props.lecture ? props.lecture.montant : (Number(montantK.value.replaceAll(/\s/g, '')) || 0) * 1000))
 const choixPerimetres = computed(() => perimetres(props.lots))
-const perimetre = ref(choixPerimetres.value.at(intermediaire.value || choixPerimetres.value.length <= 2 ? -1 : -2)?.cle ?? '')
+const perimetre = ref(intermediaire.value && choixPerimetres.value.some((p) => p.cle === 'dernier') ? 'dernier' : (choixPerimetres.value.find((p) => p.lots.length === (props.lots.length <= 2 ? props.lots.length : props.lots.length - 1))?.cle ?? ''))
 const duree = ref(intermediaire.value ? 2 : 3)
 const libellePerimetre = (p: { libelle: string; lots: readonly string[] }): string => (p.libelle === 'toute' ? t('revue.budget.toute') : t(p.lots.length === 1 ? 'revue.budget.lot' : 'revue.budget.lots', { liste: p.libelle }))
 const horsDemande = computed(() => {
@@ -51,6 +54,13 @@ const nomsLots = computed(() => {
   const choisi = choixPerimetres.value.find((p) => p.cle === perimetre.value)
   return choisi === undefined ? '' : libellePerimetre(choisi)
 })
+/** La pastille « périmètre » du titre de la carte lit le choix de la liste : une seule source. */
+const libelleCourt = computed(() => {
+  const choisi = choixPerimetres.value.find((p) => p.cle === perimetre.value)
+  if (choisi === undefined) return ''
+  return choisi.libelle === 'toute' ? t('revue.budget.toute') : choisi.libelle.replaceAll(/, | et /g, ' + ')
+})
+watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
 </script>
 
 <template>
@@ -59,7 +69,15 @@ const nomsLots = computed(() => {
     :class="{ 'volet--fige': figee }"
     data-testid="volet-budget"
   >
-    <h3 v-if="!figee">
+    <h3 v-if="figee">
+      {{ t('revue.budget.titre') }}
+      <span class="note-bleue">{{ t('revue.budget.figee') }}</span>
+      <span
+        v-if="valideeLe"
+        class="note-bleue"
+      >{{ t('revue.budget.valide_le', { date: valideeLe }) }}</span>
+    </h3>
+    <h3 v-else>
       {{ t('revue.budget.titre') }}
       <span
         v-if="!intermediaire"
@@ -267,7 +285,7 @@ const nomsLots = computed(() => {
     </div>
 
     <p
-      v-if="!figee && horsDemande.length > 0"
+      v-if="!figee && !intermediaire && horsDemande.length > 0"
       class="hors"
     >
       <strong>{{ t('revue.budget.hors_demande', { lots: horsDemande.join(', ') }) }}</strong>

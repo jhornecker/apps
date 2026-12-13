@@ -1,6 +1,7 @@
 import { computed, onMounted, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
+import { useApiParametrage } from '~/api/parametrage'
 import { codeLot, dejaValidePorteA, demandePorteB, perimetres } from '~/utils/revue-engagement-simulee'
 import { nomAffiche } from '~/utils/personnes'
 import type { FicheVue } from '~/utils/fiches/types'
@@ -14,6 +15,9 @@ import type { ValidationApi } from '~/utils/validation'
 export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
   const { t, te } = useI18n()
   const api = useApiObjets()
+  const apiPersonnes = useApiParametrage()
+  /** Noms de l'annuaire (SIMULÉ : le serveur ne sert pas encore `noms` pour le décideur d'une décision de porte). */
+  const annuaire = ref<Record<string, string>>({})
   const lien = computed(() => (Array.isArray(fiche.value.brut['liens']) ? (fiche.value.brut['liens'] as { type: string; cible: string; porte?: string }[]).find((l) => l.type === 'franchit') : undefined))
   const idInitiative = computed(() => lien.value?.cible ?? '')
   const porteCode = computed(() => lien.value?.porte ?? 'b')
@@ -24,7 +28,10 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
     try { initiative.value = (await api.lireFiche({ id: idInitiative.value })).objet } catch { initiative.value = null }
     try { validation.value = await api.lireValidation({ id: idInitiative.value }) } catch { validation.value = null }
   }
-  onMounted(charger)
+  const chargerAnnuaire = async (): Promise<void> => {
+    try { annuaire.value = Object.fromEntries((await apiPersonnes.lirePersonnes()).personnes.map((p) => [p.id, p.nom])) } catch { annuaire.value = {} }
+  }
+  onMounted(() => { void charger(); void chargerAnnuaire() })
   watch(() => fiche.value.id, charger)
 
   const tranchee = computed(() => fiche.value.statut !== 'brouillon' && fiche.value.statut !== 'soumise')
@@ -38,7 +45,7 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
   const porte = computed(() => validation.value?.portes.find((p) => p.code === porteCode.value))
   const decideur = computed(() => {
     const d = typeof fiche.value.brut['decideur'] === 'string' ? fiche.value.brut['decideur'] : null
-    return d !== null && fiche.value.noms?.[d] === undefined && te(`validation.porte.instance.${d}`) ? t('revue.instance_investissement') : nomAffiche(fiche.value.noms, d)
+    return d !== null && fiche.value.noms?.[d] === undefined && te(`validation.porte.instance.${d}`) ? t('revue.instance_investissement') : (d !== null && annuaire.value[d]) || nomAffiche(fiche.value.noms, d)
   })
   const seance = computed(() => porte.value?.prevue ?? (typeof fiche.value.brut['dateDecision'] === 'string' ? fiche.value.brut['dateDecision'] : null))
 

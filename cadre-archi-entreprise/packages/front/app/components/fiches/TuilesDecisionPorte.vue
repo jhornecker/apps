@@ -64,7 +64,7 @@ const score = computed(() => porte.value?.score)
         v-if="score"
         class="gras"
       >
-        {{ t('revue.decision.attendus', { fournis: score.fournis, total: score.total }) }}
+        {{ t('revue.decision.attendus', { fournis: score.fournis, total: score.total }, score.fournis) }}
       </p>
       <p class="detail">
         {{ avis?.decision ? t('revue.decision.avis_rendu') : avis?.demande ? t('revue.decision.avis_demande') : t('revue.decision.avis_non_demande') }}

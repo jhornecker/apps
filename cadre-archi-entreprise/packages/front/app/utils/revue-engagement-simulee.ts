@@ -23,5 +23,8 @@ export const codeLot = (id: string): string => /-(L\d+)$/.exec(id)?.[1] ?? id
 export const perimetres = (lots: readonly string[]): readonly { cle: string; libelle: string; lots: readonly string[] }[] => {
   const codes = lots.map(codeLot)
   const sortie = codes.map((_, i) => ({ cle: `n${String(i + 1)}`, lots: codes.slice(0, i + 1) }))
-  return sortie.map((p) => ({ ...p, libelle: p.lots.length === codes.length ? 'toute' : p.lots.length === 1 ? (p.lots[0] ?? '') : `${p.lots.slice(0, -1).join(', ')} et ${p.lots.at(-1) ?? ''}` }))
+  const prefixes = sortie.map((p) => ({ ...p, libelle: p.lots.length === codes.length ? 'toute' : p.lots.length === 1 ? (p.lots[0] ?? '') : `${p.lots.slice(0, -1).join(', ')} et ${p.lots.at(-1) ?? ''}` }))
+  const dernier = codes.at(-1)
+  // Le dernier lot seul : ce qui reste à engager après une porte B qui n'a couvert que les premiers.
+  return codes.length >= 2 && dernier !== undefined ? [...prefixes, { cle: 'dernier', lots: [dernier], libelle: dernier }] : prefixes
 }

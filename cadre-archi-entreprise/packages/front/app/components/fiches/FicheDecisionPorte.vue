@@ -93,7 +93,7 @@ const pastilles = computed<readonly PastilleDepliable[]>(() => [
 const texteDemande = computed(() => {
   const o = optionVolet.value
   if (o === undefined) return ''
-  return t('revue.decision.demande_texte', { lots: t(o.chiffres.lots.length === 1 ? 'revue.budget.lot' : 'revue.budget.lots', { liste: o.chiffres.libelleLots }), initiative: titreInitiative.value, montant: kEuros(o.chiffres.montant), duree: t('revue.budget.trimestres', { n: o.chiffres.duree }, o.chiffres.duree) })
+  return t('revue.decision.demande_texte', { lots: t(o.chiffres.lots.length === 1 ? 'revue.decision.lots_du' : 'revue.decision.lots_des', { liste: o.chiffres.libelleLots }), initiative: titreInitiative.value, montant: kEuros(o.chiffres.montant), duree: t('revue.budget.trimestres', { n: o.chiffres.duree }, o.chiffres.duree) })
 })
 </script>
 

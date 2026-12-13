@@ -39,13 +39,17 @@
     "valide_le": "Validée le {date}",
     "unite": "k€",
     "suit_option": "chiffres de l'option recommandée ; ils suivent l'option retenue",
-    "du_a": "{debut} → {fin}"
+    "du_a": "{debut} → {fin}",
+    "valide_en_partie": "Validé en partie"
   },
   "intermediaire": {
     "titre": "Revue intermédiaire",
     "demandee": "demandée par le projet",
     "perimetre": "périmètre : {lots}",
-    "seance": "Comité d'investissement du {date}"
+    "seance": "Comité d'investissement du {date}",
+    "seance_a_choisir": "Séance : à choisir dans le calendrier du comité d'investissement.",
+    "preparer": "Préparer le dossier",
+    "simule": "Simulé : la revue intermédiaire n'est pas encore écrite côté serveur."
   },
   "decision": {
     "porte_sur": "Porte sur",
@@ -55,13 +59,13 @@
     "perimetre": "périmètre : {lots}",
     "dans_jours": "dans {n} jours · ordre du jour à valider",
     "pas_de_seance": "aucune séance choisie",
-    "attendus": "{fournis} attendus sur {total}",
+    "attendus": "{fournis} attendu sur {total} | {fournis} attendus sur {total}",
     "avis_demande": "avis Design Authority demandé",
     "avis_non_demande": "avis Design Authority non demandé",
     "avis_rendu": "avis Design Authority rendu",
     "demande_titre": "Ce qui est demandé",
-    "demande_texte": "Lancer la réalisation de {lots} de {initiative}, pour {montant} sur {duree}.",
-    "demande_texte_toute": "Lancer la réalisation de l'initiative {initiative}, pour {montant} sur {duree}.",
+    "demande_texte": "Lancer la réalisation {lots} de l'initiative « {initiative} », pour {montant} sur {duree}.",
+    "demande_texte_toute": "Lancer la réalisation de l'initiative « {initiative} », pour {montant} sur {duree}.",
     "options_titre": "Options présentées",
     "options_aide": "décrites dans le document de la décision ; la fiche ne fait que les référencer",
     "option": "Option {n} · {titre}",
@@ -119,7 +123,9 @@
     "demande_option": "Demande initiale · Option {n}",
     "aucun_element": "Aucun élément.",
     "du": "du {date}",
-    "presidente": "président du comité"
+    "presidente": "président du comité",
+    "lots_du": "du lot {liste}",
+    "lots_des": "des lots {liste}"
   },
   "instance_investissement": "Comité d'investissement",
   "porte": {

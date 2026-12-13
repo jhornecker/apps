@@ -80,7 +80,10 @@ const charger = async (): Promise<void> => {
 onMounted(() => { void charger(); void chargerContexte() })
 watch(() => props.id, () => { etat.value = 'chargement'; void charger(); void chargerContexte() })
 
-const libellesInstance = (code: string): string => t(`validation.porte.instance.${code}`)
+/** Séances des portes : « Comité d'investissement » (UX-E21, SIMULÉ : l'instance du serveur est encore le comité DSI ou portefeuille). */
+const libellesInstance = (code: string): string => (code === 'comite_dsi' || code === 'comite_portefeuille' ? t('revue.instance_investissement') : t(`validation.porte.instance.${code}`))
+const perimetreInter = ref('')
+const simuleInter = (): void => { message.value = t('revue.intermediaire.simule') }
 /** Décisions de l'initiative lues sur ses portes et son avis préalable (statuts annoncés par le serveur). */
 const decisions = computed(() => {
   const l: { id: string; libelle: string; statut: string; date: string }[] = []
@@ -99,6 +102,7 @@ const seancesLiees = computed(() => {
   for (const p of donnees.value?.portes ?? []) {
     const a = p.avis?.prochaineSeance
     if (a && apresAujourdhui(a.date)) l.push({ date: a.date, instance: t('validation.onglet.avis_da_sans_date'), usage: t('validation.onglet.seance_avis') })
+    if (p.issue !== null && p.franchieLe !== null) l.push({ date: p.franchieLe, instance: libellesInstance(p.instance), usage: t('validation.onglet.seance_porte', { porte: p.code.toUpperCase() }) })
     if (p.prevue !== null && p.issue === null) l.push({ date: p.prevue, instance: libellesInstance(p.instance), usage: t('validation.onglet.seance_porte', { porte: p.code.toUpperCase() }) })
   }
   return l.toSorted((a, b) => a.date.localeCompare(b.date))
@@ -279,14 +283,33 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       <h2>
         {{ t('revue.intermediaire.titre') }}
         <span class="pastille-orange">{{ t('revue.intermediaire.demandee') }}</span>
-        <span class="pastille-grise">{{ t('revue.intermediaire.perimetre', { lots: 'L3' }) }}</span>
+        <span class="pastille-grise">{{ t('revue.intermediaire.perimetre', { lots: perimetreInter }) }}</span>
       </h2>
       <VoletBudgetRevue
         variante="intermediaire"
         :build="budget.build"
         :lots="budget.lots"
         :debut="budget.debut"
+        @perimetre="(v) => { perimetreInter = v }"
       />
+      <p class="inter-seance">
+        {{ t('revue.intermediaire.seance_a_choisir') }}
+      </p>
+      <div class="gestes-inter">
+        <button
+          type="button"
+          class="principal"
+          @click="simuleInter"
+        >
+          {{ t('revue.intermediaire.preparer') }}
+        </button>
+        <button
+          type="button"
+          @click="simuleInter"
+        >
+          {{ t('revue.porte.proposer') }}
+        </button>
+      </div>
     </section>
 
     <AlertesValidation
@@ -372,4 +395,6 @@ button { cursor: pointer; }
 .pastille-orange, .pastille-grise { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; }
 .pastille-orange { background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); color: var(--texte); }
 .pastille-grise { background: color-mix(in srgb, var(--texte-secondaire) 12%, var(--surface)); color: var(--texte-secondaire); }
+.inter-seance { margin: 0.6rem 0 0; color: var(--texte-secondaire); font-size: 0.85rem; }
+.gestes-inter { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
 </style>
