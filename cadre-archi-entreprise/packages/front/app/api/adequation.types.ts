@@ -81,6 +81,16 @@ export type GrapheAdequationApi = {
   schemas: { c1: DispositionApi | null; c2: DispositionApi | null }
   traits: { c1: TraitLienApi[] | null; c2: TraitLienApi[] | null }
 }
+export type VerdictProposeLuApi = {
+  regle: string
+  /** Niveau que prendrait le verdict retenu ; `null` : « à confirmer », la règle reste non notée. */
+  niveau: NiveauConformiteApi | null
+  gravite: string | null
+  question: string | null
+  explication: string | null
+  preuve: { source: string; repere: string | null; extrait: string | null } | null
+}
+export type PropositionsVerdictsLuesApi = { demandeeLe: string; enAttente: number; propositions: VerdictProposeLuApi[] }
 export type AdequationTechniqueApi = {
   application: ApplicationAdequationApi
   criteres: NotationApplication['criteres']
@@ -90,9 +100,10 @@ export type AdequationTechniqueApi = {
   technologies: TechnologieUtilisee[]
   conformite: ConformiteApi
   graphe: GrapheAdequationApi
+  propositionsVerdicts: PropositionsVerdictsLuesApi | null
   avis: AvisGeneralApi | null
   revue: RevueOngletApi
-  gestes: { noter: Geste; graphe: Geste; validerGraphe: Geste; exporter: Geste; ouvrirNc: Geste; ncAOuvrir: number }
+  gestes: { noter: Geste; graphe: Geste; validerGraphe: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
 }
 
 /** Saisie du brouillon envoyée à l'aperçu et à l'enregistrement : seuls les champs changés (un champ absent reste inchangé côté serveur). */

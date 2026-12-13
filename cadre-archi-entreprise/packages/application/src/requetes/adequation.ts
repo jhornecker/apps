@@ -1,13 +1,14 @@
 import {
   AppId, AvisGeneral, BAREME_CONFORMITE, ClassementTime, Criticite, ok, DateIso, disposer, Disposition, contradictionsOuvertes, echangesEnQuestion, ecartTime, EtatFamille, etatRevueAxe,
-  FamilleRegle, finDeSupportApplication, GrapheApplication, NiveauConformite, NiveauRegle, noteArchitectureCascade, NoteArchitectureCascade, noteProposee, NoteSurCinq, NotationApplication,
+  FamilleRegle, finDeSupportApplication, GraviteNc, Preuve, GrapheApplication, NiveauConformite, NiveauRegle, noteArchitectureCascade, NoteArchitectureCascade, noteProposee, NoteSurCinq, NotationApplication,
   niveauDepuisNote, optionsRetenue, prioriteRefonte, RegId, resoudreChoix, schemasEvaluation, StatutRevue, timePropose, VerdictApplication, VerificationRegle,
-  type Application, type AxeNotation, type Regle, type Result,
+  type Application, type AxeNotation, type NotationConformite, type Regle, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { niveauDepuisProposition } from '../commandes/verdicts-proposes-application.ts'
 import { transformationFonctionnelle, transformationTechnique, type Appliquer, type SaisieFonctionnelle, type SaisieTechnique } from '../commandes/noter-adequation.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { TraitLien, traitsLiens } from './traits-liens.ts'
@@ -88,6 +89,18 @@ export const FamilleConformite = z.strictObject({
   saisie: z.strictObject({ niveau: NiveauConformite, motif: z.string().nullable(), par: z.string(), le: DateIso }).nullable(),
 })
 
+/** Verdict proposé par l'assistant et pas encore traité : `niveau` est celui que prendrait le verdict retenu, `null` pour un « à confirmer » (la règle reste non notée). */
+export const VerdictProposeLu = z.strictObject({
+  regle: RegId,
+  niveau: NiveauConformite.nullable(),
+  gravite: GraviteNc.nullable(),
+  question: z.string().nullable(),
+  explication: z.string().nullable(),
+  preuve: Preuve.nullable(),
+})
+/** Dernière demande de verdicts à l'assistant : seules les propositions en attente sont rendues. `null` : aucune demande. */
+export const PropositionsVerdictsLues = z.strictObject({ demandeeLe: DateIso, enAttente: z.number().int(), propositions: z.array(VerdictProposeLu) })
+
 export const AdequationTechnique = z.strictObject({
   application: Application_,
   criteres: NotationApplication.shape.criteres,
@@ -115,9 +128,10 @@ export const AdequationTechnique = z.strictObject({
     schemas: z.strictObject({ c1: Disposition.nullable(), c2: Disposition.nullable() }),
     traits: z.strictObject({ c1: z.array(TraitLien).nullable(), c2: z.array(TraitLien).nullable() }),
   }),
+  propositionsVerdicts: PropositionsVerdictsLues.nullable(),
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
-  gestes: z.strictObject({ noter: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
+  gestes: z.strictObject({ noter: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Retenir ou écarter un verdict proposé par l'assistant. */ propositions: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
 })
 export type AdequationTechnique = z.infer<typeof AdequationTechnique>
 
@@ -227,6 +241,13 @@ const comptesDe = (verdicts: readonly VerdictApplication[], actives: number) => 
   return { conforme: c('conforme'), moyennement: c('moyennement_conforme'), nonConforme: c('non_conforme'), nonApplicable: c('non_applicable'), nonNotees: Math.max(0, actives - verdicts.length) }
 }
 
+const propositionsEnAttente = (bloc: NotationConformite['propositionsVerdicts']): z.infer<typeof PropositionsVerdictsLues> | null => {
+  if (bloc === null) return null
+  const propositions = bloc.propositions.filter((p) => p.etat === 'propose')
+    .map((p) => ({ regle: p.regle, niveau: niveauDepuisProposition(p), gravite: p.gravite, question: p.question, explication: p.explication, preuve: p.preuve }))
+  return { demandeeLe: bloc.demandeeLe, enAttente: propositions.length, propositions }
+}
+
 /** Onglet « Adéquation technique » : santé, conformité à l'architecture (cascade), schémas C1 / C2, avis, mise à jour. Tout rôle reconnu. */
 const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique' | 'apercuAdequationTechnique', id: string, saisie?: SaisieTechnique): Promise<Result<AdequationTechnique, ErreurCommande>> => {
     const l = await lire(deps, action, id, saisie === undefined ? undefined : transformationTechnique(saisie))
@@ -276,6 +297,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
         schemas: { c1, c2 },
         traits: { c1: traitsLiens(c1, { graphe: c.graphe }, enQuestion), c2: traitsLiens(c2, { graphe: c.graphe }, enQuestion) },
       },
+      propositionsVerdicts: propositionsEnAttente(c.propositionsVerdicts),
       avis: app.avisTechnique,
       revue: revueDe(app, 'sante', ctx, signaux, fin, n.revue.motifs.filter((m) => m.motif === 'livraison' || m.motif === 'referentiel_techno')),
       gestes: {
@@ -285,6 +307,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
         exporter: geste(u, 'exporterSchemaApplication'),
         ouvrirNc: !extensionsActives(deps).includes('architecture') ? { permis: false, raison: 'extension_inactive' }
           : ncAOuvrir === 0 ? { permis: false, raison: 'aucune_nc' } : geste(u, 'ouvrirNcDepuisVerdict'),
+        propositions: geste(u, 'retenirVerdictsProposesApplication', 'ecarterVerdictProposeApplication'),
         ncAOuvrir,
       },
     })

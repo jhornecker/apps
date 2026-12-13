@@ -121,6 +121,10 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
             v-model:brouillon="brouillon"
             :conformite="vueTechnique.conformite"
             :modifiable="modifiable"
+            :application="lu.application.id"
+            :propositions="(lu as AdequationTechniqueApi).propositionsVerdicts"
+            :geste-propositions="(lu as AdequationTechniqueApi).gestes.propositions"
+            @change="relire"
           />
           <OuvrirNcVerdicts
             :id="lu.application.id"
