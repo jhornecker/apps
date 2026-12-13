@@ -258,9 +258,9 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     const u = req.identite.utilisateur()
     return { id: u?.id ?? null, roles: u?.roles ?? [] }
   })
+  if (options.assistantMcp === true && options.secretsInternes !== undefined) activerAssistantMcp(serveur, { secrets: options.secretsInternes, reglageAutre, maintenant: options.maintenant ?? (() => new Date()) })
   if (options.application !== undefined) enregistrerRoutes(serveur, options.application)
   if (options.application !== undefined) enregistrerRoutesPersonnes(serveur, { journal: options.application.journal, horloge: options.application.horloge, annuaire: options.personnes?.annuaire ?? new AnnuairePersonnesAucun(), nomClient: options.personnes?.nomClient, journalTechnique: options.personnes?.journalTechnique })
-  if (options.assistantMcp === true && options.secretsInternes !== undefined) activerAssistantMcp(serveur, { secrets: options.secretsInternes, reglageAutre, maintenant: options.maintenant ?? (() => new Date()) })
   if (options.swagger === true) enregistrerSwagger(serveur)
   if (options.mcp !== undefined) enregistrerMcpApi(serveur, { reglageAutre, journaliser: options.mcp.journaliser })
   return serveur

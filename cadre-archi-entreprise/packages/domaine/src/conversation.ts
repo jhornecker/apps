@@ -6,6 +6,8 @@ import { CollecteProposee, CreationProposee, ModificationProposee, ObjetPropose,
 import { CorrespondanceValeur } from './conversation-correspondance.ts'
 import { MasseProposee } from './conversation-masse.ts'
 import { LectureTableau } from './conversation-tableau.ts'
+import { CommandeProposee } from './conversation-commande.ts'
+export * from './conversation-commande.ts'
 export * from './conversation-base.ts'
 export * from './conversation-valeur.ts'
 export * from './conversation-source.ts'
@@ -47,17 +49,19 @@ export const PropositionBase = z.strictObject({
   prealables: z.array(PrealableSaisie).max(5).default([]),
   /** Mise à jour en masse par segment (UX-E13-L4) ou depuis une source (L5, L6) ; nulle pour une création, une collecte, une modification : une proposition d'avant se relit. */
   masse: MasseProposee.nullable().default(null),
+  /** UX-E18-F08 : une commande du catalogue proposée par l'assistant ; nulle pour les autres genres. */
+  commande: CommandeProposee.nullable().default(null),
   /** UX-E13-L6 (§ 22) : posée par le code quand il annule la proposition (fichier retiré) ; nulle sinon. Une raison suppose le statut `annulee`. */
   raisonAnnulation: RaisonAnnulation.nullable().default(null),
 })
 /**
- * Une proposition porte **exactement un des quatre** : 1 à 10 objets (création), une collecte (le classeur fait foi, aucun objet), une
+ * Une proposition porte **exactement un des cinq** (dont une commande du catalogue, UX-E18-F08) : 1 à 10 objets (création), une collecte (le classeur fait foi, aucun objet), une
  * modification (aucun objet) ou une masse (aucun objet). Une `creation` suppose des objets, de mêmes clés ; des `prealables` suppose une création,
  * une modification ou une masse (une valeur créée pour tout un segment). Sinon `proposition_incoherente`.
  */
 export const Proposition = PropositionBase.superRefine((p, ctx) => {
   const incoherent = (): void => ctx.addIssue({ code: 'custom', path: ['objets'], message: 'proposition_incoherente' })
-  const genres = (p.objets.length > 0 ? 1 : 0) + (p.collecte === null ? 0 : 1) + (p.modification === null ? 0 : 1) + (p.masse === null ? 0 : 1)
+  const genres = (p.objets.length > 0 ? 1 : 0) + (p.collecte === null ? 0 : 1) + (p.modification === null ? 0 : 1) + (p.masse === null ? 0 : 1) + (p.commande === null ? 0 : 1)
   if (genres !== 1) incoherent()
   if (p.creation !== null) {
     const cles = (l: readonly { cle: string }[]): string => l.map((x) => x.cle).join(',')

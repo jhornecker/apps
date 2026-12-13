@@ -134,7 +134,12 @@ import { lireInvitationRevue } from './requetes/invitation.ts'
 import { lireJurisprudence } from './requetes/jurisprudence.ts'
 import { proposerDecisionsComparables } from './commandes/jurisprudence-assistant.ts'
 import { lireSchema } from './requetes/schema.ts'
+import { err, type Result } from '@cadre/domaine'
+import { validation, type ErreurCommande } from './commandes/commun.ts'
 import { creerRegistre } from './chat/registre.ts'
+import { creerOutilProposerCommande } from './chat/outils-commande.ts'
+import { confirmerCommande, type ExecuterCommande } from './commandes/chat-commande.ts'
+import { simulerAvec, type ResultatSimulation } from './simulation/jouer.ts'
 import { extensionsActives } from './extensions.ts'
 import { creerConversation, envoyerMessage, supprimerConversation, type ConfirmerEnAttente } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
@@ -214,8 +219,24 @@ export const composerUseCases = (deps: DepsApplication) => {
   const confirmerCreation = confirmerProposition(deps, casTraces, casPrealables)
   const confirmerEdition = confirmerModification(deps, casTraces, casPrealables)
   const confirmationMasse = confirmerMasse(deps, casTraces, casPrealables)
+  // UX-E18-F08 : une commande du catalogue proposée par l'assistant. Jouée à blanc (dépôt de simulation) pour la carte, rejouée pour de bon à la confirmation.
+  type Appelable = (entree: unknown) => Promise<Result<unknown, ErreurCommande>>
+  const appelable = (cas: object, nom: string): Appelable | undefined => {
+    const f = (cas as Record<string, unknown>)[nom]
+    return typeof f === 'function' ? (f as Appelable) : undefined
+  }
+  const executerCommande: ExecuterCommande = async (nom, entree, trace) => {
+    if (deps.commandes?.propose(nom) !== true) return undefined
+    return appelable(casTraces(trace), nom)?.(entree)
+  }
+  const composerPlein = (d: DepsApplication): Record<string, unknown> => composerUseCases(d)
+  const simuler = async (nom: string, entree: Record<string, unknown>): Promise<ResultatSimulation | undefined> => {
+    if (deps.commandes?.propose(nom) !== true) return undefined
+    return simulerAvec(deps, composerPlein, async (cas) => (await appelable(cas, nom)?.(entree)) ?? err(validation('commande', 'commande_inconnue')))
+  }
+  const confirmationCommande = confirmerCommande(deps, executerCommande)
   const confirmer: ConfirmerEnAttente = async ({ genre, ...entree }) => {
-    const r = await (genre === 'masse' ? confirmationMasse : genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
+    const r = await (genre === 'commande' ? confirmationCommande : genre === 'masse' ? confirmationMasse : genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
     return r.ok ? ok({ statut: r.valeur.statut }) : r
   }
   return {
@@ -227,12 +248,13 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE, ...OUTILS_MASSE, ...OUTILS_MASSE_SOURCE, ...OUTILS_TABLEAU_LECTURE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...(deps.commandes === undefined ? [] : [creerOutilProposerCommande(simuler)]), ...OUTILS_SOURCE, ...OUTILS_MASSE, ...OUTILS_MASSE_SOURCE, ...OUTILS_TABLEAU_LECTURE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
     deposerFichierChat: deposerFichierChat(deps),
     retirerFichierChat: retirerFichierChat(deps),
     confirmerProposition: confirmerCreation,
     confirmerModification: confirmerEdition,
     confirmerMasse: confirmationMasse,
+    confirmerCommande: confirmationCommande,
     reprendreMasse: reprendreMasse(deps, casTraces),
     arreterMasse: arreterMasse(deps),
     lireLignesMasse: lireLignesMasse(deps),

@@ -14,6 +14,7 @@ export const enAttente: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -392,6 +393,7 @@ export const avecAlertePlafond: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -780,6 +782,7 @@ export const executee: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -1210,6 +1213,7 @@ export const porteur: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -1588,6 +1592,7 @@ export const pourcentage: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -1964,6 +1969,7 @@ export const decalage: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -2145,6 +2151,7 @@ export const grande: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -5948,6 +5955,7 @@ export const enCours: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -8581,6 +8589,7 @@ export const interrompue: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -11448,6 +11457,7 @@ export const arretee: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -14313,6 +14323,7 @@ export const arretDemandee: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -16944,6 +16955,7 @@ export const orpheline: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -19574,6 +19586,7 @@ export const annulee: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -19934,6 +19947,7 @@ export const expiree: PropositionVueApi = {
   "collecte": null,
   "raisonAnnulation": null,
   "modifiable": false,
+  "commande": null,
   "masse": {
     "origine": {
       "genre": "segment",
@@ -20389,6 +20403,7 @@ export const conversationMasse: ConversationVueApi = {
       "collecte": null,
       "raisonAnnulation": null,
       "modifiable": false,
+      "commande": null,
       "masse": {
         "origine": {
           "genre": "segment",

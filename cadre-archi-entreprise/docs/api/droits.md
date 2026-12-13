@@ -78,6 +78,7 @@
 | POST | `/commandes/cloturerExercice` | commande | cloturerExercice | architecte, decideur |
 | POST | `/commandes/commenterIdee` | commande | commenterIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/configurerNotifications` | commande | configurerNotifications | architecte |
+| POST | `/commandes/confirmerCommande` | commande | confirmerCommande | architecte, decideur, porteur |
 | POST | `/commandes/confirmerMasse` | commande | confirmerMasse | architecte, decideur, porteur |
 | POST | `/commandes/confirmerModification` | commande | confirmerModification | architecte, decideur, porteur |
 | POST | `/commandes/confirmerProposition` | commande | confirmerProposition | architecte, porteur |

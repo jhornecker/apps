@@ -124,8 +124,8 @@ const reponseTapeeDe = async (deps: DepsChat, utilisateur: { id: string; roles: 
 }
 
 /** Genre d'une proposition (la collecte et la création alignée suivent la création, comme avant L4). */
-export type GenreProposition = 'creation' | 'modification' | 'masse'
-export const genreDe = (p: Pick<Proposition, 'modification' | 'masse'>): GenreProposition => (p.masse !== null ? 'masse' : p.modification !== null ? 'modification' : 'creation')
+export type GenreProposition = 'creation' | 'modification' | 'masse' | 'commande'
+export const genreDe = (p: Pick<Proposition, 'modification' | 'masse' | 'commande'>): GenreProposition => (p.commande !== null ? 'commande' : p.masse !== null ? 'masse' : p.modification !== null ? 'modification' : 'creation')
 
 /**
  * Confirmation d'une proposition en attente par le **code** (le « oui » tapé, `estAcquiescement`) : le modèle n'est pas appelé. La

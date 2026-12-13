@@ -1,9 +1,10 @@
 import { composerUseCases, ContextePageEntree, EntreeLignesMasse, EntreeTelechargerArbitrage, LIMITES_CHAT, ReponseCorrespondance, ReponseQuestion, type ConversationVue, type EvenementChat } from '@cadre/application'
-import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, FichierId, IdTableau, Instant, LigneCreation, LigneLien, LigneMasse, ModificationProposee, OrigineMasseVue, PropositionBase, QuestionTableau, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
+import { assainirChampsJournal, BilanMasse, BlocChat, CommandeProposee, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, FichierId, IdTableau, Instant, LigneCreation, LigneLien, LigneMasse, ModificationProposee, OrigineMasseVue, PropositionBase, QuestionTableau, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { decrire } from './catalogue.ts'
+import { creerCommandesCatalogue } from './commandes-assistant.ts'
 import { passerelleAssistantDe, registreViaMcp } from './registre-assistant.ts'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
@@ -55,7 +56,8 @@ const SortieMasse = z.strictObject({
 /** Une page de lignes d'une masse (`GET /chat/conversations/:id/propositions/:proposition/lignes`). */
 const SortiePageLignesMasse = z.strictObject({ page: z.number().int().min(1), pages: z.number().int().min(1), total: z.number().int().min(0), lignes: z.array(LigneMasseSortie), creations: z.array(LigneCreationSortie) })
 
-const SortieProposition = PropositionBase.omit({ jeton: true, objets: true, modification: true, creation: true, masse: true }).extend({
+const SortieProposition = PropositionBase.omit({ jeton: true, objets: true, modification: true, creation: true, masse: true, commande: true }).extend({
+  commande: CommandeProposee.omit({ entree: true, empreintes: true }).nullable(),
   jeton: z.string().nullable(),
   modifiable: z.boolean(),
   modification: ModificationProposee.omit({ empreinte: true, changements: true }).nullable(),
@@ -95,7 +97,9 @@ export const formaterEvenement = (e: EvenementChat): string => `event: ${e.type}
  * ensuite le tour est mené jusqu'au bout, même si le client se déconnecte (le résultat est enregistré, reprise par la lecture
  * de la conversation).
  */
-export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes): void => {
+export const enregistrerRoutesChat = (serveur: FastifyInstance, depsBase: DepsRoutes): void => {
+  // UX-E18-F08 : avec l'assistant branché sur le catalogue, il peut proposer toute commande du catalogue (carte, confirmation).
+  const deps: DepsRoutes = passerelleAssistantDe(serveur) === undefined ? depsBase : { ...depsBase, commandes: creerCommandesCatalogue(serveur) }
   lecture(serveur, deps, '/chat/etat', strict({}), SortieEtat, (c) => c.lireEtatChat())
   lecture(serveur, deps, '/chat/conversations', strict({}), z.array(ResumeConversation), (c) => c.listerConversations())
   lecture(serveur, deps, '/chat/conversations/:id', strict({ id: ConvId }), SortieConversation, (c, e) => c.lireConversation(e))
@@ -156,6 +160,11 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     (c, e) => c.confirmerModification(e), { config: limiteStricte(30, 60_000) },
   )
   // Mise à jour en masse (UX-E13-L4) : seul ce clic, ou le « oui » tapé reconnu par le code, écrit ; « Reprendre » rejoue les lignes non tentées.
+  // UX-E18-F08 : confirmation d'une commande du catalogue proposée par l'assistant ; rejoue la vraie commande avec l'identité de l'utilisateur.
+  commande(
+    serveur, deps, 'confirmerCommande', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
+    (c, e) => c.confirmerCommande(e), { config: limiteStricte(30, 60_000) },
+  )
   commande(
     serveur, deps, 'confirmerMasse', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
     (c, e) => c.confirmerMasse(e), { config: limiteStricte(10, 60_000) },

@@ -336,6 +336,9 @@ export const PERMISSIONS = {
   modifierProposition: ARCHITECTE_PORTEUR,
   // Modification d'un objet par consigne (UX-E13-L1) : l'union des rôles des commandes de `COMMANDES_SAISIE` (test d'égalité) ; chaque commande contrôle ensuite le sien
   proposerModification: SAUF_LECTEUR,
+  /** UX-E18-F08 : propose une commande du catalogue ; la commande contrôle elle-même le rôle (vérifié avant la carte, puis à la confirmation). */
+  proposerCommande: SAUF_LECTEUR,
+  confirmerCommande: SAUF_LECTEUR,
   /** Offre de l'outil `remplir_depuis_source` (UX-E13-L3) ; chaque valeur est ensuite gardée par la commande qui l'écrit. */
   remplirDepuisSource: SAUF_LECTEUR,
   confirmerModification: SAUF_LECTEUR,

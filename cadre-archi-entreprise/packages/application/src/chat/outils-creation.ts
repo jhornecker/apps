@@ -102,7 +102,7 @@ export const construireProposition = async (
   }
   if (options.forme !== 'carte') {
     const synthese = await synthetiser(objets, v, { depot: c.deps.depot, extensions: c.deps.extensions, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
-    return { proposition: { ...commun, synthese, creation: null, masse: null, prealables: [] } }
+    return { proposition: { ...commun, synthese, creation: null, masse: null, commande: null, prealables: [] } }
   }
   const complements = options.complements ?? new Map<string, readonly ChangementNormalise[]>()
   const refusComplement = erreurComplements(c, objets, complements)

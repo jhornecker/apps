@@ -554,6 +554,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   confirmerProposition: async (i, j) => (await avecProposition(i, j)).cas.confirmerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
   confirmerModification: async (i, j) => (await avecProposition(i, j, true)).cas.confirmerModification({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
   confirmerMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.confirmerMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  confirmerCommande: async (i, j) => (await avecProposition(i, j, 'commande')).cas.confirmerCommande({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
   reprendreMasse: async (i, j) => (await avecProposition(i, j, 'interrompue')).cas.reprendreMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   retirerFichierChat: async (i, j) => {
     const conversations = new DepotConversationsMemoire()
@@ -612,7 +613,7 @@ import { proposition as proposeSource } from './chat-source-l5-donnees.ts'
 const JETON = 'a'.repeat(48)
 /** Une conversation du propriétaire avec une proposition d'initiative en attente. */
 const avecProposition = Object.assign(
-  async (i: Identite, j: JournalAccesMemoire, mode: boolean | 'masse' | 'source' | 'interrompue' | 'en_cours' = false) => {
+  async (i: Identite, j: JournalAccesMemoire, mode: boolean | 'masse' | 'source' | 'interrompue' | 'en_cours' | 'commande' = false) => {
     const modification = mode === true
     const masse = mode === 'masse' || mode === 'source' || mode === 'interrompue' || mode === 'en_cours'
     const conversations = new DepotConversationsMemoire()
@@ -627,7 +628,7 @@ const avecProposition = Object.assign(
     }
     const masseUtilisee = mode === 'source' ? proposeSource('fichier').masse : exemple
     await conversations.ecrire({
-      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: mode === 'interrompue' ? 'echec' : mode === 'en_cours' ? 'en_cours' : 'en_attente', fondeeSurDonnees: false, objets: modification || masse ? [] : [objet], synthese: [], resultat: [], erreur: mode === 'interrompue' ? { code: 'masse_interrompue' } : null, collecte: null, modification: modification ? edition : null, creation: null, masse: masse ? (masseUtilisee as never) : null, prealables: [], raisonAnnulation: null }],
+      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: mode === 'interrompue' ? 'echec' : mode === 'en_cours' ? 'en_cours' : 'en_attente', fondeeSurDonnees: false, objets: modification || masse || mode === 'commande' ? [] : [objet], synthese: [], resultat: [], erreur: mode === 'interrompue' ? { code: 'masse_interrompue' } : null, collecte: null, modification: modification ? edition : null, creation: null, masse: masse ? (masseUtilisee as never) : null, commande: mode === 'commande' ? { commande: 'definirPriorite', entree: { id: 'INI-011', priorite: 'p1' }, resume: 'Priorité', sansApercu: false, effets: [], differences: [], empreintes: {}, bilan: null } : null, prealables: [], raisonAnnulation: null }],
     })
     ultime = c.id
     const d = await base(i, j)

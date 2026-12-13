@@ -31,6 +31,7 @@ export const conversationFichier: ConversationVueApi = {
       "collecte": null,
       "raisonAnnulation": null,
       "modifiable": false,
+      "commande": null,
       "masse": {
         "origine": {
           "genre": "source",
@@ -335,6 +336,7 @@ export const conversationChat: ConversationVueApi = {
       "collecte": null,
       "raisonAnnulation": null,
       "modifiable": false,
+      "commande": null,
       "masse": {
         "origine": {
           "genre": "source",

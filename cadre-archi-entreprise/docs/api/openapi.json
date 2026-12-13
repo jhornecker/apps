@@ -11998,6 +11998,9 @@
                               }
                             ]
                           },
+                          "commande": {
+                            "$ref": "#/components/schemas/S_fe7adf90ab72a86b"
+                          },
                           "jeton": {
                             "type": [
                               "string",
@@ -12356,6 +12359,7 @@
                           "collecte",
                           "prealables",
                           "raisonAnnulation",
+                          "commande",
                           "jeton",
                           "modifiable",
                           "modification",
@@ -14646,7 +14650,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_baf39f1bcb6a112f"
+                  "$ref": "#/components/schemas/S_52db7825057df3e0"
                 }
               }
             }
@@ -15376,7 +15380,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_baf39f1bcb6a112f"
+                  "$ref": "#/components/schemas/S_52db7825057df3e0"
                 }
               }
             }
@@ -16426,6 +16430,86 @@
         }
       }
     },
+    "/commandes/confirmerCommande": {
+      "post": {
+        "operationId": "confirmerCommande",
+        "summary": "Confirmer commande",
+        "tags": [
+          "chat"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "confirmerCommande",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "conversation": {
+                    "type": "string",
+                    "pattern": "^CNV-[0-9a-f]{12}$"
+                  },
+                  "proposition": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "jeton": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "conversation",
+                  "proposition",
+                  "jeton"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_52db7825057df3e0"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/commandes/confirmerMasse": {
       "post": {
         "operationId": "confirmerMasse",
@@ -16477,7 +16561,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_baf39f1bcb6a112f"
+                  "$ref": "#/components/schemas/S_52db7825057df3e0"
                 }
               }
             }
@@ -16557,7 +16641,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_baf39f1bcb6a112f"
+                  "$ref": "#/components/schemas/S_52db7825057df3e0"
                 }
               }
             }
@@ -16636,7 +16720,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_baf39f1bcb6a112f"
+                  "$ref": "#/components/schemas/S_52db7825057df3e0"
                 }
               }
             }
@@ -27703,7 +27787,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_baf39f1bcb6a112f"
+                  "$ref": "#/components/schemas/S_52db7825057df3e0"
                 }
               }
             }
@@ -33677,7 +33761,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_baf39f1bcb6a112f"
+                  "$ref": "#/components/schemas/S_52db7825057df3e0"
                 }
               }
             }
@@ -60845,162 +60929,6 @@
         ],
         "additionalProperties": false
       },
-      "S_4a6d09528e06a396": {
-        "id": {
-          "type": "string",
-          "pattern": "^PRO-\\d{1,3}$"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_abcbb1ad9e30"
-        },
-        "expireLe": {
-          "$ref": "#/components/schemas/S_abcbb1ad9e30"
-        },
-        "statut": {
-          "type": "string",
-          "enum": [
-            "en_attente",
-            "en_cours",
-            "executee",
-            "echec",
-            "annulee",
-            "remplacee",
-            "expiree"
-          ]
-        },
-        "fondeeSurDonnees": {
-          "type": "boolean"
-        },
-        "synthese": {
-          "maxItems": 2000,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_e66b7339f454"
-          }
-        },
-        "resultat": {
-          "default": [],
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "cle": {
-                "type": "string"
-              },
-              "id": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "cle",
-              "id"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "erreur": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string"
-                },
-                "chemin": {
-                  "type": "string"
-                },
-                "detail": {
-                  "type": "string"
-                },
-                "cle": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "code"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "collecte": {
-          "$ref": "#/components/schemas/S_cf59d3d734fe0126"
-        },
-        "prealables": {
-          "default": [],
-          "maxItems": 5,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_ff05f5332ac9"
-          }
-        },
-        "raisonAnnulation": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "fichier_retire"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "jeton": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "modifiable": {
-          "type": "boolean"
-        },
-        "modification": {
-          "$ref": "#/components/schemas/S_5992480d834efdba"
-        },
-        "creation": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "objets": {
-                  "minItems": 1,
-                  "maxItems": 10,
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/S_c9d0b5b5cb1e"
-                  }
-                },
-                "bilan": {
-                  "default": [],
-                  "maxItems": 30,
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/S_968a14f12d46"
-                  }
-                }
-              },
-              "required": [
-                "objets",
-                "bilan"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "masse": {
-          "$ref": "#/components/schemas/S_d5664f9f467dc834"
-        }
-      },
       "S_4a7f12de19b046e7": {
         "type": "object",
         "properties": {
@@ -61822,6 +61750,33 @@
           }
         ]
       },
+      "S_52db7825057df3e0": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_9bf63163dfbb2447"
+        },
+        "required": [
+          "id",
+          "creeLe",
+          "expireLe",
+          "statut",
+          "fondeeSurDonnees",
+          "synthese",
+          "resultat",
+          "erreur",
+          "collecte",
+          "prealables",
+          "raisonAnnulation",
+          "commande",
+          "jeton",
+          "modifiable",
+          "modification",
+          "creation",
+          "masse"
+        ],
+        "additionalProperties": false
+      },
       "S_53329082a808": {
         "type": "string",
         "minLength": 1,
@@ -62010,6 +61965,83 @@
           "apres"
         ],
         "additionalProperties": false
+      },
+      "S_5629ad326bb1fc5d": {
+        "commande": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "resume": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "sansApercu": {
+          "type": "boolean"
+        },
+        "effets": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_d17fb4d261f5"
+          }
+        },
+        "differences": {
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_5d3a0f0ff32a"
+          }
+        },
+        "bilan": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "statut": {
+                  "type": "string",
+                  "enum": [
+                    "appliquee",
+                    "echec"
+                  ]
+                },
+                "erreur": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "chemin": {
+                          "type": "string",
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "statut",
+                "erreur"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
       },
       "S_563247439030": {
         "type": "string",
@@ -62333,6 +62365,46 @@
         ],
         "additionalProperties": false
       },
+      "S_5d3a0f0ff32a": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "titre": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nature": {
+            "type": "string",
+            "enum": [
+              "creation",
+              "modification",
+              "suppression"
+            ]
+          },
+          "champs": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_d393cd3521ef"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "titre",
+          "nature",
+          "champs"
+        ],
+        "additionalProperties": false
+      },
       "S_5d77a92a5946": {
         "default": 700,
         "$ref": "#/components/schemas/S_7716cb81f944"
@@ -62379,6 +62451,21 @@
           "type": "number",
           "const": 4
         }
+      },
+      "S_600c8374c69be808": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_5629ad326bb1fc5d"
+        },
+        "required": [
+          "commande",
+          "resume",
+          "sansApercu",
+          "effets",
+          "differences",
+          "bilan"
+        ],
+        "additionalProperties": false
       },
       "S_603013a8a7e1": {
         "type": "integer",
@@ -68289,6 +68376,165 @@
         ],
         "additionalProperties": false
       },
+      "S_9bf63163dfbb2447": {
+        "id": {
+          "type": "string",
+          "pattern": "^PRO-\\d{1,3}$"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_abcbb1ad9e30"
+        },
+        "expireLe": {
+          "$ref": "#/components/schemas/S_abcbb1ad9e30"
+        },
+        "statut": {
+          "type": "string",
+          "enum": [
+            "en_attente",
+            "en_cours",
+            "executee",
+            "echec",
+            "annulee",
+            "remplacee",
+            "expiree"
+          ]
+        },
+        "fondeeSurDonnees": {
+          "type": "boolean"
+        },
+        "synthese": {
+          "maxItems": 2000,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_e66b7339f454"
+          }
+        },
+        "resultat": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cle": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cle",
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "erreur": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "chemin": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "cle": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collecte": {
+          "$ref": "#/components/schemas/S_cf59d3d734fe0126"
+        },
+        "prealables": {
+          "default": [],
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_ff05f5332ac9"
+          }
+        },
+        "raisonAnnulation": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "fichier_retire"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "commande": {
+          "$ref": "#/components/schemas/S_fe7adf90ab72a86b"
+        },
+        "jeton": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "modifiable": {
+          "type": "boolean"
+        },
+        "modification": {
+          "$ref": "#/components/schemas/S_5992480d834efdba"
+        },
+        "creation": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "objets": {
+                  "minItems": 1,
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/S_c9d0b5b5cb1e"
+                  }
+                },
+                "bilan": {
+                  "default": [],
+                  "maxItems": 30,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/S_968a14f12d46"
+                  }
+                }
+              },
+              "required": [
+                "objets",
+                "bilan"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "masse": {
+          "$ref": "#/components/schemas/S_d5664f9f467dc834"
+        }
+      },
       "S_9c0261dd8ec6": {
         "maxItems": 6,
         "type": "array",
@@ -70871,32 +71117,6 @@
         "items": {
           "$ref": "#/components/schemas/S_1906f8be6f0b"
         }
-      },
-      "S_baf39f1bcb6a112f": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_4a6d09528e06a396"
-        },
-        "required": [
-          "id",
-          "creeLe",
-          "expireLe",
-          "statut",
-          "fondeeSurDonnees",
-          "synthese",
-          "resultat",
-          "erreur",
-          "collecte",
-          "prealables",
-          "raisonAnnulation",
-          "jeton",
-          "modifiable",
-          "modification",
-          "creation",
-          "masse"
-        ],
-        "additionalProperties": false
       },
       "S_bc01cccdbbe7": {
         "type": "object",
@@ -78700,6 +78920,16 @@
           "confiance"
         ],
         "additionalProperties": false
+      },
+      "S_fe7adf90ab72a86b": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_600c8374c69be808"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "S_fe82d0e4027b": {
         "type": "string",

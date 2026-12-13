@@ -1,0 +1,54 @@
+import type { CommandesCatalogue } from '@cadre/application'
+import type { FastifyInstance } from 'fastify'
+import { catalogueDe, type EntreeCatalogue } from './catalogue.ts'
+
+// UX-E18-F08 : les commandes du catalogue que l'assistant de Cadre peut proposer (carte puis confirmation). Rempli depuis le catalogue d'API : le nom, le schéma
+// d'entrée de la route et la nature viennent du code des routes, jamais d'une liste à part ; seules deux listes sont écrites ici et figées par un test.
+
+/** Commandes jamais proposées : dépôts de fichiers (l'assistant ne dépose pas de fichier) et chargement ou restauration du référentiel entier. */
+export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
+  'joindreDocument', 'importerDocuments', 'extraireDepuisDocuments', 'deposerFichierChat', 'retirerFichierChat', 'importerTranscription', 'importerCommentaires',
+  'chargerJeuDonnees', 'analyserJeuDonnees', 'reindexer',
+  // Accès et rôles : la gestion des droits n'est pas une affaire de l'assistant.
+  'inviterPersonne', 'retirerAccesPersonne', 'changerRolePersonne', 'definirPerimetre',
+]
+
+/** Domaines dont aucune commande n'est proposée : la conversation elle-même (confirmer, déposer, annuler) et les périmètres. */
+export const DOMAINES_COMMANDES_FERMES: readonly string[] = ['chat', 'perimetres']
+
+/** Commandes qui ont un effet hors du dépôt d'objets : pas d'aperçu possible, la carte énonce ces phrases (Q5). */
+export const EFFETS_COMMANDES: Readonly<Record<string, readonly string[]>> = {
+  envoyerAlertes: ['Des notifications partiront aux personnes concernées.'],
+  genererBrouillonAdr: ['Le modèle rédigera un brouillon de décision.'],
+  genererSchema: ['Le modèle générera un schéma d’architecture.'],
+  regenererSchema: ['Le modèle regénérera un schéma d’architecture.'],
+  genererDossier: ['Le modèle générera un dossier.'],
+  qualifierDepuisEdb: ['Le modèle analysera l’expression de besoin.'],
+  redigerCompteRendu: ['Le modèle rédigera le compte rendu.'],
+  proposerIssuesDepuisTranscription: ['Le modèle analysera la transcription.'],
+  proposerOrdreDuJour: ['Le modèle proposera un ordre du jour.'],
+  redigerBrouillonDecision: ['Le modèle rédigera un brouillon de décision.'],
+}
+
+const proposable = (e: EntreeCatalogue): boolean =>
+  e.nature === 'commande' && e.methode === 'POST' && e.chemin.startsWith('/commandes/') && e.entree !== undefined &&
+  !DOMAINES_COMMANDES_FERMES.includes(e.domaine) && !COMMANDES_JAMAIS_PROPOSEES.includes(e.operation)
+
+export const commandesProposables = (serveur: FastifyInstance): readonly EntreeCatalogue[] => catalogueDe(serveur).filter(proposable)
+
+export const creerCommandesCatalogue = (serveur: FastifyInstance): CommandesCatalogue => {
+  const trouver = (nom: string): EntreeCatalogue | undefined => catalogueDe(serveur).find((e) => proposable(e) && e.operation === nom)
+  return {
+    propose: (nom) => trouver(nom) !== undefined,
+    valider: (nom, brut) => {
+      const e = trouver(nom)
+      if (e?.entree === undefined) return { ok: false, chemin: '', code: 'commande_inconnue' }
+      const lu = e.entree.safeParse(brut)
+      if (lu.success) return { ok: true, entree: lu.data as Record<string, unknown> }
+      const [p] = lu.error.issues
+      return { ok: false, chemin: (p?.path ?? []).join('.').slice(0, 80), code: (p?.message ?? 'invalide').slice(0, 60) }
+    },
+    effets: (nom) => EFFETS_COMMANDES[nom] ?? [],
+    resume: (nom) => trouver(nom)?.resume ?? nom,
+  }
+}
