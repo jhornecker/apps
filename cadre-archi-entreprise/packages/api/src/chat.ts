@@ -3,6 +3,7 @@ import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, Corr
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
+import { decrire } from './catalogue.ts'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 
@@ -99,6 +100,7 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
   lecture(serveur, deps, '/chat/conversations/:id', strict({ id: ConvId }), SortieConversation, (c, e) => c.lireConversation(e))
   lecture(serveur, deps, '/chat/conversations/:id/propositions/:proposition/lignes', EntreeLignesMasse, SortiePageLignesMasse, (c, e) => c.lireLignesMasse(e))
   // Fichier d'arbitrage d'une masse depuis une source (UX-E13-L5) : GET binaire, `attachment`, sa propre conversation seulement (introuvable sinon).
+  decrire(serveur, { methode: 'GET', chemin: '/chat/conversations/:id/propositions/:proposition/arbitrage.xlsx', operation: 'telechargerArbitrage', action: 'telechargerArbitrage', nature: 'lecture', sortie: 'fichier' })
   serveur.get('/chat/conversations/:id/propositions/:proposition/arbitrage.xlsx', async (req, reponse) => {
     const lu = EntreeTelechargerArbitrage.safeParse(req.params)
     if (!lu.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: lu.error.issues[0]?.path.join('.') ?? '', detail: 'invalide' } })
@@ -175,6 +177,7 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     SortieProposition, (c, e) => c.modifierProposition(e), { bodyLimit: 256 * 1024, config: limiteStricte(30, 60_000) },
   )
 
+  decrire(serveur, { methode: 'POST', chemin: '/chat/messages', operation: 'envoyerMessage', action: 'envoyerMessage', nature: 'commande', sortie: 'flux' })
   serveur.post('/chat/messages', { bodyLimit: 64 * 1024, config: limiteStricte(20, 60_000) }, async (req, reponse) => {
     const lu = EntreeMessage.safeParse(req.body)
     if (!lu.success) {

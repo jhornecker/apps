@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify'
 import { composerUseCases } from '@cadre/application'
 import { z } from 'zod'
 import { commande, lecture, repondre, type DepsRoutes } from './routes-aide.ts'
+import { decrire } from './catalogue.ts'
 import { limiteStricte } from './limite.ts'
 import { SortieEnjeuxServis, SortieExportListe, SortieParcTags, SortieTransformerTags } from './sorties.ts'
 
@@ -17,6 +18,7 @@ export const enregistrerRoutesEnjeuxTags = (serveur: FastifyInstance, deps: Deps
   // Renommer, fusionner, supprimer : tout ou rien, réservé à l'architecte (contrôlé dans le use case), débit limité.
   commande(serveur, deps, 'transformerTags', SchemaEntreeTransformerTags, SortieTransformerTags, (c, e) => c.transformerTags(e), { bodyLimit: 8 * 1024, config: limiteStricte(10, 60_000) })
   // Export : fichier en base64 dans la réponse, comme les autres exports (roadmap, notation du parc).
+  decrire(serveur, { methode: 'POST', chemin: '/exports/liste', operation: 'exporterListe', action: 'exporterListe', nature: 'lecture', sortie: 'fichier' })
   serveur.post('/exports/liste', { bodyLimit: 256 * 1024, config: limiteStricte(10, 60_000) }, async (req, reponse) => {
     const lu = SchemaEntreeExporterListe.safeParse(req.body)
     if (!lu.success) {

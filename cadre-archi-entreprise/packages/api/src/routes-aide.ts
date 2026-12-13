@@ -1,7 +1,8 @@
-import { composerUseCases, masquerExtensions, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
+import { composerUseCases, masquerExtensions, PERMISSIONS, type Action, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
 import { assainirChampsJournal, EXTENSIONS_PAR_DEFAUT, type Extension, type Result } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { z } from 'zod'
+import { actionLue, decrire, type NatureRoute } from './catalogue.ts'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 
 export type DepsRoutes = Omit<DepsApplication, 'identite'>
@@ -40,6 +41,19 @@ export const repondre = async <S>(
 
 export type Schema = z.ZodType<unknown>
 
+/** Nature écrite d'une commande (RG-CAT-02) : les exports en POST ne font que lire, les prévisualisations calculent sans écrire. */
+const natureDeCommande = (nom: string): NatureRoute => {
+  if (/^(exporter|telecharger)/.test(nom)) return 'lecture'
+  if (/^(previsualiser|apercu)/.test(nom)) return 'apercu'
+  return 'commande'
+}
+
+/** Action de droits d'une lecture : le nom du cas d'usage que son gestionnaire appelle, s'il est dans `PERMISSIONS`. */
+const actionDeLecture = (appeler: (cas: never, e: never) => unknown): Action | null => {
+  const nom = actionLue(appeler)
+  return nom !== null && nom in PERMISSIONS ? (nom as Action) : null
+}
+
 /**
  * Une route POST par commande : le corps est validé par zod, la route compose les use cases pour l'appelant
  * (son identité), appelle le use case et traduit le résultat. Aucune règle métier ici.
@@ -53,6 +67,7 @@ export const commande = <E extends Schema, S>(
   appeler: (cas: UseCases, e: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>,
   options: { bodyLimit?: number; config?: object } = {},
 ): void => {
+  decrire(serveur, { methode: 'POST', chemin: `/commandes/${nom}`, operation: nom, nature: natureDeCommande(nom), action: nom in PERMISSIONS ? (nom as Action) : null, entree, sortie })
   serveur.post(`/commandes/${nom}`, { ...options }, async (req, reponse) => {
     const lu = entree.safeParse(req.body)
     if (!lu.success) {
@@ -73,6 +88,7 @@ export const lecture = <E extends Schema, S>(
   sortie: z.ZodType<S>,
   appeler: (cas: UseCases, e: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>,
 ): void => {
+  decrire(serveur, { methode: 'GET', chemin, nature: 'lecture', action: actionDeLecture(appeler), entree, sortie })
   serveur.get(chemin, async (req, reponse) => {
     const lu = entree.safeParse({ ...(req.query as object), ...(req.params as object) })
     if (!lu.success) {

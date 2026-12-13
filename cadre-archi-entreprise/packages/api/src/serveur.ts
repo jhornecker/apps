@@ -3,6 +3,7 @@ import { assainirChampsJournal, METHODES_HTTP } from '@cadre/domaine'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
+import { decrire, noterRouteFastify } from './catalogue.ts'
 import { enregistrerRoutesPersonnes } from './routes-personnes.ts'
 import { routeSansRole } from './routes-sans-role.ts'
 
@@ -89,6 +90,8 @@ const compteurEchecs = (max: number, fenetreMs: number) => {
 export const creerServeur = async (options: OptionsServeur = {}): Promise<FastifyInstance> => {
   // Pas de logs de requêtes : ils porteraient les en-têtes (jeton) en cas de mise au point.
   const serveur = Fastify({ logger: false, bodyLimit: 1_048_576 })
+  // Catalogue d'API (UX-E18-F02) : on note les routes que Fastify enregistre pour vérifier qu'aucune n'échappe au catalogue.
+  serveur.addHook('onRoute', (r) => { for (const m of [r.method].flat()) noterRouteFastify(serveur, m, r.url) })
 
   // Les refus d'authentification sont comptés par IP, avant toute vérification coûteuse : sinon des jetons forgés
   // (hors limite par utilisateur) pourraient saturer le CPU et l'IdP.
@@ -193,8 +196,10 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     })
   }
 
+  decrire(serveur, { methode: 'GET', chemin: '/sante', nature: 'lecture' })
   serveur.get('/sante', async () => ({ statut: 'ok' as const }))
   /** Identité et rôles de l'appelant, pour que le front masque ce qui ne lui est pas permis (le contrôle reste dans les use cases). */
+  decrire(serveur, { methode: 'GET', chemin: '/moi', nature: 'lecture' })
   serveur.get('/moi', async (req) => {
     const u = req.identite.utilisateur()
     return { id: u?.id ?? null, roles: u?.roles ?? [] }

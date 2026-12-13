@@ -3,6 +3,7 @@ import { composerUseCases, COLONNES_MATRICE_GAPS, PORTEES_MATRICE_GAPS } from '@
 import { NiveauCapacite, EnjId, StatutInitiative, TypeObjet, Priorite, CodeParametre } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortieNoterVisite, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { decrire } from './catalogue.ts'
 import { lecture, repondre } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
 import { listeCsv, optionnel, Id } from './routes-communs.ts'
@@ -21,6 +22,7 @@ export const enregistrerRoutesLectures = (serveur: FastifyInstance, deps: DepsRo
   // Flash par profil (LLD flash-profil) : aucun paramètre (un paramètre `profil` est ignoré), le profil vient des rôles de la session ; ajout en fin de bloc
   lecture(serveur, deps, '/flash-profil', z.object({}), SortieFlashProfil, (c) => c.flashProfil())
   // Dernière visite (RG-FLP-06) : le front appelle cette route une fois le Flash affiché ; aucun corps utile (le jour vient de l'horloge, la personne de la session)
+  decrire(serveur, { methode: 'POST', chemin: '/flash-profil/visite', operation: 'noterVisite', action: 'noterVisite', nature: 'commande' })
   serveur.post('/flash-profil/visite', { bodyLimit: 1024 }, async (req, reponse) => {
     const corps = z.strictObject({}).safeParse(req.body ?? {})
     if (!corps.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: corps.error.issues[0]?.path.join('.') ?? '', detail: 'invalide' } })

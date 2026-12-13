@@ -3,6 +3,7 @@ import { composerUseCases } from '@cadre/application'
 import { Commentaire, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
+import { decrire } from './catalogue.ts'
 import { commande } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
 import { Id } from './routes-communs.ts'
@@ -20,6 +21,7 @@ export const enregistrerRoutesDocuments = (serveur: FastifyInstance, deps: DepsR
     // Base64 : un tiers de plus que le fichier, plus l'enveloppe JSON.
     { bodyLimit: Math.ceil(tailleMax * 1.4) + 4096 },
   )
+  decrire(serveur, { methode: 'GET', chemin: '/objets/:id/documents', operation: 'telechargerPieceJointe', action: 'telechargerPieceJointe', nature: 'lecture', sortie: 'fichier' })
   serveur.get('/objets/:id/documents', async (req, reponse) => {
     const requete = z.object({ id: Id }).safeParse(req.params)
     const chemin = z.object({ chemin: z.string().min(1).max(512) }).safeParse(req.query)

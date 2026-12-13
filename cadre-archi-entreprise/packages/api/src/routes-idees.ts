@@ -3,6 +3,7 @@ import { CategorieInitiative, CodeParametre, DateIso, EnjId, GainsIdee, IdeId, I
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
+import { decrire } from './catalogue.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 
 // Idéation (UX-E17, LLD docs/lld/ideation.md § 4) : une route par use case, entrées strictes, aucune règle ici. Les droits sont ceux de `AUTHENTIFIES`
@@ -77,6 +78,7 @@ export const enregistrerRoutesIdees = (serveur: FastifyInstance, deps: DepsRoute
   lecture(serveur, deps, '/idees/matcher', z.object({ nombre: z.coerce.number().int().min(1).max(20).optional() }), SortiePioche, (c, e) => c.piocherIdees(e))
   lecture(serveur, deps, '/idees/mes-matchs', z.object({}), SortieMatchs, (c) => c.mesMatchs())
   lecture(serveur, deps, '/idees/:id', z.object({ id: IdeId }), SortieFiche, (c, e) => c.lireIdee(e))
+  decrire(serveur, { methode: 'GET', chemin: '/idees/:id/documents', operation: 'lireDocumentIdee', action: 'lireDocumentIdee', nature: 'lecture', sortie: 'fichier' })
   serveur.get('/idees/:id/documents', async (req, reponse) => {
     const requete = z.object({ id: IdeId }).safeParse(req.params)
     const chemin = z.object({ chemin: z.string().min(1).max(512) }).safeParse(req.query)
