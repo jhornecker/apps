@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
-import { domainesOperateur, ErreurDescripteur } from './descripteur.ts'
+import { chargementJeu, domainesOperateur, ErreurDescripteur } from './descripteur.ts'
 import { proxy, type Contexte } from './commandes.ts'
 import { awsSdk } from './aws/sdk.ts'
 import { tracerPort } from './aws/trace.ts'
@@ -188,6 +188,13 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     deps.ecrireErreur(e instanceof Error ? e.message : 'CADRE_DOMAINES_OPERATEUR invalide')
     return 1
   }
+  let chargement: 'actif' | 'inactif'
+  try {
+    chargement = chargementJeu(deps.env['CADRE_CHARGEMENT'])
+  } catch (e) {
+    deps.ecrireErreur(e instanceof Error ? e.message : 'CADRE_CHARGEMENT invalide')
+    return 1
+  }
   const defiBrut = texteNonVide(deps.env['CADRE_ACME_DEFI'])
   if (defiBrut !== undefined && defiBrut !== 'http' && defiBrut !== 'route53') {
     deps.ecrireErreur('CADRE_ACME_DEFI : « http » ou « route53 » attendu')
@@ -218,6 +225,7 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     ...(hotePublicHub !== undefined ? { hubPublic: { hote: hotePublicHub, port: portHub } } : {}),
     ...(deps.env['CADRE_HUB_URL'] !== undefined && deps.env['CADRE_HUB_URL'] !== '' ? { urlHub: deps.env['CADRE_HUB_URL'] } : {}),
     ...(operateur.length > 0 ? { domainesOperateur: operateur } : {}),
+    chargement,
     ...(pilote === 'kubernetes' || commande === 'veiller' ? { k8s: configK8s(deps.env) } : {}),
   }
   // ecs : exigé si c'est le pilote choisi ; pour « veiller », chargé seulement si Terraform a posé le cluster.

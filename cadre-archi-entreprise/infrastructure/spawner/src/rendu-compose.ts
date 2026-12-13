@@ -37,6 +37,8 @@ export type OptionsRendu = {
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
   readonly domainesOperateur?: readonly string[]
+  /** Verrou du chargement d'un jeu de données (CADRE_CHARGEMENT) ; absent : inactif. */
+  readonly chargement?: 'actif' | 'inactif'
   /**
    * Secret que le CDN (CloudFront) ajoute à chaque requête vers l'origine (CADRE_PROXY_ENTETE_SECRET) : Traefik ne route
    * que les requêtes qui portent l'en-tête `X-Cadre-Origine` avec cette valeur ; les autres reçoivent 404. Absent : aucun contrôle.
@@ -172,7 +174,7 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
     api: {
       ...durcissement(),
       image: image('api', d),
-      environment: versCompose(variablesApi(d, secrets, ADRESSES, options.urlHub !== undefined ? { url: options.urlHub } : undefined, options.domainesOperateur)),
+      environment: versCompose(variablesApi(d, secrets, ADRESSES, options.urlHub !== undefined ? { url: options.urlHub } : undefined, options.domainesOperateur, options.chargement)),
       volumes: ['referentiel:/data/referentiel', 'preparation:/data/preparation', 'traces:/data/traces', 'conversations:/data/conversations'],
       // Sortie nécessaire (IdP, IA, mails) ; aucun port publié : l'api reste injoignable de l'extérieur.
       networks: ['interne', 'public'],

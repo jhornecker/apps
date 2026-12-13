@@ -65,6 +65,8 @@ export type Contexte = {
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
   readonly domainesOperateur?: readonly string[]
+  /** Verrou du chargement d'un jeu de données (CADRE_CHARGEMENT), rendu vers l'API de chaque client. */
+  readonly chargement?: 'actif' | 'inactif'
   /** Réglages du pilote kubernetes (absent en pilote compose). */
   readonly k8s?: ConfigK8s
   /** Pilote ECS : port AWS et réglages posés par Terraform (absent hors AWS). */
@@ -104,6 +106,7 @@ const options = (ctx: Contexte) => ({
   ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}),
   ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}),
   ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}),
+  ...(ctx.chargement !== undefined ? { chargement: ctx.chargement } : {}),
   ...(ctx.enteteOrigine !== undefined ? { enteteOrigine: ctx.enteteOrigine } : {}),
   ...(ctx.volumesSurRegistre === true ? { volumesSurRegistre: true } : {}),
 })

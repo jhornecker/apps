@@ -51,7 +51,7 @@ export type LienHub = { readonly url: string }
  */
 export const unirDomaines = (client: readonly string[], operateur: readonly string[] = []): string[] => [...new Set([...client, ...operateur])]
 
-export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresses, hub?: LienHub, domainesOperateur: readonly string[] = []): EnvAbstrait => {
+export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresses, hub?: LienHub, domainesOperateur: readonly string[] = [], chargement: 'actif' | 'inactif' = 'inactif'): EnvAbstrait => {
   const { assistant: a, notifications: n, transcriptions: t } = d.offre
   const env: EnvAbstrait = {
     CADRE_REFERENTIEL: '/data/referentiel',
@@ -68,6 +68,8 @@ export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresse
     CADRE_LICENCE_PALIERS: d.offre.licence_paliers.join(','),
     CADRE_FUSEAU_HORAIRE: d.fuseau,
     CADRE_DOMAINES_AUTORISES: unirDomaines(d.domaines_autorises, domainesOperateur).join(','),
+    // Verrou du chargement d'un jeu de données (réglage de l'opérateur, jamais du client) : inactif par défaut.
+    CADRE_CHARGEMENT: chargement,
     CADRE_ASSISTANT_FOURNISSEUR: a.fournisseur,
   }
   if (secrets.CADRE_ASSISTANT_CLE !== undefined) env['CADRE_ASSISTANT_CLE'] = secretFacultatif('CADRE_ASSISTANT_CLE')

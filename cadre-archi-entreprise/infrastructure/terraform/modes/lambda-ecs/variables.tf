@@ -29,6 +29,15 @@ variable "domaines_operateur" {
   type        = list(string)
   default     = []
 }
+variable "chargement" {
+  description = "Verrou du chargement d'un jeu de données dans l'API des clients (CADRE_CHARGEMENT) : « actif » ou « inactif » (défaut, production)."
+  type        = string
+  default     = "inactif"
+  validation {
+    condition     = contains(["actif", "inactif"], var.chargement)
+    error_message = "« actif » ou « inactif »."
+  }
+}
 variable "ip_operateurs" {
   description = "Blocs CIDR seuls admis vers le hub par le WAF (vide : pas de filtre)."
   type        = list(string)

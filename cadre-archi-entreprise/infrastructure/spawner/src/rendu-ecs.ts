@@ -37,6 +37,8 @@ export type OptionsEcs = {
   readonly groupeJournaux: string
   readonly urlHub?: string
   readonly domainesOperateur?: readonly string[]
+  /** Verrou du chargement d'un jeu de données (CADRE_CHARGEMENT) ; absent : inactif. */
+  readonly chargement?: 'actif' | 'inactif'
   /** Secret de l'en-tête posé par CloudFront : exigé aussi par les règles de l'ALB (défense en profondeur). */
   readonly enteteOrigine?: string
 }
@@ -221,7 +223,7 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
   if (d.donnees_depart !== 'aucun') volumes.push({ nom: `jeu-${d.donnees_depart}`, chemin: `${RACINE_EFS}/jeux/${d.donnees_depart}`, partage: true })
   if (d.offre.gabarits_rendu) volumes.push({ nom: 'gabarits', chemin: `${RACINE_EFS}/clients/${d.code}/gabarits` })
 
-  const api = separer(variablesApi(d, secrets, ADRESSES_ECS, o.urlHub !== undefined ? { url: o.urlHub } : undefined, o.domainesOperateur))
+  const api = separer(variablesApi(d, secrets, ADRESSES_ECS, o.urlHub !== undefined ? { url: o.urlHub } : undefined, o.domainesOperateur, o.chargement))
   const front = separer(variablesFront(d, ADRESSES_ECS))
   const mcp = separer(variablesMcp(d))
   const rendu = separer(variablesRendu(d))

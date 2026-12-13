@@ -225,6 +225,7 @@ Une par une :
 | `CADRE_VERSION_IMAGES` | `2026.12.18` | la version publiée à la section 6, **à poser après** |
 | `CADRE_AGE_DESTINATAIRES` | `age1…` | la clé **publique** age du spawner (`grep 'public key' cadre-spawner.age.txt`), non secrète : le hub s'en sert pour chiffrer les secrets d'un nouveau client |
 | `CADRE_DOMAINES_OPERATEUR` | `["atic-si.com"]` | format liste JSON ; domaines admis chez tous les clients |
+| `CADRE_CHARGEMENT` | `inactif` (défaut) ou `actif` | facultatif : verrou du chargement d'un jeu de données (Paramétrage), rendu vers l'API de TOUS les clients. Laisser `inactif` en production |
 | `CADRE_IP_OPERATEURS` | `[]` ou `["203.0.113.10/32"]` | facultatif : n'ouvrir le hub qu'à ces IP (WAF) |
 | `CADRE_ADMINISTRATEURS_EKS` | `["arn:aws:iam::…:user/moi"]` | mode kubernetes : qui peut lancer `kubectl` |
 
