@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExportReferentiel from '~/components/parametrage/ExportReferentiel.vue'
+import ChargerJeuDonnees from '~/components/parametrage/ChargerJeuDonnees.vue'
 import OngletEquipes from '~/components/parametrage/OngletEquipes.vue'
 import OngletIdees from '~/components/parametrage/OngletIdees.vue'
 import OngletTags from '~/components/parametrage/OngletTags.vue'
@@ -72,6 +73,7 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
       </Carte>
       <LicenceContributeurs v-if="aRole('architecte')" />
       <ExportReferentiel v-if="aRole('architecte')" />
+      <ChargerJeuDonnees v-if="aRole('architecte')" />
       <ReglagesNotifications v-if="aRole('architecte')" />
       <PreferencesNotifications />
       <Carte

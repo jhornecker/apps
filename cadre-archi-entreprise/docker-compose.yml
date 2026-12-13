@@ -45,6 +45,8 @@ services:
       CADRE_RENDU_URL: http://rendu-python:8000
       # Extensions actives (liste de codes). `architecture` : type de décision ADR, revue d'architecture, enjeux, règles, gaps, capacités, NC.
       CADRE_EXTENSIONS: ${CADRE_EXTENSIONS:-architecture}
+      # Chargement d'un jeu de données (remplacement complet du référentiel) : inactif en production ; `actif` seulement sur un environnement d'essai ou de démonstration.
+      CADRE_CHARGEMENT: ${CADRE_CHARGEMENT:-inactif}
       # IA embarquée : sans fournisseur (`aucun`, défaut) tout fonctionne en mode dégradé. Clé lue dans .env, jamais écrite ici.
       CADRE_ASSISTANT_FOURNISSEUR: ${CADRE_ASSISTANT_FOURNISSEUR:-aucun}
       CADRE_ASSISTANT_CLE: ${CADRE_ASSISTANT_CLE:-}

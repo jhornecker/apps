@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@cadre/adaptateur-annuaire": "workspace:*",
+    "@cadre/adaptateur-archives": "workspace:*",
     "@cadre/adaptateur-assistant": "workspace:*",
     "@cadre/adaptateur-configuration": "workspace:*",
     "@cadre/adaptateur-cycle-de-vie": "workspace:*",

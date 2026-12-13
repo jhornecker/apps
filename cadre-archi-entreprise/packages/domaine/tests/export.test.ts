@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cheminExportValide, compterObjets, construireManifeste, DOSSIERS_ARCHIVE, Manifeste, nomArchive, racineArchive } from '../src/index.ts'
+import { cheminExportValide, compterObjets, construireManifeste, DOSSIERS_ARCHIVE, Manifeste, ManifesteLu, nomArchive, VERSION_MODELE, racineArchive } from '../src/index.ts'
 
 const sha = 'a'.repeat(64)
 const f = (chemin: string, taille = 1) => ({ chemin, taille, sha256: sha })
@@ -44,6 +44,14 @@ describe('compterObjets et manifeste', () => {
     expect(m.pieces).toBe(1)
     expect(m.versionsHistorique).toBe(1)
     expect(m.ignores).toBe(2)
+    expect(m.versionModele).toBe(VERSION_MODELE)
+  })
+  it('relit un manifeste d\'avant sans version du modèle (nulle) et accepte des versions plus récentes', () => {
+    const ancien: Record<string, unknown> = { ...construireManifeste({ genereLe: '2026-12-01T10:00:00.000Z', generePar: 'u1', fichiers, ignores: 0 }) }
+    delete ancien['versionModele']
+    expect(ManifesteLu.parse(ancien).versionModele).toBeNull()
+    expect(Manifeste.safeParse(ancien).success).toBe(false)
+    expect(ManifesteLu.parse({ ...ancien, versionFormat: 7, versionModele: 99 })).toMatchObject({ versionFormat: 7, versionModele: 99 })
   })
   it('nomme l\'archive d\'après la date', () => {
     expect(racineArchive('2026-12-01')).toBe('cadre-export-2026-12-01')

@@ -1,11 +1,12 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { creerAnnuairePersonnes } from '@cadre/adaptateur-annuaire'
+import { LecteurArchiveZip } from '@cadre/adaptateur-archives'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, RemplacementReferentielFichiers, reprendreChargements, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -42,6 +43,8 @@ try {
   const index = indexObservable(new IndexSqlite({ base: configuration.fichierIndex }), telemetrie)
   // Un référentiel d'avant le registre des décisions (`adr/`, `revues/`) n'est pas lu : `pnpm migrer` est requis (L4-E07).
   for (const d of await dossiersAMigrer(configuration.racineReferentiel)) journal.ecrire('avertissement', 'referentiel_a_migrer', { dossier: d, commande: 'pnpm migrer' })
+  // Chargement d'un jeu de données (UX-E19) : un échange interrompu (arrêt brutal) est défait AVANT toute lecture du référentiel et de l'index.
+  await reprendreChargements(configuration.racineReferentiel, (e) => journal.ecrire('avertissement', e.code, { action: e.action }))
   // L'index est dérivé : il est reconstruit à chaque démarrage depuis les fichiers.
   const objets: Objet[] = []
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
@@ -76,14 +79,17 @@ try {
   })
   // Noms complets de l'idéation (LLD noms-personnes) : correspondance `sub → oid` tenue par les gestes d'idéation, annuaire lu à travers un cache de 5 minutes.
   const correspondancePersonnes = new CorrespondancePersonnesFichiers(configuration.racineReferentiel)
+  const parametrageEnjeux = new ParametrageEnjeuxFichiers(configuration.racineReferentiel)
+  const perimetres = new ParametragePerimetresFichiers(configuration.racineReferentiel)
+  const parametrageIdees = new ParametrageIdeesFichiers(configuration.racineReferentiel)
   const application = {
     correspondancePersonnes,
     ...(annuaire.actif ? { nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) } : {}),
-    parametrageEnjeux: new ParametrageEnjeuxFichiers(configuration.racineReferentiel),
-    perimetres: new ParametragePerimetresFichiers(configuration.racineReferentiel),
+    parametrageEnjeux,
+    perimetres,
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),
     reactions: new DepotReactionsIdeesFichiers(configuration.racineReferentiel),
-    parametrageIdees: new ParametrageIdeesFichiers(configuration.racineReferentiel),
+    parametrageIdees,
     depot,
     index,
     horloge: horlogeSysteme,
@@ -130,6 +136,11 @@ try {
     exportReferentiel: new ExportReferentielFichiers(configuration.racineReferentiel),
     // La nature distingue l'archive complète (`export_referentiel`) de l'export d'une liste (`export_liste`).
     journalExport: { exporte: ({ nature, ...t }: { nature: string } & Readonly<Record<string, string | number>>) => journal.ecrire('info', nature === 'liste' ? 'export_liste' : 'export_referentiel', { ...t }) },
+    // Chargement d'un jeu de données (UX-E19) : sans ces adaptateurs (`CADRE_CHARGEMENT=inactif`), les use cases répondent `chargement_refuse/indisponible`.
+    // Après un chargement réussi le use case reconstruit l'index et vide ces caches ; le paramétrage des portefeuilles referme et rouvre lui-même sa surveillance (`vider()`).
+    ...(configuration.chargement.etat === 'actif' ? { lecteurArchive: new LecteurArchiveZip(), remplacementReferentiel: new RemplacementReferentielFichiers(configuration.racineReferentiel, horlogeSysteme) } : {}),
+    journalChargement: { trace: ({ etape, ...t }: { etape: string } & Readonly<Record<string, unknown>>) => journal.ecrire('info', 'chargement_referentiel', { etape, ...t }) },
+    cachesReferentiel: [parametrageEnjeux, perimetres, parametrageIdees, portefeuilles],
     observabilite: observatoire,
     extensions: configuration.extensions,
     paliersLicence: configuration.paliersLicence,

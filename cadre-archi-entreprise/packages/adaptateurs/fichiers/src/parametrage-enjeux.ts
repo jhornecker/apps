@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises'
 import { PARAMETRAGE_ENJEUX_PAR_DEFAUT, ParametrageEnjeux } from '@cadre/domaine'
-import type { EtatParametrageEnjeux, LecteurParametrageEnjeux } from '@cadre/application'
+import type { CacheReferentiel, EtatParametrageEnjeux, LecteurParametrageEnjeux } from '@cadre/application'
 import { parse, YAMLParseError } from 'yaml'
 import { versCamelCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
@@ -14,12 +14,17 @@ const TAILLE_MAX = 16 * 1024
  * donc pris en compte sans redémarrage. Fichier absent : le défaut. Fichier invalide : le dernier valide reste servi et `erreur` décrit
  * le problème (chemin et code, jamais le contenu).
  */
-export class ParametrageEnjeuxFichiers implements LecteurParametrageEnjeux {
+export class ParametrageEnjeuxFichiers implements LecteurParametrageEnjeux, CacheReferentiel {
   readonly #racine: string
   #dernierValide: ParametrageEnjeux | null = null
 
   constructor(racine: string) {
     this.#racine = racine
+  }
+
+  /** Vide le « dernier paramétrage valide » : après un chargement, il vient de l'ancien référentiel (port `CacheReferentiel`). */
+  vider(): void {
+    this.#dernierValide = null
   }
 
   async lire(): Promise<EtatParametrageEnjeux> {
