@@ -46,6 +46,11 @@ describe('ecartCapaciteEquipes (signal, pas une limite)', () => {
     const r = ecartCapaciteEquipes([eq({ coutInternes: 512_400 })], 'digital', '2027-T2', 150_600, 600_600)
     expect(r).toMatchObject({ capaciteTrimestre: 151_000, coutTrimestre: 128_000, ecart: 23_000, capaciteAnnuelle: 601_000, coutAnnuel: 512_000, ecartAnnuel: 89_000 })
   })
+  it('A12 : le coût annuel compte l\'équipe qui démarre en T3 pour deux trimestres, quel que soit le trimestre regardé', () => {
+    const r = ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T2', 100_000, 700_000)
+    expect(r).toMatchObject({ coutAnnuel: 300_000 + 240_000, ecartAnnuel: 160_000, statutAnnuel: 'disponible' })
+    expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T3', 100_000, 700_000)).toMatchObject({ coutAnnuel: 540_000, ecartAnnuel: 160_000 })
+  })
   it('disponible : 100 k€ fixés, 75 k€ d\'équipes actives, l\'équipe qui démarre T3 est hors trimestre', () => {
     expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T2', 100_000)).toMatchObject({ coutTrimestre: 75_000, ecart: 25_000, statut: 'disponible' })
     expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T3', 300_000)).toMatchObject({ coutTrimestre: 195_000, statut: 'disponible' })
