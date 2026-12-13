@@ -303,7 +303,7 @@ Les lots 2a, 2b, 2c se mènent en worktrees, chacun sur sa branche ; aucune ne t
 ## Décisions du porteur (13 décembre 2026)
 
 1. **Paramétrage du zip** : oui, on charge le paramétrage métier ; celui du déploiement et des personnes reste à la main.
-2. **Verrou de déploiement** : oui, `CADRE_CHARGEMENT=inactif` ; à `inactif` en production avec `CADRE_SEEDS=0`.
+2. **Verrou de déploiement** : oui, `CADRE_CHARGEMENT` ; **`inactif` par défaut** (décision du 13 décembre, rendu par le spawner côté fil infra), à `actif` seulement pour un essai ou une démonstration.
 3. **Taille maximale** : 48 Mio en V1, dite dans l'aide de la carte.
 
 Rattachement : epic **UX-E19** (`backlog/ux/E19-chargement-jeu-de-donnees/`). Les recommandations 2, 4, 6 et 7 de « À valider » sont retenues en attendant un avis contraire du porteur. Constat : les zips de démo actuels n'ont pas de manifeste (UX-E19-F07).

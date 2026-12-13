@@ -135,7 +135,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_ENDOFLIFE_URL', defaut: 'https://endoflife.date', valider: (v: string) => (urlSourceValide(v) ? undefined : 'URL https (ou http sur localhost) sans identifiants attendue') },
     { nom: 'CADRE_ENDOFLIFE_DELAI_MS', defaut: '10000', valider: entierEntre(1000, 60000) },
     // UX-E19 : chargement d'un jeu de données (remplacement complet du référentiel) ; `inactif` pour la production.
-    { nom: 'CADRE_CHARGEMENT', defaut: 'actif', valider: (v: string) => (v === 'actif' || v === 'inactif' ? undefined : 'actif ou inactif attendu') },
+    { nom: 'CADRE_CHARGEMENT', defaut: 'inactif', valider: (v: string) => (v === 'actif' || v === 'inactif' ? undefined : 'actif ou inactif attendu') },
     // UX-E15-F08 : filtre des adresses à la connexion (absente ou vide : aucun filtre).
     { nom: 'CADRE_DOMAINES_AUTORISES', valider: (v: string) => (lireDomainesMessagerie(v) === undefined ? 'domaines de messagerie séparés par des virgules attendus (par exemple acme.fr,it.acme.fr)' : undefined) },
     // UX-E15-F07 : annuaire des personnes. `hub` : l'URL (https hors localhost) et le jeton propre au client sont rendus par le spawner.
@@ -190,7 +190,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     paliersLicence: paliers.ok ? paliers.valeur : PALIERS_LICENCE_PAR_DEFAUT,
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
     endoflife: { etat: p.texte('CADRE_ENDOFLIFE') === 'inactif' ? 'inactif' : 'actif', url: p.texte('CADRE_ENDOFLIFE_URL'), delaiMs: Number(p.texte('CADRE_ENDOFLIFE_DELAI_MS')) },
-    chargement: { etat: p.texte('CADRE_CHARGEMENT') === 'inactif' ? 'inactif' : 'actif' },
+    chargement: { etat: p.texte('CADRE_CHARGEMENT') === 'actif' ? 'actif' : 'inactif' },
     domainesAutorises: lireDomainesMessagerie(p.optionnel('CADRE_DOMAINES_AUTORISES')) ?? [],
     annuaire: { mode: modeAnnuaire, nomClient: p.optionnel('CADRE_CLIENT_NOM') },
   }
