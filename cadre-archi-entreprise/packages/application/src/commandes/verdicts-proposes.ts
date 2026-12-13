@@ -50,7 +50,7 @@ export const sortieEvaluerReglesPour = (attendues: ReadonlySet<string>, cles: Re
     }
   })
 
-const CONSIGNE = [
+export const CONSIGNE = [
   'Statuts : conforme | ecart | a_confirmer.',
   'Gravité (écart seulement) : mineure | moyenne | majeure.',
   'Question (à confirmer seulement) : la question à poser à l\'équipe.',
@@ -63,7 +63,7 @@ const blocGraphe = (e: Evaluation): string => [
   'Échanges :', ...e.graphe.echanges.map((x) => `  ${x.cle} : ${x.de} → ${x.vers} (${x.mode})${x.libelle === null ? '' : ` ${x.libelle}`}`),
 ].join('\n')
 
-const blocRegles = (regles: readonly Regle[]): string =>
+export const blocRegles = (regles: readonly Regle[]): string =>
   regles.map((r) => `${r.id} : ${r.titre} (famille ${r.famille}, vérification ${r.verification})\n  critère : ${r.critere}`).join('\n')
 
 /** Règles actives sans verdict, par ID, 60 au plus (N13-1). */

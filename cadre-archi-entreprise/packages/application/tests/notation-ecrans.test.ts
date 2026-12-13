@@ -96,7 +96,7 @@ describe('apercuNotation', () => {
     expect(ap.time.ecart).toBe(true)
     const force = valeur(await apercuNotation(m.deps)({ id: 'APP-002', dette: 'forte', sante: '4', adequation: '2', utilisateurs: '200' }))
     expect(force.sante).toMatchObject({ choix: { mode: 'forcee', note: 4 }, motifDemande: true })
-    expect(force.prioriteRefonte).toBe('basse')
+    expect(force.prioriteRefonte).toBe('haute')
     expect(force.finDeSupport).toMatchObject({ niveau: 'moins_de_2_ans', le: '2027-04-30', ref: 'TEC-001:22', objet: 'Node.js 22' })
   })
 

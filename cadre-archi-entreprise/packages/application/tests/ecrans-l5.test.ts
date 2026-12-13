@@ -142,8 +142,9 @@ describe('écran des seuils (maquette 08)', () => {
     const m = await mondeL5()
     const r = await apercuSeuilsNotation(m.deps)({ utilisateursHaute: '2000', delaiRevueMois: '6', horizonFinSupportMois: '12' })
     if (!r.ok) throw new Error('lecture')
-    expect(r.valeur.actuel).toMatchObject({ haute: 2, moyenne: 1, basse: 1 })
-    expect(r.valeur.apercu).toMatchObject({ haute: 1, moyenne: 2 })
+    // A8 : la priorité suit la criticité ; les seuils d'utilisateurs saisis ne la changent plus, seules les revues bougent.
+    expect(r.valeur.actuel).toMatchObject({ haute: 3, moyenne: 1, basse: 0 })
+    expect(r.valeur.apercu).toMatchObject({ haute: 3, moyenne: 1 })
     expect((r.valeur.apercu?.aRevoir ?? 0) >= r.valeur.actuel.aRevoir).toBe(true)
     expect(r.valeur.ecart?.aRevoir).toBe((r.valeur.apercu?.aRevoir ?? 0) - r.valeur.actuel.aRevoir)
     expect((r.valeur.apercu?.finProche ?? 0) >= r.valeur.actuel.finProche).toBe(true)

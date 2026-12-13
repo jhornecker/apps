@@ -123,9 +123,9 @@ describe('UX-E10-F02 : retenirNotes', () => {
     expect(await lireApp(m)).toMatchObject({ santeTechnique: null, retenueSante: null, adequationFonctionnelle: 4 })
   })
 
-  it('priorité de refonte : APP-006 haute, APP-001 moyenne, APP-003 aucune ; seuils du paramétrage appliqués', async () => {
+  it('priorité de refonte (A8) : adéquation de 3 ou moins × criticité ; au-dessus de 3 aucune ; seuil d\'adéquation du paramétrage appliqué', async () => {
     const m = monde()
-    await m.poser(objets.application({ id: 'APP-006', adequationFonctionnelle: 2 }), objets.application({ id: 'APP-001', adequationFonctionnelle: 2 }), objets.application({ id: 'APP-003', adequationFonctionnelle: 4 }))
+    await m.poser(objets.application({ id: 'APP-006', adequationFonctionnelle: 2, criticite: 'haute' }), objets.application({ id: 'APP-001', adequationFonctionnelle: 2, criticite: 'moyenne' }), objets.application({ id: 'APP-003', adequationFonctionnelle: 4, criticite: 'basse' }))
     await renseignerCriteres(m.deps)({ id: 'APP-006', nombreUtilisateurs: 2100 })
     await renseignerCriteres(m.deps)({ id: 'APP-001', nombreUtilisateurs: 850 })
     await renseignerCriteres(m.deps)({ id: 'APP-003', nombreUtilisateurs: 5000 })
@@ -135,8 +135,8 @@ describe('UX-E10-F02 : retenirNotes', () => {
     }
     expect([await prio('APP-006'), await prio('APP-001'), await prio('APP-003')]).toEqual(['haute', 'moyenne', null])
     const seuilsNotation = new ParametrageNotationMemoire()
-    seuilsNotation.definir({ prioriteRefonte: { utilisateursHaute: 800 } })
-    expect(await prio('APP-001', { ...m.deps, seuilsNotation } as typeof m.deps)).toBe('haute')
+    seuilsNotation.definir({ prioriteRefonte: { adequationMax: 4 } })
+    expect(await prio('APP-003', { ...m.deps, seuilsNotation } as typeof m.deps)).toBe('basse')
   })
 
   it('application d\'avant l\'epic : notes lues en mode manuelle implicite', async () => {

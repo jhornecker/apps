@@ -291,7 +291,7 @@ export const parc: NotationParcApi = {
         "forcee": false,
         "sansMotif": false
       },
-      "prioriteRefonte": "moyenne",
+      "prioriteRefonte": "haute",
       "revue": {
         "statut": "a_revoir",
         "motifs": [
@@ -390,7 +390,7 @@ export const parc: NotationParcApi = {
         "forcee": false,
         "sansMotif": false
       },
-      "prioriteRefonte": "basse",
+      "prioriteRefonte": "moyenne",
       "revue": {
         "statut": "a_jour",
         "motifs": []
@@ -1110,7 +1110,7 @@ export const parcLecteur: NotationParcApi = {
         "forcee": false,
         "sansMotif": false
       },
-      "prioriteRefonte": "moyenne",
+      "prioriteRefonte": "haute",
       "revue": {
         "statut": "a_revoir",
         "motifs": [
@@ -1157,7 +1157,7 @@ export const parcLecteur: NotationParcApi = {
         "forcee": false,
         "sansMotif": false
       },
-      "prioriteRefonte": "basse",
+      "prioriteRefonte": "moyenne",
       "revue": {
         "statut": "a_jour",
         "motifs": []
@@ -1623,7 +1623,7 @@ export const carte: CarteTimeApi = {
       "titre": "ERP gestion commerciale",
       "utilisateurs": 850,
       "adequation": 2,
-      "priorite": "moyenne",
+      "priorite": "haute",
       "propose": "eliminate"
     },
     {
@@ -1631,7 +1631,7 @@ export const carte: CarteTimeApi = {
       "titre": "Entrepôt de données",
       "utilisateurs": 210,
       "adequation": 2,
-      "priorite": "basse",
+      "priorite": "moyenne",
       "propose": "tolerate"
     }
   ],
