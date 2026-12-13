@@ -15,7 +15,12 @@ const fabrique = (reponses: { sops?: string; dockerEchoue?: (args: readonly stri
   const executeur: Executeur = (commande, args, options) => {
     appels.push({ commande, args, options })
     if (commande === 'sops' && args[0] === '-d') return Promise.resolve({ code: 0, sortie: reponses.sops ?? 'CADRE_OIDC_CLIENT_SECRET: secret-oidc-essai\n', erreur: '' })
-    if (commande === 'sops' && args[0] === '-e') return Promise.resolve({ code: 0, sortie: `sops-chiffre:\n${options?.entree?.replace(/: .*/g, ': ENC') ?? ''}`, erreur: '' })
+    if (commande === 'sops' && args[0] === '-e') {
+      // Le clair est dans le fichier temporaire (dernier argument) : on l'expose comme `entree` pour les assertions.
+      const clair = readFileSync(String(args[args.length - 1]), 'utf8')
+      appels[appels.length - 1] = { commande, args, options: { ...options, entree: clair } }
+      return Promise.resolve({ code: 0, sortie: `sops-chiffre:\n${clair.replace(/: .*/g, ': ENC')}`, erreur: '' })
+    }
     if (commande === 'docker' && reponses.dockerEchoue?.(args) === true) return Promise.resolve({ code: 1, sortie: '', erreur: 'échec simulé' })
     return Promise.resolve({ code: 0, sortie: '', erreur: '' })
   }
