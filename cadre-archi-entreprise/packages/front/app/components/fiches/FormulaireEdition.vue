@@ -361,10 +361,10 @@ const enregistrer = async (forcer = false): Promise<void> => {
         >
           {{ t('edition.calcule_par_cadre') }}
           <span
-            v-for="x in calcules"
+            v-for="(x, i) in calcules"
             :key="x.cle"
-          > · {{ t(`edition.calcule.${x.cle}`) }} <strong>{{ x.valeur }}</strong></span>
-          <span v-if="calcules.length === 0"> · {{ t('edition.calcule_vide') }}</span>
+          ><template v-if="i > 0"> · </template> {{ t(`edition.calcule.${x.cle}`) }} <strong>{{ x.valeur }}</strong></span>
+          <span v-if="calcules.length === 0"> {{ t('edition.calcule_vide') }}</span>
         </p>
       </component>
 

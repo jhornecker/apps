@@ -264,8 +264,8 @@ const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rou
 .dep { margin-right: 0.5rem; display: inline-block; }
 .livrables { display: inline-block; min-width: 10rem; }
 .discret, .suite { color: var(--texte-secondaire); }
-.suite { margin-left: 0.4rem; font-size: 0.8125rem; }
-.rouge { font: inherit; background: none; border: 0; padding: 0; margin-left: 0.4rem; color: var(--texte-ecart); font-weight: 600; cursor: pointer; }
+.suite { margin-left: 0.4rem; font-size: 0.8125rem; white-space: nowrap; }
+.rouge { white-space: nowrap; font: inherit; background: none; border: 0; padding: 0; margin-left: 0.4rem; color: var(--texte-ecart); font-weight: 600; cursor: pointer; }
 .actions { white-space: nowrap; text-align: right; }
 .boutons button { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .geste { margin-left: 0.25rem; }
