@@ -276,6 +276,9 @@ export const PERMISSIONS = {
   retenirNotes: ARCHITECTE,
   // Onglet Notation (UX-E10-L4, audit M2) : toute la saisie de l'onglet en une écriture
   noterApplication: ARCHITECTE,
+  // Onglets d'adéquation de la fiche (UX-E19-F02) : l'architecte écrit, un onglet à la fois
+  noterAdequationFonctionnelle: ARCHITECTE,
+  noterAdequationTechnique: ARCHITECTE,
   marquerNotationRevue: ARCHITECTE,
   lireSeuilsNotation: TOUS,
   modifierSeuilsNotation: ARCHITECTE,

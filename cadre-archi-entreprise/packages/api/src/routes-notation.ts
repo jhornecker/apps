@@ -1,5 +1,5 @@
 import { ApercuNotation, ApercuSeuils, CarteTime, EcranSeuils, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
-import { ok, AppId, AvisFamilleArchitecture, AxeNotation, CibleAvis, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
+import { ok, AppId, AvisFamilleArchitecture, AxeNotation, FamilleRegle, NiveauConformite, RegId, CibleAvis, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
@@ -32,6 +32,25 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     sante: choixAxe.optional(),
     adequation: choixAxe.optional(),
   }), Objet, (c, e) => c.noterApplication(e), { bodyLimit: 16_384 })
+  // Onglets d'adéquation de la fiche (UX-E19-F02) : un onglet, une écriture, avis général obligatoire.
+  const texte = (max: number) => nul(z.string().max(max))
+  commande(serveur, deps, 'noterAdequationFonctionnelle', strict({
+    id: AppId,
+    avis: z.string().max(4000),
+    criticite: Criticite.optional(),
+    nombreUtilisateurs: nul(entier),
+    criteres: strict({ completude: nul(NiveauCompletude), satisfaction: nul(NiveauSatisfaction), contournements: nul(NiveauContournements) }).optional(),
+    retenue: choixAxe.optional(),
+  }), Objet, (c, e) => c.noterAdequationFonctionnelle(e), { bodyLimit: 16_384 })
+  commande(serveur, deps, 'noterAdequationTechnique', strict({
+    id: AppId,
+    avis: z.string().max(4000),
+    criteres: strict({ dette: nul(NiveauDette), stabilite: nul(NiveauStabilite) }).optional(),
+    verdicts: z.array(strict({ regle: RegId, niveau: NiveauConformite.nullable(), raison: texte(500), explication: texte(2000) })).max(300).optional(),
+    familles: z.array(strict({ famille: FamilleRegle, niveau: NiveauConformite.nullable(), motif: texte(500) })).max(FamilleRegle.options.length).optional(),
+    globale: strict({ note: z.number().int().nullable(), motif: texte(1000) }).optional(),
+    retenue: choixAxe.optional(),
+  }), Objet, (c, e) => c.noterAdequationTechnique(e), { bodyLimit: 128 * 1024 })
   commande(serveur, deps, 'marquerNotationRevue', strict({ id: AppId }), Objet, (c, e) => c.marquerNotationRevue(e))
   commande(serveur, deps, 'modifierSeuilsNotation', strict({
     seuils: strict({

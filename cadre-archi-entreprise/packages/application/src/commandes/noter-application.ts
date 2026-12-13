@@ -52,10 +52,10 @@ const validerEntree = (entree: EntreeNoterApplication): Result<Application['crit
   return ok(criticite?.data)
 }
 
-type RetenueAxe = Extract<ReturnType<typeof retenirAxe>, { ok: true }>['valeur']
+export type RetenueAxe = Extract<ReturnType<typeof retenirAxe>, { ok: true }>['valeur']
 
 /** Retient le choix d'un axe ; `null` si l'axe ne change pas (ou n'a rien à retenir). */
-const retenirUnAxe = (
+export const retenirUnAxe = (
   axe: AxeNotation, saisie: ChoixAxe, avant: Application, entrees: Parameters<typeof noteProposee>[1], par: string, le: string,
 ): Result<RetenueAxe | null, ErreurCommande> => {
   const valeur = saisie.choix === '' ? null : saisie.choix

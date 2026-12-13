@@ -1,7 +1,7 @@
 import {
-  AppId, choixCourant, critereFinDeSupport, derniereEvaluationValidee, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteArchitecture, noteProposee, ok,
+  AppId, choixCourant, conformiteRenseignee, critereFinDeSupport, derniereEvaluationValidee, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteArchitecture, noteGlobaleEffective, noteProposee, ok,
   prioriteRefonte, SEUILS_NOTATION_PAR_DEFAUT, signauxLivraison, signauxReferentielTechno, signauxRevueArchitecture, timePropose,
-  type Application, type AxeNotation, type Evaluation, type EntreesProposition, type EtatSeuilsNotation, type NotationApplication, type Objet, type ObjetId, type Result, type SeuilsNotation, type Technologie,
+  type Application, type AxeNotation, type Evaluation, type EntreesProposition, type EtatSeuilsNotation, type NotationApplication, type Objet, type ObjetId, type Regle, type Result, type SeuilsNotation, type Technologie,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { ParametrageNotationPort } from '../ports/parametrage-notation.ts'
@@ -26,11 +26,20 @@ export const etatSeuils = async (deps: DepsSeuilsNotation): Promise<EtatSeuilsNo
  * utilisées (F04, RG-TEC-07, 08) ; la note d'architecture (F06, RG-NAR-07) est celle du niveau le plus fin, avec la dernière évaluation
  * validée fournie par l'appelant (`evaluationRetenueDe`).
  */
-export const entreesProposition = (app: Application, technologies: readonly Technologie[], aujourdhui: string, evaluation: Evaluation | null = null): EntreesProposition => ({
+export const entreesProposition = (
+  app: Application, technologies: readonly Technologie[], aujourdhui: string, evaluation: Evaluation | null = null, regles: readonly Pick<Regle, 'id' | 'famille'>[] = [],
+): EntreesProposition => ({
   criteres: app.criteres,
   finDeSupport: critereFinDeSupport(finDeSupportApplication(app, technologies), aujourdhui),
-  noteArchitecture: noteArchitecture(app.architecture, evaluation).note,
+  noteArchitecture: noteArchitectureDeLApplication(app, evaluation, regles),
 })
+
+/**
+ * Note du critère « architecture » (UX-E19) : la cascade de la conformité portée par l'application quand elle est renseignée et que les
+ * règles sont fournies ; sinon l'ancien calcul à trois niveaux (retiré avec `architecture` à l'étape 5).
+ */
+export const noteArchitectureDeLApplication = (app: Application, evaluation: Evaluation | null, regles: readonly Pick<Regle, 'id' | 'famille'>[]): number | null =>
+  regles.length > 0 && conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : noteArchitecture(app.architecture, evaluation).note
 
 /** Dernière évaluation validée de l'application (UX-E10-F06, LLD N6-4), parmi les objets lus. */
 export const evaluationRetenueDe = (app: Pick<Application, 'id'>, objets: readonly Objet[]): Evaluation | null =>

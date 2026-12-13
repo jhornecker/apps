@@ -157,6 +157,7 @@ import { lireNotationApplication, lireSeuilsNotation } from './requetes/notation
 import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
 import { retenirNotes } from './commandes/retenir-notes.ts'
 import { noterApplication } from './commandes/noter-application.ts'
+import { noterAdequationFonctionnelle, noterAdequationTechnique } from './commandes/noter-adequation.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
@@ -458,6 +459,8 @@ const composerBase = (deps: DepsApplication) => {
     renseignerCriteres: renseignerCriteres(deps),
     retenirNotes: retenirNotes(deps),
     noterApplication: noterApplication(deps),
+    noterAdequationFonctionnelle: noterAdequationFonctionnelle(deps),
+    noterAdequationTechnique: noterAdequationTechnique(deps),
     marquerNotationRevue: marquerNotationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),
