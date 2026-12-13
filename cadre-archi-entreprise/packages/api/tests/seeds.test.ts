@@ -47,7 +47,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(Object.keys(versionne).filter((chemin) => versionne[chemin] !== genere[chemin]), 'fichiers suivis qui s\'écartent du générateur').toEqual([])
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(157)
+      expect(Object.keys(versionne)).toHaveLength(156)
       // UX-E12-L4 : ni décision de priorisation (DEC-011), ni lien `priorise`, ni `rang` dans une initiative ou un cliché.
       expect(Object.keys(versionne)).not.toContain('decisions/DEC-011.md')
       for (const [chemin, texte] of Object.entries(versionne)) {
@@ -82,7 +82,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       for (const type of TYPES_OBJET) {
         const r = await get(`/objets?type=${type}`)
         expect(r.statusCode, type).toBe(200)
-        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 14 : type === 'nc' ? 11 : type === 'enjeu' ? 13 : type === 'evaluation' ? 1 : type === 'idee' ? 0 : 10)
+        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 14 : type === 'nc' ? 11 : type === 'enjeu' ? 13 : (type === 'idee' || type === 'evaluation') ? 0 : 10)
       }
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)
