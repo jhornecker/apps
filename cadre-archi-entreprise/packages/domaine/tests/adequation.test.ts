@@ -1,3 +1,4 @@
+import type { z } from 'zod'
 import { describe, expect, it } from 'vitest'
 import {
   AvisGeneral, GrapheApplication, niveauDepuisNote, noteArchitectureCascade, NotationConformite, noteGlobaleEffective, etatRevueAxe, sansNotationVide, VerdictApplication,
@@ -10,7 +11,7 @@ const regles = [
   ...['01', '02', '03'].map((n) => ({ id: `REG-INT-${n}`, famille: 'integration' as const })),
   ...['01', '02'].map((n) => ({ id: `REG-DON-${n}`, famille: 'donnees' as const })),
   { id: 'REG-COD-01', famille: 'code' as const },
-]
+] as never as readonly { id: string & z.$brand<'REG'>; famille: 'securite' | 'integration' | 'donnees' | 'code' }[]
 const v = (regle: string, niveau: string, extra: object = {}): object => ({ regle, niveau, ...(niveau === 'non_applicable' ? { raison: 'Sans objet' } : {}), ...par, ...extra })
 const VERDICTS = [
   v('REG-SEC-01', 'conforme'), v('REG-SEC-02', 'moyennement_conforme'), v('REG-SEC-03', 'moyennement_conforme'), v('REG-SEC-04', 'non_conforme'),
@@ -19,7 +20,6 @@ const VERDICTS = [
   v('REG-COD-01', 'moyennement_conforme'),
 ]
 const conformite = (surcharge: object = {}): NotationConformite => NotationConformite.parse({ verdicts: VERDICTS, ...surcharge })
-type NotationConformite = ReturnType<typeof NotationConformite.parse>
 const ligne = (n: ReturnType<typeof noteArchitectureCascade>, f: string) => n.familles.find((x) => x.famille === f)
 
 describe('niveau d\'une note', () => {
