@@ -89,27 +89,27 @@ const enregistrer = async (): Promise<void> => {
           <td>{{ t(`fiche_archi.documents.pour.${type}`) }}</td>
           <td>
             <div class="etat">
-            <a
-              v-if="hrefDe(type)"
-              class="fourni"
-              :href="hrefDe(type)"
-              target="_blank"
-              rel="noopener noreferrer"
-              :title="lienDe(type)?.libelle ?? ''"
-            >{{ t('fiche_archi.documents.fourni') }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
-            <span
-              v-else
-              class="a-fournir"
-            >{{ t('fiche_archi.documents.a_fournir') }}</span>
-            <button
-              v-if="modifiable"
-              type="button"
-              class="bouton"
-              :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
-              @click="ouvrir(type)"
-            >
-              {{ t(lienDe(type) ? 'fiche_archi.documents.modifier_lien' : 'fiche_archi.documents.ajouter_lien') }}
-            </button>
+              <a
+                v-if="hrefDe(type)"
+                class="fourni"
+                :href="hrefDe(type)"
+                target="_blank"
+                rel="noopener noreferrer"
+                :title="lienDe(type)?.libelle ?? ''"
+              >{{ t('fiche_archi.documents.fourni') }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
+              <span
+                v-else
+                class="a-fournir"
+              >{{ t('fiche_archi.documents.a_fournir') }}</span>
+              <button
+                v-if="modifiable"
+                type="button"
+                class="bouton"
+                :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
+                @click="ouvrir(type)"
+              >
+                {{ t(lienDe(type) ? 'fiche_archi.documents.modifier_lien' : 'fiche_archi.documents.ajouter_lien') }}
+              </button>
             </div>
           </td>
         </tr>
