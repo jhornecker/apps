@@ -216,3 +216,13 @@ describe('arrondi des ETP (RG-PER-12)', () => {
     expect(r.valeurs.map((x) => x.arrondi)).toEqual([5, 0.5, 2])
   })
 })
+
+describe('atterrissage borné au retenu (décision porteur 13 déc.)', () => {
+  it('un portefeuille sans trimestre traité : l\'atterrissage ne descend jamais sous le retenu et peut dépasser l\'enveloppe', () => {
+    const c = cadre([campagne('annuelle', [])], {}, [ptf('dig', 1000)])
+    const l = [ligne('INI-001', 'dig', [600, 600, 600, 600])]
+    const a = atterrissagePortefeuille(c, l, 'dig')
+    expect(a.total).toBeGreaterThanOrEqual(2400 * K)
+    expect(kE(a.ecart)).toBe(1400)
+  })
+})

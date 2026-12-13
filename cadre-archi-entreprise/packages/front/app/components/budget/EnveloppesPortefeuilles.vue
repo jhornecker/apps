@@ -79,6 +79,8 @@ const voirEquipes = (): void => {
   enveloppeOuverte.value = null
 }
 const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l['nature'] === nature
+/** A10 : les enveloppes des portefeuilles dépassent le disponible. Alerte du serveur (RG-EXE-09), dite ici, à côté de la réserve négative ; jamais un blocage. */
+const alerteEnveloppes = computed(() => props.lecture.synthese.alertes.find((a) => a.code === 'enveloppes_depassent_disponible'))
 </script>
 
 <template>
@@ -86,6 +88,14 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
     <template #action>
       <small class="aide">{{ t('budget.param.portefeuilles_aide') }}</small>
     </template>
+    <p
+      v-if="alerteEnveloppes !== undefined"
+      role="status"
+      class="alerte-enveloppes"
+      data-testid="alerte-enveloppes"
+    >
+      {{ t('budget.alerte.enveloppes_depassent_disponible', { somme: formaterK(lecture.synthese.sommeEnveloppes), disponible: formaterK(lecture.synthese.detail.disponible ?? 0) }) }}
+    </p>
     <Tableau
       :colonnes="colonnes"
       :lignes="lignes"
@@ -245,6 +255,7 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
 </template>
 
 <style scoped>
+.alerte-enveloppes { margin: 0 0 0.75rem; padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
 .montant { display: inline-flex; align-items: center; gap: 0.4rem; }
 .crayon { font: inherit; border: 0; background: none; color: var(--couleur-accent); cursor: pointer; padding: 0 0.25rem; }
 .bouton-equipes { font: inherit; font-weight: 600; white-space: nowrap; color: var(--couleur-accent); background: var(--surface); border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); padding: 0.25rem 0.8rem; cursor: pointer; }
