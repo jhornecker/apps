@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { chargerCodesEnjeux, codeEnjeuAffiche } from '~/composables/useCodesEnjeux'
 import { estId, lienFiche } from '~/utils/ids'
 
 /**
@@ -8,7 +10,13 @@ import { estId, lienFiche } from '~/utils/ids'
  * deux lignes au plus, et l'infobulle le donne en entier.
  */
 const props = defineProps<{ id: string; titre?: string | undefined; enLigne?: boolean }>()
+const { t } = useI18n()
 const valide = computed(() => estId(props.id))
+/** Un enjeu se montre par son code hiérarchique (S1, O1.1) quand le serveur l'a donné ; l'identifiant technique reste dans l'infobulle et le lien. */
+const estEnjeu = computed(() => props.id.startsWith('ENJ-'))
+const affiche = computed(() => (estEnjeu.value ? (codeEnjeuAffiche(props.id) ?? props.id) : props.id))
+const bulle = computed(() => (affiche.value !== props.id ? `${props.titre === undefined ? '' : `${props.titre} · `}${t('enjeux.identifiant_technique', { id: props.id })}` : undefined))
+onMounted(() => { if (estEnjeu.value) void chargerCodesEnjeux() })
 </script>
 
 <template>
@@ -16,13 +24,13 @@ const valide = computed(() => estId(props.id))
     v-if="titre"
     class="ref"
     :class="{ 'en-ligne': enLigne }"
-    :title="`${id} · ${titre}`"
+    :title="bulle ?? `${id} · ${titre}`"
   >
     <NuxtLink
       v-if="valide"
       :to="lienFiche(id)"
       class="id-link"
-    >{{ id }}</NuxtLink>
+    >{{ affiche }}</NuxtLink>
     <span
       v-else
       class="id-texte"
@@ -33,7 +41,8 @@ const valide = computed(() => estId(props.id))
     v-else-if="valide"
     :to="lienFiche(id)"
     class="id-link"
-  >{{ id }}</NuxtLink>
+    :title="bulle"
+  >{{ affiche }}</NuxtLink>
   <span
     v-else
     class="id-texte"

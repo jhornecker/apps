@@ -1,0 +1,34 @@
+import { reactive } from 'vue'
+import { useApiEnjeux } from '~/api/enjeux'
+
+/**
+ * Codes hiérarchiques des enjeux (S1, O1.1) : un seul code partout à l'écran, l'identifiant technique (ENJ-04) ne reste qu'au survol et dans les liens
+ * (UX-E20, E1). Les codes sont calculés par le serveur (`GET /enjeux/arbre`) ; ce composable les lit une fois par session du navigateur et ne calcule rien.
+ * Côté serveur de rendu rien n'est partagé : la table n'existe que dans le navigateur, un enjeu sans code s'affiche par son identifiant.
+ */
+const codes = reactive<Record<string, string>>({})
+let demande: Promise<void> | undefined
+
+export const codeEnjeuAffiche = (id: string): string | undefined => codes[id]
+
+export const chargerCodesEnjeux = (): Promise<void> => {
+  if (typeof window === 'undefined') return Promise.resolve()
+  demande ??= (async (): Promise<void> => {
+    try {
+      const arbre = await useApiEnjeux().lireArbreEnjeux()
+      for (const s of arbre.strategiques) {
+        codes[s.id] = s.code
+        for (const o of s.operationnels) codes[o.id] = o.code
+      }
+    } catch {
+      demande = undefined
+    }
+  })()
+  return demande
+}
+
+/** Oublie les codes lus (après la création ou le rattachement d'un enjeu, ou en test). */
+export const oublierCodesEnjeux = (): void => {
+  for (const k of Object.keys(codes)) Reflect.deleteProperty(codes, k)
+  demande = undefined
+}

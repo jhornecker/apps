@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import PastillesDepliables from '~/components/fiches/PastillesDepliables.vue'
 import { creerI18n } from '~/i18n/options'
@@ -65,5 +65,19 @@ describe('fiche initiative refondue (UX-E20)', () => {
     expect(grises).toHaveLength(2)
     for (const g of grises) expect(g.find('.sous').exists()).toBe(false)
     expect(w.find('.confiance').exists()).toBe(false)
+  })
+})
+
+describe("IdLink : code hiérarchique d'un enjeu (E1)", () => {
+  it("montre le code et garde l'identifiant technique en infobulle", async () => {
+    const { default: IdLink } = await import('~/components/socle/IdLink.vue')
+    const { mount } = await import('@vue/test-utils')
+    const { chargerCodesEnjeux, oublierCodesEnjeux } = await import('~/composables/useCodesEnjeux')
+    oublierCodesEnjeux()
+    vi.stubGlobal('useApi', () => ({ lire: async () => ({ maxStrategiques: 4, nonRattaches: [], strategiques: [{ id: 'ENJ-01', code: 'S1', operationnels: [{ id: 'ENJ-04', code: 'O1.1' }] }] }) }))
+    await chargerCodesEnjeux()
+    const w = mount(IdLink, { props: { id: 'ENJ-04' }, global: { plugins: [creerI18n()], stubs: { NuxtLink: { template: '<a><slot /></a>' } } } })
+    expect(w.text()).toBe('O1.1')
+    vi.unstubAllGlobals()
   })
 })
