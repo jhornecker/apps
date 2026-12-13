@@ -7,7 +7,7 @@ import type { ApercuValeurApi } from '~/utils/valeur'
  * Carte « Calculé » de l'onglet Valeur (UX-E08-F03, RG-OVA-04) : valeur moyenne, coût du retard, taille du brouillon, score WSJF, notes saisies. Tout vient
  * de l'aperçu serveur, rendu tel quel ; « — » quand une valeur est nulle. Le front ne calcule rien.
  */
-const props = defineProps<{ apercu: ApercuValeurApi; taille: number | null }>()
+const props = defineProps<{ apercu: ApercuValeurApi; taille: number | null; compact?: boolean }>()
 const { t, n } = useI18n()
 const vide = computed(() => t('valeur.calcul.vide'))
 const valeur = computed(() => (props.apercu.niveau.valeur === null ? vide.value : t('valeur.calcul.sur_cinq', { valeur: n(props.apercu.niveau.valeur, 'dixieme') })))
@@ -19,21 +19,31 @@ const notes = computed(() => (props.apercu.niveau.comptees === props.apercu.nive
 <template>
   <div>
     <dl class="calcul">
-      <dt>{{ t('valeur.calcul.valeur') }}</dt>
+      <dt>{{ compact ? t('valeur.calcul.moyenne_de', { n: apercu.niveau.comptees }, apercu.niveau.comptees) : t('valeur.calcul.valeur') }}</dt>
       <dd class="fort">
         {{ valeur }}
       </dd>
-      <dt>{{ t('valeur.calcul.cout_du_retard', { wsjf }) }}</dt>
+      <dt>{{ compact ? t('valeur.calcul.cout_du_retard_court') : t('valeur.calcul.cout_du_retard', { wsjf }) }}</dt>
       <dd>{{ nombre(apercu.coutDuRetard) }}</dd>
-      <dt>{{ t('valeur.calcul.taille', { wsjf }) }}</dt>
-      <dd>{{ nombre(taille) }}</dd>
-      <dt>{{ t('valeur.calcul.score', { wsjf }) }}</dt>
+      <dt v-if="!compact">
+        {{ t('valeur.calcul.taille', { wsjf }) }}
+      </dt>
+      <dd v-if="!compact">
+        {{ nombre(taille) }}
+      </dd>
+      <dt>{{ compact ? t('valeur.calcul.score_court') : t('valeur.calcul.score', { wsjf }) }}</dt>
       <dd>{{ nombre(apercu.score) }}</dd>
     </dl>
-    <p class="notes">
+    <p
+      v-if="!compact"
+      class="notes"
+    >
       {{ notes }}
     </p>
-    <p class="renvoi">
+    <p
+      v-if="!compact"
+      class="renvoi"
+    >
       {{ t('valeur.wsjf.renvoi', { traduction: t('valeur.wsjf.traduction') }) }}
     </p>
   </div>

@@ -14,7 +14,7 @@ import type { AxeValeur, InitiativeValeur } from '~/utils/valeur'
  * carte « Calculé » rendue par l'aperçu serveur. Brouillon local ; « Enregistrer » envoie la seule commande `noterValeur`, puis la fiche se relit, même en cas
  * d'échec (le message reste). Hors droit d'écrire (annoncé par l'aperçu) : lecture seule, aucun bouton d'écriture. Ni horizon ni coût ici (F03 Q2).
  */
-const props = defineProps<{ id: string; titre: string; portefeuille: string | null; initiative: InitiativeValeur }>()
+const props = defineProps<{ id: string; titre: string; portefeuille: string | null; initiative: InitiativeValeur; integre?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { libelle, charger } = useParametrage()
@@ -34,10 +34,54 @@ const valider = async (): Promise<void> => {
   enregistre.value = await enregistrer()
   emit('change')
 }
+/** Dans l'onglet « Qualification et valeur », un seul bouton Enregistrer pour tout l'onglet : il pilote ce composant par ces membres. */
+defineExpose({ valider, annuler, modifie, envoi, apercuAJour, modifiable })
 </script>
 
 <template>
-  <div class="valeur">
+  <div
+    v-if="integre"
+    class="valeur-integre"
+  >
+    <Carte :titre="t('valeur.integre.titre')">
+      <RemplirValeurAssistant
+        v-if="apercu?.remplirAssistant"
+        :geste="apercu.remplirAssistant"
+      />
+      <AxesValeur
+        compact
+        :notes="brouillon.notes"
+        :taille="brouillon.taille"
+        :modifiable="modifiable"
+        @noter="noter"
+        @taille="tailler"
+      />
+      <AttenduValeur
+        v-model:nature="brouillon.nature"
+        v-model:valeur-attendue="brouillon.valeurAttendue"
+        integre
+        :modifiable="modifiable"
+      />
+    </Carte>
+    <Carte
+      class="calcule"
+      :titre="t('valeur.integre.calcule')"
+    >
+      <CalculValeur
+        v-if="apercu"
+        compact
+        :apercu="apercu"
+        :taille="brouillon.taille"
+      />
+      <Chargement v-else-if="!erreurApercu" />
+      <MessageErreur :message="erreurApercu" />
+    </Carte>
+    <MessageErreur :message="erreur" />
+  </div>
+  <div
+    v-else
+    class="valeur"
+  >
     <Carte class="niveau">
       <header class="tete">
         <IdLink :id="id" />
@@ -117,6 +161,9 @@ const valider = async (): Promise<void> => {
 
 <style scoped>
 .valeur { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.valeur-integre { display: grid; gap: 1rem; min-width: 0; }
+.valeur-integre :deep(.puces) { margin-bottom: 0.8rem; }
+.calcule { background: var(--surface-douce); }
 .droite { display: grid; gap: 1rem; min-width: 0; }
 .niveau { padding: 0; }
 .tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding: 0.75rem 1.1rem; border-bottom: 1px solid var(--bordure); }

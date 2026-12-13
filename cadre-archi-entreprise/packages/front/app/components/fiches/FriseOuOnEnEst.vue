@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiMep } from '~/api/mep'
 import { useApiObjets } from '~/api/objets'
+import { attendusAffiches, compteAttendus, type DocumentsInitiative } from '~/utils/gouvernance-onglet'
 import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import type { ValidationApi } from '~/utils/validation'
 
@@ -14,12 +16,21 @@ const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ ouvrir: [onglet: string] }>()
 const { t, te, d } = useI18n()
 const api = useApiObjets()
+const apiMep = useApiMep()
 const validation = ref<ValidationApi | undefined>(undefined)
+/** Documents de gouvernance fournis : même source que l'onglet Gouvernance, pour compter les attendus de la même façon. */
+const documents = ref<DocumentsInitiative>({})
 const charger = async (): Promise<void> => {
   try {
     validation.value = await api.lireValidation({ id: props.id })
   } catch {
     validation.value = undefined
+  }
+  try {
+    const v = await apiMep.lireMisesEnProduction({ id: props.id })
+    documents.value = Object.fromEntries((Array.isArray(v.documents) ? v.documents : []).map((d) => [d.type, d.lien !== null]))
+  } catch {
+    documents.value = {}
   }
 }
 onMounted(charger)
@@ -43,10 +54,10 @@ const phrase = computed(() => {
   if (p === undefined) return base
   const jours = v.gouvernance.prochaine?.jours
   const quand = p.prevue === null ? t('fiche.frise.sans_date') : t('fiche.frise.au', { instance: t(`validation.porte.instance.${p.instance}`), date: date(p.prevue), jours: jours === undefined ? '' : t('fiche.frise.dans', { n: jours }) })
-  return `${base} ${t('fiche.frise.echeance', { porte: p.code.toUpperCase(), quand, fournis: p.score.fournis, total: p.score.total })}`
+  return `${base} ${t('fiche.frise.echeance', { porte: p.code.toUpperCase(), quand, fournis: attendus.value?.fournis ?? p.score.fournis, total: attendus.value?.total ?? p.score.total })}`
 })
 /** Avancement des attendus de la prochaine porte : la barre accompagne la phrase. */
-const attendus = computed(() => porteProchaine.value?.score)
+const attendus = computed(() => (porteProchaine.value === undefined ? undefined : compteAttendus(attendusAffiches(porteProchaine.value, documents.value))))
 /** Alertes du parcours en une ligne (UX-E20) : le nombre par couleur, les causes, un renvoi vers l'onglet Gouvernance. */
 const rouges = computed(() => (validation.value?.alertes ?? []).filter((a) => a.niveau === 'rouge'))
 const oranges = computed(() => (validation.value?.alertes ?? []).filter((a) => a.niveau === 'orange'))

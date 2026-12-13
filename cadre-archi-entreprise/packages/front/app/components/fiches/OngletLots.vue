@@ -176,7 +176,7 @@ const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rou
           </template>
         </template>
         <template #cell-livrables="{ ligne }">
-          <span class="discret">{{ livrablesTexte(lot(ligne)) || t('lots.realisation.aucun') }}</span>
+          <span class="discret livrables">{{ livrablesTexte(lot(ligne)) || t('lots.realisation.aucun') }}</span>
         </template>
         <template #cell-actions="{ ligne }">
           <button
@@ -262,6 +262,7 @@ const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rou
 .periode { white-space: nowrap; }
 .actions { white-space: nowrap; }
 .dep { margin-right: 0.5rem; white-space: nowrap; }
+.livrables { display: inline-block; min-width: 17rem; }
 .discret, .suite { color: var(--texte-secondaire); }
 .suite { margin-left: 0.4rem; font-size: 0.8125rem; }
 .rouge { font: inherit; background: none; border: 0; padding: 0; margin-left: 0.4rem; color: var(--texte-ecart); font-weight: 600; cursor: pointer; }

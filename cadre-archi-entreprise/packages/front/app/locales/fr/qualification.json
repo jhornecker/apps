@@ -3,6 +3,8 @@
   "aide": "La complétude est indicative : elle ne bloque aucun passage d'étape.",
   "reponse": "Réponse",
   "a_faire": "À faire",
+  "deduit": "déduit",
+  "titre_compact": "Qualification · {n} réponses sur 10",
   "a_completer": "à compléter",
   "col": { "question": "Question", "etat": "État" },
   "source": "Source",

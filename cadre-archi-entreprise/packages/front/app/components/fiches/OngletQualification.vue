@@ -11,7 +11,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 /** Les dix questions de qualification : réponse, source (document ou saisie), validation humaine. Ne bloque aucun passage d'étape. */
 type Reponse = { reponse: string | null; source?: string; valide: boolean }
 const QUESTIONS = ['enjeu', 'sponsor', 'nature', 'perimetre', 'donnees', 'utilisateurs', 'realisation', 'integrations', 'contraintes', 'dureeDeVie'] as const
-const props = defineProps<{ id: string; qualification: Readonly<Record<string, Reponse | undefined>>; completude: number }>()
+const props = defineProps<{ id: string; qualification: Readonly<Record<string, Reponse | undefined>>; completude: number; integre?: boolean; deduites?: Readonly<Record<string, string>> }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
@@ -50,7 +50,7 @@ const courant = (q: string) => {
   const r = props.qualification[q]
   const existant = brouillons.value[q]
   if (existant !== undefined) return existant
-  const cree = { reponse: r?.reponse ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false }
+  const cree = { reponse: r?.reponse ?? props.deduites?.[q] ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false }
   brouillons.value[q] = cree
   return cree
 }
@@ -58,6 +58,8 @@ const courant = (q: string) => {
 const modifiee = (q: string): boolean => {
   const b = brouillons.value[q]
   const r = props.qualification[q]
+  // Une réponse déduite par Cadre et laissée telle quelle n'est pas une modification.
+  if (r?.reponse === undefined && b?.reponse === props.deduites?.[q]) return false
   return b !== undefined && (b.reponse.trim() !== (r?.reponse ?? '') || b.source !== (r?.source ?? 'saisie') || b.valide !== (r?.valide ?? false))
 }
 const nbModifiees = computed(() => QUESTIONS.filter(modifiee).length)
@@ -82,11 +84,16 @@ const enregistrer = async (): Promise<void> => {
     enCours.value = ''
   }
 }
+/** Un seul bouton pour l'onglet entier (voir OngletsInitiative) : ces membres le pilotent. */
+defineExpose({ enregistrer, nbModifiees, enCours })
 </script>
 
 <template>
-  <Carte :titre="t('qualification.titre', { n: completude })">
-    <p class="aide">
+  <Carte :titre="integre ? t('qualification.titre_compact', { n: completude }) : t('qualification.titre', { n: completude })">
+    <p
+      v-if="!integre"
+      class="aide"
+    >
       {{ t('qualification.aide') }}
     </p>
     <MessageErreur
@@ -218,11 +225,19 @@ const enregistrer = async (): Promise<void> => {
               class="champ-ligne"
               :placeholder="t('qualification.a_completer')"
             >
+            <Pill
+              v-if="deduites?.[q] !== undefined && courant(q).reponse === deduites[q]"
+              class="deduit"
+              :libelle="t('qualification.deduit')"
+              couleur="conforme"
+            />
           </label>
           <label class="valide">
             <input
               v-model="courant(q).valide"
               type="checkbox"
+              class="visuel-cache"
+              :aria-label="t('qualification.valide')"
             >
             <Pill
               :libelle="courant(q).valide ? t('qualification.valide') : t('qualification.a_faire')"
@@ -240,7 +255,7 @@ const enregistrer = async (): Promise<void> => {
       </li>
     </ul>
     <div
-      v-if="peutRepondre"
+      v-if="peutRepondre && !integre"
       class="enregistrer-tout"
     >
       <button
@@ -275,7 +290,8 @@ const enregistrer = async (): Promise<void> => {
 .question--entete { border-top: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .question-titre { font-size: 0.92rem; font-weight: 600; }
 .champ-ligne { font: inherit; font-size: 0.9rem; width: 100%; box-sizing: border-box; padding: 0.35rem 0.55rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
-.valide { display: inline-flex; align-items: center; gap: 0.4rem; }
+.reponse { display: flex; align-items: center; gap: 0.4rem; }
+.valide { cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
 .lecture { margin: 0; }
 .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 textarea { font: inherit; font-size: 0.9375rem; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); resize: vertical; }

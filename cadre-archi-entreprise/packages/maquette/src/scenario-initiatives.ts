@@ -34,7 +34,7 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   // Portail distributeurs : lots chiffrés, dépendance tenue, notes de valeur, premiers échanges
   jour('2026-11-04')
   await commande('modifierLot', { lot: 'INI-001-L1', dureeTrimestres: 1 })
-  await commande('modifierLot', { lot: 'INI-001-L2', dureeTrimestres: 2, livrables: 'Suivi des livraisons, factures en ligne, relances automatiques' })
+  await commande('modifierLot', { lot: 'INI-001-L2', dureeTrimestres: 2, demarrage: null, livrables: 'Suivi des livraisons, factures en ligne, relances automatiques' })
   await commande('noterValeur', { id: 'INI-001', valeurMetier: 5, urgence: 4, reductionRisque: 2, effetLevier: 3, taille: 5, nature: ['croissance', 'productivite'], valeurAttendue: 'Réduction de 40 % des saisies de commandes' })
   await commandePorteur('ajouterCommentaire', { id: 'INI-001', texte: 'Les deux métiers concernés ont validé le périmètre en atelier ; reste à confirmer la date de mise en production avec la comptabilité.' })
   jour('2026-11-09')
