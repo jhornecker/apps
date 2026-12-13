@@ -84,6 +84,13 @@ const executer = async (ctx: Contexte, d: Demande, defaut: Pilote): Promise<void
       return
     case 'mettre-a-jour':
       if (d.parametres.version === undefined) throw new ErreurSpawner('Demande mettre-a-jour sans version')
+      if (!(await pilotage.appliquee(ctx, d.code))) {
+        // Jamais déployé (création échouée) : rien à sauvegarder ni à remettre en état, on prend la version voulue et on déploie.
+        ctx.ecrire(`Client ${d.code} : jamais déployé, version fixée à ${d.parametres.version} puis déploiement`)
+        await compose.modifierDescripteur(ctx, d.code, 'version', d.parametres.version)
+        await cmd.creer(ctx, join(dossier, FICHIERS.descripteur), undefined, { depose: true })
+        return
+      }
       await cmd.mettreAJour(ctx, d.code, d.parametres.version)
       return
     case 'sauvegarder':
