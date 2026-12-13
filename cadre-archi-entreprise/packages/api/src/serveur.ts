@@ -6,6 +6,7 @@ import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 import { catalogueDe, decrire, noterRouteFastify, type EntreeCatalogue } from './catalogue.ts'
 import { ENTETE_INTERNE, naturePermise, verifierJetonAssistant, type Provenance, type ReglageProvenanceAutre, type SecretsInternes } from './provenance.ts'
 import { enregistrerSwagger, estRouteSwagger } from './swagger.ts'
+import { CHEMIN_MCP_API, enregistrerMcpApi, type AppelOutilJournal } from './mcp-api.ts'
 import { enregistrerRoutesPersonnes } from './routes-personnes.ts'
 import { routeSansRole } from './routes-sans-role.ts'
 
@@ -36,6 +37,8 @@ export type OptionsServeur = {
   readonly provenanceAutre?: ReglageProvenanceAutre
   /** Secrets du processus pour les appels internes de l'assistant (jeton signé + en-tête réservé). Absents : provenance `assistant` impossible. */
   readonly secretsInternes?: SecretsInternes
+  /** MCP unique dans l'API (UX-E18-F06) : `POST /mcp`. Absent : pas de route. */
+  readonly mcp?: { readonly journaliser?: (a: AppelOutilJournal) => void }
   readonly maintenant?: () => Date
   /** Refus `provenance_non_permise` : provenance, nature et opération seulement (jamais d'identité ni de corps). */
   readonly refusProvenance?: (e: { readonly provenance: Provenance; readonly nature: string; readonly operation: string }) => void
@@ -106,7 +109,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   // Pas de logs de requêtes : ils porteraient les en-têtes (jeton) en cas de mise au point.
   const serveur = Fastify({ logger: false, bodyLimit: 1_048_576 })
   // Catalogue d'API (UX-E18-F02) : on note les routes que Fastify enregistre pour vérifier qu'aucune n'échappe au catalogue.
-  serveur.addHook('onRoute', (r) => { for (const m of [r.method].flat()) { if (!estRouteSwagger(r.url)) noterRouteFastify(serveur, m, r.url) } })
+  serveur.addHook('onRoute', (r) => { for (const m of [r.method].flat()) { if (!estRouteSwagger(r.url) && r.url !== CHEMIN_MCP_API) noterRouteFastify(serveur, m, r.url) } })
 
   // Les refus d'authentification sont comptés par IP, avant toute vérification coûteuse : sinon des jetons forgés
   // (hors limite par utilisateur) pourraient saturer le CPU et l'IdP.
@@ -252,5 +255,6 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   if (options.application !== undefined) enregistrerRoutes(serveur, options.application)
   if (options.application !== undefined) enregistrerRoutesPersonnes(serveur, { journal: options.application.journal, horloge: options.application.horloge, annuaire: options.personnes?.annuaire ?? new AnnuairePersonnesAucun(), nomClient: options.personnes?.nomClient, journalTechnique: options.personnes?.journalTechnique })
   if (options.swagger === true) enregistrerSwagger(serveur)
+  if (options.mcp !== undefined) enregistrerMcpApi(serveur, { reglageAutre, journaliser: options.mcp.journaliser })
   return serveur
 }
