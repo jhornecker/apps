@@ -3,6 +3,7 @@ import { ROLES, type Role } from '@cadre/domaine'
 import { routeSansRole } from '../../api/src/routes-sans-role.ts'
 import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, PERSONNES_MAQUETTE, UTILISATEURS_MAQUETTE } from './donnees.ts'
+import { apercuJeu, DOSSIERS_AFFICHES, versBase64, zipSauvegardeSimulee } from './chargement-jeu.ts'
 import { installerTampon } from './tampon.ts'
 
 installerTampon()
@@ -69,6 +70,14 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     return p?.nom ?? (r === null ? id : NOMS_PAR_ROLE[r])
   }
   const utilisateur = () => ({ id: personne, roles: rolesDe(personne) })
+  /** Effectifs actuels par type (lectures du vrai serveur), pour l'aperçu simulé du chargement d'un jeu. */
+  const comptesActuels = async (): Promise<Record<string, number>> => {
+    const { routeur } = await etat
+    if (roleDe(personne) !== 'architecte') throw erreurHttp(403, { code: 'interdit' })
+    const c: Record<string, number> = {}
+    for (const type of Object.values(DOSSIERS_AFFICHES)) c[type] = ((await routeur.appeler('GET', `/objets?type=${type}`, undefined, { utilisateur }))?.corps as unknown[] | undefined)?.length ?? 0
+    return c
+  }
   /**
    * Routes que le vrai serveur de l'API ne porte pas (BFF du front : session, déconnexion) ou que la maquette court-circuite (identité, assistant absent).
    * Toutes les autres routes `/api/*` sont celles de `@cadre/api`, enregistrées telles quelles : le test de concordance valide celles-ci contre le vrai serveur.
@@ -78,6 +87,20 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
     'GET /api/moi': () => ({ id: personne, roles: rolesDe(personne) }),
     'GET /api/chat/etat': () => ({ actif: false, limites: limitesAffichees() }),
+    // Chargement d'un jeu de données (UX-E18) : SIMULÉ, rien n'est modifié (voir chargement-jeu.ts).
+    'POST /api/commandes/analyserJeuDonnees': async (o) => {
+      const e = o.body as { nom: string; contenuBase64: string }
+      return apercuJeu(e.nom, e.contenuBase64, await comptesActuels())
+    },
+    'POST /api/commandes/chargerJeuDonnees': async (o) => {
+      const e = o.body as { nom: string; contenuBase64: string; sauvegarde: boolean }
+      const a = apercuJeu(e.nom, e.contenuBase64, await comptesActuels())
+      if (!a.valide) throw erreurHttp(400, { code: 'jeu_invalide' })
+      const sauvegarde = e.sauvegarde
+        ? (() => { const z = zipSauvegardeSimulee('Sauvegarde simulée par la maquette (aucune donnée réelle).'); return { nom: 'cadre-export-avant-chargement.zip', type: 'application/zip', contenuBase64: versBase64(z), taille: z.length, genereLe: new Date().toISOString(), totalObjets: a.totalAvant, fichiers: 1, ignores: 0 } })()
+        : undefined
+      return { charges: a.totalApres, supprimes: a.totalAvant, sauvegarde }
+    },
   }
   /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
   const routes = async (): Promise<{ manuelles: string[]; reelles: string[] }> => ({

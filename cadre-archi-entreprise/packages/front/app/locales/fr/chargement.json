@@ -1,0 +1,21 @@
+{
+  "titre": "Charger un jeu de données",
+  "role": "Architecte",
+  "aide": "Remplace tout le référentiel par le contenu d'un zip (export de Cadre ou jeu de démonstration). Une sauvegarde de l'existant est exportée automatiquement juste avant.",
+  "ouvrir": "Charger un jeu de données…",
+  "fenetre_aide": "Remplace tout le référentiel actuel. Rien n'est modifié avant votre confirmation.",
+  "choisir": "Choisir un fichier .zip",
+  "fichier": "{nom} · {objets} objets · {taille} Ko",
+  "actuel": "Actuel",
+  "apres": "Après chargement",
+  "total": "Total objets",
+  "type": { "application": "Applications", "initiative": "Initiatives", "enjeu": "Enjeux", "capacite": "Capacités", "gap": "Gaps" },
+  "avertissement": "Les {n} objets actuels seront supprimés. Aucune fusion. {rejetes} fichier(s) rejeté(s) par les schémas.",
+  "sauvegarde": "Exporter l'existant avant",
+  "remplacer": "Remplacer le référentiel",
+  "en_cours": "Chargement en cours…",
+  "fait": "Référentiel remplacé : {charges} objets chargés, {supprimes} supprimés.",
+  "fait_sauvegarde": "Sauvegarde de l'ancien : {nom} (téléchargée).",
+  "fait_simule": "Maquette : chargement simulé, aucune donnée n'a été modifiée.",
+  "invalide": "Ce fichier n'est pas un jeu de données lisible (aucun objet trouvé)."
+}

@@ -684,6 +684,8 @@ const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPor
  * Aucune route n'est plus simulée : le Flash par profil, les enjeux servis, le parc de tags, la transformation de tags et l'export de la liste sont portés par le vrai serveur.
  */
 const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
+  'POST /api/commandes/analyserJeuDonnees': 'Chargement d\'un jeu de données (UX-E18) : aperçu simulé par la maquette, serveur à écrire après sa LLD.',
+  'POST /api/commandes/chargerJeuDonnees': 'Chargement d\'un jeu de données (UX-E18) : remplacement simulé, rien n\'est modifié ; serveur à écrire après sa LLD.',
 }
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
