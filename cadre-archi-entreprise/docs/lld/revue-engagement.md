@@ -145,14 +145,14 @@ Tous les effets sont **écrits par le code à l'acceptation de la décision**, d
 | Type | Issue | Effet sur l'initiative |
 | --- | --- | --- |
 | `a` | go, go avec réserves, ajourné, no-go | **inchangé** (`validationApresPorte`) ; aucun budget écrit (macro) |
-| `b` | go, go avec réserves | cycle inchangé ; **le budget proposé devient le budget du projet** : montant (coût total alloué) et durée écrits. Le chiffrage devient « ferme » sur le périmètre (§ 2.5) |
+| `b` | go, go avec réserves | cycle inchangé ; **le budget proposé (ou le montant accordé s'il est plus bas) devient le budget du projet** : montant (coût total alloué) et durée écrits. Le chiffrage devient « ferme » sur le périmètre (§ 2.5) |
 | `b` | ajourné, no-go | **inchangé** ; rien n'est écrit |
 | `intermediaire` | confirmé | aucun changement de cycle ; budget proposé écrit (montant, durée si donnée) ; périmètre ajouté aux lots couverts |
 | `intermediaire` | réduit | comme confirmé, au **budget de l'issue** (montant ≤ celui demandé, durée facultative), saisi en proposant la décision |
 | `intermediaire` | suspendu | `validation: suspendue` (nouvel état, Q1). Différence affichée (C6) : « ajournée » = décision reportée à une porte, avant la réalisation ; « suspendue » = projet lancé mis en pause. **Budget de l'issue écrit** (le budget du projet à la mise en pause, requis) et initiative retirée des campagnes de période **à venir** (règle de `retirerDeCampagne`). Lots en cours inchangés, alerte orange `lot_en_cours_suspendue` ; reprise par une revue intermédiaire « confirmé » |
 | `intermediaire` | arrêté | `validation: abandonnee`, motif d'abandon = « Arrêtée en revue `INI-001-E4` » (texte composé par le code, ID seulement) ; budget inchangé (règles d'abandon existantes) ; réactivation par le geste existant (UX-E01-F06) |
 
-Le **budget de l'issue** (réduit, suspendu) voyage avec la décision : lien `franchit { revue, issue, montant?, dureeTrimestres? }`, posé par `proposerDecisionRevue`, revalidé à l'acceptation. Le coût demandé et les sous-enveloppes ne sont jamais touchés : ils restent la trace du chiffrage d'origine ; tous les écrans lisent déjà le coût alloué quand il existe (synthèse budgétaire unique).
+Le **budget de l'issue** (réduit, suspendu) voyage avec la décision : lien `franchit { revue, issue, montant?, dureeTrimestres? }`, posé par `proposerDecisionRevue`, revalidé à l'acceptation ; pour un go de la porte B il est facultatif (montant accordé ≤ demandé). Le coût demandé et les sous-enveloppes ne sont jamais touchés : ils restent la trace du chiffrage d'origine ; tous les écrans lisent déjà le coût alloué quand il existe (synthèse budgétaire unique).
 
 **Volet budget de la validation (porteur, 13 décembre 2026, 20 h 09, D21)** : la validation d'une revue B ou intermédiaire montre un volet budget de quatre lignes, calculé par le serveur (`voletBudget`, rendu sur la revue, sur l'écran de décision et dans le dossier de porte), avec la même forme pour le montant et pour la durée :
 
@@ -160,10 +160,11 @@ Le **budget de l'issue** (réduit, suspendu) voyage avec la décision : lien `fr
 | --- | --- |
 | Budget avant | budget du projet au moment de la revue (lu dans la synthèse unique tant que la revue n'est pas tranchée, puis figé dans l'instantané) |
 | Demande | budget proposé, avec l'écart au budget avant en positif (« + 40 k€ ») |
-| Budget après | demande si go ou confirmé ; budget de l'issue si réduit ou suspendu ; budget avant si ajourné, no-go ou arrêté |
+| Accordé | ce que le comité accorde : la demande, sauf montant d'issue plus bas (réduit ; ou go de la porte B avec un montant accordé, facultatif) ; écart au budget avant en positif |
+| Budget après | = budget avant + accordé (donc la demande si go ou confirmé sans montant d'issue) ; budget de l'issue si réduit ou suspendu ; budget avant si ajourné, no-go ou arrêté |
 | Décision | « Validé » (go, go avec réserves, confirmé), « Validé en partie » (réduit), « KO » (ajourné, no-go, arrêté), « Suspendu » ; « En attente » avant l'acceptation |
 
-Avant l'acceptation, « Budget après » montre ce que l'issue proposée écrirait (aperçu, rien n'est écrit). Une revue A n'a pas de volet budget (macro). Sans l'extension Budget, seule la ligne durée existe.
+« Budget avant » est toujours repris par Cadre, jamais saisi. La **demande se saisit au choix en total ou en supplément** (« + 40 k€ », « + 1 trimestre ») ; elle est rangée en total (`budgetPropose`, Q10). Avant l'acceptation, « Budget après » montre ce que l'issue proposée écrirait (aperçu, rien n'est écrit). Une revue A n'a pas de volet budget (macro). Sans l'extension Budget, seule la ligne durée existe.
 
 Droits : l'écriture est un effet de l'acceptation de la décision, faite par la personne qui a le droit d'accepter (décideur, architecte), comme pour le cycle. Sans l'extension Budget, seul `dureeTrimestres` est écrit. RG-VPB-06 reste : une revue `b` ne se franchit pas sans valeur déclarée. Aucun effet n'est écrit par l'IA.
 
@@ -316,5 +317,5 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q8 — Noms à l'écran (B6).** *Réponse (13 décembre 2026) : « Revue d'engagement » ; « Porte A », « Porte B », « Revue intermédiaire ».*
 - **Q9a — Avis avec réserves (B3).** *Réponse (13 décembre 2026) : partiel, mais l'attendu peut être forcé.*
 - **Q9b — Comité d'investissement (B9).** *Réponse (13 décembre 2026) : un comité à part, qui passe la porte A, la porte B et les revues intermédiaires.*
-- **Q10 — Que vaut le montant proposé ?** Proposé : le **nouveau coût total de l'initiative** (prérempli par le coût actuel), même quand la revue ne porte que sur des lots : une porte B sur L1 et L2 demande le budget du projet tel qu'on le connaît, la revue du lot L3 le relève. Autre lecture possible : le montant du seul périmètre, ajouté au budget. *À relire par le fil usabilité avant de la poser.*
+- **Q10 — Que vaut le montant proposé ?** Proposé : le **nouveau coût total de l'initiative** (prérempli par le coût actuel), même quand la revue ne porte que sur des lots : une porte B sur L1 et L2 demande le budget du projet tel qu'on le connaît, la revue du lot L3 le relève. Autre lecture possible : le montant du seul périmètre, ajouté au budget. *Fil usabilité (20 h 10) : garder le total stocké, montrer l'écart (avant, demande, accordé, après) et permettre la saisie en supplément ; intégré, à confirmer par le porteur.*
 - **Q11 — Lot qui démarre hors du périmètre validé.** Proposé : alerte orange `lot_hors_perimetre`, jamais bloquante, avec « Demander une revue » prérempli (RG-REV-27). *Posée par le fil usabilité, en attente.*

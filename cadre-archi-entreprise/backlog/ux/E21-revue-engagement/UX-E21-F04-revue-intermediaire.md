@@ -14,7 +14,7 @@ En tant que porteur d'un projet lancé, je veux repasser en comité quand j'ai b
 | RG-REV-14 | Issues (Q1) : confirmer, réduire, suspendre, arrêter. Arrêter = initiative abandonnée (réactivable) ; suspendre = initiative suspendue et retirée des campagnes de période à venir. |
 | RG-REV-15 | Budget proposé : montant requis (nouveau coût total de l'initiative, prérempli, Q10), durée facultative. Affiché avec son écart au budget actuel, en positif. Aucun second montant à côté du budget. |
 | RG-REV-20 | À l'acceptation, le code écrit le budget dans l'initiative (règle d'ajustement existante : coût total alloué, et durée) : budget proposé pour « confirmé », budget de l'issue pour « réduit » et « suspendu » (requis, porté par la décision). Aucune case à cocher, aucun écart « non aligné ». |
-| RG-REV-30 | Volet budget de la validation (D21) : budget avant, demande (écart en positif), budget après, décision (validé, validé en partie, KO, suspendu ; en attente avant l'acceptation). Calculé par le serveur, aperçu avant l'acceptation, figé ensuite. Montant et durée. |
+| RG-REV-30 | Volet budget de la validation (D21) : budget avant (repris, jamais saisi), demande (saisie en total ou en supplément, écart en positif), accordé (≤ demande), budget après = avant + accordé, décision (validé, validé en partie, KO, suspendu ; en attente avant l'acceptation). Calculé par le serveur, aperçu avant l'acceptation, figé ensuite. Montant et durée. |
 | RG-REV-26 | Porte B : un go sans durée, ou sans montant avec l'extension Budget, est refusé (on n'engage pas sans chiffre). La B engage une durée (D19). |
 
 ## Critères d'acceptation
