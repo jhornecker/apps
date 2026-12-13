@@ -299,10 +299,17 @@ export const atterrissagePortefeuille = (cadre: CadrePeriode, lignes: readonly L
     const consommation = consommationPortefeuille(cadre, lignes, p, [rang], !traite)
     return { rang, traite, consommation, base: baseTrimestre(cadre, lignes, p, rang), atterri: traite || bq === null ? consommation : Math.max(bq, consommation) }
   })
-  const consomme = somme(trimestres.filter((t) => t.traite).map((t) => t.atterri))
-  const restant = somme(trimestres.filter((t) => !t.traite).map((t) => t.atterri))
+  // Décision porteur (13 déc.) : l'atterrissage est celui du retenu, il peut dépasser le budget mais jamais descendre sous le retenu ;
+  // un trimestre non engagé prend toujours sa part (base réévaluée) ; l'écart éventuel au retenu est porté par le dernier trimestre à venir.
+  const retenu = montantRetenu(cadre, lignes, p)
+  const brut = somme(trimestres.map((t) => t.atterri))
+  const manque = Math.max(0, retenu - brut)
+  const dernierAVenir = trimestres.reduce((k, t, i) => (t.traite ? k : i), -1)
+  const ajuste = trimestres.map((t, i) => (i === dernierAVenir ? { ...t, atterri: t.atterri + manque } : t))
+  const consomme = somme(ajuste.filter((t) => t.traite).map((t) => t.atterri)) + (dernierAVenir === -1 ? manque : 0)
+  const restant = somme(ajuste.filter((t) => !t.traite).map((t) => t.atterri))
   const total = consomme + restant
-  return { portefeuille: p, enveloppe, baseReevaluee: bq, consomme, restant, total, ecart: enveloppe === null ? null : total - enveloppe, trimestres }
+  return { portefeuille: p, enveloppe, baseReevaluee: bq, consomme, restant, total, ecart: enveloppe === null ? null : total - enveloppe, trimestres: ajuste }
 }
 
 /** RG-PER-09 à 11, 13 : atterrissage de l'exercice ; le groupe « sans portefeuille » n'apparaît que s'il a de l'engagé. */
