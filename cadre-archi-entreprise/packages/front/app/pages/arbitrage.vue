@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useApiBudget } from '~/api/budget'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
 import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
@@ -32,6 +32,20 @@ const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
 const { edition } = useModeEdition()
 const requete = (): Record<string, unknown> => (route.query ?? {}) as Record<string, unknown>
+
+// Étape Arbitrer : le bandeau des quatre cases reste en haut quand on défile ; compact dès que la page a défilé au-delà de la sentinelle posée juste avant lui.
+const sentinelle = ref<HTMLElement | null>(null)
+const collantEl = ref<HTMLElement | null>(null)
+const compact = ref(false)
+const hauteurCollant = ref(0)
+let observeurHauteur: ResizeObserver | null = null
+const majCompact = (): void => { compact.value = sentinelle.value !== null && sentinelle.value.getBoundingClientRect().top < 0 }
+onMounted(() => {
+  window.addEventListener('scroll', majCompact, { passive: true })
+  if (typeof ResizeObserver !== 'undefined') observeurHauteur = new ResizeObserver(([e]) => { hauteurCollant.value = Math.round(e?.contentRect.height ?? 0) })
+})
+onBeforeUnmount(() => { window.removeEventListener('scroll', majCompact); observeurHauteur?.disconnect() })
+watch(collantEl, (el, avant) => { if (avant) observeurHauteur?.unobserve(avant); if (el) observeurHauteur?.observe(el) })
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
@@ -160,6 +174,7 @@ const ouvert = async (resultat: unknown): Promise<void> => {
   <div
     v-if="active('budget')"
     class="campagne"
+    :style="etape === 'arbitrer' ? { '--collant-haut': `${hauteurCollant}px` } : undefined"
   >
     <Chargement v-if="etat === 'chargement'" />
     <Erreur
@@ -208,12 +223,24 @@ const ouvert = async (resultat: unknown): Promise<void> => {
         @reessayer="campagnes.relire(etape === 'arbitrer')"
       />
       <template v-else>
-        <BandeauCampagnePeriode
-          v-if="campagnes.synthese.value"
-          :synthese="campagnes.synthese.value"
-          :portee="portee"
-          :libelle="libelle"
+        <span
+          ref="sentinelle"
+          class="sentinelle"
+          aria-hidden="true"
         />
+        <div
+          v-if="campagnes.synthese.value"
+          ref="collantEl"
+          class="bandeau-collant"
+          :class="{ fige: etape === 'arbitrer', compact: etape === 'arbitrer' && compact }"
+          data-testid="bandeau-collant"
+        >
+          <BandeauCampagnePeriode
+            :synthese="campagnes.synthese.value"
+            :portee="portee"
+            :libelle="libelle"
+          />
+        </div>
         <RecapVoyants
           v-if="courant !== '' && resume"
           :exercice="courant"
@@ -275,4 +302,10 @@ const ouvert = async (resultat: unknown): Promise<void> => {
 <style scoped>
 .titre-exercice { margin: 0; font-size: 1.45rem; font-weight: 700; }
 .campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.sentinelle { display: block; height: 0; margin-bottom: -1rem; }
+.bandeau-collant.fige { position: sticky; top: 0; z-index: 6; background: var(--fond, var(--surface)); box-shadow: 0 0.4rem 0.4rem -0.4rem rgb(0 0 0 / 0.12); }
+/* Version compacte une fois la page défilée : les quatre totaux seulement. */
+.bandeau-collant.compact :deep(.nature), .bandeau-collant.compact :deep(.note), .bandeau-collant.compact :deep(.phrase-acc) { display: none; }
+.bandeau-collant.compact :deep(.case) { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+.bandeau-collant.compact :deep(.grand) { margin: 0; font-size: 1.25rem; }
 </style>
