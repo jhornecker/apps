@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
+import OngletArchitecture from '~/components/fiches/OngletArchitecture.vue'
 import { useI18n } from 'vue-i18n'
-import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import OngletCommentaires from '~/components/fiches/OngletCommentaires.vue'
 import OngletDocuments from '~/components/fiches/OngletDocuments.vue'
 import OngletHistorique from '~/components/fiches/OngletHistorique.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
-import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
+import OngletPlanningBudget from '~/components/fiches/OngletPlanningBudget.vue'
 import OngletQualification from '~/components/fiches/OngletQualification.vue'
 import OngletSchemas from '~/components/fiches/OngletSchemas.vue'
-import OngletBudget from '~/components/budget/OngletBudget.vue'
 import OngletMisesEnProduction from '~/components/mep/OngletMisesEnProduction.vue'
 import OngletValeur from '~/components/valeur/OngletValeur.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
@@ -27,7 +25,10 @@ const { t } = useI18n()
 
 <template>
   <div class="regroupe">
-    <template v-if="onglet === 'qualification-valeur'">
+    <div
+      v-if="onglet === 'qualification-valeur'"
+      class="deux-colonnes deux-colonnes--qualif"
+    >
       <section aria-labelledby="g-qualification">
         <h2 id="g-qualification">
           {{ t('fiche.groupe.qualification') }}
@@ -48,31 +49,14 @@ const { t } = useI18n()
           @change="emit('change')"
         />
       </section>
-    </template>
-    <template v-else-if="onglet === 'planning-budget'">
-      <section aria-labelledby="g-planning">
-        <h2 id="g-planning">
-          {{ t('fiche.groupe.planning') }}
-        </h2>
-        <OngletPlanning
-          :id="fiche.id"
-          @change="emit('change')"
-        />
-      </section>
-      <section
-        v-if="budget"
-        aria-labelledby="g-budget"
-      >
-        <h2 id="g-budget">
-          {{ t('fiche.groupe.budget') }}
-        </h2>
-        <OngletBudget
-          :id="fiche.id"
-          :exercice-id="exerciceId"
-          @change="emit('change')"
-        />
-      </section>
-    </template>
+    </div>
+    <OngletPlanningBudget
+      v-else-if="onglet === 'planning-budget'"
+      :id="fiche.id"
+      :budget="budget"
+      :exercice-id="exerciceId"
+      @change="emit('change')"
+    />
     <template v-else-if="onglet === 'realisation'">
       <section aria-labelledby="g-lots">
         <h2 id="g-lots">
@@ -89,12 +73,6 @@ const { t } = useI18n()
     </template>
     <template v-else-if="onglet === 'gouvernance'">
       <OngletValidation :id="fiche.id" />
-      <section aria-labelledby="g-decisions">
-        <h2 id="g-decisions">
-          {{ t('fiche.groupe.decisions') }}
-        </h2>
-        <BlocJurisprudence :id="fiche.id" />
-      </section>
     </template>
     <template v-else-if="onglet === 'architecture'">
       <div class="deux-colonnes deux-colonnes--architecture">
@@ -103,9 +81,7 @@ const { t } = useI18n()
           sous-onglets
           @change="emit('change')"
         />
-        <div class="colonne-droite">
-          <DocumentsGouvernance :id="fiche.id" />
-        </div>
+        <OngletArchitecture :id="fiche.id" />
       </div>
     </template>
     <template v-else-if="onglet === 'echanges'">
@@ -162,7 +138,7 @@ const { t } = useI18n()
 .regroupe { display: grid; gap: 1.75rem; }
 h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
 
-.colonne-droite { display: grid; gap: 1rem; min-width: 0; }
+.deux-colonnes--qualif { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .deux-colonnes--architecture { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
 .carte-onglet { border: 1px solid var(--bordure); border-radius: 0.75rem; padding: 1rem 1.25rem; background: var(--surface); min-width: 0; }

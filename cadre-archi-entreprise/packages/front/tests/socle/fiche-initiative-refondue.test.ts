@@ -92,7 +92,7 @@ describe('OngletQualification : un seul bouton Enregistrer', () => {
     expect(w.findAll('button.bouton').filter((b) => b.text() === 'Enregistrer')).toHaveLength(1)
     const bouton = w.find('[data-testid="enregistrer-qualification"]')
     expect(bouton.attributes('disabled')).toBeDefined()
-    await w.findAll('textarea').at(1)?.setValue('une réponse')
+    await w.findAll('input.champ-ligne').at(1)?.setValue('une réponse')
     expect(bouton.attributes('disabled')).toBeUndefined()
     vi.unstubAllGlobals()
   })
