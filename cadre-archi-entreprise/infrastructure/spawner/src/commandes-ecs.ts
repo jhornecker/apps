@@ -66,10 +66,29 @@ const planDe = (ctx: Contexte, d: Descripteur, secrets: Secrets): PlanEcs => {
 }
 
 /** Applique le plan (idempotent) : secret, espace de noms, points d'accès, rôle, groupes, entrée, définitions, services. */
+/**
+ * Jeu de démonstration demandé (`donnees_depart`) : copié de l'image du spawner vers `<racine>/jeux/<nom>` (EFS) s'il n'y est pas déjà.
+ * Les conteneurs `seeds` des clients le montent ensuite en lecture seule. Jamais d'écrasement d'un jeu déjà présent.
+ */
+const assurerJeu = async (ctx: Contexte, d: Descripteur): Promise<void> => {
+  if (d.donnees_depart === 'aucun') return
+  const cible = join(ctx.racine, 'jeux', d.donnees_depart)
+  if (await stat(join(cible, 'appliquer.sh')).then((s) => s.isFile(), () => false)) return
+  const source = join(process.env['CADRE_JEUX_SOURCE'] ?? '/opt/cadre/jeux-demo', d.donnees_depart)
+  if (!(await stat(source).then((s) => s.isDirectory(), () => false))) {
+    ctx.ecrireErreur(`Client ${d.code} : jeu ${d.donnees_depart} introuvable dans l'image du spawner (${source}), l'API démarrera sans données`)
+    return
+  }
+  exiger(await ctx.executeur('mkdir', ['-p', cible]), 'Création du dossier du jeu de démonstration')
+  exiger(await ctx.executeur('cp', ['-R', `${source}/.`, cible]), 'Copie du jeu de démonstration')
+  ctx.ecrire(`Client ${d.code} : jeu ${d.donnees_depart} copié sur l'EFS (${cible})`)
+}
+
 const appliquerStack = async (ctx: Contexte, d: Descripteur, secrets: Secrets): Promise<void> => {
   const { aws, config } = outils(ctx)
   const plan = planDe(ctx, d, secrets) // valide tout avant le premier appel AWS
   ctx.ecrire(`Client ${d.code} : secret ${plan.nomSecret}, espace de noms ${plan.espaceNoms}`)
+  await assurerJeu(ctx, d)
   const arnSecret = await aws.ecrireSecret(d.code, plan.nomSecret, plan.valeursSecret)
   await aws.assurerEspaceNoms(d.code, plan.espaceNoms)
   const points = new Map<string, { readonly id: string; readonly arn: string }>()

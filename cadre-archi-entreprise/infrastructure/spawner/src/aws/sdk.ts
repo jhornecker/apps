@@ -324,8 +324,12 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
       // Vider d'abord les règles : un groupe cité par un autre ne se supprime pas.
       for (const g of groupes) {
         if (g.GroupId === undefined) continue
-        await synchroniser(g.GroupId, [], false)
-        await synchroniser(g.GroupId, [], true)
+        try {
+          await synchroniser(g.GroupId, [], false)
+          await synchroniser(g.GroupId, [], true)
+        } catch (e) {
+          if (nomErreur(e) !== 'InvalidGroup.NotFound') throw e // déjà supprimé : rien à vider
+        }
       }
       for (const g of groupes) {
         if (g.GroupId === undefined) continue
@@ -335,6 +339,7 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
             break
           } catch (e) {
             // Interfaces réseau des tâches en cours de libération.
+            if (nomErreur(e) === 'InvalidGroup.NotFound') break // déjà supprimé (reprise d'une suppression interrompue)
             if (nomErreur(e) !== 'DependencyViolation' || i >= 20) throw e
             await attendre(6000)
           }
@@ -447,7 +452,11 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
         )
         return
       }
-      await ecs.send(
+      // ECS renvoie parfois « The conditional request failed » (condition interne, transitoire) juste après la création de l'espace
+      // de noms ou de la définition : on réessaie quelques fois avant d'abandonner.
+      for (let essai = 1; ; essai++) {
+        try {
+          await ecs.send(
         new CreateServiceCommand({
           cluster: c.cluster,
           serviceName,
@@ -464,7 +473,14 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
           propagateTags: 'SERVICE',
           tags: [{ key: ETIQUETTE_CLIENT, value: code }],
         }),
-      )
+          )
+          return
+        } catch (e) {
+          const transitoire = nomErreur(e) === 'InvalidParameterException' && e instanceof Error && e.message.includes('conditional request failed')
+          if (!transitoire || essai >= 5) throw e
+          await attendre(5000 * essai)
+        }
+      }
     },
     mettreAEchelle: async (code, nombre) => {
       for (const s of await servicesDuClient(code)) await ecs.send(new UpdateServiceCommand({ cluster: c.cluster, service: s.serviceName, desiredCount: nombre }))
