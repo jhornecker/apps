@@ -5,7 +5,7 @@ import {
 import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
-import { applicationsConnues } from './evaluation-commun.ts'
+import { applicationsConnues } from './graphe-commun.ts'
 
 // Graphe d'architecture porté par l'application (UX-E19-F03, LLD docs/lld/UX-E19.md § 2.3, § 3.1) : mêmes règles que celles de l'évaluation
 // datée, avec deux changements dus à la mise à jour en place : modifier ou réimporter un graphe validé le repasse en brouillon, et il

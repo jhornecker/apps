@@ -91,38 +91,12 @@ export const grapheFictif = (contradictionsTranchees: boolean) => ({
   ],
 })
 
-const verdict = (regle: string, statut: string, autre: object = {}) => ({ regle, statut, par: 'a.durand', le: '2026-12-05', ...autre })
-
-/** EVA-001 : graphe à trancher (maquette 03). EVA-002 : graphe validé, verdicts saisis (maquette 04). */
-export const evaluationsFictives = (): Objet[] => [
-  objets.evaluation({ id: 'EVA-001', titre: 'Évaluation d\'architecture du 06/12/2026', creeLe: '2026-12-06', liens: [{ type: 'porte_sur', cible: 'APP-002' }], graphe: grapheFictif(false) }),
-  objets.evaluation({
-    id: 'EVA-002', titre: 'Évaluation d\'architecture du 04/12/2026', creeLe: '2026-12-04', liens: [{ type: 'porte_sur', cible: 'APP-002' }], graphe: grapheFictif(true),
-    grapheValideLe: '2026-12-05', grapheValidePar: 'a.durand',
-    verdicts: [
-      verdict('REG-INT-01', 'ecart', { gravite: 'moyenne', explication: 'L\'API commandes lit les tarifs directement dans l\'ERP (APP-001), sans passer par la plateforme.', appui: 'e6', preuve: preuve(REVUE, '00:16:20', 'Les prix, on les lit encore en direct dans l\'ERP.') }),
-      verdict('REG-INT-02', 'conforme', { preuve: preuve(DIAPO, 'diapositive 4', 'Contrat : openapi-commandes-v2.yaml') }),
-      verdict('REG-INT-03', 'ecart', { gravite: 'moyenne', explication: 'L\'API commandes publie DemandeStock et attend StockRéservé sur la plateforme d\'échanges.', appui: 'e8' }),
-      verdict('REG-DON-01', 'ecart', { gravite: 'mineure', explication: 'Les contacts sont créés dans le portail et dans le CRM (APP-003).', nc: 'NC-001' }),
-      verdict('REG-DON-02', 'conforme'),
-      verdict('REG-SEC-01', 'conforme', { appui: 'e5' }),
-      verdict('REG-SEC-02', 'conforme'),
-      verdict('REG-COD-01', 'a_confirmer', { question: 'Le module de tarification a-t-il des tests automatisés aujourd\'hui ?' }),
-      verdict('REG-BLD-01', 'a_confirmer', { question: 'Le portail est-il construit et déployé par la chaîne commune ?' }),
-      verdict('REG-SAAS-01', 'non_applicable', { raison: 'APP-002 est un développement, pas un SaaS.' }),
-      verdict('REG-SAAS-02', 'non_applicable', { raison: 'APP-002 est un développement, pas un SaaS.' }),
-    ],
-  }),
-  objets.nc({ id: 'NC-001', titre: 'REG-DON-01 · Un référentiel maître par donnée', gravite: 'mineure', source: 'evaluation', liens: [{ type: 'viole', cible: 'REG-DON-01' }, { type: 'concerne', cible: 'APP-002' }] }),
-  objets.revue({ id: 'REV-2026-12', titre: 'Design authority du 17/12/2026', date: '2026-12-17' }),
-]
-
-const SEUILS_18 = { prioriteRefonte: { adequationMax: 3, utilisateursHaute: 1000, utilisateursMoyenne: 300 }, delaiRevueMois: 18, horizonFinSupportMois: 6, synchronisationAuto: true }
+const SEUILS_18 = { prioriteRefonte: { adequationMax: 3 }, delaiRevueMois: 18, horizonFinSupportMois: 6, synchronisationAuto: true }
 
 /** Monde des écrans L5 : parc fictif, catalogue, règles, évaluations, journal de synchronisation, seuils tracés. */
 export const mondeL5 = async (roles: Parameters<typeof mondeParc>[0] = ['architecte']) => {
   const m = await mondeParc(roles)
-  await m.poser(...catalogueFictif(), ...reglesFictives(), ...evaluationsFictives())
+  await m.poser(...catalogueFictif(), ...reglesFictives())
   const seuilsNotation = new ParametrageNotationMemoire()
   seuilsNotation.definir({
     ...SEUILS_18, delaiRevueMois: 12,

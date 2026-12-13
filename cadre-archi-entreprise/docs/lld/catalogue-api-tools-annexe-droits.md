@@ -121,25 +121,6 @@ Rôles : **A** architecte, **D** décideur, **P** porteur, **L** lecteur, **R** 
 
 | Méthode | Chemin | Action contrôlée | Rôles | Propriété vérifiée |
 | --- | --- | --- | --- | --- |
-| POST | `/commandes/noterArchitecture` | `noterArchitecture` | A |  |
-| POST | `/commandes/evaluerFamilles` | `evaluerFamilles` | A |  |
-| GET | `/applications/:id/architecture` | `lireNoteArchitecture` | tous |  |
-| POST | `/commandes/lancerEvaluation` | `lancerEvaluation` | A |  |
-| POST | `/commandes/modifierGraphe` | `modifierGraphe` | A |  |
-| POST | `/commandes/importerGrapheMarkdown` | `importerGrapheMarkdown` | A |  |
-| POST | `/commandes/trancherContradiction` | `trancherContradiction` | A |  |
-| POST | `/commandes/validerGraphe` | `validerGraphe` | A |  |
-| POST | `/commandes/enregistrerVerdict` | `enregistrerVerdict` | A |  |
-| POST | `/commandes/creerNcDepuisEvaluation` | `creerNcDepuisEvaluation` | A |  |
-| POST | `/commandes/redigerAdrEvaluation` | `redigerAdrEvaluation` | A |  |
-| POST | `/commandes/validerEvaluation` | `validerEvaluation` | A |  |
-| POST | `/commandes/telechargerSchemaEvaluation` | `telechargerSchemaEvaluation` | tous |  |
-| POST | `/commandes/proposerVerdicts` | `proposerVerdicts` | A |  |
-| POST | `/commandes/retenirVerdictsProposes` | `retenirVerdictsProposes` | A |  |
-| POST | `/commandes/ecarterVerdictPropose` | `ecarterVerdictPropose` | A |  |
-| GET | `/evaluations/:id` | `lireEvaluation` | tous |  |
-| GET | `/applications/:id/evaluations/onglet` | `lireOngletEvaluations` | tous |  |
-| GET | `/applications/:id/evaluations` | `listerEvaluations` | tous |  |
 
 ## Fichier `packages/api/src/routes-idees.ts`
 

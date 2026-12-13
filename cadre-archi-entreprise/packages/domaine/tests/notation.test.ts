@@ -123,7 +123,7 @@ describe('UX-E10-F02 : note retenue, TIME, priorité', () => {
   })
 
   it('priorité de refonte avec des seuils modifiés', () => {
-    const s = SeuilsNotation.parse({ prioriteRefonte: { adequationMax: 4, utilisateursHaute: 500, utilisateursMoyenne: 100 } })
+    const s = SeuilsNotation.parse({ prioriteRefonte: { adequationMax: 4 } })
     expect(prioriteRefonte(4, 'haute', s)).toBe('haute')
     expect(prioriteRefonte(4, 'moyenne', s)).toBe('moyenne')
     expect(prioriteRefonte(5, 'haute', s)).toBeNull()
@@ -141,17 +141,15 @@ describe('UX-E10-F02 : note retenue, TIME, priorité', () => {
   })
 
   it('seuils : défauts, seuil manquant = défaut, incohérence refusée, fusion partielle', () => {
-    expect(SEUILS_NOTATION_PAR_DEFAUT).toEqual({ prioriteRefonte: { adequationMax: 3, utilisateursHaute: 1000, utilisateursMoyenne: 300 }, delaiRevueMois: 12, horizonFinSupportMois: 6, synchronisationAuto: true })
+    expect(SEUILS_NOTATION_PAR_DEFAUT).toEqual({ prioriteRefonte: { adequationMax: 3 }, delaiRevueMois: 12, horizonFinSupportMois: 6, synchronisationAuto: true })
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { synchronisationAuto: false })).toMatchObject({ ok: true, valeur: { synchronisationAuto: false, delaiRevueMois: 12 } })
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { synchronisationAuto: 'non' })).toMatchObject({ ok: false })
     expect(SeuilsNotation.parse({ delaiRevueMois: 6 })).toEqual({ ...SEUILS_NOTATION_PAR_DEFAUT, delaiRevueMois: 6 })
-    expect(ParametrageNotation.parse({ prioriteRefonte: { utilisateursHaute: 2000 } }).seuils.prioriteRefonte).toEqual({ adequationMax: 3, utilisateursHaute: 2000, utilisateursMoyenne: 300 })
-    expect(SeuilsNotation.safeParse({ prioriteRefonte: { utilisateursHaute: 100, utilisateursMoyenne: 300 } }).success).toBe(false)
-    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { utilisateursMoyenne: 400 } })).toEqual({ ok: true, valeur: { ...SEUILS_NOTATION_PAR_DEFAUT, prioriteRefonte: { adequationMax: 3, utilisateursHaute: 1000, utilisateursMoyenne: 400 } } })
-    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { utilisateursMoyenne: 2000 } })).toMatchObject({ ok: false, erreur: { detail: 'seuils_incoherents' } })
-    // Bornes de la maquette 08 : moyenne strictement sous la haute, au moins 1 ; revue 1..60 mois ; fin de support 0..36 mois.
-    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { utilisateursMoyenne: 1000 } })).toMatchObject({ ok: false, erreur: { detail: 'seuils_incoherents' } })
-    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { utilisateursMoyenne: 0 } })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
+    expect(ParametrageNotation.parse({ prioriteRefonte: { adequationMax: 4 } }).seuils.prioriteRefonte).toEqual({ adequationMax: 4 })
+    expect(SeuilsNotation.safeParse({ prioriteRefonte: { adequationMax: 9 } }).success).toBe(false)
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { adequationMax: 4 } })).toEqual({ ok: true, valeur: { ...SEUILS_NOTATION_PAR_DEFAUT, prioriteRefonte: { adequationMax: 4 } } })
+    // Bornes de la maquette 08 : seuil d'adéquation de 1 à 5 ; revue 1..60 mois ; fin de support 0..36 mois.
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { adequationMax: 0 } })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { delaiRevueMois: 60, horizonFinSupportMois: 36 }).ok).toBe(true)
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { delaiRevueMois: 61 }).ok).toBe(false)
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { horizonFinSupportMois: 37 }).ok).toBe(false)

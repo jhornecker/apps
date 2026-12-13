@@ -10,7 +10,7 @@ import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { transformationFonctionnelle, transformationTechnique, type Appliquer, type SaisieFonctionnelle, type SaisieTechnique } from '../commandes/noter-adequation.ts'
 import { tous, type DepsRequete } from './commun.ts'
-import { TraitLien, traitsLiens } from './evaluation-ecran.ts'
+import { TraitLien, traitsLiens } from './traits-liens.ts'
 import { geste } from './notation-parc.ts'
 import { Geste, SignalEcran, TechnologieUtilisee, AxeApercu } from './notation-ecrans-sorties.ts'
 import { choixLus, entreesProposition, notationDe, type DepsSeuilsNotation } from './notation.ts'
@@ -141,7 +141,7 @@ const lire = async (
 }
 
 const apercuAxe = (app: Application, axe: AxeNotation, ctx: Contexte, regles: readonly Regle[]): z.infer<typeof AxeApercu> => {
-  const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, null, regles)
+  const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, regles)
   const proposition = noteProposee(axe, entrees)
   const choix = resoudreChoix(choixLus(app)[axe], proposition.note)
   return { proposition, options: optionsRetenue(proposition.note), choix, motifDemande: choix?.mode === 'forcee' }
@@ -149,7 +149,7 @@ const apercuAxe = (app: Application, axe: AxeNotation, ctx: Contexte, regles: re
 
 type LecturePartielle = { app: Application; ctx: Contexte; regles: readonly Regle[]; initiatives: Parameters<typeof notationDe>[1] }
 
-const notationDeLecture = (l: LecturePartielle) => notationDe(l.app, l.initiatives, l.ctx.aujourdhui, l.ctx.seuils, l.ctx.technologies, l.ctx.evaluations, l.regles)
+const notationDeLecture = (l: LecturePartielle) => notationDe(l.app, l.initiatives, l.ctx.aujourdhui, l.ctx.seuils, l.ctx.technologies, l.regles)
 
 const resume = (l: LecturePartielle, axe: AxeNotation) => {
   const n = notationDeLecture(l)
@@ -239,7 +239,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
     const c2 = contenus.c2 === null ? null : disposer({ niveau: 'c2', ...contenus.c2 })
     const technologies = technologiesUtilisees(app, ctx)
     const ncAOuvrir = c.verdicts.filter((v) => v.niveau === 'non_conforme' && v.nc === null).length
-    const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, null, regles)
+    const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, regles)
     return ok({
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
       criteres: app.criteres,

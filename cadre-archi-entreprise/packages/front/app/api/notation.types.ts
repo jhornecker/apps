@@ -41,7 +41,7 @@ export type NotationApplication = {
   finDeSupport: { le: string | null; atteinte: boolean; connueLe: string | null; ref: string | null; source: 'technologie' | 'repli'; niveau: NiveauFin } | null
   revue: { statut: 'a_noter' | 'a_jour' | 'a_revoir'; aRevoir: boolean; revueLe: string | null; revueImplicite: boolean; prochaineRevue: string | null; motifs: SignalRevue[] }
   seuils: {
-    prioriteRefonte: { adequationMax: number; utilisateursHaute: number; utilisateursMoyenne: number }
+    prioriteRefonte: { adequationMax: number }
     horizonFinSupportMois: number
     delaiRevueMois: number
     synchronisationAuto: boolean
@@ -65,13 +65,10 @@ export type TechnologieUtilisee = {
 export type ArchitectureApi = {
   application: string
   note: number | null
-  niveau: 'architecte' | 'familles' | 'regles' | null
+  niveau: 'architecte' | 'familles' | null
   architecte: { note: number; commentaire: string | null; provenance: Provenance; par: string; le: string } | null
   familles: { note: number; avis: { cible: string; avis: string; par: string; le: string }[] } | null
-  regles: { note: number; evaluation: string; valideeLe: string; conformes: number; ecarts: number; comptees: number } | null
   cibles: string[]
-  comptesParFamille: { famille: string; conformes: number; ecarts: number; aConfirmer: number; nonApplicables: number }[]
-  evaluation: { id: string; titre: string; valideeLe: string } | null
 }
 export type OngletNotationApi = {
   application: { id: string; titre: string; criticite: Criticite }

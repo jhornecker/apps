@@ -13,7 +13,7 @@ import { etatSeuils, notationDe, type DepsSeuilsNotation } from './notation.ts'
 // Paramétrage des seuils de la notation (EPIC Q12, maquette 08) : écran (seuils, défauts, droits, historique lisible) et aperçu de l'effet
 // sur le parc avant d'enregistrer. Le serveur compte ; le front affiche.
 
-export const CleSeuil = z.enum(['adequationMax', 'utilisateursHaute', 'utilisateursMoyenne', 'delaiRevueMois', 'horizonFinSupportMois', 'synchronisationAuto'])
+export const CleSeuil = z.enum(['adequationMax', 'delaiRevueMois', 'horizonFinSupportMois', 'synchronisationAuto'])
 export type CleSeuil = z.infer<typeof CleSeuil>
 const Valeur = z.union([z.number(), z.boolean()])
 
@@ -55,7 +55,7 @@ export const ApercuSeuils = z.strictObject({
 export type ApercuSeuils = z.infer<typeof ApercuSeuils>
 
 const valeurs = (s: SeuilsNotation): Record<CleSeuil, number | boolean> => ({
-  adequationMax: s.prioriteRefonte.adequationMax, utilisateursHaute: s.prioriteRefonte.utilisateursHaute, utilisateursMoyenne: s.prioriteRefonte.utilisateursMoyenne,
+  adequationMax: s.prioriteRefonte.adequationMax,
   delaiRevueMois: s.delaiRevueMois, horizonFinSupportMois: s.horizonFinSupportMois, synchronisationAuto: s.synchronisationAuto,
 })
 
@@ -88,7 +88,7 @@ export type EntreeApercuSeuils = { [K in Exclude<CleSeuil, 'synchronisationAuto'
 const saisie = (e: EntreeApercuSeuils): unknown => {
   const n = (v: string | undefined): unknown => (v === undefined || v === '' ? undefined : /^-?\d+$/.test(v) ? Number(v) : v)
   return {
-    prioriteRefonte: { adequationMax: n(e.adequationMax), utilisateursHaute: n(e.utilisateursHaute), utilisateursMoyenne: n(e.utilisateursMoyenne) },
+    prioriteRefonte: { adequationMax: n(e.adequationMax) },
     delaiRevueMois: n(e.delaiRevueMois), horizonFinSupportMois: n(e.horizonFinSupportMois),
   }
 }
@@ -117,12 +117,12 @@ export const apercuSeuilsNotation =
   async (entree: EntreeApercuSeuils = {}): Promise<Result<ApercuSeuils, ErreurCommande>> => {
     const acces = autoriser(deps, 'apercuSeuilsNotation')
     if (!acces.ok) return acces
-    const [applications, initiatives, technologies, evaluations, regles, etat] = await Promise.all([
-      tous(deps.index, 'application'), tous(deps.index, 'initiative'), tous(deps.index, 'technologie'), tous(deps.index, 'evaluation'), tous(deps.index, 'regle'), etatSeuils(deps),
+    const [applications, initiatives, technologies, regles, etat] = await Promise.all([
+      tous(deps.index, 'application'), tous(deps.index, 'initiative'), tous(deps.index, 'technologie'), tous(deps.index, 'regle'), etatSeuils(deps),
     ])
     const aujourdhui = deps.horloge.aujourdhui()
     const effet = (seuils: SeuilsNotation): EffetSeuils =>
-      effetSeuils(applications.map((a) => notationDe(a, initiatives, aujourdhui, seuils, technologies, evaluations, regles)), seuils, aujourdhui)
+      effetSeuils(applications.map((a) => notationDe(a, initiatives, aujourdhui, seuils, technologies, regles)), seuils, aujourdhui)
     const fusion = fusionnerSeuils(etat.seuils, saisie(entree))
     const actuel = effet(etat.seuils)
     const apercu = fusion.ok ? effet(fusion.valeur) : null

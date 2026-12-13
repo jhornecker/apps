@@ -156,7 +156,7 @@ const noterOnglet = async (
     const motifs: string[] = []
     if (retenue !== undefined) {
       const technologies = await technologiesDe(app, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined })
-      const entrees = entreesProposition(app, technologies, le, null, regles)
+      const entrees = entreesProposition(app, technologies, le, regles)
       const r = retenirUnAxe(axe, retenue, avant, entrees, par, le)
       if (!r.ok) return r
       if (r.valeur !== null) {

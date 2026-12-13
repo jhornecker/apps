@@ -1,12 +1,12 @@
 import {
   AppId, conformiteRenseignee, err, NombreUtilisateurs, noteArchitectureCascade, noteGlobaleEffective, noteProposee, ok, retenueImportee, textePourTableur,
-  type Application, type AxeNotation, type Evaluation, type Objet, type Regle, type Result, type Technologie,
+  type Application, type AxeNotation, type Objet, type Regle, type Result, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { COLONNES_NOTATION, FEUILLE_NOTATION } from '../import/gabarit-notation.ts'
 import type { Langue } from '../import/gabarits.ts'
 import type { Cellule, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
-import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
+import { entreesProposition, technologiesDe } from '../requetes/notation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { appliquerCriteres } from './renseigner-criteres.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -43,7 +43,7 @@ export type LigneImportNotation = {
 /** `aAppliquer` : lignes sans erreur qui changent quelque chose (rendu par le serveur, audit m6). */
 export type ApercuImportNotation = { lignes: LigneImportNotation[]; inchangees: number; erreurs: number; aAppliquer: number }
 
-type Contexte = { technologies: (app: Application) => Promise<Technologie[]>; evaluations: readonly Objet[]; regles: readonly Regle[]; le: string }
+type Contexte = { technologies: (app: Application) => Promise<Technologie[]>; regles: readonly Regle[]; le: string }
 
 const contexte = async (deps: DepsEcriture): Promise<Contexte> => {
   const cache = new Map<string, Objet | undefined>()
@@ -52,11 +52,11 @@ const contexte = async (deps: DepsEcriture): Promise<Contexte> => {
     return cache.get(id)
   }
   const regles = (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle')
-  return { technologies: (app) => technologiesDe(app, lire), evaluations: await deps.depot.lister('evaluation'), regles, le: deps.horloge.aujourdhui() }
+  return { technologies: (app) => technologiesDe(app, lire), regles, le: deps.horloge.aujourdhui() }
 }
 
 const proposees = async (app: Application, c: Contexte): Promise<Record<AxeNotation, number | null>> => {
-  const e = entreesProposition(app, await c.technologies(app), c.le, evaluationRetenueDe(app, c.evaluations) as Evaluation | null, c.regles)
+  const e = entreesProposition(app, await c.technologies(app), c.le, c.regles)
   return { sante: noteProposee('sante', e).note, adequation: noteProposee('adequation', e).note }
 }
 

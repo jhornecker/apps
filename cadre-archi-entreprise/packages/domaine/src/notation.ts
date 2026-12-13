@@ -33,12 +33,8 @@ export const SeuilsNotation = z
     prioriteRefonte: z
       .strictObject({
         adequationMax: NoteSurCinq.default(3),
-        utilisateursHaute: z.number().int().min(1).max(100_000_000).default(1000),
-        utilisateursMoyenne: z.number().int().min(1).max(100_000_000).default(300),
       })
-      .prefault({})
-      // Maquette 08 : la moyenne est strictement sous la haute.
-      .refine((p) => p.utilisateursMoyenne < p.utilisateursHaute, { message: 'seuils_incoherents', path: ['utilisateursMoyenne'] }),
+      .prefault({}),
     delaiRevueMois: z.number().int().min(1).max(60).default(12),
     horizonFinSupportMois: z.number().int().min(0).max(36).default(6),
     /**
@@ -76,7 +72,7 @@ export type ParametrageNotation = z.infer<typeof ParametrageNotation>
 /** Seuils partiels (saisie de la commande) fusionnés sur les seuils courants, puis validés. */
 export const fusionnerSeuils = (courants: SeuilsNotation, saisie: unknown): Result<SeuilsNotation, ErreurMetier> => {
   const Partiel = z.strictObject({
-    prioriteRefonte: z.strictObject({ adequationMax: z.unknown(), utilisateursHaute: z.unknown(), utilisateursMoyenne: z.unknown() }).partial().optional(),
+    prioriteRefonte: z.strictObject({ adequationMax: z.unknown() }).partial().optional(),
     delaiRevueMois: z.unknown().optional(),
     horizonFinSupportMois: z.unknown().optional(),
     synchronisationAuto: z.unknown().optional(),
@@ -93,7 +89,7 @@ export const fusionnerSeuils = (courants: SeuilsNotation, saisie: unknown): Resu
   const lu = SeuilsNotation.safeParse(fusion)
   if (!lu.success) {
     const [probleme] = lu.error.issues
-    return err({ code: 'validation', chemin: probleme?.path.join('.') ?? '', detail: probleme?.message === 'seuils_incoherents' ? 'seuils_incoherents' : 'valeur_invalide' })
+    return err({ code: 'validation', chemin: probleme?.path.join('.') ?? '', detail: 'valeur_invalide' })
   }
   return ok(lu.data)
 }
@@ -239,8 +235,7 @@ export const marquesNotation = (sante: AxeMarque, adequation: AxeMarque) => ({
 /**
  * Priorité de refonte (RG-NRE-09, révisée par la décision A8 du porteur) : croisement de l'adéquation basse et de la criticité.
  * `null` si l'adéquation manque ou dépasse le seuil (3 par défaut) ; sinon la priorité est la criticité (haute, moyenne, basse).
- * Le nombre d'utilisateurs ne fait plus que départager les ex æquo (`comparerParc`) : les seuils `utilisateursHaute` et
- * `utilisateursMoyenne` ne servent plus à ce calcul.
+ * Le nombre d'utilisateurs ne fait plus que départager les ex æquo (`comparerParc`).
  */
 export const prioriteRefonte = (adequation: number | null, criticite: Application['criticite'], seuils: SeuilsNotation): PrioriteRefonte | null =>
   adequation === null || adequation > seuils.prioriteRefonte.adequationMax ? null : criticite
@@ -446,18 +441,6 @@ const sansConformiteVide = (garde: Record<string, unknown>): void => {
   garde['conformite'] = sansNuls(sortie)
 }
 
-const CLES_VALIDATION_EVALUATION = ['grapheValideLe', 'grapheValidePar', 'valideeLe', 'valideePar', 'propositionsVerdicts'] as const
-
-/** UX-E10-F07 : évaluation sans ses dates de validation nulles ; éléments, échanges, contradictions et verdicts sans leurs clés nulles. */
-const sansEvaluationVide = (entete: Record<string, unknown>): Record<string, unknown> => {
-  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !((CLES_VALIDATION_EVALUATION as readonly string[]).includes(k) && v === null)))
-  const graphe = garde['graphe']
-  if (estObjet(graphe)) garde['graphe'] = { elements: listeSansNuls(graphe['elements']), echanges: listeSansNuls(graphe['echanges']), contradictions: listeSansNuls(graphe['contradictions']) }
-  garde['verdicts'] = listeSansNuls(garde['verdicts'])
-  if (estObjet(garde['propositionsVerdicts'])) garde['propositionsVerdicts'] = sansNuls(garde['propositionsVerdicts'])
-  return garde
-}
-
 /**
  * Retire du fichier les champs de notation vides (aucune migration) : sur l'application, critères nuls (et `criteres` s'il ne reste rien),
  * `nombreUtilisateurs`, `retenue*`, `revueNotationLe` nuls ; `livreeLe` nul de l'initiative et `livreLe` nul de ses lots.
@@ -478,7 +461,6 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
     return garde
   }
   if (entete['type'] === 'technologie') return sansTechnologieVide(entete)
-  if (entete['type'] === 'evaluation') return sansEvaluationVide(entete)
   if (entete['type'] === 'initiative') {
     const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'livreeLe' && v === null)))
     if (Array.isArray(garde['lots'])) {

@@ -4,7 +4,7 @@ import { comparerCodes,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
-import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
+import { entreesProposition, technologiesDe } from '../requetes/notation.ts'
 import { actif, appeler, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type ErreurCommande } from './commun.ts'
 import { sourcesApplication, verifierCitation, type DepsSources } from './sources-notation.ts'
@@ -164,7 +164,7 @@ export const retenirPropositionsNotation =
       const champs: Record<string, unknown> = {}
       if (axe !== null) {
         const technologies = await technologiesDe(modifiee, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined })
-        const proposee = noteProposee(axe.data, entreesProposition(modifiee, technologies, le, evaluationRetenueDe(modifiee, await deps.depot.lister('evaluation')), (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle'))).note
+        const proposee = noteProposee(axe.data, entreesProposition(modifiee, technologies, le, (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle'))).note
         if (proposee === null) return err(validation('axe', 'aucune_note_proposee'))
         const note = retenirNote(axe.data, { mode: 'proposee' }, proposee)
         if (!note.ok) return note

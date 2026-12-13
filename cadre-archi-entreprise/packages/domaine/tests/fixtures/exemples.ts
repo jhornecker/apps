@@ -269,6 +269,5 @@ export const EXEMPLES = {
   nc: NC,
   exercice: EXERCICE,
   technologie: TECHNOLOGIE,
-  evaluation: EVALUATION,
   idee: IDEE,
 } as const

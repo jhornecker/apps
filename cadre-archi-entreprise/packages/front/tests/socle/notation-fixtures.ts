@@ -1934,9 +1934,7 @@ export const onglet: OngletNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -2166,7 +2164,6 @@ export const onglet: OngletNotationApi = {
     "niveau": null,
     "architecte": null,
     "familles": null,
-    "regles": null,
     "cibles": [
       "donnees",
       "integration",
@@ -2174,9 +2171,7 @@ export const onglet: OngletNotationApi = {
       "saas",
       "code",
       "securite"
-    ],
-    "comptesParFamille": [],
-    "evaluation": null
+    ]
   },
   "propositions": null,
   "gestes": {
@@ -2347,9 +2342,7 @@ export const ongletLecteur: OngletNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -2579,7 +2572,6 @@ export const ongletLecteur: OngletNotationApi = {
     "niveau": null,
     "architecte": null,
     "familles": null,
-    "regles": null,
     "cibles": [
       "donnees",
       "integration",
@@ -2587,9 +2579,7 @@ export const ongletLecteur: OngletNotationApi = {
       "saas",
       "code",
       "securite"
-    ],
-    "comptesParFamille": [],
-    "evaluation": null
+    ]
   },
   "propositions": null,
   "gestes": {
@@ -3003,9 +2993,7 @@ export const synthese: SyntheseNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -3128,9 +3116,7 @@ export const syntheseSansNote: SyntheseNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
