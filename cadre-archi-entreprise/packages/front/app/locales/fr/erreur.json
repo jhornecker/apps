@@ -210,6 +210,7 @@
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",
   "conflit_modification": "Cet objet a été modifié depuis l'ouverture de ce formulaire.",
+  "referentiel_en_chargement": "Le référentiel est en cours de chargement. Réessayez dans un instant.",
   "export_refuse": "L'export du référentiel a été refusé.",
   "export": {
     "indisponible": "L'export du référentiel n'est pas disponible sur ce déploiement.",

@@ -1,7 +1,7 @@
 {
   "titre": "Charger un jeu de données",
   "role": "Architecte",
-  "aide": "Remplace tout le référentiel par le contenu d'un zip (export de Cadre ou jeu de démonstration). Une sauvegarde de l'existant est exportée automatiquement juste avant.",
+  "aide": "Remplace tout le référentiel par le contenu d'un zip (export de Cadre ou jeu de démonstration, 48 Mio au plus). Une sauvegarde de l'existant est exportée automatiquement juste avant.",
   "ouvrir": "Charger un jeu de données…",
   "fenetre_aide": "Remplace tout le référentiel actuel. Rien n'est modifié avant votre confirmation.",
   "choisir": "Choisir un fichier .zip",
@@ -11,12 +11,33 @@
   "actuel": "Actuel",
   "apres": "Après chargement",
   "total": "Total objets",
-  "type": { "application": "Applications", "initiative": "Initiatives", "enjeu": "Enjeux", "capacite": "Capacités", "gap": "Gaps" },
+  "type": {
+    "application": "Applications",
+    "initiative": "Initiatives",
+    "enjeu": "Enjeux",
+    "capacite": "Capacités",
+    "gap": "Gaps"
+  },
   "avertissement": "Les {n} objets actuels seront supprimés. Aucune fusion. {rejetes} fichier(s) rejeté(s) par les schémas.",
   "sauvegarde": "Exporter l'existant avant",
   "remplacer": "Remplacer le référentiel",
   "en_cours": "Chargement en cours…",
   "fait": "Référentiel remplacé : {charges} objets chargés, {supprimes} supprimés.",
   "fait_sauvegarde": "Sauvegarde de l'ancien : {nom} (téléchargée).",
-  "invalide": "Ce fichier n'est pas un jeu de données lisible (aucun objet trouvé)."
+  "invalide": "Ce fichier n'est pas un jeu de données lisible (aucun objet trouvé).",
+  "erreur": {
+    "indisponible": "Le chargement d'un jeu de données est désactivé sur ce déploiement.",
+    "en_cours": "Un chargement est déjà en cours. Réessayez dans un instant.",
+    "trop_gros": "Ce fichier dépasse la taille maximale de 48 Mio.",
+    "archive_invalide": "Ce fichier n'est pas une archive zip lisible.",
+    "archive_dangereuse": "Cette archive contient des chemins ou des fichiers non admis : elle est refusée.",
+    "manifeste_absent": "Ce zip n'a pas de manifeste : utilisez un export de Cadre.",
+    "manifeste_invalide": "Le manifeste ne correspond pas au contenu du zip : l'archive a été modifiée ou est incomplète.",
+    "version_plus_recente": "Ce jeu vient d'une version plus récente de Cadre : mettez Cadre à jour avant de le charger.",
+    "migration_impossible": "Ce jeu, plus ancien, n'a pas pu être converti : rien n'a été modifié.",
+    "jeu_invalide": "Des fichiers du jeu sont invalides : rien n'a été modifié.",
+    "sauvegarde_impossible": "La sauvegarde de l'existant n'a pas pu être faite : rien n'a été modifié.",
+    "delai": "Le chargement a pris trop de temps : rien n'a été modifié.",
+    "echec_remplacement": "Le remplacement a échoué : le référentiel d'avant est rétabli."
+  }
 }

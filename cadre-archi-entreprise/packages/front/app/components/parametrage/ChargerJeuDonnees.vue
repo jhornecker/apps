@@ -39,7 +39,8 @@ const lignes = computed(() => {
 const ko = (o: number): number => Math.max(1, Math.round(o / 1024))
 const dire = (e: unknown): void => {
   const err = lireErreurApi(e)
-  erreur.value = te(`erreur.${err.code}`) ? t(`erreur.${err.code}`) : t('erreur.generique')
+  const cle = err.code === 'chargement_refuse' && err.raison !== undefined && te(`chargement.erreur.${err.raison}`) ? `chargement.erreur.${err.raison}` : `erreur.${err.code}`
+  erreur.value = te(cle) ? t(cle) : t('erreur.generique')
 }
 const base64 = (o: Uint8Array): string => btoa(Array.from(o, (b) => String.fromCodePoint(b)).join(''))
 
