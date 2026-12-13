@@ -1,4 +1,4 @@
-import { ok, type Objet, type ObjetId, type NoteModification, type Result, type TypeObjet } from '@cadre/domaine'
+import { ok, type Objet, type ObjetId, type Result, type TypeObjet } from '@cadre/domaine'
 import type { DepotObjets, ErreurStockage, Version } from '../ports/depot-objets.ts'
 import type { Index } from '../ports/index-objets.ts'
 
@@ -27,7 +27,7 @@ export class DepotSimulation implements DepotObjets {
     return [...base, ...nouveaux]
   }
 
-  async ecrire(objet: Objet, _auteur: string, _note?: NoteModification): Promise<Result<Objet, ErreurStockage>> {
+  async ecrire(objet: Objet): Promise<Result<Objet, ErreurStockage>> {
     this.#supprimes.delete(objet.id)
     this.#ecrits.set(objet.id, objet)
     return ok(objet)
