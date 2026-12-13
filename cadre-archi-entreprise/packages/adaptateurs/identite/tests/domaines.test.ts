@@ -88,3 +88,23 @@ describe('filtre des domaines à la connexion (UX-E15-F08)', () => {
     expect(controlerDomaineDuJeton({ email: 'x@autre.exemple' }, ['acme.exemple'])).toEqual({ raison: 'domaine_non_autorise', domaine: 'autre.exemple' })
   })
 })
+
+describe('jeton sans rôle (diagnostic)', () => {
+  it('signale les revendications reçues, sans sub ni oid, quand aucun rôle ne correspond', async () => {
+    const vus: { revendications: Record<string, unknown>; noms: readonly string[] }[] = []
+    const v = creerVerificateurJetons(BASE, { cles: jwks, sansRole: (d) => vus.push(d) })
+    const u = await v(await signer({ groups: ['autre'], oid: 'o-1', scp: 'acces' }))
+    expect(u?.roles).toEqual([])
+    expect(vus).toHaveLength(1)
+    expect(vus[0]?.noms).toContain('groups')
+    expect(JSON.stringify(vus[0]?.revendications)).not.toContain('o-1')
+    expect(vus[0]?.revendications).not.toHaveProperty('sub')
+  })
+
+  it('ne signale rien quand un rôle correspond', async () => {
+    const vus: unknown[] = []
+    const v = creerVerificateurJetons(BASE, { cles: jwks, sansRole: (d) => vus.push(d) })
+    await v(await signer({}))
+    expect(vus).toEqual([])
+  })
+})

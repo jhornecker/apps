@@ -134,6 +134,11 @@ export const creerVerificateurJetons = (
     readonly diagnostic?: (d: DiagnosticJeton) => void
     /** Journal d'un refus de domaine (F08) : raison et domaine seulement, jamais l'adresse complète ni le jeton. */
     readonly refusDomaine?: (r: RefusDomaine) => void
+    /**
+     * Jeton valide mais sans aucun rôle Cadre : revendications utiles (émetteur, audience, version, scopes, rôles reçus) et
+     * NOMS des revendications présentes, jamais le jeton ni les valeurs personnelles. Sert à comprendre un rôle « perdu ».
+     */
+    readonly sansRole?: (d: { readonly revendications: Record<string, unknown>; readonly noms: readonly string[]; readonly attendu: DiagnosticJeton['attendu'] }) => void
   } = {},
 ): ((jeton: string) => Promise<Utilisateur | undefined>) => {
   let jwks: Promise<JWTVerifyGetKey> | undefined
@@ -176,6 +181,13 @@ export const creerVerificateurJetons = (
         throw new ErreurDomaineNonAutorise()
       }
       const roles = rolesDepuisGroupes(payload[config.claimGroupes], config)
+      if (roles.length === 0) {
+        ignorerErreur(() => {
+          const { revendications } = decrireJeton(jeton, config.claimGroupes)
+          const { sub: _sub, oid: _oid, ...sansIdentifiants } = revendications ?? {}
+          options.sansRole?.({ revendications: sansIdentifiants, noms: Object.keys(payload).sort(), attendu })
+        })
+      }
       if (options.diagnostic !== undefined) signaler({ resultat: 'accepte', roles, ...decrireJeton(jeton, config.claimGroupes) })
       const oid = payload['oid']
       return { id: payload.sub, roles, ...(typeof oid === 'string' && oid !== '' ? { idAnnuaire: oid } : {}) }
