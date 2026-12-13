@@ -26,7 +26,7 @@
 - Q6 : **tranchée le 13 décembre 2026** : pas de conversion, seeds et jeu réécrits.
 - Q7 : **tranchée le 13 décembre 2026** : revue intermédiaire seulement pour un projet lancé.
 - Q8 : **tranchée le 13 décembre 2026** : « Porte A », « Porte B », « Revue intermédiaire » ; ensemble « Revue d'engagement ».
-- Q9a : **tranchée le 13 décembre 2026** : avis « avec réserves » = attendu partiel.
+- Q9a : **tranchée le 13 décembre 2026** : avis « avec réserves » = attendu partiel, que l'architecte peut forcer avec un motif.
 - Q5, Q9b (relecture de cohérence du 13 décembre, fichier projet `usabilite/relecture-revue-engagement.md`) : lot réservé à l'intermédiaire, comité d'investissement. *En attente.*
 
 ## Features
