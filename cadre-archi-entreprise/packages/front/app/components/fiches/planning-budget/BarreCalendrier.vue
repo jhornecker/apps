@@ -127,7 +127,6 @@ const changerMode = (m: ModeCalendrier): void => {
         @click="changerMode(m)"
       >{{ t(`fiche.planning_budget.mode_${m}`) }}</button>
     </span>
-    <span class="aide">{{ t('fiche.planning_budget.aide_calendrier') }}</span>
     <p
       v-if="manque !== null"
       class="manque"
@@ -142,7 +141,7 @@ const changerMode = (m: ModeCalendrier): void => {
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; padding: 0.6rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .champ { display: inline-flex; align-items: center; gap: 0.4rem; }
 .calculee { font-size: 0.78rem; padding: 0.05rem 0.5rem; border-radius: 999px; color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); }
-.aide { margin-left: auto; color: var(--texte-secondaire); font-size: 0.85rem; }
+.modes { margin-left: auto; }
 .modes { display: inline-flex; gap: 0.3rem; }
 .mode { font: inherit; font-size: 0.8rem; padding: 0.15rem 0.6rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--texte-secondaire); cursor: pointer; }
 .mode[aria-pressed='true'] { color: var(--texte); border-color: var(--couleur-accent); }

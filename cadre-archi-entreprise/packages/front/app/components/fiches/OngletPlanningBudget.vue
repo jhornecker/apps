@@ -38,7 +38,7 @@ const { formaterMontantK, formaterNombre } = useFormatBudget()
 const { mode } = useModeEdition()
 const { erreur: message, dire } = useEnvoi()
 
-const plan = creerPlanning(() => props.id, () => emit('change'))
+const plan = creerPlanning(() => props.id, () => emit('change'), { get titre(): string { return String(objet.value['titre'] ?? '') } })
 // Les lots se créent et se règlent dans Réalisation : le graphique est en lecture ; seule « + Dépendance » reste (le mode « lier » ne dépend pas de `modifiable`).
 fournirPlanning({ ...plan, modifiable: computed(() => false) } as typeof plan)
 const { etat: etatPlan, lots, deps, erreur: erreurPlan, lienDepuis, cibleLien, placement, choisi, modifiable: planModifiable, demarrerLien, annulerLien, apresFormulaire, identifiant, nbNonTenues } = plan
@@ -215,11 +215,8 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                     {{ repartition.debut }}
                   </template>
                 </i18n-t>
-                <br v-if="repartition.apres > 0">
-                <span
-                  v-if="repartition.apres > 0"
-                  class="aide"
-                >{{ t('fiche.planning_budget.repartition_detail', { n: repartition.dans, annee: repartition.annee, part: repartition.part, m: repartition.apres, report: repartition.report }) }}</span>
+                <br>
+                <span class="aide">{{ t(repartition.apres > 0 ? 'fiche.planning_budget.repartition_detail' : 'fiche.planning_budget.repartition_tout', { n: repartition.dans, annee: repartition.annee, part: repartition.part, m: repartition.apres, report: repartition.report }) }}</span>
               </p>
               <p
                 v-else

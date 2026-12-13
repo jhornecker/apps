@@ -74,7 +74,8 @@ const runTexte = computed(() => (props.run === null
 
 <style scoped>
 .run { white-space: nowrap; }
-:deep(th:first-child), :deep(td:first-child) { width: 55%; }
+:deep(table) { table-layout: fixed; width: 100%; }
+:deep(th:first-child), :deep(td:first-child) { width: 50%; }
 .modifier { margin-top: 0.75rem; font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); cursor: pointer; }
 :deep(.ligne.total > *) { font-weight: 700; }
 :deep(.ligne.accompagnement > *) { color: var(--texte-secondaire); }

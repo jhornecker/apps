@@ -350,7 +350,6 @@
     "mode_debut": "Je connais le début",
     "mode_fin": "Je connais la fin",
     "non_place": "à placer",
-    "aide_calendrier": "saisi une seule fois, ici",
     "manque_duree": "Indiquez la durée pour calculer le début.",
     "manque_format": "Trimestre illisible.",
     "manque_fin": "Choisissez la fin.",
@@ -380,6 +379,7 @@
     "charge_interne_valeur": "{jh} j/h · {etp} ETP",
     "charge_transverse": "Charge transverse (architecture, sécurité, production)",
     "charge_transverse_valeur": "{jh} j/h",
-    "detail_transverse": "Détail de la charge transverse"
+    "detail_transverse": "Détail de la charge transverse",
+    "repartition_tout": "{n} trimestres en {annee} = {part}."
   }
 }
