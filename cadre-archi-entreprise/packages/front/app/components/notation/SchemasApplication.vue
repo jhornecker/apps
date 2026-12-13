@@ -94,7 +94,7 @@ const exporter = async (): Promise<void> => {
       />
       <BoutonGeste
         v-if="!graphe.valide"
-        :geste="ouvertes.length > 0 ? { permis: false, raison: 'contradictions' } : gestes.graphe"
+        :geste="gestes.validerGraphe"
         :libelle="t('adequation.schemas.valider')"
         principal
         petit

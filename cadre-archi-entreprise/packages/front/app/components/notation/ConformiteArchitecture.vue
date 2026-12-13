@@ -13,9 +13,9 @@ const props = defineProps<{ conformite: ConformiteApi; modifiable: boolean }>()
 const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
 const { t } = useI18n()
 const NIVEAUX: readonly NiveauConformiteApi[] = ['conforme', 'moyennement_conforme', 'non_conforme', 'non_applicable']
-/** Note globale de chaque niveau saisi (conforme 5, moyennement 3, non conforme 1) : le serveur la porte comme une note de 1 à 5. */
-const NOTE_DU_NIVEAU: Record<Exclude<NiveauConformiteApi, 'non_applicable'>, string> = { conforme: '5', moyennement_conforme: '3', non_conforme: '1' }
-const niveauDeNote = (n: string): NiveauConformiteApi | '' => (n === '5' || n === '4' ? 'conforme' : n === '3' ? 'moyennement_conforme' : n === '' ? '' : 'non_conforme')
+/** Note globale d'un niveau et niveau d'une note : barème et table rendus par le serveur (le front ne les connaît pas). */
+const noteDuNiveau = (n: Exclude<NiveauConformiteApi, 'non_applicable'>): string => String(props.conformite.bareme[n])
+const niveauDeNote = (n: string): NiveauConformiteApi | '' => (n === '' ? '' : props.conformite.niveauxDesNotes[Number(n) - 1] ?? '')
 const libelle = (n: NiveauConformiteApi): string => t(`adequation.niveau.${n}`)
 const libelleCourt = (n: NiveauConformiteApi): string => (n === 'moyennement_conforme' ? t('adequation.niveau.moyennement_conforme_court') : libelle(n))
 const couleur = (n: NiveauConformiteApi | null): 'conforme' | 'attente' | 'ecart' | 'brouillon' => (n === 'conforme' ? 'conforme' : n === 'moyennement_conforme' ? 'attente' : n === 'non_conforme' ? 'ecart' : 'brouillon')
@@ -45,7 +45,7 @@ const ouvrirPanneau = (cible: string): void => {
 const valider = (): void => {
   const p = panneau.value
   if (p === null) return
-  if (p.cible === 'globale') brouillon.value.globale = { note: p.niveau === '' || p.niveau === 'non_applicable' ? '' : NOTE_DU_NIVEAU[p.niveau], motif: p.niveau === '' ? '' : p.motif }
+  if (p.cible === 'globale') brouillon.value.globale = { note: p.niveau === '' || p.niveau === 'non_applicable' ? '' : noteDuNiveau(p.niveau), motif: p.niveau === '' ? '' : p.motif }
   else brouillon.value.familles[p.cible.slice(8)] = { niveau: p.niveau, motif: p.niveau === '' ? '' : p.motif }
   panneau.value = null
 }
@@ -94,6 +94,7 @@ const comment = computed(() => {
         <button
           type="button"
           :class="{ coche: panneau.niveau === '' }"
+          :aria-pressed="panneau.niveau === ''"
           @click="panneau.niveau = ''"
         >
           {{ t('adequation.architecture.suivre') }}
@@ -103,6 +104,7 @@ const comment = computed(() => {
           :key="n"
           type="button"
           :class="{ coche: panneau.niveau === n }"
+          :aria-pressed="panneau.niveau === n"
           @click="panneau.niveau = n"
         >
           {{ libelleCourt(n) }}
@@ -111,6 +113,7 @@ const comment = computed(() => {
       <label class="motif">{{ t('adequation.architecture.motif') }}
         <input
           v-model="panneau.motif"
+          :maxlength="panneau.cible === 'globale' ? 1000 : 500"
           type="text"
         ></label>
       <span class="actions">
@@ -137,7 +140,7 @@ const comment = computed(() => {
         <span role="columnheader">{{ t('adequation.architecture.famille') }}</span>
         <span role="columnheader">{{ t('adequation.architecture.regles_notees') }}</span>
         <span role="columnheader">{{ t('adequation.architecture.niveau') }}</span>
-        <span />
+        <span role="columnheader"><span class="masque">{{ t('adequation.architecture.modifier') }}</span></span>
       </div>
       <template
         v-for="l in conformite.familles"
@@ -148,7 +151,7 @@ const comment = computed(() => {
           :class="{ ouverte: ouvertes.has(l.famille) }"
           role="row"
         >
-          <button
+          <span role="cell"><button
             type="button"
             class="nom"
             :aria-expanded="ouvertes.has(l.famille)"
@@ -157,9 +160,15 @@ const comment = computed(() => {
           >
             <span class="chevron">{{ ouvertes.has(l.famille) ? '▾' : '▸' }}</span>
             <b>{{ libelleFamille(l.famille) }}</b>
-          </button>
-          <span class="compte">{{ t('adequation.architecture.n_sur', { n: l.notees, total: l.regles.filter((r) => !r.retiree).length }) }}</span>
-          <span class="niveau">
+          </button></span>
+          <span
+            class="compte"
+            role="cell"
+          >{{ t('adequation.architecture.n_sur', { n: l.notees, total: l.actives }) }}</span>
+          <span
+            class="niveau"
+            role="cell"
+          >
             <template v-if="l.effectif === null">
               <span class="discret">{{ t('adequation.architecture.non_renseigne') }}</span>
             </template>
@@ -183,16 +192,16 @@ const comment = computed(() => {
               >{{ t('adequation.architecture.calcule_texte', { niveau: libelleCourt(l.calcule).toLowerCase() }) }}</span>
             </template>
           </span>
-          <button
+          <span role="cell"><button
             v-if="modifiable"
             type="button"
             class="stylo"
             :aria-label="t('adequation.architecture.forcer', { cible: libelleFamille(l.famille) })"
+            :aria-expanded="panneau?.cible === `famille:${l.famille}`"
             @click="ouvrirPanneau(`famille:${l.famille}`)"
           >
             {{ t('adequation.symbole.stylo') }}
-          </button>
-          <span v-else />
+          </button></span>
         </div>
         <div
           v-if="panneau?.cible === `famille:${l.famille}`"
@@ -203,6 +212,7 @@ const comment = computed(() => {
             <button
               type="button"
               :class="{ coche: panneau.niveau === '' }"
+              :aria-pressed="panneau.niveau === ''"
               @click="panneau.niveau = ''"
             >
               {{ t('adequation.architecture.suivre') }}<span
@@ -215,6 +225,7 @@ const comment = computed(() => {
               :key="n"
               type="button"
               :class="{ coche: panneau.niveau === n }"
+              :aria-pressed="panneau.niveau === n"
               @click="panneau.niveau = n"
             >
               {{ libelleCourt(n) }}
@@ -223,6 +234,7 @@ const comment = computed(() => {
           <label class="motif">{{ t('adequation.architecture.motif') }}
             <input
               v-model="panneau.motif"
+              :maxlength="panneau.cible === 'globale' ? 1000 : 500"
               type="text"
             ></label>
           <span class="actions">
@@ -246,36 +258,39 @@ const comment = computed(() => {
             class="regle"
             role="row"
           >
-            <span class="libelle"><code>{{ r.id }}</code> {{ r.titre }}<small
+            <span
+              class="libelle"
+              role="cell"
+            ><code>{{ r.id }}</code> {{ r.titre }}<small
               v-if="r.retiree"
               class="discret"
             > {{ t('adequation.architecture.retiree') }}</small></span>
-            <span
+            <span role="cell"><span
               class="segments"
-              role="radiogroup"
+              role="group"
               :aria-label="t('adequation.architecture.regle_niveau', { regle: r.id })"
             >
               <button
                 v-for="n in NIVEAUX"
                 :key="n"
                 type="button"
-                role="radio"
-                :aria-checked="brouillon.verdicts[r.id] === n"
+                :aria-pressed="brouillon.verdicts[r.id] === n"
                 :class="[{ coche: brouillon.verdicts[r.id] === n }, `n-${n}`]"
                 :disabled="!modifiable"
                 @click="poser(r.id, n)"
               >{{ n === 'non_applicable' ? t('adequation.niveau.non_applicable') : libelleCourt(n) }}</button>
-            </span>
-            <label
+            </span></span>
+            <span
               v-if="brouillon.verdicts[r.id] === 'non_applicable'"
               class="raison"
-            >{{ t('adequation.niveau.raison_na') }}
+              role="cell"
+            ><label>{{ t('adequation.niveau.raison_na') }}
               <input
                 v-model="brouillon.raisons[r.id]"
                 type="text"
                 maxlength="500"
                 :readonly="!modifiable"
-              ></label>
+              ></label></span>
           </div>
         </template>
       </template>
@@ -321,6 +336,8 @@ const comment = computed(() => {
 .motif input { flex: 1; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .actions { display: flex; gap: 0.5rem; }
 @media (max-width: 47.5rem) { .entete, .famille { grid-template-columns: 1fr 1fr; } .regle { grid-template-columns: 1fr; } }
-.raison { grid-column: 1 / -1; display: flex; gap: 0.6rem; align-items: center; font-size: 0.82rem; }
+.masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.raison { grid-column: 1 / -1; font-size: 0.82rem; }
+.raison label { display: flex; gap: 0.6rem; align-items: center; }
 .raison input { flex: 1; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 </style>

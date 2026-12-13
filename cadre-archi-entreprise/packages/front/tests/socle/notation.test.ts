@@ -6,6 +6,8 @@ import CarteTimeSvg from '~/components/notation/CarteTimeSvg.vue'
 import CelluleNote from '~/components/notation/CelluleNote.vue'
 import ChoixNiveau from '~/components/notation/ChoixNiveau.vue'
 import ChampCritere from '~/components/notation/ChampCritere.vue'
+import ConformiteArchitecture from '~/components/notation/ConformiteArchitecture.vue'
+import SchemasApplication from '~/components/notation/SchemasApplication.vue'
 import LegendeCarteTime from '~/components/notation/LegendeCarteTime.vue'
 import OngletAdequation from '~/components/notation/OngletAdequation.vue'
 import PanneauResultat from '~/components/notation/PanneauResultat.vue'
@@ -94,6 +96,43 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     expect(w.text()).toContain('fin de support Node.js 22 dans 4 mois')
     expect(w.text()).not.toContain('TEC-001')
     expect(w.find('button').exists()).toBe(false)
+  })
+
+  it('conformité (relecture Opus) : « notées sur actives », barème et table des notes du serveur, boutons bascule annoncés', async () => {
+    const regle = (id: string, retiree = false) => ({ id, titre: id, niveau: 'principe', verification: 'entretien', critere: 'c', retiree, verdict: null })
+    const conformite = {
+      ...technique.conformite,
+      // Barème volontairement différent de 5 / 3 / 1 : le front doit suivre le serveur, pas un barème recopié.
+      bareme: { conforme: 4, moyennement_conforme: 3, non_conforme: 2 },
+      niveauxDesNotes: ['non_conforme', 'non_conforme', 'moyennement_conforme', 'moyennement_conforme', 'conforme'] as typeof technique.conformite.niveauxDesNotes,
+      familles: [{ famille: 'securite', regles: [regle('REG-SEC-01'), regle('REG-SEC-09', true)], notees: 0, actives: 1, calcule: null, effectif: null, etat: 'vide' as const, saisie: null }],
+    }
+    const brouillon = ref(brouillonAdequationDe({ ...technique, conformite }, 'technique'))
+    brouillon.value.globale = { note: '4', motif: '' }
+    const w = mount(ConformiteArchitecture, { props: { conformite, modifiable: true, brouillon: brouillon.value, 'onUpdate:brouillon': (v: typeof brouillon.value) => { brouillon.value = v } }, global: global() })
+    expect(w.find('.compte').text()).toContain('1')
+    expect(w.find('.compte').text()).not.toContain('2')
+    expect(w.findAll('[role="row"]').every((r) => r.findAll(':scope > *').every((c) => ['cell', 'columnheader'].includes(c.attributes('role') ?? '')))).toBe(true)
+    const conforme = w.findAll('.segments button').find((b) => b.text() === 'Conforme')
+    expect(conforme?.attributes('aria-pressed')).toBe('false')
+    expect(w.find('[role="radio"]').exists()).toBe(false)
+    await conforme?.trigger('click')
+    expect(brouillon.value.verdicts['REG-SEC-01']).toBe('conforme')
+    // Note globale 4 : la table du serveur dit « moyennement » ; valider « Conforme » pose la note du barème servi (4).
+    await w.find('.globale .stylo').trigger('click')
+    expect(w.find('.panneau button[aria-pressed="true"]').text()).toContain('Moyennement')
+    await w.findAll('.panneau button').find((b) => b.text() === 'Conforme')?.trigger('click')
+    await w.findAll('.panneau button').find((b) => b.classes('principal'))?.trigger('click')
+    expect(brouillon.value.globale.note).toBe('4')
+  })
+
+  it('schémas : « Valider le schéma » suit le geste servi par le serveur', () => {
+    const graphe = { ...technique.graphe, valide: false }
+    const gestes = { ...technique.gestes, validerGraphe: { permis: false, raison: 'contradictions' as const } }
+    api(async () => ({}))
+    const w = mount(SchemasApplication, { props: { id: 'APP-002', graphe, gestes }, global: global() })
+    const bouton = w.findAll('button').find((b) => b.text().includes('Valider le schéma'))
+    expect(bouton?.attributes('aria-disabled')).toBe('true')
   })
 
   it('saisie : seuls les champs changés partent ; N/A sans raison envoyé tel quel (le serveur refuse)', () => {

@@ -54,6 +54,8 @@ export type FamilleConformiteApi = {
   famille: string
   regles: RegleConformiteApi[]
   notees: number
+  /** Règles actives de la famille, comptées par le serveur. */
+  actives: number
   calcule: NiveauConformiteApi | null
   effectif: NiveauConformiteApi | null
   etat: 'calcule' | 'saisi' | 'force' | 'vide'
@@ -65,6 +67,10 @@ export type ConformiteApi = {
   calculee: number | null
   globale: { note: number; motif: string | null; par: string; le: string } | null
   familles: FamilleConformiteApi[]
+  /** Barème du serveur : note globale d'un niveau choisi au panneau. */
+  bareme: Record<Exclude<NiveauConformiteApi, 'non_applicable'>, number>
+  /** Niveau d'une note globale de 1 à 5 (index = note − 1). */
+  niveauxDesNotes: NiveauConformiteApi[]
   comptes: { conforme: number; moyennement: number; nonConforme: number; nonApplicable: number; nonNotees: number }
 }
 export type GrapheAdequationApi = {
@@ -86,7 +92,7 @@ export type AdequationTechniqueApi = {
   graphe: GrapheAdequationApi
   avis: AvisGeneralApi | null
   revue: RevueOngletApi
-  gestes: { noter: Geste; graphe: Geste; exporter: Geste; ouvrirNc: Geste; ncAOuvrir: number }
+  gestes: { noter: Geste; graphe: Geste; validerGraphe: Geste; exporter: Geste; ouvrirNc: Geste; ncAOuvrir: number }
 }
 
 /** Saisie du brouillon envoyée à l'aperçu et à l'enregistrement : seuls les champs changés (un champ absent reste inchangé côté serveur). */

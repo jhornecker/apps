@@ -2,7 +2,7 @@
 
 ## Une seule source de vérité par type
 
-Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `exercice`, `technologie`, `evaluation` ; le type `scenario` est retiré par UX-E12-L3) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
+Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `exercice`, `technologie`, `idee` ; le type `scenario` est retiré par UX-E12-L3, le type `evaluation` par UX-E19) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
 
 - le type TypeScript (`z.infer`) ;
 - la validation à la lecture des fichiers YAML (adaptateur `fichiers`) ;
@@ -152,7 +152,18 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - UX-E10-F15 (rattachement, `rattachement.ts`) : `Technologie.suiviEndoflife` (`SuiviEndoflife` `manuel`, nul par défaut), exclusif d'un produit (`suivi_incoherent`, `superRefine`) ; `EtatRattachement` `rattachee | manuel | non_rattachee`, **calculé** (`etatRattachement`), jamais stocké. `ListeProduitsEndoflife` (`all.json`, 2 000 noms au plus, motif `ProduitEndoflife`, rejetée entière si un nom est invalide), `PropositionProduit` (`{ produit, verifie }`), `distanceEdition`, `rechercherProduits`, `vouliezVousDire`, `propositionProduit`. `EtatRattachement` et `etatRattachement` vivent dans `objets/technologie.ts` ; `LigneCatalogue.rattachement` (calculé) alimente le filtre « non rattachées ».
 - Écran du référentiel (`application/requetes/ecran-technologies.ts`) : `FiltrePosition` = une `PositionTechnologie`, `aucune` (versions non positionnées) ou `classee` (versions positionnées des technologies actives) ; `CatalogueTechnologies.compteurs.classees` compte les technologies actives dont au moins une version a une position : sous `position=classee`, les technologies listées sont exactement celles-là. La route `GET /technologies/ecran` valide ses critères par ces schémas (`categorie`, `position`, `fin`, `tri`, `sens`, `rattachement`, `q` de 80 caractères au plus) : une valeur ou un paramètre inconnu est refusé (400).
 
-## Note d'architecture et évaluation datée (UX-E10-L3 : F06, F07)
+## Adéquation fonctionnelle et technique de l'application (UX-E19, LLD `docs/lld/UX-E19.md`)
+
+- **Plus d'évaluation datée** : le type `evaluation`, `EvaId`, le lien `cite` et le couple `evaluation porte_sur application` sont retirés (Q3 : sans conversion). Verdicts, graphe et schémas sont portés par l'application, mis à jour en place ; l'onglet Historique (journal) remplace l'historisation.
+- `Application.conformite` (`NotationConformite`, `domaine/src/adequation.ts`) : `verdicts` (`VerdictApplication` : `regle`, `niveau` `NiveauConformite` = `conforme | moyennement_conforme | non_conforme | non_applicable`, `raison` requise si et seulement si `non_applicable`, `explication`, `preuve`, `appui`, `nc` seulement si `non_conforme`, `provenance`, `par`, `le` ; une règle une fois), `familles` (`NiveauFamille`, motif facultatif), `globale` (`NoteGlobaleArchitecture`, note 1 à 5, motif facultatif), `graphe` (`GrapheApplication` : éléments, échanges, contradictions, `valideLe` / `validePar`) et `propositionsVerdicts`.
+- Cascade (fonctions pures, `noteArchitectureCascade`) : les règles notées donnent le niveau de leur famille, les familles donnent la note globale ; un niveau saisi ou forcé l'emporte (`EtatFamille` `calcule | saisi | force | vide`). Barème `BAREME_CONFORMITE` (5 / 3 / 1, N/A ne compte pas) et `niveauDepuisNote` : **servis à l'écran** (`conformite.bareme`, `conformite.niveauxDesNotes`), jamais recopiés dans le front.
+- Avis général par onglet (`avisFonctionnel`, `avisTechnique` : `AvisGeneral`, exigé par `noterAdequation*`, jamais rédigé par l'assistant) et date de mise à jour par onglet (`revueFonctionnelLe`, `revueTechniqueLe`, posées par le code ; Q1).
+- Sorties d'API : `SyntheseAdequation`, `AdequationFonctionnelle`, `AdequationTechnique` (`application/requetes/adequation.ts`) ; les aperçus `apercuAdequation*` rendent la même forme, calculée sur la saisie sans rien écrire. Gestes servis : `noter`, `graphe`, `validerGraphe` (raisons `role`, `graphe_valide`, `contradictions`), `exporter`, `ouvrirNc` (`extension_inactive`, `aucune_nc`).
+
+## Note d'architecture et évaluation datée (UX-E10-L3 : F06, F07) — retiré par UX-E19
+
+> Section historique : l'évaluation datée n'existe plus (voir la section UX-E19 ci-dessus). Restent à retirer dans un lot séparé : le champ `architecture` de l'application, `revueNotationLe` et la valeur `evaluation` de `SourceNc`.
+
 
 - `Application.architecture` (`NotationArchitecture`, `notation-champs.ts`) : `noteArchitecte` (`{ note 1..5, commentaire (1 000), provenance saisi | assistant, par, le }` ou nulle) et `avisFamilles` (`{ cible, avis, par, le }`, 50 au plus, cible unique). Cible (`CibleAvis`) : code de `FamilleRegle` ou ID d'une règle active de niveau `principe` (aucune famille ajoutée). `AvisFamilleArchitecture` `conforme | ecarts_mineurs | ecart_majeur`.
 - Note d'architecture (`architecture.ts`, fonctions pures) : **la plus fine compte** (règles, sinon familles, sinon architecte ; aucune moyenne entre niveaux). Barèmes : avis 5 / 3 / 1, verdict effectif `conforme` 5, `ecart` 1 (`a_confirmer`, `non_applicable` ignorés). Seule la **dernière évaluation validée** compte (`derniereEvaluationValidee`). Elle alimente le critère `architecture` de la santé (`entreesProposition`). Sortie `NiveauNoteArchitecture` `architecte | familles | regles`.
