@@ -1,9 +1,10 @@
 import {
   composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageIdeesMemoire, NomsPersonnesAnnuaire, CorrespondancePersonnesMemoire, ParametrageNotationMemoire,
-  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, DepotReactionsIdeesMemoire,
+  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, JournalChargementMemoire, RemplacementReferentielMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, DepotReactionsIdeesMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
 import type { Cliche, Extension, Objet, Role } from '@cadre/domaine'
+import { parse } from 'yaml'
 // Le dépôt de clichés en mémoire n'est pas exporté par l'index de l'application : import direct, pour ne pas toucher au code serveur.
 import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-documents-figes-memoire.ts'
 import { IDENTITE_SYSTEME } from '../../api/src/planificateur.ts'
@@ -12,6 +13,11 @@ import { enregistrerRoutesPersonnes } from '../../api/src/routes-personnes.ts'
 import { creerAnnuaireMaquette, NOM_CLIENT_MAQUETTE } from './donnees-utilisateurs.ts'
 // Écrivains de fichiers du vrai back (xlsx et csv, seulement `fflate` : sans dépendance Node) : l'export de la liste produit de vrais fichiers.
 import { EcrivainCsv, EcrivainXlsx } from '../../adaptateurs/xlsx/src/index.ts'
+// Chargement d'un jeu de données (UX-E19) : le vrai lecteur de zip (`fflate` et WebCrypto, sans `node:`), et la lecture des fichiers du vrai adaptateur (`format.ts`, `casse.ts`).
+import { LecteurArchiveZip } from '../../adaptateurs/archives/src/index.ts'
+import { analyser } from '../../adaptateurs/fichiers/src/format.ts'
+import { versCamelCase } from '../../adaptateurs/fichiers/src/casse.ts'
+import { ExportReferentielMaquette } from './export-maquette.ts'
 import jeu from './jeu.json'
 import { HorlogeMaquette } from './horloge.ts'
 import { creerRouteur } from './routeur.ts'
@@ -55,6 +61,22 @@ const ADAPTATEURS_ABSENTS = {
   } satisfies RenduDocuments,
 }
 
+/** Lecture des fichiers d'un jeu chargé : celle du vrai adaptateur de fichiers (objets), YAML `core` puis camelCase (manifeste), comme `RemplacementReferentielFichiers`. */
+const LECTEUR_JEU = {
+  objet: (texte: string): Objet | undefined => {
+    const lu = analyser(texte)
+    return lu.ok ? lu.valeur : undefined
+  },
+  manifeste: (texte: string): unknown => {
+    try {
+      const brut: unknown = parse(texte, { schema: 'core' })
+      return typeof brut === 'object' && brut !== null && !Array.isArray(brut) ? versCamelCase(brut) : {}
+    } catch {
+      return {}
+    }
+  },
+}
+
 /** Tout l'état de la maquette : les adaptateurs en mémoire du vrai back, chargés du jeu fictif (seeds de Distrinova). */
 export const composer = async () => {
   const horloge = new HorlogeMaquette('2026-11-01T09:00:00.000Z')
@@ -80,6 +102,8 @@ export const composer = async () => {
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
     portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    // Chargement d'un jeu de données : les vrais use cases, le vrai lecteur de zip, le remplacement et l'export sur le dépôt en mémoire (la sauvegarde est un vrai zip).
+    lecteurArchive: new LecteurArchiveZip(), remplacementReferentiel: new RemplacementReferentielMemoire(depot, LECTEUR_JEU), journalChargement: new JournalChargementMemoire(), exportReferentiel: new ExportReferentielMaquette(depot),
     ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondance), correspondancePersonnes: correspondance,
   } satisfies DepsRoutes
   const routeur = creerRouteur()

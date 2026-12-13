@@ -2,7 +2,7 @@ import type { Transformation } from '~/utils/tags'
 import type { RoleUtilisateur } from '~/utils/utilisateurs'
 import type {
   AccesUtilisateursApi, ApercuCoutEquipeApi, ApercuEcartEquipesApi, BilanEnvoiAlertesApi, EcartEquipesApi, EquipesApi, ExtensionsActivesApi, LecturePersonnesApi,
-  ParametrageApi, PortefeuilleApi, PreferencesNotificationsApi, ReglagesNotificationsApi, ResultatRecherchePersonnes, ResumeExportReferentielApi, VueLicenceApi,
+  ApercuJeuDonneesApi, ParametrageApi, PortefeuilleApi, PreferencesNotificationsApi, ReglagesNotificationsApi, ResultatChargementJeuApi, ResultatRecherchePersonnes, ResumeExportReferentielApi, VueLicenceApi,
 } from './parametrage.types'
 import type { TransportApi } from './transport'
 
@@ -60,6 +60,9 @@ export const creerApiParametrage = (t: TransportApi) => ({
   lireLicence: (): Promise<VueLicenceApi> => t.lire<VueLicenceApi>('licence'),
   lireExtensions: (): Promise<ExtensionsActivesApi> => t.lire<ExtensionsActivesApi>('extensions'),
   exporterReferentiel: (): Promise<ResumeExportReferentielApi> => t.ecrire<ResumeExportReferentielApi>('commandes/exporterReferentiel', 'POST', {}),
+  /** Chargement d'un jeu de données (UX-E19) : aperçu sans rien modifier, puis remplacement complet du référentiel. */
+  analyserJeuDonnees: (e: { nom: string; contenuBase64: string }): Promise<ApercuJeuDonneesApi> => t.ecrire<ApercuJeuDonneesApi>('commandes/analyserJeuDonnees', 'POST', e),
+  chargerJeuDonnees: (e: { nom: string; contenuBase64: string; sauvegarde: boolean }): Promise<ResultatChargementJeuApi> => t.ecrire<ResultatChargementJeuApi>('commandes/chargerJeuDonnees', 'POST', e),
   transformerTags: (e: { type: 'initiative'; transformation: Transformation }): Promise<{ modifies: number }> => t.ecrire<{ modifies: number }>('commandes/transformerTags', 'POST', e),
 })
 export type ApiParametrage = ReturnType<typeof creerApiParametrage>

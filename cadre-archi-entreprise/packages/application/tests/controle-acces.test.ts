@@ -14,7 +14,7 @@ import {
   listerVersions,
   PERMISSIONS,
   reindexer, lireSante, lireLicence,
-  exporterReferentiel, ExportReferentielMemoire,
+  exporterReferentiel, ExportReferentielMemoire, analyserJeuDonnees, chargerJeuDonnees,
   restaurerVersion,
   type Action,
   type Identite,
@@ -34,6 +34,18 @@ import {
   importerTranscription, importerCommentaires, lireJurisprudence, proposerDecisionsComparables, lireFournisseursTranscription, proposerIssuesDepuisTranscription, validerPropositionsRevue, appliquerIssuesRetenues, lirePropositionsRevue, SourceTranscriptionsMemoire, lireTranscriptionRevue, lireInvitationRevue,
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
+
+import { jeuFictif, lecteurJson, ZIP } from './jeu-donnees-outils.ts'
+import { LecteurArchiveMemoire, RemplacementReferentielMemoire } from '../src/index.ts'
+
+/** Dépendances d'un chargement fictif : un jeu valide en mémoire, sans sauvegarde. */
+const jeuAcces = async (identite: Identite, journal: JournalAccesMemoire) => {
+  const horloge = new HorlogeFixe()
+  const depot = new DepotObjetsMemoire(horloge)
+  const lecteurArchive = new LecteurArchiveMemoire()
+  lecteurArchive.fichiers = await jeuFictif()
+  return { depot, index: new IndexMemoire(), horloge, identite, journal, lecteurArchive, remplacementReferentiel: new RemplacementReferentielMemoire(depot, lecteurJson) }
+}
 
 import { definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
@@ -558,6 +570,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   consulterConnaissance: async (i, j) => consulterConnaissance({ ...(await base(i, j)), connaissance: new ConnaissanceMemoire() })({ question: 'initiative' }),
 
   exporterReferentiel: async (identite, journal) => exporterReferentiel({ horloge: new HorlogeFixe(), identite, journal, exportReferentiel: new ExportReferentielMemoire() })(),
+  analyserJeuDonnees: async (identite, journal) => analyserJeuDonnees({ ...(await jeuAcces(identite, journal)) })({ nom: 'jeu-demo.zip', octets: ZIP }),
+  chargerJeuDonnees: async (identite, journal) => chargerJeuDonnees({ ...(await jeuAcces(identite, journal)) })({ nom: 'jeu-demo.zip', octets: ZIP, sauvegarde: false }),
   lireSante: async (i, j) => lireSante({ ...(await base(i, j)) })({}),
   lireLicence: async (i, j) => lireLicence({ ...(await base(i, j)) })(),
   reindexer: async (identite, journal) => {

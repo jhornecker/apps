@@ -9,7 +9,7 @@ export type FiltreListe =
   /** Options tirées du paramétrage (`GET /portefeuilles`) : les portefeuilles ou les origines. */
   | { cle: string; kind: 'parametre'; source: 'portefeuilles' | 'origines' }
 /** `groupePar` : champ (et sa liste de valeurs, tirée du filtre du même nom) qui range la liste en colonnes de cartes ; le tableau reste disponible. */
-export type ListeConfig = { type: TypeObjet; colonnes: readonly ChampConfig[]; filtres: readonly FiltreListe[]; groupePar?: string }
+export type ListeConfig = { type: TypeObjet; colonnes: readonly ChampConfig[]; filtres: readonly FiltreListe[]; groupePar?: string; /** Tri par défaut (champ brut de l'extrait ; les dates ISO se trient telles quelles). */ triInitial?: { cle: string; sens: 'asc' | 'desc' }; /** Filtres à cases à cocher (statut et filtres), appliqués côté page sur la liste reçue. */ casesCochables?: boolean }
 
 const code = (cle: string, espace: string = cle): ChampConfig => ({ cle, format: 'code', code: espace })
 const texte = (cle: string): ChampConfig => ({ cle, format: 'texte' })
@@ -29,6 +29,8 @@ export const LISTES: Readonly<Record<string, ListeConfig>> = {
   decisions: {
     type: 'decision',
     groupePar: 'typeDecision',
+    triInitial: { cle: 'dateDecision', sens: 'desc' },
+    casesCochables: true,
     colonnes: [code('typeDecision', 'type_decision'), texte('decideur'), code('typeInstance', 'type_instance'), { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'dateDecision', format: 'date' }],
     filtres: [
       { cle: 'typeDecision', kind: 'code', espace: 'type_decision', options: ['arbitrage', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'], reservees: ['adr'], reserveesBudget: ['arbitrage_budgetaire'] },

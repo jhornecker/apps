@@ -10,7 +10,6 @@ const CAS: { nom: string; entree: unknown; lecteur: 403 | 404 }[] = [
   { nom: 'appliquerImportNotation', entree: { nom: 'a.xlsx', contenuBase64: b64 }, lecteur: 403 },
   { nom: 'telechargerSchemaEvaluation', entree: { id: 'EVA-001', niveau: 'c1' }, lecteur: 404 },
   { nom: 'synchroniserTechnologies', entree: {}, lecteur: 403 },
-  { nom: 'exporterReferentiel', entree: {}, lecteur: 403 },
   { nom: 'genererSchema', entree: { initiative: 'INI-001', niveau: 'c1' }, lecteur: 403 },
   { nom: 'regenererSchema', entree: { initiative: 'INI-001', niveau: 'c1', contenu: contenuC1 }, lecteur: 403 },
   { nom: 'genererDossier', entree: { initiative: 'INI-001', format: 'pptx' }, lecteur: 403 },

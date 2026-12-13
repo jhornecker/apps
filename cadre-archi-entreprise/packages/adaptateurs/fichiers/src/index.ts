@@ -22,3 +22,5 @@ export {
 } from './migration.ts'
 export { DepotDocumentsFigesFichiers } from './depot-documents-figes.ts'
 export { ExportReferentielFichiers, EXPORT_OCTETS_MAX, texteLisezMoi } from './export-referentiel.ts'
+export { RemplacementReferentielFichiers } from './remplacement-referentiel.ts'
+export { DOSSIER_CHARGEMENTS, reprendreChargements, retablirAncien, type BilanReprise, type EtatChargement, type EvenementReprise, type OperationsRenommage } from './reprise-chargement.ts'

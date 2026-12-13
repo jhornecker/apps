@@ -57,6 +57,27 @@ export const statutHttp = (erreur: ErreurCommande): number => {
       return 503
     case 'rendu_refuse':
       return 502
+    case 'referentiel_en_chargement':
+      return 503
+    case 'chargement_refuse':
+      switch (erreur.raison) {
+        case 'en_cours':
+          return 429
+        case 'trop_gros':
+          return 413
+        case 'archive_invalide':
+        case 'archive_dangereuse':
+        case 'manifeste_absent':
+        case 'manifeste_invalide':
+        case 'version_plus_recente':
+        case 'migration_impossible':
+        case 'jeu_invalide':
+          return 422
+        case 'echec_remplacement':
+          return 500
+        default:
+          return 503
+      }
     case 'export_refuse':
       if (erreur.raison === 'volume') return 413
       if (erreur.raison === 'en_cours') return 429
