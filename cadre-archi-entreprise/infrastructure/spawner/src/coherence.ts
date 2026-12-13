@@ -12,7 +12,6 @@ import type { FichiersRendus } from './rendu-compose.ts'
 
 /** Variables du compose racine que le gabarit ne rend volontairement pas. */
 export const EXCEPTIONS_COMPOSE_RACINE: Readonly<Record<string, string>> = {
-  CADRE_CHARGEMENT: 'verrou du chargement d\'un jeu de données (inactif par défaut) : réglage de l\'opérateur, rendu par le spawner de la branche infra (à retirer de cette liste à la réintégration)',
   CADRE_PORT: 'port publié du front en développement : en client, le front n\'a aucun port publié (routé par Traefik)',
 }
 
@@ -29,7 +28,6 @@ export const EXCEPTIONS_CONFIGURATION: Readonly<Record<string, string>> = {
   CADRE_ENDOFLIFE: 'synchronisation endoflife.date : active par défaut, l\'API sort déjà vers Internet',
   CADRE_ENDOFLIFE_URL: 'défaut de l\'application (https://endoflife.date)',
   CADRE_ENDOFLIFE_DELAI_MS: 'défaut de l\'application (10 s)',
-  CADRE_CHARGEMENT: 'verrou du chargement d\'un jeu de données (« actif » / « inactif », défaut inactif) : réglage de l\'opérateur, rendu par le spawner de la branche infra (à retirer de cette liste à la réintégration)',
   CADRE_HUB_HTTP_DEV: 'rendue seulement quand CADRE_HUB_URL vise http://host.docker.internal (essai sur un poste)',
 }
 
@@ -37,9 +35,7 @@ export const EXCEPTIONS_CONFIGURATION: Readonly<Record<string, string>> = {
  * Variables que le gabarit rend EN AVANT de leur consommateur : ni le compose racine ni `configuration.ts` ne les lisent encore.
  * Quand l'application les lira, le test échoue (exception obsolète) : retirer alors l'entrée ci-dessous.
  */
-export const RENDUES_SANS_CONSOMMATEUR: Readonly<Record<string, string>> = {
-  CADRE_CHARGEMENT: 'verrou du chargement d\'un jeu de données (réglage de l\'opérateur, inactif par défaut) : lu par l\'API dès que la fonction du fil export est réintégrée',
-}
+export const RENDUES_SANS_CONSOMMATEUR: Readonly<Record<string, string>> = {}
 
 /** Variables de développement ou de calibrage : ne doivent JAMAIS apparaître dans un déploiement client. */
 export const VARIABLES_JAMAIS_DEPLOYEES: Readonly<Record<string, string>> = {
