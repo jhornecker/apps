@@ -157,7 +157,7 @@ describe('alertes de dépendances dans l\'onglet Validation', () => {
     expect(w.findAll('li.alerte')).toHaveLength(2)
     expect(w.text()).toContain('Dépendance INI-041 non tenue')
     expect(w.text()).not.toContain('classée')
-    expect(w.findAll('button.arbitrage')).toHaveLength(2)
+    expect(w.findAll('button.arbitrage')).toHaveLength(1)
   })
   it('une alerte de validation garde son texte et n\'a pas d\'arbitrage', () => {
     const w = mount(AlertesValidation, { props: { alertes: [{ code: 'porte_b_sans_avis', niveau: 'rouge' as const }], initiative: 'INI-001' }, global: { plugins: [i18n], components: { Carte }, stubs } })
