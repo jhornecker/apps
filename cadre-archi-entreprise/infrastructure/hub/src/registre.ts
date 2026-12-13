@@ -141,6 +141,8 @@ export const schemaAppliEntra = z.strictObject({
   secretExpire: z.iso.datetime(),
   premierArchitecte: z.string().max(254),
   creeeParHub: z.boolean(),
+  /** Consentement administrateur déclaré donné par l'opérateur (le hub ne peut pas le lire dans Entra). */
+  consentementLe: z.iso.datetime().optional(),
 })
 export type AppliEntra = z.output<typeof schemaAppliEntra>
 
