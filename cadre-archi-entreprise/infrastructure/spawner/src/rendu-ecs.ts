@@ -24,7 +24,7 @@ import {
  * par brique (traduction des NetworkPolicies du chart), un espace de noms Service Connect `cadre-<code>` (les briques se
  * joignent par `api:4000` et `rendu:8000`, comme dans Kubernetes), un secret Secrets Manager `cadre/clients/<code>`
  * (lu par ECS au démarrage, jamais écrit dans une définition de tâche), et des points d'accès EFS (uid 1000) sur
- * `/registre/clients/<code>/donnees/<volume>` (le registre du spawner), la même arborescence que `CADRE_VOLUMES=registre` sur la VM.
+ * `/registre/clients/<code>/<volume>` (le registre du spawner : un point d'accès EFS accepte 4 niveaux au plus).
  */
 
 export type NomBriqueEcs = 'front' | 'api' | 'rendu' | 'mcp'
@@ -120,6 +120,9 @@ export const prefixeEcs = (code: string): string => `cadre-${code}`
  * clients doivent être SOUS cette racine : sinon le spawner ne voit ni les données (sauvegarde) ni les jeux de démonstration qu'il copie.
  */
 export const RACINE_EFS = '/registre'
+
+/** Dossier d'un volume de données d'un client, vu du spawner (`<racine>/clients/<code>/<volume>`, voir `RACINE_EFS`). */
+export const dossierVolumeEcs = (racine: string, code: string, volume: (typeof VOLUMES)[number]): string => `${racine}/clients/${code}/${volume}`
 
 export const nomSecretEcs = (code: string): string => `cadre/clients/${code}`
 export const UID_DONNEES = 1000
@@ -218,7 +221,7 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
   const hote = new URL(d.url).hostname
   const r = d.ressources
   const mcpActif = d.offre.mcp.actif
-  const donnees = (v: (typeof VOLUMES)[number]): VolumeEcs => ({ nom: v, chemin: `${RACINE_EFS}/clients/${d.code}/donnees/${v}` })
+  const donnees = (v: (typeof VOLUMES)[number]): VolumeEcs => ({ nom: v, chemin: `${RACINE_EFS}/clients/${d.code}/${v}` })
   const volumes: VolumeEcs[] = VOLUMES.map(donnees)
   if (d.donnees_depart !== 'aucun') volumes.push({ nom: `jeu-${d.donnees_depart}`, chemin: `${RACINE_EFS}/jeux/${d.donnees_depart}`, partage: true })
   if (d.offre.gabarits_rendu) volumes.push({ nom: 'gabarits', chemin: `${RACINE_EFS}/clients/${d.code}/gabarits` })

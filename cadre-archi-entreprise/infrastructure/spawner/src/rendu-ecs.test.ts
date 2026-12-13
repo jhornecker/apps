@@ -57,9 +57,12 @@ describe('rendu ecs : plan', () => {
     expect(conteneurs.find((x) => x.nom === 'api')?.attendInit).toBe('init-tmp')
   })
 
-  it('range les données du client sous /clients/<code>/donnees, comme CADRE_VOLUMES=registre', () => {
+  it('range les données du client sous /registre/clients/<code> (4 niveaux au plus, contrainte des points d accès EFS)', () => {
     const p = rendreEcs(descripteurExemple(), SECRETS_ESSAI, O)
-    for (const v of p.volumes.filter((x) => x.partage !== true)) expect(v.chemin.startsWith('/registre/clients/acme/')).toBe(true)
+    for (const v of p.volumes) {
+      expect(v.chemin.split('/').length - 1).toBeLessThanOrEqual(4) // contrainte AWS : 4 niveaux au plus
+      if (v.partage !== true) expect(v.chemin.startsWith('/registre/clients/acme/')).toBe(true)
+    }
   })
 
   it('jeu de départ : volume partagé en lecture seule, conteneur seeds non essentiel attendu par l\'api', () => {

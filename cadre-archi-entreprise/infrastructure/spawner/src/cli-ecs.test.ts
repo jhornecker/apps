@@ -155,7 +155,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
   it('sauvegarder archive le référentiel lu sur l\'EFS par tar, vérifié puis en 0600', async () => {
     const { appels, executeur } = fabrique()
     await creerAcme(executeur)
-    mkdirSync(dossier('donnees/referentiel'), { recursive: true })
+    mkdirSync(dossier('referentiel'), { recursive: true })
     expect(await executerCli([...E, 'sauvegarder', 'acme'], deps(executeur))).toBe(0)
     const tar = appels.filter((a) => a.commande === 'tar').map((a) => a.args[0])
     expect(tar).toEqual(['czf', 'tzf'])
@@ -172,7 +172,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
   it('supprimer : sauvegarde, confirmation, puis services avant groupes, secret et registre', async () => {
     const { executeur } = fabrique()
     await creerAcme(executeur)
-    mkdirSync(dossier('donnees/referentiel'), { recursive: true })
+    mkdirSync(dossier('referentiel'), { recursive: true })
     expect(await executerCli([...E, 'supprimer', 'acme', '--oui-je-confirme', 'acme'], deps(executeur))).toBe(0)
     const ordre = aws.appels.filter((a) => a.startsWith('supprimer'))
     expect(ordre).toEqual([
@@ -191,7 +191,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
   it('supprimer sans confirmation ne retire rien', async () => {
     const { executeur } = fabrique()
     await creerAcme(executeur)
-    mkdirSync(dossier('donnees/referentiel'), { recursive: true })
+    mkdirSync(dossier('referentiel'), { recursive: true })
     expect(await executerCli([...E, 'supprimer', 'acme', '--oui-je-confirme', 'autre'], deps(executeur))).toBe(1)
     expect(aws.appels.filter((a) => a.startsWith('supprimer'))).toEqual([])
   })
@@ -199,7 +199,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
   it('mettre-a-jour change la version des images', async () => {
     const { executeur } = fabrique()
     await creerAcme(executeur)
-    mkdirSync(dossier('donnees/referentiel'), { recursive: true })
+    mkdirSync(dossier('referentiel'), { recursive: true })
     expect(await executerCli([...E, 'mettre-a-jour', 'acme', '9.9.9'], deps(executeur))).toBe(0)
     expect(aws.definitions.at(-1)?.containerDefinitions?.[0]?.image).toMatch(/:9\.9\.9$/)
   })
