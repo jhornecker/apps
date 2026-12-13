@@ -24,7 +24,7 @@ Une revue B ou intermédiaire porte un **périmètre** : l'initiative entière, 
 
 Ce qui ne change pas : le principe des deux portes A et B (codes fixes), la décision `porte` comme moyen de trancher, « rien ne bloque » (RG-GAT-04) avec deux exceptions nommées (« on n'engage pas sans valeur », RG-VPB-06, et « on n'engage pas sans chiffre », RG-REV-26), et **aucun calcul budgétaire nouveau** : l'écriture passe par la règle d'ajustement existante, les écrans relisent la synthèse budgétaire unique.
 
-Décisions du porteur : § 6 (D1 à D24). Deux relectures de cohérence (fil « Évaluer l'usabilité de Cadre », fichier projet `usabilite/relecture-revue-engagement.md`, remarques A1 à E3 puis S1 à S11) sont intégrées ; les décisions du porteur du 13 décembre à 20 h 04 en corrigent une partie (§ 6, D17 à D20). Toutes les questions sont tranchées (Q11, T1 et Q10 le 13 décembre à 21 h 02). Troisième relecture (T1 à T12) intégrée.
+Décisions du porteur : § 6 (D1 à D24). Deux relectures de cohérence (fil « Évaluer l'usabilité de Cadre », fichier projet `usabilite/relecture-revue-engagement.md`, remarques A1 à E3 puis S1 à S11) sont intégrées ; les décisions du porteur du 13 décembre à 20 h 04 en corrigent une partie (§ 6, D17 à D20). Toutes les questions sont tranchées (Q11, T1 et Q10 le 13 décembre à 21 h 02). Troisième relecture (T1 à T12) intégrée. **Complément du 14 décembre 2026 (§ 8)** : options de la décision, document unique, volet budgétaire partagé, « Validé en partie », décideur nommé, boutons, après la maquette R1 ; questions Q12 à Q15.
 
 ## 1. Inventaire de l'existant
 
@@ -285,7 +285,7 @@ Une étape serveur à la fois ; R2 à R4 ne touchent pas les fichiers budget du 
 
 ### 5.3 Hors périmètre (noté)
 
-Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieurs initiatives à la fois (portefeuille) ; rythme de revues imposé (écarté par le porteur, D17).
+Deck de revue intermédiaire (le dossier, lui, entre au § 8.7) ; revue d'engagement portant sur plusieurs initiatives à la fois (portefeuille) ; rythme de revues imposé (écarté par le porteur, D17).
 
 ## 6. Décisions prises (porteur, 13 décembre 2026)
 
@@ -312,8 +312,17 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D23 (21 h 02, T1) : une revue intermédiaire peut être refusée sans arrêter le projet (issue « refusé ») ; « arrêter » reste une issue à part.
 - D24 (21 h 02, Q10) : le périmètre d'une revue est n'importe quel ensemble de lots ou toute l'initiative ; seul ce qui est dedans est engagé.
 - D21 (20 h 09) : la validation d'une revue porte un **volet budget** : budget avant, demande, budget après, validé ou KO (§ 2.4).
+- D25 (23 h 13, image v3) : une décision a **plusieurs options** (deux par défaut, « + Ajouter une option ») ; le comité retient l'une d'elles (§ 8.1).
+- D26 (23 h 12) : **un seul document lié** pour toute la décision, qui décrit les options (§ 8.2).
+- D27 (23 h 07 et 23 h 15) : le volet « Validation budgétaire » est **le même** sur la porte B, la revue intermédiaire et la fiche décision ; il se fige après la séance (§ 8.3).
+- D28 (images figées) : « Validé en partie » est une décision du comité (§ 8.4) ; le décideur est une **personne**, nommée par l'annuaire (§ 8.8).
+- D29 (23 h 32, LLD fiche initiative Q1) : l'onglet Gouvernance de la fiche initiative se fait avec la revue d'engagement.
+- D30 (23 h 33, LLD fiche initiative Q2) : le budget fait foi comme coût de build.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
+
+Questions du complément R1 (Q12 à Q15) : § 8.12.
+
 
 - **Q1 — Issues de la revue intermédiaire.** *Réponse (13 décembre 2026) : confirmer, réduire, suspendre, arrêter, avec l'état « suspendue ».*
 - **Q2 — Montant et période.** *Réponse (13 décembre 2026) : la revue demande d'abord un budget (montant requis) ; la durée est facultative.* Complétée par D19 (le montant validé devient le budget du projet).
@@ -328,3 +337,203 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q10 — Que vaut le montant proposé ?** *Réponse (13 décembre 2026, 21 h 02) : le périmètre est n'importe quel ensemble de lots, ou toute l'initiative ; ce qui est dans le périmètre est engagé, un lot hors périmètre demande une revue pour engager son budget (D24).* Le budget écrit est donc le budget validé à ce jour (périmètre couvert) ; la revue range le budget vu à la saisie et l'écart demandé, et écrit budget courant + écart accordé.
 - **T1 — Demande refusée, le projet continue.** *Réponse (13 décembre 2026, 21 h 02) : « un refus est un refus » : refuser la demande ne doit pas abandonner le projet ; issue `refuse` ajoutée, distincte d'« arrêté » (D23).*
 - **Q11 — Lot qui démarre hors du périmètre validé.** *Réponse (13 décembre 2026, 21 h 02) : oui, signal orange sans bloquer (RG-REV-27, D22).*
+
+## 8. Complément R1 : fiche décision, options, document, décideur (14 décembre 2026, Opus)
+
+> Écrit après la maquette R1 jugée conforme (branche locale `claude/revue-engagement-r1`, commit `72bac2af`, aperçu « Cadre maquette » 1797204300-3304). Références figées : `usabilite/revue-engagement/porte-b-validation-budgetaire.png` et `fiche-decision-avec-options-v3.png` (v1 et v2 périmées) ; écarts relevés et levés : `usabilite/revue-engagement/comparaison-r1-4aa428c7/ecarts-r1.md`. Démo de la maquette : porte B d'INI-001, DEC-037 (porte sur INI-007), INI-004 (porte B figée « validée en partie » 80 + 210 = 290 k€, revue intermédiaire sur L4). **Aucun code.** Ce paragraphe complète les § 2 à 5 ; là où il les précise, il l'emporte.
+
+### 8.0 Ce que la maquette simule et qui manque au serveur
+
+| # | Simulé par R1 | Où le serveur le rangera | § |
+| --- | --- | --- | --- |
+| C1 | Options d'une décision (2 par défaut, « + Ajouter une option », une recommandée) | `Decision.options` | 8.1 |
+| C2 | Option retenue au moment de rendre la décision, option écartée ensuite | `Decision.optionRetenue`, instantané de la revue | 8.1, 8.5 |
+| C3 | Un seul document lié pour toute la décision (déposé ou en lien) | `Decision.document` | 8.2 |
+| C4 | Volet « Validation budgétaire » identique sur porte B, revue intermédiaire et fiche décision, figé après séance | `voletBudget` (§ 2.4), étendu | 8.3 |
+| C5 | « Validé en partie » | issue `go_partiel` (B), `reduit` (intermédiaire) | 8.4 |
+| C6 | Séance « Comité d'investissement du … », avis préalable nommé (« Design Authority du 21/01/2027 · demandé, avant la porte ») | type d'instance déjà prévu (§ 2.3), lectures calculées | 8.6 |
+| C7 | Boutons « Préparer le dossier », « Proposer la décision ▾ », « Rendre la décision » | gestes calculés par le serveur | 8.7 |
+| C8 | Décideur = une personne (« Claire Bernard, présidente du comité ») | `Decision.decideur` devient une personne désignée | 8.8 |
+
+### 8.1 Options de la décision (C1, C2)
+
+**Modèle** (`domaine/src/objets/decision.ts`, champ nouveau, vide par défaut) :
+
+| Champ | Type | Règle |
+| --- | --- | --- |
+| `options` | `OptionDecision[]`, 0 à 8 | vide pour toute décision existante (aucune conversion) |
+| `compteurOptions` | entier | jamais décrémenté ; ID `O1`, `O2`… jamais réutilisé |
+| `optionRetenue` | `OptionId` \| `'aucune'` \| null | posé par le code quand la décision est rendue (§ 8.5), jamais saisi à part ; null avant |
+
+`OptionDecision = { id: 'O<n>', titre: texte 1 à 120, resume: texte ≤ 300, recommandee: boolean, demande: DemandeOption | null }`.
+`DemandeOption = { perimetre: PerimetreRevue, ecart: { montant: number | null, dureeTrimestres: number | null } }`, le même rangement que `budgetPropose` (§ 2.2) : un écart au budget validé à ce jour.
+
+Règles (`ErreurMetier`, codes entre parenthèses) :
+- RG-REV-32 : au plus 8 options ; titres non vides et distincts dans la décision (`option_titre_double`) ; textes assainis à l'affichage.
+- RG-REV-33 : **décision de revue** (lien `franchit { revue }`) : l'option `O1` **est la demande du projet**. Le code la crée à `proposerDecisionRevue`, recommandée ; sa `demande` vaut `null` dans le fichier et se **lit sur la revue** (`perimetre`, `budgetPropose`) tant que la décision n'est pas rendue, pour qu'il n'existe jamais deux chiffres de la même demande. Son titre se modifie ; ses chiffres se modifient par `modifierRevue` (§ 2.8). Elle ne se retire pas (`option_demande_non_retirable`). La recommandation reste sur `O1` (choix proposé, Q14 en § 8.12).
+- RG-REV-34 : sur une décision de revue, les autres options portent une `demande` complète : périmètre (RG-REV-25), écart de montant (requis avec l'extension Budget, `chiffre_manquant`) et durée (requise pour une porte B, facultative pour une intermédiaire, comme la demande du projet) ; revue A : `demande` nulle (pas de budget à la porte A, sauf réponse contraire à Q12). Les refus de la règle d'ajustement (§ 2.4, T3) sont contrôlés à l'enregistrement de l'option, avec leur message.
+- RG-REV-35 : les autres types de décision (ADR, arbitrage, avis) peuvent porter des options **sans** `demande` (titre et résumé seulement) ; une seule `recommandee` au plus.
+- RG-REV-36 : les options ne se modifient plus une fois la décision rendue (acceptée ou rejetée) (`decision_figee`).
+- « 2 par défaut » : l'écran ouvre deux emplacements ; seul ce qui est rempli est enregistré. Une décision avec la seule option `O1` reste valable (on n'impose rien, D17).
+
+**Calculé par le serveur** : pour chaque option d'une décision de revue, son **volet budget** (`voletParOption`, § 8.3), la phrase « 980 k€ sur 3 trimestres, le lot L3 repasse en revue » (lots du périmètre et lots laissés hors de la demande), et l'état après séance (`retenue`, `ecartee`).
+
+### 8.2 Un seul document lié (C3)
+
+**Modèle** : `Decision.document: DocumentDecision | null` (défaut null).
+`DocumentDecision = { nature: 'lien', url: UrlHttps, libelle } | { nature: 'fichier', chemin: CheminPieceJointe }`, plus `par`, `le`. `UrlHttps` et ses contrôles (https seul, sans identifiants, jamais téléchargé, RG-MEP-014) sont **réutilisés** depuis `mises-en-production.ts` (déplacés dans `objets/commun.ts`, avec ré-export pour ne rien casser).
+
+Règles :
+- RG-REV-37 : un seul document par décision ; « Remplacer » écrase l'ancien, que l'historique de la décision garde. `nature: 'fichier'` désigne une pièce déjà jointe **à la décision** (dépôt par le geste existant `joindreDocument`) ; une pièce absente est refusée (`piece_inconnue`).
+- RG-REV-38 : le document ne se change plus une fois la décision rendue (`decision_figee`).
+- Calculé : `format` (DOCX, PPTX, PDF, XLSX, LIEN) d'après l'extension du nom ou de l'adresse, pour la pastille de l'écran.
+- Le dossier généré par « Préparer le dossier » (§ 8.7) reste joint à l'**initiative** comme aujourd'hui ; il n'est jamais posé tout seul comme document de la décision (l'écran propose « Utiliser comme document de la décision », un geste explicite).
+- Sans document, rien n'est bloqué ni signalé (D17).
+
+### 8.3 Volet « Validation budgétaire », le même partout (C4)
+
+Une seule fonction de domaine, `voletBudget(revue, synthese, choix?)`, rend le volet du § 2.4 ; **trois écrans le lisent** sans rien recalculer : la carte de la revue (onglet Gouvernance, porte B et revue intermédiaire), la fiche décision, le dossier de porte. Ajouts au § 2.4, tirés des images :
+
+| Case | Avant la séance | Après la séance (figé) |
+| --- | --- | --- |
+| 1 | **Déjà validé** : budget validé à ce jour (coût total alloué lu dans la synthèse unique), avec sa provenance calculée : la dernière revue qui l'a écrit (« Porte A du 15/10/2026 », « Porte A + Porte B ») ou « repris de la fiche » | **Budget avant** (instantané) |
+| 2 | **Demande** : écart demandé, avec sa nature (`initiale` / `supplementaire`, § 8.12 Q13), le périmètre, la durée et la période « T2 2027 → T4 2027 · fin recalculée par Cadre » | **Demande initiale / supplémentaire** (instantané) |
+| 3 | **Budget après** = déjà validé + demande, « si la demande est accordée » | **Accordé** : montant accordé, « en totalité » ou « en partie », et par qui (nom du décideur) |
+| 4 | **Décision du comité** : « à rendre en séance », avec les issues permises du type | **Budget du projet** = budget avant + accordé, avec la décision (« Validé », « Validé en partie »…) et la maturité (« chiffrage ferme sur L1 et L2 ») |
+
+- **Hors de cette demande** (bandeau orange de l'image, calculé) : les lots ni couverts (RG-REV-28) ni dans le périmètre demandé, avec leur coût demandé ; absent quand il n'y en a pas. Les lots déjà couverts n'y figurent jamais (écart C2 de la comparaison R1).
+- Sur la **fiche décision**, le volet est en **lecture seule** : chiffres de l'option recommandée avant la séance (case 2 « Demande initiale · Option 1 »), de l'option retenue après. La saisie se fait sur la revue (onglet Gouvernance) ou dans l'option.
+- `voletParOption` : un volet par option d'une décision de revue, pour que le panneau « Rendre la décision » montre les chiffres de l'option choisie sans que le front calcule.
+- L'**instantané** (§ 2.2, D20) ajoute : `optionRetenue`, `nature` de la demande, `accorde { montant, dureeTrimestres, enTotalite }`, `decideur`. La porte figée affiche la pastille « figée » et ses quatre cases ; le tableau Décisions et l'historique lisent la même décision affichée.
+- Sans l'extension Budget ou pour un rôle qui ne voit pas le budget : seule la ligne durée existe (§ 2.10).
+
+### 8.4 « Validé en partie » (C5)
+
+L'écran propose trois choix principaux, **Validé**, **Validé en partie**, **Refusé**, plus **Suspendu** et **Arrêté** pour une revue intermédiaire. Le serveur les traduit en issue :
+
+| Choix à l'écran | Porte A | Porte B | Revue intermédiaire |
+| --- | --- | --- | --- |
+| Validé | `go` | `go` | `confirme` |
+| Validé, case « avec réserves » cochée (motif requis) | `go_reserves` | `go_reserves` | — |
+| Validé en partie | refusé (`partiel_sans_budget`), sauf réponse oui à Q12 | **`go_partiel`** (nouvelle issue) | `reduit` |
+| Refusé | `no_go` | `no_go` | `refuse` |
+| Suspendu, Arrêté | — | — | `suspendu`, `arrete` |
+| Ajourner (« Autres actions ») | `ajourne` | `ajourne` | — |
+
+- RG-REV-39 : « Validé en partie » exige un montant accordé **strictement inférieur** à la demande de l'option retenue, ou une durée accordée plus courte (`partiel_sans_ecart`). Inversement, « Validé » avec un montant accordé plus bas est refusé avec le message « choisir Validé en partie » (`valide_montant_reduit`). Le montant accordé ne dépasse jamais la demande (`accorde_superieur_demande`).
+- `go_partiel` a les effets d'un `go` (§ 2.4) au montant accordé : cycle inchangé, budget du projet = budget avant + accordé, périmètre de l'option retenue ajouté aux lots couverts, chiffrage ferme sur ce périmètre, RG-REV-26 et RG-VPB-06 s'appliquent. Il compte comme franchie pour `porteFranchie`, `porteBAtteinte`, `lotsCouverts`. Le paramétrage de la porte B gagne l'issue (fichiers clients sans elle : ajoutée à la lecture, valeur par défaut).
+- Le périmètre ne se réduit pas dans le panneau : pour engager moins de lots, on retient une autre option (ou on en ajoute une).
+- Libellé du tableau Décisions et de la frise : « Validée en partie » (écart C3 levé dans R1).
+
+### 8.5 Rendre la décision (C2, C5, C7)
+
+Nouvelle commande **`rendreDecisionRevue`** (remplace, pour les décisions de revue, `deciderAdr` + `issuePorte`) :
+
+`{ decision, optionRetenue: OptionId | 'aucune', choix: 'valide'|'valide_en_partie'|'refuse'|'suspendu'|'arrete'|'ajourne', avecReserves?: boolean, montantAccorde?: number, dureeAccordee?: number, motif?: string, seance?: InstanceId }`
+
+- Préremplissage servi par le serveur (`prerempli` de la lecture, § 8.10) : option recommandée, choix « Validé », montant et durée de cette option (écart C10 de la comparaison R1). Changer d'option dans le panneau change le préremplissage (lu dans `voletParOption`).
+- RG-REV-40 : `optionRetenue: 'aucune'` n'est permis qu'avec Refusé, Ajourner ou Arrêté (`option_requise`). Le motif est requis sauf pour un « Validé » en totalité (« facultatif si tout est accordé »), comme le montre l'image.
+- Effet, **écrit par le code dans une seule écriture de l'initiative** puis de la décision (même ordre et même reprise sur erreur que l'acceptation d'aujourd'hui) : si l'option retenue n'est pas `O1`, son périmètre et sa demande **remplacent** ceux de la revue (le volet suit l'option retenue) ; puis l'issue est appliquée par `appliquerIssueRevue` (§ 2.4) avec le montant accordé ; l'instantané est posé ; la décision passe `acceptee` (`optionRetenue`, `validePar`, trace avec le motif et la séance). Les options non retenues sont « écartées » (calculé, rien n'est écrit sur elles).
+- Droits : action `rendreDecisionRevue` = rôle **décideur** (comme `deciderAdr`), sur le portefeuille de l'initiative ; refus `budget_non_visible` du § 2.4 (T7). L'assistant ne la propose jamais (`COMMANDES_JAMAIS_PROPOSEES`, ligne demandée au fil de la refonte d'API, § 8.11).
+- `deciderAdr` refuse désormais une décision liée à une revue (`utiliser_rendre_decision`) ; il reste pour les ADR, arbitrages et avis. Le report en séance (« reporte », « complément demandé ») reste sur `deciderAdr` : il ne tranche pas la revue.
+
+### 8.6 Séance en comité d'investissement (C6)
+
+Le type `comite_investissement` est déjà décidé (Q9b, § 2.3). Le complément ne porte que sur ce que l'écran lit :
+- **Séances proposées** (« choisie dans le calendrier ») : `seancesPossibles(revue)` = séances à venir, planifiées, qui conviennent (`seanceConvient` : type de l'instance de la revue, portefeuille compatible), triées par date ; la séance courante même passée y figure (régularisation, RG-REV-05).
+- **Libellé** : « Comité d'investissement du 26/01/2027 », « dans 44 jours · ordre du jour à valider » (jours calculés à la date du serveur, état de l'ordre du jour lu sur la séance). Le tableau Séances de la fiche initiative lit les mêmes séances (écart R3 levé dans R1).
+- **Avis préalable** : `avisPrealable { seance: { libelle, date } | null, etat: 'a_demander'|'demande'|'favorable'|'reserves'|'defavorable', position: 'avant'|'apres' }`, où `position` compare la séance de la Design Authority à celle de la revue (RG-REV-19).
+- Seeds : séances globales « Comité d'investissement » (sans portefeuille) aux dates des portes réécrites (§ 3.1) ; aucune séance de porte ne reste « Comité DSI » (écart 1 de R1).
+
+### 8.7 Les trois boutons (C7)
+
+Les gestes sont **calculés par le serveur** (`gestes[]` de `RevueVue` et de la lecture de décision), le front ne fait qu'afficher :
+
+| Bouton | Où | Visible quand | Commande | Droits |
+| --- | --- | --- | --- | --- |
+| Préparer le dossier (de porte A, de porte B, de la revue) | carte de la revue | revue non tranchée | `preparerDossierRevue { revue }` (remplace `preparerDossierPorte { initiative, porte }`) | architecte, porteur |
+| Proposer la décision ▾ | carte de la revue | revue non tranchée, aucune décision ouverte ; sinon « Ouvrir DEC-xxx » | `proposerDecisionRevue` (§ 2.8) ; le menu ▾ choisit l'issue proposée (Validé, Validé en partie, Refusé…) ou aucune | architecte |
+| Rendre la décision | en-tête de la fiche décision | décision soumise, non rendue, liée à une revue | `rendreDecisionRevue` (§ 8.5) | décideur |
+
+- `proposerDecisionRevue` crée la décision en brouillon avec : le titre parlant composé par le code (« Porte B · Lancement · Portail self-service distributeurs »), l'option `O1` (§ 8.1), le décideur (§ 8.8), l'instance et la séance de la revue.
+- **Dossier de la revue intermédiaire** : nouveau, sur le même chemin que le dossier de porte A (faits calculés, rendu pptx, sans récit IA), avec le motif, le volet budget et les lots couverts ; nommé `dossier-revue-<INI>-<E n>-v<N>.pptx`, jamais remplacé. Le deck de porte B ne change pas. (Le § 5.3 mettait ce dossier hors périmètre ; la maquette R1 l'a ajouté.)
+- Après la séance : « Exporter en slide » (export existant de la décision) remplace « Rendre la décision » ; « Modifier » disparaît (décision figée).
+
+### 8.8 Le décideur est une personne (C8)
+
+- **Modèle** : `Decision.decideur` passe de `string` (souvent un code d'instance : « comite_dsi ») à `PersonneDesignee | null` (annuaire ou texte libre, TECH-E02-F09). Un texte libre reste lisible tel quel par le schéma.
+- **Défaut** : à `proposerDecisionRevue`, le responsable de la séance de la revue (`Instance.responsable`) ; sans séance, null (« décideur à désigner »). Si la séance de la revue change et que le décideur est encore celui de l'ancienne séance, il suit ; s'il a été modifié à la main, il reste. `proposerPorte` ne met plus jamais un code d'instance dans `decideur`.
+- **Affichage** : nom lu dans l'annuaire (`noms`, `NomPersonne`), jamais l'identifiant (écart R4 de R1) ; rôle calculé « préside la séance » quand il est le responsable de la séance (l'image dit « présidente du comité » ; le libellé neutre évite de deviner le genre).
+- **Droits** : le champ est **informatif** (qui préside, qui a tranché). Le droit de rendre reste le rôle décideur sur le portefeuille ; `validePar` garde l'auteur réel du geste.
+- **Lecteurs** à passer par `nomPersonneDesignee` : `commandes/decisions.ts`, `validation.ts`, `arbitrage.ts`, `assistant.ts`, `import.ts`, `rendu.ts`, `dossier/faits.ts`, `narration.ts`, `requetes/exporter-slide-*.ts`, `notifications/alertes.ts`, `api/src/routes-import-objets.ts` (12 fichiers au 14 décembre).
+
+### 8.9 Conversion des données
+
+- Options, option retenue, document : champs nouveaux, vides par défaut, **aucune conversion**.
+- `go_partiel` : nouvelle valeur, aucune conversion.
+- **Décideur** : des fichiers ont été chargés sur `develop-cadre` (essais), donc une **étape de migration** `decideurPersonne` dans `adaptateurs/fichiers/src/migration.ts` : un décideur égal à un code d'instance (`comite_dsi`, `comite_portefeuille`…) devient le responsable de la séance où la décision a été tranchée (trace), sinon null, noté au journal `decideur_a_designer` ; tout autre texte est gardé comme texte libre. Les seeds et le jeu de la maquette sont réécrits directement (§ 3.1) : DEC-037 avec ses deux options et son document (adresse fictive `https://documents.exemple.fr/…`), INI-004 avec sa porte B en `go_partiel` (80 + 210 = 290 k€) et sa revue intermédiaire sur L4, décideurs nommés.
+
+### 8.10 Lectures et API (format cible de la refonte)
+
+Toutes les nouvelles routes sont déclarées dans de **nouveaux** fichiers, avec une ligne dans `api/src/routes.ts`. Les anciennes routes de porte (`planifierPorte`, `proposerPorte`, `preparerDossierPorte`) sortent de `routes-dependances-validation.ts` sans alias (Q6).
+
+`api/src/routes-revues.ts` :
+
+| Route | Action |
+| --- | --- |
+| `POST /initiatives/{id}/revues` | `preparerRevue` |
+| `PATCH /initiatives/{id}/revues/{revue}` | `modifierRevue` |
+| `POST /initiatives/{id}/revues/{revue}:retirer` | `retirerRevue` |
+| `PATCH /initiatives/{id}/revues/{revue}/attendus/{code}` | `renseignerAttendu` |
+| `POST /initiatives/{id}/revues/{revue}/attendus/{code}:forcer` | `forcerAttendu` |
+| `POST /initiatives/{id}/revues/{revue}:demander-avis` | `demanderAvisArchitecture` |
+| `POST /initiatives/{id}/revues/{revue}:preparer-dossier` | `preparerDossierRevue` |
+| `POST /initiatives/{id}/revues/{revue}:proposer-decision` | `proposerDecisionRevue` |
+
+`api/src/routes-decisions-revue.ts` :
+
+| Route | Action | Droits |
+| --- | --- | --- |
+| `GET /decisions/{id}/revue` | `lireDecisionRevue` : titre parlant, revue et initiative (noms), séance, décideur (nom, rôle), dossier (attendus), « Ce qui est demandé » (phrase), options avec `voletParOption`, document (`format`), volet budget, `prerempli`, « À savoir avant de trancher » (avis manquant, décision comparable lue par la jurisprudence existante), gestes | lecture de la décision ; montants absents si le budget n'est pas visible |
+| `PATCH /decisions/{id}/options` | `definirOptionsDecision` (liste entière, IDs gardés) | architecte ; porteur pour une décision de revue de son initiative |
+| `PATCH /decisions/{id}/document` | `definirDocumentDecision` (null pour retirer) | idem |
+| `POST /decisions/{id}:rendre` | `rendreDecisionRevue` | décideur |
+
+Le décideur se change par la modification de la décision (`modifierObjet`, champ `decideur` validé comme personne désignée dans `modifiable.ts`). `lireValidation` gagne, par revue : `seancesPossibles`, `avisPrealable`, `voletBudget` (§ 8.3), `horsDemande`, `decision` (ID, statut, titre) et `gestes`. Chaque action entre dans `PERMISSIONS` et dans `application/tests/controle-acces.test.ts` ; `pnpm catalogue:api` régénère la documentation.
+
+### 8.11 Fichiers et ordre avec la LLD de la fiche initiative (PR 185)
+
+Fichiers **réservés** à la refonte d'API, que ce lot ne modifie pas : `api/src/` `catalogue.ts`, `chemins.ts`, `openapi.ts`, `routes-aide.ts`, `serveur.ts`, `provenance.ts`, `outils-catalogue.ts`, `mcp-api.ts`, `agregats.ts`, `registre-assistant.ts`, `commandes-assistant.ts`, `swagger.ts`, `main.ts`, `chat.ts` ; `docs/api/` (hors régénération) ; `application/src/composition.ts`, `simulation/`, `chat/`, `commandes/chat-commande.ts`. Ce qu'il y faudrait est **demandé au fil de la refonte** : `rendreDecisionRevue` dans `COMMANDES_JAMAIS_PROPOSEES`, les nouveaux cas d'usage dans `composition.ts`, les outils renommés de l'assistant (§ 2.9).
+
+Fichiers **communs** avec la fiche initiative (UX-E20), à prendre **après** elle :
+
+| Fichier | Fiche initiative (F1 à F5) | Revue d'engagement |
+| --- | --- | --- |
+| `domaine/src/objets/initiative.ts` | retire `echeance`, `valeur.cout`, champs calculés | retire `portes`, ajoute `revues` |
+| `domaine/src/modifiable.ts` | retraits de champs de l'initiative | `decideur` de la décision en personne désignée |
+| `adaptateurs/fichiers/src/migration.ts` | étape `calendrierInitiative` | étape `decideurPersonne` |
+| seeds, `generer-seeds.ts`, `jeu.json`, `scenario-*.ts`, zips des jeux | calendrier, coût | portes → revues, options, document, décideurs |
+| `application/src/dossier/faits.ts`, `narration.ts` | coût, fin calculée | revue B, dossier de revue intermédiaire, nom du décideur |
+| `application/src/securite/permissions.ts`, `tests/controle-acces.test.ts` | `definirCalendrier`, `apercuCalendrier` | actions § 8.10 |
+| `api/src/routes.ts` | une ligne | deux lignes |
+
+Fichiers propres à ce lot (la fiche initiative ne les touche pas) : `domaine/src/objets/decision.ts`, `revues-engagement.ts` (nouveau), `validation.ts`, `parametrage-validation.ts`, `decisions.ts`, `liens.ts`, `mises-en-production.ts` (déplacement de `UrlHttps`), `application/src/commandes/validation.ts`, `decisions.ts`, `dossier-porte.ts`, `deck-porte-b.ts`, `requetes/validation.ts`, `requetes/decision-revue.ts` (nouveau), `api/src/routes-dependances-validation.ts`, `routes-revues.ts` et `routes-decisions-revue.ts` (nouveaux), front `components/validation/*`, `utils/gouvernance-onglet.ts` et la fiche décision.
+
+**Ordre proposé** : 1) refonte d'API (en cours, `lot/catalogue-api`) ; 2) fiche initiative F1 à F6 ; 3) revue d'engagement R2 à R6 (§ 5.2), qui repart du résultat de 2). Un seul travail serveur à la fois. Seule exception possible, si le porteur veut gagner du temps : la partie de R2 limitée aux fichiers propres (schéma des options, du document et du décideur dans `objets/decision.ts`, `revues-engagement.ts`) peut se faire pendant F4-F5, sans toucher aux fichiers communs.
+
+### 8.12 Questions au porteur (une à la fois)
+
+- **Q12 — La porte A valide-t-elle un budget ?** Les images et la maquette montrent « Déjà validé 120 k€ · Porte A » (et 80 k€ pour INI-004), alors que ce document dit qu'à la porte A rien n'est écrit (macro). Recommandé : oui, la porte A peut valider un **budget d'études** facultatif (montant seul, sans durée), écrit comme les autres revues ; le chiffrage reste « macro ». Autre choix : la porte A n'écrit rien, et « Déjà validé » montre le budget saisi sur la fiche avec la mention « repris de la fiche ».
+- **Q13 — Demande initiale ou supplémentaire : calculée ou choisie ?** Recommandé : calculée, « initiale » pour la porte B, « supplémentaire » pour une revue intermédiaire ; la saisie se fait toujours en écart (le budget après donne le total). Cela remplace la « saisie en total ou en supplément » de D21.
+- **Q14 — L'option recommandée est-elle toujours la demande du projet ?** Recommandé : oui (option 1) ; pour recommander autre chose, le projet change sa demande et garde l'ancienne comme option.
+- **Q15 — « Avec réserves » et « Ajourner »** absents du panneau de l'image. Recommandé : une case « avec réserves » sous « Validé » (motif requis) et « Ajourner » dans « Autres actions ».
+
+### 8.13 Étapes (complètent le § 5.2)
+
+| Étape | Ajout de ce complément |
+| --- | --- |
+| R2 | `OptionDecision`, `document`, `optionRetenue`, `decideur` personne, issue `go_partiel`, `voletBudget` (provenance, nature, accordé, hors demande), `voletParOption`, `seancesPossibles`, `avisPrealable`, déplacement de `UrlHttps` ; tests unitaires |
+| R3 | migration `decideurPersonne` et son journal ; seeds et jeu (DEC-037, INI-004, INI-001, séances) |
+| R4 | `rendreDecisionRevue`, `definirOptionsDecision`, `definirDocumentDecision`, `preparerDossierRevue`, `lireDecisionRevue`, refus de `deciderAdr` sur une décision de revue ; routes § 8.10 ; `PERMISSIONS` et contrôle d'accès |
+| R5 | dossier de revue intermédiaire ; lecteurs du décideur (§ 8.8) |
+| R6 | front de la fiche décision et de la carte de revue branchés ; badges « simulé » retirés ; relecture Opus |

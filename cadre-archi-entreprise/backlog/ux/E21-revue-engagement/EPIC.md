@@ -59,6 +59,7 @@
 | F03 | Attendus cochés automatiquement |
 | F04 | Revue intermédiaire et budget du projet |
 | F05 | Périmètre de la revue (initiative ou lots) |
+| F06 | Fiche décision de revue : options, document unique, validation budgétaire, décideur (complément du 14 décembre 2026) |
 
 ## Lotissement
 
@@ -67,5 +68,5 @@
 | L0 | — | LLD Opus (`docs/lld/revue-engagement.md`), relecture de cohérence intégrée | écrite le 13 décembre 2026, corrigée le 13 décembre 2026 (20 h 04) |
 | L1 | F01 à F05 | PNG puis maquette Vue (sur la fiche initiative UX-E20) | après les réponses |
 | L2 | F01, F03, F05 | Domaine, seeds réécrits, attendus dérivés, périmètre | après validation de la maquette |
-| L3 | F02, F04 | Commandes, API, effets des issues | après L2 |
+| L3 | F02, F04, F06 | Commandes, API, effets des issues | après L2 |
 | L4 | F05 | Alerte de lot hors périmètre (D22), Flash, relecture Opus | après L3 |
