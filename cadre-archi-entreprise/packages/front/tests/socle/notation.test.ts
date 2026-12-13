@@ -233,13 +233,14 @@ describe('carte TIME (F09)', () => {
     expect(b.etiquette.x).toBeGreaterThan(b.cx + b.r)
   })
 
-  it('SVG : une bulle par point en lien vers l’onglet Notation, anneau et « décidé » sur l’écart, point « à revoir », couleur par mode', async () => {
+  it('SVG : une bulle par point en lien vers l’onglet Notation, anneau sur l’écart (détail à l’infobulle), point « à revoir », couleur par mode', async () => {
     const w = mount(CarteTimeSvg, { props: { points: carte.points, mode: 'criticite' }, global: global() })
     expect(w.findAll('a.app-lien')).toHaveLength(8)
     const a001 = w.find('[data-app="APP-001"]')
     expect(a001.attributes('href')).toBe('/fiches/APP-001?onglet=notation')
     expect(a001.find('.anneau').exists()).toBe(true)
-    expect(a001.text()).toContain('décidé : Migrate')
+    expect(a001.find('title').text()).toContain('décidé Migrate')
+    expect(a001.find('.ecart-lib').exists()).toBe(false)
     expect(a001.find('.revoir').exists()).toBe(true)
     expect(a001.find('.bulle').classes()).toContain('t-haute')
     expect(w.find('[data-app="APP-004"] .bulle').classes()).toContain('inconnu')
