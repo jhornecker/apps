@@ -367,7 +367,7 @@ export const definitionTache = (plan: PlanEcs, b: BriqueEcs, c: CablageTache): R
         .sort(([a], [z]) => a.localeCompare(z))
         .map(([name, cle]) => ({ name, valueFrom: `${c.arnSecret}:${cle}::` })),
       mountPoints: x.montages.map((m) => ({ sourceVolume: m.volume, containerPath: m.dans, readOnly: m.lectureSeule })),
-      ...(x.sante !== undefined ? { healthCheck: { command: [...x.sante], interval: 30, timeout: 5, retries: 3, startPeriod: 60 } } : {}),
+      ...(x.sante !== undefined ? { healthCheck: { command: [...x.sante], interval: 30, timeout: 10, retries: 5, startPeriod: 120 } } : {}),
       ...(x.attend !== undefined ? { dependsOn: [{ containerName: x.attend, condition: 'SUCCESS' as const }] } : {}),
       logConfiguration: {
         logDriver: 'awslogs' as const,
