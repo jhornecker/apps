@@ -44,12 +44,12 @@ const etat = computed(() => {
 })
 const seance = computed(() => avis.value?.prochaineSeance ?? null)
 const peutDemander = computed(() => modifiable.value && avis.value !== null && avis.value.decision === null && avis.value.demande === null)
-const demander = (): Promise<void> => executer(async () => {
+const demander = async (): Promise<void> => { await executer(async () => {
   await api.demanderAvisArchitecture({ id: props.id })
   message.value = t('fiche_archi.avis.demande_ok')
   await charger()
   emit('change')
-})
+}) }
 </script>
 
 <template>
