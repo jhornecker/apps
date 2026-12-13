@@ -85,6 +85,12 @@ const enregistrer = async (): Promise<void> => {
   }
 }
 /** Un seul bouton pour l'onglet entier (voir OngletsInitiative) : ces membres le pilotent. */
+function ajuster(e: Event) {
+  const el = e.target as HTMLTextAreaElement
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight}px`
+}
+
 defineExpose({ enregistrer, nbModifiees, enCours })
 </script>
 
@@ -219,12 +225,13 @@ defineExpose({ enregistrer, nbModifiees, enCours })
         <template v-if="peutRepondre">
           <label class="reponse">
             <span class="visuel-cache">{{ t('qualification.reponse') }}</span>
-            <input
+            <textarea
               v-model="courant(q).reponse"
-              type="text"
-              class="champ-ligne"
+              rows="1"
+              class="champ-ligne champ-multi"
               :placeholder="t('qualification.a_completer')"
-            >
+              @input="ajuster"
+            />
             <Pill
               v-if="deduites?.[q] !== undefined && courant(q).reponse === deduites[q]"
               class="deduit"
@@ -286,9 +293,10 @@ defineExpose({ enregistrer, nbModifiees, enCours })
 .champ { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.65rem; min-width: 16rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 .barre-assistant { margin: 0 0 1rem; }
 .questions { margin: 0; padding: 0; list-style: none; display: grid; }
-.question { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--bordure); }
+.question { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--bordure); }
 .question--entete { border-top: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .question-titre { font-size: 0.92rem; font-weight: 600; }
+.champ-multi { resize: none; overflow: hidden; field-sizing: content; min-height: 2rem; line-height: 1.35; }
 .champ-ligne { font: inherit; font-size: 0.9rem; width: 100%; box-sizing: border-box; padding: 0.35rem 0.55rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 .reponse { display: flex; align-items: center; gap: 0.4rem; }
 .valide { cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
