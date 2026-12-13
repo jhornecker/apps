@@ -5,7 +5,7 @@ import TableauCout from '~/components/fiches/planning-budget/TableauCout.vue'
 import { creerI18n } from '~/i18n/options'
 import { montantsIni012 } from './budget-fixtures'
 
-const i18n = creerI18n('fr')
+const i18n = creerI18n()
 const monter = (composant: object, props: object) => mount(composant, { props, global: { plugins: [i18n] } })
 const texte = (w: { text: () => string }): string => w.text().replaceAll(/\s+/g, ' ').trim()
 
