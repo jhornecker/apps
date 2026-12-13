@@ -15,7 +15,7 @@ import type { ValeurDeclareeApi } from '~/utils/valeur'
 export type SeanceChoix = { id: string; date: string; titre: string }
 const props = defineProps<{
   porte: PorteApi; modifiable: boolean; occupe: boolean; ignoree?: boolean; deplie?: boolean; valeurDeclaree?: ValeurDeclareeApi | null
-  seances: readonly SeanceChoix[]; documents: DocumentsInitiative; complexite?: string | null; dossierEnCours?: boolean
+  seances: readonly SeanceChoix[]; documents: DocumentsInitiative; complexite?: string | null; dossierEnCours?: boolean; maturite?: string
 }>()
 const emit = defineEmits<{
   planifier: [porte: string, date: string | null]
@@ -128,9 +128,7 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
           <template v-if="avis">
             <dt>{{ t('validation.onglet.avis_prealable') }}</dt>
             <dd :class="{ manquant: avisManquant(porte) }">
-              {{ dateAvis ? t('validation.onglet.avis_da', { date: formaterDate(dateAvis) }) : t('validation.onglet.avis_da_sans_date') }}
-              · <strong>{{ etatAvis }}</strong>
-              · <span class="vert">{{ t('validation.onglet.avis_avant') }}</span>
+              <strong>{{ etatAvis }}</strong>
               <button
                 v-if="modifiable && avis.decision === null && avis.demande === null"
                 type="button"
@@ -140,6 +138,10 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
               >
                 {{ t('validation.avis.demander') }}
               </button>
+              <span
+                v-if="dateAvis"
+                class="note"
+              > {{ t('validation.onglet.avis_prochaine', { date: formaterDate(dateAvis) }) }}</span>
             </dd>
           </template>
           <template v-if="porte.code === 'b'">
@@ -213,6 +215,10 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
               v-if="a.auto && a.source"
               class="badge"
             >{{ t('validation.onglet.auto') }} · {{ t(`validation.onglet.source.${a.source}`) }}<template v-if="a.simule"> · {{ t('validation.onglet.simule') }}</template></span>
+            <span
+              v-else-if="a.code === 'chiffrage_ferme' && maturite"
+              class="note"
+            >{{ t('validation.onglet.confiance_actuelle', { valeur: t(`validation.confiance.${maturite}`) }) }}</span>
             <span
               v-else-if="!a.coche"
               class="note"

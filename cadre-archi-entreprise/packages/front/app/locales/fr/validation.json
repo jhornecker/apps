@@ -188,9 +188,7 @@
     "avis_prealable": "Avis préalable",
     "avis_demande": "demandé",
     "avis_non_demande": "non demandé",
-    "avis_avant": "avant la porte",
     "avis_rendu": "rendu",
-    "avis_da": "Design Authority du {date}",
     "avis_da_sans_date": "Design Authority",
     "complexite": "Complexité",
     "complexite_a_valider": "à valider",
@@ -205,7 +203,7 @@
       "architecture": "lien dans Architecture"
     },
     "dossier": "Préparer le dossier de porte {porte}",
-    "proposer_decision": "Proposer la décision",
+    "proposer_decision": "Proposer la décision ▾",
     "decisions": "Décisions",
     "decisions_ancien": "ex-Décisions",
     "decision_aucune": "Aucune décision.",
@@ -226,6 +224,8 @@
     "comparable": "Décision comparable : ",
     "issue_le": "{issue} le {date}",
     "instance_decision": "{instance} · décision",
-    "sep": "·"
+    "sep": "·",
+    "confiance_actuelle": "confiance actuelle : {valeur}",
+    "avis_prochaine": "prochaine séance le {date}"
   }
 }

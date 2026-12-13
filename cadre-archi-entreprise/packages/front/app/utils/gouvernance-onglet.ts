@@ -23,8 +23,14 @@ export type AttenduAffiche = {
 const SOURCE_CALCULEE: Readonly<Record<string, string>> = { lots: 'lots', charge_transverse: 'planning' }
 const SOURCE_DOCUMENT: Readonly<Record<string, 'hld' | 'securite'>> = { hld: 'hld', analyse_secu: 'securite' }
 
+/**
+ * SIMULÉ aussi : « Charge transverse estimée » se constate quand l'initiative a ses lots (le serveur n'en déduit pas encore la charge).
+ */
 export const attendusAffiches = (porte: PorteApi, documents: DocumentsInitiative): AttenduAffiche[] =>
   porte.attendus.map((a) => {
+    if (a.code === 'charge_transverse' && !a.calcule && porte.attendus.some((x) => x.code === 'lots' && x.statut === 'fourni')) {
+      return { code: a.code, coche: true, partiel: false, auto: true, source: 'planning', simule: true, note: a.note }
+    }
     const doc = SOURCE_DOCUMENT[a.code]
     if (!a.calcule && doc !== undefined && documents[doc] === true) {
       return { code: a.code, coche: true, partiel: false, auto: true, source: 'architecture', simule: true, note: a.note }

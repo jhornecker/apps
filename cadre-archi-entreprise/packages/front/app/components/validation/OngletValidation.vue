@@ -177,6 +177,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       :seances="seancesDe(p.instance)"
       :documents="documents"
       :complexite="donnees.complexite.valeur"
+      :maturite="donnees.maturiteChiffrage"
       :dossier-en-cours="generation.porteEnCours.value !== null"
       :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
       @planifier="planifier"

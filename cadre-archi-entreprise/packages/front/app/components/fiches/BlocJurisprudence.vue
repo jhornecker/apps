@@ -102,6 +102,7 @@ const proposer = async (): Promise<void> => {
       {{ t('validation.onglet.comparable') }}<IdLink
         :id="vue.comparables[0].adr"
         :titre="vue.comparables[0].titre"
+        en-ligne
       />
     </template>
   </p>
