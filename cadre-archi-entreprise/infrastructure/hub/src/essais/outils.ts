@@ -53,7 +53,10 @@ export const executeurFactice = (appels: AppelExecuteur[], echoue = false): Exec
   appels.push({ commande, args, options })
   if (commande === 'sops' && args[0] === '-e') {
     if (echoue) return Promise.resolve({ code: 1, sortie: '', erreur: 'échec simulé' })
-    return Promise.resolve({ code: 0, sortie: `sops:\n  chiffre: oui\n${(options?.entree ?? '').replace(/: .*/g, ': ENC[AES256_GCM,data:abc]')}`, erreur: '' })
+    // Le clair est dans le fichier temporaire (dernier argument) : on l'expose comme `entree` pour les assertions.
+    const clair = readFileSync(String(args[args.length - 1]), 'utf8')
+    appels[appels.length - 1] = { commande, args, options: { ...options, entree: clair } }
+    return Promise.resolve({ code: 0, sortie: `sops:\n  chiffre: oui\n${clair.replace(/: .*/g, ': ENC[AES256_GCM,data:abc]')}`, erreur: '' })
   }
   return Promise.resolve({ code: 1, sortie: '', erreur: 'commande inattendue' })
 }
