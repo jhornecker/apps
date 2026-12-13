@@ -9,12 +9,12 @@
     "moyen_court": "Moyennement",
     "non_conforme": "Non conforme",
     "na": "N/A",
+    "moyennement_conforme": "Moyennement conforme",
+    "moyennement_conforme_court": "Moyennement",
+    "non_applicable": "N/A",
+    "raison_na": "Raison (obligatoire)",
     "non_renseigne": "non renseigné"
   },
-  "simule": "Simulé en maquette : {quoi}. Le serveur ne le porte pas encore.",
-  "simule_verdicts": "verdicts d'architecture en trois niveaux, cascade règles, familles, note globale, forçage",
-  "simule_avis": "avis général obligatoire et date de mise à jour par onglet",
-  "simule_schemas": "schémas C1 et C2 portés par l'application",
   "avis": {
     "titre": "Avis général",
     "obligatoire": "obligatoire pour enregistrer",
@@ -39,6 +39,13 @@
     "jamais": "jamais",
     "enregistre": "Notation enregistrée : la date de mise à jour est tracée.",
     "a_revoir": "À revoir"
+  },
+  "nc": {
+    "gravite": "Gravité des non-conformités à ouvrir",
+    "mineure": "Mineure",
+    "moyenne": "Moyenne",
+    "majeure": "Majeure",
+    "ouvrir": "Ouvrir les non-conformités ({n})"
   },
   "synthese": {
     "poids": "Poids et état",
@@ -89,7 +96,9 @@
     "apres_validation": "Après validation, la ligne affiche le niveau forcé avec la pastille « forcé » et le motif au survol. « Suivre le calcul » retire le forçage.",
     "comment": "Comment ça se calcule : les règles notées donnent le niveau de leur famille ; les familles donnent la note globale sur 5 (conforme 5, moyennement 3, non conforme 1 ; N/A ne compte pas). Ici : familles {familles} → {note}. Un niveau forcé ou saisi à la main est marqué et l'emporte sur le calcul.",
     "comment_vide": "Aucune règle ni famille notée : pas encore de note globale.",
-    "regle_niveau": "Verdict de {regle}"
+    "regle_niveau": "Verdict de {regle}",
+    "retiree": "(règle retirée)",
+    "modifier": "Modifier"
   },
   "sante": {
     "titre": "Santé technique",
@@ -110,7 +119,10 @@
     "c1": "C1 · Contexte",
     "c2": "C2 · Conteneurs",
     "etiquette": "Niveau du schéma",
-    "export_maquette": "Export non simulé en maquette.",
+    "exporte": "Schéma exporté : {nom}.",
+    "vide": "Pas encore de schéma : le graphe de l'application est vide.",
+    "retenir": "Retenir : {source}",
+    "ignorer": "Ignorer",
     "etat_brouillon": "Brouillon",
     "etat_valide": "Validé le {le}",
     "contradictions": "Contradictions à trancher",

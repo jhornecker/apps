@@ -4,7 +4,7 @@ import type { CleSeuil } from '~/utils/seuils'
 
 /** Contrats de l'écran des seuils de la notation (maquette 08) tels que le front les lit ; le contrat complet est côté API. */
 export type SeuilsApi = {
-  prioriteRefonte: { adequationMax: number; utilisateursHaute: number; utilisateursMoyenne: number }
+  prioriteRefonte: { adequationMax: number }
   delaiRevueMois: number
   horizonFinSupportMois: number
   synchronisationAuto: boolean

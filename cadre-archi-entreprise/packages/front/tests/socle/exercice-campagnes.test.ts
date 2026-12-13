@@ -19,6 +19,7 @@ const libelle = (code: string): string => ({ digital: 'Digital', data: 'Data', s
 const syntheses = (surcharge: Partial<SynthesesCampagnesApi> = {}): SynthesesCampagnesApi => ({
   exercice: 'EXE-2027',
   disponible: 2_205 * K,
+  budget: { disponible: 2_205 * K, enveloppes: 0, retenu: 0, projete: 0, arbitre: 0, ecart: { etat: 'dedans', depassement: 0, reste: 2_205 * K }, portefeuilles: [], portefeuillesEnDepassement: 0, nonRetenues: 0 },
   campagnes: [
     { campagne: 'EXE-2027-A', periode: 'annuelle', nature: 'annuelle', etat: 'en_cours', trimestres: ['2027-T1', '2027-T2', '2027-T3', '2027-T4'], base: 2_205 * K, retenu: 1_900 * K, ecart: -305 * K,
       annuelle: { retenu: 1_200 * K, projete: 700 * K, resteAAffecter: 305 * K }, portefeuilles: [] },
@@ -109,11 +110,11 @@ describe('ExerciceCampagnes', () => {
     const t = net(w.text())
     expect(t).toContain('Campagne annuelle 2027')
     expect(t).toContain('reste 305')
-    expect(t).toContain('+150')
-    expect(t).toContain('+11 %')
+    expect(t).toContain('dépassement 150')
+    expect(t).toContain('dépassement 250 · 11 %')
     expect(t).toContain('Campagnes de l\'exercice')
     expect(t).toContain('la campagne annuelle couvre l\'année')
-    expect(t).toContain('−20')
+    expect(t).toContain('reste 20')
     expect(t).toContain('Réserve non affectée')
     expect(t).toContain('Digital')
     expect(t.split('enveloppe − passé, au prorata')).toHaveLength(2) // T2 seulement : ni l'annuelle, ni T1 (début d'exercice), ni la prévue T3

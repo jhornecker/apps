@@ -41,7 +41,7 @@ export type NotationApplication = {
   finDeSupport: { le: string | null; atteinte: boolean; connueLe: string | null; ref: string | null; source: 'technologie' | 'repli'; niveau: NiveauFin } | null
   revue: { statut: 'a_noter' | 'a_jour' | 'a_revoir'; aRevoir: boolean; revueLe: string | null; revueImplicite: boolean; prochaineRevue: string | null; motifs: SignalRevue[] }
   seuils: {
-    prioriteRefonte: { adequationMax: number; utilisateursHaute: number; utilisateursMoyenne: number }
+    prioriteRefonte: { adequationMax: number }
     horizonFinSupportMois: number
     delaiRevueMois: number
     synchronisationAuto: boolean
@@ -51,7 +51,6 @@ export type AxeApercu = { proposition: Proposition; options: OptionRetenue[]; ch
 export type ApercuNotation = {
   sante: AxeApercu
   adequation: AxeApercu
-  architecture: { note: number | null; niveau: 'architecte' | 'familles' | 'regles' | null }
   finDeSupport: { niveau: NiveauFin; le: string | null; ref: string | null; objet: string | null } | null
   time: TimeLigne
   prioriteRefonte: Priorite | null
@@ -62,17 +61,6 @@ export type TechnologieUtilisee = {
   versions: { cycle: string; fin: string | null; atteinte: boolean; niveau: NiveauFin | null }[]
   niveau: NiveauFin | null
 }
-export type ArchitectureApi = {
-  application: string
-  note: number | null
-  niveau: 'architecte' | 'familles' | 'regles' | null
-  architecte: { note: number; commentaire: string | null; provenance: Provenance; par: string; le: string } | null
-  familles: { note: number; avis: { cible: string; avis: string; par: string; le: string }[] } | null
-  regles: { note: number; evaluation: string; valideeLe: string; conformes: number; ecarts: number; comptees: number } | null
-  cibles: string[]
-  comptesParFamille: { famille: string; conformes: number; ecarts: number; aConfirmer: number; nonApplicables: number }[]
-  evaluation: { id: string; titre: string; valideeLe: string } | null
-}
 export type OngletNotationApi = {
   application: { id: string; titre: string; criticite: Criticite }
   notation: NotationApplication
@@ -81,13 +69,12 @@ export type OngletNotationApi = {
   technologies: TechnologieUtilisee[]
   ajoutables: { technologie: string; titre: string; versions: string[] }[]
   signaux: SignalEcran[]
-  architecture: ArchitectureApi
   /** Dernière demande à l'assistant (UX-E10-F12), `null` sans demande. */
   propositions: PropositionsNotationApi | null
-  gestes: { noter: Geste; revue: Geste; architecture: Geste; technologies: Geste; assistant: Geste; propositions: Geste }
+  gestes: { noter: Geste; revue: Geste; technologies: Geste; assistant: Geste; propositions: Geste }
 }
 /** Propositions de l'assistant (UX-E10-F12) : état et effet rendus par le serveur ; `deja` : la valeur est déjà en place. */
-export type CritereProposable = CritereSaisi | 'architecture'
+export type CritereProposable = CritereSaisi
 /** Source lue par l'assistant, décrite par le code (audit M5a) : l'écran en compose le libellé, jamais le nom technique du bloc. */
 export type SourcePropositionApi = { nom: string; nature: 'fiche' | 'document' | 'transcription' | 'initiative' | 'graphe' | 'regles'; objet: string | null; titre: string | null; date: string | null }
 export type CitationNotationApi = { source: SourcePropositionApi | null; repere: string | null; locuteur: string | null; extrait: string }

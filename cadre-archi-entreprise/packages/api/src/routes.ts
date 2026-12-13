@@ -23,7 +23,6 @@ import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesLots } from './routes-lots.ts'
-import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
 import { enregistrerRoutesMep } from './routes-mep.ts'
 import { enregistrerRoutesIdees } from './routes-idees.ts'
 import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
@@ -42,7 +41,6 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   enDomaine(serveur, 'valeur', () => enregistrerRoutesValeur(serveur, deps))
   enDomaine(serveur, 'technologies', () => enregistrerRoutesTechnologies(serveur, deps))
   enDomaine(serveur, 'lots', () => enregistrerRoutesLots(serveur, deps))
-  enDomaine(serveur, 'evaluations', () => enregistrerRoutesEvaluations(serveur, deps))
   enDomaine(serveur, 'mep', () => enregistrerRoutesMep(serveur, deps))
   enDomaine(serveur, 'idees', () => enregistrerRoutesIdees(serveur, deps))
 

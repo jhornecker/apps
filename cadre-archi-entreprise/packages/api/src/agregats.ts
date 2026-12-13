@@ -34,10 +34,10 @@ export const AGREGATS: readonly Agregat[] = [
     nom: 'application', type: 'application', prefixes: /^APP-\d{3,}$/,
     parties: [
       FICHE,
-      { nom: 'architecture', chemin: '/applications/:id/architecture', defaut: true },
+      { nom: 'adequation', chemin: '/applications/:id/adequation/synthese', defaut: true },
       { nom: 'notation', chemin: '/applications/:id/notation/synthese', defaut: true },
       { nom: 'technologies', chemin: '/applications/:id/correspondances-stack', defaut: true },
-      { nom: 'evaluations', chemin: '/applications/:id/evaluations', defaut: false },
+      { nom: 'adequation_technique', chemin: '/applications/:id/adequation/technique', defaut: false },
       ALERTES,
     ],
   },

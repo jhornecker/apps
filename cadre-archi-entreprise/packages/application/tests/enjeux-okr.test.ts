@@ -236,4 +236,24 @@ describe('relecture : import xlsx', () => {
     const lot = await deposer(m, ['ENJ-05', 'Titre', 'sdsi', 'strategique'])
     expect(await fusionnerObjetImporte(m.deps)({ lot: lot.id, cle: 'enjeux:3', avec: 'ENJ-05' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'niveau_non_modifiable' } })
   })
+
+  it('conformes à une règle : lit les verdicts de l\'application (UX-E19) ; moyennement conforme ne compte pas, N/A est écarté', async () => {
+    const m = monde()
+    const par = { par: 'a.durand', le: '2026-12-13' }
+    const v = (niveau: string, extra: object = {}) => ({ regle: 'REG-SEC-01', niveau, ...extra, ...par })
+    await m.poser(
+      objets.application({ id: 'APP-001', conformite: { verdicts: [v('conforme')] } }),
+      objets.application({ id: 'APP-002', titre: 'B', conformite: { verdicts: [v('moyennement_conforme')] } }),
+      objets.application({ id: 'APP-003', titre: 'C', conformite: { verdicts: [v('non_conforme')] } }),
+      objets.application({ id: 'APP-004', titre: 'D', conformite: { verdicts: [v('non_applicable', { raison: 'Sans objet' })] } }),
+      objets.application({ id: 'APP-005', titre: 'E' }),
+      objets.enjeu({ id: 'ENJ-05', resultatsCles: [
+        { id: 'KR-1', libelle: 'Conformes', mode: 'calcule', unite: 'pourcentage', cible: 100, calcul: { code: 'part_applications_conformes', regle: 'REG-SEC-01' } },
+      ] }),
+    )
+    const r = await lireArbreEnjeux(m.deps)()
+    if (!r.ok) throw new Error('attendu')
+    // 3 applications évaluées (le N/A et l'application sans verdict sont hors base), 1 conforme.
+    expect(r.valeur.nonRattaches[0]?.resultatsCles[0]).toMatchObject({ actuel: 33 })
+  })
 })

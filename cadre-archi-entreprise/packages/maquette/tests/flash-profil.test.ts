@@ -57,13 +57,12 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     expect((await lire('architecte')).lectureSeule).toBe(false)
   })
 
-  it('le budget engagé est celui des synthèses de campagne du serveur (aucun chiffre inventé)', async () => {
+  it('le budget engagé est la synthèse budgétaire unique du serveur (le même chiffre que le bandeau de l\'arbitrage)', async () => {
     const s = creerFauxServeur()
-    const synthese = await s.fetcher<{ campagnes: { nature: string; portefeuilles: { enveloppe: number | null; retenu: number }[] }[] }>('/api/budget/exercices/EXE-2027/syntheses-campagnes')
-    const annuelle = synthese.campagnes.find((c) => c.nature === 'annuelle')?.portefeuilles.filter((p) => p.enveloppe !== null) ?? []
+    const synthese = await s.fetcher<{ budget: { arbitre: number; disponible: number | null } }>('/api/budget/exercices/EXE-2027/syntheses-campagnes')
     const tuile = (await lire('architecte')).tuiles.find((t) => t.code === 'budget_engage')
-    expect(tuile?.valeur).toBe(annuelle.reduce((s2, p) => s2 + p.retenu, 0))
-    expect(tuile?.sur).toBe(annuelle.reduce((s2, p) => s2 + (p.enveloppe ?? 0), 0))
+    expect(tuile?.valeur).toBe(synthese.budget.arbitre)
+    expect(tuile?.sur).toBe(synthese.budget.disponible ?? undefined)
   })
 
   it('la couverture des gaps est servie en pourcentage, calculé côté serveur depuis `GET /flash`', async () => {
@@ -170,5 +169,27 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
       }
     }
     expect([...new Set(manquants)]).toEqual([])
+  })
+
+  it('D1 : les échéances à 7 jours du Flash sont les séances des Instances dans la même fenêtre (même règle de statut)', async () => {
+    const s = creerFauxServeur()
+    s.definirRole('architecte')
+    const ech = await s.fetcher<{ aujourdhui: string; seances: { id: string; date: string }[] }>('/api/agenda/echeances')
+    const limite = new Date(Date.parse(`${ech.aujourdhui}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)
+    const attendues = ech.seances.filter((x) => x.date <= limite).length
+    const f = await s.fetcher<FlashProfil>('/api/flash-profil')
+    const bloc = f.blocs.find((b) => b.type === 'echeances')
+    expect(bloc === undefined ? 0 : bloc.lignes.length).toBe(attendues)
+  })
+
+  it('B1 : « qualifiée » est la même définition au Flash et sur la carte TIME', async () => {
+    const s = creerFauxServeur()
+    s.definirRole('architecte')
+    const m = await s.fetcher<{ quadrants: Record<string, { etat: string }[]>; nonClassees: { etat: string }[] }>('/api/matrice-time')
+    const points = [...Object.values(m.quadrants).flat(), ...m.nonClassees]
+    const f = await s.fetcher<FlashProfil>('/api/flash-profil')
+    const tuile = f.tuiles.find((t) => t.code === 'applications_a_qualifier')
+    expect(tuile?.valeur).toBe(points.filter((p) => p.etat === 'a_qualifier').length)
+    expect(tuile?.precision).toMatchObject({ n: points.filter((p) => p.etat === 'en_cours').length })
   })
 })

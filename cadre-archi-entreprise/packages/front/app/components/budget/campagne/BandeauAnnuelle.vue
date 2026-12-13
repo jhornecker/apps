@@ -47,7 +47,7 @@ const cases = computed<readonly CaseBandeau[]>(() => {
     { cle: 'reste', titre: t(depasse ? 'budget_ventile.bandeau.depassement' : 'budget_ventile.bandeau.reste'), total: k(v.reste.total), rouge: depasse, douce: false, lignes: [...reste('capex'), ...reste('opex')], note: null },
     {
       cle: 'non_retenues', titre: t('budget_ventile.bandeau.non_retenues'), total: k(v.nonRetenues.total), rouge: false, douce: false,
-      lignes: [...ligne('capex', v.nonRetenues.capex), ...ligne('opex', v.nonRetenues.opex)], note: nc > 0 ? t('budget_ventile.bandeau.non_chiffrees', { n: nc }, nc) : null,
+      lignes: [...ligne('capex', v.nonRetenues.capex), ...ligne('opex', v.nonRetenues.opex)], note: nc > 0 ? t('budget_ventile.bandeau.non_retenues_dont', { n: v.nonRetenues.nombre, nc: t('budget_ventile.bandeau.non_chiffrees', { n: nc }, nc) }, v.nonRetenues.nombre) : null,
     },
   ]
 })

@@ -53,7 +53,8 @@
     "edb": "Expression de besoin",
     "etude_opportunite": "Étude d'opportunité",
     "saisie": "Saisie",
-    "evaluation": "Évaluation d'architecture"
+    "evaluation": "Évaluation d'architecture",
+    "notation": "Notation de la fiche"
   },
   "famille": {
     "donnees": "Données",

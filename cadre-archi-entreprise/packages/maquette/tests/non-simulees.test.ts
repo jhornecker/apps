@@ -8,7 +8,7 @@ const CAS: { nom: string; entree: unknown; lecteur: 403 | 404 }[] = [
   { nom: 'exporterNotationParc', entree: {}, lecteur: 404 },
   { nom: 'previsualiserImportNotation', entree: { nom: 'a.xlsx', contenuBase64: b64 }, lecteur: 403 },
   { nom: 'appliquerImportNotation', entree: { nom: 'a.xlsx', contenuBase64: b64 }, lecteur: 403 },
-  { nom: 'telechargerSchemaEvaluation', entree: { id: 'EVA-001', niveau: 'c1' }, lecteur: 404 },
+  { nom: 'exporterSchemaApplication', entree: { id: 'APP-002', niveau: 'c1' }, lecteur: 404 },
   { nom: 'synchroniserTechnologies', entree: {}, lecteur: 403 },
   { nom: 'genererSchema', entree: { initiative: 'INI-001', niveau: 'c1' }, lecteur: 403 },
   { nom: 'regenererSchema', entree: { initiative: 'INI-001', niveau: 'c1', contenu: contenuC1 }, lecteur: 403 },

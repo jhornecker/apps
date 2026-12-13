@@ -1,5 +1,5 @@
 import {
-  atterrissageExercice, bilansFiges, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
+  atterrissageExercice, bilansFiges, chiffresBudget, ecartMontantBudget, type ChiffresBudget, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
   synthesesDeCampagnes, type AtterrissageExercice, type LecturePortefeuille, type PeriodeAOuvrirLue, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -45,7 +45,22 @@ export const sortieAtterrissage = (a: AtterrissageExercice): AtterrissageExercic
   })),
 })
 
+/** Les chiffres du budget arrondis à l'euro ; l'écart est recalculé sur les montants arrondis pour que l'état et les montants affichés se lisent ensemble. */
+export const sortieChiffresBudget = (c: ChiffresBudget): ChiffresBudget => {
+  const portefeuilles = c.portefeuilles.map((p) => {
+    const retenu = r(p.retenu), projete = r(p.projete), enveloppe = arrondi(p.enveloppe)
+    return { ...p, enveloppe, retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, enveloppe) }
+  })
+  const retenu = r(c.retenu), projete = r(c.projete), disponible = arrondi(c.disponible)
+  return {
+    ...c, disponible, enveloppes: arrondi(c.enveloppes), retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, disponible),
+    portefeuilles, portefeuillesEnDepassement: portefeuilles.filter((p) => p.ecart.etat === 'depasse').length,
+  }
+}
+
 export type SynthesesCampagnes = {
+  /** La synthèse budgétaire unique (`chiffresBudget`) : tous les écrans et exports lisent ces chiffres. */
+  readonly budget: ChiffresBudget
   readonly exercice: ExerciceId; readonly disponible: number | null; readonly campagnes: SyntheseDeCampagne[]; readonly atterrissage: AtterrissageExercice
   /** F16 : campagnes « prévues » (calculées) et leur base, une ligne par portefeuille, rang du dernier trimestre traité (0 à 4). */
   readonly aOuvrir: PeriodeAOuvrirLue[]; readonly portefeuilles: LecturePortefeuille[]; readonly dernierTraite: number
@@ -97,9 +112,11 @@ const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeriode, li
     return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]
   })
   const autres = new Set(perimetreAnnuelle(charge.exercice, retenues).autres.map((l) => l.initiative))
-  return ventilationAnnuelle(
+  const v = ventilationAnnuelle(
     cadre, charge.exercice, reliquatsParNature(charge.lignes.map((l) => l.montants)), lignes, lignes.filter((l) => autres.has(l.initiative)), sansBudget(retenues, null).length,
   )
+  // A15 : le nombre est LE compteur de la synthèse unique (non retenues, sans budget comprises), pas le seul groupe chiffré de la grille.
+  return { ...v, nonRetenues: { ...v.nonRetenues, nombre: lignes.filter((l) => l.nonRetenue).length } }
 }
 
 const EntreeExercice = z.strictObject({ exercice: ExerciceId })
@@ -119,6 +136,7 @@ export const listerSynthesesCampagnes =
     if (!charge.ok) return charge
     const { cadre, lignes } = chargerPeriode(charge.valeur)
     return ok({
+      budget: sortieChiffresBudget(chiffresBudget(cadre, lignes)),
       exercice: cadre.exercice.id, disponible: arrondi(cadre.disponible),
       campagnes: synthesesDeCampagnes(cadre, lignes).map(sortieSynthese), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
       aOuvrir: periodesAOuvrirLues(cadre, lignes).map((x) => ({ ...x, base: arrondi(x.base), portefeuilles: x.portefeuilles.map((p) => ({ ...p, base: arrondi(p.base) })) })),

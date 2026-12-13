@@ -159,7 +159,8 @@ const situationPortefeuille = async (deps: DepsPortefeuilles, initiative: Initia
   if (!lu.ok) return null
   const p = lu.valeur.portefeuilles.find((x) => x.portefeuille === initiative.portefeuille)
   if (p === undefined) return null
-  const arbitre = p.retenu + p.projete
+  // « Arbitré » : le chiffre de la synthèse budgétaire unique (le même que le bandeau, le Flash et la slide), pas une somme refaite ici.
+  const arbitre = lu.valeur.budget.portefeuilles.find((x) => x.portefeuille === initiative.portefeuille)?.arbitre ?? p.retenu + p.projete
   return {
     enveloppe: p.enveloppe, arbitre, consomme: p.retenu, dontInitiative,
     disponible: p.enveloppe === null ? null : p.enveloppe - arbitre,

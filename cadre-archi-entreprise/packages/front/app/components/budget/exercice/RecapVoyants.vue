@@ -26,20 +26,12 @@ const apiRoadmap = useApiRoadmap()
 const { formaterMontantK: formaterK } = useFormatBudget()
 const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
 const syntheses = ref<SynthesesCampagnesApi | undefined>(undefined)
-// Arbitrage : même source que les cartes de la page (« retenu + projeté » de l'exercice, par portefeuille), pas le retenu des seules campagnes de période.
-const demandes = ref<Readonly<Record<string, number>>>({})
 const trimestre = computed(() => trimestreDeReference(props.annee))
 const charger = async (): Promise<void> => {
   try {
     syntheses.value = await api.lireSynthesesCampagnes({ exercice: props.exercice })
   } catch {
     syntheses.value = undefined
-  }
-  try {
-    const l = await api.lireExercice({ exercice: props.exercice })
-    demandes.value = Object.fromEntries(Object.entries(l.complements.portefeuilles).map(([code, v]) => [code, v.demande]))
-  } catch {
-    demandes.value = {}
   }
   await chargerEcart(trimestre.value)
 }
@@ -66,10 +58,20 @@ const lancerExport = async (demander: () => Promise<FichierExporteApi>): Promise
     occupe.value = false
   }
 }
-// Résumé de l'accordéon replié : un décompte lu sur le statut annuel que le serveur donne, rien n'est recalculé.
+// Résumé de l'accordéon replié : lu sur la synthèse budgétaire du serveur (la même que le bandeau de l'arbitrage), rien n'est recalculé ici.
 const resume = computed(() => {
   const n = lignes.value.length
-  const depassements = lignes.value.filter((l) => ecarts.value.get(l.portefeuille)?.statutAnnuel === 'depassement').length
+  // Suivi (A6) : le titre lit l'ATTERRISSAGE, comme les lignes du tableau : un portefeuille dont l'atterrissage dépasse son enveloppe est en dépassement.
+  if (props.mode === 'suivi') {
+    const s = syntheses.value
+    const enDepassement = (s?.portefeuilles ?? []).filter((p) => p.enveloppe !== null && (p.ecartAtterrissage ?? 0) > 0).length
+    const ecart = s?.atterrissage?.ecart ?? null
+    if (ecart !== null && ecart > 0) return t('budget.recap.resume_depassement_global', { n, depassements: enDepassement, montant: formaterK(ecart) }, n)
+    return t(enDepassement === 0 ? 'budget.recap.resume_sans_depassement' : 'budget.recap.resume', { n, depassements: enDepassement }, n)
+  }
+  const b = syntheses.value?.budget
+  const depassements = b?.portefeuillesEnDepassement ?? 0
+  if (b?.ecart.etat === 'depasse') return t('budget.recap.resume_depassement_global', { n, depassements, montant: formaterK(b.ecart.depassement) }, n)
   return t(depassements === 0 ? 'budget.recap.resume_sans_depassement' : 'budget.recap.resume', { n, depassements }, n)
 })
 watch(() => props.exercice, () => void charger())
@@ -79,7 +81,9 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'enveloppe', libelle: t('budget.param.enveloppe'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'voyant', libelle: t('budget.exercice_budgetaire.colonne.voyant'), tri: false, filtre: false },
 ])
-const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => ({ portefeuille: p.portefeuille, valeur: props.mode === 'arbitrage' ? (demandes.value[p.portefeuille] ?? null) : p.atterrissage, enveloppe: p.enveloppe })))
+// Arbitrage : « retenu + projeté » par portefeuille, tel que la synthèse budgétaire du serveur le donne (le même chiffre que le bandeau et le Flash).
+const arbitres = computed(() => new Map((syntheses.value?.budget.portefeuilles ?? []).map((c) => [c.portefeuille, c.arbitre])))
+const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => ({ portefeuille: p.portefeuille, valeur: props.mode === 'arbitrage' ? (arbitres.value.get(p.portefeuille) ?? null) : p.atterrissage, enveloppe: p.enveloppe })))
 </script>
 
 <template>

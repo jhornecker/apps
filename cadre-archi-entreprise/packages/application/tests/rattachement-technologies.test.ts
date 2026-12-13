@@ -34,7 +34,7 @@ describe('listeProduits et validerProduit', () => {
     expect(await listeProduits(inactive.deps)()).toEqual({ etat: 'libre', raison: 'desactivee' })
     expect(inactive.source.listes).toBe(0)
     const seuils = new ParametrageNotationMemoire()
-    seuils.definir({ prioriteRefonte: { adequationMax: 3, utilisateursHaute: 1000, utilisateursMoyenne: 300 }, delaiRevueMois: 12, horizonFinSupportMois: 6, synchronisationAuto: false, modifications: [] })
+    seuils.definir({ prioriteRefonte: { adequationMax: 3 }, delaiRevueMois: 12, horizonFinSupportMois: 6, synchronisationAuto: false, modifications: [] })
     const reglage = avecListe(m)
     expect(await listeProduits({ ...reglage.deps, seuilsNotation: seuils })()).toEqual({ etat: 'libre', raison: 'desactivee' })
     expect(reglage.source.listes).toBe(0)

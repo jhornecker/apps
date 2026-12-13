@@ -106,9 +106,18 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - `parametrage/synchronisation-technologies.yaml` : les 20 derniers passages (instant, auteur, produits lus ou en erreur, changements avec les applications concernées, nouvelles versions signalées), le plus récent en tête. Fichier invalide : `journal_invalide` (signalé par le planificateur, aucun passage), jamais d'exception, jamais écrasé. Écriture atomique, sérialisée.
 - UX-E10-F15 : clé `suivi_endoflife: manuel` de la technologie, **omise tant qu'elle est nulle** (aucune migration). « Non rattachée » est calculé à la lecture. Note d'écriture `rattacherTechnologie`. La liste officielle des produits n'est jamais écrite : cache en mémoire de l'adaptateur.
 
-## Note d'architecture et évaluation datée (UX-E10-L3)
+## Adéquation de l'application (UX-E19)
 
-- Aucune migration. Clé `architecture` de l'application (`note_architecte`, `avis_familles`) **omise tant qu'elle est vide** (`sansNotationVide`) ; `commentaire` nul omis.
+- Aucune migration (Q3) : le dossier `evaluations/` n'est plus lu ni exporté ; les jeux de démo et les fixtures ont été réécrits au nouveau format.
+- Clés de l'application, **omises tant qu'elles sont vides** : `conformite` (`verdicts`, `familles`, `globale`, `graphe`, `propositions_verdicts`), `avis_fonctionnel`, `avis_technique` (`{ texte, par, le }`), `revue_fonctionnel_le`, `revue_technique_le`.
+- Notes d'écriture sur l'application : `noterAdequationFonctionnelle`, `noterAdequationTechnique` (une écriture par onglet ; rien de changé, avis compris : aucune écriture et la date ne bouge pas), `modifierGrapheApplication`, `importerGrapheMarkdownApplication`, `trancherContradictionApplication`, `validerGrapheApplication`, `ouvrirNcDepuisVerdict`, `proposerVerdictsApplication`, `retenirVerdictsProposesApplication`, `ecarterVerdictProposeApplication`.
+
+## Note d'architecture et évaluation datée (UX-E10-L3) — retiré par UX-E19
+
+> Section historique : plus de dossier `evaluations/` ni de lien `cite` (voir la section UX-E19 ci-dessus).
+
+
+- Aucune migration. L'ancienne clé `architecture` de l'application (note de l'architecte, avis par famille) est retirée : la conformité à l'architecture vit dans `conformite` (UX-E19), omise tant qu'elle est vide.
 - Dossier `evaluations/`, un fichier `EVA-NNN.md` (exporté avec les autres types). Lien `{ type: porte_sur, cible: APP-… }` posé à la création ; clés omises tant qu'elles sont nulles : `graphe_valide_le`, `graphe_valide_par`, `validee_le`, `validee_par`, et dans les éléments, échanges, contradictions et verdicts toute clé nulle. L'ADR des points à trancher porte `{ type: cite, cible: EVA-… }`. Une NC créée depuis une évaluation porte `source: evaluation`.
 - Notes d'écriture : `noterArchitecture`, `evaluerFamilles` sur l'application (et `noterApplication`, ci-dessous) ; `modifierGraphe`, `importerGrapheMarkdown`, `trancherContradiction`, `validerGraphe`, `enregistrerVerdict`, `creerNcDepuisEvaluation`, `validerEvaluation` sur l'évaluation. Aucune écriture croisée : la note de niveau 3 et le signal `revue_architecture` se calculent à la lecture. Une évaluation validée ne change plus, sauf l'ID d'une NC créée depuis un écart, noté après chaque NC (une relance ne crée pas de doublon).
 

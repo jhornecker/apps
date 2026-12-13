@@ -18,15 +18,27 @@
 | POST | `/applications/:id::noter` | commande | noterApplication | architecte |
 | POST | `/applications/:id::retenir-notes` | commande | retenirNotes | architecte |
 | POST | `/applications/:id::retenir-propositions` | commande | retenirPropositionsNotation | architecte |
-| GET | `/applications/:id/architecture` | lecture | lireNoteArchitecture | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/applications/:id::trancher-contradiction` | commande | trancherContradictionApplication | architecte |
+| GET | `/applications/:id/adequation/fonctionnelle` | lecture | lireAdequationFonctionnelle | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/applications/:id/adequation/fonctionnelle::apercu` | apercu | apercuAdequationFonctionnelle | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/applications/:id/adequation/fonctionnelle::noter` | commande | noterAdequationFonctionnelle | architecte |
+| GET | `/applications/:id/adequation/synthese` | lecture | lireSyntheseAdequation | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/applications/:id/adequation/technique` | lecture | lireAdequationTechnique | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/applications/:id/adequation/technique::apercu` | apercu | apercuAdequationTechnique | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/applications/:id/adequation/technique::noter` | commande | noterAdequationTechnique | architecte |
 | GET | `/applications/:id/correspondances-stack` | lecture | lireCorrespondancesStack | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/applications/:id/criteres` | commande | renseignerCriteres | architecte |
-| GET | `/applications/:id/evaluations` | lecture | listerEvaluations | architecte, decideur, porteur, lecteur, responsable_production |
-| GET | `/applications/:id/evaluations/onglet` | lecture | lireOngletEvaluations | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/applications/:id/graphe` | commande | modifierGrapheApplication | architecte |
+| POST | `/applications/:id/graphe::valider` | commande | validerGrapheApplication | architecte |
 | GET | `/applications/:id/notation` | lecture | lireNotationApplication | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/notation/apercu` | lecture | apercuNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/notation/onglet` | lecture | lireOngletNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/notation/synthese` | lecture | lireSyntheseNotation | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/applications/:id/schema::exporter` | lecture | exporterSchemaApplication | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/applications/:id/verdicts::ecarter-proposition` | commande | ecarterVerdictProposeApplication | architecte |
+| POST | `/applications/:id/verdicts::ouvrir-nc` | commande | ouvrirNcDepuisVerdict | architecte |
+| POST | `/applications/:id/verdicts::proposer` | commande | proposerVerdictsApplication | architecte |
+| POST | `/applications/:id/verdicts::retenir-propositions` | commande | retenirVerdictsProposesApplication | architecte |
 | PATCH | `/budget/campagnes/:campagne` | commande | modifierCampagne | architecte, decideur |
 | POST | `/budget/campagnes/:campagne::annuler-ouverture` | commande | annulerOuvertureCampagne | architecte, decideur |
 | POST | `/budget/campagnes/:campagne::cloturer` | commande | cloturerCampagne | architecte, decideur |
@@ -114,6 +126,7 @@
 | POST | `/commandes/gererTacheAdr` | commande | gererTacheAdr | architecte, decideur |
 | POST | `/commandes/importerCommentaires` | commande | importerCommentaires | architecte |
 | POST | `/commandes/importerDocuments` | commande | importerDocuments | architecte |
+| POST | `/commandes/importerGrapheMarkdownApplication` | commande | importerGrapheMarkdownApplication | architecte |
 | POST | `/commandes/importerTranscription` | commande | importerTranscription | architecte |
 | POST | `/commandes/joindreDocument` | commande | joindreDocument | architecte, porteur |
 | POST | `/commandes/joindreDocumentIdee` | commande | joindreDocumentIdee | architecte, decideur, porteur, lecteur, responsable_production |
@@ -145,22 +158,6 @@
 | GET | `/equipes/apercu-cout` | lecture | apercuCoutEquipe | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/equipes/ecart` | lecture | lireEcartEquipes | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/equipes/ecart/apercu` | lecture | apercuEcartEquipes | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/evaluations` | commande | lancerEvaluation | architecte |
-| GET | `/evaluations/:id` | lecture | lireEvaluation | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/evaluations/:id::creer-nc` | commande | creerNcDepuisEvaluation | architecte |
-| POST | `/evaluations/:id::evaluer-familles` | commande | evaluerFamilles | architecte |
-| POST | `/evaluations/:id::noter-architecture` | commande | noterArchitecture | architecte |
-| POST | `/evaluations/:id::rediger-adr` | commande | redigerAdrEvaluation | architecte |
-| POST | `/evaluations/:id::trancher-contradiction` | commande | trancherContradiction | architecte |
-| POST | `/evaluations/:id::valider` | commande | validerEvaluation | architecte |
-| PATCH | `/evaluations/:id/graphe` | commande | modifierGraphe | architecte |
-| POST | `/evaluations/:id/graphe::importer-markdown` | commande | importerGrapheMarkdown | architecte |
-| POST | `/evaluations/:id/graphe::valider` | commande | validerGraphe | architecte |
-| POST | `/evaluations/:id/schema::exporter` | lecture | telechargerSchemaEvaluation | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/evaluations/:id/verdicts` | commande | enregistrerVerdict | architecte |
-| POST | `/evaluations/:id/verdicts::ecarter-proposition` | commande | ecarterVerdictPropose | architecte |
-| POST | `/evaluations/:id/verdicts::proposer` | commande | proposerVerdicts | architecte |
-| POST | `/evaluations/:id/verdicts::retenir-propositions` | commande | retenirVerdictsProposes | architecte |
 | POST | `/exports/liste` | lecture | exporterListe | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/extensions` | lecture | lireExtensions | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/flash` | lecture | flash | architecte, decideur, porteur, lecteur, responsable_production |

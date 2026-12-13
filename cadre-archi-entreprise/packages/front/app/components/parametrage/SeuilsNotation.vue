@@ -78,7 +78,7 @@ const poser = (s: EcranSeuilsApi['seuils']): void => {
   message.value = ''
   saisie.value = saisieDe(s)
 }
-const PRIORITE = ['adequationMax', 'utilisateursHaute', 'utilisateursMoyenne'] as const
+const PRIORITE = ['adequationMax'] as const
 const REVUE = ['delaiRevueMois', 'horizonFinSupportMois'] as const
 const defaut = (c: CleNumerique): number => {
   const df = ecran.value?.defauts

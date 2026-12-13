@@ -49,7 +49,6 @@ const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
   ...objet.commentaires.map((c) => c.auteur),
   ...objet.piecesJointes.map((p) => p.ajoutePar),
   ...(objet.type === 'decision' ? [objet.validePar, ...objet.trace.map((e) => e.auteur), ...objet.taches.map((t) => t.cloturePar)] : []),
-  ...(objet.type === 'evaluation' ? [objet.grapheValidePar, objet.valideePar] : []),
   // Personnes désignées par l'annuaire (porteur, responsable) : leur nom suit l'annuaire (LLD annuaire-partout § 4).
   ...idsAnnuaireDes(
     objet.type === 'initiative' || objet.type === 'enjeu' ? [objet.porteur]
