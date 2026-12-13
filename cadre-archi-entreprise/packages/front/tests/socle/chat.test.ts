@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import CarteQuestion from '~/components/chat/CarteQuestion.vue'
 import CarteSynthese from '~/components/chat/CarteSynthese.vue'
 import FichiersChat from '~/components/chat/FichiersChat.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import HistoriqueChat from '~/components/chat/HistoriqueChat.vue'
 import MessageChat from '~/components/chat/MessageChat.vue'
 import PanneauChat from '~/components/chat/PanneauChat.vue'
@@ -528,6 +529,38 @@ describe('FichiersChat', () => {
     zone.vm.$emit('refus', ['b.exe'])
     expect(w.emitted('deposer')).toEqual([[[f]]])
     expect(w.emitted('refus')).toEqual([[['b.exe']]])
+  })
+})
+
+describe('FichiersChat : retrait d\'un fichier (§ 22)', () => {
+  const FICHIERS = [
+    { id: 'F1', nom: 'parc.xlsx', format: 'xlsx', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z', retireLe: null },
+    { id: 'F2', nom: 'ancien.pdf', format: 'pdf', taille: 1000, caracteres: 0, deposeLe: '2026-11-30T10:00:00.000Z', retireLe: '2026-11-30T11:00:00.000Z' },
+  ]
+  const monter = () => {
+    const g = global()
+    return mount(FichiersChat, { props: { fichiers: FICHIERS, occupe: false, max: 3 }, global: { ...g, components: { ...g.components, Dialogue } }, attachTo: document.body })
+  }
+  it('un fichier retiré dit « fichier retiré » et n\'offre plus de geste ; un fichier actif offre « Retirer »', () => {
+    const w = monter()
+    const lignes = w.findAll('ul.liste li')
+    expect(lignes[0]?.find('button.retirer').exists()).toBe(true)
+    expect(lignes[1]?.text()).toContain('fichier retiré')
+    expect(lignes[1]?.find('button').exists()).toBe(false)
+    w.unmount()
+  })
+  it('« Retirer » demande confirmation : garder n\'émet rien, confirmer émet le rang', async () => {
+    const w = monter()
+    await w.find('button.retirer').trigger('click')
+    expect(document.body.textContent).toContain('Retirer ce fichier ?')
+    await Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Garder le fichier'))?.click()
+    await flushPromises()
+    expect(w.emitted('retirer')).toBeUndefined()
+    await w.find('button.retirer').trigger('click')
+    await Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Retirer le fichier'))?.click()
+    await flushPromises()
+    expect(w.emitted('retirer')).toEqual([['F1']])
+    w.unmount()
   })
 })
 

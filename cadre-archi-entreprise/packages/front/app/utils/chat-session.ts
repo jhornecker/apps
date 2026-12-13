@@ -358,6 +358,20 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
+  /** § 22 : retire un fichier de la conversation (le serveur efface les octets et annule ce qui en vient) ; relit la conversation pour afficher « fichier retiré ». */
+  const retirer = async (fichier: string): Promise<boolean> => {
+    if (courante.value === null) return false
+    erreur.value = null
+    try {
+      await outils.api.retirerFichierChat({ conversation: courante.value.id, fichier })
+      await recharger()
+      return true
+    } catch (e) {
+      erreur.value = codeDeErreurFetch(e)
+      return false
+    }
+  }
+
   const agirSurProposition = async (id: string, agir: (e: { conversation: string; proposition: string }) => Promise<unknown>, suivre = false): Promise<boolean> => {
     if (courante.value === null || occupees.value.includes(id)) return false
     erreur.value = null
@@ -429,7 +443,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, parametresErreur, degrade, chargement,
-    deposant, deposer, occupees, confirmer, confirmerModification, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
+    deposant, deposer, retirer, occupees, confirmer, confirmerModification, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
     brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, repondreQuestion, annuler, recharger, reprendre, listerConversations,
   }
 }

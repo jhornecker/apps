@@ -134,6 +134,7 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
           :occupe="chat.deposant.value"
           :max="chat.etat.value?.limites.fichiers ?? 3"
           @deposer="chat.deposer($event)"
+          @retirer="chat.retirer($event)"
           @refus="refusDepot($event)"
         />
         <SaisieChat

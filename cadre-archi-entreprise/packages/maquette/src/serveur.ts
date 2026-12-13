@@ -1,9 +1,9 @@
-import { limitesAffichees } from '@cadre/application'
 import { ROLES, type Role } from '@cadre/domaine'
 import { routeSansRole } from '../../api/src/routes-sans-role.ts'
 import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, PERSONNES_MAQUETTE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { installerTampon } from './tampon.ts'
+import { creerChatSimule } from './chat-simule.ts'
 
 installerTampon()
 
@@ -52,6 +52,7 @@ const erreurInterne = (e: unknown, url: string): unknown => {
  */
 export const creerFauxServeur = (roleInitial: Role = 'architecte', personneInitiale?: string) => {
   let etat = composer()
+  let chat = creerChatSimule(() => new Date().toISOString())
   let personne = PERSONNES_MAQUETTE.find((p) => p.id === personneInitiale && (p.role === null || p.role === roleInitial))?.id ?? UTILISATEURS_MAQUETTE[roleInitial]
   /** Rôle de la personne ; `null` pour une personne connectée sans rôle (elle n'a que l'idéation). */
   const roleDe = (id: string): Role | null => {
@@ -76,7 +77,6 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: nomDe(personne) } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
     'GET /api/moi': () => ({ id: personne, roles: rolesDe(personne) }),
-    'GET /api/chat/etat': () => ({ actif: false, limites: limitesAffichees() }),
   }
   /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
   const routes = async (): Promise<{ manuelles: string[]; reelles: string[] }> => ({
@@ -89,6 +89,9 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     const methode = (options.method ?? 'GET').toUpperCase()
     const chemin = url.split('?')[0] ?? url
     await Promise.resolve()
+    // Assistant simulé (exception signalée, voir `chat-simule.ts`) : conversation, dépôt et retrait de fichiers.
+    const simulee = chat.appeler(methode, chemin, options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), personne, roleDe(personne))
+    if (simulee !== undefined) return corpsOuErreur(simulee, methode, chemin) as T
     const manuelle = manuelles[`${methode} ${chemin}`]
     if (manuelle !== undefined) return (await manuelle(options, url)) as T
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
@@ -121,6 +124,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
   /** Remet le jeu fictif d'origine et le rôle d'architecte. */
   const reinitialiser = (): void => {
     etat = composer()
+    chat = creerChatSimule(() => new Date().toISOString())
     personne = UTILISATEURS_MAQUETTE.architecte
   }
   const definirRole = (r: string): void => {
