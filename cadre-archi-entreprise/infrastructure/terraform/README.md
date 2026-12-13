@@ -190,11 +190,11 @@ Le rôle `cadre-github-ecr` (section 5) a la même forme. Son `sub` est limité 
 Le spawner chiffre les secrets de chaque client avec SOPS et age, comme sur la VM. Créez sa clé :
 
 ```bash
-age-keygen -o cadre-spawner.age.txt
+age-keygen -pq=false -o cadre-spawner.age.txt   # -pq=false : clé classique ; les age récents créent par défaut une clé post-quantique (age1pq1…), refusée par Terraform et non gérée par sops 3.9.4
 grep 'public key' cadre-spawner.age.txt   # age1… : la clé publique (destinataire)
 ```
 
-Gardez ce fichier hors du dépôt, par exemple dans un gestionnaire de mots de passe. Il ira dans Secrets Manager à la section 7.3.
+Si `age-keygen` répond « flag provided but not defined: -pq », votre version est ancienne et crée déjà une clé classique : relancez sans l'option. Gardez ce fichier hors du dépôt, par exemple dans un gestionnaire de mots de passe. Il ira dans Secrets Manager à la section 7.3.
 
 ## 4. Régler GitHub : environnement, variables, secret
 
@@ -223,6 +223,7 @@ Une par une :
 | `CADRE_DOMAINE` | `cadre.exemple.fr` | votre domaine de base (zone Route 53) |
 | `CADRE_ZONE_ROUTE53_ID` | `Z0123456789ABCDEFGHIJ` | section 2 |
 | `CADRE_VERSION_IMAGES` | `2026.12.18` | la version publiée à la section 6, **à poser après** |
+| `CADRE_AGE_DESTINATAIRES` | `age1…` | la clé **publique** age du spawner (`grep 'public key' cadre-spawner.age.txt`), non secrète : le hub s'en sert pour chiffrer les secrets d'un nouveau client |
 | `CADRE_DOMAINES_OPERATEUR` | `["atic-si.com"]` | format liste JSON ; domaines admis chez tous les clients |
 | `CADRE_IP_OPERATEURS` | `[]` ou `["203.0.113.10/32"]` | facultatif : n'ouvrir le hub qu'à ces IP (WAF) |
 | `CADRE_ADMINISTRATEURS_EKS` | `["arn:aws:iam::…:user/moi"]` | mode kubernetes : qui peut lancer `kubectl` |

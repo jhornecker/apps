@@ -56,7 +56,7 @@ describe('pages rendues côté serveur', () => {
         etat: 'en-erreur',
         briques: [
           { nom: 'front', etat: 'repond', controle: MAINTENANT.toISOString() },
-          { nom: 'api', etat: 'ne-repond-pas', depuis: '2026-12-11T07:12:00.000Z', controle: MAINTENANT.toISOString() },
+          { nom: 'api', etat: 'ne-repond-pas', depuis: '2026-12-11T07:12:00.000Z', controle: MAINTENANT.toISOString(), detail: 'ALB : unhealthy (Target.FailedHealthChecks)' },
           { nom: 'rendu', etat: 'repond', controle: MAINTENANT.toISOString() },
           { nom: 'mcp', etat: 'desactivee', controle: MAINTENANT.toISOString() },
         ],
@@ -75,6 +75,8 @@ describe('pages rendues côté serveur', () => {
     const filtre = await b.get('/?etat=en-erreur')
     expect(filtre.body).toContain('Client helianthe')
     expect(filtre.body).not.toContain('Client acme<')
+    // La cause remontée par le spawner (santé ALB, raison du pod) s'affiche dans la fiche, sans aller voir la console.
+    expect((await b.get('/clients/helianthe')).body).toContain('ALB : unhealthy (Target.FailedHealthChecks)')
   })
 
   it('fiche : résumé, domaines, personnes, sauvegardes, journal ; sans script ni style en ligne', async () => {
@@ -85,7 +87,7 @@ describe('pages rendues côté serveur', () => {
     b.annuaire.semer({ adresse: 'intrus@autre.exemple', nom: 'Intrus' })
     const resume = await b.get('/clients/acme')
     expect(resume.statusCode).toBe(200)
-    for (const attendu of ['Santé des briques', 'Ressources et hébergement', 'Mettre à jour vers 2026.12.18', 'Zone dangereuse', 'cadre-acme', 'il y a 20 s']) expect(resume.body).toContain(attendu)
+    for (const attendu of ['Santé des briques', 'Ressources et hébergement', 'Mettre à jour vers 2026.12.18', 'Zone dangereuse', 'Appliquer / Réessayer', 'cadre-acme', 'il y a 20 s']) expect(resume.body).toContain(attendu)
     expect((await b.get('/clients/acme/domaines')).body).toContain('acme.exemple')
     const personnes = await b.get('/clients/acme/personnes')
     expect(personnes.body).toContain('Paul Leroy')
@@ -215,7 +217,7 @@ describe('accès et CSRF', () => {
 })
 
 describe('création d\'un client', () => {
-  it('écrit la fiche, chiffre les secrets (clair par stdin), dépose la demande ; aucun secret en clair nulle part', async () => {
+  it('écrit la fiche, chiffre les secrets (clair par fichier temporaire), dépose la demande ; aucun secret en clair nulle part', async () => {
     const b = await creerBanc()
     const r = await b.post('/clients', formulaireValide())
     expect(r.statusCode).toBe(302)
@@ -232,7 +234,7 @@ describe('création d\'un client', () => {
     expect(noms[0]).toMatch(/^20261211T143200000Z-brico-demo-creer\.json$/)
     const d = JSON.parse(readFileSync(join(b.racine, 'demandes', noms[0] ?? ''), 'utf8')) as Record<string, unknown>
     expect(d).toMatchObject({ version: 1, code: 'brico-demo', action: 'creer', par: 'op-1' })
-    // le clair n'a voyagé que par l'entrée standard de sops
+    // le clair n'a voyagé que par un fichier temporaire de sops, jamais en argument
     const sops = b.appels.filter((a) => a.commande === 'sops')
     expect(sops).toHaveLength(1)
     expect(sops[0]?.options?.entree).toContain(SECRET_OIDC)

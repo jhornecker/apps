@@ -60,3 +60,17 @@ variable "nom" {
   type    = string
   default = "cadre"
 }
+variable "concurrence_spawner" {
+  description = "Exécutions simultanées réservées au spawner : 1 (défaut) le fait passer une seule fois à la fois ; -1 ne réserve rien (comptes neufs limités à 10 exécutions, où AWS refuse toute réservation : demander d'abord une hausse du quota Lambda « Concurrent executions »)."
+  type        = number
+  default     = 1
+}
+variable "age_destinataires" {
+  description = "Clé publique age (age1…, non secrète) qui chiffre les secrets des clients : la même que la clé du spawner (README § 3.4). Posée dans les Lambdas du hub et du spawner."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.age_destinataires == "" || can(regex("^age1[a-z0-9]{50,70}$", var.age_destinataires))
+    error_message = "Une clé publique age commence par « age1 » (minuscules et chiffres)."
+  }
+}

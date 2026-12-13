@@ -16,7 +16,9 @@ import {
   CreateServiceCommand,
   DeleteServiceCommand,
   DescribeServicesCommand,
+  DescribeTasksCommand,
   ECSClient,
+  ListTasksCommand,
   RegisterTaskDefinitionCommand,
   UpdateServiceCommand,
   waitUntilServicesInactive,
@@ -31,6 +33,7 @@ import {
   DescribeRulesCommand,
   DescribeTagsCommand,
   DescribeTargetGroupsCommand,
+  DescribeTargetHealthCommand,
   ElasticLoadBalancingV2Client,
   ModifyRuleCommand,
   type RuleCondition,
@@ -200,19 +203,36 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
 
     assurerPointAcces: async (code, v: VolumeEcs) => {
       const repere = v.partage === true ? `partage:${v.nom}` : `${code}:${v.nom}`
-      const existant = (await pointsDuFs()).find((ap) => etiquette(ap, 'cadre-volume') === repere)
-      if (existant?.AccessPointId !== undefined && existant.AccessPointArn !== undefined) return { id: existant.AccessPointId, arn: existant.AccessPointArn }
-      const r = await efs.send(
-        new CreateAccessPointCommand({
-          ClientToken: createHash('sha256').update(repere).digest('hex').slice(0, 64),
-          FileSystemId: c.efs,
-          PosixUser: { Uid: 1000, Gid: 1000 },
-          RootDirectory: { Path: v.chemin, CreationInfo: { OwnerUid: 1000, OwnerGid: 1000, Permissions: v.partage === true ? '0750' : '0700' } },
-          Tags: [{ Key: 'cadre-volume', Value: repere }, ...(v.partage === true ? [] : etiquettes(code))],
-        }),
-      )
-      if (r.AccessPointId === undefined || r.AccessPointArn === undefined) throw new ErreurSpawner(`Point d'accès EFS ${v.nom} non créé`)
-      return { id: r.AccessPointId, arn: r.AccessPointArn }
+      const jeton = createHash('sha256').update(repere).digest('hex').slice(0, 64)
+      // Retrouve un point d'accès déjà créé : par étiquette, par jeton de création ou par dossier racine (jamais plus d'un par volume).
+      const trouver = async () => {
+        const ap = (await pointsDuFs()).find((x) => x.LifeCycleState !== 'deleting' && x.LifeCycleState !== 'deleted' && (etiquette(x, 'cadre-volume') === repere || x.ClientToken === jeton || x.RootDirectory?.Path === v.chemin))
+        return ap?.AccessPointId !== undefined && ap.AccessPointArn !== undefined ? { id: ap.AccessPointId, arn: ap.AccessPointArn } : undefined
+      }
+      const existant = await trouver()
+      if (existant !== undefined) return existant
+      try {
+        const r = await efs.send(
+          new CreateAccessPointCommand({
+            ClientToken: jeton,
+            FileSystemId: c.efs,
+            PosixUser: { Uid: 1000, Gid: 1000 },
+            RootDirectory: { Path: v.chemin, CreationInfo: { OwnerUid: 1000, OwnerGid: 1000, Permissions: v.partage === true ? '0750' : '0700' } },
+            Tags: [{ Key: 'cadre-volume', Value: repere }, ...(v.partage === true ? [] : etiquettes(code))],
+          }),
+        )
+        if (r.AccessPointId === undefined || r.AccessPointArn === undefined) throw new ErreurSpawner(`Point d'accès EFS ${v.nom} non créé`)
+        return { id: r.AccessPointId, arn: r.AccessPointArn }
+      } catch (e) {
+        if (nomErreur(e) !== 'AccessPointAlreadyExists') throw e
+        // Créé par un essai précédent mais pas encore visible dans la liste (cohérence à terme) : on attend et on le reprend.
+        for (let essai = 0; essai < 6; essai++) {
+          await attendre(2000)
+          const reprise = await trouver()
+          if (reprise !== undefined) return reprise
+        }
+        throw new ErreurSpawner(`Point d'accès EFS ${v.nom} : déjà créé (jeton ${jeton.slice(0, 8)}…) mais introuvable dans la liste ; vérifier les points d'accès du système de fichiers ${c.efs}`)
+      }
     },
     supprimerPointsAcces: async (code) => {
       for (const ap of await pointsDuFs()) {
@@ -445,7 +465,39 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
         if (brique === undefined) continue
         const primaire = s.deployments?.find((d) => d.status === 'PRIMARY')
         const deploiement = primaire?.rolloutState === 'FAILED' ? 'echec' : primaire?.rolloutState === 'IN_PROGRESS' ? 'en_cours' : 'termine'
-        sortie.set(brique, { voulu: s.desiredCount ?? 0, enCours: s.runningCount ?? 0, deploiement })
+        // Cause lisible : raison du déploiement, derniers événements du service (placement, circuit breaker, santé ALB).
+        const morceaux: string[] = []
+        if (primaire?.rolloutStateReason !== undefined && deploiement !== 'termine') morceaux.push(primaire.rolloutStateReason)
+        for (const ev of (s.events ?? []).slice(0, 2)) if (ev.message !== undefined) morceaux.push(ev.message.replace(/^\(service [^)]*\) /, ''))
+        // Pourquoi des tâches s'arrêtent : raison d'arrêt et code de sortie des dernières tâches arrêtées du service.
+        if (deploiement !== 'termine' || (s.runningCount ?? 0) < (s.desiredCount ?? 0)) {
+          try {
+            const arrets = (await ecs.send(new ListTasksCommand({ cluster: c.cluster, serviceName: s.serviceName ?? '', desiredStatus: 'STOPPED', maxResults: 3 }))).taskArns ?? []
+            if (arrets.length > 0) {
+              const taches = (await ecs.send(new DescribeTasksCommand({ cluster: c.cluster, tasks: arrets }))).tasks ?? []
+              for (const t of taches.slice(0, 2)) {
+                const conteneurs = (t.containers ?? []).filter((x) => x.exitCode !== undefined || x.reason !== undefined).map((x) => `${x.name ?? '?'} sortie ${x.exitCode !== undefined ? String(x.exitCode) : '?'}${x.reason !== undefined ? ` ${x.reason.slice(0, 120)}` : ''}`)
+                morceaux.unshift(`tâche arrêtée : ${(t.stoppedReason ?? 'raison inconnue').slice(0, 160)}${conteneurs.length > 0 ? ` [${conteneurs.join(', ')}]` : ''}`)
+              }
+            }
+          } catch (e) {
+            morceaux.unshift(`tâches arrêtées illisibles (${e instanceof Error ? e.name : 'erreur'})`)
+          }
+        }
+        // Santé vue par l'ALB, seulement pour les briques exposées et dont les tâches tournent.
+        let sain: boolean | undefined
+        const groupeCible = s.loadBalancers?.[0]?.targetGroupArn
+        if (groupeCible !== undefined && (s.runningCount ?? 0) > 0) {
+          try {
+            const cibles = (await elb.send(new DescribeTargetHealthCommand({ TargetGroupArn: groupeCible }))).TargetHealthDescriptions ?? []
+            sain = cibles.length > 0 && cibles.every((t) => t.TargetHealth?.State === 'healthy')
+            if (!sain) morceaux.push(`ALB : ${cibles.length === 0 ? 'aucune cible enregistrée' : cibles.map((t) => `${t.TargetHealth?.State ?? '?'}${t.TargetHealth?.Reason !== undefined ? ` (${t.TargetHealth.Reason})` : ''}`).join(', ')}`)
+          } catch (e) {
+            morceaux.push(`ALB : santé illisible (${e instanceof Error ? e.name : 'erreur'})`)
+          }
+        }
+        const detail = morceaux.join(' ; ').slice(0, 395)
+        sortie.set(brique, { voulu: s.desiredCount ?? 0, enCours: s.runningCount ?? 0, deploiement, ...(sain !== undefined ? { sain } : {}), ...(detail !== '' ? { detail } : {}) })
       }
       return sortie
     },

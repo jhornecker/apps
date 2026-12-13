@@ -6,12 +6,13 @@ import { fileURLToPath } from 'node:url'
 import { domainesOperateur, ErreurDescripteur } from './descripteur.ts'
 import { proxy, type Contexte } from './commandes.ts'
 import { awsSdk } from './aws/sdk.ts'
+import { tracerPort } from './aws/trace.ts'
 import { chargerSecretsAws, ErreurSecretsAws } from './aws/lambda.ts'
 import type { ConfigEcs, PortAws } from './aws/port.ts'
 import { executeurReel } from './executeur.ts'
 import { rafraichirEtat } from './etat.ts'
 import { lireDescripteurClient, listerCodes, racineAbsolue, ErreurSpawner, verifierCode } from './registre.ts'
-import { pilotageDe, veiller } from './veiller.ts'
+import { pilotageDe, veiller, type OptionsVerification } from './veiller.ts'
 import { RACINE_PAR_DEFAUT } from './rendu-compose.ts'
 import { ErreurSecrets } from './secrets.ts'
 import { ErreurRendu } from './rendu-compose.ts'
@@ -49,6 +50,7 @@ Pilote (option globale --pilote, ou CADRE_SPAWNER_PILOTE ; défaut compose) :
 Environnement :
   CADRE_SPAWNER_RACINE   racine du registre (défaut ${RACINE_PAR_DEFAUT})
   CADRE_SPAWNER_PILOTE   pilote par défaut : compose | kubernetes | ecs
+  CADRE_VERIF_DELAI_S    contrôle automatique de la stack après création/mise à jour (ecs, kubernetes), en secondes (défaut 420 ; 0 : désactivé)
   CADRE_K8S_CHART        chart Helm (défaut : infrastructure/k8s/cadre du dépôt)
   CADRE_K8S_CLASSE_INGRESS, CADRE_K8S_CLUSTER_ISSUER, CADRE_K8S_STORAGE_CLASS, CADRE_K8S_NAMESPACE_INGRESS,
   CADRE_K8S_REGISTRE, CADRE_K8S_PULL_SECRETS (noms séparés par des virgules)   réglages du cluster, pilote kubernetes
@@ -223,7 +225,7 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
   if (pilote === 'ecs' || (commande === 'veiller' && texteNonVide(deps.env['CADRE_ECS_CLUSTER']) !== undefined)) {
     try {
       const config = configEcs(deps.env)
-      ctxPilote = { ...ctx, ecs: { aws: deps.aws?.(config) ?? awsSdk(config), config } }
+      ctxPilote = { ...ctx, ecs: { aws: deps.aws?.(config) ?? tracerPort(awsSdk(config), deps.ecrire, deps.ecrireErreur), config } }
     } catch (e) {
       deps.ecrireErreur(e instanceof ErreurSpawner ? e.message : 'Configuration ecs invalide')
       return 2
@@ -286,14 +288,14 @@ const lancer = async (ctx: Contexte, deps: DependancesCli, commande: string, res
           process.once('SIGINT', stop)
           process.once('SIGTERM', stop)
         }
-        await veiller(ctx, { piloteParDefaut: pilote, intervalleMs: secondes * 1000, continuer: () => !arret })
+        await veiller(ctx, { piloteParDefaut: pilote, intervalleMs: secondes * 1000, continuer: () => !arret, ...verifDe(deps.env) })
         break
       }
       case 'ecouter-lambda': {
         const port = Number(extraireOption(args, '--port') ?? deps.env['AWS_LWA_PORT'] ?? '8080')
         exigerArguments(args, 0, 'ecouter-lambda [--port <n>]')
         if (!Number.isInteger(port) || port < 1 || port > 65535) throw new ErreurSpawner('Port invalide')
-        await ecouterLambda(ctx, pilote, port)
+        await ecouterLambda(ctx, pilote, port, verifDe(deps.env))
         break
       }
       case 'mettre-a-jour':
@@ -335,7 +337,14 @@ const lancer = async (ctx: Contexte, deps: DependancesCli, commande: string, res
  * (la fonction a aussi une concurrence réservée de 1) ; une invocation arrivée pendant une passe en attend la fin puis
  * en refait une, pour ne jamais laisser une demande déposée entre-temps.
  */
-const ecouterLambda = (ctx: Contexte, pilote: Pilote, port: number): Promise<void> =>
+/** Contrôle automatique après création (ecs, kubernetes) : CADRE_VERIF_DELAI_S secondes au plus (défaut 420, 0 : désactivé). */
+const verifDe = (env: Readonly<Record<string, string | undefined>>): { readonly verification?: OptionsVerification } => {
+  const brut = env['CADRE_VERIF_DELAI_S']
+  const s = brut === undefined || brut.trim() === '' ? 420 : Number(brut)
+  return Number.isFinite(s) && s > 0 ? { verification: { delaiMs: s * 1000, intervalleMs: 10_000 } } : {}
+}
+
+const ecouterLambda = (ctx: Contexte, pilote: Pilote, port: number, verif: { readonly verification?: OptionsVerification }): Promise<void> =>
   new Promise((resoudre) => {
     let enCours: Promise<void> = Promise.resolve()
     const serveur = createServer((req, rep) => {
@@ -348,7 +357,7 @@ const ecouterLambda = (ctx: Contexte, pilote: Pilote, port: number): Promise<voi
         return
       }
       req.resume() // le contenu de l'événement ne sert pas : la vérité est dans le registre
-      enCours = enCours.then(() => veiller(ctx, { piloteParDefaut: pilote, intervalleMs: 1000, continuer: () => false }))
+      enCours = enCours.then(() => veiller(ctx, { piloteParDefaut: pilote, intervalleMs: 1000, continuer: () => false, ...verif }))
       void enCours.then(() => rep.writeHead(200, { 'content-type': 'application/json' }).end('{"passe":"faite"}'))
     })
     serveur.listen(port, '127.0.0.1', () => ctx.ecrire(`Spawner Lambda : écoute sur 127.0.0.1:${String(port)} (POST /events, GET /sante)`))

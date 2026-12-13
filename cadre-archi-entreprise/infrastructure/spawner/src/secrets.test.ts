@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { descripteurExemple, descripteurMaximal } from './essais/fixtures.ts'
 import type { Executeur } from './executeur.ts'
@@ -73,14 +74,16 @@ describe('secrets', () => {
     }
   })
 
-  it('chiffre par l\'entrée standard, jamais en argument', async () => {
-    let vu: { args: readonly string[]; entree: string | undefined } | undefined
-    const exec: Executeur = (_c, args, o) => {
-      vu = { args, entree: o?.entree }
+  it('chiffre par un fichier temporaire (effacé ensuite), jamais en argument', async () => {
+    let vu: { args: readonly string[]; entree: string | undefined; fichier: string } | undefined
+    const exec: Executeur = (_c, args) => {
+      const fichier = String(args[args.length - 1])
+      vu = { args, entree: readFileSync(fichier, 'utf8'), fichier }
       return Promise.resolve({ code: 0, sortie: 'sops:\n  enc: ...\n', erreur: '' })
     }
     await chiffrerSecrets({ CADRE_OIDC_CLIENT_SECRET: 'valeur-secrete' }, '/srv/cadre/clients/acme/secrets.enc.yaml', exec)
     expect(vu?.args.join(' ')).not.toContain('valeur-secrete')
     expect(vu?.entree).toContain('valeur-secrete')
+    expect(existsSync(vu?.fichier ?? '/')).toBe(false)
   })
 })
