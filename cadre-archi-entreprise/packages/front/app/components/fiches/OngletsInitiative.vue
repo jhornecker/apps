@@ -82,7 +82,7 @@ const { t } = useI18n()
           @change="emit('change')"
         />
         <OngletArchitecture
-          :fiche="fiche"
+          :id="fiche.id"
           @change="emit('change')"
         />
       </div>
