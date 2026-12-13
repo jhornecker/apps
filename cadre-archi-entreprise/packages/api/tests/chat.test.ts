@@ -154,7 +154,7 @@ describe('POST /commandes/deposerFichierChat', () => {
 })
 
 describe('POST /commandes/retirerFichierChat (UX-E13-L6, § 22, contrat)', () => {
-  it('la route existe et valide son entrée ; le lecteur est refusé (403) ; le corps est un bouchon (non_implemente)', async () => {
+  it('la route existe et valide son entrée ; le lecteur est refusé (403) ; un fichier absent est introuvable (404)', async () => {
     const a = await demarrer()
     const id = await a.creer()
     const corps = { conversation: id, fichier: 'F1' }
@@ -162,9 +162,7 @@ describe('POST /commandes/retirerFichierChat (UX-E13-L6, § 22, contrat)', () =>
     expect((await a.post('/commandes/retirerFichierChat', { conversation: '../x', fichier: 'F1' })).statusCode).toBe(400)
     expect((await a.post('/commandes/retirerFichierChat', { conversation: id, fichier: 'cible.md' })).statusCode).toBe(400)
     expect((await a.post('/commandes/retirerFichierChat', { ...corps, nom: 'x' })).statusCode).toBe(400)
-    const bouchon = await a.post('/commandes/retirerFichierChat', corps)
-    expect(bouchon.statusCode).toBe(400)
-    expect(JSON.stringify(bouchon.json())).toContain('non_implemente')
+    expect((await a.post('/commandes/retirerFichierChat', corps)).statusCode).toBe(404)
   })
 })
 

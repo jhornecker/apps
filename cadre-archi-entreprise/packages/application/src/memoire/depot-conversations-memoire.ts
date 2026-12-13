@@ -66,6 +66,10 @@ export class DepotConversationsMemoire implements DepotConversations {
     return this.#fichiers.get(`${proprietaire}/${id}/${fichier}`)
   }
 
+  async supprimerFichier(proprietaire: string, id: string, fichier: FichierId): Promise<void> {
+    this.#fichiers.delete(`${proprietaire}/${id}/${fichier}`)
+  }
+
   /** Test seulement : combien de fichiers sont stockés. */
   get nombreFichiers(): number {
     return this.#fichiers.size

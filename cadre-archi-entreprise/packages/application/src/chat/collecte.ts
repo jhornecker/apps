@@ -39,7 +39,7 @@ export const resultatCollecte = (lignes: readonly BilanLigne[]): Proposition['re
 
 const lireClasseur = async (deps: DepsChat, proprietaire: string, conv: Conversation, fichier: string): Promise<Uint8Array | undefined> => {
   const meta = conv.fichiers.find((f) => f.id === fichier)
-  if (meta?.format !== 'xlsx') return undefined
+  if (meta?.format !== 'xlsx' || meta.retireLe !== null) return undefined
   return deps.conversations?.lireFichier(proprietaire, conv.id, meta.id)
 }
 

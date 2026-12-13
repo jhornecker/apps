@@ -558,9 +558,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerFichierChat: async (i, j) => {
     const conversations = new DepotConversationsMemoire()
     const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-30T10:00:00.000Z')
-    const r = await retirerFichierChat({ ...(await base(i, j)), conversations })({ conversation: c.id, fichier: 'F1' })
-    // Bouchon du Contrat (UX-E13-L6) : le droit est passé quand l'erreur est `non_implemente` ; l'étape back retire ce détour.
-    return !r.ok && r.erreur.code === 'validation' && JSON.stringify(r.erreur).includes('non_implemente') ? { ok: true, valeur: null } : r
+    // Un fichier F1 déjà déposé (écrit directement : le dépôt a son propre contrôle, qui ne doit pas se mêler à celui du retrait).
+    await conversations.ecrire({ ...c, fichiers: [{ id: 'F1', nom: 'a.md', format: 'md', taille: 5, caracteres: 5, passages: [{ repere: 'p', texte: 'texte' }], deposeLe: c.creeLe, retireLe: null }] })
+    return retirerFichierChat({ ...(await base(i, j)), conversations })({ conversation: c.id, fichier: 'F1' })
   },
   arreterMasse: async (i, j) => (await avecProposition(i, j, 'en_cours')).cas.arreterMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   lireLignesMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.lireLignesMasse({ id: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),

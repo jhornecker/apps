@@ -183,6 +183,7 @@
     "refus_source": {
       "types_melanges": "Le tableau parle de plusieurs types d'objets : une mise à jour ne porte que sur un type à la fois.",
       "source_illisible": "Le tableau n'a pas pu être lu.",
+      "fichier_retire": "Ce fichier a été retiré de la conversation : il ne peut plus être lu.",
       "source_vide": "Le tableau ne contient aucune ligne.",
       "trop_de_lignes": "Le tableau compte {nombre} lignes ; le plafond est de {plafond}.",
       "aucune_colonne_utilisable": "Aucune colonne du tableau ne peut être utilisée.",

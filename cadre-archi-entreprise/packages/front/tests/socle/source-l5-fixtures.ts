@@ -665,7 +665,8 @@ export const REFUS_EMIS: readonly string[] = [
   "aucune_colonne_utilisable",
   "type_inconnu",
   "en_tetes_introuvables",
-  "trop_de_lectures"
+  "trop_de_lectures",
+  "fichier_retire"
 ]
 
 /** Champs qu'une source peut mettre à jour (massables, hors référence) pour au moins un type : chacun doit avoir son libellé (`chat.champ.*` ou `fiche.champ.*`). */

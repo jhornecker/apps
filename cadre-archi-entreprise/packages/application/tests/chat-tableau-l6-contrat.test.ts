@@ -67,7 +67,7 @@ describe('usages, niveaux et limites de la lecture', () => {
   })
 })
 
-describe('retirerFichierChat (bouchon, § 22)', () => {
+describe('retirerFichierChat (contrat, § 22)', () => {
   const demarrer = (roles: Parameters<typeof monde>[0]) => {
     const m = monde(roles, 'a.durand')
     const assistant = new AssistantFactice(['ok'], true, [{ texte: 'ok' }])
@@ -79,7 +79,7 @@ describe('retirerFichierChat (bouchon, § 22)', () => {
     for (const fichier of ['../etc/passwd', 'budget.xlsx', 'F0', '']) expect(EntreeRetirerFichierChat.safeParse({ conversation: 'CNV-0123456789ab', fichier }).success, fichier).toBe(false)
     expect(EntreeRetirerFichierChat.safeParse({ conversation: 'CNV-0123456789ab', fichier: 'F1', nom: 'x' }).success).toBe(false)
   })
-  it('le lecteur est refusé ; les autres rôles atteignent le bouchon, qui répond non_implemente', async () => {
+  it('le lecteur est refusé ; un autre rôle atteint le use case, qui ne trouve pas un fichier absent', async () => {
     expect(PERMISSIONS.retirerFichierChat).not.toContain('lecteur')
     const e = demarrer(['lecteur'])
     const c = await e.conversations.creer('a.durand', '2026-12-09T10:00:00.000Z')
@@ -87,8 +87,7 @@ describe('retirerFichierChat (bouchon, § 22)', () => {
     const f = demarrer(['architecte'])
     const d = await f.conversations.creer('a.durand', '2026-12-09T10:00:00.000Z')
     const r = await f.cas.retirerFichierChat({ conversation: d.id, fichier: 'F1' })
-    expect(r.ok).toBe(false)
-    expect(JSON.stringify(r)).toContain('non_implemente')
+    expect(r).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
   it('une entrée invalide est refusée avant tout', async () => {
     const f = demarrer(['architecte'])

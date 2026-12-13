@@ -151,6 +151,13 @@ export class DepotConversationsFichiers implements DepotConversations {
     await rename(temporaire, join(dossier, `${fichier}.bin`))
   }
 
+  async supprimerFichier(proprietaire: string, id: string, fichier: Fichier): Promise<void> {
+    const dossier = this.#chemin(proprietaire, id, '.fichiers')
+    if (dossier === undefined || !FichierId.safeParse(fichier).success) return
+    if ((await this.lire(proprietaire, id)) === undefined) return
+    await rm(join(dossier, `${fichier}.bin`), { force: true })
+  }
+
   async lireFichier(proprietaire: string, id: string, fichier: Fichier): Promise<Uint8Array | undefined> {
     const dossier = this.#chemin(proprietaire, id, '.fichiers')
     if (dossier === undefined || !FichierId.safeParse(fichier).success) return undefined

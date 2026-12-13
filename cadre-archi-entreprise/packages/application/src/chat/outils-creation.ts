@@ -89,7 +89,7 @@ export const construireProposition = async (
   if (objets.length === 0 || objets.length > LIMITES_CHAT.propositionObjets) return { erreur: { code: 'nombre_objets_invalide' } }
   const refusDroits = erreurDroits(c, objets)
   if (refusDroits !== undefined) return { erreur: refusDroits }
-  const connus = new Set(c.conversation.fichiers.map((f) => f.id))
+  const connus = new Set(c.conversation.fichiers.filter((f) => f.retireLe === null).map((f) => f.id))
   const refusFichier = erreurFichier(objets, connus)
   if (refusFichier !== undefined) return { erreur: refusFichier }
   const v = await verifierProposition(objets, c.deps)

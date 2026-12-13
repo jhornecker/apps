@@ -146,8 +146,10 @@ export const construireContexte = (entree: {
   const c = entree.conversation
 
   // Fichiers : au plus la moitié du budget, répartie entre eux, plafonnée par fichier.
-  const parFichier = c.fichiers.length === 0 ? 0 : Math.min(LIMITES_CHAT.fichierContexte, Math.floor((budgetCaracteres * LIMITES_CHAT.partFichiers) / c.fichiers.length))
-  const blocsFichiers: DonneeAssistant[] = c.fichiers.map((f, i) => ({ nom: `fichier_${String(i + 1)}`, contenu: `${f.id} · ${f.nom}\n${texteFichier(f, parFichier)}` }))
+  // § 22 : un fichier retiré n'est jamais montré au modèle (ni son nom ni son rang).
+  const actifs = c.fichiers.filter((f) => f.retireLe === null)
+  const parFichier = actifs.length === 0 ? 0 : Math.min(LIMITES_CHAT.fichierContexte, Math.floor((budgetCaracteres * LIMITES_CHAT.partFichiers) / actifs.length))
+  const blocsFichiers: DonneeAssistant[] = actifs.map((f, i) => ({ nom: `fichier_${String(i + 1)}`, contenu: `${f.id} · ${f.nom}\n${texteFichier(f, parFichier)}` }))
 
   const correspondances = resumeCorrespondances(c, masquerTableau)
   const lectures = resumeLectures(c)

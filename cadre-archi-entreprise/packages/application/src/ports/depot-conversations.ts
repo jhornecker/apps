@@ -18,6 +18,8 @@ export interface DepotConversations {
   purger(avant: Instant): Promise<number>
   ecrireFichier(proprietaire: string, id: string, fichier: FichierId, octets: Uint8Array): Promise<void>
   lireFichier(proprietaire: string, id: string, fichier: FichierId): Promise<Uint8Array | undefined>
+  /** Efface les octets d'un fichier de la conversation (UX-E13-L6 § 22) ; sans effet si le fichier ou la conversation est absent ou n'est pas à lui. */
+  supprimerFichier(proprietaire: string, id: string, fichier: FichierId): Promise<void>
 }
 
 /** Source d'aléa (jetons de proposition) : un port, car l'application n'importe pas `node:crypto`. */
