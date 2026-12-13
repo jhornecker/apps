@@ -3,11 +3,12 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import Carte from '~/components/socle/Carte.vue'
-import Pill from '~/components/socle/Pill.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CartePorte from './CartePorte.vue'
-import MeteoGouvernance from './MeteoGouvernance.vue'
-import ParcoursValidation from './ParcoursValidation.vue'
+import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
+import { useApiInstances } from '~/api/instances'
+import { useApiMep } from '~/api/mep'
+import { apresAujourdhui, porteIgnoree } from '~/utils/gouvernance-onglet'
 import type { ValidationApi } from '~/utils/validation'
 import { nomAffiche } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -32,6 +33,24 @@ const choix = ref('')
 const justification = ref('')
 const indisponible = ref(false)
 const generation = useGenerationDossier(() => props.id)
+const apiInstances = useApiInstances()
+const apiMep = useApiMep()
+const { date: formaterDate } = useFormat()
+const agendas = ref<{ typeInstance: string; seances: readonly { id: string; titre: string; date: string; statut: string }[] }[]>([])
+const documents = ref<{ hld?: boolean; securite?: boolean; conformite?: boolean }>({})
+const chargerContexte = async (): Promise<void> => {
+  try { const lu = await apiInstances.lireAgenda(); agendas.value = Array.isArray(lu) ? lu : [] } catch { agendas.value = [] }
+  try {
+    const v = await apiMep.lireMisesEnProduction({ id: props.id })
+    documents.value = Object.fromEntries((Array.isArray(v.documents) ? v.documents : []).map((d) => [d.type, d.lien !== null]))
+  } catch { documents.value = {} }
+}
+/** Séances à venir de l'instance de la porte : le choix se fait dans le calendrier, jamais à la main. */
+const seancesDe = (instance: string): { id: string; date: string; titre: string }[] =>
+  (agendas.value.find((a) => a.typeInstance === instance)?.seances ?? [])
+    .filter((s) => s.statut === 'planifiee')
+    .map((s) => ({ id: s.id, date: s.date, titre: t(`validation.porte.instance.${instance}`) }))
+    .toSorted((a, b) => a.date.localeCompare(b.date))
 
 const charger = async (): Promise<void> => {
   try {
@@ -41,10 +60,32 @@ const charger = async (): Promise<void> => {
     etat.value = 'erreur'
   }
 }
-onMounted(charger)
-watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
+onMounted(() => { void charger(); void chargerContexte() })
+watch(() => props.id, () => { etat.value = 'chargement'; void charger(); void chargerContexte() })
 
-const gouvernance = computed(() => donnees.value?.gouvernance)
+const libellesInstance = (code: string): string => t(`validation.porte.instance.${code}`)
+/** Décisions de l'initiative lues sur ses portes et son avis préalable (statuts annoncés par le serveur). */
+const decisions = computed(() => {
+  const l: { id: string; libelle: string; statut: string; date: string }[] = []
+  for (const p of donnees.value?.portes ?? []) {
+    if (p.decision !== null) l.push({ id: p.decision, libelle: t('validation.onglet.decision_porte', { porte: p.code.toUpperCase(), libelle: p.libelle }), statut: p.issue === 'no_go' ? 'refusee' : p.issue === 'ajourne' ? 'ajournee' : 'acceptee', date: p.franchieLe === null ? '' : formaterDate(p.franchieLe) })
+    const a = p.avis
+    if (a === null) continue
+    const id = a.decision ?? a.demande?.id
+    if (id !== undefined && id !== null) l.push({ id, libelle: t('validation.onglet.decision_avis'), statut: a.decision !== null ? 'rendue' : (a.demande?.statut ?? 'brouillon'), date: a.prochaineSeance ? formaterDate(a.prochaineSeance.date) : '' })
+  }
+  return l
+})
+/** Séances liées à l'initiative : celles choisies pour ses portes et celle de l'avis préalable. */
+const seancesLiees = computed(() => {
+  const l: { date: string; instance: string; usage: string }[] = []
+  for (const p of donnees.value?.portes ?? []) {
+    const a = p.avis?.prochaineSeance
+    if (a && apresAujourdhui(a.date)) l.push({ date: a.date, instance: t('validation.onglet.avis_da_sans_date'), usage: t('validation.onglet.seance_avis') })
+    if (p.prevue !== null && p.issue === null) l.push({ date: p.prevue, instance: libellesInstance(p.instance), usage: t('validation.onglet.seance_porte', { porte: p.code.toUpperCase() }) })
+  }
+  return l.toSorted((a, b) => a.date.localeCompare(b.date))
+})
 
 const ecrire = async <T,>(appel: () => Promise<T>): Promise<T | undefined> => {
   if (occupe.value) return undefined
@@ -83,8 +124,9 @@ const proposerComplexite = async (): Promise<void> => {
 }
 const validerComplexite = (): Promise<unknown> => (choix.value === '' ? Promise.resolve(undefined) : ecrire(() => api.validerComplexite({ id: props.id, complexite: choix.value })))
 /** Porte à préparer : la première que l'initiative n'a pas franchie (la porte B une fois la porte A franchie). */
+/** La seule porte dépliée : la première ni tranchée ni grisée. */
+const prochaine = computed(() => donnees.value?.portes.find((p) => p.issue === null && !porteIgnoree(p, donnees.value?.parcours ?? []))?.code)
 const porteSuivante = computed(() => donnees.value?.portes.find((p) => p.issue === null)?.code ?? 'b')
-const avisADemander = computed(() => donnees.value?.portes.some((p) => p.avis !== null && p.avis.decision === null && p.avis.demande === null) === true)
 const preparerDossier = async (): Promise<void> => {
   const porte = porteSuivante.value
   const r = await generation.suivre(porte, () => ecrire(() => api.preparerDossierPorte({ initiative: props.id, porte })))
@@ -104,50 +146,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
     v-else
     class="validation"
   >
-    <MeteoGouvernance
-      v-if="gouvernance"
-      :synthese="gouvernance"
-    />
-    <div class="entete">
-      <Pill
-        :libelle="t(`validation.cycle.${donnees.validation}`)"
-        :couleur="donnees.validation === 'abandonnee' ? 'ecart' : donnees.validation === 'ajournee' ? 'attente' : 'conforme'"
-      />
-      <Pill
-        v-if="donnees.complexite.valeur"
-        couleur="nuance"
-        :libelle="t('validation.complexite.valeur', { valeur: libelleComplexite(donnees.complexite.valeur) })"
-      />
-      <span
-        v-else
-        class="meta"
-      >{{ t('validation.complexite.non_renseignee') }}</span>
-      <span class="gestes">
-        <button
-          v-if="donnees.modifiable && avisADemander"
-          type="button"
-          class="geste"
-          :disabled="occupe"
-          @click="demanderAvis"
-        >
-          {{ t('validation.avis.demander_titre') }}
-        </button>
-        <button
-          v-if="donnees.modifiable"
-          type="button"
-          class="geste geste--principal"
-          :disabled="occupe || generation.porteEnCours.value !== null"
-          :aria-busy="generation.porteEnCours.value !== null"
-          @click="preparerDossier"
-        >
-          {{ generation.porteEnCours.value !== null ? t('validation.action.dossier_en_cours_bouton') : t('validation.action.dossier', { porte: porteSuivante.toUpperCase() }) }}
-        </button>
-      </span>
-    </div>
-
-    <MessageErreur
-      :message="erreur"
-    />
+    <MessageErreur :message="erreur" />
     <p
       v-if="generation.porteEnCours.value !== null"
       class="encours"
@@ -167,44 +166,41 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       {{ message }}
     </p>
 
-    <Carte :titre="t('validation.parcours.titre')">
-      <ParcoursValidation
-        :parcours="donnees.parcours"
-        :portes="donnees.portes"
-        :maturite="donnees.maturiteChiffrage"
-      />
-    </Carte>
-
-    <div class="colonnes">
-      <CartePorte
-        v-for="p in donnees.portes"
-        :key="p.code"
-        :porte="p"
-        :modifiable="donnees.modifiable"
-        :occupe="occupe"
-        :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
-        @planifier="planifier"
-        @attendu="attendu"
-        @proposer="proposer"
-        @demander-avis="demanderAvis"
-      />
-      <div class="droite">
-        <AlertesValidation
-          :alertes="donnees.alertes"
-          :initiative="id"
-        />
-        <Carte :titre="t('validation.complexite.titre')">
+    <CartePorte
+      v-for="p in donnees.portes"
+      :key="p.code"
+      :porte="p"
+      :modifiable="donnees.modifiable"
+      :occupe="occupe"
+      :ignoree="porteIgnoree(p, donnees.parcours)"
+      :deplie="p.code === prochaine"
+      :seances="seancesDe(p.instance)"
+      :documents="documents"
+      :complexite="donnees.complexite.valeur"
+      :maturite="donnees.maturiteChiffrage"
+      :dossier-en-cours="generation.porteEnCours.value !== null"
+      :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
+      @planifier="planifier"
+      @attendu="attendu"
+      @proposer="proposer"
+      @demander-avis="demanderAvis"
+      @preparer-dossier="preparerDossier"
+    >
+      <template #complexite>
+        <span
+          v-if="donnees.complexite.valeur && donnees.complexite.validePar"
+          class="meta"
+        > · {{ t('validation.complexite.validee_par', { personne: nomAffiche(donnees.noms, donnees.complexite.validePar) }) }}</span>
+        <details
+          v-if="donnees.modifiable && !donnees.complexite.valeur"
+          class="complexite-form"
+        >
+          <summary>{{ t('validation.complexite.valider') }}</summary>
           <p
-            v-if="donnees.complexite.proposee && !donnees.complexite.valeur"
+            v-if="donnees.complexite.proposee"
             class="meta"
           >
             {{ t('validation.complexite.proposee', { valeur: libelleComplexite(donnees.complexite.proposee) }) }}
-          </p>
-          <p
-            v-if="donnees.complexite.valeur && donnees.complexite.validePar"
-            class="meta"
-          >
-            {{ libelleComplexite(donnees.complexite.valeur) }} · {{ t('validation.complexite.validee_par', { personne: nomAffiche(donnees.noms, donnees.complexite.validePar) }) }}
           </p>
           <p
             v-if="justification"
@@ -219,24 +215,25 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
             {{ t('validation.complexite.indisponible') }}
           </p>
           <form
-            v-if="donnees.modifiable"
             class="complexite"
             @submit.prevent="validerComplexite"
           >
-            <label>
-              {{ t('validation.complexite.choisir') }}
-              <select
-                v-model="choix"
-                :disabled="occupe"
+            <select
+              v-model="choix"
+              :disabled="occupe"
+              :aria-label="t('validation.complexite.choisir')"
+            >
+              <option value="">
+                {{ t('validation.complexite.aucune') }}
+              </option>
+              <option
+                v-for="c in donnees.complexite.choix"
+                :key="c"
+                :value="c"
               >
-                <option value="">{{ t('validation.complexite.aucune') }}</option>
-                <option
-                  v-for="c in donnees.complexite.choix"
-                  :key="c"
-                  :value="c"
-                >{{ libelleComplexite(c) }}</option>
-              </select>
-            </label>
+                {{ libelleComplexite(c) }}
+              </option>
+            </select>
             <button
               type="submit"
               :disabled="occupe || choix === ''"
@@ -251,19 +248,76 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
               {{ t('validation.complexite.proposer') }}
             </button>
           </form>
-        </Carte>
-      </div>
+        </details>
+      </template>
+    </CartePorte>
+
+    <AlertesValidation
+      :alertes="donnees.alertes"
+      :initiative="id"
+    />
+
+    <div class="bas">
+      <Carte :titre="t('validation.onglet.decisions')">
+        <table
+          v-if="decisions.length > 0"
+          class="liste"
+        >
+          <tbody>
+            <tr
+              v-for="d in decisions"
+              :key="d.id"
+            >
+              <td><IdLink :id="d.id" /> {{ d.libelle }}</td>
+              <td>{{ t(`validation.onglet.statut.${d.statut}`) }}</td>
+              <td>{{ d.date }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p
+          v-else
+          class="meta"
+        >
+          {{ t('validation.onglet.decision_aucune') }}
+        </p>
+        <BlocJurisprudence
+          :id="id"
+          compact
+        />
+      </Carte>
+      <Carte :titre="t('validation.onglet.seances')">
+        <table
+          v-if="seancesLiees.length > 0"
+          class="liste"
+        >
+          <tbody>
+            <tr
+              v-for="s in seancesLiees"
+              :key="`${s.date}|${s.usage}`"
+            >
+              <td>{{ formaterDate(s.date) }}</td>
+              <td>{{ s.instance }}</td>
+              <td>{{ s.usage }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p
+          v-else
+          class="meta"
+        >
+          {{ t('validation.onglet.seances_aucune') }}
+        </p>
+      </Carte>
     </div>
   </div>
 </template>
 
 <style scoped>
 .validation { display: grid; gap: 1.25rem; }
-.entete { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-.gestes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.geste--principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
-.colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
-.droite { display: grid; gap: 1.25rem; }
+.bas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.liste { width: 100%; border-collapse: collapse; }
+.liste td { padding: 0.4rem 0.25rem; border-bottom: 1px solid var(--bordure); }
+.complexite-form { display: inline-block; margin-left: 0.5rem; }
 .meta { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .erreur, .message { margin: 0; }
 .encours { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); color: var(--texte-secondaire); }
@@ -275,5 +329,5 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 .complexite label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
-@media (max-width: 1100px) { .colonnes { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .bas { grid-template-columns: 1fr; } }
 </style>
