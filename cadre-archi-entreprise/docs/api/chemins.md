@@ -68,7 +68,6 @@ Généré du catalogue (`pnpm catalogue:api`). Les anciens chemins restent en al
 | `POST /commandes/definirTransversesInitiative` | PATCH `/budget/initiatives/{id}/transverses` | definirTransversesInitiative |
 | `POST /commandes/demanderAvisArchitecture` | POST `/initiatives/{id}:demander-avis-architecture` | demanderAvisArchitecture |
 | `POST /commandes/demanderPropositionsNotation` | POST `/notation:demander-propositions` | demanderPropositionsNotation |
-| `POST /commandes/deposerIdee` | POST `/idees` | deposerIdee |
 | `POST /commandes/desinscrireAdr` | POST `/decisions/{adr}:desinscrire` | desinscrireAdr |
 | `POST /commandes/ecarterIdee` | POST `/idees/{id}:ecarter` | ecarterIdee |
 | `POST /commandes/ecarterPropositionNotation` | POST `/applications/{id}:ecarter-proposition` | ecarterPropositionNotation |
@@ -115,7 +114,6 @@ Généré du catalogue (`pnpm catalogue:api`). Les anciens chemins restent en al
 | `POST /commandes/modifierCampagne` | PATCH `/budget/campagnes/{campagne}` | modifierCampagne |
 | `POST /commandes/modifierEquipe` | PATCH `/equipes/{code}` | modifierEquipe |
 | `POST /commandes/modifierGraphe` | PATCH `/evaluations/{id}/graphe` | modifierGraphe |
-| `POST /commandes/modifierIdee` | PATCH `/idees/{id}` | modifierIdee |
 | `POST /commandes/modifierLot` | PATCH `/lots/{lot}` | modifierLot |
 | `POST /commandes/modifierObjet` | PATCH `/objets/{id}` | modifierObjet |
 | `POST /commandes/modifierParametrageIdees` | PATCH `/idees/parametrage` | modifierParametrageIdees |

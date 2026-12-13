@@ -24081,6 +24081,175 @@
         }
       }
     },
+    "/commandes/deposerIdee": {
+      "post": {
+        "operationId": "deposerIdee",
+        "summary": "Deposer idee",
+        "tags": [
+          "idees"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "deposerIdee",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "type": "string"
+                  },
+                  "visuel": {
+                    "type": "object",
+                    "properties": {
+                      "nom": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "contenuBase64": {
+                        "type": "string",
+                        "maxLength": 3000000
+                      }
+                    },
+                    "required": [
+                      "nom",
+                      "contenuBase64"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "corps": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "gains": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "texte": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "montantAnnuel": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "enjeux": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_723ccc12f754"
+                    }
+                  },
+                  "portefeuille": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liensDocuments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_062ecf463fa4"
+                    }
+                  }
+                },
+                "required": [
+                  "titre"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^IDE-\\d{3,}$"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/commandes/extraireDepuisDocuments": {
       "post": {
         "operationId": "extraireDepuisDocuments",
@@ -25678,6 +25847,186 @@
                     "chemin",
                     "ajoutePar",
                     "date"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/modifierIdee": {
+      "post": {
+        "operationId": "modifierIdee",
+        "summary": "Modifier idee",
+        "tags": [
+          "idees"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "modifierIdee",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^IDE-\\d{3,}$"
+                  },
+                  "titre": {
+                    "type": "string"
+                  },
+                  "visuel": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "nom": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 255
+                          },
+                          "contenuBase64": {
+                            "type": "string",
+                            "maxLength": 3000000
+                          }
+                        },
+                        "required": [
+                          "nom",
+                          "contenuBase64"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "corps": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "gains": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "texte": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "montantAnnuel": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "enjeux": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_723ccc12f754"
+                    }
+                  },
+                  "portefeuille": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "liensDocuments": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_062ecf463fa4"
+                    }
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^IDE-\\d{3,}$"
+                    }
+                  },
+                  "required": [
+                    "id"
                   ],
                   "additionalProperties": false
                 }
@@ -35289,149 +35638,6 @@
             "$ref": "#/components/responses/erreur429"
           }
         }
-      },
-      "post": {
-        "operationId": "deposerIdee",
-        "summary": "Deposer idee",
-        "tags": [
-          "idees"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "deposerIdee",
-        "x-cadre-roles": [
-          "architecte",
-          "decideur",
-          "porteur",
-          "lecteur",
-          "responsable_production"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/S_01e6b0b99e58ae95"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^IDE-\\d{3,}$"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
-      }
-    },
-    "/commandes/deposerIdee": {
-      "post": {
-        "operationId": "deposerIdee_ancien_chemin",
-        "summary": "Deposer idee (ancien chemin : utiliser POST /idees)",
-        "tags": [
-          "idees"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "deposerIdee",
-        "x-cadre-roles": [
-          "architecte",
-          "decideur",
-          "porteur",
-          "lecteur",
-          "responsable_production"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/S_01e6b0b99e58ae95"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^IDE-\\d{3,}$"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        },
-        "deprecated": true
       }
     },
     "/idees:archiver": {
@@ -36282,189 +36488,6 @@
             "$ref": "#/components/responses/erreur429"
           }
         }
-      },
-      "patch": {
-        "operationId": "modifierIdee",
-        "summary": "Modifier idee",
-        "tags": [
-          "idees"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "modifierIdee",
-        "x-cadre-roles": [
-          "architecte",
-          "decideur",
-          "porteur",
-          "lecteur",
-          "responsable_production"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "titre": {
-                    "type": "string"
-                  },
-                  "visuel": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "nom": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 255
-                          },
-                          "contenuBase64": {
-                            "type": "string",
-                            "maxLength": 3000000
-                          }
-                        },
-                        "required": [
-                          "nom",
-                          "contenuBase64"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "corps": {
-                    "type": "string",
-                    "maxLength": 5000
-                  },
-                  "gains": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "texte": {
-                            "default": null,
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 300
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "montantAnnuel": {
-                            "default": null,
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "enjeux": {
-                    "maxItems": 5,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/S_723ccc12f754"
-                    }
-                  },
-                  "portefeuille": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]{0,39}$"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "liensDocuments": {
-                    "maxItems": 10,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/S_062ecf463fa4"
-                    }
-                  }
-                },
-                "required": [],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^IDE-\\d{3,}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^IDE-\\d{3,}$"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
       }
     },
     "/commandes/supprimerIdee": {
@@ -36499,187 +36522,6 @@
                 "required": [
                   "id",
                   "motif"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^IDE-\\d{3,}$"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        },
-        "deprecated": true
-      }
-    },
-    "/commandes/modifierIdee": {
-      "post": {
-        "operationId": "modifierIdee_ancien_chemin",
-        "summary": "Modifier idee (ancien chemin : utiliser PATCH /idees/{id})",
-        "tags": [
-          "idees"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "modifierIdee",
-        "x-cadre-roles": [
-          "architecte",
-          "decideur",
-          "porteur",
-          "lecteur",
-          "responsable_production"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "pattern": "^IDE-\\d{3,}$"
-                  },
-                  "titre": {
-                    "type": "string"
-                  },
-                  "visuel": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "nom": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 255
-                          },
-                          "contenuBase64": {
-                            "type": "string",
-                            "maxLength": 3000000
-                          }
-                        },
-                        "required": [
-                          "nom",
-                          "contenuBase64"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "corps": {
-                    "type": "string",
-                    "maxLength": 5000
-                  },
-                  "gains": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "texte": {
-                            "default": null,
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 300
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "montantAnnuel": {
-                            "default": null,
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "enjeux": {
-                    "maxItems": 5,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/S_723ccc12f754"
-                    }
-                  },
-                  "portefeuille": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]{0,39}$"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "liensDocuments": {
-                    "maxItems": 10,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/S_062ecf463fa4"
-                    }
-                  }
-                },
-                "required": [
-                  "id"
                 ],
                 "additionalProperties": false
               }
@@ -69305,17 +69147,6 @@
         "minimum": 0,
         "maximum": 9007199254740991
       },
-      "S_01e6b0b99e58ae95": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_eca05dfa1036010a"
-        },
-        "required": [
-          "titre"
-        ],
-        "additionalProperties": false
-      },
       "S_0304d8a6d28c": {
         "oneOf": [
           {
@@ -94874,98 +94705,6 @@
           "a",
           "b"
         ]
-      },
-      "S_eca05dfa1036010a": {
-        "titre": {
-          "type": "string"
-        },
-        "visuel": {
-          "type": "object",
-          "properties": {
-            "nom": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 255
-            },
-            "contenuBase64": {
-              "type": "string",
-              "maxLength": 3000000
-            }
-          },
-          "required": [
-            "nom",
-            "contenuBase64"
-          ],
-          "additionalProperties": false
-        },
-        "corps": {
-          "type": "string",
-          "maxLength": 5000
-        },
-        "gains": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "texte": {
-                  "default": null,
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 300
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "montantAnnuel": {
-                  "default": null,
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "enjeux": {
-          "maxItems": 5,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_723ccc12f754"
-          }
-        },
-        "portefeuille": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,39}$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "liensDocuments": {
-          "maxItems": 10,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_062ecf463fa4"
-          }
-        }
       },
       "S_ecbc3cbb98b3": {
         "type": "object",

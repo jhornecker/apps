@@ -107,6 +107,7 @@
 | POST | `/commandes/appliquerImportNotation` | commande | appliquerImportNotation | architecte |
 | POST | `/commandes/chargerJeuDonnees` | commande | chargerJeuDonnees | architecte |
 | POST | `/commandes/deposerFichierChat` | commande | deposerFichierChat | architecte, decideur, porteur |
+| POST | `/commandes/deposerIdee` | commande | deposerIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/extraireDepuisDocuments` | commande | extraireDepuisDocuments | architecte |
 | POST | `/commandes/gererActionRevue` | commande | gererActionRevue | architecte |
 | POST | `/commandes/gererLien` | commande | gererLien | architecte, porteur |
@@ -116,6 +117,7 @@
 | POST | `/commandes/importerTranscription` | commande | importerTranscription | architecte |
 | POST | `/commandes/joindreDocument` | commande | joindreDocument | architecte, porteur |
 | POST | `/commandes/joindreDocumentIdee` | commande | joindreDocumentIdee | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/commandes/modifierIdee` | commande | modifierIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
 | GET | `/decisions-en-attente` | lecture | decisionsEnAttente | architecte, decideur, porteur, lecteur, responsable_production |
@@ -167,11 +169,9 @@
 | GET | `/gabarits/:gabarit` | lecture | obtenirGabarit | architecte |
 | POST | `/gaps` | commande | creerGap | architecte |
 | GET | `/idees` | lecture | listerIdees | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/idees` | commande | deposerIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/idees::archiver` | commande | archiverIdees | architecte |
 | DELETE | `/idees/:id` | commande | supprimerIdee | architecte |
 | GET | `/idees/:id` | lecture | lireIdee | architecte, decideur, porteur, lecteur, responsable_production |
-| PATCH | `/idees/:id` | commande | modifierIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/idees/:id::commenter` | commande | commenterIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/idees/:id::ecarter` | commande | ecarterIdee | architecte, decideur, porteur |
 | POST | `/idees/:id::incorporer` | commande | incorporerIdee | architecte, decideur, porteur |

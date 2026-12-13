@@ -1,4 +1,5 @@
 import { porteBrut, porteFetch } from '#porte'
+import { resoudreCommande } from '~/api/commande-chemin'
 import type { MethodeEcriture, PorteBrut, PorteFetch, TransportApi } from '~/api/transport'
 import { lireErreurApi } from '~/utils/actions'
 import { noterIndisponibilite } from '~/utils/indisponible'
@@ -29,8 +30,10 @@ export const creerClientApi = (fetcherBrut: Fetcher, brut: Brut = (url, init) =>
   }
   return {
     lire: <T>(chemin: string): Promise<T> => fetcher<T>(`/api/${chemin}`),
-    ecrire: async <T>(chemin: string, methode: MethodeEcriture, body?: unknown): Promise<T> =>
-      fetcher<T>(`/api/${chemin}`, { method: methode, body, headers: { 'x-csrf-token': await jetonCsrf() } }),
+    ecrire: async <T>(chemin: string, methode: MethodeEcriture, body?: unknown): Promise<T> => {
+      const e = resoudreCommande(chemin, methode, body)
+      return fetcher<T>(`/api/${e.chemin}`, { method: e.methode, body: e.corps, headers: { 'x-csrf-token': await jetonCsrf() } })
+    },
     /** Écriture dont la réponse est lue en flux (SSE) : le jeton CSRF est ajouté, la `Response` est rendue telle quelle. */
     flux: async (chemin: string, body: unknown, signal?: AbortSignal): Promise<Response> =>
       brut(`/api/${chemin}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'text/event-stream', 'x-csrf-token': await jetonCsrf() }, body: JSON.stringify(body), ...(signal === undefined ? {} : { signal }) }),

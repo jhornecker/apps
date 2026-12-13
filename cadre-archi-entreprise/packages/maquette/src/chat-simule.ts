@@ -52,9 +52,16 @@ export const creerChatSimule = (maintenant: () => string) => {
       const c = convs.find((x) => x.id === decodeURIComponent(m[1] ?? ''))
       return c === undefined ? erreur(404, 'objet_introuvable') : { statut: 200, corps: { ...c, fichiers: c.fichiers.map(vue) } }
     }
-    if (methode !== 'POST' || !chemin.startsWith('/api/commandes/')) return undefined
-    const nom = chemin.slice('/api/commandes/'.length)
-    const e = (corps ?? {}) as { conversation?: string; fichier?: string; nom?: string; id?: string; contenuBase64?: string }
+    // Chemins par ressource (UX-E18-F11) : les trois commandes simulées ici arrivent aussi sur leur chemin du catalogue.
+    const mFichier = /^\/api\/chat\/conversations\/([^/]+)\/fichiers\/([^/]+)$/.exec(chemin)
+    const mConv = /^\/api\/chat\/conversations\/([^/]+)$/.exec(chemin)
+    let nom = ''
+    let e = (corps ?? {}) as { conversation?: string; fichier?: string; nom?: string; id?: string; contenuBase64?: string }
+    if (methode === 'POST' && chemin === '/api/chat/conversations') nom = 'creerConversation'
+    else if (methode === 'DELETE' && mFichier !== null) { nom = 'retirerFichierChat'; e = { conversation: decodeURIComponent(mFichier[1] ?? ''), fichier: decodeURIComponent(mFichier[2] ?? '') } }
+    else if (methode === 'DELETE' && mConv !== null) { nom = 'supprimerConversation'; e = { id: decodeURIComponent(mConv[1] ?? '') } }
+    else if (methode === 'POST' && chemin.startsWith('/api/commandes/')) nom = chemin.slice('/api/commandes/'.length)
+    else return undefined
     if (nom === 'creerConversation') {
       const id = `CNV-${convs.length + 1}`
       convs.push({ ...graine(id), titre: 'Nouvelle conversation', messages: [], fichiers: [], creeLe: maintenant(), modifieLe: maintenant() })

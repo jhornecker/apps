@@ -85,9 +85,10 @@ export const reponseEstFlux = (statut: number, type: string | null): boolean => 
 /** Délais de la configuration du BFF (ms), tels que lus dans `runtimeConfig`. */
 export type DelaisAmont = { readonly delaiApiMs: unknown; readonly delaiCommandesMs: unknown; readonly delaiChatMs: unknown }
 
-/** Délai de l'appel amont : le flux du chat a le sien, une commande (`POST commandes/…`) le sien, toute autre requête le délai de l'API. */
+/** Délai de l'appel amont : le flux du chat a le sien, une commande (toute écriture) le sien, toute autre requête le délai de l'API. */
 export const delaiAmont = (delais: DelaisAmont, methode: string, chemin: string, flux: boolean): number => {
   if (flux) return Number(delais.delaiChatMs)
-  if (methode === 'POST' && chemin.startsWith('commandes/')) return Number(delais.delaiCommandesMs)
+  // Une commande : ancien chemin `commandes/<nom>` ou chemin par ressource (PATCH, DELETE, POST d'un geste) ; seule une lecture garde le délai de l'API.
+  if (methode !== 'GET' && methode !== 'HEAD') return Number(delais.delaiCommandesMs)
   return Number(delais.delaiApiMs)
 }

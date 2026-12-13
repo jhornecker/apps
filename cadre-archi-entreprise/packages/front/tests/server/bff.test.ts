@@ -274,6 +274,11 @@ describe('delaiAmont (proxy BFF)', () => {
   })
   it('garde le délai de l’API pour une lecture, même sous commandes/', () => {
     expect(delaiAmont(delais, 'GET', 'commandes/creerInitiative', false)).toBe(30_000)
-    expect(delaiAmont(delais, 'POST', 'objets/INI-001', false)).toBe(30_000)
+    expect(delaiAmont(delais, 'GET', 'objets/INI-001', false)).toBe(30_000)
+  })
+  it('donne aussi leur délai aux commandes sur un chemin par ressource (PATCH, DELETE, geste en POST)', () => {
+    expect(delaiAmont(delais, 'PATCH', 'objets/INI-001', false)).toBe(300_000)
+    expect(delaiAmont(delais, 'POST', 'decisions/ADR-001:decider', false)).toBe(300_000)
+    expect(delaiAmont(delais, 'DELETE', 'lots/INI-001-L1', false)).toBe(300_000)
   })
 })

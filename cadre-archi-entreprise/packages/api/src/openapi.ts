@@ -234,3 +234,16 @@ export const genererChemins = (catalogue: readonly EntreeCatalogue[]): string =>
   return ['# Chemins des commandes : ancien → nouveau', '', 'Généré du catalogue (`pnpm catalogue:api`). Les anciens chemins restent en alias déprécié pendant la migration.', '',
     '| Ancien chemin | Nouveau chemin | Opération |', '| --- | --- | --- |', ...lignes, ''].join('\n')
 }
+
+/**
+ * Table des chemins des commandes pour le front (`app/api/genere/chemins-commandes.ts`, UX-E18-F13) : nom d'opération → verbe et chemin (sans barre initiale, `{param}` à remplacer).
+ * Le transport du front envoie chaque commande sur son chemin par ressource ; une commande absente reste sur `commandes/<nom>`.
+ */
+export const genererCheminsFront = (catalogue: readonly EntreeCatalogue[]): string => {
+  const lignes = catalogue
+    .filter((e) => e.alias !== undefined)
+    .sort((a, b) => a.operation.localeCompare(b.operation))
+    .map((e) => `  ${e.operation}: ['${e.methode}', '${cheminOpenApi(e.chemin).replace(/^\//, '')}'],`)
+  return ['// Généré par `pnpm catalogue:api` (packages/api) depuis le catalogue d\'API : ne pas modifier à la main.', '// nom d\'opération → [verbe, chemin]. UX-E18-F13.',
+    "export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATCH' | 'DELETE', string]>> = {", ...lignes, '}', ''].join('\n')
+}
