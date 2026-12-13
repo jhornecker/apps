@@ -5,6 +5,8 @@
   "ouvrir": "Charger un jeu de données…",
   "fenetre_aide": "Remplace tout le référentiel actuel. Rien n'est modifié avant votre confirmation.",
   "choisir": "Choisir un fichier .zip",
+  "deposer": "ou le déposer ici",
+  "changer": "Cliquer pour en choisir un autre",
   "fichier": "{nom} · {objets} objets · {taille} Ko",
   "actuel": "Actuel",
   "apres": "Après chargement",

@@ -29,9 +29,19 @@ const dire = (e: unknown): void => {
 }
 const base64 = (o: Uint8Array): string => btoa(Array.from(o, (b) => String.fromCodePoint(b)).join(''))
 
-const choisir = async (ev: Event): Promise<void> => {
+const survol = ref(false)
+const nomFichier = ref('')
+const deposer = (ev: DragEvent): void => {
+  survol.value = false
+  const f = ev.dataTransfer?.files[0]
+  if (f !== undefined) void lire(f)
+}
+const choisir = (ev: Event): void => {
   const f = (ev.target as HTMLInputElement).files?.[0]
-  if (f === undefined) return
+  if (f !== undefined) void lire(f)
+}
+const lire = async (f: File): Promise<void> => {
+  nomFichier.value = f.name
   erreur.value = ''
   apercu.value = undefined
   try {
@@ -40,7 +50,7 @@ const choisir = async (ev: Event): Promise<void> => {
     if (!apercu.value.valide) erreur.value = t('chargement.invalide')
   } catch (e) { dire(e) }
 }
-const fermer = (): void => { ouvert.value = false; apercu.value = undefined; erreur.value = '' }
+const fermer = (): void => { ouvert.value = false; apercu.value = undefined; erreur.value = ''; nomFichier.value = '' }
 const remplacer = async (): Promise<void> => {
   if (envoi.value || apercu.value === undefined || !apercu.value.valide) return
   envoi.value = true
@@ -84,13 +94,27 @@ const remplacer = async (): Promise<void> => {
       <p class="aide">
         {{ t('chargement.fenetre_aide') }}
       </p>
-      <label class="fichier">
-        {{ t('chargement.choisir') }}
+      <label
+        class="fichier"
+        :class="{ survol }"
+        @dragover.prevent="survol = true"
+        @dragleave="survol = false"
+        @drop.prevent="deposer"
+      >
         <input
+          class="champ-fichier"
           type="file"
           accept=".zip,application/zip"
           @change="choisir"
         >
+        <span
+          class="icone"
+          aria-hidden="true"
+        />
+        <span class="texte">
+          <strong>{{ nomFichier || t('chargement.choisir') }}</strong>
+          <span class="aide">{{ nomFichier ? t('chargement.changer') : t('chargement.deposer') }}</span>
+        </span>
       </label>
       <template v-if="apercu && apercu.valide">
         <p>{{ t('chargement.fichier', { nom: apercu.nom, objets: n(apercu.totalApres), taille: n(ko(apercu.taille)) }) }}</p>
@@ -151,7 +175,13 @@ const remplacer = async (): Promise<void> => {
 .tableau th, .tableau td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); }
 .tableau thead th { background: var(--tableau-entete); }
 .resultat { margin: 0.75rem 0 0; }
-.fichier { display: block; border: 1.5px dashed var(--bordure-controle); border-radius: var(--rayon); padding: 0.9rem; margin: 0.5rem 0; color: var(--texte-secondaire); }
+.fichier { position: relative; display: flex; align-items: center; gap: 0.9rem; border: 1.5px dashed var(--bordure-controle); border-radius: var(--rayon); padding: 0.9rem 1rem; margin: 0.5rem 0 0.75rem; cursor: pointer; background: var(--surface-douce); transition: border-color var(--duree-effet), background var(--duree-effet); }
+.fichier:hover, .fichier.survol, .fichier:focus-within { border-color: var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
+.champ-fichier { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.icone { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--couleur-accent); color: var(--couleur-sur-accent); font-size: 1.1rem; flex: none; }
+.icone::before { content: '\2191'; }
+.texte { display: grid; gap: 0.1rem; }
+.texte .aide { margin: 0; font-size: 0.85rem; }
 .avertissement { padding: 0.5rem 0.8rem; border-radius: var(--rayon-petit); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .danger { background: var(--statut-ecart); color: var(--couleur-sur-statut); }
 </style>
