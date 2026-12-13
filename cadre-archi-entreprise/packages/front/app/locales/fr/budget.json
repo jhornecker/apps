@@ -989,7 +989,7 @@
         "enveloppe": "Enveloppe",
         "base": "Base",
         "retenu": "Retenu",
-        "projete": "Projeté (annuelle)",
+        "projete": "Retenu + projeté",
         "atterrissage": "Atterrissage",
         "actions": "Actions"
       },
@@ -1408,6 +1408,7 @@
   "recap": {
     "titre_arbitrage": "Récapitulatif",
     "resume": "{n} portefeuilles · {depassements} en dépassement | {n} portefeuille · {depassements} en dépassement | {n} portefeuilles · {depassements} en dépassement",
+    "resume_depassement_global": "{n} portefeuilles · {depassements} en dépassement · budget dépassé de {montant} | {n} portefeuille · {depassements} en dépassement · budget dépassé de {montant} | {n} portefeuilles · {depassements} en dépassement · budget dépassé de {montant}",
     "resume_sans_depassement": "{n} portefeuilles, aucun dépassement | {n} portefeuille, aucun dépassement | {n} portefeuilles, aucun dépassement",
     "titre_suivi": "Par portefeuille : enveloppe, atterrissage et voyant",
     "arbitrage": "Retenu + projeté",

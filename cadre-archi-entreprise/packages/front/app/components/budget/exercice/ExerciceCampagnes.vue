@@ -127,6 +127,7 @@ const ouverte = (campagne: string): void => {
         :portefeuilles="syntheses.portefeuilles"
         :atterrissage="syntheses.atterrissage"
         :projete="projete"
+        :chiffres="syntheses.budget"
         :libelle="libelle"
         @modifier="emit('modifier', $event)"
       />
