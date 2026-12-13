@@ -58,18 +58,12 @@ const { t } = useI18n()
       @change="emit('change')"
     />
     <template v-else-if="onglet === 'realisation'">
-      <section aria-labelledby="g-lots">
-        <h2 id="g-lots">
-          {{ t('fiche.groupe.lots') }}
-        </h2>
+      <Carte :titre="t('fiche.groupe.lots')">
         <OngletLots :id="fiche.id" />
-      </section>
-      <section aria-labelledby="g-mep">
-        <h2 id="g-mep">
-          {{ t('fiche.groupe.mep') }}
-        </h2>
+      </Carte>
+      <Carte :titre="t('fiche.groupe.mep')">
         <OngletMisesEnProduction :id="fiche.id" />
-      </section>
+      </Carte>
     </template>
     <template v-else-if="onglet === 'gouvernance'">
       <OngletValidation :id="fiche.id" />
