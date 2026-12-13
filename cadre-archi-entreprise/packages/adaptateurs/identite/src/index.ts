@@ -184,7 +184,7 @@ export const creerVerificateurJetons = (
       if (roles.length === 0) {
         ignorerErreur(() => {
           const { revendications } = decrireJeton(jeton, config.claimGroupes)
-          const { sub: _sub, oid: _oid, ...sansIdentifiants } = revendications ?? {}
+          const sansIdentifiants = Object.fromEntries(Object.entries(revendications ?? {}).filter(([nom]) => nom !== 'sub' && nom !== 'oid'))
           options.sansRole?.({ revendications: sansIdentifiants, noms: Object.keys(payload).sort(), attendu })
         })
       }
