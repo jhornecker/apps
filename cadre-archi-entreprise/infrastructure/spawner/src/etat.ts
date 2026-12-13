@@ -12,9 +12,15 @@ import { dossierSauvegardes, ecrireFichier, FICHIERS, dossierClient, lireDescrip
 
 export type Pilote = 'compose' | 'kubernetes' | 'ecs'
 
+/** Valeur d'une brique, avec sa cause lisible quand elle ne répond pas. */
+export type BriqueObservee = EtatBriqueValeur | { readonly valeur: EtatBriqueValeur; readonly detail?: string }
+
+const valeurDe = (b: BriqueObservee | undefined): EtatBriqueValeur | undefined => (b === undefined ? undefined : typeof b === 'string' ? b : b.valeur)
+const detailDe = (b: BriqueObservee | undefined): string | undefined => (b === undefined || typeof b === 'string' ? undefined : b.detail)
+
 /** Ce que chaque pilote sait dire d'un client : brique par brique (absent : hébergement injoignable). */
 export type Pilotage = {
-  readonly briques: (ctx: Contexte, d: Descripteur) => Promise<ReadonlyMap<NomBrique, EtatBriqueValeur> | undefined>
+  readonly briques: (ctx: Contexte, d: Descripteur) => Promise<ReadonlyMap<NomBrique, BriqueObservee> | undefined>
   readonly appliquee: (ctx: Contexte, code: string) => Promise<boolean>
 }
 
@@ -46,7 +52,7 @@ export type EntreesEtat = {
   readonly d: Descripteur
   readonly pilote: Pilote
   readonly appliquee: boolean
-  readonly briques: ReadonlyMap<NomBrique, EtatBriqueValeur> | undefined
+  readonly briques: ReadonlyMap<NomBrique, BriqueObservee> | undefined
   readonly precedent: Etat | undefined
   readonly sauvegarde: Etat['derniere_sauvegarde']
   readonly maintenant: Date
@@ -60,9 +66,10 @@ export const construireEtat = (e: EntreesEtat): Etat => {
   const briques: EtatBrique[] = []
   if (e.appliquee) {
     for (const nom of BRIQUES) {
-      const valeur: EtatBriqueValeur = nom === 'mcp' && !e.d.offre.mcp.actif ? 'desactivee' : (e.briques?.get(nom) ?? (e.briques === undefined ? 'inconnu' : e.d.etat === 'arrete' ? 'arretee' : 'ne-repond-pas'))
+      const valeur: EtatBriqueValeur = nom === 'mcp' && !e.d.offre.mcp.actif ? 'desactivee' : (valeurDe(e.briques?.get(nom)) ?? (e.briques === undefined ? 'inconnu' : e.d.etat === 'arrete' ? 'arretee' : 'ne-repond-pas'))
       const avant = e.precedent?.briques.find((b) => b.nom === nom)
-      briques.push({ nom, etat: valeur, depuis: avant?.etat === valeur && avant.depuis !== undefined ? avant.depuis : quand, controle: quand })
+      const detail = valeur === 'repond' || valeur === 'desactivee' ? undefined : detailDe(e.briques?.get(nom))
+      briques.push({ nom, etat: valeur, depuis: avant?.etat === valeur && avant.depuis !== undefined ? avant.depuis : quand, controle: quand, ...(detail !== undefined ? { detail: detail.slice(0, 400) } : {}) })
     }
   }
   const erreurAvant = e.precedent?.derniere_erreur

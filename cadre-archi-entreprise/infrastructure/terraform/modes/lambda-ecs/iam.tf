@@ -178,7 +178,7 @@ resource "aws_iam_role_policy" "spawner" {
           "elasticloadbalancing:CreateTargetGroup", "elasticloadbalancing:DeleteTargetGroup",
           "elasticloadbalancing:DescribeTargetGroups", "elasticloadbalancing:CreateRule",
           "elasticloadbalancing:ModifyRule", "elasticloadbalancing:DeleteRule", "elasticloadbalancing:DescribeRules",
-          "elasticloadbalancing:DescribeTags", "elasticloadbalancing:AddTags",
+          "elasticloadbalancing:DescribeTags", "elasticloadbalancing:AddTags", "elasticloadbalancing:DescribeTargetHealth",
         ]
         Resource = "*"
       },

@@ -56,7 +56,7 @@ describe('pages rendues côté serveur', () => {
         etat: 'en-erreur',
         briques: [
           { nom: 'front', etat: 'repond', controle: MAINTENANT.toISOString() },
-          { nom: 'api', etat: 'ne-repond-pas', depuis: '2026-12-11T07:12:00.000Z', controle: MAINTENANT.toISOString() },
+          { nom: 'api', etat: 'ne-repond-pas', depuis: '2026-12-11T07:12:00.000Z', controle: MAINTENANT.toISOString(), detail: 'ALB : unhealthy (Target.FailedHealthChecks)' },
           { nom: 'rendu', etat: 'repond', controle: MAINTENANT.toISOString() },
           { nom: 'mcp', etat: 'desactivee', controle: MAINTENANT.toISOString() },
         ],
@@ -75,6 +75,8 @@ describe('pages rendues côté serveur', () => {
     const filtre = await b.get('/?etat=en-erreur')
     expect(filtre.body).toContain('Client helianthe')
     expect(filtre.body).not.toContain('Client acme<')
+    // La cause remontée par le spawner (santé ALB, raison du pod) s'affiche dans la fiche, sans aller voir la console.
+    expect((await b.get('/clients/helianthe')).body).toContain('ALB : unhealthy (Target.FailedHealthChecks)')
   })
 
   it('fiche : résumé, domaines, personnes, sauvegardes, journal ; sans script ni style en ligne', async () => {
