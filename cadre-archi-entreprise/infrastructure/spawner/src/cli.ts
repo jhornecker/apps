@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { domainesOperateur, ErreurDescripteur } from './descripteur.ts'
 import { proxy, type Contexte } from './commandes.ts'
 import { awsSdk } from './aws/sdk.ts'
+import { tracerPort } from './aws/trace.ts'
 import { chargerSecretsAws, ErreurSecretsAws } from './aws/lambda.ts'
 import type { ConfigEcs, PortAws } from './aws/port.ts'
 import { executeurReel } from './executeur.ts'
@@ -223,7 +224,7 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
   if (pilote === 'ecs' || (commande === 'veiller' && texteNonVide(deps.env['CADRE_ECS_CLUSTER']) !== undefined)) {
     try {
       const config = configEcs(deps.env)
-      ctxPilote = { ...ctx, ecs: { aws: deps.aws?.(config) ?? awsSdk(config), config } }
+      ctxPilote = { ...ctx, ecs: { aws: deps.aws?.(config) ?? tracerPort(awsSdk(config), deps.ecrire, deps.ecrireErreur), config } }
     } catch (e) {
       deps.ecrireErreur(e instanceof ErreurSpawner ? e.message : 'Configuration ecs invalide')
       return 2
