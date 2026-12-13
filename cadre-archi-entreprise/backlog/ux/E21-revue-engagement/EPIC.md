@@ -20,7 +20,7 @@
 ## Questions au porteur (LLD § 7)
 
 - Q1 : **tranchée le 13 décembre 2026** : confirmer, réduire, suspendre (nouvel état « suspendue »), arrêter ; « réduire » propose l'ajustement du coût alloué sans l'écrire.
-- Q2 : montant et période engagés portés par la revue intermédiaire. *En attente.*
+- Q2 : **tranchée le 13 décembre 2026** : la revue intermédiaire engage un montant (requis) ; la durée n'est pas imposée (début et fin facultatifs).
 - Q3 : rythme choisi par client dans le paramétrage. *En attente.*
 - Q4 : revues attendues calculées et affichées, jamais créées d'office. *En attente.*
 

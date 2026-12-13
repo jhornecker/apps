@@ -81,7 +81,7 @@ Embarquée dans l'initiative (`revues: RevueEngagement[]`, max 60 ; `compteurRev
 | `seance` | `InstanceId` \| null | séance choisie ; nulle : « à planifier » |
 | `dateHorsSeance` | `DateIso` \| null | **conversion seulement** (ancienne date `prevue` sans séance trouvée) ; jamais posée par un geste |
 | `instance` | `TypeInstance` \| null | nul : celle du paramétrage du type |
-| `engagement` | `{ montant, debut, fin }` \| null | intermédiaire seulement, **Q2** ; montant en euros, trimestres `AAAA-Tn` |
+| `engagement` | `{ montant, debut, fin }` \| null | intermédiaire seulement (Q2 tranchée) : **montant requis** (euros) ; `debut` et `fin` (`AAAA-Tn`) **facultatifs** : la durée n'est pas imposée |
 | `attendus` | `AttenduPorte[]` | **seulement** les attendus déclarés à la main (cadrage détaillé…) |
 | `avisArchi`, `avis` | `DecisionId` \| null, `AvisArchitecture` \| null | avis de la Design Authority rattaché à **cette** revue |
 | `decision`, `issue`, `trancheeLe` | comme aujourd'hui | posés par l'acceptation de la décision |
@@ -141,7 +141,7 @@ RG-VPB-06 reste : une revue `b` ne se franchit pas sans valeur déclarée. L'acc
 | `hld` | B | document `hld` lié (UX-E16) **et** avis favorable de la Design Authority | partiel si un seul des deux |
 | `analyse_secu` | B | document `securite` lié **et** avis favorable de la Design Authority | partiel si un seul des deux |
 | `cadrage` | B | **à la main** (décision du porteur) | — |
-| `engagement_chiffre` | intermédiaire | `engagement` saisi (montant et période) | — |
+| `engagement_chiffre` | intermédiaire | `engagement` saisi (montant ; période facultative) | — |
 | `avancement_lots` | intermédiaire | tous les lots non abandonnés ont un statut à jour (aucun « planifié » dont le début est passé) | — |
 | `raf_reestime` | intermédiaire | reste à faire revu (`resteAFaire`) sur l'exercice | — |
 
@@ -161,7 +161,7 @@ Les revues **attendues** sont **calculées à la lecture**, jamais écrites d'of
 
 Une revue attendue s'affiche « à préparer » sur la frise ; le geste « Préparer » la **crée** (avec la séance choisie). Alerte orange `engagement_non_revu` : initiative planifiée sur un trimestre en cours sans revue intermédiaire confirmée pour ce trimestre, **seulement** si le rythme `trimestre` est actif. Jamais bloquant : la campagne et les montants ne changent pas.
 
-L'engagement d'une revue intermédiaire (Q2) est **comparé**, jamais additionné : la fiche affiche « engagé en revue » à côté du « planifié » de la même période, tel que la synthèse budgétaire unique le donne. Un écart s'affiche en positif (« dépassement de 40 k€ sur l'engagé en revue »), conforme à la règle de présentation du budget.
+L'engagement d'une revue intermédiaire (Q2 tranchée : montant requis, période facultative) est **comparé**, jamais additionné : la fiche affiche « engagé en revue » à côté du « planifié » de la même période (sans période : à côté du reste à engager de l'initiative sur l'exercice), tel que la synthèse budgétaire unique le donne. Un écart s'affiche en positif (« dépassement de 40 k€ sur l'engagé en revue »), conforme à la règle de présentation du budget.
 
 ### 2.8 Commandes et requêtes
 
@@ -254,11 +254,12 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D4 : la revue se passe en séance ; sa date est celle d'une séance.
 - D5 : une initiative en réalisation qui n'a pas passé une porte voit cette porte grisée, sans statut, sans alerte.
 - D7 (Q1) : issues de la revue intermédiaire = confirmer, réduire, suspendre, arrêter ; nouvel état « suspendue » ; « réduire » propose l'ajustement du coût alloué sans l'écrire.
+- D8 (Q2) : la revue intermédiaire engage un montant (requis) ; la période (trimestres de début et de fin) est facultative.
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
 
 - **Q1 — Issues de la revue intermédiaire.** Proposé : confirmer, réduire, suspendre, arrêter. « Suspendre » crée un nouvel état « suspendue » de l'initiative ; « réduire » propose l'ajustement du coût alloué sans l'écrire tout seul. *Réponse (13 décembre 2026) : retenu tel quel : confirmer, réduire, suspendre, arrêter, avec l'état « suspendue ».*
-- **Q2 — Montant et période engagés.** Proposé : la revue intermédiaire porte un montant et une période (trimestres de début et de fin), comparés au planifié de la synthèse budgétaire, sans changer aucun chiffre. *Réponse : —*
+- **Q2 — Montant et période engagés.** Proposé : la revue intermédiaire porte un montant et une période (trimestres de début et de fin), comparés au planifié de la synthèse budgétaire, sans changer aucun chiffre. *Réponse (13 décembre 2026) : la revue engage d'abord un budget (montant requis) ; la durée n'est pas fixée : début et fin sont facultatifs.*
 - **Q3 — Rythme par client.** Proposé : le paramétrage coche un ou plusieurs déclencheurs parmi trimestre, lot, demande ; « demande » seul par défaut. *Réponse : —*
 - **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul ; on les crée en choisissant la séance. *Réponse : —*
