@@ -83,7 +83,7 @@ describe('Flash par profil', () => {
   it('une tuile formate le montant, le pourcentage et la précision que le serveur lui donne', () => {
     const tuile: Tuile = { code: 'budget_engage', valeur: 862000, format: 'euros', sur: 1900000, precision: { code: 'sur_enveloppes', n: 1900000, m: 45 }, couleur: null, lien: { cle: 'budget', chemin: '/budget' } }
     const w = mount(TuileFlash, { props: { tuile }, global })
-    expect(w.get('b').text()).toBe('Budget engagé')
+    expect(w.get('b').text()).toBe('Budget retenu')
     expect(simple(w.get('i').text())).toBe('862 k€')
     expect(w.get('u').text()).toContain('45 %')
     expect(w.get('a').attributes('href')).toBe('/budget')

@@ -9,6 +9,7 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import { trimestreDeReference } from '~/utils/equipes'
 import { trierLignes, type Sens } from '~/utils/tableau'
 import { sensEcartCampagne, type AtterrissageApi, type LecturePortefeuilleApi } from '~/utils/exercice-campagnes'
+import type { ChiffresBudgetApi } from '~/api/budget.types'
 
 /**
  * « Par portefeuille » (F16) : campagne en cours, enveloppe, base (figée pour une campagne clôturée), retenu, projeté et atterrissage de chaque portefeuille,
@@ -19,6 +20,8 @@ const props = defineProps<{
   atterrissage: AtterrissageApi
   /** Projeté de l'annuelle (toutes initiatives) ; nul sans annuelle. */
   projete: number | null
+  /** Synthèse budgétaire unique du serveur : la colonne « Retenu + projeté » en vient (le même chiffre que l'arbitrage). */
+  chiffres?: ChiffresBudgetApi | undefined
   libelle: (code: string) => string
   /** Année de l'exercice : le signal « équipes » compare, pour son trimestre de référence, capacité fixée et coût des équipes (lecture seule). */
   annee?: number | undefined
@@ -50,7 +53,7 @@ const CLE_TRI: Readonly<Record<string, keyof LigneP>> = { portefeuille: 'nom' }
 const lignes = computed<LigneP[]>(() => [
   ...trierParTri(props.portefeuilles.map((p): LigneP => ({
     cle: p.portefeuille, nom: props.libelle(p.portefeuille), campagne: nomCampagne(p.periode), enveloppe: p.enveloppe, base: p.base, retenu: p.retenu, ecart: p.ecart,
-    projete: p.projete, atterrissage: p.atterrissage, ecartAtterrissage: p.ecartAtterrissage, nature: 'ptf',
+    projete: props.chiffres?.portefeuilles.find((c) => c.portefeuille === p.portefeuille)?.arbitre ?? p.projete, atterrissage: p.atterrissage, ecartAtterrissage: p.ecartAtterrissage, nature: 'ptf',
   }))),
   ...(props.atterrissage.reserve === null ? [] : [{
     cle: '_reserve', nom: t('budget.exercice_campagnes.portefeuilles.reserve'), campagne: t('budget.exercice_campagnes.portefeuilles.aucune'), enveloppe: props.atterrissage.reserve,
@@ -58,7 +61,7 @@ const lignes = computed<LigneP[]>(() => [
   }]),
   {
     cle: '_exercice', nom: t('budget.exercice_campagnes.portefeuilles.exercice'), campagne: '', enveloppe: props.atterrissage.disponible, base: null, retenu: props.atterrissage.engage,
-    ecart: null, projete: props.projete, atterrissage: props.atterrissage.total, ecartAtterrissage: props.atterrissage.ecart, nature: 'total',
+    ecart: null, projete: props.chiffres?.arbitre ?? props.projete, atterrissage: props.atterrissage.total, ecartAtterrissage: props.atterrissage.ecart, nature: 'total',
   },
 ])
 const parCle = computed(() => new Map(lignes.value.map((l) => [l.cle, l])))
