@@ -727,5 +727,34 @@
   },
   "progression": {
     "lecture": "Lecture du tableau : {lues} / {total} lignes"
+  },
+  "commande": {
+    "titre": "Action proposée",
+    "etat": {
+      "en_attente": "En attente de votre accord",
+      "en_cours": "Exécution…",
+      "executee": "Exécutée",
+      "echec": "Non exécutée",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une autre demande",
+      "expiree": "Expirée"
+    },
+    "sans_apercu": "Aperçu impossible : cette action a des effets hors des données de Cadre, listés ci-dessous.",
+    "nature": {
+      "creation": "Créé",
+      "modification": "Modifié",
+      "suppression": "Supprimé"
+    },
+    "champs": "Champs : {champs}",
+    "confirmer": "Oui, exécuter",
+    "annuler": "Annuler",
+    "en_cours": "Exécution…",
+    "erreur": {
+      "conflit_modification": "L’objet a changé depuis l’aperçu : rien n’a été fait, demandez à nouveau.",
+      "non_autorise": "Vous n’avez pas le droit de faire cette action.",
+      "objet_introuvable": "Un objet concerné n’existe plus.",
+      "commande_inconnue": "Cette action n’est plus disponible.",
+      "inconnue": "L’action n’a pas pu être exécutée."
+    }
   }
 }

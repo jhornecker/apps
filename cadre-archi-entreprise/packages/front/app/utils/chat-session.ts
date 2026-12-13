@@ -392,6 +392,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
   /** « Oui, enregistrer » d'une modification : même jeton, même route que le « oui » tapé (le serveur reconnaît le mot ; le front ne l'interprète pas). */
   const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerModification({ ...e, jeton }))
   /** « Oui, appliquer les n lignes » : même jeton que le « oui » tapé ; le serveur applique par paquets, la session relit la progression. */
+  const confirmerCommande = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerCommande({ ...e, jeton }))
   const confirmerMasse = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerMasse({ ...e, jeton }), true)
   /** « Reprendre » une application interrompue : le serveur rejoue les lignes non tentées (les mêmes lignes, les mêmes valeurs). */
   const reprendreMasse = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.reprendreMasse(e), true)
@@ -443,7 +444,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, parametresErreur, degrade, chargement,
-    deposant, deposer, retirer, occupees, confirmer, confirmerModification, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
+    deposant, deposer, retirer, occupees, confirmer, confirmerModification, confirmerCommande, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
     brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, repondreQuestion, annuler, recharger, reprendre, listerConversations,
   }
 }
