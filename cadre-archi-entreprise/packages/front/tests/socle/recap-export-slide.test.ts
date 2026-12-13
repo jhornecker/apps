@@ -91,4 +91,16 @@ describe('récapitulatif en accordéon', () => {
     expect(w.text()).toContain('1 en dépassement')
     expect(w.text()).not.toContain('aucun dépassement')
   })
+
+  it('A6 : en Arbitrage aussi, un atterrissage au-dessus du disponible n\'est jamais « aucun dépassement »', async () => {
+    lire.mockImplementation((async (url: string) => {
+      if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_150_000, atterrissage: 1_191_000, ecartAtterrissage: 41_000 }], atterrissage: { ecart: 41_000 }, budget: { portefeuillesEnDepassement: 0, nonRetenues: 0, ecart: { etat: 'dedans', depassement: 0 }, portefeuilles: [] } } as never
+      if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
+      return { complements: { portefeuilles: {} } }
+    }) as never)
+    const w = monter('arbitrage')
+    await flushPromises()
+    expect(w.text()).not.toContain('aucun dépassement')
+    expect(w.text()).toContain('budget dépassé de')
+  })
 })
