@@ -27,7 +27,12 @@ const fabrique = (rep: Reponses = {}) => {
     appels.push({ commande, args, options })
     if (rep.echoue?.(commande, args) === true) return Promise.resolve({ code: 1, sortie: '', erreur: 'échec simulé' })
     if (commande === 'sops' && args[0] === '-d') return Promise.resolve({ code: 0, sortie: `CADRE_OIDC_CLIENT_SECRET: ${SECRET_OIDC}\n`, erreur: '' })
-    if (commande === 'sops' && args[0] === '-e') return Promise.resolve({ code: 0, sortie: `sops-chiffre:\n${options?.entree?.replace(/: .*/g, ': ENC') ?? ''}`, erreur: '' })
+    if (commande === 'sops' && args[0] === '-e') {
+      // Le clair est dans le fichier temporaire (dernier argument) : on l'expose comme `entree` pour les assertions.
+      const clair = readFileSync(String(args[args.length - 1]), 'utf8')
+      appels[appels.length - 1] = { commande, args, options: { ...options, entree: clair } }
+      return Promise.resolve({ code: 0, sortie: `sops-chiffre:\n${clair.replace(/: .*/g, ': ENC')}`, erreur: '' })
+    }
     if (commande === 'kubectl' && args[0] === 'exec') return Promise.resolve({ code: 0, sortie: rep.archive ?? `${ARCHIVE_TAR.toString('base64').replace(/(.{76})/g, '$1\n')}\n`, erreur: '' })
     if (commande === 'kubectl' && args[0] === 'get') return Promise.resolve({ code: 0, sortie: JSON.stringify(rep.pods ?? { items: [] }), erreur: '' })
     return Promise.resolve({ code: 0, sortie: '', erreur: '' })
