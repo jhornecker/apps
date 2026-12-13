@@ -795,7 +795,8 @@
       "engage_aide": "build et run nouveau de l'exercice des initiatives retenues",
       "projete": "projeté",
       "atterrissage": "atterrissage",
-      "atterrissage_ecart": "{atterrissage} ({ecart})"
+      "atterrissage_depassement": "{atterrissage} · dépassement {montant}",
+      "atterrissage_reste": "{atterrissage} · reste {montant}"
     },
     "tableau": {
       "enveloppe": "Enveloppe (K€)",
