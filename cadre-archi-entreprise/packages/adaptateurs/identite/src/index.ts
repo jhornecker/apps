@@ -170,11 +170,13 @@ export const creerVerificateurJetons = (
       }
       const roles = rolesDepuisGroupes(payload[config.claimGroupes], config)
       if (roles.length === 0) {
-        ignorerErreur(() => {
+        try {
           const { revendications } = decrireJeton(jeton, config.claimGroupes)
           const sansIdentifiants = Object.fromEntries(Object.entries(revendications ?? {}).filter(([nom]) => nom !== 'sub' && nom !== 'oid'))
           options.sansRole?.({ revendications: sansIdentifiants, noms: Object.keys(payload).sort(), attendu })
-        })
+        } catch {
+          // Un journal défaillant ne change jamais la décision d'accès.
+        }
       }
       if (options.diagnostic !== undefined) signaler({ resultat: 'accepte', roles, ...decrireJeton(jeton, config.claimGroupes) })
       const oid = payload['oid']
