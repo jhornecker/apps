@@ -61,6 +61,8 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   // Le sponsor est ramené à l'intitulé de la direction : l'historique garde la modification, et la direction retrouve ses trois initiatives dans le Flash.
   jour('2026-11-19')
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale' } })
+  // Le porteur est une personne de l'annuaire (affichée par son nom, jamais par son identifiant).
+  await commande('modifierObjet', { id: 'INI-001', champs: { porteur: { annuaire: 'm.martin' } } })
 
   // Remplacement de l'ERP : trois lots enchaînés, dont la bascule qui attend le bus d'événements (INI-003)
   jour('2026-11-05')

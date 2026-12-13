@@ -159,6 +159,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
     />
     <Onglets
       v-model="onglet"
+      :class="{ 'onglets--edition': edition }"
       :onglets="onglets"
       :etiquette="t('fiche.onglets')"
     >
@@ -221,6 +222,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
 </template>
 
 <style scoped>
+.onglets--edition :deep([role='tablist']) { display: none; }
 .entete-ini > :first-child { flex: 1 1 24rem; min-width: 0; }
 .entete-ini > :last-child { flex: none; }
 .entete-ini { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }

@@ -258,11 +258,11 @@ const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rou
 .resume { margin: 0; padding: 0.6rem 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .bloc { padding: 0.5rem 1rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
-.lot { display: inline-block; min-width: 15rem; }
+.lot { display: inline-block; min-width: 10rem; }
 .periode { white-space: nowrap; }
 .actions { white-space: nowrap; }
-.dep { margin-right: 0.5rem; white-space: nowrap; }
-.livrables { display: inline-block; min-width: 17rem; }
+.dep { margin-right: 0.5rem; display: inline-block; }
+.livrables { display: inline-block; min-width: 10rem; }
 .discret, .suite { color: var(--texte-secondaire); }
 .suite { margin-left: 0.4rem; font-size: 0.8125rem; }
 .rouge { font: inherit; background: none; border: 0; padding: 0; margin-left: 0.4rem; color: var(--texte-ecart); font-weight: 600; cursor: pointer; }

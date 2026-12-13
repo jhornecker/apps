@@ -58,6 +58,21 @@ const conflit = ref<{ auteur?: string; date?: string } | undefined>(undefined)
 const envoi = ref(false)
 const racine = ref<HTMLElement | null>(null)
 
+/** Début souhaité : liste de trimestres (de l'an dernier à dans cinq ans), la valeur actuelle y reste toujours. */
+const trimestres = computed(() => {
+  const an = new Date().getFullYear()
+  const liste = Array.from({ length: 7 * 4 }, (_, i) => `${an - 1 + Math.floor(i / 4)}-T${(i % 4) + 1}`)
+  const actuelle = saisie.value['dateSouhaitee'] ?? ''
+  return actuelle !== '' && !liste.includes(actuelle) ? [actuelle, ...liste] : liste
+})
+/** Montants : « 450 000 € » hors saisie, chiffres bruts pendant la saisie. */
+const MONTANTS = ['valeur.cout.build', 'valeur.cout.runAnnuel']
+const montantEnSaisie = ref('')
+const montantAffiche = (cle: string): string => {
+  const brut = saisie.value[cle] ?? ''
+  if (montantEnSaisie.value === cle || brut === '' || Number.isNaN(Number(brut))) return brut
+  return `${Number(brut).toLocaleString('fr-FR').replaceAll(/\s/g, '\u00a0')}\u00a0€`
+}
 const nom = (cle: string): string => cle.replaceAll('.', '_')
 const id = (c: ChampEdition): string => `e-${nom(c.cle)}`
 const libelle = (c: ChampEdition): string => {
@@ -157,7 +172,10 @@ const enregistrer = async (forcer = false): Promise<void> => {
       novalidate
       @submit.prevent="enregistrer(false)"
     >
-      <dl class="figes">
+      <dl
+        v-if="fiche.type !== 'initiative'"
+        class="figes"
+      >
         <template
           v-for="f in figes"
           :key="f.cle"
@@ -221,6 +239,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
           v-for="c in r.champs.filter((x) => !(mode === 'fin' && x.cle === 'dateSouhaitee'))"
           :key="c.cle"
           class="champ"
+          :class="`champ--${nom(c.cle)}`"
         >
           <label :for="id(c)">{{ libelle(c) }}<span v-if="c.requis"> *</span></label>
           <select
@@ -244,6 +263,32 @@ const enregistrer = async (forcer = false): Promise<void> => {
               {{ option(c.espace, o) }}
             </option>
           </select>
+          <select
+            v-else-if="c.cle === 'dateSouhaitee' && fiche.type === 'initiative'"
+            :id="id(c)"
+            v-model="saisie[c.cle]"
+          >
+            <option value="">
+              {{ t('edition.choisir') }}
+            </option>
+            <option
+              v-for="q in trimestres"
+              :key="q"
+              :value="q"
+            >
+              {{ libelleTrimestre(q) }}
+            </option>
+          </select>
+          <input
+            v-else-if="MONTANTS.includes(c.cle)"
+            :id="id(c)"
+            :value="montantAffiche(c.cle)"
+            type="text"
+            inputmode="numeric"
+            @focus="montantEnSaisie = c.cle"
+            @blur="montantEnSaisie = ''"
+            @input="saisie[c.cle] = ($event.target as HTMLInputElement).value.replaceAll(/[^\d]/g, '')"
+          >
           <ChoixPersonne
             v-else-if="c.kind === 'personne'"
             :id="id(c)"
@@ -271,6 +316,12 @@ const enregistrer = async (forcer = false): Promise<void> => {
             :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
             :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : c.kind === 'liste' ? `${id(c)}-aide` : undefined"
           >
+          <p
+            v-if="c.cle === 'confiance'"
+            class="aide"
+          >
+            {{ t('edition.aide_confiance') }}
+          </p>
           <p
             v-if="c.kind === 'liste'"
             :id="`${id(c)}-aide`"
@@ -304,7 +355,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
           </template>
         </p>
         <p
-          v-if="r.cle === 'cout' && calcules.length > 0"
+          v-if="r.cle === 'cout' && fiche.type === 'initiative'"
           class="calcule"
           data-testid="calcule-par-cadre"
         >
@@ -313,6 +364,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
             v-for="x in calcules"
             :key="x.cle"
           > · {{ t(`edition.calcule.${x.cle}`) }} <strong>{{ x.valeur }}</strong></span>
+          <span v-if="calcules.length === 0"> · {{ t('edition.calcule_vide') }}</span>
         </p>
       </component>
 
@@ -358,7 +410,12 @@ const enregistrer = async (forcer = false): Promise<void> => {
 .figes { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: 0.35rem 1.5rem; margin: 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--bordure); }
 .figes dt { color: var(--texte-secondaire); }
 .figes dd { margin: 0; color: var(--texte-secondaire); overflow-wrap: anywhere; }
-.champ { display: grid; gap: 0.3rem; }
+.champ { display: grid; gap: 0.3rem; align-content: start; grid-column: span 6; }
+.rubrique { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rubrique > :not(.champ) { grid-column: 1 / -1; }
+.champ--categorie, .champ--origine { grid-column: span 3; }
+.champ--portefeuille, .champ--porteur, .champ--sponsor, .champ--dateSouhaitee, .champ--dureeTrimestres, .champ--valeur_cout_build, .champ--valeur_cout_runAnnuel, .champ--confiance { grid-column: span 2; }
+@media (max-width: 800px) { .champ { grid-column: 1 / -1 !important; } }
 .rubrique { display: grid; gap: 0.75rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .rubrique--titree { padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 legend { font-weight: 700; font-size: 1.0625rem; padding: 0 0.4rem; }

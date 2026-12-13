@@ -26,6 +26,7 @@ const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
 const { t, te } = useI18n()
 const api = useApiObjets()
+const { date: formaterDate } = useFormat()
 const apiEnjeux = useApiEnjeux()
 const apiAdherences = useApiAdherences()
 const { aRole } = useSession()
@@ -39,7 +40,18 @@ const nbDependances = computed(() => dependances.value.length)
 /** Criticité et classement TIME des applications touchées (lus sur chaque application, tolérant : absents si la lecture échoue). */
 const detailsApplications = ref<Record<string, { criticite: string | null; time: string | null }>>({})
 
+/** Séances déjà posées sur une porte (à venir) : elles comptent avec celles qui ont traité l'initiative. */
+const seancesPrevues = ref<readonly { porte: string; date: string }[]>([])
+const chargerSeances = async (): Promise<void> => {
+  try {
+    const v = await api.lireValidation({ id: props.fiche.id })
+    seancesPrevues.value = v.portes.filter((p) => p.prevue !== null && p.etat !== 'franchie').map((p) => ({ porte: p.libelle, date: p.prevue as string }))
+  } catch {
+    seancesPrevues.value = []
+  }
+}
 const charger = async (): Promise<void> => {
+  void chargerSeances()
   try {
     enjeux.value = (await apiEnjeux.lireEnjeuxServis({ initiative: props.fiche.id })).lignes
   } catch {
@@ -80,7 +92,7 @@ const pastilles = computed<readonly PastilleDepliable[]>(() => [
   { cle: 'sortant_evaluee_sur', libelle: libelle('regles', nb('sortant_evaluee_sur')) },
   { cle: 'entrant_concerne_nc', libelle: libelle('nc', nb('entrant_concerne_nc')) },
   { cle: 'dependances', libelle: libelle('dependances', nbDependances.value) },
-  { cle: 'seances', libelle: libelle('seances', nb('entrant_traite_instance')) },
+  { cle: 'seances', libelle: libelle('seances', nb('entrant_traite_instance') + seancesPrevues.value.length) },
 ])
 
 /** Colonnes de chaque liste : un en-tête et une valeur par colonne (les listes n'ont pas les mêmes). */
@@ -167,6 +179,17 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
   >
     <template #liste="{ cle }">
       <MessageErreur :message="erreur" />
+      <ul
+        v-if="cle === 'seances' && seancesPrevues.length > 0"
+        class="seances-prevues"
+      >
+        <li
+          v-for="sp in seancesPrevues"
+          :key="sp.porte"
+        >
+          {{ t('fiche.touche.seance_prevue', { porte: sp.porte, date: formaterDate(sp.date) }) }}
+        </li>
+      </ul>
       <!-- Enjeux servis -->
       <table
         v-if="cle === 'enjeux' && enjeux !== undefined"
@@ -396,4 +419,5 @@ td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--bordure); }
 .candidats button { font: inherit; background: none; border: 0; cursor: pointer; text-align: left; color: var(--texte); }
 .candidats button:hover { color: var(--couleur-accent); }
 .vide, .aide { margin: 0; color: var(--texte-secondaire); }
+.seances-prevues { margin: 0 0 0.5rem; padding-left: 1.1rem; }
 </style>

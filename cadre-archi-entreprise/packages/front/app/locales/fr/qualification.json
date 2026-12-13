@@ -6,7 +6,10 @@
   "deduit": "déduit",
   "titre_compact": "Qualification · {n} réponses sur 10",
   "a_completer": "à compléter",
-  "col": { "question": "Question", "etat": "État" },
+  "col": {
+    "question": "Question",
+    "etat": "État"
+  },
   "source": "Source",
   "valide": "Validée",
   "enregistrer": "Enregistrer",
@@ -37,5 +40,17 @@
     "contradictions": "Contradictions signalées :",
     "extrait": "{source} : « {extrait} »"
   },
-  "modifiees": "{n} réponse modifiée | {n} réponses modifiées"
+  "modifiees": "{n} réponse modifiée | {n} réponses modifiées",
+  "court": {
+    "enjeu": "Enjeu servi",
+    "sponsor": "Sponsor",
+    "nature": "Nature du besoin",
+    "perimetre": "Périmètre",
+    "donnees": "Données manipulées",
+    "utilisateurs": "Utilisateurs",
+    "realisation": "Mode de réalisation",
+    "integrations": "Systèmes intégrés",
+    "contraintes": "Contraintes",
+    "dureeDeVie": "Durée de vie attendue"
+  }
 }

@@ -302,6 +302,7 @@
     "nc": "{n} non-conformité | {n} non-conformités",
     "dependances": "{n} dépendance | {n} dépendances",
     "seances": "{n} séance | {n} séances",
+    "seance_prevue": "{porte} · séance prévue le {date}",
     "renvoi_titre": "Le détail est dans l'onglet « {onglet} »",
     "detacher": "× détacher",
     "vide": "Rien n'est rattaché pour l'instant.",

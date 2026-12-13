@@ -41,10 +41,8 @@ describe('FormulaireEdition', () => {
     expect(w.find('#e-sponsor').exists()).toBe(true)
     expect(w.find('#e-categorie').exists()).toBe(false)
     expect(w.find('#e-porteur').exists()).toBe(false)
-    expect(w.find('.figes').text()).toContain('INI-001')
-    expect(w.find('.figes').text()).toContain('a.durand')
-    expect(w.find('.figes').text()).toContain('2026-11-28')
-    expect(w.find('.figes input, .figes select, .figes textarea').exists()).toBe(false)
+    // Initiative (UX-E20) : le bloc technique (identifiant, auteur, dates) n'est plus montré dans le formulaire.
+    expect(w.find('.figes').exists()).toBe(false)
     expect((w.find('#e-titre').element as HTMLInputElement).value).toBe('Portail')
     expect((w.find('#e-tags').element as HTMLInputElement).value).toBe('a')
     w.unmount()

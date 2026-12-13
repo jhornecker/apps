@@ -46,6 +46,8 @@
   "fin": "Fin",
   "calculee": "calculée",
   "calcule_par_cadre": "Calculé par Cadre, non saisi :",
+  "calcule_vide": "taille, charge interne et accompagnement seront calculés à l'enregistrement",
+  "aide_confiance": "indicative, macro (± 30 %) ou ferme",
   "calcule": {
     "taille": "taille",
     "chargeJh": "charge interne (j/h)",

@@ -50,7 +50,7 @@ const courant = (q: string) => {
   const r = props.qualification[q]
   const existant = brouillons.value[q]
   if (existant !== undefined) return existant
-  const cree = { reponse: r?.reponse ?? props.deduites?.[q] ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false }
+  const cree = { reponse: props.deduites?.[q] ?? r?.reponse ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false }
   brouillons.value[q] = cree
   return cree
 }
@@ -59,7 +59,7 @@ const modifiee = (q: string): boolean => {
   const b = brouillons.value[q]
   const r = props.qualification[q]
   // Une réponse déduite par Cadre et laissée telle quelle n'est pas une modification.
-  if (r?.reponse === undefined && b?.reponse === props.deduites?.[q]) return false
+  if (props.deduites?.[q] !== undefined && b?.reponse === props.deduites[q]) return b.source === (r?.source ?? 'saisie') && b.valide === (r?.valide ?? false) ? false : b.valide !== (r?.valide ?? false)
   return b !== undefined && (b.reponse.trim() !== (r?.reponse ?? '') || b.source !== (r?.source ?? 'saisie') || b.valide !== (r?.valide ?? false))
 }
 const nbModifiees = computed(() => QUESTIONS.filter(modifiee).length)
@@ -221,7 +221,10 @@ defineExpose({ enregistrer, nbModifiees, enCours })
         class="question"
         :class="{ 'question--validee': qualification[q]?.valide }"
       >
-        <span class="question-titre">{{ t(`qualification.question.${q}`) }}</span>
+        <span
+          class="question-titre"
+          :title="t(`qualification.question.${q}`)"
+        >{{ t(`qualification.court.${q}`) }}</span>
         <template v-if="peutRepondre">
           <label class="reponse">
             <span class="visuel-cache">{{ t('qualification.reponse') }}</span>
