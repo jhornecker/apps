@@ -19,7 +19,7 @@
     "effacer_axe": "Effacer {axe}"
   },
   "taille": {
-    "libelle": "Taille",
+    "libelle": "Effort relatif",
     "choisir": "Taille {note}",
     "effacer_taille": "Effacer la taille",
     "aide": "Effort relatif pour la réaliser (1 petite, 8 très grosse) : elle divise le coût du retard dans le score {wsjf}."
@@ -39,7 +39,7 @@
     "titre": "Calculé",
     "valeur": "Valeur (moyenne des notes saisies)",
     "cout_du_retard": "Coût du retard {wsjf} (valeur métier + urgence + risque)",
-    "taille": "Taille ({wsjf})",
+    "taille": "Effort relatif",
     "score": "Score {wsjf} proposé",
     "sur_cinq": "{valeur} / 5",
     "partielles": "Aucune note sur 4 : la valeur n'est pas calculée. | {n} note sur 4 : la moyenne porte sur les notes saisies. | {n} notes sur 4 : la moyenne porte sur les notes saisies.",

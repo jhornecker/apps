@@ -128,7 +128,7 @@ describe('taille WSJF', () => {
   })
   it('l\'astérisque de WSJF renvoie à sa traduction, dans la carte Calculé et dans l\'aide de la taille', () => {
     const w = mount(CalculValeur, { props: { apercu: F.apercu, taille: 3 }, global: global() })
-    expect(w.findAll('dt').map((d) => d.text())).toEqual(['Valeur (moyenne des notes saisies)', 'Coût du retard WSJF* (valeur métier + urgence + risque)', 'Taille (WSJF*)', 'Score WSJF* proposé'])
+    expect(w.findAll('dt').map((d) => d.text())).toEqual(['Valeur (moyenne des notes saisies)', 'Coût du retard WSJF* (valeur métier + urgence + risque)', 'Effort relatif', 'Score WSJF* proposé'])
     expect(w.find('.renvoi').text()).toBe('* Weighted Shortest Job First : priorité au travail le plus court, pondérée par le coût du retard')
     const a = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, taille: 3, modifiable: true }, global: global() })
     expect(a.text()).toContain('dans le score WSJF*.')
