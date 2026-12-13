@@ -22,6 +22,11 @@ export const useFormatBudget = () => {
       euros === null ? t('budget.exercice_campagnes.frise.sans_base')
         : Math.round(euros / 1_000) === 0 ? formaterK(0, f)
           : t(euros > 0 ? 'budget.exercice_campagnes.signe_plus' : 'budget.exercice_campagnes.signe_moins', { valeur: formaterK(Math.abs(euros), f) }),
+    /** Décision porteur (13 déc.) : « dépassement 41 » ou « reste 325 », toujours en positif et nommé (jamais « −325 ») ; « — » sans valeur. */
+    resteOuDepassement: (euros: number | null): string =>
+      euros === null ? t('budget.exercice_campagnes.frise.sans_base') : t(euros > 0 ? 'budget.format.depassement' : 'budget.format.reste', { valeur: formaterK(Math.abs(euros), f) }),
+    /** Part rapportée à la référence, en positif (« 3,6 % ») ; la nature (reste ou dépassement) est dite par le montant. */
+    partAbsolue: (part: number | null): string => (part === null ? t('budget.exercice_campagnes.frise.sans_base') : n(Math.abs(part), 'pourcentage')),
     /** Part signée rendue par le serveur (0,1 → « +10 % ») ; « — » sans valeur. Le front ne divise rien. */
     partSignee: (part: number | null): string =>
       part === null ? t('budget.exercice_campagnes.frise.sans_base')

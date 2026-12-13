@@ -61,6 +61,14 @@ const lancerExport = async (demander: () => Promise<FichierExporteApi>): Promise
 // Résumé de l'accordéon replié : lu sur la synthèse budgétaire du serveur (la même que le bandeau de l'arbitrage), rien n'est recalculé ici.
 const resume = computed(() => {
   const n = lignes.value.length
+  // Suivi (A6) : le titre lit l'ATTERRISSAGE, comme les lignes du tableau : un portefeuille dont l'atterrissage dépasse son enveloppe est en dépassement.
+  if (props.mode === 'suivi') {
+    const s = syntheses.value
+    const enDepassement = (s?.portefeuilles ?? []).filter((p) => p.enveloppe !== null && (p.ecartAtterrissage ?? 0) > 0).length
+    const ecart = s?.atterrissage?.ecart ?? null
+    if (ecart !== null && ecart > 0) return t('budget.recap.resume_depassement_global', { n, depassements: enDepassement, montant: formaterK(ecart) }, n)
+    return t(enDepassement === 0 ? 'budget.recap.resume_sans_depassement' : 'budget.recap.resume', { n, depassements: enDepassement }, n)
+  }
   const b = syntheses.value?.budget
   const depassements = b?.portefeuillesEnDepassement ?? 0
   if (b?.ecart.etat === 'depasse') return t('budget.recap.resume_depassement_global', { n, depassements, montant: formaterK(b.ecart.depassement) }, n)

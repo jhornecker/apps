@@ -30,7 +30,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ modifier: [portefeuille: string] }>()
 const { t } = useI18n()
-const { formaterK, ecartK } = useFormatBudget()
+const { formaterK, resteOuDepassement } = useFormatBudget()
 const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
 const trimestreEcart = computed(() => (props.annee === undefined ? undefined : trimestreDeReference(props.annee)))
 const lireEcart = (): void => {
@@ -105,7 +105,7 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => {
           v-if="de(ligne)?.ecart != null"
           class="petit"
           :class="sensEcartCampagne(de(ligne)!.ecart)"
-        > {{ t('budget.exercice_campagnes.portefeuilles.ecart', { ecart: ecartK(de(ligne)!.ecart) }) }}</span>
+        > {{ t('budget.exercice_campagnes.portefeuilles.ecart', { ecart: resteOuDepassement(de(ligne)!.ecart) }) }}</span>
       </template>
       <template #cell-projete="{ ligne }">
         <span class="n">{{ de(ligne)?.nature === 'reserve' ? formaterK(0) : k(de(ligne)?.projete) }}</span>
@@ -116,7 +116,7 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => {
           v-if="de(ligne)?.nature !== 'reserve' && de(ligne)?.ecartAtterrissage != null"
           class="petit"
           :class="sensEcartCampagne(de(ligne)!.ecartAtterrissage)"
-        > {{ t('budget.exercice_campagnes.portefeuilles.ecart', { ecart: ecartK(de(ligne)!.ecartAtterrissage) }) }}</span>
+        > {{ t('budget.exercice_campagnes.portefeuilles.ecart', { ecart: resteOuDepassement(de(ligne)!.ecartAtterrissage) }) }}</span>
       </template>
       <template #cell-actions="{ ligne }">
         <button
