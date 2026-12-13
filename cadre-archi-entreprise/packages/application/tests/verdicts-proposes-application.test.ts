@@ -91,6 +91,15 @@ describe('verdicts proposés sur l\'application', () => {
     expect(await ecarterVerdictProposeApplication(m.d)({ id: 'APP-001', regle: 'REG-INT-02' })).toMatchObject({ ok: false, erreur: { detail: 'aucune_proposition' } })
   })
 
+  it('retenir après un changement du graphe : l\'appui disparu n\'est pas repris', async () => {
+    const m = await preparer([JSON.stringify({ verdicts: [verdict({ gravite: 'majeure' })] })])
+    await proposerVerdictsApplication(m.d)({ id: 'APP-001' })
+    await modifierGrapheApplication(m.d)({ id: 'APP-001', graphe: { ...GRAPHE, echanges: [] } })
+    expect((await app(m)).conformite.graphe.valideLe).toBeNull()
+    expect((await retenirVerdictsProposesApplication(m.d)({ id: 'APP-001' })).ok).toBe(true)
+    expect((await app(m)).conformite.verdicts.map((v) => `${v.regle}:${v.niveau}:${String(v.appui)}`)).toEqual(['REG-INT-02:non_conforme:null'])
+  })
+
   it('proposer : règle inconnue ou appui hors graphe rejettent la sortie ; graphe non validé ; dégradé ; hors rôle', async () => {
     const m = await preparer([JSON.stringify({ verdicts: [verdict({ regle: 'REG-SEC-01' })] }), JSON.stringify({ verdicts: [verdict({ appui: 'inconnu' })] })])
     expect(await proposerVerdictsApplication(m.d)({ id: 'APP-001' })).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })

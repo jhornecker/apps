@@ -163,7 +163,8 @@ export const noteArchitectureCascade = (conformite: Pick<NotationConformite, 've
   })
   const calculee = noteDesNiveaux(familles.flatMap((f) => f.effectif ?? []))
   const globale = conformite.globale
-  if (globale !== null) return { note: globale.note, etat: calculee !== null && globale.provenance === 'saisi' ? 'forcee' : 'saisie', calculee, familles }
+  // Une note globale posée alors qu'un calcul existe est forcée, quelle que soit sa provenance (saisie, assistant, import) : elle l'emporte sur le calcul.
+  if (globale !== null) return { note: globale.note, etat: calculee !== null ? 'forcee' : 'saisie', calculee, familles }
   return { note: calculee, etat: calculee === null ? null : 'calculee', calculee, familles }
 }
 

@@ -107,10 +107,10 @@ export const lireNotationApplication =
     if (!id.success) return err({ code: 'validation', chemin: 'id', detail: 'id_invalide' })
     const app = await deps.index.lire(id.data)
     if (app?.type !== 'application') return err({ code: 'objet_introuvable', id: entree.id })
-    const [etat, initiatives, technologies, evaluations] = await Promise.all([
-      etatSeuils(deps), tous(deps.index, 'initiative'), technologiesDe(app, (i) => deps.index.lire(i)), tous(deps.index, 'evaluation'),
+    const [etat, initiatives, technologies, evaluations, regles] = await Promise.all([
+      etatSeuils(deps), tous(deps.index, 'initiative'), technologiesDe(app, (i) => deps.index.lire(i)), tous(deps.index, 'evaluation'), tous(deps.index, 'regle'),
     ])
-    return ok(notationDe(app, initiatives, deps.horloge.aujourdhui(), etat.seuils, technologies, evaluations))
+    return ok(notationDe(app, initiatives, deps.horloge.aujourdhui(), etat.seuils, technologies, evaluations, regles))
   }
 
 /** Seuils de la notation et leur trace (tout rôle reconnu : ce sont des règles de calcul, pas des données personnelles sensibles). */

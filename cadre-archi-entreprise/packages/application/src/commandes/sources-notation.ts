@@ -1,6 +1,6 @@
 import {
-  extraitPresent, finDeSupportApplication, noteArchitecture, objetVisible, pointsATrancher, versionsUtilisees,
-  type Application, type CitationNotation, type Evaluation, type Extension, type Initiative, type Instance, type Nc, type Objet, type SourceProposition, type Technologie,
+  conformiteRenseignee, extraitPresent, finDeSupportApplication, noteArchitecture, noteArchitectureCascade, objetVisible, pointsATrancher, versionsUtilisees,
+  type Application, type CitationNotation, type Evaluation, type Extension, type Initiative, type Instance, type Nc, type Objet, type Regle, type SourceProposition, type Technologie,
 } from '@cadre/domaine'
 import type { DonneeAssistant } from '../ports/assistant.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
@@ -32,9 +32,12 @@ export type PassageSource = { readonly repere: string | null; readonly locuteur:
 /** Bloc `fiche` : faits du référentiel, écrits par le code (aucun texte libre d'un document). NC seulement avec l'extension Architecture. */
 export const faitsApplication = (
   app: Application, technologies: readonly Technologie[], evaluation: Evaluation | null, ncs: readonly Nc[], aujourdhui: string, extensions: readonly Extension[],
+  regles: readonly Pick<Regle, 'id' | 'famille'>[] = [],
 ): string => {
   const fin = finDeSupportApplication(app, technologies)
   const archi = noteArchitecture(app.architecture, evaluation)
+  // UX-E19 : la conformité portée par l'application (cascade règles → familles → note globale) remplace l'ancien calcul quand elle est renseignée.
+  const cascade = regles.length > 0 && conformiteRenseignee(app.conformite) ? noteArchitectureCascade(app.conformite, regles) : null
   const criteres = Object.entries(app.criteres).map(([c, v]) => `  ${c} : ${v === null ? 'non renseigné' : `${v.valeur} (${v.provenance})`}`)
   const avecNc = extensions.includes('architecture')
   const ecarts = evaluation === null ? [] : pointsATrancher(evaluation).ecarts.filter((v) => v.nc === null)
@@ -47,8 +50,13 @@ export const faitsApplication = (
     `Fin de support retenue : ${fin === null ? 'inconnue' : (fin.le ?? 'atteinte')} (au ${aujourdhui})`,
     'Critères actuels :',
     ...criteres,
-    `Note d'architecture : ${archi.note === null ? 'aucune' : `${String(archi.note)} (niveau ${archi.niveau ?? '?'})`}`,
-    ...app.architecture.avisFamilles.map((a) => `  avis ${a.cible} : ${a.avis}`),
+    ...(cascade === null
+      ? [`Note d'architecture : ${archi.note === null ? 'aucune' : `${String(archi.note)} (niveau ${archi.niveau ?? '?'})`}`, ...app.architecture.avisFamilles.map((a) => `  avis ${a.cible} : ${a.avis}`)]
+      : [
+          `Note d'architecture : ${cascade.note === null ? 'aucune' : `${String(cascade.note)} (${cascade.etat ?? '?'})`}`,
+          ...cascade.familles.filter((f) => f.effectif !== null).map((f) => `  famille ${f.famille} : ${f.effectif ?? '?'} (${f.etat})`),
+          `Verdicts par règle déjà posés : ${String(app.conformite.verdicts.length)}`,
+        ]),
     `Évaluation validée : ${evaluation === null ? 'aucune' : `${evaluation.id}, ${String(evaluation.verdicts.length)} verdicts`}`,
     // RG-IAN-01 (audit m10) : les écarts relevés sans NC sont des « NC proposées » ; sans l'extension Architecture, de simples écarts.
     avecNc ? 'NC proposées (écarts sans NC) :' : 'Écarts relevés :',
@@ -151,12 +159,12 @@ export const sourcesApplication = async (deps: DepsSources, app: Application, au
     return r.ok ? r.valeur : undefined
   }
   const extensions = extensionsActives(deps)
-  const [technologies, evaluations, ncs, initiatives, revues] = await Promise.all([
-    technologiesDe(app, lire), deps.depot.lister('evaluation'), extensions.includes('architecture') ? deps.depot.lister('nc') : Promise.resolve([]),
+  const [technologies, evaluations, regles, ncs, initiatives, revues] = await Promise.all([
+    technologiesDe(app, lire), deps.depot.lister('evaluation'), deps.depot.lister('regle'), extensions.includes('architecture') ? deps.depot.lister('nc') : Promise.resolve([]),
     deps.depot.lister('initiative'), deps.depot.lister('instance'),
   ])
   const ouvertes = (ncs as Nc[]).filter((n) => n.statut === 'ouverte' && n.liens.some((l) => l.type === 'concerne' && l.cible === app.id))
-  const col = creerCollecteur([{ nom: 'fiche', contenu: faitsApplication(app, technologies, evaluationRetenueDe(app, evaluations), ouvertes, aujourdhui, extensions) }], [{ nom: 'fiche', nature: 'fiche', objet: app.id, titre: app.titre, date: null }])
+  const col = creerCollecteur([{ nom: 'fiche', contenu: faitsApplication(app, technologies, evaluationRetenueDe(app, evaluations), ouvertes, aujourdhui, extensions, regles as Regle[]) }], [{ nom: 'fiche', nature: 'fiche', objet: app.id, titre: app.titre, date: null }])
   await ajouterDocuments(deps, app, col)
   // Transcriptions des revues qui citent l'application ou traitent une initiative qui la touche (revues d'architecture : avec l'extension).
   const touchent = (initiatives as Initiative[]).filter((i) => i.statut !== 'abandonnee' && [...i.liens, ...i.lots.flatMap((l) => l.liens)].some((l) => l.type === 'touche' && l.cible === app.id))

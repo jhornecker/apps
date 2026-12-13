@@ -1,6 +1,6 @@
 import {
   avecPropositions, axeDuCritere, AxeNotation, CritereProposable, DateIso, noteProposee, NoteSurCinq, propositionDejaEnPlace, SourceProposition,
-  type Application, type Evaluation, type Technologie,
+  type Application, type Evaluation, type Regle, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -39,10 +39,10 @@ export type PropositionsEcran = z.infer<typeof PropositionsEcran>
 export const AssistantAxe = z.strictObject({ note: NoteSurCinq.nullable(), propositions: z.number().int() })
 export type AssistantAxe = z.infer<typeof AssistantAxe>
 
-type Lu = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; aujourdhui: string }
+type Lu = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; aujourdhui: string; regles?: readonly Pick<Regle, 'id' | 'famille'>[] | undefined }
 
 const proposee = (app: Application, axe: AxeNotation, lu: Lu) =>
-  noteProposee(axe, entreesProposition(app, lu.technologies, lu.aujourdhui, evaluationRetenueDe(app, lu.evaluations)))
+  noteProposee(axe, entreesProposition(app, lu.technologies, lu.aujourdhui, evaluationRetenueDe(app, lu.evaluations), lu.regles))
 
 /** Propositions en attente qui changeraient quelque chose (ni retenues, ni rejetées, ni déjà en place). */
 const enAttente = (app: Application) => (app.propositionsNotation?.propositions ?? []).filter((p) => p.statut === 'propose' && !propositionDejaEnPlace(app, p))
