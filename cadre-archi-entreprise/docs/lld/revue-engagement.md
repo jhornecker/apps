@@ -122,7 +122,7 @@ revues:
 | `a`, `b` | go, go avec réserves, ajourné, no-go | **inchangé** (`validationApresPorte`) |
 | `intermediaire` | confirmé | aucun changement de cycle ; l'engagement est « revu » pour sa période (§ 2.7) |
 | `intermediaire` | réduit | comme confirmé ; le montant engagé est celui saisi à l'issue (≤ celui demandé). **Le coût alloué n'est pas modifié automatiquement** : la fiche propose l'ajustement existant (F06) prérempli, motif = ID de la revue (Q1) |
-| `intermediaire` | suspendu | `validation: suspendue` (nouvel état, Q1) ; les lots en cours restent tels quels, alerte orange `lot_en_cours_suspendue` ; reprise par une nouvelle revue intermédiaire « confirmé » |
+| `intermediaire` | suspendu | `validation: suspendue` (nouvel état, Q1 tranchée) ; les lots en cours restent tels quels, alerte orange `lot_en_cours_suspendue` ; reprise par une nouvelle revue intermédiaire « confirmé » |
 | `intermediaire` | arrêté | `validation: abandonnee`, motif d'abandon = « Arrêtée en revue `INI-001-E4` » (texte composé par le code, ID seulement) ; réactivation par le geste existant (UX-E01-F06) |
 
 RG-VPB-06 reste : une revue `b` ne se franchit pas sans valeur déclarée. L'acceptation est toujours faite par la décision ; aucun effet n'est écrit par l'IA.
@@ -253,11 +253,12 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D3 : déclenchement possible chaque trimestre, à chaque lot, ou à la demande.
 - D4 : la revue se passe en séance ; sa date est celle d'une séance.
 - D5 : une initiative en réalisation qui n'a pas passé une porte voit cette porte grisée, sans statut, sans alerte.
+- D7 (Q1) : issues de la revue intermédiaire = confirmer, réduire, suspendre, arrêter ; nouvel état « suspendue » ; « réduire » propose l'ajustement du coût alloué sans l'écrire.
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
 
-- **Q1 — Issues de la revue intermédiaire.** Proposé : confirmer, réduire, suspendre, arrêter. « Suspendre » crée un nouvel état « suspendue » de l'initiative ; « réduire » propose l'ajustement du coût alloué sans l'écrire tout seul. *Réponse : —*
+- **Q1 — Issues de la revue intermédiaire.** Proposé : confirmer, réduire, suspendre, arrêter. « Suspendre » crée un nouvel état « suspendue » de l'initiative ; « réduire » propose l'ajustement du coût alloué sans l'écrire tout seul. *Réponse (13 décembre 2026) : retenu tel quel : confirmer, réduire, suspendre, arrêter, avec l'état « suspendue ».*
 - **Q2 — Montant et période engagés.** Proposé : la revue intermédiaire porte un montant et une période (trimestres de début et de fin), comparés au planifié de la synthèse budgétaire, sans changer aucun chiffre. *Réponse : —*
 - **Q3 — Rythme par client.** Proposé : le paramétrage coche un ou plusieurs déclencheurs parmi trimestre, lot, demande ; « demande » seul par défaut. *Réponse : —*
 - **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul ; on les crée en choisissant la séance. *Réponse : —*
