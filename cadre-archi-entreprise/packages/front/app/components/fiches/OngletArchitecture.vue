@@ -1,13 +1,21 @@
 <script setup lang="ts">
+import AvisDesignAuthority from '~/components/fiches/AvisDesignAuthority.vue'
+import ConformiteInitiative from '~/components/fiches/ConformiteInitiative.vue'
 import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
 
-/** Colonne de droite de l'onglet Architecture d'une initiative : documents attendus, avis de la Design Authority, conformité. Coquille minimale, à compléter par le fil Architecture. */
+/** Colonne de droite de l'onglet Architecture d'une initiative : documents attendus, avis de la Design Authority, conformité. */
 defineProps<{ id: string }>()
+const emit = defineEmits<{ change: [] }>()
 </script>
 
 <template>
   <div class="colonne-droite">
     <DocumentsGouvernance :id="id" />
+    <AvisDesignAuthority
+      :id="id"
+      @change="emit('change')"
+    />
+    <ConformiteInitiative :id="id" />
   </div>
 </template>
 

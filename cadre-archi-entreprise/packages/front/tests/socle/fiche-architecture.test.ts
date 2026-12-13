@@ -66,10 +66,10 @@ describe('conformité', () => {
       { cle: 'sortant_touche', sens: 'sortant', colonnes: [], lignes: [ligne('APP-1', 'actif'), ligne('APP-2', 'actif')] },
     ],
   } as unknown as FicheVue
-  beforeEach(() => { vi.stubGlobal('ref', ref); vi.stubGlobal('computed', computed) })
+  beforeEach(() => { vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() })); for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f) })
   afterEach(() => { vi.unstubAllGlobals() })
   it('trois pastilles : règles, non-conformités ouvertes seulement, applications ; un clic déplie la liste', async () => {
-    const w = mount(ConformiteInitiative, { props: { fiche }, global: { plugins: [i18n], components: { Carte }, stubs } })
+    const w = mount(ConformiteInitiative, { props: { id: 'INI-001', fiche }, global: { plugins: [i18n], components: { Carte }, stubs } })
     const pastilles = w.findAll('.pastille').map((p) => p.text())
     expect(pastilles[0]).toContain('3 règles évaluées')
     expect(pastilles[1]).toContain('1 non-conformité ouverte')
