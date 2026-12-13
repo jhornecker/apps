@@ -125,12 +125,13 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
             :propositions="(lu as AdequationTechniqueApi).propositionsVerdicts"
             :geste-propositions="(lu as AdequationTechniqueApi).gestes.propositions"
             @change="relire"
-          />
-          <OuvrirNcVerdicts
-            :id="lu.application.id"
-            :gestes="(lu as AdequationTechniqueApi).gestes"
-            @change="relire"
-          />
+          >
+            <OuvrirNcVerdicts
+              :id="lu.application.id"
+              :gestes="(lu as AdequationTechniqueApi).gestes"
+              @change="relire"
+            />
+          </ConformiteArchitecture>
           <SchemasApplication
             :id="lu.application.id"
             :graphe="(lu as AdequationTechniqueApi).graphe"

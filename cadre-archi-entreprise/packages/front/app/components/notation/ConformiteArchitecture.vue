@@ -310,6 +310,7 @@ const comment = computed(() => {
     <p class="comment">
       {{ comment }}
     </p>
+    <slot />
   </Carte>
 </template>
 
