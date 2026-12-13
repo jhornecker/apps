@@ -17,7 +17,7 @@ suite complète au versement.
   barre « Calendrier » de Planning et budget (`PATCH /initiatives/{id}/calendrier`, au format cible de la refonte d'API). L'**échéance** saisie à la main disparaît : la fin calculée la remplace partout.
 - **Ce que Cadre calcule n'est plus saisi** : taille, charge interne et accompagnement de l'initiative sont rendus par la lecture de la fiche (encart
   « Calculé par Cadre »), plus par le contrat de modification. La **devise** disparaît du modèle (tout est en euros).
-- **Un seul coût de build et un seul coût de run** (question Q2) : le formulaire et l'onglet Planning et budget lisent et écrivent les mêmes montants.
+- **Un seul coût de build et un seul coût de run** (Q2, tranchée : le budget fait foi) : le formulaire et l'onglet Planning et budget lisent et écrivent les mêmes montants.
 - **Petites lectures serveur** qui remplacent du calcul ou des appels en rafale du front : réponses de qualification « déduites », noms de l'annuaire
   partout sur la fiche, criticité et TIME des applications touchées dans la même lecture, recherche d'un enjeu par son code (`O1.1`).
 - **L'onglet Gouvernance n'est pas dans ce lot** (Q1, tranchée le 13 décembre : avec la revue d'engagement) : date de porte prise sur une séance, attendus cochés tout seuls (dont ceux
@@ -132,9 +132,9 @@ Règles (numérotées dans la feature F06) :
   `maturiteChiffrage(i)` (fonction existante : indicative, macro, ferme). UX-E21 (R2) affinera cette fonction par lot ; la fiche n'aura rien à changer.
   Le champ `confiance` reste dans le modèle (lots, Roadmap), sans écran nouveau.
 
-### 2.4 Un seul coût (S7, question Q2)
+### 2.4 Un seul coût (S7, Q2 tranchée)
 
-Recommandé : **le budget fait foi**. Quand l'extension Budget est active, « Coût de build » du formulaire **est** le coût total demandé et « Coût de run par
+Décision du porteur (13 décembre 2026) : **le budget fait foi**. Quand l'extension Budget est active, « Coût de build » du formulaire **est** le coût total demandé et « Coût de run par
 an » **est** `run.annuel` :
 
 - initiative sans découpage (aucune sous-enveloppe, ou une seule sans libellé : `sousEnveloppeParDefaut`, RG-BUD-01) : le formulaire écrit ce montant dans
@@ -278,6 +278,7 @@ Branche dédiée (consigne du porteur) : `lot/fiche-initiative-serveur` sur la m
   *Tranchée par le porteur (13 décembre 2026, 23 h 32) : avec la revue d'engagement.*
 - **Q2 — Un seul coût de build ?** Recommandé : le budget fait foi ; le coût de build du formulaire est le coût total demandé (une seule ligne tant que
   l'initiative n'est pas découpée, lecture seule sinon). Autre choix : garder un coût « estimé » à côté du budget, avec l'écart affiché.
+  *Tranchée par le porteur (13 décembre 2026, 23 h 33) : le budget fait foi.*
 - **Q3 — Sans équipe sur l'initiative, quel coût trimestriel ?** Recommandé : la moyenne des équipes du portefeuille (à défaut, de toutes). Autre choix :
   un coût par défaut fixé dans le paramétrage.
 - **Q4 — Une réponse de qualification déduite (sponsor, nature) compte-t-elle dans la complétude ?** Recommandé : oui, comme une réponse validée.
