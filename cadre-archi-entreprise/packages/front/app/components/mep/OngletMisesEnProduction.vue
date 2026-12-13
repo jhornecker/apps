@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
-import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
@@ -103,19 +102,7 @@ const apres = async (): Promise<void> => {
         </span>
       </li>
     </ul>
-    <Carte :titre="t('mep.onglet.titre')">
-      <template #action>
-        <span class="aide">{{ t('mep.onglet.aide') }}</span>
-        <button
-          v-if="vue?.gestes.releases"
-          type="button"
-          class="bouton principal"
-          data-testid="ajouter-release"
-          @click="edition = 'nouvelle'"
-        >
-          {{ t('mep.onglet.ajouter') }}
-        </button>
-      </template>
+    <section class="zone">
       <p
         v-if="vue && lignes.length === 0"
         class="aide"
@@ -134,7 +121,7 @@ const apres = async (): Promise<void> => {
         </template>
         <template #cell-rattache="{ ligne }">
           <template v-if="rel(ligne).lot !== null">
-            <code>{{ rel(ligne).lot }}</code> {{ rel(ligne).titreLot }}
+            <code>{{ rel(ligne).lot }}</code>
           </template>
           <Pill
             v-else
@@ -195,7 +182,20 @@ const apres = async (): Promise<void> => {
           </button>
         </template>
       </Tableau>
-    </Carte>
+      <p
+        v-if="vue?.gestes.releases"
+        class="ajout"
+      >
+        <button
+          type="button"
+          class="bouton"
+          data-testid="ajouter-release"
+          @click="edition = 'nouvelle'"
+        >
+          {{ t('mep.onglet.ajouter') }}
+        </button>
+      </p>
+    </section>
     <DialogueRelease
       v-if="edition !== null && vue"
       :initiative="id"
@@ -212,6 +212,8 @@ const apres = async (): Promise<void> => {
 
 <style scoped>
 .mep { display: grid; gap: 1rem; }
+.zone { padding: 0.5rem 1rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.ajout { margin: 0.75rem 0 0; }
 .ncs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .bandeau--douce { border-color: var(--statut-attente); }
 .bandeau { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--statut-ecart); border-radius: 10px; }

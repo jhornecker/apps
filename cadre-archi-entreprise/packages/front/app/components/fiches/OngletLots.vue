@@ -1,23 +1,14 @@
 <script setup lang="ts">
-import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useApiParametrage } from '~/api/parametrage'
 import { useApiRoadmap } from '~/api/roadmap'
-import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
-import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
-import CarteLot from './CarteLot.vue'
-import ConsolidationLots from './ConsolidationLots.vue'
-import DemarrageLots from './DemarrageLots.vue'
-import EquipeInitiative from './EquipeInitiative.vue'
 import FormulaireLot from './FormulaireLot.vue'
-import FriseLots from './FriseLots.vue'
 import PopupsLots from './PopupsLots.vue'
-import type { DependancesInitiativeApi } from '~/utils/dependances'
-import { alertesAffichees, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
-import type { ChampsLot } from '~/api/roadmap.types'
-import { trimestreCourant, trimestresProposes } from '~/utils/trimestres'
+import PastilleEditable from '~/components/socle/PastilleEditable.vue'
+import { alertesAffichees, couleurStatutLot, dependances, livrablesDe, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import { texteEquipe } from '~/utils/equipes'
+import { partiesTrimestre } from '~/utils/trimestres'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -28,17 +19,12 @@ import { useEnvoi } from '~/composables/useEnvoi'
  */
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
-const apiBudget = useApiBudget()
 const apiRoadmap = useApiRoadmap()
-const apiParametrage = useApiParametrage()
-const apiAdherences = useApiAdherences()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<LotsInitiativeApi | undefined>(undefined)
 const formulaire = ref<{ lot?: LotInitApi } | undefined>(undefined)
 const popup = ref<{ genre: 'livrables' | 'alertes'; lot?: LotInitApi } | undefined>(undefined)
-const ajoutRapide = ref<{ lot: string; sens: 'depend_de' | 'requis_par' } | undefined>(undefined)
-const liensEntrants = ref<DependancesInitiativeApi | undefined>(undefined)
 const { erreur, envoi: occupe, executer } = useEnvoi()
 
 const charger = async (): Promise<void> => {
@@ -49,23 +35,11 @@ const charger = async (): Promise<void> => {
     etat.value = 'erreur'
     return
   }
-  try {
-    liensEntrants.value = await apiAdherences.lireDependancesInitiative({ id: props.id })
-  } catch {
-    liensEntrants.value = undefined
-  }
 }
 onMounted(charger)
 watch(() => props.id, () => { etat.value = 'chargement'; formulaire.value = undefined; void charger() })
 
 const conso = computed(() => donnees.value?.consolidation)
-/** Trimestres proposés à la saisie (aide de saisie, le serveur valide) : douze à partir du démarrage de l'initiative ou du trimestre courant, plus ceux déjà saisis. */
-const trimestres = computed(() => {
-  const d = donnees.value?.demarrage
-  const depart = d ? { annee: Number(d.slice(0, 4)), trimestre: Number(d.slice(6)) } : trimestreCourant()
-  return trimestresProposes(depart, 12, [...(d ? [d] : []), ...(donnees.value?.lots ?? []).flatMap((l) => (l.demarrage ? [l.demarrage] : []))])
-})
-
 const ecrire = async (commande: () => Promise<unknown>): Promise<void> => {
   if (occupe.value) return
   await executer(commande)
@@ -73,9 +47,6 @@ const ecrire = async (commande: () => Promise<unknown>): Promise<void> => {
   await charger()
 }
 const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire(() => apiRoadmap.changerStatutLot({ lot: lot.id, vers }))
-const modifierDates = (lot: LotInitApi, champs: ChampsLot): Promise<void> => ecrire(() => apiRoadmap.modifierLot({ lot: lot.id, ...champs }))
-const definirDemarrage = (demarrage: string | null): Promise<void> => ecrire(() => apiBudget.definirDemarrage({ id: props.id, demarrage }))
-const affecterEquipe = (equipe: string | null): Promise<void> => ecrire(() => apiParametrage.affecterEquipeInitiative({ initiative: props.id, equipe }))
 const supprimer = async (lot: LotInitApi): Promise<void> => {
   if (globalThis.window !== undefined && !globalThis.window.confirm(t('lots.action.confirmer_suppression', { id: lot.id }))) return
   await ecrire(() => apiRoadmap.supprimerLot({ lot: lot.id }))
@@ -84,16 +55,14 @@ const fait = async (): Promise<void> => {
   formulaire.value = undefined
   await charger()
 }
-const requisPar = (lot: string): readonly string[] => {
-  const noeuds = liensEntrants.value?.noeuds ?? []
-  return (noeuds.find((n) => n.noeud === lot)?.requisPar ?? []).map((d) => d.source)
-}
 const alertes = computed(() => alertesAffichees(donnees.value?.lots ?? []))
 const rouges = computed(() => alertes.value.filter((a) => a.niveau === 'rouge').length)
-const ajoutFait = async (): Promise<void> => {
-  ajoutRapide.value = undefined
-  await charger()
-}
+const trim = (q: string): string => t('lots.dates.trimestre_valeur', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
+const periode = (p: { debut: string; fin: string } | null): string => (p === null ? '' : t('lots.periode_valeur', { debut: trim(p.debut), fin: trim(p.fin) }))
+const optionsStatut = (l: LotInitApi): { valeur: string; libelle: string; couleur: ReturnType<typeof couleurStatutLot> }[] => l.statutsAtteignables.map((x) => ({ valeur: x, libelle: t(`lots.statut.${x}`), couleur: couleurStatutLot(x) }))
+const numero = (id: string): string => (id.includes('-') ? id.slice(id.lastIndexOf('-') + 1) : id)
+const livrablesTexte = (l: LotInitApi): string => livrablesDe(l).join(', ')
+const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rouge'))
 </script>
 
 <template>
@@ -106,91 +75,163 @@ const ajoutFait = async (): Promise<void> => {
     v-else
     class="lots"
   >
-    <ConsolidationLots
-      :conso="conso"
-      :etape="donnees.etape"
-    />
+    <p class="resume">
+      <span>
+        <strong>{{ t('lots.realisation.livres', { livres: conso.avancement.livres, total: conso.avancement.total }, conso.avancement.livres) }}</strong>
+        <template v-if="conso.avancement.total > 0">&nbsp;· {{ t(`lots.etat_min.${conso.etat}`) }}</template>
+        <template v-if="conso.periode">&nbsp;· {{ periode(conso.periode) }}</template>
+      </span>
+      <button
+        v-if="rouges > 0"
+        type="button"
+        class="rouge"
+        @click="popup = { genre: 'alertes' }"
+      >
+        {{ t('lots.realisation.alerte_rouge', { n: rouges }, rouges) }}<template v-if="premiereRouge?.cible">
+          : {{ t('lots.realisation.prerequis', { cible: premiereRouge.cible }) }}
+        </template>
+      </button>
+    </p>
 
-    <Carte :titre="t('lots.frise.titre')">
-      <template #action>
-        <button
-          v-if="alertes.length > 0"
-          type="button"
-          class="synthese"
-          @click="popup = { genre: 'alertes' }"
-        >
-          {{ t('lots.glyphe.alerte') }} {{ t('lots.alertes.synthese', { n: alertes.length }) }}<template v-if="rouges > 0">
-            · {{ t('lots.alertes.rouges', { n: rouges }) }}
-          </template>
-        </button>
-      </template>
-      <DemarrageLots
-        :demarrage="donnees.demarrage"
-        :modifiable="donnees.modifiable"
-        :occupe="occupe"
-        :trimestres="trimestres"
-        @definir="definirDemarrage"
-        @ajouter="formulaire = {}"
-      />
-      <EquipeInitiative
-        :equipe="donnees.equipeInitiative ?? null"
-        :choix="donnees.choixEquipes ?? []"
-        :modifiable="donnees.modifiable"
-        :occupe="occupe"
-        @definir="affecterEquipe"
-      />
-      <MessageErreur
-        :message="erreur"
-      />
+    <section class="bloc">
+      <MessageErreur :message="erreur" />
       <p
         v-if="donnees.lots.length === 0"
         class="vide"
       >
         {{ t('lots.vide') }}
       </p>
-      <ol
+      <table
         v-else
-        class="frise-cartes"
-        :aria-label="t('lots.frise.titre')"
+        class="table-lots"
       >
-        <CarteLot
-          v-for="l in donnees.lots"
-          :key="l.id"
-          :lot="l"
-          :modifiable="donnees.modifiable"
-          :occupe="occupe"
-          :requis-par="requisPar(l.id)"
-          :trimestres="trimestres"
-          :choix="donnees.choixEquipes ?? []"
-          :equipe-initiative="donnees.equipeInitiative ?? null"
-          :demarrage-initiative="donnees.demarrage"
-          :reste="donnees.reste"
-          :duree-initiative="donnees.dureeTrimestres"
-          @statut="changerStatut(l, $event)"
-          @modifier="formulaire = { lot: l }"
-          @supprimer="supprimer(l)"
-          @livrables="popup = { genre: 'livrables', lot: l }"
-          @alertes="popup = { genre: 'alertes', lot: l }"
-          @ajouter="ajoutRapide = { lot: l.id, sens: $event }"
-          @dates="modifierDates(l, $event)"
-        />
-        <li
-          v-if="donnees.modifiable"
-          class="decouper"
-        >
-          <button
-            type="button"
-            @click="formulaire = {}"
+        <caption class="sr-only">
+          {{ t('lots.realisation.titre') }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              {{ t('lots.realisation.col.lot') }}
+            </th>
+            <th scope="col">
+              {{ t('lots.realisation.col.etat') }}
+            </th>
+            <th scope="col">
+              {{ t('lots.realisation.col.periode') }}
+            </th>
+            <th scope="col">
+              {{ t('lots.realisation.col.equipe') }}
+            </th>
+            <th scope="col">
+              {{ t('lots.realisation.col.depend_de') }}
+            </th>
+            <th scope="col">
+              {{ t('lots.realisation.col.livrables') }}
+            </th>
+            <th
+              v-if="donnees.modifiable"
+              scope="col"
+            >
+              <span class="sr-only">{{ t('lots.colonne.actions') }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="l in donnees.lots"
+            :key="l.id"
           >
-            {{ t('lots.frise.ajouter') }}
-          </button>
-        </li>
-      </ol>
-      <FriseLots
-        v-if="donnees.lots.length > 0"
-        :lots="donnees.lots"
-      />
-    </Carte>
+            <th scope="row">
+              <code>{{ numero(l.id) }}</code> · {{ l.titre }}
+            </th>
+            <td>
+              <PastilleEditable
+                :couleur="couleurStatutLot(l.statut)"
+                :libelle="t(`lots.statut.${l.statut}`)"
+                :options="donnees.modifiable ? optionsStatut(l) : []"
+                :etiquette="`${t('lots.action.changer_statut')} : ${t(`lots.statut.${l.statut}`)}`"
+                :menu="t('lots.action.menu')"
+                :occupe="occupe"
+                @choisi="changerStatut(l, $event)"
+              />
+            </td>
+            <td>
+              {{ periode(l.periode) || t('lots.realisation.sans_periode') }}
+              <span
+                v-if="l.demarrage === null || l.demarrage === undefined"
+                class="suite"
+              >{{ t('lots.realisation.a_la_suite') }}</span>
+            </td>
+            <td>{{ texteEquipe(l.equipeEffective) || '—' }}</td>
+            <td>
+              <template v-if="dependances(l).length > 0">
+                <IdLink
+                  v-for="d in dependances(l)"
+                  :id="d.cible"
+                  :key="d.cible"
+                />
+              </template>
+              <template v-else>
+                {{ t('lots.realisation.aucune') }}
+              </template>
+              <button
+                v-if="(l.alertesDependances ?? []).length > 0"
+                type="button"
+                class="rouge"
+                @click="popup = { genre: 'alertes', lot: l }"
+              >
+                {{ t('lots.realisation.non_tenu') }}
+              </button>
+            </td>
+            <td class="discret">
+              {{ livrablesTexte(l) || t('lots.realisation.aucun') }}
+            </td>
+            <td
+              v-if="donnees.modifiable"
+              class="actions"
+            >
+              <button
+                type="button"
+                class="geste"
+                :aria-label="`${t('lots.action.modifier')} ${l.id}`"
+                :title="t('lots.action.modifier')"
+                @click="formulaire = { lot: l }"
+              >
+                {{ t('lots.glyphe.modifier') }}
+              </button>
+              <button
+                v-if="l.supprimable"
+                type="button"
+                class="geste"
+                :disabled="occupe"
+                :aria-label="`${t('lots.action.supprimer')} ${l.id}`"
+                :title="t('lots.action.supprimer')"
+                @click="supprimer(l)"
+              >
+                {{ t('lots.glyphe.supprimer') }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p
+        v-if="donnees.modifiable"
+        class="boutons"
+      >
+        <button
+          type="button"
+          @click="formulaire = {}"
+        >
+          {{ t('lots.realisation.ajouter') }}
+        </button>
+      </p>
+      <p
+        v-if="conso.implicite"
+        class="vide"
+      >
+        {{ t('lots.implicite_note') }}
+      </p>
+    </section>
 
     <Dialogue
       v-if="formulaire"
@@ -222,24 +263,25 @@ const ajoutFait = async (): Promise<void> => {
       :lots="donnees.lots"
       @ferme="popup = undefined"
     />
-    <AjoutDependanceRapide
-      v-if="ajoutRapide"
-      :lot="ajoutRapide.lot"
-      :sens="ajoutRapide.sens"
-      :initiative="id"
-      @fait="ajoutFait"
-      @annule="ajoutRapide = undefined"
-    />
   </div>
 </template>
 
 <style scoped>
-.lots { display: grid; gap: 1.25rem; }
-
+.lots { display: grid; gap: 1rem; }
+.resume { margin: 0; padding: 0.6rem 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.bloc { padding: 0.5rem 1rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
-.frise-cartes { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
-.decouper { display: grid; place-items: center; min-height: 6rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
-.decouper button, .synthese { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
-.synthese { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); border-color: var(--statut-ecart); margin-right: 0.5rem; }
+.table-lots { width: 100%; border-collapse: collapse; }
+.table-lots th, .table-lots td { text-align: left; padding: 0.5rem 0.5rem; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+.table-lots thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); font-weight: 600; }
+.table-lots tbody th { font-weight: 400; }
+.discret, .suite { color: var(--texte-secondaire); }
+.suite { margin-left: 0.4rem; font-size: 0.8125rem; }
+.rouge { font: inherit; background: none; border: 0; padding: 0; margin-left: 0.4rem; color: var(--statut-ecart); font-weight: 600; cursor: pointer; }
+.actions { white-space: nowrap; text-align: right; }
+.geste, .boutons button { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
+.geste { border: 0; padding: 0 0.3rem; }
+.boutons { margin: 0.75rem 0 0; display: flex; gap: 0.5rem; }
 .somme { margin: 0; display: flex; gap: 1rem; flex-wrap: wrap; color: var(--texte-secondaire); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
