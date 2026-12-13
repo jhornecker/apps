@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lireAdequationFonctionnelle, lireAdequationTechnique, lireSyntheseAdequation, noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
+import { lireAdequationFonctionnelle, lireAdequationTechnique, lireNotationApplication, lireNotationParc, lireSyntheseAdequation, noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
 import { mondeParc } from './parc-fictif.ts'
 import { objets } from './outils.ts'
 
@@ -56,6 +56,19 @@ describe('lectures de l\'adéquation', () => {
     expect(s).toMatchObject({ ok: true, valeur: { fonctionnelle: { avis: { texte: 'Besoin couvert.' }, revue: { revueLe: '2026-12-06' } }, technique: { avis: { texte: 'Intégration solide.' } } } })
     const f = await lireAdequationFonctionnelle(m.deps)({ id: 'APP-002' })
     expect(f).toMatchObject({ ok: true, valeur: { avis: { texte: 'Besoin couvert.' }, utilisateurs: 1400, gestes: { noter: { permis: true } } } })
+  })
+
+  it('la note proposée de la santé suit la cascade partout : fiche, notation de l\'application, parc', async () => {
+    const m = await monde()
+    await noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Écarts partout.', verdicts: [{ regle: 'REG-INT-01', niveau: 'non_conforme' }, { regle: 'REG-DON-01', niveau: 'non_conforme' }] })
+    const t = await lireAdequationTechnique(m.deps)({ id: 'APP-002' })
+    if (!t.ok) throw new Error('lecture refusée')
+    expect(t.valeur.conformite.note).toBe(1)
+    const n = await lireNotationApplication(m.deps)({ id: 'APP-002' })
+    expect(n.ok && n.valeur.sante.proposition).toEqual(t.valeur.apercu.proposition)
+    const parc = await lireNotationParc(m.deps)({})
+    const ligne = parc.ok ? parc.valeur.lignes.find((l) => l.application === 'APP-002') : undefined
+    expect(ligne?.sante.proposee).toBe(t.valeur.apercu.proposition.note)
   })
 
   it('le graphe de l\'application donne C1 et C2, les échanges en question et les contradictions ouvertes', async () => {

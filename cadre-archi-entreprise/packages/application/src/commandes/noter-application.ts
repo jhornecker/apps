@@ -1,6 +1,6 @@
 import {
   AppId, Criticite, err, noteProposee, NoteSurCinq, ok, resoudreChoix,
-  type Application, type AxeNotation, type CritereSaisi, type Result,
+  type Application, type AxeNotation, type CritereSaisi, type Regle, type Result,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import { choixLus, entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
@@ -127,7 +127,7 @@ export const noterApplication =
       app = saisie.valeur
       // La proposée suit les critères envoyés (application modifiée en mémoire), comme l'aperçu.
       const technologies = await technologiesDe(app, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined })
-      const entrees = entreesProposition(app, technologies, le, evaluationRetenueDe(app, await deps.depot.lister('evaluation')))
+      const entrees = entreesProposition(app, technologies, le, evaluationRetenueDe(app, await deps.depot.lister('evaluation')), (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle'))
       const axes = retenirAxes(entree, avant, app, entrees, par, le)
       if (!axes.ok) return axes
       const { motifs, retenue } = axes.valeur

@@ -1,4 +1,4 @@
-import { AppId, err, noteProposee, ok, retenirNote, type Application, type AxeNotation, type ModeNote, type NoteRetenue, type Result } from '@cadre/domaine'
+import { AppId, err, noteProposee, ok, retenirNote, type Application, type AxeNotation, type ModeNote, type NoteRetenue, type Regle, type Result } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -48,7 +48,7 @@ export const retenirNotes =
       const app = lu.valeur
       const le = deps.horloge.aujourdhui()
       const technologies = await technologiesDe(app, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined })
-      const entrees = entreesProposition(app, technologies, le, evaluationRetenueDe(app, await deps.depot.lister('evaluation')))
+      const entrees = entreesProposition(app, technologies, le, evaluationRetenueDe(app, await deps.depot.lister('evaluation')), (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle'))
       const champs: Record<string, unknown> = {}
       const motifs: string[] = []
       let retenue = false

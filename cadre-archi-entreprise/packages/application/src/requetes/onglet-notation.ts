@@ -2,7 +2,7 @@ import {
   AppId, AvisFamilleArchitecture, CibleAvis, CRITERES_SAISIS, CriteresNotation, ecartTime, err, finDeSupportApplication,
   NombreUtilisateurs, noteArchitecture, noteProposee, NoteSurCinq, ok, optionsRetenue, prioriteRefonte, resoudreChoix, timePropose,
   versionsUtilisees, niveauVersion, finRetenue, finAtteinteSansDate,
-  type Application, type AxeNotation, type Evaluation, type NiveauFinDeSupport, type Result, type SeuilsNotation, type Technologie,
+  type Application, type AxeNotation, type Evaluation, type NiveauFinDeSupport, type Regle, type Result, type SeuilsNotation, type Technologie,
 } from '@cadre/domaine'
 import { liensGerablesPour } from '../commandes/gerer-lien.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -18,7 +18,8 @@ import { libelleVersion, signauxEcran } from './notation-signaux.ts'
 // Onglet Notation de la fiche application, aperçu sans écriture et synthèse (UX-E10-F08, LLD docs/lld/UX-E10-F09.md N9-6, N9-7, N9-12).
 
 type Deps = DepsRequete & DepsSeuilsNotation & { assistant?: { readonly actif: boolean } | undefined }
-export type Contexte = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; seuils: SeuilsNotation; aujourdhui: string }
+/** `regles` : la cascade de la conformité portée par l'application en a besoin (UX-E19), sinon le critère « architecture » retombe sur l'ancien calcul. */
+export type Contexte = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; regles: readonly Regle[]; seuils: SeuilsNotation; aujourdhui: string }
 const refus = (chemin: string): Result<never, ErreurCommande> => err({ code: 'validation', chemin, detail: 'valeur_invalide' })
 
 export const lireApplication = async (deps: Deps, id: string): Promise<Result<Application, ErreurCommande>> => {
@@ -29,14 +30,14 @@ export const lireApplication = async (deps: Deps, id: string): Promise<Result<Ap
 }
 
 export const contexte = async (deps: Deps, app: Application): Promise<Contexte> => {
-  const [technologies, evaluations, etat] = await Promise.all([technologiesDe(app, (i) => deps.index.lire(i)), tous(deps.index, 'evaluation'), etatSeuils(deps)])
-  return { technologies, evaluations, seuils: etat.seuils, aujourdhui: deps.horloge.aujourdhui() }
+  const [technologies, evaluations, regles, etat] = await Promise.all([technologiesDe(app, (i) => deps.index.lire(i)), tous(deps.index, 'evaluation'), tous(deps.index, 'regle'), etatSeuils(deps)])
+  return { technologies, evaluations, regles, seuils: etat.seuils, aujourdhui: deps.horloge.aujourdhui() }
 }
 
 /** Aperçu d'une application (éventuellement modifiée sans écriture) et des choix de retenue : rien n'est calculé par le front (RG-ONO-04, 05). */
 const calculerApercu = (app: Application, ctx: Contexte, choix: Record<AxeNotation, string | null>): ApercuNotation => {
   const evaluation = evaluationRetenueDe(app, ctx.evaluations)
-  const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, evaluation)
+  const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, evaluation, ctx.regles)
   const axe = (nom: AxeNotation): ApercuNotation['sante'] => {
     const proposition = noteProposee(nom, entrees)
     const resolu = resoudreChoix(choix[nom], proposition.note)
@@ -85,7 +86,7 @@ export const lireOngletNotation =
     const [ctx, initiatives, regles, catalogue] = await Promise.all([contexte(deps, app), tous(deps.index, 'initiative'), tous(deps.index, 'regle'), tous(deps.index, 'technologie', 'active')])
     const choix = choixLus(app)
     const techno = liensGerablesPour(app, u).some((l) => l.lien === 'utilise')
-    const notation = notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.evaluations)
+    const notation = notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.evaluations, ctx.regles)
     const liees = new Set(ctx.technologies.map((t) => t.id as string))
     return ok({
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
@@ -225,7 +226,7 @@ export const lireSyntheseNotation =
       .filter((d) => d.liens.some((l) => l.type === 'modifie' && l.cible === app.id && l.champ === 'time'))
       .map((d) => ({ id: d.id, le: d.dateDecision ?? d.modifieLe }))
       .toSorted((a, b) => (a.le === b.le ? b.id.localeCompare(a.id) : a.le < b.le ? 1 : -1))[0] ?? null
-    const notation = notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.evaluations)
+    const notation = notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.evaluations, ctx.regles)
     return ok({
       notation,
       decisionTime,

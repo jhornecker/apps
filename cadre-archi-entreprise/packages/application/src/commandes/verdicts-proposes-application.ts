@@ -117,12 +117,14 @@ export const retenirVerdictsProposesApplication =
       const choisis = bloc.propositions.filter((p) => p.etat === 'propose' && niveauDepuisProposition(p) !== null && (entree.regles === undefined || entree.regles.includes(p.regle)))
       if (choisis.length === 0) return err(validation('regles', 'aucune_proposition'))
       const verdicts = [...app.conformite.verdicts]
+      // L'appui cité par l'assistant doit encore exister : le graphe a pu changer depuis la proposition (il repasse alors en brouillon).
+      const cles = new Set<string>([...app.conformite.graphe.elements, ...app.conformite.graphe.echanges].map((x) => x.cle))
       for (const p of choisis) {
         const niveau = niveauDepuisProposition(p)
         if (niveau === null || verdicts.some((v) => v.regle === p.regle)) { ignorees.push(p.regle); continue }
         const regle = await deps.depot.lire(p.regle)
         if (!regle.ok || regle.valeur.type !== 'regle' || regle.valeur.statut !== 'active') { ignorees.push(p.regle); continue }
-        const v = VerdictApplication.safeParse({ regle: p.regle, niveau, raison: null, explication: p.explication, preuve: p.preuve, appui: p.appui, nc: null, provenance: 'assistant', par, le })
+        const v = VerdictApplication.safeParse({ regle: p.regle, niveau, raison: null, explication: p.explication, preuve: p.preuve, appui: p.appui !== null && cles.has(p.appui) ? p.appui : null, nc: null, provenance: 'assistant', par, le })
         if (!v.success) return err(validation(`regles.${p.regle}`, 'verdict_incoherent'))
         verdicts.push(v.data)
         retenues.push(p.regle)

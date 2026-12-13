@@ -128,8 +128,8 @@ const lire = async (deps: Deps, action: 'lireSyntheseAdequation' | 'lireAdequati
   if (!acces.ok) return acces
   const lu = await lireApplication(deps, id)
   if (!lu.ok) return lu
-  const [ctx, regles, initiatives] = await Promise.all([contexte(deps, lu.valeur), tous(deps.index, 'regle'), tous(deps.index, 'initiative')])
-  return ok({ app: lu.valeur, u: acces.valeur, ctx, regles, initiatives })
+  const [ctx, initiatives] = await Promise.all([contexte(deps, lu.valeur), tous(deps.index, 'initiative')])
+  return ok({ app: lu.valeur, u: acces.valeur, ctx, regles: ctx.regles, initiatives })
 }
 
 const apercuAxe = (app: Application, axe: AxeNotation, ctx: Contexte, regles: readonly Regle[]): z.infer<typeof AxeApercu> => {

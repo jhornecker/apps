@@ -25,14 +25,14 @@ type Notee = { app: Application; n: NotationApplication; signaux: SignalEcran[];
 /** Applications du parc (N9-4) et leur notation, lues une fois. */
 const lireParc = async (deps: DepsRequete & DepsSeuilsNotation): Promise<Notee[]> => {
   // Les technologies citées servent aussi aux signaux (« fin de support Java 11 dans 4 mois »).
-  const [applications, initiatives, technologies, evaluations, etat] = await Promise.all([
-    tous(deps.index, 'application'), tous(deps.index, 'initiative'), tous(deps.index, 'technologie'), tous(deps.index, 'evaluation'), etatSeuils(deps),
+  const [applications, initiatives, technologies, evaluations, regles, etat] = await Promise.all([
+    tous(deps.index, 'application'), tous(deps.index, 'initiative'), tous(deps.index, 'technologie'), tous(deps.index, 'evaluation'), tous(deps.index, 'regle'), etatSeuils(deps),
   ])
   const aujourdhui = deps.horloge.aujourdhui()
   return applications.filter((a) => a.statut !== 'decommissionnee')
     .map((app) => {
-      const n = notationDe(app, initiatives, aujourdhui, etat.seuils, technologies, evaluations)
-      return { app, n, signaux: signauxEcran(n, technologies, aujourdhui), assistant: assistantAxes(app, { technologies, evaluations, aujourdhui }) }
+      const n = notationDe(app, initiatives, aujourdhui, etat.seuils, technologies, evaluations, regles)
+      return { app, n, signaux: signauxEcran(n, technologies, aujourdhui), assistant: assistantAxes(app, { technologies, evaluations, aujourdhui, regles }) }
     })
 }
 
