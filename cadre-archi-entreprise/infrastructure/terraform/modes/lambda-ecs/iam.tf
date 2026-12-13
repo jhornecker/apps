@@ -151,7 +151,7 @@ resource "aws_iam_role_policy" "spawner" {
         Action = [
           "ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition", "ecs:DescribeTaskDefinition",
           "ecs:CreateService", "ecs:UpdateService", "ecs:DeleteService", "ecs:DescribeServices",
-          "ecs:ListServices", "ecs:TagResource",
+          "ecs:ListServices", "ecs:TagResource", "ecs:ListTasks", "ecs:DescribeTasks",
         ]
         Resource  = "*"
         Condition = { StringEqualsIfExists = { "ecs:cluster" = aws_ecs_cluster.cadre.arn } }
