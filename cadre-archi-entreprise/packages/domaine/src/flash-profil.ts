@@ -179,9 +179,16 @@ export const etatQualificationInitiative = (statut: string): EtatQualification |
 /** Nombre de critères de notation saisis (`CRITERES_SAISIS`) : un critère nul ou absent ne compte pas. */
 export const nombreCriteresSaisis = (criteres: Readonly<Record<string, unknown>>): number => CRITERES_SAISIS.filter((k) => criteres[k] !== undefined && criteres[k] !== null).length
 
-/** RG-FLP-05 : aucun des cinq critères saisis, à qualifier ; de 1 à 4, en cours ; les cinq, qualifiée. */
-export const etatQualificationApplication = (criteresSaisis: number): EtatQualification =>
-  criteresSaisis <= 0 ? 'a_qualifier' : criteresSaisis < CRITERES_SAISIS.length ? 'en_cours' : 'qualifiee'
+/**
+ * RG-FLP-05 (B1, définition de la fiche d'adéquation, la même que la carte TIME) : une application est qualifiée quand ses DEUX notes sont retenues
+ * (adéquation fonctionnelle et santé technique : proposées puis retenues ou forcées, sur la fiche) ; en cours dès qu'un critère est saisi ou qu'une
+ * des deux notes est retenue ; à qualifier sinon. Une note retenue vaut avec ou sans critères : la notation reste libre.
+ */
+export const etatQualificationApplication = (a: { readonly criteresSaisis: number; readonly adequationFonctionnelle: number | null; readonly santeTechnique: number | null }): EtatQualification => {
+  const notes = (a.adequationFonctionnelle === null ? 0 : 1) + (a.santeTechnique === null ? 0 : 1)
+  if (notes === 2) return 'qualifiee'
+  return notes > 0 || a.criteresSaisis > 0 ? 'en_cours' : 'a_qualifier'
+}
 
 // --- Composition ----------------------------------------------------------------------------------------------------------------------------
 
@@ -192,7 +199,7 @@ export type LecturesFlashProfil = {
   readonly simule: readonly string[]
   readonly seances: readonly { date: DateIso; titre: string; typeInstance: string; statut: string; decisions: readonly { statut: string }[] }[]
   readonly initiatives: readonly { id: string; titre: string; statut: string; completude: number; echeance: string | null }[]
-  readonly applications: readonly { id: string; titre: string; criteresSaisis: number }[]
+  readonly applications: readonly { id: string; titre: string; criteresSaisis: number; adequationFonctionnelle: number | null; santeTechnique: number | null }[]
   readonly aArbitrer: readonly { adr: string; titre: string; attenteJours: number; initiative: string | null }[]
   readonly decisionsAArbitrer: { readonly total: number; readonly plusDe30Jours: number }
   readonly couvertureGaps: { readonly couverts: number; readonly total: number }
@@ -229,8 +236,8 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const actives = l.initiatives.filter((i) => etatQualificationInitiative(i.statut) !== null)
   const iniAQualifier = actives.filter((i) => etatQualificationInitiative(i.statut) === 'a_qualifier')
   const iniEnCours = actives.filter((i) => etatQualificationInitiative(i.statut) === 'en_cours')
-  const appsAQualifier = l.applications.filter((a) => etatQualificationApplication(a.criteresSaisis) === 'a_qualifier')
-  const appsEnCours = l.applications.filter((a) => etatQualificationApplication(a.criteresSaisis) === 'en_cours')
+  const appsAQualifier = l.applications.filter((a) => etatQualificationApplication(a) === 'a_qualifier')
+  const appsEnCours = l.applications.filter((a) => etatQualificationApplication(a) === 'en_cours')
   const appsQualifiees = l.applications.length - appsAQualifier.length - appsEnCours.length
 
   // Échéances de gouvernance : séances planifiées dans l'horizon

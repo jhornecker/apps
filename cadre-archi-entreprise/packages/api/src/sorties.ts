@@ -93,7 +93,7 @@ export const SortieCarteCapacites = z.object({
 }) satisfies z.ZodType<CarteCapacites>
 
 const note = z.number().nullable()
-const PointTime = z.object({ id: AppId, titre: z.string(), adequationFonctionnelle: note, santeTechnique: note, ecart: z.boolean() })
+const PointTime = z.object({ id: AppId, titre: z.string(), adequationFonctionnelle: note, santeTechnique: note, ecart: z.boolean(), etat: z.enum(['a_qualifier', 'en_cours', 'qualifiee']) })
 export const SortieMatriceTime = z.object({
   total: z.number(),
   quadrants: z.object({ migrate: z.array(PointTime), invest: z.array(PointTime), eliminate: z.array(PointTime), tolerate: z.array(PointTime) }),

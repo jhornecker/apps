@@ -181,4 +181,15 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     const bloc = f.blocs.find((b) => b.type === 'echeances')
     expect(bloc === undefined ? 0 : bloc.lignes.length).toBe(attendues)
   })
+
+  it('B1 : « qualifiée » est la même définition au Flash et sur la carte TIME', async () => {
+    const s = creerFauxServeur()
+    s.definirRole('architecte')
+    const m = await s.fetcher<{ quadrants: Record<string, { etat: string }[]>; nonClassees: { etat: string }[] }>('/api/matrice-time')
+    const points = [...Object.values(m.quadrants).flat(), ...m.nonClassees]
+    const f = await s.fetcher<FlashProfil>('/api/flash-profil')
+    const tuile = f.tuiles.find((t) => t.code === 'applications_a_qualifier')
+    expect(tuile?.valeur).toBe(points.filter((p) => p.etat === 'a_qualifier').length)
+    expect(tuile?.precision).toMatchObject({ n: points.filter((p) => p.etat === 'en_cours').length })
+  })
 })

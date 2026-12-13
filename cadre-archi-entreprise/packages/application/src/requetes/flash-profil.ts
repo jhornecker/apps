@@ -110,7 +110,7 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
     simule: [],
     seances: seancesDuPerimetre(s.agenda, dansPortefeuille),
     initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: i.echeance })),
-    applications: (restreint ? s.applications.filter((a) => touchees.has(a.id)) : s.applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres) })),
+    applications: (restreint ? s.applications.filter((a) => touchees.has(a.id)) : s.applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres), adequationFonctionnelle: a.adequationFonctionnelle, santeTechnique: a.santeTechnique })),
     aArbitrer: aArbitrerDuPerimetre(s.vue, restreint, idsPerimetre),
     ...indicateursDe(s.vue),
     ncOuvertes: s.ncs.filter((n) => n.statut === 'ouverte').map((n) => ({ id: n.id, titre: n.titre, gravite: n.gravite })),
