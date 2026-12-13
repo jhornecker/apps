@@ -117,12 +117,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   rechercherProduitsEndoflife: (c) => c.rechercherProduitsEndoflife({ nom: 'Node.js', q: 'nod' }),
   lireEcranSeuils: (c) => c.lireEcranSeuils(),
   apercuSeuilsNotation: (c) => c.apercuSeuilsNotation({}),
-  lireNoteArchitecture: (c) => c.lireNoteArchitecture({ id: objets.application().id }),
-  lireEvaluation: (c) => c.lireEvaluation({ id: 'EVA-001' }),
-  listerEvaluations: (c) => c.listerEvaluations({ application: objets.application().id }),
-  lireOngletEvaluations: (c) => c.lireOngletEvaluations({ id: objets.application().id }),
   exporterSchemaApplication: (c) => c.exporterSchemaApplication({ id: objets.application().id, niveau: 'c1' }),
-  telechargerSchemaEvaluation: (c) => c.telechargerSchemaEvaluation({ id: 'EVA-001', niveau: 'c2' }),
   decisionsEnAttente: (c) => c.decisionsEnAttente({ groupe: 'instance' }),
   lireEquipes: (c) => c.lireEquipes(),
   lireEcartEquipes: (c) => c.lireEcartEquipes({ trimestre: '2027-T1' }),
@@ -236,7 +231,6 @@ const HOMONYMES: Readonly<Record<string, readonly string[]>> = {
   // `demarrage` du lot = date souhaitée de l'initiative (planification), pas le trimestre de démarrage arbitré du budget.
   lireLotsInitiative: ['demarrage'],
   // `confiance` d'un élément ou d'un échange du graphe d'évaluation (UX-E10-F07) : confiance dans la source, pas celle du chiffrage.
-  lireEvaluation: ['confiance'],
   // Même graphe, porté par l'application (UX-E19) : confiance dans la source, pas celle du chiffrage.
   lireAdequationTechnique: ['confiance'],
   apercuAdequationTechnique: ['confiance'],

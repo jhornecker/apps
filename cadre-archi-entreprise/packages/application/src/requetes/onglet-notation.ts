@@ -102,7 +102,7 @@ export const lireOngletNotation =
       gestes: {
         noter: geste(u, 'noterApplication'),
         revue: geste(u, 'marquerNotationRevue'),
-        architecture: geste(u, 'noterArchitecture', 'evaluerFamilles'),
+        architecture: geste(u, 'noterApplication', 'noterApplication'),
         technologies: techno ? { permis: true, raison: null } : { permis: false, raison: 'role' },
         assistant: gesteAssistant(u, deps.assistant, 'demanderPropositionsNotation'),
         propositions: geste(u, 'retenirPropositionsNotation', 'ecarterPropositionNotation'),

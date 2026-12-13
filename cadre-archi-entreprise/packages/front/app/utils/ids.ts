@@ -27,8 +27,7 @@ export const estId = (texte: string): boolean => COMPLET.test(texte)
 export const typeDeId = (id: string): TypeObjet | undefined => MOTIFS.find(([, m]) => new RegExp(`^${m}$`).test(id))?.[0]
 
 /** Route de la fiche d'un objet : un seul endroit à changer quand les rubriques auront les leurs (E08). */
-/** Une évaluation d'architecture a son écran (UX-E10-F11). */
-export const lienFiche = (id: string): string => (id.startsWith('IDE-') ? `/idees/${encodeURIComponent(id)}` : typeDeId(id) === 'evaluation' ? `/evaluations/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`)
+export const lienFiche = (id: string): string => (id.startsWith('IDE-') ? `/idees/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`)
 
 export type Morceau = { readonly texte: string; readonly id: boolean }
 

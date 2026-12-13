@@ -2,7 +2,7 @@
 import type { Geste } from '~/api/communs.types'
 import type { AxeApercu, Criticite, NotationApplication, SignalEcran, TechnologieUtilisee, TimeLigne } from '~/api/notation.types'
 import type { DispositionApi } from '~/utils/schemas'
-import type { GrapheApi, TraitLienApi } from '~/api/evaluation.types'
+import type { GrapheApi, TraitLienApi } from '~/api/graphe.types'
 
 export type NiveauConformiteApi = 'conforme' | 'moyennement_conforme' | 'non_conforme' | 'non_applicable'
 export const NIVEAUX_CONFORMITE: readonly NiveauConformiteApi[] = ['conforme', 'moyennement_conforme', 'non_conforme', 'non_applicable']

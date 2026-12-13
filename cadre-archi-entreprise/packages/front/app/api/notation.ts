@@ -1,4 +1,3 @@
-import type { LectureEvaluationApi, OngletEvaluationsApi, ResultatProposerVerdictsApi, ResultatRetenirVerdictsApi } from './evaluation.types'
 import type {
   AdequationFonctionnelleApi, AdequationTechniqueApi, ChoixAxeApi, SaisieFonctionnelleApi, SaisieTechniqueApi, SyntheseAdequationApi,
 } from './adequation.types'
@@ -10,7 +9,7 @@ import type {
 import type { TransportApi } from './transport'
 
 /** Client d'API de la notation des applications, des seuils et des évaluations d'architecture (UX-E10-L1 à L6). Seul endroit où ces chemins et ces commandes sont écrits. */
-export const PREFIXES = ['notation/', 'parametrage/notation', 'evaluations/'] as const
+export const PREFIXES = ['notation/', 'parametrage/notation'] as const
 
 /** Corps d'une commande sur un objet : l'identifiant et les champs propres à la commande, validés par le serveur. */
 type Corps = { id: string } & Record<string, unknown>
@@ -61,25 +60,6 @@ export const creerApiNotation = (t: TransportApi) => ({
     t.ecrire<ApercuImportNotationApi>('commandes/previsualiserImportNotation', 'POST', e),
   appliquerImportNotation: (e: { nom: string; contenuBase64: string; retenus: string[] }): Promise<ResultatImportNotationApi> =>
     t.ecrire<ResultatImportNotationApi>('commandes/appliquerImportNotation', 'POST', e),
-  // Lectures : évaluations d'architecture
-  lireEvaluation: (e: { id: string }): Promise<LectureEvaluationApi> => t.lire<LectureEvaluationApi>(`evaluations/${encodeURIComponent(e.id)}`),
-  lireOngletEvaluations: (e: { id: string }): Promise<OngletEvaluationsApi> => t.lire<OngletEvaluationsApi>(`${app(e.id)}/evaluations/onglet`),
-  // Écritures : évaluations d'architecture et note d'architecture
-  noterArchitecture: (e: { id: string; note: number; commentaire: string | null }): Promise<void> => t.ecrire<undefined>('commandes/noterArchitecture', 'POST', e),
-  evaluerFamilles: (e: { id: string; avis: { cible: string; avis: string | null }[] }): Promise<void> => t.ecrire<undefined>('commandes/evaluerFamilles', 'POST', e),
-  lancerEvaluation: (e: { application: string }): Promise<{ id: string }> => t.ecrire<{ id: string }>('commandes/lancerEvaluation', 'POST', e),
-  modifierGraphe: (e: { id: string; graphe: unknown }): Promise<void> => t.ecrire<undefined>('commandes/modifierGraphe', 'POST', e),
-  importerGrapheMarkdown: (e: { id: string; markdown: string }): Promise<void> => t.ecrire<undefined>('commandes/importerGrapheMarkdown', 'POST', e),
-  trancherContradiction: (e: Corps & { cle: string }): Promise<void> => t.ecrire<undefined>('commandes/trancherContradiction', 'POST', e),
-  validerGraphe: (e: { id: string }): Promise<void> => t.ecrire<undefined>('commandes/validerGraphe', 'POST', e),
-  enregistrerVerdict: (e: Corps & { regle: string }): Promise<void> => t.ecrire<undefined>('commandes/enregistrerVerdict', 'POST', e),
-  creerNcDepuisEvaluation: (e: { id: string; regles?: string[] }): Promise<{ nc: unknown[] }> => t.ecrire<{ nc: unknown[] }>('commandes/creerNcDepuisEvaluation', 'POST', e),
-  redigerAdrEvaluation: (e: { id: string; decideur: string; seance?: string }): Promise<void> => t.ecrire<undefined>('commandes/redigerAdrEvaluation', 'POST', e),
-  validerEvaluation: (e: { id: string }): Promise<void> => t.ecrire<undefined>('commandes/validerEvaluation', 'POST', e),
-  telechargerSchemaEvaluation: (e: { id: string; niveau: string }): Promise<FichierExporteApi> => t.ecrire<FichierExporteApi>('commandes/telechargerSchemaEvaluation', 'POST', e),
-  proposerVerdicts: (e: { id: string }): Promise<ResultatProposerVerdictsApi> => t.ecrire<ResultatProposerVerdictsApi>('commandes/proposerVerdicts', 'POST', e),
-  retenirVerdictsProposes: (e: { id: string; regles?: string[] }): Promise<ResultatRetenirVerdictsApi> => t.ecrire<ResultatRetenirVerdictsApi>('commandes/retenirVerdictsProposes', 'POST', e),
-  ecarterVerdictPropose: (e: { id: string; regle: string }): Promise<void> => t.ecrire<undefined>('commandes/ecarterVerdictPropose', 'POST', e),
 })
 export type ApiNotation = ReturnType<typeof creerApiNotation>
 export const useApiNotation = (): ApiNotation => creerApiNotation(useApi())

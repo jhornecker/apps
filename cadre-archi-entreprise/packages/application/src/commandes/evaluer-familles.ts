@@ -1,6 +1,5 @@
-import { AppId, AvisFamilleArchitecture, CibleAvis, err, MAX_AVIS_FAMILLES, ok, RegId, type Application, type AvisFamille, type Result } from '@cadre/domaine'
-import { autoriser } from '../securite/autoriser.ts'
-import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { AvisFamilleArchitecture, CibleAvis, err, MAX_AVIS_FAMILLES, ok, RegId, type Application, type AvisFamille, type Result } from '@cadre/domaine'
+import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 export type EntreeEvaluerFamilles = {
   id: string
@@ -47,30 +46,3 @@ export const appliquerAvis = (app: Application, avis: EntreeEvaluerFamilles['avi
   if (JSON.stringify(avisFamilles) === JSON.stringify(app.architecture.avisFamilles)) return ok(app)
   return ok({ ...app, architecture: { ...app.architecture, avisFamilles } })
 }
-
-/**
- * Note d'architecture de niveau 2 (UX-E10-F06, RG-NAR-02, 05) : un avis par famille de règles ou par principe actif (LLD N6-1, N6-2).
- * Un avis inchangé garde sa trace ; sans changement, rien n'est écrit.
- */
-export const evaluerFamilles =
-  (deps: DepsEcriture) =>
-  async (entree: EntreeEvaluerFamilles): Promise<Result<Application, ErreurCommande>> => {
-    const acces = autoriser(deps, 'evaluerFamilles', entree.id)
-    if (!acces.ok) return acces
-    const par = acces.valeur.id
-    if (!AppId.safeParse(entree.id).success) return err(validation('id', 'id_invalide'))
-    const controle = controlerAvis(entree.avis)
-    if (!controle.ok) return controle
-    return enEcriture(async () => {
-      const principes = await controlerPrincipes(deps, entree.avis)
-      if (!principes.ok) return principes
-      const lu = await charger(deps.depot, entree.id, 'application')
-      if (!lu.ok) return lu
-      const app = lu.valeur
-      const applique = appliquerAvis(app, entree.avis, par, deps.horloge.aujourdhui())
-      if (!applique.ok) return applique
-      if (applique.valeur === app) return ok(app)
-      const ecrit = await enregistrer(deps, applique.valeur, par, noteAction('evaluerFamilles'))
-      return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
-    })
-  }

@@ -24,7 +24,7 @@ const LECTURES = [
   '/api/objets/INI-001/dependances',
   '/api/applications/APP-001/notation/synthese',
   '/api/applications/APP-001/notation/onglet',
-  '/api/applications/APP-001/evaluations/onglet',
+  '/api/applications/APP-001/adequation/technique',
   '/api/references?texte=app&types=application&limite=8',
   // Initiatives et Lots : liste, vue Lots, vue Portefeuilles, fiche et chacun de ses onglets
   '/api/objets?type=initiative&statut=en_instruction',

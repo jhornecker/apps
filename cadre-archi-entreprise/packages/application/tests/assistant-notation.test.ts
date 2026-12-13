@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Application, Evaluation, ObjetId } from '@cadre/domaine'
+import type { Application, ObjetId } from '@cadre/domaine'
 import {
-  AssistantFactice, CALIBRAGE_NOTATION, demanderPropositionsNotation, ecarterPropositionNotation, ecarterVerdictPropose, enregistrerVerdict, IdentiteMemoire, JournalIaMemoire,
-  lancerEvaluation, lireEvaluation, lireNotationParc, lireOngletNotation, modifierGraphe, proposerVerdicts, retenirPropositionsNotation, retenirVerdictsProposes,
-  sourcesApplication, validerGraphe,
+  AssistantFactice, CALIBRAGE_NOTATION, demanderPropositionsNotation, ecarterPropositionNotation, IdentiteMemoire, JournalIaMemoire,
+  lireNotationParc, lireOngletNotation, retenirPropositionsNotation, sourcesApplication,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -107,82 +106,6 @@ describe('UX-E10-F12 : propositions de l\'assistant pour la notation', () => {
     expect(o.ok && o.valeur.gestes.assistant).toEqual({ permis: true, raison: null })
     const inactif = await lireOngletNotation({ ...m.d, assistant: new AssistantFactice([], false) })({ id: 'APP-001' })
     expect(inactif.ok && inactif.valeur.gestes.assistant).toEqual({ permis: false, raison: 'assistant_inactif' })
-  })
-})
-
-const GRAPHE = {
-  elements: [{ cle: 'front', type: 'conteneur', nom: 'Front' }, { cle: 'crm', type: 'systeme_externe', nom: 'CRM' }],
-  echanges: [{ cle: 'e1', de: 'front', vers: 'crm', mode: 'batch', libelle: 'Export nocturne' }],
-  contradictions: [],
-}
-const REGLES = [
-  objets.regle({ id: 'REG-INT-01', famille: 'integration', niveau: 'principe', titre: 'Échanges par API' }),
-  objets.regle({ id: 'REG-INT-02', famille: 'integration', niveau: 'standard_technique', titre: 'Pas de fichier plat' }),
-]
-
-const evaluationPrete = async (reponses: string[]) => {
-  const m = await preparer(reponses)
-  await m.poser(...REGLES)
-  await lancerEvaluation(m.d)({ application: 'APP-001' })
-  await modifierGraphe(m.d)({ id: 'EVA-001', graphe: GRAPHE })
-  await validerGraphe(m.d)({ id: 'EVA-001' })
-  return m
-}
-const evaluation = async (m: Awaited<ReturnType<typeof preparer>>): Promise<Evaluation> => {
-  const lu = await m.depot.lire('EVA-001' as ObjetId)
-  if (!lu.ok || lu.valeur.type !== 'evaluation') throw new Error('évaluation absente')
-  return lu.valeur
-}
-const verdict = (x: object) => ({ regle: 'REG-INT-02', statut: 'ecart', gravite: 'moyenne', question: null, explication: 'Export par fichier.', preuve: null, appui: 'e1', ...x })
-
-describe('UX-E10-F13 : verdicts proposés', () => {
-  it('proposer : preuve invérifiable → à confirmer sans preuve ; retenir saute un verdict humain ; rejeter', async () => {
-    const sortie = JSON.stringify({ verdicts: [
-      verdict({ preuve: { source: 'initiative_INI_004', repere: null, extrait: 'texte inventé' } }),
-      verdict({ regle: 'REG-INT-01', statut: 'conforme', gravite: null, appui: null }),
-    ] })
-    const m = await evaluationPrete([sortie])
-    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toEqual({ ok: true, valeur: { degrade: false, propositions: 2, sansPreuve: 1, architecture: false } })
-    expect((await evaluation(m)).propositionsVerdicts?.propositions.map((p) => `${p.regle}:${p.statut}:${String(p.gravite)}`)).toEqual(['REG-INT-02:a_confirmer:null', 'REG-INT-01:conforme:null'])
-    expect(m.traces.traces.at(-1)).toMatchObject({ usage: 'evaluer_regles', objet: 'EVA-001', statut: 'ok' })
-    const lu = await lireEvaluation(m.d)({ id: 'EVA-001' })
-    expect(lu.ok && lu.valeur.propositions?.enAttente).toBe(2)
-    expect(lu.ok && lu.valeur.gestes.assistant).toEqual({ permis: true, raison: null })
-    await enregistrerVerdict(m.d)({ id: 'EVA-001', regle: 'REG-INT-01', statut: 'ecart', gravite: 'mineure' })
-    const r = await retenirVerdictsProposes(m.d)({ id: 'EVA-001' })
-    expect(r.ok && { retenues: r.valeur.retenues, ignorees: r.valeur.ignorees }).toEqual({ retenues: ['REG-INT-02'], ignorees: ['REG-INT-01'] })
-    expect((await evaluation(m)).verdicts.map((v) => `${v.regle}:${v.statut}`)).toEqual(['REG-INT-01:ecart', 'REG-INT-02:a_confirmer'])
-    expect((await ecarterVerdictPropose(m.d)({ id: 'EVA-001', regle: 'REG-INT-01' })).ok).toBe(true)
-    expect(await ecarterVerdictPropose(m.d)({ id: 'EVA-001', regle: 'REG-INT-01' })).toMatchObject({ ok: false, erreur: { detail: 'aucune_proposition' } })
-  })
-
-  it('proposer : la note d\'architecture proposée va aux propositions de l\'application, citation vérifiée ; invérifiable : rien', async () => {
-    const architecture = (extrait: string) => ({ note: 2, motif: 'Couplage par fichier.', citations: [{ ...citation, extrait }] })
-    const m = await evaluationPrete([
-      JSON.stringify({ verdicts: [verdict({ preuve: { ...citation } })], architecture: architecture('aucun test automatisé') }),
-      JSON.stringify({ verdicts: [verdict({})], architecture: architecture('texte inventé') }),
-    ])
-    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toMatchObject({ ok: true, valeur: { propositions: 1, sansPreuve: 0, architecture: true } })
-    const bloc = (await app(m)).propositionsNotation
-    expect(bloc?.propositions).toMatchObject([{ critere: 'architecture', valeur: 2, statut: 'propose', citations: [{ source: 'initiative_INI_004', extrait: 'aucun test automatisé' }] }])
-    expect(bloc?.sources.map((x) => x.nom)).toEqual(['fiche', 'initiative_INI_004'])
-    expect((await evaluation(m)).propositionsVerdicts?.sources.map((x) => x.nature)).toEqual(['fiche', 'initiative'])
-    expect(await retenirPropositionsNotation(m.d)({ id: 'APP-001', criteres: ['architecture'] })).toMatchObject({ ok: true })
-    expect((await app(m)).architecture.noteArchitecte).toMatchObject({ note: 2, provenance: 'assistant' })
-    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toMatchObject({ ok: true, valeur: { architecture: false } })
-  })
-
-  it('proposer : règle inconnue ou appui hors graphe rejettent toute la sortie ; graphe non validé ; dégradé', async () => {
-    const m = await evaluationPrete([JSON.stringify({ verdicts: [verdict({ regle: 'REG-SEC-01' })] }), JSON.stringify({ verdicts: [verdict({ appui: 'inconnu' })] })])
-    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })
-    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })
-    expect((await evaluation(m)).propositionsVerdicts).toBeNull()
-    expect(m.traces.traces.map((t) => t.statut)).toEqual(['sortie_invalide', 'sortie_invalide'])
-    expect(await proposerVerdicts({ ...m.d, assistant: new AssistantFactice([], false) })({ id: 'EVA-001' })).toEqual({ ok: true, valeur: { degrade: true, propositions: 0, sansPreuve: 0, architecture: false } })
-    const brouillon = await preparer()
-    await lancerEvaluation(brouillon.d)({ application: 'APP-001' })
-    expect(await proposerVerdicts(brouillon.d)({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { detail: 'graphe_non_valide' } })
-    expect(await proposerVerdicts({ ...brouillon.d, identite: IdentiteMemoire.avecRoles('p.porteur', 'porteur') })({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
 })
 
