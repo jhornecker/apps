@@ -1,8 +1,6 @@
 import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
-import { atterrissageExercice, montantProjete, montantRetenu, type CadrePeriode, type LignePeriode } from './budget-periode.ts'
-import { EnteteBande } from './budget-roadmap.ts'
-import { enteteBande } from './budget-roadmap-campagne.ts'
+import { atterrissageExercice, atterrissagePortefeuille, enveloppeDe, montantProjete, montantRetenu, type CadrePeriode, type LignePeriode } from './budget-periode.ts'
 
 // Synthèse budgétaire : LA lecture des chiffres du budget (disponible, enveloppe, retenu, projeté, arbitré, dépassement), calculée une fois par le serveur
 // sur les mêmes lignes. Le bandeau, le Flash, les slides, le récapitulatif et le dossier de porte lisent ce résultat au lieu de recalculer. Euros non arrondis
@@ -23,6 +21,21 @@ export const ecartMontantBudget = (arbitre: number, reference: number | null): E
     ? { etat: 'sans_reference', depassement: 0, reste: null }
     : arbitre > reference ? { etat: 'depasse', depassement: arbitre - reference, reste: 0 } : { etat: 'dedans', depassement: 0, reste: reference - arbitre }
 
+/** La ligne de pilotage (même forme que `EnteteBande` de la Roadmap, définie ici pour éviter un cycle : la Roadmap lit cette synthèse). */
+export const EnteteBudget = z.strictObject({
+  initiatives: z.number().int(), enveloppe: z.number().nullable(), engage: z.number(), projete: z.number(), atterrissage: z.number(), ecart: z.number().nullable(),
+})
+export type EnteteBudget = z.infer<typeof EnteteBudget>
+
+const enteteDePortefeuille = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, initiatives: number): EnteteBudget => {
+  const a = atterrissagePortefeuille(cadre, lignes, p)
+  const enveloppe = enveloppeDe(cadre, p)
+  return {
+    initiatives, enveloppe: enveloppe === null ? null : Math.round(enveloppe), engage: Math.round(montantRetenu(cadre, lignes, p)), projete: Math.round(montantProjete(cadre, lignes, p)),
+    atterrissage: Math.round(a.total), ecart: a.ecart === null ? null : Math.round(a.ecart),
+  }
+}
+
 export const ChiffresPortefeuille = z.strictObject({
   portefeuille: CodeParametre,
   /** Nulle sans enveloppe : le portefeuille puise alors dans la réserve. */
@@ -33,7 +46,7 @@ export const ChiffresPortefeuille = z.strictObject({
   arbitre: z.number(),
   ecart: EcartMontantBudget,
   /** LA ligne de pilotage du portefeuille (modèle de l'en-tête de la Roadmap) : initiatives · enveloppe · engagé · projeté · atterrissage · reste ou dépassement. */
-  entete: EnteteBande,
+  entete: EnteteBudget,
 })
 export type ChiffresPortefeuille = z.infer<typeof ChiffresPortefeuille>
 
@@ -53,7 +66,7 @@ export const ChiffresBudget = z.strictObject({
   /** Initiatives non retenues, sans budget comprises : LE compteur lu par la Roadmap (« masquées »), l'arbitrage et le bandeau. */
   nonRetenues: z.number().int(),
   /** La même ligne de pilotage pour l'exercice entier (enveloppe = disponible de l'exercice) : la clôture, les bandeaux et les récapitulatifs la lisent. */
-  entete: EnteteBande,
+  entete: EnteteBudget,
 })
 export type ChiffresBudget = z.infer<typeof ChiffresBudget>
 
@@ -66,7 +79,7 @@ export const chiffresBudget = (cadre: CadrePeriode, lignes: readonly LignePeriod
     const projete = montantProjete(cadre, lignes, x.portefeuille)
     return {
       portefeuille: x.portefeuille, enveloppe: x.enveloppe, retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, x.enveloppe),
-      entete: enteteBande(cadre, lignes, x.portefeuille, nombreInitiatives(lignes.filter((l) => l.portefeuille === x.portefeuille))),
+      entete: enteteDePortefeuille(cadre, lignes, x.portefeuille, nombreInitiatives(lignes.filter((l) => l.portefeuille === x.portefeuille))),
     }
   })
   const att = atterrissageExercice(cadre, lignes)
