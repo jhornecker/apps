@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useApiNotation } from '~/api/notation'
 import type { FicheVue } from '~/utils/fiches/types'
 import PastilleChamp from './PastilleChamp.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
@@ -15,6 +16,22 @@ onMounted(() => { void chargerParametrage() })
 /** Origine d'une initiative : sa pastille est colorée par le rang de l'origine dans le paramétrage. */
 const origine = computed(() => (props.fiche.type === 'initiative' && typeof props.fiche.brut['origine'] === 'string' ? props.fiche.brut['origine'] : null))
 /** Capacité hors zone sans parent (statut fourni par le serveur) : la pastille « Orpheline » la signale. */
+/** Application : le TIME décidé diffère de celui que donnent les notes (le serveur le dit) ; la pastille TIME porte alors « · écart ». */
+const ecartTime = ref(false)
+const lireEcart = async (): Promise<void> => {
+  if (props.fiche.type !== 'application') return
+  try {
+    ecartTime.value = (await useApiNotation().lireSyntheseNotation({ id: props.fiche.id })).notation.time.ecart
+  } catch {
+    ecartTime.value = false
+  }
+}
+onMounted(lireEcart)
+watch(() => [props.fiche.id, props.fiche.empreinte], () => void lireEcart())
+const libelleBandeau = (c: FicheVue['bandeau'][number]): string => {
+  const base = c.format === 'note10' ? t('fiche.bandeau_champ', { champ: t(`fiche.champ.${c.cle}`), valeur: formater(c) }) : formater(c)
+  return c.cle === 'time' && ecartTime.value ? `${base} ${t('adequation.symbole.point_median')} ${t('adequation.synthese.ecart_time')}` : base
+}
 const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.hierarchie?.orpheline === true)
 </script>
 
@@ -51,7 +68,7 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       :empreinte="fiche.empreinte"
       :cle="c.cle"
       :code="c.code"
-      :libelle="c.format === 'note10' ? t('fiche.bandeau_champ', { champ: t(`fiche.champ.${c.cle}`), valeur: formater(c) }) : formater(c)"
+      :libelle="libelleBandeau(c)"
       @change="emit('change')"
     />
   </div>

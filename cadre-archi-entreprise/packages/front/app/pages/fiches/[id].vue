@@ -32,7 +32,6 @@ const id = computed(() => String(route.params['id']))
 const exerciceDemande = computed(() => (typeof route.query['exercice'] === 'string' ? route.query['exercice'] : undefined))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
-const onglet = useOngletUrl(id)
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
 const { active: extensionActive, charger: chargerExtensions } = useExtensions()
@@ -84,6 +83,7 @@ const filVisible = computed(() => fiche.value?.type === 'capacite' && (orpheline
 const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)
 
 const onglets = computed(() => ongletsFiche(fiche.value, t, extensionActive('budget')))
+const onglet = useOngletUrl(id, computed(() => onglets.value.map((o) => o.cle)))
 const type = computed(() => typeDeId(id.value))
 
 // L'assistant connaît la fiche affichée et son onglet (UX-E13-F01) ; quand il enregistre cet objet, la fiche se relit.
@@ -188,7 +188,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         @change="charger"
       />
       <OngletsApplication
-        v-else-if="['notation', 'evaluations'].includes(onglet) && fiche.type === 'application'"
+        v-else-if="['adequation-fonctionnelle', 'adequation-technique'].includes(onglet) && fiche.type === 'application'"
         :id="fiche.id"
         @change="charger"
       />

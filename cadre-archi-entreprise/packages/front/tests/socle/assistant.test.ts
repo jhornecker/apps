@@ -45,9 +45,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const monterOnglet = async (onglet = F.onglet) => {
+const monterOnglet = async (onglet = F.onglet, volet: 'technique' | 'fonctionnelle' = 'technique') => {
   lire.mockImplementation(async (c) => (c.endsWith('/onglet') ? onglet : { ...F.apercu }))
-  const w = mount(OngletNotation, { props: { id: 'APP-001' }, global: global() })
+  const w = mount(OngletNotation, { props: { id: 'APP-001', volet }, global: global() })
   await flushPromises()
   return w
 }
@@ -56,7 +56,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
   it('affiche chaque proposition, sa preuve et son effet ; « Retenir » puis « Rejeter » écrivent et relisent la fiche', async () => {
     const w = await monterOnglet()
     const lignes = w.findAll('.propose')
-    expect(lignes).toHaveLength(3)
+    expect(lignes).toHaveLength(2)
     expect(lignes[0]?.text()).toContain('propose forte : Module de tarification sans tests.')
     expect(lignes[0]?.text()).toContain('Santé technique proposée : 1')
     expect(lignes[0]?.find('.preuve').text()).toBe('Preuve')
@@ -66,7 +66,8 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirPropositionsNotation', 'POST', { id: 'APP-001', criteres: ['dette'] })
     expect(lire.mock.calls.filter(([c]) => c.endsWith('/onglet')).length).toBe(lectures + 1)
-    await w.findAll('.propose')[2]?.findAll('button').find((b) => b.text() === 'Rejeter')?.trigger('click')
+    const fonctionnelle = await monterOnglet(F.onglet, 'fonctionnelle')
+    await fonctionnelle.findAll('.propose')[0]?.findAll('button').find((b) => b.text() === 'Rejeter')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/ecarterPropositionNotation', 'POST', { id: 'APP-001', critere: 'contournements' })
   })
@@ -97,7 +98,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
 
   it('refus : un lecteur voit les propositions sans geste permis (raison « rôle »), rien n’est écrit ; un refus du serveur s’affiche', async () => {
     const lecteur = await monterOnglet(F.ongletLecteur)
-    expect(lecteur.findAll('.propose [data-raison="role"]')).toHaveLength(6)
+    expect(lecteur.findAll('.propose [data-raison="role"]')).toHaveLength(4)
     await lecteur.find('.propose [data-raison="role"]').trigger('click')
     expect(ecrire).not.toHaveBeenCalled()
     ecrire.mockImplementation(async () => { throw refus() })
