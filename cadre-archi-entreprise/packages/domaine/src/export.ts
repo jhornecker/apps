@@ -5,6 +5,11 @@ import { TYPES_OBJET } from './id.ts'
 
 export const FORMAT_EXPORT = 'cadre-export'
 export const VERSION_FORMAT_EXPORT = 1
+/**
+ * Version du modèle de données : nombre d'étapes de migration connues (`ETAPES_MIGRATION` de l'adaptateur `fichiers`, égalité vérifiée par un test).
+ * À incrémenter avec chaque étape de migration ajoutée. Écrite dans le manifeste, elle sert au chargement d'un jeu de données (RG-CHG-05).
+ */
+export const VERSION_MODELE = 8
 
 /** Dossier de chaque type d'objet indexé (même table que l'adaptateur `fichiers`, vérifiée par un test). */
 export const DOSSIER_EXPORT_PAR_TYPE = {
@@ -75,6 +80,8 @@ export type EmpreinteFichier = z.infer<typeof EmpreinteFichier>
 export const Manifeste = z.object({
   format: z.literal(FORMAT_EXPORT),
   versionFormat: z.literal(VERSION_FORMAT_EXPORT),
+  /** Version du modèle de données de l'instance qui a exporté (`VERSION_MODELE`). */
+  versionModele: z.number().int().min(0),
   genereLe: z.string().min(10).max(40),
   generePar: z.string().min(1).max(200),
   /** Objets par type (les types indexés et les clichés), zéro compris. */
@@ -88,6 +95,16 @@ export const Manifeste = z.object({
   fichiers: z.array(EmpreinteFichier),
 })
 export type Manifeste = z.infer<typeof Manifeste>
+
+/**
+ * Lecture d'un manifeste importé : versions ouvertes (le contrôle de compatibilité est une règle, `compatibilite`),
+ * `versionModele` absent pour un export d'avant (nul).
+ */
+export const ManifesteLu = Manifeste.extend({
+  versionFormat: z.number().int().min(1),
+  versionModele: z.number().int().min(0).nullable().default(null),
+})
+export type ManifesteLu = z.infer<typeof ManifesteLu>
 
 /** Un objet courant est `<dossier de type>/<ID>.md` ; les fichiers d'autres dossiers (historique, pièces) n'y comptent pas. */
 export const compterObjets = (chemins: readonly string[]): Record<CategorieExport, number> => {
@@ -120,6 +137,7 @@ export const construireManifeste = (entree: {
   return {
     format: FORMAT_EXPORT,
     versionFormat: VERSION_FORMAT_EXPORT,
+    versionModele: VERSION_MODELE,
     genereLe: entree.genereLe,
     generePar: entree.generePar,
     objets,

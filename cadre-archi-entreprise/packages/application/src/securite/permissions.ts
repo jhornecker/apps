@@ -51,6 +51,9 @@ export const PERMISSIONS = {
   restaurerVersion: ARCHITECTE,
   // Réversibilité (L4-E06, RG-TRV-02) : l'export complet est réservé aux administrateurs ; le projet n'a pas ce rôle, l'administration est celle de l'architecte
   exporterReferentiel: ARCHITECTE,
+  // Chargement d'un jeu de données (LLD chargement-jeu-donnees) : remplace tout le référentiel, architecte seul (aperçu compris)
+  analyserJeuDonnees: ARCHITECTE,
+  chargerJeuDonnees: ARCHITECTE,
   // Observabilité (L5-E02) : la page de santé est réservée à l'administrateur, c'est-à-dire l'architecte (même hypothèse que l'export)
   lireSante: ARCHITECTE,
   // Licence (L6-E01) : le comptage des contributeurs est réservé à l'administrateur (l'architecte), comme l'export et la santé

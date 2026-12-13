@@ -1,3 +1,4 @@
+import type { RaisonChargementRefuse } from './chargement.ts'
 import type { DecisionId, IniId, NcId, TypeObjet } from './id.ts'
 
 export type RaisonImportRefuse =
@@ -55,6 +56,10 @@ export type ErreurMetier =
   /** Transformation de tags groupée interrompue par une panne d'écriture : les objets déjà écrits ont été rétablis (best effort). */
   | { readonly code: 'transformation_interrompue'; readonly id: string }
   /** Export complet du référentiel : service absent, déjà en cours, ou contenu trop volumineux pour l'archive. */
+  /** Chargement d'un jeu de données : refusé pour une raison neutre (jamais de nom de fichier ni de chemin) ; `rejetes` pour `jeu_invalide`. */
+  | { readonly code: 'chargement_refuse'; readonly raison: RaisonChargementRefuse; readonly rejetes?: number }
+  /** Un chargement remplace le référentiel : toute autre route est refusée le temps de l'opération. */
+  | { readonly code: 'referentiel_en_chargement' }
   | { readonly code: 'export_refuse'; readonly raison: 'indisponible' | 'en_cours' | 'volume' }
   /** Source de transcriptions : service absent ou non configuré, réunion introuvable, demande refusée. */
   | { readonly code: 'transcription_indisponible' }
