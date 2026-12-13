@@ -44,6 +44,13 @@ const UNE_NATURE: VentilationAnnuelleApi = {
 const rouge = (w: ReturnType<typeof monter>, cle: string, selecteur: string): boolean => caseDe(w, cle).get(selecteur).classes().includes('rouge')
 
 describe('BandeauCampagnePeriode : annuelle ventilée', () => {
+  it('la tuile « Reste à affecter » porte un « i » qui la distingue du dépassement d\'atterrissage', () => {
+    const w = monter(avec(DANS_LES_LIMITES))
+    const info = caseDe(w, 'reste').get('[data-testid="reste-info"]')
+    expect(info.attributes('title')).toContain('atterrissage')
+    expect(caseDe(w, 'retenus').find('[data-testid="reste-info"]').exists()).toBe(false)
+  })
+
   it('dans les limites : quatre cases, total puis CAPEX et OPEX, rien en rouge, trois non chiffrées', () => {
     const w = monter(avec(DANS_LES_LIMITES))
     expect(w.findAll('[data-testid^="case-"]').map((c) => c.attributes('data-testid'))).toEqual(['case-budget', 'case-retenus', 'case-reste', 'case-non_retenues'])
