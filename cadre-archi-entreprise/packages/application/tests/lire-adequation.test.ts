@@ -85,6 +85,24 @@ describe('lectures de l\'adéquation', () => {
     expect(t.valeur.graphe.traits.c2?.map((x) => x.mode)).toEqual(['utilisation', 'api_synchrone'])
   })
 
+  it('relecture Opus : actives par famille, barème et table des notes servis, geste « Valider le schéma » servi', async () => {
+    const m = await monde()
+    await m.poser(objets.application({
+      id: 'APP-020', titre: 'Application avec schéma', conformite: { graphe: { ...GRAPHE, contradictions: [{ cle: 'c1', sujet: 'Mode d\'échange', porteSur: 'e2', versions: [{ source: 'a' }, { source: 'b' }] }] } },
+    }))
+    const t = await lireAdequationTechnique(m.deps)({ id: 'APP-020' })
+    if (!t.ok) throw new Error('lecture refusée')
+    expect(t.valeur.conformite.familles.find((f) => f.famille === 'integration')?.actives).toBe(2)
+    expect(t.valeur.conformite.bareme).toEqual({ conforme: 5, moyennement_conforme: 3, non_conforme: 1 })
+    expect(t.valeur.conformite.niveauxDesNotes).toEqual(['non_conforme', 'non_conforme', 'moyennement_conforme', 'conforme', 'conforme'])
+    expect(t.valeur.gestes.validerGraphe).toEqual({ permis: false, raison: 'contradictions' })
+    const sans = await lireAdequationTechnique(m.deps)({ id: 'APP-002' })
+    expect(sans.ok && sans.valeur.gestes.validerGraphe).toEqual({ permis: true, raison: null })
+    const lecteur = await monde(['lecteur'])
+    const l = await lireAdequationTechnique(lecteur.deps)({ id: 'APP-002' })
+    expect(l.ok && l.valeur.gestes.validerGraphe).toEqual({ permis: false, raison: 'role' })
+  })
+
   it('lisibles par tout rôle, gestes refusés sans le rôle ; objet inconnu et identifiant invalide refusés', async () => {
     const m = await monde(['lecteur'])
     expect(await lireSyntheseAdequation(m.deps)({ id: 'APP-002' })).toMatchObject({ ok: true, valeur: { gestes: { noterFonctionnelle: { permis: false, raison: 'role' } } } })

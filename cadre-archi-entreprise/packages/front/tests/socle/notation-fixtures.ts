@@ -3273,6 +3273,18 @@ export const adequationTechnique: AdequationTechniqueApi = {
     "calculee": null,
     "globale": null,
     "familles": [],
+    "bareme": {
+      "conforme": 5,
+      "moyennement_conforme": 3,
+      "non_conforme": 1
+    },
+    "niveauxDesNotes": [
+      "non_conforme",
+      "non_conforme",
+      "moyennement_conforme",
+      "conforme",
+      "conforme"
+    ],
     "comptes": {
       "conforme": 0,
       "moyennement": 0,
@@ -3332,6 +3344,10 @@ export const adequationTechnique: AdequationTechniqueApi = {
       "raison": null
     },
     "graphe": {
+      "permis": true,
+      "raison": null
+    },
+    "validerGraphe": {
       "permis": true,
       "raison": null
     },
@@ -3488,6 +3504,18 @@ export const adequationTechniqueLecteur: AdequationTechniqueApi = {
     "calculee": null,
     "globale": null,
     "familles": [],
+    "bareme": {
+      "conforme": 5,
+      "moyennement_conforme": 3,
+      "non_conforme": 1
+    },
+    "niveauxDesNotes": [
+      "non_conforme",
+      "non_conforme",
+      "moyennement_conforme",
+      "conforme",
+      "conforme"
+    ],
     "comptes": {
       "conforme": 0,
       "moyennement": 0,
@@ -3547,6 +3575,10 @@ export const adequationTechniqueLecteur: AdequationTechniqueApi = {
       "raison": "role"
     },
     "graphe": {
+      "permis": false,
+      "raison": "role"
+    },
+    "validerGraphe": {
       "permis": false,
       "raison": "role"
     },
@@ -3820,6 +3852,18 @@ export const apercuAdequationTechnique: AdequationTechniqueApi = {
       "le": "2026-12-06"
     },
     "familles": [],
+    "bareme": {
+      "conforme": 5,
+      "moyennement_conforme": 3,
+      "non_conforme": 1
+    },
+    "niveauxDesNotes": [
+      "non_conforme",
+      "non_conforme",
+      "moyennement_conforme",
+      "conforme",
+      "conforme"
+    ],
     "comptes": {
       "conforme": 0,
       "moyennement": 0,
@@ -3879,6 +3923,10 @@ export const apercuAdequationTechnique: AdequationTechniqueApi = {
       "raison": null
     },
     "graphe": {
+      "permis": true,
+      "raison": null
+    },
+    "validerGraphe": {
       "permis": true,
       "raison": null
     },

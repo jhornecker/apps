@@ -85,8 +85,12 @@ const appliquerVerdicts = (c: NotationConformite, saisis: readonly VerdictSaisi[
       continue
     }
     if (!NiveauConformite.safeParse(s.niveau).success) return err(validation(`verdicts.${i}.niveau`, 'valeur_invalide'))
+    // Raison et explication non envoyées : on garde celles du verdict (la question d'un « à confirmer », l'explication de l'assistant).
+    // La raison ne vaut que pour un « non applicable ».
+    const raison = s.niveau !== 'non_applicable' ? null : s.raison === undefined ? (actuel?.raison ?? null) : texte(s.raison)
+    const explication = s.explication === undefined ? (actuel?.explication ?? null) : texte(s.explication)
     const lu = VerdictApplication.safeParse({
-      regle: s.regle, niveau: s.niveau, raison: texte(s.raison), explication: texte(s.explication),
+      regle: s.regle, niveau: s.niveau, raison, explication,
       preuve: actuel?.preuve ?? null, appui: actuel?.appui ?? null, nc: s.niveau === 'non_conforme' ? (actuel?.nc ?? null) : null, provenance: 'saisi', par, le,
     })
     if (!lu.success) return err(validation(`verdicts.${i}.${lu.error.issues[0]?.path.join('.') ?? 'niveau'}`, lu.error.issues[0]?.message === 'verdict_incoherent' ? 'verdict_incoherent' : 'valeur_invalide'))

@@ -1,7 +1,7 @@
 import {
-  AppId, AvisGeneral, ClassementTime, Criticite, ok, DateIso, disposer, Disposition, contradictionsOuvertes, echangesEnQuestion, ecartTime, EtatFamille, etatRevueAxe,
+  AppId, AvisGeneral, BAREME_CONFORMITE, ClassementTime, Criticite, ok, DateIso, disposer, Disposition, contradictionsOuvertes, echangesEnQuestion, ecartTime, EtatFamille, etatRevueAxe,
   FamilleRegle, finDeSupportApplication, GrapheApplication, NiveauConformite, NiveauRegle, noteArchitectureCascade, NoteArchitectureCascade, noteProposee, NoteSurCinq, NotationApplication,
-  optionsRetenue, prioriteRefonte, RegId, resoudreChoix, schemasEvaluation, StatutRevue, timePropose, VerdictApplication, VerificationRegle,
+  niveauDepuisNote, optionsRetenue, prioriteRefonte, RegId, resoudreChoix, schemasEvaluation, StatutRevue, timePropose, VerdictApplication, VerificationRegle,
   type Application, type AxeNotation, type Regle, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -79,6 +79,8 @@ export const FamilleConformite = z.strictObject({
   famille: FamilleRegle,
   regles: z.array(RegleConformite),
   notees: z.number().int(),
+  /** Règles actives de la famille (les retirées qui portent encore un verdict n'y comptent pas) : l'écran affiche « notées sur actives ». */
+  actives: z.number().int(),
   calcule: NiveauConformite.nullable(),
   effectif: NiveauConformite.nullable(),
   etat: EtatFamille,
@@ -99,6 +101,10 @@ export const AdequationTechnique = z.strictObject({
     calculee: NoteArchitectureCascade.shape.calculee,
     globale: z.strictObject({ note: NoteSurCinq, motif: z.string().nullable(), par: z.string(), le: DateIso }).nullable(),
     familles: z.array(FamilleConformite),
+    /** Barème du serveur : note globale d'un niveau saisi au panneau (conforme 5, moyennement 3, non conforme 1). */
+    bareme: z.strictObject({ conforme: NoteSurCinq, moyennement_conforme: NoteSurCinq, non_conforme: NoteSurCinq }),
+    /** Niveau d'une note globale de 1 à 5 (index = note − 1), pour relire une note saisie ou importée dans le panneau. */
+    niveauxDesNotes: z.array(NiveauConformite).length(5),
     comptes: z.strictObject({ conforme: z.number().int(), moyennement: z.number().int(), nonConforme: z.number().int(), nonApplicable: z.number().int(), nonNotees: z.number().int() }),
   }),
   graphe: z.strictObject({
@@ -111,7 +117,7 @@ export const AdequationTechnique = z.strictObject({
   }),
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
-  gestes: z.strictObject({ noter: Geste, graphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
+  gestes: z.strictObject({ noter: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
 })
 export type AdequationTechnique = z.infer<typeof AdequationTechnique>
 
@@ -210,6 +216,12 @@ export const apercuAdequationFonctionnelle = (deps: Deps) => (entree: { id: stri
   return construireFonctionnelle(deps, 'apercuAdequationFonctionnelle', id, saisie)
 }
 
+/** « Valider le schéma » : refusé sans le droit, puis pour un graphe déjà validé ou qui a des contradictions ouvertes (même ordre que la commande). */
+const gesteValider = (droit: z.infer<typeof Geste>, graphe: GrapheApplication): z.infer<typeof Geste> =>
+  !droit.permis ? droit
+    : graphe.valideLe !== null ? { permis: false, raison: 'graphe_valide' }
+      : contradictionsOuvertes(graphe).length > 0 ? { permis: false, raison: 'contradictions' } : droit
+
 const comptesDe = (verdicts: readonly VerdictApplication[], actives: number) => {
   const c = (niveau: VerdictApplication['niveau']) => verdicts.filter((v) => v.niveau === niveau).length
   return { conforme: c('conforme'), moyennement: c('moyennement_conforme'), nonConforme: c('non_conforme'), nonApplicable: c('non_applicable'), nonNotees: Math.max(0, actives - verdicts.length) }
@@ -230,6 +242,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
       famille: f.famille,
       regles: regles.filter((r) => r.famille === f.famille && (r.statut === 'active' || verdicts.has(r.id))).toSorted((a, b) => a.id.localeCompare(b.id))
         .map((r) => ({ id: r.id, titre: r.titre, niveau: r.niveau, verification: r.verification, critere: r.critere, retiree: r.statut !== 'active', verdict: verdicts.get(r.id) ?? null })),
+      actives: regles.filter((r) => r.famille === f.famille && r.statut === 'active').length,
       notees: f.notees, calcule: f.calcule, effectif: f.effectif, etat: f.etat,
       saisie: f.saisie === null ? null : { niveau: f.saisie.niveau, motif: f.saisie.motif, par: f.saisie.par, le: f.saisie.le },
     })).filter((f) => f.regles.length > 0 || f.saisie !== null)
@@ -251,6 +264,8 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
         note: cascade.note, etat: cascade.etat, calculee: cascade.calculee,
         globale: c.globale === null ? null : { note: c.globale.note, motif: c.globale.motif, par: c.globale.par, le: c.globale.le },
         familles,
+        bareme: { ...BAREME_CONFORMITE },
+        niveauxDesNotes: [1, 2, 3, 4, 5].map(niveauDepuisNote),
         comptes: comptesDe(c.verdicts, regles.filter((r) => r.statut === 'active').length),
       },
       graphe: {
@@ -266,6 +281,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
       gestes: {
         noter: geste(u, 'noterAdequationTechnique'),
         graphe: geste(u, 'modifierGrapheApplication', 'trancherContradictionApplication', 'validerGrapheApplication'),
+        validerGraphe: gesteValider(geste(u, 'validerGrapheApplication'), c.graphe),
         exporter: geste(u, 'exporterSchemaApplication'),
         ouvrirNc: !extensionsActives(deps).includes('architecture') ? { permis: false, raison: 'extension_inactive' }
           : ncAOuvrir === 0 ? { permis: false, raison: 'aucune_nc' } : geste(u, 'ouvrirNcDepuisVerdict'),
