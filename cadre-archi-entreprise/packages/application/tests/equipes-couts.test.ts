@@ -43,8 +43,7 @@ describe('ecartCapaciteEquipes (signal, pas une limite)', () => {
   const paiement = eq({ coutInternes: 180_000, coutExternes: 120_000, debut: '2027-T1' })
   const portail = eq({ coutInternes: 270_000, coutExternes: 210_000, debut: '2027-T3' })
   it('arrondit une fois au millier puis calcule : 150 − 128 = 22, pas 23 (A13)', () => {
-    const e = [eq({ coutInternes: 512_000 })] // 128 000 par trimestre, 512 000 par an
-    const r = ecartCapaciteEquipes([{ ...e[0]!, coutInternes: 512_400 }], 'digital', '2027-T2', 150_600, 600_600)
+    const r = ecartCapaciteEquipes([eq({ coutInternes: 512_400 })], 'digital', '2027-T2', 150_600, 600_600)
     expect(r).toMatchObject({ capaciteTrimestre: 151_000, coutTrimestre: 128_000, ecart: 23_000, capaciteAnnuelle: 601_000, coutAnnuel: 512_000, ecartAnnuel: 89_000 })
   })
   it('disponible : 100 k€ fixés, 75 k€ d\'équipes actives, l\'équipe qui démarre T3 est hors trimestre', () => {
