@@ -21,6 +21,7 @@
 | D18 | Une porte B, n intermédiaires | Une porte A et une porte B par initiative, n revues intermédiaires. La porte B peut valider les lots L1 et L2 ; il faut repasser pour le lot L3. |
 | D19 | Budget | Le budget demandé en comité est un budget proposé ; validé, il devient le budget du projet (écrit à l'acceptation). Réduire ou suspendre remettent à jour le budget du projet. La porte B engage une durée. Avant la B, le chiffrage n'est que « macro ». |
 | D20 | Instantané | Les revues passées sont figées. |
+| D21 | Volet budget | La validation d'une revue montre budget avant, demande, budget après, validé ou KO. |
 
 ## Questions au porteur (LLD § 7)
 
