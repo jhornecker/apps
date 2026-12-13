@@ -167,7 +167,10 @@ export const mettreAJour = async (ctx: Contexte, code: string, version: string):
     ctx.ecrire(`Client ${code} : déjà en version ${version}`)
     return
   }
-  await sauvegarder(ctx, code)
+  // Référentiel jamais créé (l'API n'a jamais démarré) : rien à sauvegarder, la mise à jour ne doit pas en dépendre.
+  const referentiel = dossierVolume(ctx.racine, code, 'referentiel')
+  if (await stat(referentiel).then((x) => x.isDirectory(), () => false)) await sauvegarder(ctx, code)
+  else ctx.ecrire(`Client ${code} : aucun référentiel (${referentiel}), sauvegarde ignorée`)
   const c = chemins(ctx, code)
   const texteAvant = await modifierDescripteur(ctx, code, 'version', version)
   try {
