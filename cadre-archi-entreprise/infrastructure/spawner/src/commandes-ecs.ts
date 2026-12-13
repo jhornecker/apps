@@ -160,6 +160,13 @@ export const demarrer = async (ctx: Contexte, code: string): Promise<void> => {
   await appliquer(ctx, code)
 }
 
+/** Sauvegarde le référentiel s'il existe ; sinon (API jamais démarrée) il n'y a rien à sauvegarder et l'opération continue. */
+const sauvegarderSiReferentiel = async (ctx: Contexte, code: string): Promise<void> => {
+  const referentiel = dossierVolume(ctx.racine, code, 'referentiel')
+  if (await stat(referentiel).then((x) => x.isDirectory(), () => false)) await sauvegarder(ctx, code)
+  else ctx.ecrire(`Client ${code} : aucun référentiel (${referentiel}), sauvegarde ignorée`)
+}
+
 export const mettreAJour = async (ctx: Contexte, code: string, version: string): Promise<void> => {
   if (!MOTIF_VERSION.test(version)) throw new ErreurSpawner('Version invalide : tag d\'image attendu')
   const avant = await lireDescripteurClient(ctx.racine, code)
@@ -168,9 +175,7 @@ export const mettreAJour = async (ctx: Contexte, code: string, version: string):
     return
   }
   // Référentiel jamais créé (l'API n'a jamais démarré) : rien à sauvegarder, la mise à jour ne doit pas en dépendre.
-  const referentiel = dossierVolume(ctx.racine, code, 'referentiel')
-  if (await stat(referentiel).then((x) => x.isDirectory(), () => false)) await sauvegarder(ctx, code)
-  else ctx.ecrire(`Client ${code} : aucun référentiel (${referentiel}), sauvegarde ignorée`)
+  await sauvegarderSiReferentiel(ctx, code)
   const c = chemins(ctx, code)
   const texteAvant = await modifierDescripteur(ctx, code, 'version', version)
   try {
@@ -206,7 +211,7 @@ export const sauvegarder = async (ctx: Contexte, code: string): Promise<string> 
 /** supprimer <code> : sauvegarde forcée, confirmation, puis services, entrée, groupes, points d'accès, rôle, secret, données. */
 export const supprimer = async (ctx: Contexte, code: string, opts: OptionsSuppression = {}): Promise<void> => {
   await exigerRendu(ctx, code)
-  await sauvegarder(ctx, code) // si elle échoue, rien n'est supprimé
+  await sauvegarderSiReferentiel(ctx, code) // si elle échoue (référentiel présent), rien n'est supprimé
   const saisie = opts.confirmation ?? (ctx.demander !== undefined ? await ctx.demander(`Suppression IRRÉVERSIBLE du client ${code}, de ses services et de ses données. Retapez le code pour confirmer : `) : undefined)
   if (saisie === undefined || saisie.trim() !== code) {
     throw new ErreurSpawner('Suppression refusée : confirmation absente ou différente du code (aucun client supprimé ; la sauvegarde reste disponible)')
