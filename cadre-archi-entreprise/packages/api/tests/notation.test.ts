@@ -119,4 +119,24 @@ describe('routes des écrans de la notation (UX-E10-L4)', () => {
     expect((await get('/applications/APP-404/adequation/technique')).statusCode).toBe(404)
     expect((await get('/applications/bidon/adequation/synthese')).statusCode).toBe(400)
   })
+
+  it('graphe, schéma en slide et NC de la fiche (UX-E19-F03)', async () => {
+    await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })
+    const graphe = {
+      elements: [{ cle: 'util', type: 'acteur', nom: 'Distributeur' }, { cle: 'web', type: 'conteneur', nom: 'Portail' }],
+      echanges: [{ cle: 'e1', de: 'util', vers: 'web', mode: 'utilisation', libelle: 'Consulte' }],
+      contradictions: [],
+    }
+    expect((await post('modifierGrapheApplication', { id: 'APP-001', graphe })).statusCode).toBe(200)
+    expect((await post('modifierGrapheApplication', { id: 'APP-001', graphe: { ...graphe, valideLe: '2026-12-13' } })).statusCode).toBe(400)
+    expect((await post('validerGrapheApplication', { id: 'APP-001' })).json()).toMatchObject({ conformite: { graphe: { valideLe: expect.any(String) } } })
+    const t = await get('/applications/APP-001/adequation/technique')
+    expect(t.json()).toMatchObject({ graphe: { valide: true, schemas: { c1: expect.anything(), c2: expect.anything() } }, gestes: { graphe: { permis: true }, exporter: { permis: true } } })
+    const pptx = await post('exporterSchemaApplication', { id: 'APP-001', niveau: 'c2' })
+    expect(pptx.statusCode).toBe(200)
+    expect(pptx.json()).toMatchObject({ nom: 'APP-001-C2.pptx' })
+    expect((await post('exporterSchemaApplication', { id: 'APP-001', niveau: 'c9' })).statusCode).toBe(400)
+    expect((await post('ouvrirNcDepuisVerdict', { id: 'APP-001', gravite: 'majeure' })).statusCode).toBe(400)
+    expect((await post('validerGrapheApplication', { id: 'APP-001' }, 'lecteur')).statusCode).toBe(403)
+  })
 })

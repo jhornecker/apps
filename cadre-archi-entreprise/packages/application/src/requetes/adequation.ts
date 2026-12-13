@@ -6,6 +6,7 @@ import {
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
+import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { TraitLien, traitsLiens } from './evaluation-ecran.ts'
@@ -109,7 +110,7 @@ export const AdequationTechnique = z.strictObject({
   }),
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
-  gestes: z.strictObject({ noter: Geste, graphe: Geste, exporter: Geste }),
+  gestes: z.strictObject({ noter: Geste, graphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
 })
 export type AdequationTechnique = z.infer<typeof AdequationTechnique>
 
@@ -226,6 +227,7 @@ export const lireAdequationTechnique =
     const c1 = contenus.c1 === null ? null : disposer({ niveau: 'c1', ...contenus.c1 })
     const c2 = contenus.c2 === null ? null : disposer({ niveau: 'c2', ...contenus.c2 })
     const technologies = technologiesUtilisees(app, ctx)
+    const ncAOuvrir = c.verdicts.filter((v) => v.niveau === 'non_conforme' && v.nc === null).length
     const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, null, regles)
     return ok({
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
@@ -252,8 +254,11 @@ export const lireAdequationTechnique =
       revue: revueDe(app, 'sante', ctx, signaux, fin, n.revue.motifs.filter((m) => m.motif === 'livraison' || m.motif === 'referentiel_techno')),
       gestes: {
         noter: geste(u, 'noterAdequationTechnique'),
-        graphe: geste(u, 'noterAdequationTechnique'),
-        exporter: geste(u, 'noterAdequationTechnique'),
+        graphe: geste(u, 'modifierGrapheApplication', 'trancherContradictionApplication', 'validerGrapheApplication'),
+        exporter: geste(u, 'exporterSchemaApplication'),
+        ouvrirNc: !extensionsActives(deps).includes('architecture') ? { permis: false, raison: 'extension_inactive' }
+          : ncAOuvrir === 0 ? { permis: false, raison: 'aucune_nc' } : geste(u, 'ouvrirNcDepuisVerdict'),
+        ncAOuvrir,
       },
     })
   }

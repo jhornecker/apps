@@ -1,9 +1,10 @@
 import { AdequationFonctionnelle, AdequationTechnique, SyntheseAdequation, ApercuNotation, ApercuSeuils, CarteTime, EcranSeuils, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
-import { ok, AppId, AvisFamilleArchitecture, AxeNotation, FamilleRegle, NiveauConformite, RegId, CibleAvis, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
+import { GrapheEvaluation, GraviteNc, IssueContradiction, NiveauSchema, TAILLE_MAX_GRAPHE_MARKDOWN, CleElement, ok, AppId, AvisFamilleArchitecture, AxeNotation, FamilleRegle, NiveauConformite, RegId, CibleAvis, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+import { SortieExportRoadmap } from './sorties.ts'
 
 // Notation des applications (UX-E10-L1) : une route par use case, aucune règle ici (rôles, modes, seuils : dans les use cases).
 
@@ -11,6 +12,7 @@ const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
 const strict = z.strictObject
 const saisieNote = strict({ mode: ModeNote, note: z.number().int().optional(), motif: nul(z.string().max(2000)) })
 const entier = z.number().int()
+const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 
 export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   const criteres = strict({ dette: nul(NiveauDette), stabilite: nul(NiveauStabilite), completude: nul(NiveauCompletude), satisfaction: nul(NiveauSatisfaction), contournements: nul(NiveauContournements) })
@@ -51,6 +53,19 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     globale: strict({ note: z.number().int().nullable(), motif: texte(1000) }).optional(),
     retenue: choixAxe.optional(),
   }), Objet, (c, e) => c.noterAdequationTechnique(e), { bodyLimit: 128 * 1024 })
+  // Graphe, schémas et NC de la fiche (UX-E19-F03)
+  commande(serveur, deps, 'modifierGrapheApplication', strict({ id: AppId, graphe: GrapheEvaluation }), Objet, (c, e) => c.modifierGrapheApplication(e), { bodyLimit: 256 * 1024 })
+  commande(serveur, deps, 'importerGrapheMarkdownApplication', strict({ id: AppId, markdown: z.string().max(TAILLE_MAX_GRAPHE_MARKDOWN) }), Objet, (c, e) => c.importerGrapheMarkdownApplication(e), { bodyLimit: 1024 * 1024 })
+  commande(serveur, deps, 'trancherContradictionApplication', strict({
+    id: AppId, cle: CleElement, issue: IssueContradiction.nullable(), retenue: nul(z.number().int().min(0).max(4)), question: texte(1000),
+  }), Objet, (c, e) => c.trancherContradictionApplication(e))
+  commande(serveur, deps, 'validerGrapheApplication', strict({ id: AppId }), Objet, (c, e) => c.validerGrapheApplication(e))
+  commande(serveur, deps, 'ouvrirNcDepuisVerdict', strict({ id: AppId, gravite: GraviteNc, regles: z.array(RegId).max(300).optional() }),
+    z.object({ application: Objet, nc: z.array(Objet) }), (c, e) => c.ouvrirNcDepuisVerdict(e))
+  commande(serveur, deps, 'exporterSchemaApplication', strict({ id: AppId, niveau: NiveauSchema }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSchemaApplication(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  })
   commande(serveur, deps, 'marquerNotationRevue', strict({ id: AppId }), Objet, (c, e) => c.marquerNotationRevue(e))
   commande(serveur, deps, 'modifierSeuilsNotation', strict({
     seuils: strict({

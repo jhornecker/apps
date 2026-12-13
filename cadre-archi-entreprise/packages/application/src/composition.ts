@@ -157,6 +157,9 @@ import { lireNotationApplication, lireSeuilsNotation } from './requetes/notation
 import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
 import { retenirNotes } from './commandes/retenir-notes.ts'
 import { noterApplication } from './commandes/noter-application.ts'
+import { ouvrirNcDepuisVerdict } from './commandes/ouvrir-nc-depuis-verdict.ts'
+import { exporterSchemaApplication } from './requetes/exporter-schema-application.ts'
+import { importerGrapheMarkdownApplication, modifierGrapheApplication, trancherContradictionApplication, validerGrapheApplication } from './commandes/graphe-application.ts'
 import { noterAdequationFonctionnelle, noterAdequationTechnique } from './commandes/noter-adequation.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
@@ -465,6 +468,12 @@ const composerBase = (deps: DepsApplication) => {
     noterApplication: noterApplication(deps),
     noterAdequationFonctionnelle: noterAdequationFonctionnelle(deps),
     noterAdequationTechnique: noterAdequationTechnique(deps),
+    modifierGrapheApplication: modifierGrapheApplication(deps),
+    ouvrirNcDepuisVerdict: ouvrirNcDepuisVerdict(deps),
+    exporterSchemaApplication: exporterSchemaApplication(deps),
+    importerGrapheMarkdownApplication: importerGrapheMarkdownApplication(deps),
+    trancherContradictionApplication: trancherContradictionApplication(deps),
+    validerGrapheApplication: validerGrapheApplication(deps),
     marquerNotationRevue: marquerNotationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),
