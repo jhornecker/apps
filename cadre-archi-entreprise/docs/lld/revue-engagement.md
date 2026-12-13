@@ -166,7 +166,7 @@ Une initiative `en_realisation` ou `livree` sans revue `a` (ou `b`) franchie : l
 
 ### 2.7 Revues attendues (déclencheurs) et lien avec le budget
 
-Les revues **attendues** sont **calculées à la lecture**, jamais écrites d'office (Q4) :
+Les revues **attendues** sont **calculées à la lecture**, jamais écrites d'office (Q4 tranchée) :
 
 - `trimestre` (portefeuille en campagnes trimestrielles, Q3) : pour chaque campagne de période ouverte où l'initiative est « planifiée » et `en_realisation`, sans revue intermédiaire non retirée pour ce trimestre et **hors de la période déjà validée par la revue B** (C2) → revue attendue « Tn » ;
 - `lot` (si `avant_lot`) : pour chaque lot `planifie` sans revue liée, dont le début tombe dans `delai_lot_jours`, hors premier lot couvert par la revue B (C2) → revue attendue « avant le lot L2 » ;
@@ -273,6 +273,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D7 (Q1) : issues de la revue intermédiaire = confirmer, réduire, suspendre, arrêter ; nouvel état « suspendue » ; « réduire » propose l'ajustement du coût alloué sans l'écrire.
 - D8 (Q2) : la revue intermédiaire engage un montant (requis) ; la période (trimestres de début et de fin) est facultative.
 - D9 (Q3) : rythme à la demande pour tous ; trimestriel dès que le portefeuille travaille en campagnes trimestrielles.
+- D10 (Q4) : les revues attendues sont calculées et montrées « à préparer » ; une revue n'est créée que quand quelqu'un choisit sa séance.
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -280,7 +281,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q1 — Issues de la revue intermédiaire.** Proposé : confirmer, réduire, suspendre, arrêter. « Suspendre » crée un nouvel état « suspendue » de l'initiative ; « réduire » propose l'ajustement du coût alloué sans l'écrire tout seul. *Réponse (13 décembre 2026) : retenu tel quel : confirmer, réduire, suspendre, arrêter, avec l'état « suspendue ».*
 - **Q2 — Montant et période engagés.** Proposé : la revue intermédiaire porte un montant et une période (trimestres de début et de fin), comparés au planifié de la synthèse budgétaire, sans changer aucun chiffre. *Réponse (13 décembre 2026) : la revue engage d'abord un budget (montant requis) ; la durée n'est pas fixée : début et fin sont facultatifs.*
 - **Q3 — Rythme par client.** *Réponse (13 décembre 2026) : à la demande pour tous ; trimestriel quand le portefeuille travaille en campagnes trimestrielles.*
-- **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul ; on les crée en choisissant la séance. *Réponse : —*
+- **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul. *Réponse (13 décembre 2026) : les montrer seulement ; ce sont les gens qui choisissent la séance (le porteur est revenu sur un premier choix « créer d'office »).*
 - **Q5 — Lot (A4).** Proposé : A et B restent au niveau de l'initiative ; seule la revue intermédiaire se lie à un lot. *Réponse : —*
 - **Q6 — Conversion (E1).** Proposé : comme pour UX-E19, pas de conversion (rien en production) ; seeds et jeu réécrits. *Réponse : —*
 - **Q7 — Revue intermédiaire avant la porte B (E2).** Proposé : non, réservée au projet lancé ; avant B, on repasse en revue A ou on avance la B. *Réponse : —*
