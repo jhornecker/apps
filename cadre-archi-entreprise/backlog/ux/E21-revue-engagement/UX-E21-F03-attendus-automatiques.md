@@ -11,15 +11,15 @@ En tant que porteur, je veux que les attendus d'une revue se cochent dès que la
 
 ## Règles
 
-| RG-REV-10 | Macro-chiffrage (A) et chiffrage fermé (B) : automatiques, avec l'indication « macro » ou « ferme ». |
+| RG-REV-10 | Macro-chiffrage (A) : coût saisi. Chiffrage fermé (B) : budget proposé de la revue B renseigné (montant et durée) ; c'est l'acceptation de la B qui rend le chiffrage ferme. |
 | RG-REV-11 | Architecture simple (A) : avis favorable de la Design Authority rattaché à la revue. HLD et analyse sécurité (B) : document lié **et** avis favorable de la Design Authority ; un seul des deux, ou un avis « avec réserves », = partiel jusqu'à un avis favorable (porteur, 13 décembre 2026). |
 | RG-REV-12 | Cadrage détaillé : reste à la main. Valeur, complexité, portefeuille et origine, lots, charge transverse : automatiques. |
 | RG-REV-13 | Un attendu automatique ne se coche pas à la main (refus serveur). |
 | RG-REV-23 | Exception : un attendu d'architecture partiel à cause d'un avis « avec réserves » peut être forcé par l'architecte, motif obligatoire, affiché « forcé ». |
-| RG-REV-21 | Confiance du chiffrage déclarée une fois dans le formulaire (indicative, macro, ferme), plafonnée par le serveur (pas de macro sans coût, pas de ferme sans démarrage), lue par les attendus, la Roadmap et la frise. |
-| RG-REV-22 | Les attendus d'une revue tranchée sont figés : son score ne bouge plus. |
+| RG-REV-21 | Maturité du chiffrage calculée, jamais saisie : indicative sans coût, macro avec coût avant la porte B, ferme après la porte B pour les lots couverts. Affichée en lecture seule dans le formulaire, lue par les attendus, la Roadmap et la frise (D19). |
+| RG-REV-22 | Une revue tranchée est figée (instantané) : son score ne bouge plus (D20). |
 
 ## Critères d'acceptation
 
 - [ ] Chaque attendu automatique dit d'où il vient (« auto · 3 lots », « auto · lien dans Architecture »).
-- [ ] Les attendus déjà cochés à la main sur un code devenu automatique sont remplacés par le calcul à la conversion.
+- [ ] Les attendus cochés à la main dans les seeds sur un code devenu automatique disparaissent à la réécriture (Q6 : pas de conversion).

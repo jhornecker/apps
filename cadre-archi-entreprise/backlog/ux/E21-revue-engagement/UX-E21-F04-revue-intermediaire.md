@@ -1,21 +1,23 @@
-# UX-E21-F04 · Revue intermédiaire et engagement
+# UX-E21-F04 · Revue intermédiaire et budget du projet
 
 **Epic** : UX-E21 · Revue d'engagement  
 **Périmètre** : domaine, application, API, front  
-**LLD** : `docs/lld/revue-engagement.md` (§ 2.3, 2.4, 2.7) · **Q1 et Q2 tranchées**
+**LLD** : `docs/lld/revue-engagement.md` (§ 2.2, 2.4, 2.7) · **Q1, Q2, D17, D19 tranchées** ; Q10 à relire
 
 ## Story
 
-En tant que membre de la gouvernance, je veux revalider l'engagement d'une initiative en cours de projet (redemander du budget, revalider un trimestre ou un lot), pour que la gouvernance suive le rythme du budget.
+En tant que porteur d'un projet lancé, je veux repasser en comité quand j'ai besoin de plus (budget, lots, durée) ou d'un arbitrage, et que la décision mette à jour le budget du projet, pour n'avoir qu'un seul budget à jour partout.
 
 ## Règles
 
-| RG-REV-03 | Une revue intermédiaire suppose l'initiative en réalisation. Elle se répète. Motif requis (budget, périmètre, calendrier, risque, autre). |
-| RG-REV-14 | Issues (Q1) : confirmer, réduire, suspendre, arrêter. Arrêter = initiative abandonnée (réactivable) ; suspendre = initiative suspendue ; réduire = ajustement du coût alloué proposé, jamais écrit tout seul. |
-| RG-REV-15 | Montant « validé en revue » requis, prérempli par la synthèse budgétaire (modifié pour une demande de budget) ; période facultative ; comparaison calculée par la synthèse unique, jamais additionnée ; aucun chiffre du budget ne change. |
-| RG-REV-20 | « Réduit » et « suspendu » proposent le geste budgétaire lié (ajustement, retrait des campagnes à venir) dans la même confirmation ; refusé, l'écart est signalé partout (`budget_non_aligne_revue`). |
+| RG-REV-03 | Une revue intermédiaire suppose l'initiative en réalisation ou suspendue. Elle se prépare à la demande seulement (aucune revue imposée, D17). Motif requis : budget, périmètre, calendrier, arbitrage, autre. |
+| RG-REV-14 | Issues (Q1) : confirmer, réduire, suspendre, arrêter. Arrêter = initiative abandonnée (réactivable) ; suspendre = initiative suspendue et retirée des campagnes de période à venir. |
+| RG-REV-15 | Budget proposé : montant requis (nouveau coût total de l'initiative, prérempli, Q10), durée facultative. Affiché avec son écart au budget actuel, en positif. Aucun second montant à côté du budget. |
+| RG-REV-20 | À l'acceptation, le code écrit le budget dans l'initiative (règle d'ajustement existante : coût total alloué, et durée) : budget proposé pour « confirmé », budget de l'issue pour « réduit » et « suspendu » (requis, porté par la décision). Aucune case à cocher, aucun écart « non aligné ». |
+| RG-REV-26 | Porte B : un go sans durée, ou sans montant avec l'extension Budget, est refusé (on n'engage pas sans chiffre). La B engage une durée (D19). |
 
 ## Critères d'acceptation
 
-- [ ] Une revue intermédiaire apparaît sur la frise comme un jalon du segment « Construction ».
+- [ ] Après une revue acceptée, la fiche, l'arbitrage, le suivi et le Flash montrent le même budget, sans geste supplémentaire.
+- [ ] L'historique de l'initiative montre l'écriture avec le libellé de la revue.
 - [ ] Une revue intermédiaire tranchée ne change pas le cycle de l'initiative, sauf suspendre ou arrêter.
