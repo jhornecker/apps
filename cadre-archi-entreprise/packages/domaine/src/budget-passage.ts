@@ -8,6 +8,7 @@ import { engagesSurSuivant, runBasculant, type LigneHorizon } from './budget-roa
 import { anneeDeExercice } from './budget-montants.ts'
 import { comparerIds } from './ordre-ids.ts'
 import type { Exercice } from './objets/exercice.ts'
+import { comparerCodes } from './ordre-ids.ts'
 
 // Passage d'exercice (UX-E04-F10, RG-PAS-01 à 09) : ouvrir l'exercice suivant à partir de l'état de clôture, sans ressaisie. Fonctions pures et déterministes ;
 // la commande de l'application ne fait qu'écrire ce que ces règles décident. Montants arrondis à l'euro en sortie (sommes avant arrondi).
@@ -91,7 +92,7 @@ export const parametresRecopies = (e: Exercice): PassageExercice['parametres'] =
 export const runExistantSuivant = (e: Pick<Exercice, 'runExistant'>, lignes: readonly LigneHorizon[]): PassageExercice['run'] => {
   const reconduit = e.runExistant ?? 0
   const bascule = runBasculant(lignes).map((b) => ({ initiative: b.initiative, titre: b.titre, nature: b.nature, annuel: b.montantAnnuel }))
-  const natures = [...new Set(bascule.map((b) => b.nature))].sort()
+  const natures = [...new Set(bascule.map((b) => b.nature))].sort(comparerCodes)
   return {
     reconduit: r(reconduit), bascule, parNature: natures.map((nature) => ({ nature, annuel: somme(bascule.filter((b) => b.nature === nature).map((b) => b.annuel)) })),
     runExistantSuivant: Math.max(0, r(reconduit + somme(bascule.map((b) => b.annuel)))),

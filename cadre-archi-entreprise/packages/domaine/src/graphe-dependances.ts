@@ -198,23 +198,21 @@ export const detecterCycles = (aretes: readonly Arete[]): ReadonlyMap<string, re
   for (const a of internes) adjacence.set(a.de, [...(adjacence.get(a.de) ?? []), a.vers])
   for (const v of adjacence.values()) v.sort(comparer)
   const resultat = new Map<string, readonly string[]>()
-  for (const a of internes) {
-    if (a.de === a.vers) {
-      resultat.set(`${a.de}>${a.vers}`, [a.de, a.vers])
-      continue
-    }
-    // Plus court chemin de `vers` à `de` dans la composante (parcours en largeur).
-    const parent = new Map<string, string | null>([[a.vers, null]])
-    const file = [a.vers]
-    while (file.length > 0 && !parent.has(a.de)) {
-      const n = file.shift() ?? ''
-      for (const m of adjacence.get(n) ?? []) if (!parent.has(m)) { parent.set(m, n); file.push(m) }
-    }
-    const retour: string[] = []
-    for (let n: string | null | undefined = a.de; n !== null && n !== undefined; n = parent.get(n)) retour.unshift(n)
-    resultat.set(`${a.de}>${a.vers}`, [a.de, ...retour])
-  }
+  for (const a of internes) resultat.set(`${a.de}>${a.vers}`, a.de === a.vers ? [a.de, a.vers] : [a.de, ...cheminRetour(a, adjacence)])
   return resultat
+}
+
+/** Plus court chemin de `vers` à `de` dans la composante (parcours en largeur). */
+const cheminRetour = (a: Arete, adjacence: ReadonlyMap<string, readonly string[]>): readonly string[] => {
+  const parent = new Map<string, string | null>([[a.vers, null]])
+  const file = [a.vers]
+  while (file.length > 0 && !parent.has(a.de)) {
+    const n = file.shift() ?? ''
+    for (const m of adjacence.get(n) ?? []) if (!parent.has(m)) { parent.set(m, n); file.push(m) }
+  }
+  const retour: string[] = []
+  for (let n: string | null | undefined = a.de; n !== null && n !== undefined; n = parent.get(n)) retour.unshift(n)
+  return retour
 }
 
 // --- Calcul des dépendances ---

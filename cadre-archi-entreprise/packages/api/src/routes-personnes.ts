@@ -1,4 +1,4 @@
-import { accesPersonnes, AccesPersonnes, changerRolePersonne, inviterPersonne, LecturePersonnes, listerPersonnes, retirerAccesPersonne, type AnnuairePersonnes, type DepsPersonnes } from '@cadre/application'
+import { accesPersonnes, AccesPersonnes, changerRolePersonne, inviterPersonne, LecturePersonnes, listerPersonnes, rechercherPersonnes, RECHERCHE_PERSONNES_MAX, RECHERCHE_PERSONNES_MIN, ResultatRecherchePersonnes, retirerAccesPersonne, type AnnuairePersonnes, type DepsPersonnes } from '@cadre/application'
 import { PersonneAnnuaire, RoleAnnuaire } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
@@ -15,6 +15,7 @@ export type DepsRoutesPersonnes = Omit<DepsPersonnes, 'identite' | 'annuaire'> &
 const strict = z.strictObject
 const Invitation = strict({ adresse: z.string().min(1).max(254), nom: z.string().min(1).max(200), role: RoleAnnuaire })
 const Changement = strict({ role: RoleAnnuaire })
+const Recherche = strict({ q: z.string().min(RECHERCHE_PERSONNES_MIN).max(RECHERCHE_PERSONNES_MAX) })
 const Identifiant = strict({ id: z.string().min(1).max(200) })
 
 const invalide = (reponse: FastifyReply, erreur: z.ZodError): FastifyReply => {
@@ -29,6 +30,13 @@ export const enregistrerRoutesPersonnes = (serveur: FastifyInstance, deps: DepsR
 
   serveur.get('/parametrage/personnes/acces', async (req, reponse) => repondre(reponse, await accesPersonnes(cas(req.identite))(), AccesPersonnes))
   serveur.get('/parametrage/personnes', async (req, reponse) => repondre(reponse, await listerPersonnes(cas(req.identite))(), LecturePersonnes))
+
+  // Recherche d'une personne à désigner (porteur, responsable) : tout rôle (contrôlé dans le use case), nom et direction seulement, plafond de débit propre.
+  serveur.get('/personnes/recherche', { config: limiteStricte(120, 60_000) }, async (req, reponse) => {
+    const lu = Recherche.safeParse(req.query)
+    if (!lu.success) return invalide(reponse, lu.error)
+    return repondre(reponse, await rechercherPersonnes(cas(req.identite))(lu.data), ResultatRecherchePersonnes)
+  })
 
   serveur.post('/parametrage/personnes', ecriture, async (req, reponse) => {
     const lu = Invitation.safeParse(req.body)

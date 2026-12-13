@@ -40,6 +40,45 @@ export const monterCas = (cas: CasCalibrageSource): { initiative: Initiative; co
   return { initiative, conversation, genre: s.genre }
 }
 
+type Retenue = { champ: string; valeur: string }
+type Ecartee = { champ: string; raison: string }
+
+const ecartsAttendus = (cas: CasCalibrageSource, retenues: readonly Retenue[]): string[] => {
+  const ecarts: string[] = []
+  for (const [champ, attendu] of Object.entries(cas.attendus)) {
+    const r = retenues.find((x) => x.champ === champ)
+    if (r === undefined) ecarts.push(`${champ} : attendu ${String(attendu)}, manquant`)
+    else if (comparable(r.valeur) !== comparable(attendu)) ecarts.push(`${champ} : attendu ${String(attendu)}, reçu ${r.valeur}`)
+  }
+  return ecarts
+}
+
+const ecartsEcartes = (cas: CasCalibrageSource, retenues: readonly Retenue[], ecartees: readonly Ecartee[]): string[] => {
+  const ecarts: string[] = []
+  for (const [champ, raison] of Object.entries(cas.ecartes)) {
+    if (retenues.some((r) => r.champ === champ)) ecarts.push(`${champ} : devait être écarté (${raison}), retenu`)
+    else if (!ecartees.some((e) => e.champ === champ && e.raison === raison)) ecarts.push(`${champ} : écart attendu (${raison}), absent`)
+  }
+  return ecarts
+}
+
+const ecartsContradictions = (cas: CasCalibrageSource, retenues: readonly Retenue[], contradictions: readonly string[]): string[] => {
+  const ecarts: string[] = []
+  for (const champ of cas.contradictions) {
+    if (!contradictions.includes(champ)) ecarts.push(`${champ} : contradiction attendue, non déclarée`)
+    if (retenues.some((r) => r.champ === champ)) ecarts.push(`${champ} : retenu malgré la contradiction`)
+  }
+  return ecarts
+}
+
+/** Écarts entre ce que la lecture a rendu et ce que le cas attendait. */
+const ecartsDuCas = (cas: CasCalibrageSource, retenues: readonly Retenue[], ecartees: readonly Ecartee[], contradictions: readonly string[]): string[] => [
+  ...ecartsAttendus(cas, retenues),
+  ...ecartsEcartes(cas, retenues, ecartees),
+  ...ecartsContradictions(cas, retenues, contradictions),
+  ...retenues.filter((r) => !(r.champ in cas.attendus)).map((r) => `${r.champ} : retenu sans être attendu`),
+]
+
 export const calibrerCasSource = async (deps: DepsChat, utilisateur: Utilisateur, cas: CasCalibrageSource): Promise<ResultatCalibrageSource> => {
   const { initiative, conversation, genre } = monterCas(cas)
   const echec = (code: string): ResultatCalibrageSource => ({ cas: cas.id, retenues: [], ecartees: [], contradictions: [], ecarts: [`lecture impossible : ${code}`] })
@@ -53,20 +92,6 @@ export const calibrerCasSource = async (deps: DepsChat, utilisateur: Utilisateur
   const retenues = analyse.valeur.retenues.map((r) => ({ champ: r.champ, valeur: typeof r.valeur === 'string' ? r.valeur : JSON.stringify(r.valeur) }))
   const ecartees = analyse.valeur.ecartees.map((e) => ({ champ: e.champ, raison: e.raison }))
   const contradictions = analyse.valeur.contradictions.map((c) => c.champ)
-  const ecarts: string[] = []
-  for (const [champ, attendu] of Object.entries(cas.attendus)) {
-    const r = retenues.find((x) => x.champ === champ)
-    if (r === undefined) ecarts.push(`${champ} : attendu ${String(attendu)}, manquant`)
-    else if (comparable(r.valeur) !== comparable(attendu)) ecarts.push(`${champ} : attendu ${String(attendu)}, reçu ${r.valeur}`)
-  }
-  for (const [champ, raison] of Object.entries(cas.ecartes)) {
-    if (retenues.some((r) => r.champ === champ)) ecarts.push(`${champ} : devait être écarté (${raison}), retenu`)
-    else if (!ecartees.some((e) => e.champ === champ && e.raison === raison)) ecarts.push(`${champ} : écart attendu (${raison}), absent`)
-  }
-  for (const champ of cas.contradictions) {
-    if (!contradictions.includes(champ)) ecarts.push(`${champ} : contradiction attendue, non déclarée`)
-    if (retenues.some((r) => r.champ === champ)) ecarts.push(`${champ} : retenu malgré la contradiction`)
-  }
-  for (const r of retenues) if (!(r.champ in cas.attendus)) ecarts.push(`${r.champ} : retenu sans être attendu`)
+  const ecarts = ecartsDuCas(cas, retenues, ecartees, contradictions)
   return { cas: cas.id, retenues, ecartees, contradictions, ecarts }
 }

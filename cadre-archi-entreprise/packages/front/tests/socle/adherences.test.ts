@@ -158,9 +158,9 @@ describe('MatriceAdherences', () => {
     expect(nomPortefeuille('')).toBe('')
   })
   it('priorités : P0 noir, P1 rouge, P2 bleu par des variables propres à la matrice', () => {
-    const css = readFileSync(resolve(__dirname, '../../assets/themes/clair.css'), 'utf8')
+    const css = readFileSync(resolve(__dirname, '../../app/assets/themes/clair.css'), 'utf8')
     for (const v of ['--matrice-p0', '--matrice-p1', '--matrice-p2']) expect(css).toContain(`${v}:`)
-    const src = readFileSync(resolve(__dirname, '../../components/adherences/MatriceAdherences.vue'), 'utf8')
+    const src = readFileSync(resolve(__dirname, '../../app/components/adherences/MatriceAdherences.vue'), 'utf8')
     expect(src).toContain('.prio-p1 { background: var(--matrice-p0); }')
     expect(src).not.toMatch(/#[0-9a-f]{3,6}\b/i)
   })

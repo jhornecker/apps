@@ -1,4 +1,4 @@
-import { err, lireReponseEndoflife, ok, type CycleSource, type ErreurSourceCycleDeVie, type Result } from '@cadre/domaine'
+import { comparerCodes, err, lireReponseEndoflife, ok, type CycleSource, type ErreurSourceCycleDeVie, type Result } from '@cadre/domaine'
 import type { ListeProduitsLue, SourceCycleDeVie } from '../ports/source-cycle-de-vie.ts'
 
 /**
@@ -21,7 +21,7 @@ export class SourceCycleDeVieMemoire implements SourceCycleDeVie {
 
   /** Liste officielle servie par `listerProduits` ; `null` : la source ne répond pas (`indisponible`). */
   produits(liste: readonly string[] | null): this {
-    this.#produits = liste === null ? null : [...liste].sort()
+    this.#produits = liste === null ? null : [...liste].sort(comparerCodes)
     return this
   }
 

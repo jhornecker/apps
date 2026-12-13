@@ -1,0 +1,36 @@
+import type { FastifyInstance } from 'fastify'
+import { composerUseCases } from '@cadre/application'
+import { Commentaire, PieceJointe } from '@cadre/domaine'
+import { z } from 'zod'
+import { corpsErreur, statutHttp } from './erreurs.ts'
+import { commande } from './routes-aide.ts'
+import type { DepsRoutes } from './routes-aide.ts'
+import { Id } from './routes-communs.ts'
+
+export const enregistrerRoutesDocuments = (serveur: FastifyInstance, deps: DepsRoutes): void => {
+  const strict = z.strictObject
+  const tailleMax = deps.tailleMaxDocument ?? 20 * 1024 * 1024
+  // Commentaires et pièces jointes
+  commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
+  commande(
+    serveur, deps, 'joindreDocument',
+    strict({ id: Id, nom: z.string().max(255), contenuBase64: z.string() }),
+    PieceJointe,
+    (c, e) => c.joindreDocument({ id: e.id, nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }),
+    // Base64 : un tiers de plus que le fichier, plus l'enveloppe JSON.
+    { bodyLimit: Math.ceil(tailleMax * 1.4) + 4096 },
+  )
+  serveur.get('/objets/:id/documents', async (req, reponse) => {
+    const requete = z.object({ id: Id }).safeParse(req.params)
+    const chemin = z.object({ chemin: z.string().min(1).max(512) }).safeParse(req.query)
+    if (!requete.success || !chemin.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'requete', detail: 'invalide' } })
+    const r = await composerUseCases({ ...deps, identite: req.identite }).telechargerPieceJointe({ id: requete.data.id, chemin: chemin.data.chemin })
+    if (!r.ok) return reponse.code(statutHttp(r.erreur)).send(corpsErreur(r.erreur))
+    // Jamais affiché dans le navigateur : toujours en téléchargement, nom assaini pour l'en-tête.
+    const nom = r.valeur.nom.replaceAll(/[^\w.\- ()]/g, '_')
+    return reponse
+      .header('content-disposition', `attachment; filename="${nom}"`)
+      .header('content-type', r.valeur.type)
+      .send(Buffer.from(r.valeur.contenu))
+  })
+}

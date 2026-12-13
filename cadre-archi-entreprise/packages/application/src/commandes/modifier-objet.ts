@@ -1,6 +1,7 @@
 import {
   type TypeInstance,
   CHAMPS_CAPACITE, dureeDesLots, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
+  estPersonneDesignee,
 } from '@cadre/domaine'
 import { exigerBudget, exigerCapacite, typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -27,7 +28,7 @@ export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean =>
     utilisateur.roles.includes('porteur') &&
     objet.type === 'initiative' &&
     ETATS_PORTEUR.has(objet.statut) &&
-    (objet.porteur === utilisateur.id || objet.creePar === utilisateur.id)
+    (estPersonneDesignee(objet.porteur, utilisateur.id, utilisateur.idAnnuaire) || objet.creePar === utilisateur.id)
   )
 }
 
@@ -39,6 +40,42 @@ export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean =>
 export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
   roleSurObjet(objet, utilisateur) ? champsModifiablesDansEtat(objet.type, objet.statut) : []
 
+
+type EntreeModification = { id: ObjetId; champs: Readonly<Record<string, unknown>>; empreinte?: string | undefined }
+
+/** Refus sur l'objet lu : rôle, état modifiable, champs permis dans cet état, taille d'une initiative à lots, empreinte, source réservée au comité. */
+const controlerObjetLu = (deps: DepsEcriture, objet: Objet, utilisateur: Utilisateur, entree: EntreeModification, noms: readonly string[]): ErreurCommande | null => {
+  if (!roleSurObjet(objet, utilisateur)) {
+    deps.journal.refus({ utilisateur: utilisateur.id, usecase: 'modifierObjet', raison: 'role_insuffisant', objet: entree.id })
+    return { code: 'non_autorise', usecase: 'modifierObjet' }
+  }
+  if (!estModifiable(objet.type, objet.statut)) return { code: 'etat_incompatible', id: objet.id, statut: objet.statut }
+  // Un ADR décidé : le texte seulement. Un champ interdit dans cet état est refusé comme un champ hors liste blanche.
+  const permisIci = new Set(champsModifiablesDansEtat(objet.type, objet.statut))
+  for (const nom of noms) if (!permisIci.has(nom)) return validation(nom, 'champ_non_modifiable')
+  // La taille d'une initiative à lots ne descend pas sous la somme de leurs durées (elle peut la dépasser : reste à découper).
+  if (objet.type === 'initiative' && noms.includes('dureeTrimestres')) {
+    const minimum = dureeDesLots(objet.lots)
+    const voulu = entree.champs['dureeTrimestres']
+    if (minimum !== null && (typeof voulu !== 'number' || voulu < minimum)) return validation('dureeTrimestres', 'inferieure_aux_lots')
+  }
+  if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return { code: 'conflit_modification', id: objet.id }
+  // UX-E16 : la source `comite_mep` est posée par les commandes du comité seulement.
+  if (objet.type === 'nc' && entree.champs['source'] === 'comite_mep') return validation('source', 'source_reservee_au_comite')
+  return null
+}
+
+/** Refus sur l'objet fusionné : type d'instance réservé à une extension inactive (RG-DEC-02), ADR proposé ou décidé qu'on viderait de son texte. */
+const controlerFusion = (deps: DepsEcriture, objet: Objet, champs: Readonly<Record<string, unknown>>, fusion: object): ErreurCommande | null => {
+  const typeInstance: unknown = (fusion as Record<string, unknown>)['typeInstance']
+  if (objet.type === 'instance' && typeof typeInstance === 'string') {
+    const permis = typeInstancePermis(deps, typeInstance as TypeInstance)
+    if (!permis.ok) return permis.erreur
+  }
+  // Un ADR proposé ou décidé garde son texte (même règle que `soumettreDecision`) : on ne le vide pas par la modification.
+  if (objet.type === 'decision' && objet.statut !== 'brouillon' && typeof champs['corps'] === 'string' && champs['corps'].trim() === '') return validation('corps', 'decision_sans_texte')
+  return null
+}
 
 /**
  * Modifie à la main les champs d'un objet, dans la limite de la liste blanche de son type. Rien n'est écrit si un champ
@@ -81,33 +118,11 @@ export const modifierObjet =
       const lu = await charger(deps.depot, entree.id, type)
       if (!lu.ok) return lu
       const objet = lu.valeur as Objet
-      if (!roleSurObjet(objet, utilisateur)) {
-        deps.journal.refus({ utilisateur: utilisateur.id, usecase: 'modifierObjet', raison: 'role_insuffisant', objet: entree.id })
-        return err({ code: 'non_autorise', usecase: 'modifierObjet' })
-      }
-      if (!estModifiable(type, objet.statut)) return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
-      // Un ADR décidé : le texte seulement. Un champ interdit dans cet état est refusé comme un champ hors liste blanche.
-      const permisIci = new Set(champsModifiablesDansEtat(type, objet.statut))
-      for (const nom of noms) if (!permisIci.has(nom)) return err(validation(nom, 'champ_non_modifiable'))
-      // La taille d'une initiative à lots ne descend pas sous la somme de leurs durées (elle peut la dépasser : reste à découper).
-      if (objet.type === 'initiative' && noms.includes('dureeTrimestres')) {
-        const minimum = dureeDesLots(objet.lots)
-        const voulu = entree.champs['dureeTrimestres']
-        if (minimum !== null && (typeof voulu !== 'number' || voulu < minimum)) return err(validation('dureeTrimestres', 'inferieure_aux_lots'))
-      }
-      if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
-
-      // UX-E16 : la source `comite_mep` est posée par les commandes du comité seulement.
-      if (objet.type === 'nc' && entree.champs['source'] === 'comite_mep') return err(validation('source', 'source_reservee_au_comite'))
+      const refus = controlerObjetLu(deps, objet, utilisateur, entree, noms)
+      if (refus !== null) return err(refus)
       const fusion = { ...objet, ...entree.champs }
-      // RG-DEC-02 : on ne change pas une instance ou une décision vers un type réservé à une extension inactive.
-      const typeInstance: unknown = (fusion as Record<string, unknown>)['typeInstance']
-      if (objet.type === 'instance' && typeof typeInstance === 'string') {
-        const permis = typeInstancePermis(deps, typeInstance as TypeInstance)
-        if (!permis.ok) return permis
-      }
-      // Un ADR proposé ou décidé garde son texte (même règle que `soumettreDecision`) : on ne le vide pas par la modification.
-      if (objet.type === 'decision' && objet.statut !== 'brouillon' && typeof entree.champs['corps'] === 'string' && entree.champs['corps'].trim() === '') return err(validation('corps', 'decision_sans_texte'))
+      const refusFusion = controlerFusion(deps, objet, entree.champs, fusion)
+      if (refusFusion !== null) return err(refusFusion)
       const prepare = await preparer(deps, fusion, utilisateur.id)
       if (!prepare.ok) return prepare
       // Sans changement réel (comparaison après normalisation par le schéma) : rien n'est écrit, pas même une version d'historique.

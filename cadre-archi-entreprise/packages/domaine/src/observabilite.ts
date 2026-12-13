@@ -345,31 +345,48 @@ export type AlerteSante = z.infer<typeof AlerteSante>
 
 const pourcent = (n: number, total: number): number => (total === 0 ? 0 : Math.round((n / total) * 1000) / 10)
 
-export const evaluerAlertes = (o: Observations): readonly AlerteSante[] => {
-  const alertes: AlerteSante[] = []
-  const { requetes, ia, rendu, index } = o
-  if (index.derniere?.issue === 'echec') alertes.push({ code: 'index_en_echec', gravite: 'critique' })
-  else if (index.derniere !== null && index.derniere.dureeMs > SEUILS_SANTE.reconstructionIndexMs) {
-    alertes.push({ code: 'index_lent', gravite: 'avertissement', valeur: index.derniere.dureeMs, seuil: SEUILS_SANTE.reconstructionIndexMs })
-  }
-  if (rendu.echecs > 0) {
-    const toutEnEchec = rendu.generations >= SEUILS_SANTE.rendusCritiqueMin && rendu.echecs === rendu.generations
-    alertes.push({ code: 'rendu_en_echec', gravite: toutEnEchec ? 'critique' : 'avertissement', valeur: rendu.echecs })
-  }
+const alerteIndex = (index: Observations['index']): AlerteSante | null => {
+  if (index.derniere?.issue === 'echec') return { code: 'index_en_echec', gravite: 'critique' }
+  if (index.derniere === null || index.derniere.dureeMs <= SEUILS_SANTE.reconstructionIndexMs) return null
+  return { code: 'index_lent', gravite: 'avertissement', valeur: index.derniere.dureeMs, seuil: SEUILS_SANTE.reconstructionIndexMs }
+}
+
+const alerteRendu = (rendu: Observations['rendu']): AlerteSante | null => {
+  if (rendu.echecs <= 0) return null
+  const toutEnEchec = rendu.generations >= SEUILS_SANTE.rendusCritiqueMin && rendu.echecs === rendu.generations
+  return { code: 'rendu_en_echec', gravite: toutEnEchec ? 'critique' : 'avertissement', valeur: rendu.echecs }
+}
+
+const alerteErreursServeur = (requetes: Observations['requetes']): AlerteSante | null => {
   const partServeur = pourcent(requetes.erreursServeur, requetes.total)
-  if (requetes.total >= SEUILS_SANTE.requetesMin && partServeur > SEUILS_SANTE.erreursServeurPct) {
-    const critique = partServeur > SEUILS_SANTE.erreursServeurCritiquePct
-    alertes.push({ code: 'erreurs_serveur', gravite: critique ? 'critique' : 'avertissement', valeur: partServeur, seuil: critique ? SEUILS_SANTE.erreursServeurCritiquePct : SEUILS_SANTE.erreursServeurPct })
-  }
-  if (requetes.total >= SEUILS_SANTE.requetesMin && requetes.duree.p95Ms > SEUILS_SANTE.p95RequeteMs) {
-    alertes.push({ code: 'requetes_lentes', gravite: 'avertissement', valeur: requetes.duree.p95Ms, seuil: SEUILS_SANTE.p95RequeteMs })
-  }
+  if (requetes.total < SEUILS_SANTE.requetesMin || partServeur <= SEUILS_SANTE.erreursServeurPct) return null
+  const critique = partServeur > SEUILS_SANTE.erreursServeurCritiquePct
+  return { code: 'erreurs_serveur', gravite: critique ? 'critique' : 'avertissement', valeur: partServeur, seuil: critique ? SEUILS_SANTE.erreursServeurCritiquePct : SEUILS_SANTE.erreursServeurPct }
+}
+
+const alerteRequetesLentes = (requetes: Observations['requetes']): AlerteSante | null =>
+  requetes.total >= SEUILS_SANTE.requetesMin && requetes.duree.p95Ms > SEUILS_SANTE.p95RequeteMs
+    ? { code: 'requetes_lentes', gravite: 'avertissement', valeur: requetes.duree.p95Ms, seuil: SEUILS_SANTE.p95RequeteMs }
+    : null
+
+const alerteIa = (ia: Observations['ia']): AlerteSante | null => {
   const partIa = pourcent(ia.echecs, ia.appels - ia.indisponibles)
-  if (ia.appels - ia.indisponibles >= SEUILS_SANTE.appelsIaMin && partIa > SEUILS_SANTE.echecsIaPct) {
-    alertes.push({ code: 'ia_en_echec', gravite: 'avertissement', valeur: partIa, seuil: SEUILS_SANTE.echecsIaPct })
-  }
-  if (o.fenetreTronquee) alertes.push({ code: 'fenetre_tronquee', gravite: 'information' })
-  return alertes
+  return ia.appels - ia.indisponibles >= SEUILS_SANTE.appelsIaMin && partIa > SEUILS_SANTE.echecsIaPct
+    ? { code: 'ia_en_echec', gravite: 'avertissement', valeur: partIa, seuil: SEUILS_SANTE.echecsIaPct }
+    : null
+}
+
+export const evaluerAlertes = (o: Observations): readonly AlerteSante[] => {
+  const { requetes, ia, rendu, index } = o
+  const alertes: readonly (AlerteSante | null)[] = [
+    alerteIndex(index),
+    alerteRendu(rendu),
+    alerteErreursServeur(requetes),
+    alerteRequetesLentes(requetes),
+    alerteIa(ia),
+    o.fenetreTronquee ? { code: 'fenetre_tronquee', gravite: 'information' } : null,
+  ]
+  return alertes.filter((a): a is AlerteSante => a !== null)
 }
 
 export const STATUTS_SANTE = ['ok', 'degrade', 'critique'] as const

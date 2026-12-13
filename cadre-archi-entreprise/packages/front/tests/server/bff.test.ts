@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { COOKIE_SESSION, diagnosticEchange, redirectionSure } from '../../server/bff/bff'
-import { construireEntetesAmont, enteteTelechargement, erreurAmont, limiteCorps, urlAmont } from '../../server/bff/proxy'
+import { construireEntetesAmont, delaiAmont, enteteTelechargement, erreurAmont, limiteCorps, urlAmont } from '../../server/bff/proxy'
 import { fauxOidc, JETONS, monter, requete } from './outils'
 
 const connecter = async (retour = '/initiatives') => {
@@ -215,6 +215,10 @@ describe('proxy : corps et téléchargements', () => {
     expect(limiteCorps('commandes/extraireDepuisDocuments', 1000, MAX)).toBeGreaterThan(MAX * 1.33)
     expect(limiteCorps('commandes/extraireDepuisDocuments', MAX, 1000)).toBeLessThan(30_000)
     expect(limiteCorps('commandes/arbitrerObjetImporteParAdr', MAX, MAX)).toBe(1_048_576)
+    // Chargement d'un jeu de données (UX-E19) : 66 Mio pour ces deux routes seulement, le délai est celui des commandes (300 s ≥ 180 s attendues).
+    for (const c of ['commandes/analyserJeuDonnees', '/commandes/chargerJeuDonnees/']) expect(limiteCorps(c, MAX, MAX), c).toBe(66 * 1024 * 1024)
+    expect(limiteCorps('commandes/exporterReferentiel', MAX, MAX)).toBe(1_048_576)
+    expect(delaiAmont({ delaiApiMs: 30_000, delaiCommandesMs: 300_000, delaiChatMs: 600_000 }, 'POST', 'commandes/chargerJeuDonnees', false)).toBeGreaterThanOrEqual(180_000)
   })
   it('ne relaie Content-Disposition que pour un téléchargement', () => {
     expect(enteteTelechargement('attachment; filename="a.pdf"')).toBe('attachment; filename="a.pdf"')
@@ -257,5 +261,19 @@ describe('flux du chat (SSE)', () => {
     expect(reponseEstFlux(200, 'application/json')).toBe(false)
     expect(reponseEstFlux(409, 'text/event-stream')).toBe(false)
     expect(reponseEstFlux(200, null)).toBe(false)
+  })
+})
+
+describe('delaiAmont (proxy BFF)', () => {
+  const delais = { delaiApiMs: 30_000, delaiCommandesMs: '300000', delaiChatMs: 600_000 }
+  it('donne au flux du chat son délai, quelle que soit la méthode', () => {
+    expect(delaiAmont(delais, 'POST', 'chat/messages', true)).toBe(600_000)
+  })
+  it('donne aux commandes (POST commandes/…) leur délai, lu comme un nombre', () => {
+    expect(delaiAmont(delais, 'POST', 'commandes/creerInitiative', false)).toBe(300_000)
+  })
+  it('garde le délai de l’API pour une lecture, même sous commandes/', () => {
+    expect(delaiAmont(delais, 'GET', 'commandes/creerInitiative', false)).toBe(30_000)
+    expect(delaiAmont(delais, 'POST', 'objets/INI-001', false)).toBe(30_000)
   })
 })

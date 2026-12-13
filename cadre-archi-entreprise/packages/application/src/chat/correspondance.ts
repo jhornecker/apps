@@ -1,4 +1,4 @@
-import { ChoixCorrespondance, codeDepuisLibelle, distanceEdition, err, IdCorrespondance, ok, type Conversation, type CorrespondanceValeur, type Instant, type PrealableSaisie, type Result, type SignalSaisie } from '@cadre/domaine'
+import { numeroFinal, ChoixCorrespondance, codeDepuisLibelle, distanceEdition, err, IdCorrespondance, ok, type Conversation, type CorrespondanceValeur, type Instant, type PrealableSaisie, type Result, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -25,7 +25,7 @@ export type CandidatValeur = { readonly code: string; readonly noms: readonly st
 
 /** Numéro de la prochaine question : à la suite du plus grand de la conversation. */
 const numeroSuivant = (conversation: Conversation): number =>
-  conversation.correspondances.reduce((m, c) => Math.max(m, Number(/(\d+)$/.exec(c.id)?.[1] ?? 0)), 0) + 1
+  conversation.correspondances.reduce((m, c) => Math.max(m, numeroFinal(c.id)), 0) + 1
 
 // --- Rapprochement et valeur la plus proche ---------------------------------------------------------------------------
 

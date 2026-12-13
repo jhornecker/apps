@@ -37,7 +37,7 @@ describe('exporterSlideTime : carte TIME par le port RenduDocuments', () => {
     expect(await exporterSlideTime(m.deps)()).toEqual({ ok: false, erreur: { code: 'rendu_indisponible' } })
   })
 
-  it('la géométrie est celle de l\'écran (valeurs relevées sur `front/utils/carte-time.ts`, parc fictif)', async () => {
+  it('la géométrie est celle de l\'écran (valeurs relevées sur `front/app/utils/carte-time.ts`, parc fictif)', async () => {
     const m = await mondeParc()
     const lu = await lireCarteTime(m.deps)()
     if (!lu.ok) throw new Error('carte attendue')

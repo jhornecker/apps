@@ -1,4 +1,4 @@
-import { capaciteEquipesPortefeuille, coutFacialTrimestriel, CoutAnnuelEquipe, err, type Result, GROUPES_CHOIX_EQUIPE, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, type Equipe, type EquipeResolue } from '@cadre/domaine'
+import { comparerCodes, capaciteEquipesPortefeuille, coutFacialTrimestriel, CoutAnnuelEquipe, err, type Result, GROUPES_CHOIX_EQUIPE, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, type Equipe, type EquipeResolue } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
@@ -91,7 +91,7 @@ export const lireEquipes =
       ...e, internes: e.internes ?? null, coutInternes: e.coutInternes ?? null, externes: e.externes ?? null, coutExternes: e.coutExternes ?? null,
       coutTrimestriel: coutFacialTrimestriel(e), debut: e.debut ?? null, fin: e.fin ?? null, initiatives: usage.get(e.code)?.initiatives ?? 0, lots: usage.get(e.code)?.lots ?? 0,
     })
-    const codes = [...portefeuilles.map((p) => ({ code: p.code, libelle: p.libelle })), ...[...new Set(equipes.flatMap((e) => (e.portefeuille !== null && !portefeuilles.some((p) => p.code === e.portefeuille) ? [e.portefeuille] : [])))].toSorted().map((code) => ({ code, libelle: code }))]
+    const codes = [...portefeuilles.map((p) => ({ code: p.code, libelle: p.libelle })), ...[...new Set(equipes.flatMap((e) => (e.portefeuille !== null && !portefeuilles.some((p) => p.code === e.portefeuille) ? [e.portefeuille] : [])))].toSorted(comparerCodes).map((code) => ({ code, libelle: code }))]
     const groupes = [
       ...codes.map((p) => ({ portefeuille: p.code as string | null, libelle: p.libelle as string | null, capacite: capaciteEquipesPortefeuille(equipes, p.code), equipes: equipes.filter((e) => e.portefeuille === p.code).toSorted(tri).map(vue) })),
       { portefeuille: null, libelle: null, capacite: capaciteEquipesPortefeuille(equipes, null), equipes: equipes.filter((e) => e.portefeuille === null).toSorted(tri).map(vue) },

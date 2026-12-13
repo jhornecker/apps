@@ -13,6 +13,37 @@ export type EntreeRattacherTechnologie = {
   suiviEndoflife: string | null
 }
 
+type SuiviPose = Technologie['suiviEndoflife']
+
+/** Valeurs présentes et cohérentes : suivi `manuel` et produit s'excluent ; un produit posé est validé sur son motif. */
+const lireRattachement = (entree: EntreeRattacherTechnologie): Result<{ suivi: SuiviPose; produit: string | null }, ErreurCommande> => {
+  if (entree.produitEndoflife === undefined) return err(validation('produitEndoflife', 'valeur_invalide'))
+  if (entree.suiviEndoflife === undefined) return err(validation('suiviEndoflife', 'valeur_invalide'))
+  const suivi = entree.suiviEndoflife === null ? null : SuiviEndoflife.safeParse(entree.suiviEndoflife)
+  if (suivi !== null && !suivi.success) return err(validation('suiviEndoflife', 'valeur_invalide'))
+  const motif = entree.produitEndoflife === null ? null : validerProduit({ etat: 'libre', raison: 'desactivee' }, entree.produitEndoflife)
+  if (motif !== null && !motif.ok) return motif
+  if (motif !== null && suivi !== null) return err(validation('suiviEndoflife', 'suivi_incoherent'))
+  return ok({ suivi: suivi === null ? null : suivi.data, produit: motif === null ? null : motif.valeur })
+}
+
+/** Contrôles avant écriture : un produit qui change est validé contre la liste (RG-RAT-05). */
+const controlerRattachement = async (
+  deps: DepsEcriture & DepsCycleDeVie & DepsSeuilsNotation, entree: EntreeRattacherTechnologie,
+): Promise<Result<{ suivi: SuiviPose; produit: string | null }, ErreurCommande>> => {
+  const lu = lireRattachement(entree)
+  if (!lu.ok) return lu
+  const { produit } = lu.valeur
+  if (produit === null) return lu
+  const actuel = await charger(deps.depot, entree.id, 'technologie')
+  if (!actuel.ok) return actuel
+  if (actuel.valeur.statut === 'active' && actuel.valeur.produitEndoflife !== produit) {
+    const valide = validerProduit(await listeProduits(deps)(), produit)
+    if (!valide.ok) return valide
+  }
+  return lu
+}
+
 /**
  * Rattache une technologie à endoflife.date (UX-E10-F15, RG-RAT-03 à 06, 11 ; LLD N15-4, N15-5) : architecte, rôle contrôlé d'abord ;
  * technologie active seulement (`etat_incompatible`). Produit et `manuel` ensemble : `suivi_incoherent`. Un produit qui change est validé
@@ -24,28 +55,15 @@ export const rattacherTechnologie =
   async (entree: EntreeRattacherTechnologie): Promise<Result<Technologie, ErreurCommande>> => {
     const acces = autoriser(deps, 'rattacherTechnologie', entree.id)
     if (!acces.ok) return acces
-    if (entree.produitEndoflife === undefined) return err(validation('produitEndoflife', 'valeur_invalide'))
-    if (entree.suiviEndoflife === undefined) return err(validation('suiviEndoflife', 'valeur_invalide'))
-    const suivi = entree.suiviEndoflife === null ? null : SuiviEndoflife.safeParse(entree.suiviEndoflife)
-    if (suivi !== null && !suivi.success) return err(validation('suiviEndoflife', 'valeur_invalide'))
-    const motif = entree.produitEndoflife === null ? null : validerProduit({ etat: 'libre', raison: 'desactivee' }, entree.produitEndoflife)
-    if (motif !== null && !motif.ok) return motif
-    if (motif !== null && suivi !== null) return err(validation('suiviEndoflife', 'suivi_incoherent'))
-    const produit = motif === null ? null : motif.valeur
-    if (produit !== null) {
-      const actuel = await charger(deps.depot, entree.id, 'technologie')
-      if (!actuel.ok) return actuel
-      if (actuel.valeur.statut === 'active' && actuel.valeur.produitEndoflife !== produit) {
-        const valide = validerProduit(await listeProduits(deps)(), produit)
-        if (!valide.ok) return valide
-      }
-    }
+    const pre = await controlerRattachement(deps, entree)
+    if (!pre.ok) return pre
+    const { suivi, produit } = pre.valeur
     return enEcriture(async () => {
       const lu = await charger(deps.depot, entree.id, 'technologie')
       if (!lu.ok) return lu
       const tech = lu.valeur
       if (tech.statut !== 'active') return err({ code: 'etat_incompatible', id: tech.id, statut: tech.statut })
-      const suiviPose = suivi === null ? null : suivi.data
+      const suiviPose = suivi
       if (tech.produitEndoflife === produit && tech.suiviEndoflife === suiviPose) return ok(tech)
       const ecrit = await enregistrer(deps, { ...tech, produitEndoflife: produit, suiviEndoflife: suiviPose }, acces.valeur.id, noteAction('rattacherTechnologie'))
       return ecrit.ok ? ok(ecrit.valeur as Technologie) : ecrit

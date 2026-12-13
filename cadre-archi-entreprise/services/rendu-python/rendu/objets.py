@@ -545,7 +545,7 @@ def _gantt(c: _Contexte, o: SlideGantt) -> None:
         note(s, MARGE, bas + int(0.1 * CM), c.utile, o.note, h=int(0.9 * CM), pt=11)
 
 
-# Géométrie de la carte TIME du front (packages/front/utils/carte-time.ts) : vue 780 × 560, seuil entre 2 et 3 sur chaque axe.
+# Géométrie de la carte TIME du front (packages/front/app/utils/carte-time.ts) : vue 780 × 560, seuil entre 2 et 3 sur chaque axe.
 _VUE_L, _VUE_H, _X0, _X1, _Y0, _Y1 = 780, 560, 70, 760, 20, 500
 _x_sante = lambda n: _X0 + ((n - 0.5) / 5) * (_X1 - _X0)  # noqa: E731
 _y_adequation = lambda n: _Y0 + ((5.9 - n) / 5.7) * (_Y1 - _Y0)  # noqa: E731

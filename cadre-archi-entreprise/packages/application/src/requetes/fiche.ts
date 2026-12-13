@@ -9,6 +9,7 @@ import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, type DepsRequete } from './commun.ts'
+import { idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
 
 /** Une capacité vue depuis la fiche d'une autre : de quoi la nommer et y mener. */
 export type ResumeCapacite = { id: CapId; titre: string; niveau: Capacite['niveau']; statut: Capacite['statut'] }
@@ -39,7 +40,25 @@ export type Fiche = {
   hierarchie: HierarchieCapacite | null
   /** Empreinte du contenu, à renvoyer à `ModifierObjet` pour détecter une modification concurrente. */
   empreinte: string
+  /** Noms (et directions) des personnes citées par la fiche : auteurs des commentaires, des pièces jointes, validation, trace et clôture des tâches d'une décision, validations d'une évaluation. Un identifiant inconnu est absent. */
+  noms: NomsAffiches
 }
+
+/** Identifiants de personne que la fiche montre (déjà lisibles : ils viennent de l'objet que l'appelant a le droit de lire). */
+const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
+  ...objet.commentaires.map((c) => c.auteur),
+  ...objet.piecesJointes.map((p) => p.ajoutePar),
+  ...(objet.type === 'decision' ? [objet.validePar, ...objet.trace.map((e) => e.auteur), ...objet.taches.map((t) => t.cloturePar)] : []),
+  ...(objet.type === 'evaluation' ? [objet.grapheValidePar, objet.valideePar] : []),
+  // Personnes désignées par l'annuaire (porteur, responsable) : leur nom suit l'annuaire (LLD annuaire-partout § 4).
+  ...idsAnnuaireDes(
+    objet.type === 'initiative' || objet.type === 'enjeu' ? [objet.porteur]
+      : objet.type === 'nc' ? [objet.responsable]
+        : objet.type === 'capacite' ? [objet.responsableMetier]
+          : objet.type === 'instance' ? objet.actions.map((a) => a.responsable)
+            : [],
+  ),
+]
 
 /** UX-E12-L4 (RG-RPR-04) : la priorité (P1 à P3) s'ajoute aux champs modifiables d'une initiative quand `definirPriorite` est permise, avec ou sans Budget. */
 const modifiableAvecPriorite = (objet: Objet, utilisateur: Utilisateur, champs: readonly string[]): readonly string[] =>
@@ -59,6 +78,28 @@ const hierarchieDe = async (deps: DepsRequete, capacite: Capacite): Promise<Hier
   return { ancetres, enfants, orpheline: estOrpheline(capacite) }
 }
 
+type Visibilite = (o: Objet) => boolean
+
+const voisinsSortants = async (deps: DepsRequete, objet: Objet, utilisateur: Utilisateur, visible: Visibilite): Promise<Fiche['sortants']> => {
+  const sortants: { lien: Lien; cible: ResumeModifiable | null }[] = []
+  for (const lien of objet.liens) {
+    const visee = objetCible(lien)
+    const cible = visee === null ? undefined : await deps.index.lire(visee)
+    if (cible !== undefined && !visible(cible)) continue
+    sortants.push({ lien, cible: cible === undefined ? null : avecStatutsAtteignables(resume(cible), utilisateur) })
+  }
+  return sortants
+}
+
+const voisinsEntrants = async (deps: DepsRequete, id: ObjetId, utilisateur: Utilisateur, visible: Visibilite): Promise<Fiche['entrants']> => {
+  const entrants: { source: ResumeModifiable; lien: Lien }[] = []
+  for (const e of await deps.index.liensEntrants(id)) {
+    const source = await deps.index.lire(e.source)
+    if (source !== undefined && visible(source)) entrants.push({ source: avecStatutsAtteignables(resume(source), utilisateur), lien: e.lien })
+  }
+  return entrants
+}
+
 /**
  * Objet et voisins directs. Les sections affichées (quels liens, quel ordre, quels libellés) relèvent de la
  * configuration d'affichage, appliquée par le client : la requête rend tous les voisins.
@@ -74,20 +115,10 @@ export const lireFiche =
     const extensions = extensionsActives(deps)
     const visibleAvecExtensions = (o: Objet): boolean => objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensions)
     if (!visibleAvecExtensions(objet)) return err({ code: 'objet_introuvable', id: entree.id })
-    const sortants = []
-    for (const lien of objet.liens) {
-      const visee = objetCible(lien)
-      const cible = visee === null ? undefined : await deps.index.lire(visee)
-      if (cible !== undefined && !visibleAvecExtensions(cible)) continue
-      sortants.push({ lien, cible: cible === undefined ? null : avecStatutsAtteignables(resume(cible), acces.valeur) })
-    }
-    const entrants = []
-    for (const e of await deps.index.liensEntrants(entree.id)) {
-      const source = await deps.index.lire(e.source)
-      if (source !== undefined && visibleAvecExtensions(source)) entrants.push({ source: avecStatutsAtteignables(resume(source), acces.valeur), lien: e.lien })
-    }
+    const sortants = await voisinsSortants(deps, objet, acces.valeur, visibleAvecExtensions)
+    const entrants = await voisinsEntrants(deps, entree.id, acces.valeur, visibleAvecExtensions)
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
     const empreinte = empreinteObjet(objet)
     const visible = objet.type === 'initiative' && !budgetActif(deps) ? initiativeSansBudget(objet) : objet
-    return ok({ objet: visible, sortants, entrants, modifiable: modifiableAvecPriorite(objet, acces.valeur, champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte })
+    return ok({ objet: visible, sortants, entrants, modifiable: modifiableAvecPriorite(objet, acces.valeur, champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte, noms: await nomsDes(deps, personnesDeLaFiche(objet)) })
   }

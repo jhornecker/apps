@@ -29,6 +29,18 @@ type Resolu = { readonly segment: SegmentMasse; readonly ids: readonly ObjetId[]
 
 const refus = (r: RefusSegment): Result<Resolu, RefusSegment> => err(r)
 
+/** Valeur d'un filtre telle que le code l'applique : une valeur de liste dite en clair (« Dépôts », « évolution ») est traduite ; une valeur inconnue n'est pas créée pour filtrer. */
+const valeurDuFiltre = async (
+  ctx: ContexteOutilChat, visibilite: ReturnType<typeof visibiliteModele>, type: TypeMasse, cle: string, brut: string,
+): Promise<Result<string, RefusSegment>> => {
+  const champ = TypeSaisie.safeParse(type).success ? champSaisie(type, cle) : undefined
+  if (champ === undefined || (champ.genre !== 'code_parametre' && !(champ.genre === 'code' && champ.valeurs !== null))) return ok(brut)
+  const parametre = champ.parametre === null ? [] : await lireParametre({ ...ctx.deps, visibilite }, champ.parametre)
+  const n = normaliserValeur(champ, brut, { valeursParametre: parametre })
+  if (!n.ok) return err({ code: 'filtre_inconnu', filtre: cle, ...(n.erreur.code === 'valeur_inconnue' ? { proches: n.erreur.proches } : {}) })
+  return ok(String(n.valeur.valeur))
+}
+
 /** Statut et filtres tels que le code les applique : un filtre ou un statut inconnu est refusé (jamais ignoré), une valeur de liste est traduite en code. */
 const filtresDuCode = async (
   ctx: ContexteOutilChat, type: TypeMasse, statut: string | undefined, filtres: Readonly<Record<string, string>>,
@@ -39,18 +51,55 @@ const filtresDuCode = async (
   const sortie: Record<string, string> = {}
   for (const [cle, brut] of Object.entries(filtres)) {
     if (!colonnes.includes(cle)) return err({ code: 'filtre_inconnu', filtre: cle })
-    const champ = TypeSaisie.safeParse(type).success ? champSaisie(type, cle) : undefined
-    // Une valeur de liste dite en clair (« Dépôts », « évolution ») est traduite par le code ; une valeur inconnue n'est pas créée pour filtrer.
-    if (champ === undefined || (champ.genre !== 'code_parametre' && !(champ.genre === 'code' && champ.valeurs !== null))) {
-      sortie[cle] = brut
-      continue
-    }
-    const parametre = champ.parametre === null ? [] : await lireParametre({ ...ctx.deps, visibilite }, champ.parametre)
-    const n = normaliserValeur(champ, brut, { valeursParametre: parametre })
-    if (!n.ok) return err({ code: 'filtre_inconnu', filtre: cle, ...(n.erreur.code === 'valeur_inconnue' ? { proches: n.erreur.proches } : {}) })
-    sortie[cle] = String(n.valeur.valeur)
+    const valeur = await valeurDuFiltre(ctx, visibilite, type, cle, brut)
+    if (!valeur.ok) return valeur
+    sortie[cle] = valeur.valeur
   }
   return ok({ statut: statut ?? null, filtres: sortie })
+}
+
+/** Segment d'identifiants dits dans la phrase : chacun est relu par `chargerCible`, tous du même type de masse. */
+const resoudreListe = async (ctx: ContexteOutilChat, ids: readonly ObjetId[]): Promise<Result<Resolu, RefusSegment>> => {
+  const vus = new Set<string>()
+  const retenus: ObjetId[] = []
+  let type: TypeMasse | undefined
+  for (const id of ids) {
+    if (vus.has(id)) continue
+    vus.add(id)
+    const chargee = await chargerCible(ctx.deps, id)
+    if (chargee === 'objet_introuvable') return refus({ code: 'objet_introuvable', id })
+    const t = chargee === 'type_hors_saisie' ? undefined : TypeMasse.safeParse(chargee.cible.type)
+    if (t === undefined || !t.success) return refus({ code: 'type_hors_masse' })
+    if (type !== undefined && type !== t.data) return refus({ code: 'type_hors_masse' })
+    type = t.data
+    retenus.push(id)
+  }
+  if (type === undefined) return refus({ code: 'segment_vide' })
+  return ok({ segment: { origine: 'liste', type, statut: null, filtres: {} }, ids: retenus })
+}
+
+type DescriptionSegment = { readonly type: TypeMasse; readonly origine: 'page' | 'filtre'; readonly statut: string | undefined; readonly filtres: Readonly<Record<string, string>> }
+
+/** Segment de la liste affichée : le `ContextePage` revalidé du dernier message qui en porte un. */
+const descriptionDePage = (ctx: ContexteOutilChat): Result<DescriptionSegment, RefusSegment> => {
+  const page = pageCourante(ctx.conversation.messages)
+  const t = page !== null && page.page === 'liste' ? TypeMasse.safeParse(page.type) : undefined
+  if (page === null || page.page !== 'liste' || t === undefined || !t.success) return err({ code: 'segment_sans_page' })
+  // Un filtre de l'écran que le serveur ne reconnaît pas ferait un segment plus large que celui que l'utilisateur voit : on refuse plutôt que d'élargir.
+  if (page.ignores.length > 0) return err({ code: 'segment_incertain', ignores: [...page.ignores] })
+  return ok({ type: t.data, origine: 'page', statut: page.statut ?? undefined, filtres: page.filtres })
+}
+
+/** Segment décrit par une page ou par des filtres : résolu par `listerObjets` (objets visibles seulement). */
+const resoudreParFiltres = async (ctx: ContexteOutilChat, entree: Exclude<EntreeSegment, { genre: 'liste' }>): Promise<Result<Resolu, RefusSegment>> => {
+  const description = entree.genre === 'page' ? descriptionDePage(ctx) : ok<DescriptionSegment>({ type: entree.type, origine: 'filtre', statut: entree.statut, filtres: entree.filtres ?? {} })
+  if (!description.ok) return description
+  const { type, origine, statut, filtres } = description.valeur
+  const f = await filtresDuCode(ctx, type, statut, filtres)
+  if (!f.ok) return f
+  const lue = await listerObjets(ctx.deps)({ type, ...(f.valeur.statut === null ? {} : { statut: f.valeur.statut }), filtres: f.valeur.filtres })
+  if (!lue.ok) return refus({ code: lue.erreur.code === 'validation' ? 'filtre_inconnu' : lue.erreur.code })
+  return ok({ segment: { origine, type, statut: f.valeur.statut, filtres: f.valeur.filtres }, ids: lue.valeur.map((l) => l.id as ObjetId) })
 }
 
 /**
@@ -59,54 +108,10 @@ const filtresDuCode = async (
  * un à un par `chargerCible`). Rend le segment et les identifiants **figés** (2 000 au plus).
  */
 export const resoudreSegment = async (ctx: ContexteOutilChat, entree: EntreeSegment): Promise<Result<Resolu, RefusSegment>> => {
-  let segment: SegmentMasse
-  let ids: ObjetId[]
-  if (entree.genre === 'liste') {
-    const vus = new Set<string>()
-    let type: TypeMasse | undefined
-    ids = []
-    for (const id of entree.ids) {
-      if (vus.has(id)) continue
-      vus.add(id)
-      const chargee = await chargerCible(ctx.deps, id)
-      if (chargee === 'objet_introuvable') return refus({ code: 'objet_introuvable', id })
-      const t = chargee === 'type_hors_saisie' ? undefined : TypeMasse.safeParse(chargee.cible.type)
-      if (t === undefined || !t.success) return refus({ code: 'type_hors_masse' })
-      if (type !== undefined && type !== t.data) return refus({ code: 'type_hors_masse' })
-      type = t.data
-      ids.push(id)
-    }
-    if (type === undefined) return refus({ code: 'segment_vide' })
-    segment = { origine: 'liste', type, statut: null, filtres: {} }
-  } else {
-    let type: TypeMasse
-    let origine: 'page' | 'filtre'
-    let statut: string | undefined
-    let filtres: Readonly<Record<string, string>>
-    if (entree.genre === 'page') {
-      const page = pageCourante(ctx.conversation.messages)
-      const t = page !== null && page.page === 'liste' ? TypeMasse.safeParse(page.type) : undefined
-      if (page === null || page.page !== 'liste' || t === undefined || !t.success) return refus({ code: 'segment_sans_page' })
-      // Un filtre de l'écran que le serveur ne reconnaît pas ferait un segment plus large que celui que l'utilisateur voit : on refuse plutôt que d'élargir.
-      if (page.ignores.length > 0) return refus({ code: 'segment_incertain', ignores: [...page.ignores] })
-      type = t.data
-      origine = 'page'
-      statut = page.statut ?? undefined
-      filtres = page.filtres
-    } else {
-      type = entree.type
-      origine = 'filtre'
-      statut = entree.statut
-      filtres = entree.filtres ?? {}
-    }
-    const f = await filtresDuCode(ctx, type, statut, filtres)
-    if (!f.ok) return f
-    const lue = await listerObjets(ctx.deps)({ type, ...(f.valeur.statut === null ? {} : { statut: f.valeur.statut }), filtres: f.valeur.filtres })
-    if (!lue.ok) return refus({ code: lue.erreur.code === 'validation' ? 'filtre_inconnu' : lue.erreur.code })
-    ids = lue.valeur.map((l) => l.id as ObjetId)
-    segment = { origine, type, statut: f.valeur.statut, filtres: f.valeur.filtres }
-  }
+  const resolu = entree.genre === 'liste' ? await resoudreListe(ctx, entree.ids) : await resoudreParFiltres(ctx, entree)
+  if (!resolu.ok) return resolu
+  const { ids } = resolu.valeur
   if (ids.length === 0) return refus({ code: 'segment_vide' })
   if (ids.length > LIMITES_CHAT.lignesMasse) return refus({ code: 'segment_trop_grand', nombre: ids.length, plafond: LIMITES_CHAT.lignesMasse })
-  return ok({ segment, ids })
+  return resolu
 }

@@ -1,0 +1,31 @@
+import type { CategorieTechnologie } from '~/utils/technologies'
+import type { EcranTechnologiesApi, LectureTechnologieApi, RechercheProduitsApi } from './technologies.types'
+import type { TransportApi } from './transport'
+
+/** Client d'API du référentiel des technologies (UX-E10-L2, L5, L7) : seul endroit où les chemins `technologies/…` et les commandes ci-dessous sont écrits. */
+export const PREFIXES = ['technologies/'] as const
+
+/** `requete` : paramètres de l'URL déjà encodés (`a=1&b=2`), rien si vide ; les critères posés partent seuls. */
+const avecRequete = (chemin: string, requete: string): string => (requete === '' ? chemin : `${chemin}?${requete}`)
+
+export const creerApiTechnologies = (t: TransportApi) => ({
+  lireEcranTechnologies: (e: { requete: string }): Promise<EcranTechnologiesApi> =>
+    t.lire<EcranTechnologiesApi>(avecRequete('technologies/ecran', e.requete)),
+  lireTechnologie: (e: { id: string }): Promise<LectureTechnologieApi> =>
+    t.lire<LectureTechnologieApi>(`technologies/${encodeURIComponent(e.id)}`),
+  /** `requete` : `nom=…&q=…`, déjà encodés et bornés. */
+  rechercherProduits: (e: { requete: string }): Promise<RechercheProduitsApi> =>
+    t.lire<RechercheProduitsApi>(`technologies/produits?${e.requete}`),
+  creerTechnologie: (e: { titre: string; categorie: CategorieTechnologie; produitEndoflife: string | null; suiviEndoflife: 'manuel' | null }): Promise<{ id: string }> =>
+    t.ecrire<{ id: string }>('commandes/creerTechnologie', 'POST', e),
+  rattacherTechnologie: (e: { id: string; produitEndoflife: string | null; suiviEndoflife: 'manuel' | null }): Promise<void> =>
+    t.ecrire<undefined>('commandes/rattacherTechnologie', 'POST', e),
+  enregistrerVersion: (e: { id: string; cycle: string; dates: Record<string, string | boolean | null>; motif: string | null } | { id: string; cycle: string; suivreSource: true }): Promise<void> =>
+    t.ecrire<undefined>('commandes/enregistrerVersion', 'POST', e),
+  positionnerVersion: (e: { id: string; cycle: string; position: string | null }): Promise<void> =>
+    t.ecrire<undefined>('commandes/positionnerVersion', 'POST', e),
+  synchroniserTechnologies: (): Promise<{ produits: unknown[] }> =>
+    t.ecrire<{ produits: unknown[] }>('commandes/synchroniserTechnologies', 'POST', {}),
+})
+export type ApiTechnologies = ReturnType<typeof creerApiTechnologies>
+export const useApiTechnologies = (): ApiTechnologies => creerApiTechnologies(useApi())

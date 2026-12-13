@@ -1,7 +1,6 @@
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { Objet } from '@cadre/domaine'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -10,7 +9,7 @@ import { z } from 'zod'
 import { creerServeur } from '../../api/src/index.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
-  RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
+  RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, NomsPersonnesAnnuaire, CorrespondancePersonnesMemoire, type Utilisateur,
 } from '../../application/src/index.ts'
 import { OrdreConstruction, ParametragePortefeuillesMemoire } from '../../application/src/index.ts'
 import { ParametragePerimetresFichiers, JournalVisitesFichiers, ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
@@ -21,14 +20,16 @@ import { SortieAgenda, SortieEcheancesInstances, SortieEquipes, SortieFlashProfi
 import { LectureRoadmap } from '../../application/src/index.ts'
 import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
+import { creerAnnuaireMaquette } from '../src/donnees-utilisateurs.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
+import { genererSeedsTemporaires } from '../../api/tests/seeds-generes.ts'
 
 type Reponse = { statut: number; corps: unknown }
 type RoleJoue = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 type Joueur = (methode: 'GET' | 'POST' | 'PUT', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
 
 /** Le paramétrage des portefeuilles de la maquette est le fichier des seeds : le vrai serveur le lit tel quel. */
-const FICHIER_PORTEFEUILLES = fileURLToPath(new URL('../../../seeds/referentiel/parametrage/portefeuilles.yaml', import.meta.url))
+const FICHIER_PORTEFEUILLES = join(await genererSeedsTemporaires(), 'parametrage', 'portefeuilles.yaml')
 const NB_PORTEFEUILLES = (jeu.portefeuilles as { portefeuilles: unknown[] }).portefeuilles.length
 
 const fauxServeur = (s = creerFauxServeur()): Joueur => {
@@ -84,6 +85,8 @@ const creerVraiServeur = async (equipes = false) => {
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), visites: new JournalVisitesFichiers(racine), ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
       ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
+      // Les noms viennent de l'annuaire, comme dans la maquette (un seul registre de personnes).
+      nomsPersonnes: new NomsPersonnesAnnuaire(creerAnnuaireMaquette(), new CorrespondancePersonnesMemoire()),
     },
   })
   return serveur
@@ -674,14 +677,13 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien', 'POST /api/commandes/analyserJeuDonnees', 'POST /api/commandes/chargerJeuDonnees']
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
- * Aucune route n'est plus simulée : le Flash par profil, les enjeux servis, le parc de tags, la transformation de tags et l'export de la liste sont portés par le vrai serveur.
+ * Aucune route n'est plus simulée : le Flash par profil, les enjeux servis, le parc de tags, la transformation de tags, l'export de la liste et le chargement d'un jeu de données sont portés par le vrai serveur.
  */
-const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
-}
+const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {}
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
 const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r) && !(r in ROUTES_PREVUES_SANS_VRAI_SERVEUR))

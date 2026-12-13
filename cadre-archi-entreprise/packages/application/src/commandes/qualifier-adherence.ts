@@ -83,6 +83,37 @@ export type ResultatQualificationAdherence = {
   adherence: AdherenceVue | null
 }
 
+type PaireOuverte = Extract<Awaited<ReturnType<typeof ouvrirPaire>>, { ok: true }>['valeur']['paire']
+
+/** Sens de la dépendance : requis, et lu, seulement pour la qualification `dependance`. */
+const lireSens = (qualification: string, brut: EntreeQualifierAdherence['sens']): Result<SensDependance | null, ErreurCommande> => {
+  if (qualification !== 'dependance') return ok(null)
+  const s = Sens.safeParse(brut)
+  return s.success ? ok(s.data) : err(validation('sens', 'requis'))
+}
+
+/** Effets de la qualification : déclaration de la dépendance (qui peut être refusée) et brouillon d'arbitrage d'un conflit. */
+const produireEffets = async (
+  deps: DepsAdherences, entree: EntreeQualifierAdherence, qualification: string, paire: PaireOuverte, auteur: string, sens: SensDependance | null,
+): Promise<Result<{ dependance: ResultatDependance | null; decision: Decision | null; source: PaireOuverte['a']['id']; cible: PaireOuverte['a']['id'] }, ErreurCommande>> => {
+  let dependance: ResultatDependance | null = null
+  let decision: Decision | null = null
+  const source = sens === 'a_depend_de_b' ? paire.a.id : paire.b.id
+  const cible = sens === 'a_depend_de_b' ? paire.b.id : paire.a.id
+  if (sens !== null) {
+    const r = await declarerDependance(deps)({ source, cible, nature: entree.nature, criticite: entree.criticite, justification: entree.justification, aConfirmer: entree.aConfirmer })
+    if (!r.ok) return r
+    dependance = r.valeur
+  }
+  if (qualification === 'conflit') {
+    const portefeuille = paire.a.portefeuille !== null && paire.a.portefeuille === paire.b.portefeuille ? paire.a.portefeuille : null
+    const r = await creerArbitrage(deps, auteur, { nature: 'adherence_conflit', initiatives: [paire.petite.id, paire.grande.id], portefeuille }, { inscrire: true })
+    if (!r.ok) return r
+    decision = r.valeur.decision
+  }
+  return ok({ dependance, decision, source, cible })
+}
+
 /**
  * Qualifie une adhérence (L4-E03-F02, RG-ADH-04). Rôle : architecte, ou porteur de l'une des deux initiatives. Les signaux et le score
  * enregistrés sont **recalculés par le code** (jamais ceux de l'appelant ni de l'assistant) ; une paire sans signal reste qualifiable
@@ -100,12 +131,9 @@ export const qualifierAdherence =
     const ouverte = await ouvrirPaire(deps, 'qualifierAdherence', entree)
     if (!ouverte.ok) return ouverte
     const { utilisateur, paire } = ouverte.valeur
-    let sens: SensDependance | null = null
-    if (qualification.data === 'dependance') {
-      const s = Sens.safeParse(entree.sens)
-      if (!s.success) return err(validation('sens', 'requis'))
-      sens = s.data
-    }
+    const sensLu = lireSens(qualification.data, entree.sens)
+    if (!sensLu.ok) return sensLu
+    const sens = sensLu.valeur
     const evaluation = await evaluer(deps, paire)
     if (!evaluation.ok) return evaluation
     const signaux = [...new Set(evaluation.valeur.signaux.map((s) => s.code))]
@@ -122,21 +150,9 @@ export const qualifierAdherence =
     if (!essai.ok) return essai
 
     // L'effet qui peut être refusé (la dépendance : rôle sur la source, cible) passe avant tout le reste.
-    let dependance: ResultatDependance | null = null
-    let decision: Decision | null = null
-    const source = sens === 'a_depend_de_b' ? paire.a.id : paire.b.id
-    const cible = sens === 'a_depend_de_b' ? paire.b.id : paire.a.id
-    if (sens !== null) {
-      const r = await declarerDependance(deps)({ source, cible, nature: entree.nature, criticite: entree.criticite, justification: entree.justification, aConfirmer: entree.aConfirmer })
-      if (!r.ok) return r
-      dependance = r.valeur
-    }
-    if (qualification.data === 'conflit') {
-      const portefeuille = paire.a.portefeuille !== null && paire.a.portefeuille === paire.b.portefeuille ? paire.a.portefeuille : null
-      const r = await creerArbitrage(deps, utilisateur.id, { nature: 'adherence_conflit', initiatives: [paire.petite.id, paire.grande.id], portefeuille }, { inscrire: true })
-      if (!r.ok) return r
-      decision = r.valeur.decision
-    }
+    const effets = await produireEffets(deps, entree, qualification.data, paire, utilisateur.id, sens)
+    if (!effets.ok) return effets
+    const { dependance, decision, source, cible } = effets.valeur
 
     const ecrit = await enEcriture(async () => {
       // Relue : la déclaration d'une dépendance a pu réécrire ce même fichier.

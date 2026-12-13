@@ -91,6 +91,23 @@ export type DependancesInitiative = {
 
 const EntreeInitiative = z.strictObject({ id: z.string() })
 
+/** Périodes estimées des initiatives voisines dont la période n'est pas connue (hors l'initiative elle-même). */
+const estimerPeriodesVoisines = (
+  noeuds: readonly DependancesNoeud[], propre: IniId, initiatives: readonly Initiative[], aujourdhui: string,
+): Record<string, Periode> => {
+  const periodesEstimees: Record<string, Periode> = {}
+  for (const n of noeuds) {
+    const voisins = [...n.dependDe.map((d) => ({ cle: d.cibleResolue ?? d.cible, initiative: d.cibleInitiative, periode: d.periodeCible })), ...n.requisPar.map((d) => ({ cle: d.source, initiative: d.sourceInitiative, periode: d.periodeSource }))]
+    for (const v of voisins) {
+      if (v.periode !== null || v.initiative === null || v.initiative === propre || v.cle in periodesEstimees) continue
+      const voisine = initiatives.find((i) => i.id === v.initiative)
+      const p = voisine === undefined ? null : periodeEstimee(voisine, v.cle, aujourdhui)
+      if (p !== null) periodesEstimees[v.cle] = p
+    }
+  }
+  return periodesEstimees
+}
+
 /**
  * « Dépend de » et « requis par » d'une initiative et de chacun de ses lots, avec l'état et l'alerte de chaque dépendance, calculés sur
  * les dates des initiatives et des lots (RG-DEP-01 à RG-DEP-06). Pour l'initiative, « requis par » rassemble ce qui dépend d'un de ses éléments depuis
@@ -117,16 +134,7 @@ export const lireDependancesInitiative =
       dependDe: dependDe(r, [n.id]).map((d) => vue(d, donnees.valeur)),
       requisPar: (n.genre === 'initiative' ? requisPar(r, siens).filter((d) => d.sourceInitiative !== ini.id) : requisPar(r, [n.id])).map((d) => vue(d, donnees.valeur)),
     }))
-    const periodesEstimees: Record<string, Periode> = {}
-    for (const n of noeuds) {
-      const voisins = [...n.dependDe.map((d) => ({ cle: d.cibleResolue ?? d.cible, initiative: d.cibleInitiative, periode: d.periodeCible })), ...n.requisPar.map((d) => ({ cle: d.source, initiative: d.sourceInitiative, periode: d.periodeSource }))]
-      for (const v of voisins) {
-        if (v.periode !== null || v.initiative === null || v.initiative === ini.id || v.cle in periodesEstimees) continue
-        const voisine = donnees.valeur.initiatives.find((i) => i.id === v.initiative)
-        const p = voisine === undefined ? null : periodeEstimee(voisine, v.cle, deps.horloge.aujourdhui())
-        if (p !== null) periodesEstimees[v.cle] = p
-      }
-    }
+    const periodesEstimees = estimerPeriodesVoisines(noeuds, ini.id, donnees.valeur.initiatives, deps.horloge.aujourdhui())
     return ok({ initiative: ini.id, modifiable: roleSurObjet(ini, acces.valeur) && ini.statut !== 'cloturee' && ini.statut !== 'abandonnee', noeuds, periodesEstimees })
   }
 

@@ -5,6 +5,7 @@ import {
 import { validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import { adresseDe } from '../commandes/notifications.ts'
 import { titreSur } from '../notifications/gabarits.ts'
+import type { CorrespondancePersonnes } from '../ports/correspondance-personnes.ts'
 import type { NomsPersonnes, PersonneAffichee } from '../ports/noms-personnes.ts'
 import type { Notification } from '../ports/notification.ts'
 import type { ParametrageIdees } from '../ports/parametrage-idees.ts'
@@ -22,6 +23,10 @@ export type DepsIdeation = DepsEcriture & {
   parametrageIdees?: ParametrageIdees | undefined
   /** Noms affichés des personnes citées par une idée ; absent : l'écran montre l'identifiant. */
   nomsPersonnes?: NomsPersonnes | undefined
+  /** Correspondance `sub → oid` tenue au fil des gestes d'idéation (LLD noms-personnes) ; absente : rien n'est noté. */
+  correspondancePersonnes?: CorrespondancePersonnes | undefined
+  /** Journal technique, pour un échec de la correspondance (sans identifiant). */
+  journalTechnique?: { ecrire(niveau: 'info' | 'avertissement' | 'erreur', evenement: string, champs?: Readonly<Record<string, string | number | boolean>>): void } | undefined
   documents?: StockageDocuments | undefined
   tailleMaxDocument?: number | undefined
   notification?: Notification | undefined
@@ -94,6 +99,9 @@ export const reglagesIdees = async (deps: DepsIdeation): Promise<ReglagesIdees> 
 /** Noms affichés des personnes citées (sans doublon) ; une personne inconnue de l'annuaire est absente et l'écran montre son identifiant. Rien d'autre que le nom et la direction. */
 export const personnesDe = async (deps: DepsIdeation, identifiants: readonly string[]): Promise<Readonly<Record<string, PersonneAffichee>>> =>
   deps.nomsPersonnes === undefined ? {} : deps.nomsPersonnes.noms([...new Set(identifiants)])
+
+/** Voir `noterPersonne` du socle des commandes (`commandes/commun.ts`) : même règle pour l'idéation. */
+export { noterPersonne } from '../commandes/commun.ts'
 
 /** Archive une idée (manuel ou expiration) : le statut d'avant est gardé pour la restauration. */
 export const archivee = (idee: Idee, motif: 'manuel' | 'expiration', par: string, le: string): Idee =>

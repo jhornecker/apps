@@ -44,7 +44,7 @@ export const ligneCampagne = (id: string, surcharge: Partial<LigneGrilleCampagne
   initiative: id, titre: `Initiative ${id}`, portefeuille: 'digital', empreinte: `emp-${id}`, priorite: 'p2', statutBudget: 'qualifiee', reliquat: false, datee: true,
   demarrage: '2027-T1', souhaite: null, buildExercice: 200 * K, buildNominal: 200 * K, plafondBuild: 200 * K, etalee: false, partPeriode: 100 * K, cumul: null,
   auDela: false, dedans: true, choix: { nature: 'case', coche: false, campagne: null }, alertes: [], dependancesNonTenues: [], annotation: null,
-  modifiable: { choix: true, retention: false, priorite: true, planification: true, etalement: true }, ...surcharge,
+  modifiable: { choix: true, retention: false, priorite: true, planification: true, etalement: true }, choixRetention: [], ...surcharge,
 })
 
 /**

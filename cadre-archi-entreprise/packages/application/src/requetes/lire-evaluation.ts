@@ -8,6 +8,7 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
+import { nomsDes, SortieNoms } from './noms.ts'
 import { CreationsEvaluation, creationsEvaluation, GestesEvaluation, gestesEvaluation, SourcesEvaluation, sourcesEvaluation, TraitLien, traitsLiens } from './evaluation-ecran.ts'
 import { NoteArchitectureApplication, noteArchitectureDe } from './lire-note-architecture.ts'
 import { technologiesDe } from './notation.ts'
@@ -39,6 +40,8 @@ export type RegleEvaluee = z.infer<typeof RegleEvaluee>
 
 export const LectureEvaluation = z.strictObject({
   evaluation: Evaluation,
+  /** Noms (et directions) de ceux qui ont validé le graphe et l'évaluation ; un identifiant inconnu est absent. */
+  noms: SortieNoms,
   application: z.strictObject({ id: AppId, titre: z.string() }).nullable(),
   /** Note d'architecture de l'application (page 2), `null` sans application ; le geste `noterArchitecture` dit si elle se change. */
   architecture: NoteArchitectureApplication.nullable(),
@@ -74,6 +77,55 @@ export type LectureEvaluation = z.infer<typeof LectureEvaluation>
 export const etapeEvaluation = (e: Pick<Evaluation, 'statut' | 'grapheValideLe'>): EtapeEvaluation =>
   e.statut === 'validee' ? 'validee' : e.grapheValideLe === null ? 'graphe' : 'verdicts'
 
+type DepsLecture = DepsRequete & { assistant?: { readonly actif: boolean } | undefined }
+
+const applicationsDuGrapheDe = async (deps: DepsLecture, evaluation: Evaluation): Promise<LectureEvaluation['applicationsDuGraphe']> => {
+  const liste: LectureEvaluation['applicationsDuGraphe'] = []
+  for (const a of new Set(evaluation.graphe.elements.flatMap((e) => (e.application === null ? [] : [e.application])))) {
+    const o = await deps.index.lire(a)
+    if (o?.type === 'application') liste.push({ id: o.id, titre: o.titre })
+  }
+  return liste
+}
+
+const famillesDe = (
+  prises: readonly Regle[],
+  verdicts: ReadonlyMap<string, Evaluation['verdicts'][number]>,
+  proposees: ReadonlyMap<string, VerdictPropose>,
+  enQuestion: ReturnType<typeof echangesEnQuestion>,
+  sourceDe: (nom: string | undefined) => SourceProposition | null,
+): LectureEvaluation['familles'] =>
+  FamilleRegle.options.flatMap((famille) => {
+    const liste = prises.filter((r) => r.famille === famille).map((r) => {
+      const verdict = verdicts.get(r.id) ?? null
+      const effectif = verdict === null ? null : verdictEffectif(verdict, enQuestion)
+      const proposition = verdict === null ? proposees.get(r.id) ?? null : null
+      return {
+        id: r.id, titre: r.titre, niveau: r.niveau, verification: r.verification, critere: r.critere, verdict, effectif, ncACreer: effectif === 'ecart' && verdict?.nc === null, proposition,
+        affiche: effectif ?? proposition?.statut ?? null, preuveSource: sourceDe((verdict?.preuve ?? proposition?.preuve)?.source),
+      }
+    })
+    return liste.length === 0 ? [] : [{ famille, regles: liste }]
+  })
+
+/** ADR de décision qui cite l'évaluation (lien `cite`) et indication qu'un ADR existe, même masqué par les extensions. */
+const decisionCitant = async (
+  deps: DepsLecture,
+  id: Evaluation['id'],
+  extensions: ReturnType<typeof extensionsActives>,
+): Promise<{ decision: LectureEvaluation['decision']; adrRedige: boolean }> => {
+  let decision: LectureEvaluation['decision'] = null
+  let adrRedige = false
+  for (const l of await deps.index.liensEntrants(id)) {
+    if (l.lien.type !== 'cite' || l.sourceType !== 'decision') continue
+    const d = await deps.index.lire(l.source)
+    if (d?.type !== 'decision') continue
+    adrRedige = true
+    if (objetVisible(d as { type: string; typeDecision?: string; typeInstance?: string }, extensions)) decision = { id: d.id, titre: d.titre, statut: d.statut }
+  }
+  return { decision, adrRedige }
+}
+
 /**
  * Une évaluation d'architecture (UX-E10-F07, RG-EVA-05, 06, 11) : application, étape, aperçus C1 / C2, règles par famille avec verdict et
  * statut effectif (toutes les règles actives, plus celles qui ont un verdict : LLD N7-9), compteurs, contradictions ouvertes, échanges
@@ -92,11 +144,7 @@ export const lireEvaluation =
     const app = appId === null ? undefined : await deps.index.lire(appId)
     const application = app?.type === 'application' ? { id: app.id, titre: app.titre } : null
     const [regles, evaluations] = await Promise.all([tous(deps.index, 'regle'), tous(deps.index, 'evaluation')])
-    const applicationsDuGraphe: LectureEvaluation['applicationsDuGraphe'] = []
-    for (const a of new Set(evaluation.graphe.elements.flatMap((e) => (e.application === null ? [] : [e.application])))) {
-      const o = await deps.index.lire(a)
-      if (o?.type === 'application') applicationsDuGraphe.push({ id: o.id, titre: o.titre })
-    }
+    const applicationsDuGraphe = await applicationsDuGrapheDe(deps, evaluation)
     const verdicts = new Map(evaluation.verdicts.map((v) => [v.regle as string, v]))
     const actives = regles.filter((r) => r.statut === 'active')
     const prises: Regle[] = regles.filter((r) => r.statut === 'active' || verdicts.has(r.id)).toSorted((a, b) => a.id.localeCompare(b.id))
@@ -104,29 +152,10 @@ export const lireEvaluation =
     const sourcesPreuve = evaluation.propositionsVerdicts?.sources ?? []
     const sourceDe = (nom: string | undefined): SourceProposition | null => (nom === undefined ? null : sourcesPreuve.find((x) => x.nom === nom) ?? null)
     const proposees = new Map((evaluation.propositionsVerdicts?.propositions ?? []).filter((p) => p.etat === 'propose').map((p) => [p.regle as string, p]))
-    const familles = FamilleRegle.options.flatMap((famille) => {
-      const liste = prises.filter((r) => r.famille === famille).map((r) => {
-        const verdict = verdicts.get(r.id) ?? null
-        const effectif = verdict === null ? null : verdictEffectif(verdict, enQuestion)
-        const proposition = verdict === null ? proposees.get(r.id) ?? null : null
-        return {
-          id: r.id, titre: r.titre, niveau: r.niveau, verification: r.verification, critere: r.critere, verdict, effectif, ncACreer: effectif === 'ecart' && verdict?.nc === null, proposition,
-          affiche: effectif ?? proposition?.statut ?? null, preuveSource: sourceDe((verdict?.preuve ?? proposition?.preuve)?.source),
-        }
-      })
-      return liste.length === 0 ? [] : [{ famille, regles: liste }]
-    })
+    const familles = famillesDe(prises, verdicts, proposees, enQuestion, sourceDe)
     const contenus = schemasEvaluation(evaluation.graphe, application ?? { id: appId ?? '', titre: evaluation.titre })
     const extensions = extensionsActives(deps)
-    let decision: LectureEvaluation['decision'] = null
-    let adrRedige = false
-    for (const l of await deps.index.liensEntrants(evaluation.id)) {
-      if (l.lien.type !== 'cite' || l.sourceType !== 'decision') continue
-      const d = await deps.index.lire(l.source)
-      if (d?.type !== 'decision') continue
-      adrRedige = true
-      if (objetVisible(d as { type: string; typeDecision?: string; typeInstance?: string }, extensions)) decision = { id: d.id, titre: d.titre, statut: d.statut }
-    }
+    const { decision, adrRedige } = await decisionCitant(deps, evaluation.id, extensions)
     const seances = await tous(deps.index, 'instance', 'planifiee')
     const compteurs = compteursEvaluation(evaluation, actives)
     const enAttente = familles.flatMap((f) => f.regles).flatMap((r) => (r.proposition === null ? [] : [r.proposition.statut]))
@@ -135,6 +164,7 @@ export const lireEvaluation =
     const c2 = contenus.c2 === null ? null : disposer({ niveau: 'c2', ...contenus.c2 })
     return ok({
       evaluation,
+      noms: await nomsDes(deps, [evaluation.grapheValidePar, evaluation.valideePar]),
       application,
       architecture: app?.type === 'application' ? noteArchitectureDe(app, evaluations, regles) : null,
       applicationsDuGraphe,

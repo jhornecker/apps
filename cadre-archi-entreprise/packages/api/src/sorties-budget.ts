@@ -1,5 +1,6 @@
 import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, SortieModificationCampagne as ModificationApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
 import { NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import { SortieNoms } from '@cadre/application'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -79,6 +80,7 @@ export const SortieHistoriqueExercice = z.object({
   depuisDernierSnapshot: z.number().int(),
   reperes: z.array(z.object({ snapshot: ClicheId, motif: z.string(), instant: z.string() })),
   titres: z.record(z.string(), z.string()),
+  noms: SortieNoms,
 })
 
 // --- Snapshots de la campagne (UX-E04-F04) ------------------------------------------------------------------------------------
@@ -181,11 +183,14 @@ const LigneGrilleCampagneSortie = z.strictObject({
   choix: z.strictObject({ nature: z.enum(['case', 'engagee', 'retenue']), coche: z.boolean(), campagne: CampagneId.nullable() }),
   alertes: z.array(AlerteLigne), dependancesNonTenues: z.array(IniId), annotation: z.string().nullable(),
   modifiable: z.strictObject({ choix: z.boolean(), retention: z.boolean(), priorite: z.boolean(), planification: z.boolean(), etalement: z.boolean() }),
+  choixRetention: z.array(z.strictObject({
+    statut: z.enum(['non_retenue', 'retenue', 'planifiee']), campagne: CampagneId.nullable(), courant: z.boolean(), indisponible: z.enum(['campagne_a_ouvrir', 'hors_portefeuille']).nullable(),
+  })),
 })
 export const SortieGrilleCampagne = z.strictObject({
   campagne: CampagneId, exercice: ExerciceId, periode: PeriodeCampagne, nature: NatureCampagne, etat: EtatCampagne, trimestres: z.array(Trimestre), criteres: CriteresGrilleCampagne,
   blocs: z.array(z.strictObject({
-    portefeuille: CodeParametre.nullable(), base: z.number().nullable(), retenu: z.number(), ecart: z.number().nullable(),
+    portefeuille: CodeParametre.nullable(), base: z.number().nullable(), retenu: z.number(), ecart: z.number().nullable(), ventilation: VentilationPeriode.nullable(),
     groupes: z.array(z.strictObject({ groupe: GroupeGrilleCampagne, lignes: z.array(LigneGrilleCampagneSortie) })),
     ligneBase: z.strictObject({ avant: IniId.nullable(), reste: z.number().nullable() }).nullable(),
   })),

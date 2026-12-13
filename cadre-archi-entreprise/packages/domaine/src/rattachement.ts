@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { err, ok, type Result } from './result.ts'
 import { ProduitEndoflife } from './objets/technologie.ts'
 import { proposerProduit } from './technologies.ts'
+import { comparerCodes } from './ordre-ids.ts'
 
 // Rattachement des technologies à endoflife.date (UX-E10-F15 ; LLD docs/lld/UX-E10-F15.md). Fonctions pures, aucune I/O.
 
@@ -16,7 +17,7 @@ export type ListeProduitsEndoflife = z.infer<typeof ListeProduitsEndoflife>
 export const lireListeProduits = (brut: unknown): Result<string[], 'reponse_invalide'> => {
   const lu = ListeProduitsEndoflife.safeParse(brut)
   if (!lu.success) return err('reponse_invalide')
-  return ok([...new Set(lu.data)].sort())
+  return ok([...new Set(lu.data)].sort(comparerCodes))
 }
 
 /** Distance d'édition (Levenshtein) entre deux textes. */

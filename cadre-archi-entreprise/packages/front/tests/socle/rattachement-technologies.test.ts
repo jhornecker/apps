@@ -24,7 +24,7 @@ const attendre = async (): Promise<void> => {
   await flushPromises()
 }
 const permis = { permis: true, raison: null }
-const lire = (nom: string, q: string): string => requeteProduits(nom, q)
+const lire = (nom: string, q: string): string => `technologies/produits?${requeteProduits(nom, q)}`
 const reponses = (m: Record<string, RechercheProduitsApi>) => api(async (c) => m[c] ?? L.rechercheSansProposition)
 const emisChoix = (w: { emitted: (e: string) => unknown[][] | undefined }) => w.emitted('choisi')?.at(-1)?.[0]
 
@@ -87,7 +87,7 @@ describe('RechercheProduit', () => {
     await champ.setValue('q'.repeat(100))
     await attendre()
     expect(lu).toHaveBeenLastCalledWith(`technologies/produits?nom=${'n'.repeat(80)}&q=${'q'.repeat(80)}`)
-    expect(requeteProduits('a'.repeat(200), 'b'.repeat(200)).length).toBe('technologies/produits?nom=&q='.length + 160)
+    expect(requeteProduits('a'.repeat(200), 'b'.repeat(200)).length).toBe('nom=&q='.length + 160)
   })
   it('envoie le produit normalisé rendu par le serveur, sans le recalculer (saisie « Rédis »)', async () => {
     reponses({ [lire('Redis', '')]: L.rechercheVide, [lire('Redis', 'Rédis')]: L.rechercheAccentuee })
@@ -272,7 +272,7 @@ describe('BlocRattachement', () => {
     expect(w.emitted('ouvrir')?.[0]).toEqual(['TEC-014'])
   })
   it('aucun séparateur en dur dans les composants du rattachement (correction d’audit n° 2)', () => {
-    const sources = import.meta.glob<string>(['../../components/technologies/{RechercheProduit,BlocRattachement,DialogueRattachement}.vue', '../../pages/technologies.vue'], { query: '?raw', import: 'default', eager: true })
+    const sources = import.meta.glob<string>(['../../app/components/technologies/{RechercheProduit,BlocRattachement,DialogueRattachement}.vue', '../../app/pages/technologies.vue'], { query: '?raw', import: 'default', eager: true })
     for (const [fichier, texte] of Object.entries(sources)) {
       const gabarit = texte.slice(texte.indexOf('<template>'), texte.indexOf('<style'))
       // Une ligne de texte brut (ni balise, ni attribut, ni expression) ne porte aucun séparateur.

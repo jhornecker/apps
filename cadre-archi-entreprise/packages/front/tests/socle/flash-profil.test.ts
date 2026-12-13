@@ -4,11 +4,14 @@ import { createI18n } from 'vue-i18n'
 import CarteBlocFlash from '~/components/flash/CarteBlocFlash.vue'
 import TuileFlash from '~/components/flash/TuileFlash.vue'
 import flash from '~/locales/fr/flash.json'
+import budget from '~/locales/fr/budget.json'
+import { numberFormats } from '~/i18n/options'
 import type { BlocFlash, TuileFlash as Tuile } from '~/utils/flash-profil'
 import { largeurBloc } from '~/utils/flash-profil'
-import { eurosCompacts } from '~/utils/flash-profil-format'
 
-const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { flash } }, missingWarn: false, fallbackWarn: false })
+/** Les unités du budget portent des espaces insécables : on compare le texte lu avec des espaces simples. */
+const simple = (s: string | undefined): string => (s ?? '').replace(/[\u00a0\u202f]/g, ' ')
+const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { flash, budget } }, numberFormats, missingWarn: false, fallbackWarn: false })
 vi.stubGlobal('useFormat', () => ({ nombre: (n: number) => String(n), date: (iso: string) => iso }))
 vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, code: string) => code }))
 const NuxtLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
@@ -51,7 +54,7 @@ describe('Flash par profil', () => {
       lignes: [{ libelle: 'initiatives', segments: [{ code: 'qualifiees', valeur: 8, couleur: 'conforme' }, { code: 'a_qualifier', valeur: 3, couleur: 'brouillon' }], montants: null, lien: null }],
     }
     const w = mount(CarteBlocFlash, { props: { bloc }, global })
-    expect(w.get('svg').attributes('aria-label')).toBe('8 qualifiées, 3 à qualifier')
+    expect(simple(w.get('svg').attributes('aria-label'))).toBe('8 qualifiées, 3 à qualifier')
     expect(w.html()).not.toContain('style=')
   })
 
@@ -61,14 +64,14 @@ describe('Flash par profil', () => {
       lignes: [{ libelle: 'Digital', segments: [{ code: 'engage', valeur: 400000, couleur: 'accent' }, { code: 'libre', valeur: 600000, couleur: 'neutre' }], montants: { engage: 400000, enveloppe: 1000000 }, lien: null }],
     }
     const w = mount(CarteBlocFlash, { props: { bloc }, global })
-    expect(w.get('svg').attributes('aria-label')).toBe(`${eurosCompacts(400000, 'fr')} engagé, ${eurosCompacts(600000, 'fr')} libre`)
-    expect(w.get('.detail').text()).toBe(`${eurosCompacts(400000, 'fr')} sur ${eurosCompacts(1000000, 'fr')}`)
+    expect(simple(w.get('svg').attributes('aria-label'))).toBe('400 k€ engagé, 600 k€ libre')
+    expect(simple(w.get('.detail').text())).toBe('400 k€ sur 1 M€')
   })
 
   it('la barre de dette est décrite par ses trois nombres ; la flèche des liens est masquée aux lecteurs d’écran', () => {
     const bloc: BlocFlash = { code: 'dette', largeur: 5, lien: { cle: 'consulter', chemin: '/nc' }, type: 'dette', dette: { assumee: 2, subie: 3, enResorption: 1 }, lignes: [] }
     const w = mount(CarteBlocFlash, { props: { bloc }, global })
-    expect(w.get('svg').attributes('aria-label')).toBe('Dette : 2 assumée, 3 subie, 1 en résorption')
+    expect(simple(w.get('svg').attributes('aria-label'))).toBe('Dette : 2 assumée, 3 subie, 1 en résorption')
     expect(w.get('a [aria-hidden="true"]').text()).toBe('→')
   })
 
@@ -81,7 +84,7 @@ describe('Flash par profil', () => {
     const tuile: Tuile = { code: 'budget_engage', valeur: 862000, format: 'euros', sur: 1900000, precision: { code: 'sur_enveloppes', n: 1900000, m: 45 }, couleur: null, lien: { cle: 'budget', chemin: '/budget' } }
     const w = mount(TuileFlash, { props: { tuile }, global })
     expect(w.get('b').text()).toBe('Budget engagé')
-    expect(w.get('i').text()).toBe(eurosCompacts(862000, 'fr'))
+    expect(simple(w.get('i').text())).toBe('862 k€')
     expect(w.get('u').text()).toContain('45 %')
     expect(w.get('a').attributes('href')).toBe('/budget')
   })

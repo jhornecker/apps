@@ -162,6 +162,23 @@ const appliquerLigne = async (app: Application, valeurs: ReadonlyMap<ChampNotati
   return a
 }
 
+/** Erreurs de la ligne (identifiant inconnu ou en double, valeurs illisibles) et valeurs qui diffèrent de l'application. */
+const lireChampsLigne = (l: LigneLue, app: Application | null, doublon: boolean): { erreurs: ErreurLigneNotation[]; valeurs: Map<ChampNotationImporte, ValeurChamp> } => {
+  const erreurs: ErreurLigneNotation[] = []
+  if (app === null) erreurs.push({ colonne: 'id', code: 'id_inconnu' })
+  else if (doublon) erreurs.push({ colonne: 'id', code: 'doublon' })
+  const valeurs = new Map<ChampNotationImporte, ValeurChamp>()
+  for (const champ of ['criticite', 'utilisateurs', ...CRITERES, ...NOTES] as const) {
+    const v = lireValeur(champ, l.valeurs[champ])
+    if (v === undefined) continue
+    if (v === null) { erreurs.push({ colonne: champ, code: (NOTES as readonly string[]).includes(champ) ? 'note_invalide' : 'valeur_invalide' }); continue }
+    if (app !== null && valeurActuelle(app, champ) !== v) valeurs.set(champ, v)
+  }
+  return { erreurs, valeurs }
+}
+
+const motifDeLigne = (brut: unknown): string | null => (typeof brut === 'string' && brut.trim() !== '' ? brut.trim().slice(0, MOTIF_MAX) : null)
+
 const analyser = async (deps: DepsImportNotation, lues: readonly LigneLue[], par: string, parmi?: readonly Application[]): Promise<Analyse[]> => {
   const c = await contexte(deps)
   const apps = new Map((parmi ?? ((await deps.depot.lister('application')) as Application[])).filter((a) => a.statut !== 'decommissionnee').map((a) => [a.id as string, a]))
@@ -173,18 +190,8 @@ const analyser = async (deps: DepsImportNotation, lues: readonly LigneLue[], par
   for (const l of lues) {
     const id = idDe(l)
     const app = AppId.safeParse(id).success ? apps.get(id) ?? null : null
-    const erreurs: ErreurLigneNotation[] = []
-    if (app === null) erreurs.push({ colonne: 'id', code: 'id_inconnu' })
-    else if ((occurrences.get(id) ?? 0) > 1) erreurs.push({ colonne: 'id', code: 'doublon' })
-    const valeurs = new Map<ChampNotationImporte, ValeurChamp>()
-    for (const champ of ['criticite', 'utilisateurs', ...CRITERES, ...NOTES] as const) {
-      const v = lireValeur(champ, l.valeurs[champ])
-      if (v === undefined) continue
-      if (v === null) { erreurs.push({ colonne: champ, code: (NOTES as readonly string[]).includes(champ) ? 'note_invalide' : 'valeur_invalide' }); continue }
-      if (app !== null && valeurActuelle(app, champ) !== v) valeurs.set(champ, v)
-    }
-    const brut = l.valeurs.motif
-    const motif = typeof brut === 'string' && brut.trim() !== '' ? brut.trim().slice(0, MOTIF_MAX) : null
+    const { erreurs, valeurs } = lireChampsLigne(l, app, (occurrences.get(id) ?? 0) > 1)
+    const motif = motifDeLigne(l.valeurs.motif)
     const avant = app === null ? { sante: null, adequation: null } : await proposees(app, c)
     const appliquee = app === null || erreurs.length > 0 || valeurs.size === 0 ? null : await appliquerLigne(app, valeurs, motif, par, c)
     const apres = appliquee === null ? avant : await proposees(appliquee, c)

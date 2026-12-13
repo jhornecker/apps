@@ -110,7 +110,7 @@ export const enregistrerRoutesIdees = (serveur: FastifyInstance, deps: DepsRoute
   commande(serveur, deps, 'remettreALEtude', strict({ id: IdeId }), z.object({ id: IdeId, statut: z.literal('a_l_etude') }), (c, e) => c.remettreALEtude(e))
 
   // Ménage et durée de vie (I5, LLD § 5 bis) : architecte seulement, contrôlé dans le use case
-  commande(serveur, deps, 'archiverIdees', strict({ ids: z.array(IdeId).min(1).max(200), motif: z.string().max(500).optional() }),
+  commande(serveur, deps, 'archiverIdees', strict({ ids: z.array(IdeId).length(1), motif: z.string().max(500).optional() }),
     z.object({ archivees: z.array(IdeId), ignorees: z.array(IdeId) }), (c, e) => c.archiverIdees(e))
   commande(serveur, deps, 'restaurerIdee', strict({ id: IdeId }), z.object({ id: IdeId, statut: StatutIdee }), (c, e) => c.restaurerIdee(e))
   commande(serveur, deps, 'supprimerIdee', strict({ id: IdeId, motif: z.string().max(500) }), z.object({ id: IdeId }), (c, e) => c.supprimerIdee(e))

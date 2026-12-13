@@ -8,7 +8,7 @@ import { champsValidation } from '../validation.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
 import { champsBudgetInitiative } from '../budget.ts'
 import { Priorite, Wsjf } from '../priorisation.ts'
-import { champsCommuns, Personne } from './commun.ts'
+import { champsCommuns, PersonneDesignee } from './commun.ts'
 
 export const StatutInitiative = z.enum([
   'brouillon',
@@ -100,7 +100,7 @@ export const Initiative = z.strictObject({
   /** Obligatoire quand le classement est `transitoire` (règle de cohérence, voir `coherence.ts`). */
   classementEcheance: Echeance.nullable().default(null),
   sponsor: z.string().trim().min(1).nullable().default(null),
-  porteur: Personne.nullable().default(null),
+  porteur: PersonneDesignee.nullable().default(null),
   echeance: Echeance.nullable().default(null),
   /** Portefeuille (code du paramétrage) : un seul. Nul tant que l'initiative est « à rattacher » (jamais bloquant). */
   portefeuille: CodeParametre.nullable().default(null),

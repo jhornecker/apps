@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { avecPerimetre, err, ok, PARAMETRAGE_PERIMETRES_PAR_DEFAUT, ParametragePerimetres as Schema, type ErreurMetier, type PerimetreUtilisateur, type Result } from '@cadre/domaine'
-import type { EtatParametragePerimetres, ParametragePerimetres } from '@cadre/application'
+import type { CacheReferentiel, EtatParametragePerimetres, ParametragePerimetres } from '@cadre/application'
 import { parse, stringify, YAMLParseError } from 'yaml'
 import { sousRacine } from './chemins.ts'
 
@@ -16,7 +16,7 @@ type Parametrage = ReturnType<typeof Schema.parse>
  * Fichier invalide : le dernier valide reste servi et `erreur` décrit le problème (chemin et code, jamais le contenu) ; il n'est jamais écrasé (`yaml_invalide`).
  * Écriture atomique (temporaire puis `rename`), sérialisée dans le processus.
  */
-export class ParametragePerimetresFichiers implements ParametragePerimetres {
+export class ParametragePerimetresFichiers implements ParametragePerimetres, CacheReferentiel {
   readonly #racine: string
   #dernierValide: Parametrage | null = null
   #file: Promise<unknown> = Promise.resolve()
@@ -29,6 +29,11 @@ export class ParametragePerimetresFichiers implements ParametragePerimetres {
     const c = sousRacine(this.#racine, 'parametrage', NOM)
     if (c === null) throw new Error('chemin_refuse')
     return c
+  }
+
+  /** Vide le « dernier paramétrage valide » : après un chargement, il vient de l'ancien référentiel (port `CacheReferentiel`). */
+  vider(): void {
+    this.#dernierValide = null
   }
 
   async lire(): Promise<EtatParametragePerimetres> {

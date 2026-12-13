@@ -70,6 +70,40 @@ export const plafonner = (lignes: readonly DecisionJurisprudence[]): { decisions
 export const reglesEnEcart = (ini: Initiative): string[] =>
   [...new Set(ini.liens.flatMap((l) => (l.type === 'evaluee_sur' && l.evaluation === 'ecart' ? [l.cible as string] : [])))]
 
+const cibles = (o: { liens: readonly { type: string; cible: string }[] }, type: string): string[] => o.liens.filter((l) => l.type === type).map((l) => l.cible)
+
+type CritereComparable = { regles: ReadonlySet<string>; apps: ReadonlySet<string>; gaps: ReadonlySet<string> }
+
+/** Raisons pour lesquelles une décision est comparable à l'initiative : règle en écart, application, gap communs, même catégorie. */
+const raisonsComparables = (
+  ini: Initiative, adr: Decision, objet: Initiative | undefined, critere: CritereComparable, ncs: NcVisibles,
+): RaisonComparable[] => {
+  const reglesCommunes = [...cibles(adr, 'agit_sur'), ...reglesAcceptees(adr, ncs), ...reglesEnEcartDe(objet)].filter((r) => critere.regles.has(r))
+  const appsCommunes = [...cibles(adr, 'modifie'), ...(objet === undefined ? [] : cibles(objet, 'touche'))].filter((a) => critere.apps.has(a))
+  const gapsCommuns = (objet === undefined ? [] : cibles(objet, 'vise')).filter((g) => critere.gaps.has(g))
+  // Une raison par code et référence, dans l'ordre de première apparition.
+  const uniques = (code: RaisonComparable['code'], refs: readonly string[]): RaisonComparable[] => [...new Set(refs)].map((ref) => ({ code, ref }))
+  return [
+    ...uniques('regle_ecart', reglesCommunes), ...uniques('application', appsCommunes), ...uniques('gap', gapsCommuns),
+    ...(objet?.categorie === ini.categorie ? [{ code: 'categorie' as const, ref: ini.categorie }] : []),
+  ]
+}
+
+/** Règles où l'initiative liée à la décision est en écart. */
+const reglesEnEcartDe = (objet: Initiative | undefined): string[] =>
+  (objet?.liens ?? []).flatMap((l) => (l.type === 'evaluee_sur' && l.evaluation === 'ecart' ? [l.cible as string] : []))
+
+/** Décision et ses raisons de comparabilité, avec son score ; `null` pour l'ADR qui décide pour l'initiative elle-même. */
+const comparableDe = (
+  ini: Initiative, adr: Decision, initiatives: ReadonlyMap<string, Initiative>, critere: CritereComparable, ncs: NcVisibles,
+): DecisionComparable | null => {
+  const { id, objet } = initiativeDe(adr, initiatives)
+  if (id === ini.id) return null
+  const liste = raisonsComparables(ini, adr, objet, critere, ncs)
+  const score = liste.reduce((n, r) => n + POIDS[r.code], 0)
+  return { adr: adr.id, titre: adr.titre, statut: adr.statut, dateDecision: adr.dateDecision, initiative: id as DecisionComparable['initiative'], score, raisons: liste }
+}
+
 /**
  * Décisions comparables à une initiative : score par règle en écart, application et gap communs, plus la catégorie.
  * Exclut les ADR qui décident pour l'initiative. `seuil` : score minimal retenu ; `max` : plafond.
@@ -77,28 +111,11 @@ export const reglesEnEcart = (ini: Initiative): string[] =>
 export const comparablesPour = (
   ini: Initiative, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>, seuil = SEUIL_COMPARABLE, max = MAX_COMPARABLES, ncs: NcVisibles = new Map(),
 ): DecisionComparable[] => {
-  const regles = new Set(reglesEnEcart(ini))
-  const cibles = (o: { liens: readonly { type: string; cible: string }[] }, type: string): string[] => o.liens.filter((l) => l.type === type).map((l) => l.cible)
-  const apps = new Set(cibles(ini, 'touche'))
-  const gaps = new Set(cibles(ini, 'vise'))
+  const critere = { regles: new Set(reglesEnEcart(ini)), apps: new Set(cibles(ini, 'touche')), gaps: new Set(cibles(ini, 'vise')) }
   const resultat: DecisionComparable[] = []
   for (const adr of adrs) {
-    if (!estDecision(adr)) continue
-    const { id, objet } = initiativeDe(adr, initiatives)
-    if (id === ini.id) continue
-    const raisons = new Map<string, RaisonComparable>()
-    const ajouter = (code: RaisonComparable['code'], ref: string): void => {
-      raisons.set(`${code}:${ref}`, { code, ref })
-    }
-    for (const r of [...cibles(adr, 'agit_sur'), ...reglesAcceptees(adr, ncs)]) if (regles.has(r)) ajouter('regle_ecart', r)
-    for (const l of objet?.liens ?? []) if (l.type === 'evaluee_sur' && l.evaluation === 'ecart' && regles.has(l.cible)) ajouter('regle_ecart', l.cible)
-    for (const a of [...cibles(adr, 'modifie'), ...(objet === undefined ? [] : cibles(objet, 'touche'))]) if (apps.has(a)) ajouter('application', a)
-    for (const g of objet === undefined ? [] : cibles(objet, 'vise')) if (gaps.has(g)) ajouter('gap', g)
-    if (objet?.categorie === ini.categorie) ajouter('categorie', ini.categorie)
-    const liste = [...raisons.values()]
-    const score = liste.reduce((n, r) => n + POIDS[r.code], 0)
-    if (score < seuil) continue
-    resultat.push({ adr: adr.id, titre: adr.titre, statut: adr.statut, dateDecision: adr.dateDecision, initiative: id as DecisionComparable['initiative'], score, raisons: liste })
+    const comparable = estDecision(adr) ? comparableDe(ini, adr, initiatives, critere, ncs) : null
+    if (comparable !== null && comparable.score >= seuil) resultat.push(comparable)
   }
   return resultat.toSorted((a, b) => b.score - a.score || parDate(a, b)).slice(0, max)
 }

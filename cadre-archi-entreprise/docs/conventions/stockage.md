@@ -191,6 +191,7 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - `parametrage/ideation.yaml` : `duree_vie_jours` (30 à 730, ou 0 = sans limite ; 180 par défaut) et `rappel_jours` (1 à 60 ; 14 par défaut). Relu à chaque lecture ; absent : les défauts ; invalide : le dernier fichier valide reste servi, `erreur` porte un code neutre et le fichier n'est jamais écrasé (`yaml_invalide`). Écrit par `modifierParametrageIdees` (architecte) : fichier temporaire puis `rename`, file d'écriture du processus.
 - `repriseLe` d'une idée, omis du fichier tant que nul. L'échéance (dépôt ou reprise, plus la durée) n'est **jamais stockée** : elle se calcule à la lecture.
 - Supprimer une idée (`supprimerIdee`) la déplace dans `_corbeille/idees/` ; ses soutiens et ses « Pas pour moi » sont retirés de `ideation/reactions.json` et `parametrage/idees-passees.json`.
+- `parametrage/correspondance-personnes.json` (LLD `docs/lld/noms-personnes.md`) : `{ "<sub>": "<oid>" }`, deux identifiants opaques par personne, écrits par le code au fil des gestes d'idéation seulement quand la valeur change. Sert à retrouver le nom dans l'annuaire. Privé : exclu de l'export ; invalide : lu vide, jamais écrasé.
 
 ## Dernière visite du Flash (`parametrage/visites.json`, LLD `docs/lld/flash-profil.md`, lot F3)
 
@@ -200,3 +201,10 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - **Exclu de l'export du référentiel** (`FICHIERS_NON_EXPORTES` du domaine, appliqué par `cheminExportValide`) et jamais lu ni transmis à l'assistant.
 
 - UX-E16 (mises en production, `docs/lld/mises-en-production.md`) n'ajoute **aucune migration** : `documents_gouvernance` (HLD, sécurité, conformité : lien https, auteur, date), `releases` (ID `INI-001-R1`, passages au comité) et `compteur_releases` sont embarqués dans le fichier de l'initiative et **omis tant qu'ils sont vides** (`sansMepVide`). Les passages portent séance, décision, `inscrit_par`/`le`, `decide_par`/`le`, `nc`. L'état d'une release est calculé, jamais stocké. Les séances du comité sont des `instances` de type `comite_mep` (sans extension). Les NC du comité sont des `nc` avec `source: comite_mep`, `bloquante`, `motif`, `release` ; `bloquante`, `motif` et `release` sont omis tant qu'ils sont par défaut.
+
+## Personnes désignées (TECH-E02-F09, LLD `docs/lld/annuaire-partout.md` § 4)
+
+- Dans le fichier `.md`, un porteur ou un responsable s'écrit `porteur: Inès Roux` (texte libre, comme avant) ou `porteur: { annuaire: u-ines }` (bloc YAML, qui se réécrit `porteur:` puis `annuaire: u-ines` sur la ligne suivante). **Aucune migration** : les textes existants restent valides ; une forme invalide rend le fichier illisible (comme toute valeur hors schéma).
+- Champs concernés : `porteur` (initiative, enjeu), `responsable` (NC, action d'une revue), `responsable_metier` (capacité). Le sponsor reste un texte.
+- Le nom n'est **jamais stocké** : il vient de l'annuaire à la lecture (il suit les changements de l'annuaire). L'index SQLite (dérivé) garde l'en-tête en JSON : la forme objet y passe telle quelle, et la recherche plein texte (FTS5, identifiant, titre, description) ne porte pas sur ces champs.
+- L'export du référentiel (archive) copie les fichiers tels quels : un `{ annuaire }` y reste une référence, relisible sans l'outil à condition d'avoir l'annuaire du client.

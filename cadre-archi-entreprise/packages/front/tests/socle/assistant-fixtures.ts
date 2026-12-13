@@ -1178,6 +1178,7 @@ export const evaluation: LectureEvaluationApi = {
     "piecesJointes": [],
     "corps": ""
   },
+  "noms": {},
   "application": {
     "id": "APP-001",
     "titre": "Gestion des contrats"

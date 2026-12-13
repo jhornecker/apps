@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { messages } from '~/i18n/messages'
 
-const racine = fileURLToPath(new URL('..', import.meta.url))
+const racine = fileURLToPath(new URL('../app/', import.meta.url))
 const DOSSIERS = ['pages', 'components', 'composables', 'layouts', 'app.vue']
 
 const fichiers = (chemin: string): string[] => {

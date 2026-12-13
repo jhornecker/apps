@@ -1,4 +1,4 @@
-import { Proposition, type ComptesSource, type Conversation, type CorrespondanceColonne, type LectureTableau, type ModeArbitrage, type TypeMasse } from '@cadre/domaine'
+import { numeroFinal, Proposition, type ComptesSource, type Conversation, type CorrespondanceColonne, type LectureTableau, type ModeArbitrage, type TypeMasse } from '@cadre/domaine'
 import { alertesMasse } from '../masse/alertes-masse.ts'
 import { LIMITES_CHAT } from '../limites.ts'
 import { avecProposition, erreur } from '../modification/construire.ts'
@@ -10,7 +10,7 @@ import type { ResultatClassement } from './classer.ts'
  * et la trace rendue au modèle (comptes et codes seulement).
  */
 
-export const numero = (ids: readonly string[]): number => ids.reduce((m, id) => Math.max(m, Number(/(\d+)$/.exec(id)?.[1] ?? 0)), 0) + 1
+export const numero = (ids: readonly string[]): number => ids.reduce((m, id) => Math.max(m, numeroFinal(id)), 0) + 1
 
 export type EntreeProposition = {
   readonly ctx: ContexteOutilChat

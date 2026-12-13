@@ -1,6 +1,7 @@
 import {
   composerFlashProfil, derniereVisite, err, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
   type DateIso, type FlashProfil, type LecturesFlashProfil, type PerimetreFlash, type ProfilFlash, type Result,
+  estPersonneDesignee,
 } from '@cadre/domaine'
 import type { LecteurParametrageEnjeux } from '../ports/parametrage-enjeux.ts'
 import type { JournalVisites } from '../ports/journal-visites.ts'
@@ -53,11 +54,11 @@ type Sources = Awaited<ReturnType<typeof lireSources>>
  * RG-FLP-02 : le périmètre filtre le Flash (jamais les droits de lecture). Manager : initiatives de ses portefeuilles, à défaut celles dont il est porteur ou
  * créateur ; directeur : initiatives dont le sponsor est une de ses directions.
  */
-const initiativesDuPerimetre = (initiatives: Sources['initiatives'], profil: ProfilFlash, declare: PerimetreDeclare, utilisateur: string): Sources['initiatives'] => {
+const initiativesDuPerimetre = (initiatives: Sources['initiatives'], profil: ProfilFlash, declare: PerimetreDeclare, utilisateur: string, idAnnuaire?: string): Sources['initiatives'] => {
   if (profil === 'manager_portfolio') {
     return declare.portefeuilles.length > 0
       ? initiatives.filter((i) => i.portefeuille !== null && declare.portefeuilles.includes(i.portefeuille))
-      : initiatives.filter((i) => i.porteur === utilisateur || i.creePar === utilisateur)
+      : initiatives.filter((i) => estPersonneDesignee(i.porteur, utilisateur, idAnnuaire) || i.creePar === utilisateur)
   }
   return profil === 'directeur_hors_dsi' ? initiatives.filter((i) => sponsorDansDirections(i.sponsor, declare.directions)) : initiatives
 }
@@ -86,14 +87,14 @@ const indicateursDe = (vue: Sources['vue']): Pick<LecturesFlashProfil, 'decision
 })
 
 /** Lectures du Flash, filtrées par le périmètre (RG-FLP-02) : un manager voit ses portefeuilles, un directeur ses directions. */
-const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDeclare, utilisateur: string, aujourdhui: DateIso, derniereVisiteLue: DateIso): { lectures: LecturesFlashProfil; perimetre: PerimetreFlash } => {
+const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDeclare, utilisateur: string, idAnnuaire: string | undefined, aujourdhui: DateIso, derniereVisiteLue: DateIso): { lectures: LecturesFlashProfil; perimetre: PerimetreFlash } => {
   const manager = profil === 'manager_portfolio'
   const restreint = manager || profil === 'directeur_hors_dsi'
   const libelle = (code: string): string => s.portefeuilles?.portefeuilles.find((p) => p.code === code)?.libelle ?? code
   const operationnels = (s.arbre?.strategiques ?? []).flatMap((st) => st.operationnels)
   const parGap = new Map(s.gaps.map((g) => [g.id as string, g]))
   const creeLe = new Map(s.enjeux.map((e) => [e.id as string, e.creeLe]))
-  const duPerimetre = initiativesDuPerimetre(s.initiatives, profil, declare, utilisateur)
+  const duPerimetre = initiativesDuPerimetre(s.initiatives, profil, declare, utilisateur, idAnnuaire)
   const idsPerimetre = new Set(duPerimetre.map((i) => i.id as string))
   // Portefeuilles qui bornent échéances, budget et signal des équipes du manager : ceux qu'il déclare, à défaut ceux de ses initiatives.
   const portefeuillesManager = new Set<string>(manager && declare.portefeuilles.length > 0 ? declare.portefeuilles : duPerimetre.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))
@@ -139,6 +140,6 @@ export const lireFlashProfil =
     // RG-FLP-06 : la dernière visite est lue, jamais écrite ici (c'est `noterVisite`). Journal absent ou illisible : aujourd'hui moins 7 jours.
     const visites = deps.visites === undefined ? undefined : await deps.visites.lire(utilisateur.id)
     const sources = await lireSources(deps)
-    const { lectures, perimetre } = composerLectures(sources, profil, declare, utilisateur.id, aujourdhui, derniereVisite(visites?.ok === true ? visites.valeur : null, aujourdhui))
+    const { lectures, perimetre } = composerLectures(sources, profil, declare, utilisateur.id, utilisateur.idAnnuaire, aujourdhui, derniereVisite(visites?.ok === true ? visites.valeur : null, aujourdhui))
     return ok(composerFlashProfil(lectures, profil, perimetre))
   }

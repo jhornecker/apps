@@ -24,11 +24,12 @@ const ok = <T>(r: { ok: true; valeur: T } | { ok: false; erreur: unknown }): T =
 }
 
 describe('archiverIdees et restaurerIdee', () => {
-  it('l’architecte archive plusieurs idées d’un coup, motif facultatif ; elles sortent des onglets et restent lisibles de lui et du demandeur', async () => {
+  it('l’architecte archive les idées une à une, motif facultatif ; elles sortent des onglets et restent lisibles de lui et du demandeur', async () => {
     const w = await mondeMenage()
     const a = ok(await w.cas('c.lefevre').deposerIdee({ titre: 'Première idée' })).id
     const b = ok(await w.cas('m.pinel').deposerIdee({ titre: 'Deuxième idée' })).id
-    expect(ok(await w.admin.archiverIdees({ ids: [a, b], motif: 'Ménage de fin d’année' }))).toEqual({ archivees: [a, b], ignorees: [] })
+    expect(ok(await w.admin.archiverIdees({ ids: [a], motif: 'Ménage de fin d’année' }))).toEqual({ archivees: [a], ignorees: [] })
+    expect(ok(await w.admin.archiverIdees({ ids: [b] }))).toEqual({ archivees: [b], ignorees: [] })
     expect(ok(await w.admin.archiverIdees({ ids: [a] }))).toEqual({ archivees: [], ignorees: [a] })
     const liste = ok(await w.admin.listerIdees())
     expect(liste.lignes).toHaveLength(0)
@@ -67,10 +68,17 @@ describe('archiverIdees et restaurerIdee', () => {
 
   it('un identifiant inconnu n’archive rien', async () => {
     const w = await mondeMenage()
-    const a = ok(await w.cas('c.lefevre').deposerIdee({ titre: 'Première idée' })).id
-    expect(await w.admin.archiverIdees({ ids: [a, 'IDE-099' as never] })).toMatchObject({ ok: false })
+    ok(await w.cas('c.lefevre').deposerIdee({ titre: 'Première idée' }))
+    expect(await w.admin.archiverIdees({ ids: ['IDE-099' as never] })).toMatchObject({ ok: false })
     expect(ok(await w.admin.listerIdees()).lignes).toHaveLength(1)
     expect(await w.admin.archiverIdees({ ids: [] })).toMatchObject({ ok: false, erreur: { detail: 'hors_bornes' } })
+  })
+  it('l’archivage groupé est retiré : plus d’une idée par appel est refusé, rien n’est archivé (décision du 12 déc.)', async () => {
+    const w = await mondeMenage()
+    const a = ok(await w.cas('c.lefevre').deposerIdee({ titre: 'Première idée' })).id
+    const b = ok(await w.cas('m.pinel').deposerIdee({ titre: 'Deuxième idée' })).id
+    expect(await w.admin.archiverIdees({ ids: [a, b] })).toMatchObject({ ok: false, erreur: { detail: 'hors_bornes' } })
+    expect(ok(await w.admin.listerIdees()).lignes).toHaveLength(2)
   })
 
   it('restaurer rend le statut d’avant ; une idée à l’étude repart avec une durée de vie neuve', async () => {

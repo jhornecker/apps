@@ -1,6 +1,6 @@
 import { ConvId, err, IdProposition, LIGNES_PAGE_MASSE, ok, type BlocChat, type CorrespondanceValeur, type CreationProposee, type FichierChat, type Instant, type LigneCreation, type LigneMasse, type MasseProposee, type ModificationProposee, type OrigineMasse, type OrigineMasseVue, type Proposition, type QuestionTableauVue, type Result, type ResumeConversation } from '@cadre/domaine'
 import { z } from 'zod'
-import { LIMITES_CHAT, SEUIL_RESUME_MASSE } from '../chat/limites.ts'
+import { limitesAffichees, SEUIL_RESUME_MASSE } from '../chat/limites.ts'
 import { tourEnCours } from '../commandes/chat.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { DepsChat } from '../chat/deps.ts'
@@ -20,7 +20,7 @@ export const lireEtatChat =
     if (!acces.ok) return acces
     return ok({
       actif: deps.conversationnel?.actif === true && deps.conversations !== undefined,
-      limites: { messageCaracteres: LIMITES_CHAT.messageCaracteres, messagesUtilisateur: LIMITES_CHAT.messagesUtilisateur, fichiers: LIMITES_CHAT.fichiers, conversations: LIMITES_CHAT.conversations },
+      limites: limitesAffichees(),
     })
   }
 

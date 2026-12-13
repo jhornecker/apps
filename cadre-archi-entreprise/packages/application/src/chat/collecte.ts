@@ -1,4 +1,4 @@
-import { FichierId, type Conversation, type Proposition, type SyntheseObjet } from '@cadre/domaine'
+import { numeroFinal, FichierId, type Conversation, type Proposition, type SyntheseObjet } from '@cadre/domaine'
 import { z } from 'zod'
 import { apercevoirCollecte, appliquerCollecte, type BilanCollecte, type BilanLigne } from '../commandes/importer-collecte.ts'
 import { LIMITES_CHAT } from './limites.ts'
@@ -59,7 +59,7 @@ export const apercuCollecte: OutilChat = {
     const apercu = await apercevoirCollecte(ctx.deps, octets)
     if (!apercu.ok) return erreur(apercu.erreur.code)
     const { comptes } = apercu.valeur
-    const n = ctx.conversation.propositions.reduce((m, p) => Math.max(m, Number(/(\d+)$/.exec(p.id)?.[1] ?? 0)), 0) + 1
+    const n = ctx.conversation.propositions.reduce((m, p) => Math.max(m, numeroFinal(p.id)), 0) + 1
     const maintenant = ctx.deps.horloge.maintenant()
     const p: Proposition = {
       id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),

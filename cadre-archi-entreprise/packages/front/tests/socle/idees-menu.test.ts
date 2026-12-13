@@ -19,7 +19,7 @@ describe('rubrique Idées (UX-E17)', () => {
     expect(lienFiche('INI-001')).toBe('/fiches/INI-001')
   })
   it('la liste n\'envoie que les filtres renseignés', () => {
-    expect(cheminListe({ statut: 'a_l_etude', tri: 'votes', enjeu: '', recherche: '' })).toBe('idees?statut=a_l_etude&tri=votes')
-    expect(cheminListe({ statut: 'ecartee', tri: 'recentes', enjeu: 'ENJ-01', recherche: ' abc ' })).toBe('idees?statut=ecartee&tri=recentes&enjeu=ENJ-01&recherche=abc')
+    expect(cheminListe({ statut: 'a_l_etude', tri: 'votes', enjeu: '', recherche: '' })).toBe('statut=a_l_etude&tri=votes')
+    expect(cheminListe({ statut: 'ecartee', tri: 'recentes', enjeu: 'ENJ-01', recherche: ' abc ' })).toBe('statut=ecartee&tri=recentes&enjeu=ENJ-01&recherche=abc')
   })
 })

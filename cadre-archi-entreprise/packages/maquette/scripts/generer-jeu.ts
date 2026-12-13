@@ -6,9 +6,10 @@ import { DepotFichiers, versCamelCase } from '../../adaptateurs/fichiers/src/ind
 import { ParametragePerimetres, ParametragePortefeuilles, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { parse } from 'yaml'
 
-const racine = fileURLToPath(new URL('../../../seeds/referentiel', import.meta.url))
+const SEEDS = fileURLToPath(new URL('../../../seeds/referentiel', import.meta.url))
 
-export const lireJeu = async (): Promise<{ objets: Objet[]; portefeuilles: unknown; perimetres: unknown }> => {
+/** `racine` : dossier du jeu à lire (par défaut `seeds/referentiel/` ; les tests passent la sortie du générateur). */
+export const lireJeu = async (racine = SEEDS): Promise<{ objets: Objet[]; portefeuilles: unknown; perimetres: unknown }> => {
   const depot = new DepotFichiers(racine, { maintenant: () => '2026-11-29T10:00:00.000Z', aujourdhui: () => '2026-11-29' })
   const objets: Objet[] = []
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))

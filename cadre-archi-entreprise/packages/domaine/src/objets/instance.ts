@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { InstanceId } from '../id.ts'
 import { CodeParametre, TypeInstance } from '../codes.ts'
 import { DateIso } from '../temps.ts'
-import { champsCommuns } from './commun.ts'
+import { champsCommuns, personneDesignee } from './commun.ts'
 
 /**
  * Une séance d'une instance (ADR projet « ID, statuts et séances ») : `INS-NN` désigne une occurrence datée ; l'instance au sens de
@@ -18,7 +18,7 @@ export const StatutAction = z.enum(['a_faire', 'fait', 'abandonne'])
 
 export const ActionRevue = z.strictObject({
   libelle: z.string().trim().min(1).max(4000),
-  responsable: z.string().trim().min(1).max(200),
+  responsable: personneDesignee(200),
   echeance: DateIso,
   statut: StatutAction,
 })

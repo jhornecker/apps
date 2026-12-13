@@ -72,22 +72,31 @@ export const verifierLien = (sourceType: TypeObjet, lien: Lien): Result<Lien, Er
 export const valeurModifieValide = (champ: 'time' | 'statut', valeur: string): boolean =>
   (champ === 'time' ? ClassementTime : StatutApplication).safeParse(valeur).success
 
+const erreurAttribut = (chemin: string, detail: 'requis' | 'interdit'): ErreurMetier => ({ code: 'validation', chemin, detail })
+
+/** Lien `vise` : le niveau est requis pour une initiative, interdit sinon. */
+const erreursVise = (sourceType: TypeObjet, lien: Extract<Lien, { type: 'vise' }>): readonly ErreurMetier[] => {
+  const requis = sourceType === 'initiative'
+  if (requis && lien.niveau === null) return [erreurAttribut('lien.niveau', 'requis')]
+  if (!requis && lien.niveau !== null) return [erreurAttribut('lien.niveau', 'interdit')]
+  return []
+}
+
+/** Lien `sert` : la couverture est requise pour une application, interdite sinon. */
+const erreursSert = (sourceType: TypeObjet, lien: Extract<Lien, { type: 'sert' }>): readonly ErreurMetier[] => {
+  const requis = sourceType === 'application'
+  if (requis && lien.couverture === null) return [erreurAttribut('lien.couverture', 'requis')]
+  // RG-IEJ-01 : le lien direct d'une initiative vers un enjeu n'a pas de couverture.
+  if (sourceType === 'initiative' && lien.couverture !== null) return [{ code: 'validation', chemin: 'lien.couverture', detail: 'couverture_sur_initiative' }]
+  if (!requis && lien.couverture !== null) return [erreurAttribut('lien.couverture', 'interdit')]
+  return []
+}
+
 /** Attributs facultatifs au schéma, requis ou interdits selon le couple (ADR projet « liens des capacités »). */
 const erreursAttributs = (sourceType: TypeObjet, lien: Lien, sourceId: string): readonly ErreurMetier[] => {
-  const err1 = (chemin: string, detail: 'requis' | 'interdit'): ErreurMetier => ({ code: 'validation', chemin, detail })
-  if (lien.type === 'vise') {
-    const requis = sourceType === 'initiative'
-    if (requis && lien.niveau === null) return [err1('lien.niveau', 'requis')]
-    if (!requis && lien.niveau !== null) return [err1('lien.niveau', 'interdit')]
-  }
-  if (lien.type === 'sert') {
-    const requis = sourceType === 'application'
-    if (requis && lien.couverture === null) return [err1('lien.couverture', 'requis')]
-    // RG-IEJ-01 : le lien direct d'une initiative vers un enjeu n'a pas de couverture.
-    if (sourceType === 'initiative' && lien.couverture !== null) return [{ code: 'validation', chemin: 'lien.couverture', detail: 'couverture_sur_initiative' }]
-    if (!requis && lien.couverture !== null) return [err1('lien.couverture', 'interdit')]
-  }
-  if (lien.type === 'depend_de' && livrableAttenduManquant(lien)) return [err1('lien.livrableAttendu', 'requis')]
+  if (lien.type === 'vise') return erreursVise(sourceType, lien)
+  if (lien.type === 'sert') return erreursSert(sourceType, lien)
+  if (lien.type === 'depend_de' && livrableAttenduManquant(lien)) return [erreurAttribut('lien.livrableAttendu', 'requis')]
   // Une adhérence se range dans l'initiative de plus petit ID : l'autre sens est refusé (ADR projet « adhérences »).
   if (lien.type === 'adherence' && comparerIds(sourceId, lien.cible) >= 0) return [{ code: 'validation', chemin: 'lien.cible', detail: 'adherence_sens_invalide' }]
   return []

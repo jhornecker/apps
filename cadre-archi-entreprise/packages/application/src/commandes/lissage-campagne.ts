@@ -95,6 +95,55 @@ const EntreeAppliquer = z.strictObject({
 })
 export type EntreeAppliquerLissageCampagne = { exercice: string; campagne?: string | undefined; decalages: readonly { initiative: string; empreinte: string; de: string; a: string }[] }
 
+type RefusLissage = { initiative: IniId; code: string }
+
+/** Lit chaque décalage valide et contrôle son empreinte : un refus (lecture ou conflit) est consigné dans `refusees` et retire le décalage. */
+const lireDecalagesValides = async (
+  deps: DepsLissageCampagne, valides: readonly Decalage[], demandes: readonly { initiative: string; empreinte: string }[], refusees: RefusLissage[],
+): Promise<{ lues: Map<string, Initiative>; retenus: Decalage[] }> => {
+  const lues = new Map<string, Initiative>()
+  const retenus: Decalage[] = []
+  for (const d of valides) {
+    const attendue = demandes.find((x) => x.initiative === d.initiative)?.empreinte
+    const lue = await charger(deps.depot, d.initiative, 'initiative')
+    if (!lue.ok) {
+      refusees.push({ initiative: d.initiative, code: lue.erreur.code })
+      continue
+    }
+    if (attendue !== empreinteObjet(lue.valeur)) {
+      refusees.push({ initiative: d.initiative, code: 'conflit_modification' })
+      continue
+    }
+    lues.set(d.initiative, lue.valeur)
+    retenus.push(d)
+  }
+  return { lues, retenus }
+}
+
+/** Écrit chaque décalage retenu (démarrage, étalement, historique) ; un refus d'écriture est consigné dans `refusees`. */
+const ecrireDecalages = async (
+  deps: DepsLissageCampagne, valides: readonly Decalage[], lues: ReadonlyMap<string, Initiative>, utilisateurId: string, refusees: RefusLissage[],
+): Promise<IniId[]> => {
+  const appliquees: IniId[] = []
+  for (const d of valides) {
+    const avant = lues.get(d.initiative)
+    if (avant === undefined) continue
+    const modifiee = await etalementApresChangement(deps, avant, appliquerDemarrage(avant, d.a))
+    const prepare = await preparer(deps, modifiee, utilisateurId)
+    if (!prepare.ok) {
+      refusees.push({ initiative: d.initiative, code: prepare.erreur.code })
+      continue
+    }
+    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateurId, noteAction('appliquerLissageCampagne'))
+    if (!ecrit.ok) {
+      refusees.push({ initiative: d.initiative, code: ecrit.erreur.code })
+      continue
+    }
+    appliquees.push(d.initiative)
+  }
+  return appliquees
+}
+
 /**
  * Applique les décalages d'un lissage (un geste de l'architecte). Ne fait **pas confiance** à la proposition reçue : sous le verrou global, chaque décalage est revalidé (RG-LIS-05 :
  * dans le périmètre de la campagne quand elle est donnée, `hors_campagne` sinon ; encore daté à `de`, ni P1 ni reliquat, permis dans l'état obtenu en les appliquant tous) et son empreinte contrôlée ; un refus ne bloque pas les autres (résultat partiel,
@@ -120,41 +169,10 @@ export const appliquerLissageCampagne =
       const refusees: { initiative: IniId; code: string }[] = controle.refuses.map((r) => ({ initiative: r.initiative, code: r.code }))
       // Lecture et contrôle d'empreinte de chaque décalage valide, avant toute écriture : un refus par conflit retire le décalage, puis les autres sont
       // revalidés sans lui (un décalage qui n'était permis qu'avec lui, par dépendance, est refusé à son tour : rien d'incohérent n'est écrit).
-      const lues = new Map<string, Initiative>()
-      const retenus: Decalage[] = []
-      for (const d of controle.valides) {
-        const attendue = lu.data.decalages.find((x) => x.initiative === d.initiative)?.empreinte
-        const lue = await charger(deps.depot, d.initiative, 'initiative')
-        if (!lue.ok) {
-          refusees.push({ initiative: d.initiative, code: lue.erreur.code })
-          continue
-        }
-        if (attendue !== empreinteObjet(lue.valeur)) {
-          refusees.push({ initiative: d.initiative, code: 'conflit_modification' })
-          continue
-        }
-        lues.set(d.initiative, lue.valeur)
-        retenus.push(d)
-      }
+      const { lues, retenus } = await lireDecalagesValides(deps, controle.valides, lu.data.decalages, refusees)
       const recontrole = controlerDecalages(retenus, lignesHorizon, cadre.valeur.perimetre)
       for (const r of recontrole.refuses) refusees.push({ initiative: r.initiative, code: r.code })
-      const appliquees: IniId[] = []
-      for (const d of recontrole.valides) {
-        const avant = lues.get(d.initiative)
-        if (avant === undefined) continue
-        const modifiee = await etalementApresChangement(deps, avant, appliquerDemarrage(avant, d.a))
-        const prepare = await preparer(deps, modifiee, utilisateur.id)
-        if (!prepare.ok) {
-          refusees.push({ initiative: d.initiative, code: prepare.erreur.code })
-          continue
-        }
-        const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, noteAction('appliquerLissageCampagne'))
-        if (!ecrit.ok) {
-          refusees.push({ initiative: d.initiative, code: ecrit.erreur.code })
-          continue
-        }
-        appliquees.push(d.initiative)
-      }
+      const appliquees = await ecrireDecalages(deps, recontrole.valides, lues, utilisateur.id, refusees)
       return ok({ appliquees, refusees })
     })
   }

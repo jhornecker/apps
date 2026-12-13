@@ -89,7 +89,8 @@ const arrondiCase = (total: number, capex: number, opex: number): TroisMontants 
   return { total: sansSigne(t), capex: sansSigne(c ?? 0), opex: sansSigne(o ?? 0) }
 }
 
-const ligneReste = (budget: number, retenus: number): LigneReste => ({ etat: budget - retenus >= 0 ? 'dedans' : 'depasse', montant: Math.abs(budget - retenus) })
+/** L'état se décide sur l'écart exact (on raisonne exact) ; le montant affiché est la différence des valeurs arrondies, pour que les cases se lisent entre elles. */
+const ligneReste = (budget: number, retenus: number, ecartExact: number = budget - retenus): LigneReste => ({ etat: ecartExact >= 0 ? 'dedans' : 'depasse', montant: Math.abs(budget - retenus) })
 
 /**
  * RG-VEN-03 à 09 : les quatre cases du bandeau de l'annuelle, arrondies au millier. `lignes` : toutes les lignes de période (retenues et projetées en sont
@@ -117,15 +118,15 @@ export const ventilationAnnuelle = (
   const budget = dispo === null ? null : arrondiCase(dispo.total, dispo.capex, dispo.opex)
 
   // Reste : différence des valeurs arrondies, ligne par ligne (jamais un arrondi à part).
-  const total = budget === null ? null : ligneReste(budget.total, retenus.total)
+  const total = budget === null || dispo === null ? null : ligneReste(budget.total, retenus.total, dispo.total - totalRetenus)
   return {
     budget: budget === null ? { total: null, capex: null, opex: null } : sortie(budget),
     retenus: sortie(retenus),
     reste: {
       etat: total === null ? null : total.etat,
       total: total === null ? null : total.montant,
-      capex: !ventile || budget === null ? null : ligneReste(budget.capex, retenus.capex),
-      opex: !ventile || budget === null ? null : ligneReste(budget.opex, retenus.opex),
+      capex: !ventile || budget === null || dispo === null ? null : ligneReste(budget.capex, retenus.capex, dispo.capex - capexRetenus),
+      opex: !ventile || budget === null || dispo === null ? null : ligneReste(budget.opex, retenus.opex, dispo.opex - (totalRetenus - capexRetenus)),
     },
     nonRetenues: { ...sortie(non), nombre: nonRetenues.length, nonChiffrees },
   }
@@ -156,7 +157,7 @@ const consommationParNature = (lignes: readonly LignePeriode[], p: string, rangs
  * V5 : base, retenu et écart d'une campagne de période, par nature, arrondis au millier (RG-VEN-09). `ventile` : option de l'exercice ; désactivée, mêmes
  * totaux et `capex` / `opex` nuls. Nul pour une campagne clôturée (le bilan figé ne garde pas la nature) ou inexistante.
  */
-export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePeriode[], periode: PeriodeCampagne, ventile: boolean): VentilationPeriode | null => {
+export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePeriode[], periode: PeriodeCampagne, ventile: boolean, seulement: string | null = null): VentilationPeriode | null => {
   const c = campagneDe(cadre.exercice, periode)
   if (c === undefined || periode === 'annuelle' || c.etat === 'cloturee') return null
   const rangs = rangsPeriode(periode)
@@ -166,7 +167,7 @@ export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePe
   let retenuAvecBase = { total: 0, capex: 0 }
   let retenuTous = { total: 0, capex: 0 }
   let avecBase = false
-  for (const p of c.portefeuilles) {
+  for (const p of seulement === null ? c.portefeuilles : c.portefeuilles.filter((q) => q === seulement)) {
     const conso = consommationParNature(lignes, p, rangs)
     retenuTous = { total: retenuTous.total + conso.total, capex: retenuTous.capex + conso.capex }
     const enveloppe = enveloppeDe(cadre, p)
@@ -184,15 +185,44 @@ export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePe
   const b = avecBase ? arrondiCase(base.total, base.capex, base.opex) : null
   const rTous = arrondiCase(retenuTous.total, retenuTous.capex, retenuTous.total - retenuTous.capex)
   const rBase = arrondiCase(retenuAvecBase.total, retenuAvecBase.capex, retenuAvecBase.total - retenuAvecBase.capex)
-  const total = b === null ? null : ligneReste(b.total, rBase.total)
+  const total = b === null ? null : ligneReste(b.total, rBase.total, base.total - retenuAvecBase.total)
   return {
     base: b === null ? { total: null, capex: null, opex: null } : sortie(b),
     retenu: sortie(rTous),
     ecart: {
       etat: total === null ? null : total.etat,
       total: total === null ? null : total.montant,
-      capex: !ventile || b === null ? null : ligneReste(b.capex, rBase.capex),
-      opex: !ventile || b === null ? null : ligneReste(b.opex, rBase.opex),
+      capex: !ventile || b === null ? null : ligneReste(b.capex, rBase.capex, base.capex - retenuAvecBase.capex),
+      opex: !ventile || b === null ? null : ligneReste(b.opex, rBase.opex, base.opex - (retenuAvecBase.total - retenuAvecBase.capex)),
+    },
+  }
+}
+
+/**
+ * Bloc d'un portefeuille de la grille (annuelle) : enveloppe du portefeuille, retenues et projetées du portefeuille, écart, par nature, arrondis au millier,
+ * dans la forme de `VentilationPeriode` (base / retenu / écart). Nul sans enveloppe ou sans portefeuille ; `capex` / `opex` nuls si l'option est désactivée.
+ */
+export const ventilationBlocAnnuelle = (cadre: CadrePeriode, lignes: readonly LignePeriode[], portefeuille: string, ventile: boolean): VentilationPeriode | null => {
+  const enveloppe = enveloppeDe(cadre, portefeuille)
+  if (enveloppe === null) return null
+  const x = cadre.exercice.portefeuilles.find((q) => q.portefeuille === portefeuille)
+  const parts = x === undefined ? null : partsEnveloppe(x.enveloppe, x.enveloppeLignes)
+  const capexBase = parts?.capex ?? enveloppe
+  const siennes = lignes.filter((l) => l.portefeuille === portefeuille)
+  const comptees = siennes.filter((l) => l.retenue || l.projetee)
+  const total = montantRetenu(cadre, siennes) + montantProjete(cadre, siennes)
+  const capex = somme(comptees.map((l) => capexCompte(cadre, l)))
+  const sortie = (t: TroisMontants): { total: number; capex: number | null; opex: number | null } => ({ total: t.total, capex: ventile ? t.capex : null, opex: ventile ? t.opex : null })
+  const b = arrondiCase(enveloppe, capexBase, enveloppe - capexBase)
+  const r = arrondiCase(total, capex, total - capex)
+  const reste = ligneReste(b.total, r.total, enveloppe - total)
+  return {
+    base: sortie(b),
+    retenu: sortie(r),
+    ecart: {
+      etat: reste.etat, total: reste.montant,
+      capex: ventile ? ligneReste(b.capex, r.capex, capexBase - capex) : null,
+      opex: ventile ? ligneReste(b.opex, r.opex, enveloppe - capexBase - (total - capex)) : null,
     },
   }
 }

@@ -1,9 +1,16 @@
 import { ROLES, type Role } from '@cadre/domaine'
 
-const TOUS: readonly Role[] = ROLES
+/**
+ * Rôles qui lisent tout le référentiel (TECH-E02-F05, étape 1). Liste écrite à la main : un rôle ajouté à `ROLES` n'hérite d'aucune lecture
+ * tant qu'il n'est pas classé ici ou dans `ROLES_SANS_LECTURE_GENERALE` (un test le vérifie).
+ */
+export const ROLES_LECTURE_GENERALE = ['architecte', 'decideur', 'porteur', 'lecteur', 'responsable_production'] as const satisfies readonly Role[]
+/** Rôles volontairement exclus des lectures générales (aucun aujourd'hui). */
+export const ROLES_SANS_LECTURE_GENERALE = [] as const satisfies readonly Role[]
+const TOUS: readonly Role[] = ROLES_LECTURE_GENERALE
 /**
  * Idéation (UX-E17, LLD § 3.1) : ouverte à toute personne authentifiée, **même sans rôle**. Une valeur à part (reconnue par identité, `ouverteAuxAuthentifies`) :
- * `TOUS` reste égal à `ROLES`, aucune autre action ne s'ouvre. Pour qui a un rôle, le contenu est celui de `TOUS` (les lecteurs de `PERMISSIONS[a].includes(role)` n'ont rien à changer).
+ * `TOUS` reste la liste des lecteurs généraux, aucune autre action ne s'ouvre. Pour qui a un rôle, le contenu est celui de `TOUS` (les lecteurs de `PERMISSIONS[a].includes(role)` n'ont rien à changer).
  */
 export const AUTHENTIFIES: readonly Role[] = [...ROLES]
 const ARCHITECTE: readonly Role[] = ['architecte']
@@ -44,12 +51,17 @@ export const PERMISSIONS = {
   restaurerVersion: ARCHITECTE,
   // Réversibilité (L4-E06, RG-TRV-02) : l'export complet est réservé aux administrateurs ; le projet n'a pas ce rôle, l'administration est celle de l'architecte
   exporterReferentiel: ARCHITECTE,
+  // Chargement d'un jeu de données (LLD chargement-jeu-donnees) : remplace tout le référentiel, architecte seul (aperçu compris)
+  analyserJeuDonnees: ARCHITECTE,
+  chargerJeuDonnees: ARCHITECTE,
   // Observabilité (L5-E02) : la page de santé est réservée à l'administrateur, c'est-à-dire l'architecte (même hypothèse que l'export)
   lireSante: ARCHITECTE,
   // Licence (L6-E01) : le comptage des contributeurs est réservé à l'administrateur (l'architecte), comme l'export et la santé
   lireLicence: ARCHITECTE,
   // Personnes du client (UX-E15-F07) : l'annuaire se lit et s'écrit en architecte seulement ; le contrôle est dans chaque use case
   listerPersonnes: ARCHITECTE,
+  // Recherche d'une personne à désigner (porteur, responsable) : tout rôle, aucun accès sans rôle ; nom et direction seulement
+  rechercherPersonnes: TOUS,
   inviterPersonne: ARCHITECTE,
   changerRolePersonne: ARCHITECTE,
   retirerAccesPersonne: ARCHITECTE,

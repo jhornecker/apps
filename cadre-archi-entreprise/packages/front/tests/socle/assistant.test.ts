@@ -19,7 +19,7 @@ import * as F from './assistant-fixtures'
 // UX-E10-L6 : gestes d'écriture de l'assistant et de l'import (retenir, rejeter, tout retenir, demander, aperçu puis application,
 // refus). Données générées par packages/application/tests/assistant-fixtures.test.ts.
 
-const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
+const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({ props: { to: { type: [String, Object], default: '#' } }, setup: (p, { slots }) => () => h('a', { href: typeof p.to === 'string' ? p.to : '#' }, slots['default']?.()) })
 const Dialogue = defineComponent({
   props: { titre: { type: String, default: '' } },

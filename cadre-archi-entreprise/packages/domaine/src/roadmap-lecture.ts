@@ -9,6 +9,7 @@ import { dureeReference } from './budget-montants.ts'
 import type { StatutLot } from './lots.ts'
 import { PRIORITES, type Priorite } from './priorisation.ts'
 import { indexDe, trimestreDe, type DateSouhaitee, type Trimestre } from './temps.ts'
+import { comparerCodes } from './ordre-ids.ts'
 
 // Lecture de la Roadmap en lecture seule (UX-E12-F03, LLD UX-E12-L2 § 2.2) : fonctions pures, rien n'est stocké ni écrit, aucune règle ne bloque.
 
@@ -86,7 +87,7 @@ export const rangerParPriorite = <T extends Ligne & { readonly priorite: Priorit
  * bande, par démarrage puis par ID. Les bandes vides sont omises.
  */
 export const rangerParPortefeuille = <T extends Ligne & { readonly portefeuille: string | null }>(lignes: readonly T[], ordre: readonly string[]): readonly { readonly code: string | null; readonly lignes: readonly T[] }[] => {
-  const inconnus = [...new Set(lignes.flatMap((l) => (l.portefeuille !== null && !ordre.includes(l.portefeuille) ? [l.portefeuille] : [])))].toSorted()
+  const inconnus = [...new Set(lignes.flatMap((l) => (l.portefeuille !== null && !ordre.includes(l.portefeuille) ? [l.portefeuille] : [])))].toSorted(comparerCodes)
   const codes: readonly (string | null)[] = [...ordre, ...inconnus, null]
   return codes.flatMap((code) => {
     const siennes = lignes.filter((l) => l.portefeuille === code)

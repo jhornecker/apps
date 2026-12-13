@@ -75,7 +75,7 @@ describe('BarresEmpilees (socle, F09)', () => {
     it('région nommée aria-live, affichée sans interaction, sur le dernier trimestre de l\'exercice (les trimestres estompés sont ignorés)', () => {
       const w = monter(panneau, slot)
       const p = w.get('[data-testid="panneau-trimestre"]')
-      expect(p.attributes('role')).toBe('region')
+      expect(p.element.tagName).toBe('SECTION') // section nommée = région, sans rôle ARIA (Sonar Web:S6819)
       expect(p.attributes('aria-label')).toBe('Détail du trimestre')
       expect(p.attributes('aria-live')).toBe('polite')
       expect(p.text()).toBe('Détail T2')

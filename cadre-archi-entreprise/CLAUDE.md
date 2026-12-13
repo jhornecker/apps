@@ -7,7 +7,7 @@ Cadre est un outil d'animation de la démarche d'architecture : instruire les in
 - Monorepo pnpm, TypeScript `strict` partout.
 - `packages/domaine` et `packages/application` : TypeScript pur, aucune dépendance de framework.
 - `packages/api` : Fastify (ou Hono), une route par use case.
-- `packages/front` : Nuxt 3 + Vue 3 (Composition API, `<script setup lang="ts">`), vue-i18n.
+- `packages/front` : Nuxt 4 + Vue 3 (sources dans `packages/front/app/`) (Composition API, `<script setup lang="ts">`), vue-i18n.
 - `services/rendu-python` : python-pptx / python-docx, appelé par l'API.
 - Stockage : répertoire de fichiers `.md` monté en volume + index SQLite dérivé (`better-sqlite3`).
 - Tests : Vitest (TS), Playwright (parcours front), pytest (rendu).
