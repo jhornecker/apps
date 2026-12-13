@@ -279,6 +279,12 @@ export const PERMISSIONS = {
   // Onglets d'adéquation de la fiche (UX-E19-F02) : l'architecte écrit, un onglet à la fois
   noterAdequationFonctionnelle: ARCHITECTE,
   noterAdequationTechnique: ARCHITECTE,
+  modifierGrapheApplication: ARCHITECTE,
+  importerGrapheMarkdownApplication: ARCHITECTE,
+  trancherContradictionApplication: ARCHITECTE,
+  validerGrapheApplication: ARCHITECTE,
+  ouvrirNcDepuisVerdict: ARCHITECTE,
+  exporterSchemaApplication: TOUS,
   lireSyntheseAdequation: TOUS,
   lireAdequationFonctionnelle: TOUS,
   lireAdequationTechnique: TOUS,
