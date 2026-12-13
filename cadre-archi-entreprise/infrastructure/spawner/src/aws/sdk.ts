@@ -15,9 +15,12 @@ import {
 import {
   CreateServiceCommand,
   DeleteServiceCommand,
+  DeleteTaskDefinitionsCommand,
+  DeregisterTaskDefinitionCommand,
   DescribeServicesCommand,
   DescribeTasksCommand,
   ECSClient,
+  ListTaskDefinitionsCommand,
   ListTasksCommand,
   RegisterTaskDefinitionCommand,
   UpdateServiceCommand,
@@ -337,6 +340,26 @@ export const awsSdk = (c: ConfigEcs): PortAws => {
           }
         }
       }
+    },
+
+    supprimerDefinitions: async (code) => {
+      // Familles exactes `cadre-<code>-<brique>` : le préfixe seul confondrait `a` et `a-b`.
+      const familles = new Set(BRIQUES.map((b) => nomService(code, b)))
+      const lister = async (statut: 'ACTIVE' | 'INACTIVE'): Promise<string[]> => {
+        const arns: string[] = []
+        for (const famille of familles) {
+          let jeton: string | undefined
+          do {
+            const r = await ecs.send(new ListTaskDefinitionsCommand({ familyPrefix: famille, status: statut, ...(jeton !== undefined ? { nextToken: jeton } : {}) }))
+            for (const arn of r.taskDefinitionArns ?? []) if (arn.split('/').pop()?.split(':')[0] === famille) arns.push(arn)
+            jeton = r.nextToken
+          } while (jeton !== undefined)
+        }
+        return arns
+      }
+      for (const arn of await lister('ACTIVE')) await ecs.send(new DeregisterTaskDefinitionCommand({ taskDefinition: arn }))
+      const inactives = await lister('INACTIVE')
+      for (let i = 0; i < inactives.length; i += 10) await ecs.send(new DeleteTaskDefinitionsCommand({ taskDefinitions: inactives.slice(i, i + 10) }))
     },
 
     enregistrerDefinition: async (definition) => {

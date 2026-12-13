@@ -150,6 +150,7 @@ resource "aws_iam_role_policy" "spawner" {
         Effect = "Allow"
         Action = [
           "ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition", "ecs:DescribeTaskDefinition",
+          "ecs:ListTaskDefinitions", "ecs:DeleteTaskDefinitions",
           "ecs:CreateService", "ecs:UpdateService", "ecs:DeleteService", "ecs:DescribeServices",
           "ecs:ListServices", "ecs:TagResource", "ecs:ListTasks", "ecs:DescribeTasks",
         ]

@@ -180,6 +180,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
       'supprimerEntree acme',
       'supprimerGroupes acme',
       'supprimerPointsAcces acme',
+      'supprimerDefinitions acme',
       'supprimerRoleTache acme',
       'supprimerSecret cadre/clients/acme',
       'supprimerEspaceNoms cadre-acme',

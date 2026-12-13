@@ -84,6 +84,8 @@ export type PortAws = {
   /** Groupes de sécurité du client, un par brique, règles remplacées à l'identique ; retourne brique → ID. */
   readonly assurerGroupes: (code: string, groupes: readonly GroupeVoulu[]) => Promise<ReadonlyMap<NomBriqueEcs, string>>
   readonly supprimerGroupes: (code: string) => Promise<void>
+  /** Désinscrit toutes les révisions des définitions de tâche du client (`cadre-<code>-<brique>`), puis les supprime. */
+  readonly supprimerDefinitions: (code: string) => Promise<void>
   readonly enregistrerDefinition: (definition: RegisterTaskDefinitionCommandInput) => Promise<string>
   /** Groupes cibles et règles de l'écouteur (hôte, chemins, en-tête d'origine) ; retourne brique → ARN du groupe cible. */
   readonly assurerEntree: (code: string, routes: readonly RouteVoulue[], entete?: { readonly nom: string; readonly valeur: string }) => Promise<ReadonlyMap<NomBriqueEcs, string>>

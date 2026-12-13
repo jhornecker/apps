@@ -222,6 +222,7 @@ export const supprimer = async (ctx: Contexte, code: string, opts: OptionsSuppre
   await aws.supprimerEntree(code)
   await aws.supprimerGroupes(code)
   await aws.supprimerPointsAcces(code)
+  await aws.supprimerDefinitions(code)
   await aws.supprimerRoleTache(code)
   await aws.supprimerSecret(`cadre/clients/${code}`)
   await aws.supprimerEspaceNoms(`cadre-${code}`)
