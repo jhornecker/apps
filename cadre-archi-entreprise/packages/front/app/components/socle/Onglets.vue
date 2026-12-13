@@ -72,7 +72,7 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
   border-bottom: 1px solid var(--bordure);
   overflow-x: auto;
 }
-.note { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; margin-left: 0.4rem; padding: 0 0.3rem; border-radius: 999px; background: var(--couleur-accent); color: #fff; font-size: 0.75rem; font-weight: 700; }
+.note { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; margin-left: 0.4rem; padding: 0 0.3rem; border-radius: 999px; background: var(--couleur-accent); color: var(--couleur-sur-accent); font-size: 0.75rem; font-weight: 700; }
 .onglet {
   font: inherit;
   padding: 0.6rem 0.1rem;

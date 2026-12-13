@@ -182,6 +182,6 @@ const info = ref('')
 .contradictions { list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.4rem; font-size: 0.85rem; }
 .contradictions li { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
 .fleche { color: var(--texte-secondaire); font-size: 1.3rem; }
-.bouton-export { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.35rem 0.75rem; border: 1.5px solid var(--couleur-export, #0e7c86); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-export, #0e7c86); }
+.bouton-export { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.35rem 0.75rem; border: 1.5px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); }
 .bouton-export:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 </style>

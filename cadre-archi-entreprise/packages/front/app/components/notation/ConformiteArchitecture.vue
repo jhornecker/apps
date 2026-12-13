@@ -268,7 +268,7 @@ const comment = computed(() => (globale.value.familles.length === 0
 .aide, .comment { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.82rem; }
 .comment { margin: 0.7rem 0 0; }
 .globale { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; }
-.note { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 0.4rem; background: var(--couleur-accent); color: #fff; }
+.note { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 0.4rem; background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .discret { color: var(--texte-secondaire); font-size: 0.8rem; }
 .liste { display: grid; font-size: 0.88rem; }
 .entete, .famille { display: grid; grid-template-columns: 11rem 8rem minmax(0, 1fr) 2rem; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; }
@@ -286,14 +286,14 @@ const comment = computed(() => (globale.value.familles.length === 0
 .segments { display: inline-flex; border: 1px solid var(--bordure-forte); border-radius: 0.4rem; overflow: hidden; }
 .segments button { all: unset; cursor: pointer; padding: 0.25rem 0.6rem; font-size: 0.8rem; border-right: 1px solid var(--bordure); background: var(--surface); }
 .segments button:last-child { border-right: 0; }
-.segments button.coche { background: var(--couleur-accent); color: #fff; }
+.segments button.coche { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .segments button:disabled { cursor: default; }
 .segments button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }
 .panneau { display: grid; gap: 0.5rem; margin: 0.4rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
 .choix { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--bordure-forte); border-radius: 0.4rem; overflow: hidden; width: fit-content; }
 .choix button { all: unset; cursor: pointer; padding: 0.3rem 0.7rem; font-size: 0.84rem; border-right: 1px solid var(--bordure); background: var(--surface); }
 .choix button:last-child { border-right: 0; }
-.choix button.coche { background: var(--couleur-accent); color: #fff; }
+.choix button.coche { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .choix button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }
 .motif { display: flex; gap: 0.6rem; align-items: center; font-size: 0.84rem; }
 .motif input { flex: 1; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
