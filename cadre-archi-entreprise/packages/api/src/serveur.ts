@@ -3,7 +3,8 @@ import { assainirChampsJournal, METHODES_HTTP } from '@cadre/domaine'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
-import { decrire, noterRouteFastify } from './catalogue.ts'
+import { catalogueDe, decrire, noterRouteFastify, type EntreeCatalogue } from './catalogue.ts'
+import { ENTETE_INTERNE, naturePermise, verifierJetonAssistant, type Provenance, type ReglageProvenanceAutre, type SecretsInternes } from './provenance.ts'
 import { enregistrerSwagger, estRouteSwagger } from './swagger.ts'
 import { enregistrerRoutesPersonnes } from './routes-personnes.ts'
 import { routeSansRole } from './routes-sans-role.ts'
@@ -12,6 +13,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** Identité de la requête : à passer aux use cases composés pour cette requête. */
     identite: Identite
+    /** Canal de l'appel (UX-E18-F05), calculé par le hook d'authentification. */
+    provenance: Provenance
   }
 }
 
@@ -27,6 +30,15 @@ export type OptionsServeur = {
   /** Annuaire des personnes du client (UX-E15-F07) et nom d'affichage du client ; sans annuaire (`aucun`), l'écran Utilisateurs est fermé. */
   /** Documentation interactive du catalogue (UX-E18-F04) : développement local seulement, sans jeton ; jamais en production. */
   readonly swagger?: boolean
+  /** Vérifie un jeton d'audience du MCP (clients externes : Claude, Copilot…) : provenance `autre`. Absent : aucun jeton de ce canal n'est accepté. */
+  readonly authentifierMcp?: (jeton: string) => Promise<Utilisateur | undefined>
+  /** Natures ouvertes à `autre` : `lecture` par défaut. */
+  readonly provenanceAutre?: ReglageProvenanceAutre
+  /** Secrets du processus pour les appels internes de l'assistant (jeton signé + en-tête réservé). Absents : provenance `assistant` impossible. */
+  readonly secretsInternes?: SecretsInternes
+  readonly maintenant?: () => Date
+  /** Refus `provenance_non_permise` : provenance, nature et opération seulement (jamais d'identité ni de corps). */
+  readonly refusProvenance?: (e: { readonly provenance: Provenance; readonly nature: string; readonly operation: string }) => void
   readonly personnes?: { readonly annuaire: AnnuairePersonnes; readonly nomClient?: string | undefined; readonly journalTechnique?: Journal | undefined }
 }
 
@@ -100,15 +112,32 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   // (hors limite par utilisateur) pourraient saturer le CPU et l'IdP.
   const echecs = compteurEchecs(options.debit?.max ?? 300, options.debit?.fenetreMs ?? 60_000)
   serveur.decorateRequest('identite', undefined as unknown as Identite)
+  serveur.decorateRequest('provenance', 'interface')
   serveur.addHook('onRequest', async (req, reponse) => {
     req.identite = AUCUNE_IDENTITE
+    req.provenance = 'interface'
     const chemin = req.url.split('?')[0] ?? ''
     if (ROUTES_PUBLIQUES.has(chemin) || (options.swagger === true && estRouteSwagger(chemin))) return
     if (echecs.bloque(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
     const jeton = jetonBearer(req)
     let utilisateur: Utilisateur | undefined
     try {
-      utilisateur = jeton === undefined || options.authentifier === undefined ? undefined : await options.authentifier(jeton)
+      const interne = req.headers[ENTETE_INTERNE]
+      if (interne !== undefined) {
+        // Appel interne de l'assistant : l'en-tête secret du processus ET un jeton signé valide. Un jeton arrivé par le BFF ou de l'extérieur n'a pas l'en-tête : refusé.
+        const secrets = options.secretsInternes
+        if (secrets === undefined || interne !== secrets.entete || jeton === undefined) utilisateur = undefined
+        else {
+          utilisateur = verifierJetonAssistant(secrets, jeton, Math.floor((options.maintenant?.() ?? new Date()).getTime() / 1000))
+          req.provenance = 'assistant'
+        }
+      } else {
+        utilisateur = jeton === undefined || options.authentifier === undefined ? undefined : await options.authentifier(jeton)
+        if (utilisateur === undefined && jeton !== undefined && options.authentifierMcp !== undefined) {
+          utilisateur = await options.authentifierMcp(jeton)
+          if (utilisateur !== undefined) req.provenance = 'autre'
+        }
+      }
     } catch (e) {
       // UX-E15-F08 : jeton valide, adresse hors des domaines du client. Code neutre, jamais l'adresse ; ce n'est pas un échec de jeton (pas de compte par IP).
       if (e instanceof ErreurDomaineNonAutorise) return reponse.code(403).send({ erreur: 'domaine_non_autorise' })
@@ -121,6 +150,19 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     // Jeton valide mais aucun rôle Cadre (personne du tenant sans rôle d'application) : rien n'est lisible, sauf l'idéation (UX-E17) ; ailleurs le front affiche « accès refusé ».
     if (utilisateur.roles.length === 0 && !routeSansRole(chemin)) return reponse.code(403).send({ erreur: 'aucun_role' })
     req.identite = { utilisateur: () => utilisateur }
+  })
+
+  // Provenance (UX-E18-F05) : après l'authentification, avant le cas d'usage. Une nature non permise à la provenance est refusée et journalisée.
+  const reglageAutre = options.provenanceAutre ?? 'lecture'
+  let naturesParRoute: ReadonlyMap<string, EntreeCatalogue> | undefined
+  serveur.addHook('onRequest', async (req, reponse) => {
+    if (req.provenance !== 'autre') return
+    naturesParRoute ??= new Map(catalogueDe(serveur).map((e) => [`${e.methode} ${e.chemin}`, e]))
+    const entree = naturesParRoute.get(`${req.method} ${req.routeOptions.url ?? ''}`)
+    if (entree === undefined) return
+    if (naturePermise('autre', entree.nature, reglageAutre)) return
+    options.refusProvenance?.({ provenance: 'autre', nature: entree.nature, operation: entree.operation })
+    return reponse.code(403).send({ erreur: 'provenance_non_permise' })
   })
 
   // Chargement d'un jeu de données (UX-E19) : tant que le référentiel est remplacé, toute route autre que `GET /moi` rend 503. Posé après l'authentification

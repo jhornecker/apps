@@ -21,6 +21,7 @@ import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
 import { creerServeur, journalAccesStructure } from './serveur.ts'
 import { swaggerDemande } from './swagger.ts'
+import { creerSecretsInternes, lireReglageProvenanceAutre } from './provenance.ts'
 
 /** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
 const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] === '1' && process.env['NODE_ENV'] !== 'production'
@@ -148,8 +149,16 @@ try {
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }
+  // Provenance (UX-E18-F05). Canal MCP (provenance `autre`) : seulement si `CADRE_MCP_AUDIENCE` est réglée, mêmes émetteur et groupes que l'API, audience distincte.
+  const audienceMcp = process.env['CADRE_MCP_AUDIENCE']
+  if (audienceMcp !== undefined && audienceMcp !== '' && audienceMcp === configuration.oidc.audience) throw new ErreurDemarrage('CADRE_MCP_AUDIENCE doit être distincte de CADRE_OIDC_AUDIENCE (un jeton de l’API ne doit pas servir au canal MCP)')
+  const authentifierMcp = audienceMcp === undefined || audienceMcp === '' ? undefined : creerVerificateurJetons({ emetteur: configuration.oidc.emetteur, audience: audienceMcp, claimGroupes: configuration.oidc.claimGroupes, groupes: configuration.groupes, domainesAutorises: configuration.domainesAutorises })
   const serveur = await creerServeur({
     swagger: swaggerDemande(process.env),
+    ...(authentifierMcp === undefined ? {} : { authentifierMcp }),
+    provenanceAutre: lireReglageProvenanceAutre(process.env),
+    secretsInternes: creerSecretsInternes(),
+    refusProvenance: (e) => journal.ecrire('avertissement', 'provenance_non_permise', { ...e }),
     personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },
     authentifier: creerVerificateurJetons(
       {
