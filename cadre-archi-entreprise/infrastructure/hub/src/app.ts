@@ -452,6 +452,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   }
   action('arreter', 'arreter', 'arret', 'Demande déposée')
   action('demarrer', 'demarrer', 'demarrage', 'Demande déposée')
+  action('appliquer', 'appliquer', 'application', 'Demande déposée (application ou nouvel essai du déploiement)')
   action('sauvegarder', 'sauvegarder', 'sauvegarde', 'Demande déposée (sauvegarde du référentiel)')
 
   app.post<{ Params: { code: string } }>('/clients/:code/mettre-a-jour', async (req, reponse) => {
