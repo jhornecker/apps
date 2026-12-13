@@ -3,13 +3,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref, type Ref } from 'vue'
 import AjoutTechnologie from '~/components/notation/AjoutTechnologie.vue'
-import BlocArchitecture from '~/components/notation/BlocArchitecture.vue'
 import CarteTime from '~/components/notation/CarteTime.vue'
 import DialogueMotif from '~/components/notation/DialogueMotif.vue'
 import OngletNotation from '~/components/notation/OngletNotation.vue'
 import TableauParc from '~/components/notation/TableauParc.vue'
 import TechnologiesUtilisees from '~/components/notation/TechnologiesUtilisees.vue'
-import { brouillonDe, useNotationBrouillon } from '~/composables/useNotationBrouillon'
+import { useNotationBrouillon } from '~/composables/useNotationBrouillon'
 import { creerI18n } from '~/i18n/options'
 import PageApplications from '~/pages/applications.vue'
 import { ongletDeUrl, ongletsFiche } from '~/utils/fiches/onglets'
@@ -67,7 +66,7 @@ describe('onglet Notation : enregistrer (M1, M2)', () => {
       return c.endsWith('/onglet') ? onglet : F.apercuForce
     })
     ecrire.mockImplementation(async () => { ordre.push('ecrire'); return {} })
-    const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
+    const w = mount(OngletNotation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
     await flushPromises()
     await w.find('#retenue-sante').setValue('2')
     // Aperçu pas encore revenu : le bouton est désactivé.
@@ -94,7 +93,7 @@ describe('onglet Notation : enregistrer (M1, M2)', () => {
       if (c.endsWith('/onglet')) return onglet
       throw Object.assign(new Error('x'), { statusCode: 400 })
     })
-    const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
+    const w = mount(OngletNotation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
     await flushPromises()
     await w.find('#retenue-sante').setValue('2')
     await vi.advanceTimersByTimeAsync(300)
@@ -107,12 +106,13 @@ describe('onglet Notation : enregistrer (M1, M2)', () => {
     vi.useFakeTimers()
     const lire = api(async (c) => (c.endsWith('/onglet') ? onglet : F.apercuDetteForte))
     ecrire.mockImplementation(async () => { throw Object.assign(new Error('refus'), { statusCode: 400, data: { code: 'validation', chemin: 'familles', detail: 'regle_inconnue' } }) })
-    const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
+    const w = mount(OngletNotation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
     await flushPromises()
     await w.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === 'forte')?.setValue(true)
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     const lectures = lire.mock.calls.filter(([c]) => c.endsWith('/onglet')).length
+    await w.find('textarea[required]').setValue('Avis général')
     await w.find('.pied .bouton.principal').trigger('click')
     await flushPromises()
     expect(ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/noterApplication'])
@@ -183,22 +183,6 @@ describe('écritures directes du parc et de l’onglet (m10)', () => {
     expect(a.emitted('ajoute')).toHaveLength(1)
   })
 
-  it('architecture : note de l’architecte et avis par famille remontent au brouillon', async () => {
-    const b = brouillonDe(onglet)
-    const w = mount(BlocArchitecture, {
-      props: {
-        architecture: onglet.architecture, apercu: onglet.apercu, modifiable: true,
-        architecte: b.architecte, 'onUpdate:architecte': (v: string) => { b.architecte = v },
-        familles: b.familles, 'onUpdate:familles': (v: Record<string, string>) => { b.familles = v },
-      },
-      global: global(),
-    })
-    await w.findAll('select')[1]?.setValue('ecart_majeur')
-    expect(b.familles['integration']).toBe('ecart_majeur')
-    await w.findAll('[role="radio"]').find((r) => r.text() === 'Note de l’architecte' || r.text().startsWith('Note de l'))?.trigger('click')
-    await w.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === '4')?.setValue(true)
-    expect(b.architecte).toBe('4')
-  })
 })
 
 describe('carte TIME et navigation (m10, g)', () => {
@@ -232,8 +216,10 @@ describe('carte TIME et navigation (m10, g)', () => {
     expect(w.text()).toContain('Un changement de classement TIME passe par un ADR.')
   })
 
-  it('?onglet=notation ouvre l’onglet Notation d’une application ; autre valeur : la synthèse', () => {
-    expect(ongletDeUrl('notation')).toBe('notation')
+  it('?onglet=notation et ?onglet=evaluations sont redirigés vers l’adéquation ; autre valeur : la synthèse', () => {
+    expect(ongletDeUrl('notation')).toBe('adequation-fonctionnelle')
+    expect(ongletDeUrl('evaluations')).toBe('adequation-technique')
+    expect(ongletDeUrl('adequation-technique')).toBe('adequation-technique')
     expect(ongletDeUrl('budget')).toBe('budget')
     expect(ongletDeUrl('inconnu')).toBe('synthese')
     expect(ongletDeUrl(undefined)).toBe('synthese')
@@ -243,6 +229,6 @@ describe('carte TIME et navigation (m10, g)', () => {
       sections: [], citePar: [], commentaires: [], piecesJointes: [], brut: { id: 'APP-002', type: 'application', titre: 'Portail distributeurs', statut: 'actuelle' },
       modifiable: [], empreinte: null, hierarchie: null,
     }
-    expect(ongletsFiche(app, t, false).map((o) => o.cle)).toEqual(['synthese', 'notation', 'evaluations', 'commentaires', 'documents', 'historique'])
+    expect(ongletsFiche(app, t, false).map((o) => o.cle)).toEqual(['synthese', 'adequation-fonctionnelle', 'adequation-technique', 'commentaires', 'documents', 'historique'])
   })
 })

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 /** Onglets ARIA (tablist) : flèches, Début et Fin déplacent la sélection. Le contenu est dans le slot de l'onglet actif. */
-export type Onglet = { cle: string; libelle: string; compteur?: number }
+export type Onglet = { cle: string; libelle: string; compteur?: number; /** Note sur 5 montrée en pastille bleue (fiche d'adéquation) ; l'étiquette lue au clavier garde le libellé et la note. */ note?: number }
 const props = defineProps<{ onglets: readonly Onglet[]; modelValue: string; etiquette: string }>()
 const emit = defineEmits<{ 'update:modelValue': [cle: string] }>()
 const base = useId()
@@ -46,7 +46,10 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
         @click="emit('update:modelValue', o.cle)"
         @keydown="toucher($event, i)"
       >
-        {{ o.libelle }}<span v-if="o.compteur !== undefined"> ({{ o.compteur }})</span>
+        {{ o.libelle }}<span v-if="o.compteur !== undefined"> ({{ o.compteur }})</span><span
+          v-if="o.note !== undefined"
+          class="note"
+        >{{ o.note }}</span>
       </button>
     </div>
     <div
@@ -69,6 +72,7 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
   border-bottom: 1px solid var(--bordure);
   overflow-x: auto;
 }
+.note { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; margin-left: 0.4rem; padding: 0 0.3rem; border-radius: 999px; background: var(--couleur-accent); color: var(--couleur-sur-accent); font-size: 0.75rem; font-weight: 700; }
 .onglet {
   font: inherit;
   padding: 0.6rem 0.1rem;

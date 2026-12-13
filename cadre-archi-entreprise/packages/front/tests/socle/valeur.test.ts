@@ -70,19 +70,24 @@ describe('utilitaires de la valeur', () => {
     expect(ongletDeUrl('valeur')).toBe('valeur')
     expect(propsOngletValeur({ ...fiche('initiative'), brut: { ...fiche('initiative').brut, portefeuille: 'dig' } })).toMatchObject({ id: 'X', titre: 'X', portefeuille: 'dig' })
   })
-  it('useOngletUrl : suit `?onglet=` ; un choix à la main retire `?onglet=` ; un autre objet relit l’URL (audit m6)', async () => {
+  it('useOngletUrl : suit `?onglet=` ; un choix de la main change l’URL (retour arrière) ; la synthèse est sans paramètre ; un onglet absent de l’objet ouvre la synthèse ; les anciens liens sont redirigés', async () => {
     const route = reactive<{ params: { id: string }; query: Record<string, string | undefined> }>({ params: { id: 'INI-001' }, query: { onglet: 'valeur' } })
     const naviguer = vi.fn(async (cible: { query: Record<string, string | undefined> }) => { route.query = cible.query })
     vi.stubGlobal('useRoute', () => route)
     vi.stubGlobal('navigateTo', naviguer)
-    const onglet = useOngletUrl(computed(() => route.params.id))
+    const valides = ref<readonly string[]>(['synthese', 'valeur', 'lots', 'budget'])
+    const onglet = useOngletUrl(computed(() => route.params.id), valides)
     expect(onglet.value).toBe('valeur')
     onglet.value = 'lots'
     await nextTick()
-    expect(naviguer).toHaveBeenCalledWith({ query: { onglet: undefined } }, { replace: true })
-    route.query = { onglet: 'budget' }
+    expect(naviguer).toHaveBeenLastCalledWith({ query: { onglet: 'lots' } })
+    onglet.value = 'synthese'
+    expect(naviguer).toHaveBeenLastCalledWith({ query: { onglet: undefined } })
+    route.query = { onglet: 'planning' }
+    expect(onglet.value).toBe('synthese')
+    route.query = { onglet: 'notation' }
     await nextTick()
-    expect(onglet.value).toBe('budget')
+    expect(naviguer).toHaveBeenLastCalledWith({ query: { onglet: 'adequation-fonctionnelle' } }, { replace: true })
     route.query = {}
     route.params.id = 'INI-002'
     await nextTick()

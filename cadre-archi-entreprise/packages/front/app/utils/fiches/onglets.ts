@@ -3,16 +3,25 @@ import type { FicheVue } from './types'
 
 // Onglets de la fiche générique (sortis de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : quels onglets selon le type, lesquels s'ouvrent par l'URL.
 
-export type OngletFiche = { cle: string; libelle: string; compteur?: number }
+export type OngletFiche = { cle: string; libelle: string; compteur?: number; note?: number }
 type Traduire = (cle: string) => string
 
 /**
- * Onglets qu'on peut ouvrir par l'URL (`?onglet=`) : `budget` (lien « chiffrer » de l'étape Arbitrer, UX-E04-F17, et fiche latérale F20),
- * `notation` (liens « Noter » de la carte TIME et du parc, UX-E10-F08, F09), `evaluations` (fil d'une évaluation, UX-E10-F11), `valeur` (lien « Compléter » de la porte B
- * et « Noter » de la synthèse, UX-E08-F02, F03). Autre valeur ou absente : la synthèse.
+ * Tous les onglets s'ouvrent par l'URL (`?onglet=`), sans exception : retour arrière, rechargement et lien direct rouvrent le même onglet (UX-E19). `synthese` est l'onglet
+ * par défaut (sans paramètre). Une valeur inconnue ouvre la synthèse ; le composable `useOngletUrl` écarte aussi un onglet que l'objet n'a pas.
  */
-export const ONGLETS_URL = ['budget', 'notation', 'evaluations', 'valeur'] as const
-export const ongletDeUrl = (q: unknown): string => (typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese')
+export const ONGLETS_URL = [
+  'synthese', 'adequation-fonctionnelle', 'adequation-technique', 'qualification', 'valeur', 'lots', 'planning', 'budget', 'gouvernance', 'mep', 'schemas', 'decisions', 'seance',
+  'commentaires', 'documents', 'historique',
+] as const
+/** Anciens liens (carte TIME, fil d'une évaluation, signets) : « Notation » et « Évaluations » disparaissent, leur lien est redirigé vers l'adéquation qui les remplace. */
+export const ONGLETS_ANCIENS: Readonly<Record<string, string>> = { notation: 'adequation-fonctionnelle', evaluations: 'adequation-technique' }
+export const ongletAncien = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS[q] ?? null) : null)
+export const ongletDeUrl = (q: unknown): string => {
+  const ancien = ongletAncien(q)
+  if (ancien !== null) return ancien
+  return typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese'
+}
 
 /** Propriétés de l'onglet Valeur (UX-E08-F03) tirées de la fiche : l'initiative telle que lue, son titre et son portefeuille. */
 export const propsOngletValeur = (fiche: FicheVue): { id: string; titre: string; portefeuille: string | null; initiative: InitiativeValeur } => ({
@@ -21,6 +30,9 @@ export const propsOngletValeur = (fiche: FicheVue): { id: string; titre: string;
   portefeuille: (fiche.brut['portefeuille'] as string | null | undefined) ?? null,
   initiative: fiche.brut as InitiativeValeur,
 })
+
+/** Note retenue d'une adéquation, montrée en pastille sur l'onglet ; sans note, pas de pastille. */
+const note = (x: unknown): { note?: number } => (typeof x === 'number' ? { note: x } : {})
 
 const longueur = (x: unknown): number => (Array.isArray(x) ? x.length : 0)
 
@@ -41,8 +53,8 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
       ]
     case 'application':
       return [
-        { cle: 'notation', libelle: t('fiche.onglet.notation') },
-        { cle: 'evaluations', libelle: t('fiche.onglet.evaluations'), compteur: fiche.citePar.find((g) => g.type === 'evaluation')?.lignes.length ?? 0 },
+        { cle: 'adequation-fonctionnelle', libelle: t('adequation.onglet.fonctionnelle'), ...note(fiche.brut['adequationFonctionnelle']) },
+        { cle: 'adequation-technique', libelle: t('adequation.onglet.technique'), ...note(fiche.brut['santeTechnique']) },
       ]
     case 'instance':
       return [{ cle: 'seance', libelle: t('fiche.onglet.seance') }]

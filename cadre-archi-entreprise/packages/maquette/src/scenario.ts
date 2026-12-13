@@ -19,6 +19,10 @@ export const jouerScenario = async (routeur: Routeur, horloge: HorlogeMaquette):
 
   jour('2026-11-03')
   await commande('mettreAJourApplication', { id: 'APP-001', version: '9.1' })
+  // APP-010 : la fiche des maquettes de l'adéquation (UX-E19) : critères fonctionnels et dette renseignés, 850 utilisateurs
+  await commande('renseignerCriteres', { id: 'APP-010', criteres: { dette: 'forte', completude: 'partielle', satisfaction: 'bonne' }, nombreUtilisateurs: 850 })
+  await commande('retenirNotes', { id: 'APP-010', sante: { mode: 'proposee' }, adequation: { mode: 'proposee' } })
+
   jour('2026-11-10')
   await commande('mettreAJourApplication', { id: 'APP-001', version: '9.2' })
   await commande('renseignerCriteres', { id: 'APP-001', criteres: { dette: 'forte', stabilite: 'moyenne', completude: 'partielle', satisfaction: 'mauvaise', contournements: 'nombreux' }, nombreUtilisateurs: 1400 })
