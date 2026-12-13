@@ -291,6 +291,8 @@ export const PERMISSIONS = {
   lireSyntheseAdequation: TOUS,
   lireAdequationFonctionnelle: TOUS,
   lireAdequationTechnique: TOUS,
+  apercuAdequationFonctionnelle: TOUS,
+  apercuAdequationTechnique: TOUS,
   marquerNotationRevue: ARCHITECTE,
   lireSeuilsNotation: TOUS,
   modifierSeuilsNotation: ARCHITECTE,

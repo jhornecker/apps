@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { transformationFonctionnelle, transformationTechnique, type Appliquer, type SaisieFonctionnelle, type SaisieTechnique } from '../commandes/noter-adequation.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { TraitLien, traitsLiens } from './evaluation-ecran.ts'
 import { geste } from './notation-parc.ts'
@@ -123,13 +124,20 @@ const revueDe = (app: Application, axe: AxeNotation, ctx: Contexte, signaux: Ret
 }
 
 /** Contexte de lecture commun : l'application, ses technologies, les règles (la cascade en a besoin). */
-const lire = async (deps: Deps, action: 'lireSyntheseAdequation' | 'lireAdequationFonctionnelle' | 'lireAdequationTechnique', id: string) => {
+const lire = async (
+  deps: Deps, action: 'lireSyntheseAdequation' | 'lireAdequationFonctionnelle' | 'lireAdequationTechnique' | 'apercuAdequationFonctionnelle' | 'apercuAdequationTechnique', id: string,
+  transformation?: Result<Appliquer, ErreurCommande>,
+) => {
   const acces = autoriser(deps, action, id)
   if (!acces.ok) return acces
+  if (transformation !== undefined && !transformation.ok) return transformation
   const lu = await lireApplication(deps, id)
   if (!lu.ok) return lu
   const [ctx, initiatives] = await Promise.all([contexte(deps, lu.valeur), tous(deps.index, 'initiative')])
-  return ok({ app: lu.valeur, u: acces.valeur, ctx, regles: ctx.regles, initiatives })
+  // Aperçu : la saisie du brouillon est appliquée en mémoire, rien n'est écrit ; mêmes contrôles que l'enregistrement.
+  const app = transformation === undefined ? ok(lu.valeur) : transformation.valeur(lu.valeur, ctx.regles, acces.valeur.id, ctx.aujourdhui)
+  if (!app.ok) return app
+  return ok({ app: app.valeur, u: acces.valeur, ctx, regles: ctx.regles, initiatives })
 }
 
 const apercuAxe = (app: Application, axe: AxeNotation, ctx: Contexte, regles: readonly Regle[]): z.infer<typeof AxeApercu> => {
@@ -177,10 +185,8 @@ export const lireSyntheseAdequation =
   }
 
 /** Onglet « Adéquation fonctionnelle » : critères, aperçu de la note, avis, mise à jour. Tout rôle reconnu. */
-export const lireAdequationFonctionnelle =
-  (deps: Deps) =>
-  async (entree: { id: string }): Promise<Result<AdequationFonctionnelle, ErreurCommande>> => {
-    const l = await lire(deps, 'lireAdequationFonctionnelle', entree.id)
+const construireFonctionnelle = async (deps: Deps, action: 'lireAdequationFonctionnelle' | 'apercuAdequationFonctionnelle', id: string, saisie?: SaisieFonctionnelle): Promise<Result<AdequationFonctionnelle, ErreurCommande>> => {
+    const l = await lire(deps, action, id, saisie === undefined ? undefined : transformationFonctionnelle(saisie))
     if (!l.ok) return l
     const { app, u, ctx, regles, initiatives } = l.valeur
     const { n } = resume({ app, ctx, regles, initiatives }, 'adequation')
@@ -195,7 +201,14 @@ export const lireAdequationFonctionnelle =
       revue: revueDe(app, 'adequation', ctx, signaux, null, n.revue.motifs.filter((m) => m.motif === 'livraison')),
       gestes: { noter: geste(u, 'noterAdequationFonctionnelle') },
     })
-  }
+}
+export const lireAdequationFonctionnelle = (deps: Deps) => (entree: { id: string }): Promise<Result<AdequationFonctionnelle, ErreurCommande>> =>
+  construireFonctionnelle(deps, 'lireAdequationFonctionnelle', entree.id)
+/** Aperçu de l'onglet fonctionnel avec la saisie du brouillon (rien n'est écrit) : l'écran n'a rien à calculer. */
+export const apercuAdequationFonctionnelle = (deps: Deps) => (entree: { id: string } & SaisieFonctionnelle): Promise<Result<AdequationFonctionnelle, ErreurCommande>> => {
+  const { id, ...saisie } = entree
+  return construireFonctionnelle(deps, 'apercuAdequationFonctionnelle', id, saisie)
+}
 
 const comptesDe = (verdicts: readonly VerdictApplication[], actives: number) => {
   const c = (niveau: VerdictApplication['niveau']) => verdicts.filter((v) => v.niveau === niveau).length
@@ -203,10 +216,8 @@ const comptesDe = (verdicts: readonly VerdictApplication[], actives: number) => 
 }
 
 /** Onglet « Adéquation technique » : santé, conformité à l'architecture (cascade), schémas C1 / C2, avis, mise à jour. Tout rôle reconnu. */
-export const lireAdequationTechnique =
-  (deps: Deps) =>
-  async (entree: { id: string }): Promise<Result<AdequationTechnique, ErreurCommande>> => {
-    const l = await lire(deps, 'lireAdequationTechnique', entree.id)
+const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique' | 'apercuAdequationTechnique', id: string, saisie?: SaisieTechnique): Promise<Result<AdequationTechnique, ErreurCommande>> => {
+    const l = await lire(deps, action, id, saisie === undefined ? undefined : transformationTechnique(saisie))
     if (!l.ok) return l
     const { app, u, ctx, regles, initiatives } = l.valeur
     const { n } = resume({ app, ctx, regles, initiatives }, 'sante')
@@ -261,5 +272,12 @@ export const lireAdequationTechnique =
         ncAOuvrir,
       },
     })
-  }
+}
+export const lireAdequationTechnique = (deps: Deps) => (entree: { id: string }): Promise<Result<AdequationTechnique, ErreurCommande>> => construireTechnique(deps, 'lireAdequationTechnique', entree.id)
+/** Aperçu de l'onglet technique avec la saisie du brouillon (verdicts, niveaux, note globale) : la cascade est celle du serveur, rien n'est écrit. */
+export const apercuAdequationTechnique = (deps: Deps) => (entree: { id: string } & SaisieTechnique): Promise<Result<AdequationTechnique, ErreurCommande>> => {
+  const { id, ...saisie } = entree
+  return construireTechnique(deps, 'apercuAdequationTechnique', id, saisie)
+}
+
 
