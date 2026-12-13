@@ -82,7 +82,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
     <div class="grille">
       <div class="colonne">
         <BandeauAssistant
-          v-if="(notation.propositions?.enAttente ?? 0) > 0"
+          :discret="(notation.propositions?.enAttente ?? 0) === 0"
           :application="lu.application.id"
           :propositions="notation.propositions"
           :demander="notation.gestes.assistant"

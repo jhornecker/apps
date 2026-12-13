@@ -50,11 +50,13 @@ const charger = async (): Promise<void> => {
     fiche.value = lue
     etat.value = 'pret'
     const r = rubriqueDeType(fiche.value.type)
+    // Application : le nom en titre (l'identifiant est dans le bandeau), le fil se limite à la rubrique ; le titre ne se coupe plus à « A. ».
+    const parNom = fiche.value.type === 'application'
     definirEcran({
-      titre: `${fiche.value.id} · ${fiche.value.titre}`,
+      titre: parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`,
       fil: [
         ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
-        { libelle: fiche.value.id },
+        ...(parNom ? [] : [{ libelle: fiche.value.id }]),
       ],
     })
   } catch (e) {

@@ -20,6 +20,9 @@ export const jouerScenario = async (routeur: Routeur, horloge: HorlogeMaquette):
   jour('2026-11-03')
   await commande('mettreAJourApplication', { id: 'APP-001', version: '9.1' })
   // APP-010 : la fiche des maquettes de l'adéquation (UX-E19) : critères fonctionnels et dette renseignés, 850 utilisateurs
+  // Responsables désignés par leur identifiant d'annuaire : la fiche affiche leur nom, pas l'identifiant.
+  await commande('mettreAJourApplication', { id: 'APP-010', responsableMetier: 'u-sophie', responsableIt: 'u-thomas' })
+  await commande('mettreAJourApplication', { id: 'APP-002', responsableMetier: 'u-lea', responsableIt: 'u-thomas' })
   // Les deux onglets sont écrits comme sur l'écran (avis général obligatoire, verdicts à trois niveaux, graphe validé) : la mise à jour porte sa date et son auteur.
   await commande('noterAdequationFonctionnelle', {
     id: 'APP-010',

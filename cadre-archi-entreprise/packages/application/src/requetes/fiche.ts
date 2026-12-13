@@ -47,6 +47,8 @@ export type Fiche = {
 /** Identifiants de personne que la fiche montre (déjà lisibles : ils viennent de l'objet que l'appelant a le droit de lire). */
 const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
   ...objet.commentaires.map((c) => c.auteur),
+  // Responsables d'une application : un identifiant d'annuaire s'affiche par son nom, un texte libre reste tel quel.
+  ...(objet.type === 'application' ? [objet.responsableMetier, objet.responsableIt] : []),
   ...objet.piecesJointes.map((p) => p.ajoutePar),
   ...(objet.type === 'decision' ? [objet.validePar, ...objet.trace.map((e) => e.auteur), ...objet.taches.map((t) => t.cloturePar)] : []),
   // Personnes désignées par l'annuaire (porteur, responsable) : leur nom suit l'annuaire (LLD annuaire-partout § 4).

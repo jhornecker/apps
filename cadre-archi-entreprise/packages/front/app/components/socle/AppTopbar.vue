@@ -190,7 +190,8 @@ const roleLibelle = computed(() => {
   background: var(--surface);
   border-bottom: 1px solid var(--bordure);
 }
-.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1; min-width: 0; }
+.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1 0 24rem; min-width: 0; }
+.utilisateur { flex: none; white-space: nowrap; }
 .fil { color: var(--texte-secondaire); white-space: nowrap; }
 .fil a { color: inherit; text-decoration: none; }
 .titre { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
