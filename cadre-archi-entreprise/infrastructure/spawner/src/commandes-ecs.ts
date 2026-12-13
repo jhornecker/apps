@@ -31,8 +31,7 @@ import {
   supprimerDossier,
   verifierCode,
 } from './registre.ts'
-import { dossierVolume } from './rendu-compose.ts'
-import { definitionTache, rendreEcs, type NomBriqueEcs, type PlanEcs } from './rendu-ecs.ts'
+import { definitionTache, dossierVolumeEcs, rendreEcs, type NomBriqueEcs, type PlanEcs } from './rendu-ecs.ts'
 import type { Secrets } from './secrets.ts'
 
 /**
@@ -182,7 +181,7 @@ export const demarrer = async (ctx: Contexte, code: string): Promise<void> => {
 
 /** Sauvegarde le référentiel s'il existe ; sinon (API jamais démarrée) il n'y a rien à sauvegarder et l'opération continue. */
 const sauvegarderSiReferentiel = async (ctx: Contexte, code: string): Promise<void> => {
-  const referentiel = dossierVolume(ctx.racine, code, 'referentiel')
+  const referentiel = dossierVolumeEcs(ctx.racine, code, 'referentiel')
   if (await stat(referentiel).then((x) => x.isDirectory(), () => false)) await sauvegarder(ctx, code)
   else ctx.ecrire(`Client ${code} : aucun référentiel (${referentiel}), sauvegarde ignorée`)
 }
@@ -215,7 +214,7 @@ export const mettreAJour = async (ctx: Contexte, code: string, version: string):
 /** sauvegarder <code> : tar.gz du référentiel, lu directement sur l'EFS monté (aucune tâche à lancer), vérifié puis rangé en 0600. */
 export const sauvegarder = async (ctx: Contexte, code: string): Promise<string> => {
   await exigerRendu(ctx, code)
-  const source = dossierVolume(ctx.racine, code, 'referentiel')
+  const source = dossierVolumeEcs(ctx.racine, code, 'referentiel')
   if (!(await stat(source).then((s) => s.isDirectory(), () => false)))
     throw new ErreurSpawner(`Référentiel introuvable sur l'EFS (${source}) : rien à sauvegarder`)
   const dossier = dossierSauvegardes(ctx.racine, code)
