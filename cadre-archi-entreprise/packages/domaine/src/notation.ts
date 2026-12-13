@@ -4,6 +4,7 @@ import { DateIso, Instant } from './temps.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { quadrantTime } from './time.ts'
+import type { Application } from './objets/application.ts'
 import type {
   AxeNotation,
   NiveauFinDeSupport,
@@ -235,14 +236,14 @@ export const marquesNotation = (sante: AxeMarque, adequation: AxeMarque) => ({
   sansMotif: [sante, adequation].some((a) => a.mode === 'forcee' && a.motif === null),
 })
 
-/** Priorité de refonte (RG-NRE-09) : `null` si l'adéquation manque ou dépasse le seuil ; utilisateurs inconnus : basse. */
-export const prioriteRefonte = (adequation: number | null, utilisateurs: number | null, seuils: SeuilsNotation): PrioriteRefonte | null => {
-  const s = seuils.prioriteRefonte
-  if (adequation === null || adequation > s.adequationMax) return null
-  if (utilisateurs === null) return 'basse'
-  if (utilisateurs >= s.utilisateursHaute) return 'haute'
-  return utilisateurs >= s.utilisateursMoyenne ? 'moyenne' : 'basse'
-}
+/**
+ * Priorité de refonte (RG-NRE-09, révisée par la décision A8 du porteur) : croisement de l'adéquation basse et de la criticité.
+ * `null` si l'adéquation manque ou dépasse le seuil (3 par défaut) ; sinon la priorité est la criticité (haute, moyenne, basse).
+ * Le nombre d'utilisateurs ne fait plus que départager les ex æquo (`comparerParc`) : les seuils `utilisateursHaute` et
+ * `utilisateursMoyenne` ne servent plus à ce calcul.
+ */
+export const prioriteRefonte = (adequation: number | null, criticite: Application['criticite'], seuils: SeuilsNotation): PrioriteRefonte | null =>
+  adequation === null || adequation > seuils.prioriteRefonte.adequationMax ? null : criticite
 
 const RANG_PRIORITE: Record<PrioriteRefonte, number> = { haute: 3, moyenne: 2, basse: 1 }
 

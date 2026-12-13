@@ -113,22 +113,20 @@ describe('UX-E10-F02 : note retenue, TIME, priorité', () => {
 
   it('priorité de refonte aux bornes', () => {
     const s = SEUILS_NOTATION_PAR_DEFAUT
-    expect(prioriteRefonte(2, 2100, s)).toBe('haute')
-    expect(prioriteRefonte(2, 1000, s)).toBe('haute')
-    expect(prioriteRefonte(2, 999, s)).toBe('moyenne')
-    expect(prioriteRefonte(2, 850, s)).toBe('moyenne')
-    expect(prioriteRefonte(3, 300, s)).toBe('moyenne')
-    expect(prioriteRefonte(3, 299, s)).toBe('basse')
-    expect(prioriteRefonte(3, null, s)).toBe('basse')
-    expect(prioriteRefonte(4, 5000, s)).toBeNull()
-    expect(prioriteRefonte(null, 5000, s)).toBeNull()
+    // A8 : adéquation de 3 ou moins × criticité ; au-dessus de 3, aucune priorité, quelle que soit la criticité.
+    expect(prioriteRefonte(2, 'haute', s)).toBe('haute')
+    expect(prioriteRefonte(3, 'haute', s)).toBe('haute')
+    expect(prioriteRefonte(1, 'moyenne', s)).toBe('moyenne')
+    expect(prioriteRefonte(3, 'basse', s)).toBe('basse')
+    expect(prioriteRefonte(4, 'haute', s)).toBeNull()
+    expect(prioriteRefonte(null, 'haute', s)).toBeNull()
   })
 
   it('priorité de refonte avec des seuils modifiés', () => {
     const s = SeuilsNotation.parse({ prioriteRefonte: { adequationMax: 4, utilisateursHaute: 500, utilisateursMoyenne: 100 } })
-    expect(prioriteRefonte(4, 500, s)).toBe('haute')
-    expect(prioriteRefonte(4, 100, s)).toBe('moyenne')
-    expect(prioriteRefonte(5, 500, s)).toBeNull()
+    expect(prioriteRefonte(4, 'haute', s)).toBe('haute')
+    expect(prioriteRefonte(4, 'moyenne', s)).toBe('moyenne')
+    expect(prioriteRefonte(5, 'haute', s)).toBeNull()
   })
 
   it('tri du parc : priorité décroissante, puis utilisateurs décroissants', () => {

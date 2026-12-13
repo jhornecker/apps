@@ -84,7 +84,7 @@ export const notationDe = (
     adequation,
     time: { propose, decide: app.time, justification: app.timeJustification, ecart: ecartTime(app.time, propose) },
     marques: marquesNotation(sante, adequation),
-    prioriteRefonte: prioriteRefonte(app.adequationFonctionnelle, app.nombreUtilisateurs?.valeur ?? null, seuils),
+    prioriteRefonte: prioriteRefonte(app.adequationFonctionnelle, app.criticite, seuils),
     finDeSupport: fin === null || entrees.finDeSupport === null ? null : { ...fin, niveau: entrees.finDeSupport },
     revue: etatRevue({
       app,

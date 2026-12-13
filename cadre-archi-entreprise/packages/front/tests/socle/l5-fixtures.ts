@@ -7532,24 +7532,24 @@ export const ecranSeuilsLecteur: EcranSeuilsApi = {
 
 export const apercuSeuils: ApercuSeuilsApi = {
   "actuel": {
-    "haute": 2,
+    "haute": 3,
     "moyenne": 1,
-    "basse": 1,
+    "basse": 0,
     "sansPriorite": 4,
     "aRevoir": 2,
     "finProche": 3
   },
   "apercu": {
-    "haute": 1,
-    "moyenne": 2,
-    "basse": 1,
+    "haute": 3,
+    "moyenne": 1,
+    "basse": 0,
     "sansPriorite": 4,
     "aRevoir": 8,
     "finProche": 3
   },
   "ecart": {
-    "haute": -1,
-    "moyenne": 1,
+    "haute": 0,
+    "moyenne": 0,
     "basse": 0,
     "sansPriorite": 0,
     "aRevoir": 6,
@@ -7560,9 +7560,9 @@ export const apercuSeuils: ApercuSeuilsApi = {
 
 export const apercuSeuilsRefus: ApercuSeuilsApi = {
   "actuel": {
-    "haute": 2,
+    "haute": 3,
     "moyenne": 1,
-    "basse": 1,
+    "basse": 0,
     "sansPriorite": 4,
     "aRevoir": 2,
     "finProche": 3

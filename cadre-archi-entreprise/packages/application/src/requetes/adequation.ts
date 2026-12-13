@@ -168,7 +168,7 @@ export const lireSyntheseAdequation =
     const propose = timePropose(app.adequationFonctionnelle, app.santeTechnique)
     return ok({
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
-      poids: { criticite: app.criticite, utilisateurs: app.nombreUtilisateurs?.valeur ?? null, prioriteRefonte: prioriteRefonte(app.adequationFonctionnelle, app.nombreUtilisateurs?.valeur ?? null, ctx.seuils), signaux },
+      poids: { criticite: app.criticite, utilisateurs: app.nombreUtilisateurs?.valeur ?? null, prioriteRefonte: prioriteRefonte(app.adequationFonctionnelle, app.criticite, ctx.seuils), signaux },
       time: { propose, decide: app.time, ecart: ecartTime(app.time, propose) },
       fonctionnelle: axe('adequation', app.avisFonctionnel),
       technique: axe('sante', app.avisTechnique),

@@ -53,7 +53,7 @@ const calculerApercu = (app: Application, ctx: Contexte, choix: Record<AxeNotati
     architecture: { note: architecture.note, niveau: architecture.niveau },
     finDeSupport: fin === null || entrees.finDeSupport === null ? null : { niveau: entrees.finDeSupport, le: fin.le, ref: fin.ref, objet: libelleVersion(fin.ref, ctx.technologies) },
     time: { propose, decide: app.time, ecart: ecartTime(app.time, propose) },
-    prioriteRefonte: prioriteRefonte(adequation.choix?.note ?? null, app.nombreUtilisateurs?.valeur ?? null, ctx.seuils),
+    prioriteRefonte: prioriteRefonte(adequation.choix?.note ?? null, app.criticite, ctx.seuils),
   }
 }
 
