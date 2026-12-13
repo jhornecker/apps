@@ -19,6 +19,13 @@ describe('serveur api', () => {
     expect(reponse.statusCode).toBe(200)
     expect(reponse.json()).toEqual({ statut: 'ok' })
   })
+
+  it('répond 404 au format neutre sur une route inconnue avec jeton valide', async () => {
+    const reponse = await (await creerServeur({ authentifier })).inject({ method: 'GET', url: '/inconnue', headers: bearer('jeton-arch') })
+    expect(reponse.statusCode).toBe(404)
+    expect(reponse.json()).toEqual({ erreur: 'introuvable' })
+    expect(reponse.body).not.toMatch(/Fastify|Route GET|statusCode/)
+  })
 })
 
 describe('authentification des appels', () => {

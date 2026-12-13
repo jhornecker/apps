@@ -146,6 +146,9 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     return reponse.code(500).send({ erreur: { code: 'erreur_interne' } })
   })
 
+  // Route inconnue : même format neutre que le reste de l'API, sans le message brut de Fastify (qui nommerait le framework et la route).
+  serveur.setNotFoundHandler((_req, reponse) => reponse.code(404).send({ erreur: 'introuvable' }))
+
   const telemetrie = options.telemetrie
   if (telemetrie !== undefined) {
     // Une mesure par requête (hors sonde de santé) : route normalisée (`/objets/:id`), statut, durée. Une erreur serveur laisse en plus une erreur de code neutre.
