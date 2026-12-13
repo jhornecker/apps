@@ -30,8 +30,9 @@ const fabrique = (opts: { ps?: () => unknown[]; echoue?: (args: readonly string[
     if (commande === 'docker' && opts.echoue?.(args) === true) return Promise.resolve({ code: 1, sortie: '', erreur: 'échec simulé' })
     if (commande === 'sops' && args[0] === '-d') return Promise.resolve({ code: 0, sortie: `CADRE_OIDC_CLIENT_SECRET: secret-oidc-essai\n${stocke}`, erreur: '' })
     if (commande === 'sops' && args[0] === '-e') {
-      stocke = (options?.entree ?? '').split('\n').filter((l) => !l.startsWith('CADRE_OIDC_CLIENT_SECRET')).join('\n')
-      return Promise.resolve({ code: 0, sortie: `sops-chiffre:\n${(options?.entree ?? '').replace(/: .*/g, ': ENC')}`, erreur: '' })
+      const clair = readFileSync(args[args.length - 1]!, 'utf8')
+      stocke = clair.split('\n').filter((l) => !l.startsWith('CADRE_OIDC_CLIENT_SECRET')).join('\n')
+      return Promise.resolve({ code: 0, sortie: `sops-chiffre:\n${clair.replace(/: .*/g, ': ENC')}`, erreur: '' })
     }
     if (commande === 'docker' && args.includes('ps')) return Promise.resolve({ code: 0, sortie: (opts.ps?.() ?? PS_SAIN).map((l) => JSON.stringify(l)).join('\n'), erreur: '' })
     return Promise.resolve({ code: 0, sortie: '', erreur: '' })
