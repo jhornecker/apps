@@ -87,7 +87,8 @@ const enregistrer = async (): Promise<void> => {
         >
           <td>{{ t(`mep.documents.type.${type}`) }}</td>
           <td>{{ t(`fiche_archi.documents.pour.${type}`) }}</td>
-          <td class="etat">
+          <td>
+            <div class="etat">
             <a
               v-if="hrefDe(type)"
               class="fourni"
@@ -109,6 +110,7 @@ const enregistrer = async (): Promise<void> => {
             >
               {{ t(lienDe(type) ? 'fiche_archi.documents.modifier_lien' : 'fiche_archi.documents.ajouter_lien') }}
             </button>
+            </div>
           </td>
         </tr>
       </tbody>
@@ -166,8 +168,9 @@ legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(-
 .docs th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--bordure); }
 .docs td { padding: 0.5rem; border-bottom: 1px solid var(--bordure); }
 .etat { display: flex; gap: 0.6rem; align-items: center; }
-.fourni { color: color-mix(in srgb, var(--statut-conforme) 70%, black); font-weight: 600; }
-.a-fournir { color: var(--texte-attente); font-weight: 600; }
+.etat .bouton { padding: 0.15rem 0.6rem; }
+.fourni { white-space: nowrap; color: color-mix(in srgb, var(--statut-conforme) 70%, black); font-weight: 600; }
+.a-fournir { white-space: nowrap; color: var(--texte-attente); font-weight: 600; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
 .bloc { display: block; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

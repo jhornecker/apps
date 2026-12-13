@@ -268,7 +268,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 .schemas { display: grid; gap: 1.25rem; }
 .grand { margin-inline-start: auto; font: inherit; background: none; border: 0; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
 .grand:hover { color: var(--couleur-accent); }
-.brouillon { margin: 0; }
+.brouillon { margin: 0; align-self: center; }
 .options { display: grid; gap: 0.75rem; }
 .options > summary { cursor: pointer; color: var(--texte-secondaire); font-size: 0.875rem; }
 .sous-onglets { display: flex; gap: 1.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--bordure); }
@@ -283,7 +283,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 .actions label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
 .actions textarea { width: 100%; font: inherit; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; box-sizing: border-box; }
 .json { font-family: var(--police-mono); font-size: 0.8125rem; }
-.boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.boutons { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .source { display: grid; gap: 0.5rem; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
