@@ -136,6 +136,9 @@ const traiter = async (ctx: Contexte, nom: string, defaut: Pilote): Promise<void
   let statut: Resultat['statut'] = 'ok'
   let message = ''
   let erreur = ''
+  const t0 = Date.now()
+  const piloteLog = await piloteDuClient(ctx, demande.code, defaut)
+  ctx.ecrire(`[veille] demande ${nom} : action=${demande.action} client=${demande.code} pilote=${piloteLog} (défaut ${defaut}) : début`)
   try {
     await executer(enfant, demande, defaut)
     message = lignes.join('\n')
@@ -143,7 +146,11 @@ const traiter = async (ctx: Contexte, nom: string, defaut: Pilote): Promise<void
     statut = 'echec'
     erreur = messageErreur(e)
     message = [...lignes, erreur].join('\n')
+    // Journal complet côté spawner (jamais dans la fiche) : type, message et début de la pile. Aucun secret n'est dans une erreur.
+    const detail = e instanceof Error ? `${e.name} : ${e.message.slice(0, 800)}\n${(e.stack ?? '').split('\n').slice(1, 6).join('\n')}` : 'erreur inconnue'
+    ctx.ecrireErreur(`[veille] demande ${nom} : action=${demande.action} client=${demande.code} : ÉCHEC après ${String(Date.now() - t0)} ms : ${detail}`)
   }
+  ctx.ecrire(`[veille] demande ${nom} : action=${demande.action} client=${demande.code} : ${statut} en ${String(Date.now() - t0)} ms`)
   message = message.slice(0, 4000)
   await ranger(ctx, nom, { demande, debut, fin: ctx.maintenant().toISOString(), statut, message })
   if (demande.action === 'supprimer' && statut === 'ok') return
