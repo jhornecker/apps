@@ -108,7 +108,7 @@
     "gravite_majeure": "majeure",
     "gravite_mineure": "mineure",
     "gravite_moyenne": "moyenne",
-    "progression": "{n} %",
+    "progression": "{n} % atteint",
     "depassement": "dépassement {n} k€",
     "depassement_periode": "dépassement {n} k€ sur {periode}",
     "disponible": "{n} k€ disponibles",
@@ -120,7 +120,7 @@
     "en_qualification": "en cours",
     "sans_resultat_cle": "sans résultat clé",
     "jours_ancienne": "{n} j, en attente",
-    "progression_retard": "{n} %, en retard"
+    "progression_retard": "{n} % atteint, en retard"
   },
   "instance": {
     "comite_portefeuille": "Comité de portefeuille",

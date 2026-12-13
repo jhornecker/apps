@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { estSeanceATenir } from './decisions.ts'
 import { CRITERES_SAISIS } from './notation-champs.ts'
 import type { Role } from './role.ts'
 import { ajouterJours, type DateIso } from './temps.ts'
@@ -235,7 +236,7 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   // Échéances de gouvernance : séances planifiées dans l'horizon
   const limite = ajouterJours(l.aujourdhui, HORIZON_FLASH_ECHEANCES_JOURS)
   const demain = ajouterJours(l.aujourdhui, 1)
-  const seances = l.seances.filter((s) => s.statut === 'planifiee' && s.date >= l.aujourdhui && s.date <= limite)
+  const seances = l.seances.filter((s) => estSeanceATenir(s.statut) && s.date >= l.aujourdhui && s.date <= limite)
   const echeances: LigneEcheanceFlash[] = seances.map((s) => {
     const nb = s.decisions.filter((d) => d.statut === 'soumise').length
     return {
