@@ -1,4 +1,7 @@
 import type { LectureEvaluationApi, OngletEvaluationsApi, ResultatProposerVerdictsApi, ResultatRetenirVerdictsApi } from './evaluation.types'
+import type {
+  AdequationFonctionnelleApi, AdequationTechniqueApi, ChoixAxeApi, SaisieFonctionnelleApi, SaisieTechniqueApi, SyntheseAdequationApi,
+} from './adequation.types'
 import type { EcranSeuilsApi, ApercuSeuilsApi } from './notation-seuils.types'
 import type {
   ApercuImportNotationApi, ApercuNotation, CarteTimeApi, ExportNotationParcApi, FichierExporteApi, NotationParcApi, OngletNotationApi,
@@ -25,6 +28,24 @@ export const creerApiNotation = (t: TransportApi) => ({
   lireCarteTime: (e: { requete: string }): Promise<CarteTimeApi> => t.lire<CarteTimeApi>(avecRequete('notation/carte-time', e.requete)),
   lireEcranSeuilsNotation: (): Promise<EcranSeuilsApi> => t.lire<EcranSeuilsApi>('parametrage/notation/ecran'),
   lireApercuSeuilsNotation: (e: { requete: string }): Promise<ApercuSeuilsApi> => t.lire<ApercuSeuilsApi>(avecRequete('parametrage/notation/apercu', e.requete)),
+  // Lectures et aperçus : adéquation de la fiche (UX-E19). Les aperçus appliquent la saisie du brouillon en mémoire, sans rien écrire.
+  lireSyntheseAdequation: (e: { id: string }): Promise<SyntheseAdequationApi> => t.lire<SyntheseAdequationApi>(`${app(e.id)}/adequation/synthese`),
+  lireAdequationFonctionnelle: (e: { id: string }): Promise<AdequationFonctionnelleApi> => t.lire<AdequationFonctionnelleApi>(`${app(e.id)}/adequation/fonctionnelle`),
+  lireAdequationTechnique: (e: { id: string }): Promise<AdequationTechniqueApi> => t.lire<AdequationTechniqueApi>(`${app(e.id)}/adequation/technique`),
+  apercuAdequationFonctionnelle: (e: { id: string } & SaisieFonctionnelleApi): Promise<AdequationFonctionnelleApi> =>
+    t.ecrire<AdequationFonctionnelleApi>('commandes/apercuAdequationFonctionnelle', 'POST', e),
+  apercuAdequationTechnique: (e: { id: string } & SaisieTechniqueApi): Promise<AdequationTechniqueApi> =>
+    t.ecrire<AdequationTechniqueApi>('commandes/apercuAdequationTechnique', 'POST', e),
+  // Écritures : adéquation (un onglet, une écriture, avis obligatoire)
+  noterAdequationFonctionnelle: (e: { id: string; avis: string; retenue?: ChoixAxeApi } & SaisieFonctionnelleApi): Promise<void> =>
+    t.ecrire<undefined>('commandes/noterAdequationFonctionnelle', 'POST', e),
+  noterAdequationTechnique: (e: { id: string; avis: string; retenue?: ChoixAxeApi } & SaisieTechniqueApi): Promise<void> =>
+    t.ecrire<undefined>('commandes/noterAdequationTechnique', 'POST', e),
+  validerGrapheApplication: (e: { id: string }): Promise<void> => t.ecrire<undefined>('commandes/validerGrapheApplication', 'POST', e),
+  trancherContradictionApplication: (e: { id: string; cle: string; issue: string | null; retenue?: number | null; question?: string | null }): Promise<void> =>
+    t.ecrire<undefined>('commandes/trancherContradictionApplication', 'POST', e),
+  ouvrirNcDepuisVerdict: (e: { id: string; gravite: string; regles?: string[] }): Promise<{ nc: unknown[] }> => t.ecrire<{ nc: unknown[] }>('commandes/ouvrirNcDepuisVerdict', 'POST', e),
+  exporterSchemaApplication: (e: { id: string; niveau: string }): Promise<FichierExporteApi> => t.ecrire<FichierExporteApi>('commandes/exporterSchemaApplication', 'POST', e),
   // Écritures : notation
   noterApplication: (e: Corps): Promise<void> => t.ecrire<undefined>('commandes/noterApplication', 'POST', e),
   renseignerCriteres: (e: { id: string; nombreUtilisateurs: number | null }): Promise<void> => t.ecrire<undefined>('commandes/renseignerCriteres', 'POST', e),

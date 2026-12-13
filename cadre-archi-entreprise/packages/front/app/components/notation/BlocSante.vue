@@ -4,19 +4,19 @@ import ChampCritere from '~/components/notation/ChampCritere.vue'
 import LigneChamp from '~/components/notation/LigneChamp.vue'
 import PropositionAssistant from '~/components/notation/PropositionAssistant.vue'
 import TechnologiesUtilisees from '~/components/notation/TechnologiesUtilisees.vue'
-import type { Brouillon } from '~/composables/useNotationBrouillon'
-import { CRITERES_SANTE, propositionDe, type OngletNotationApi, type ApercuNotation } from '~/utils/notation'
+import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
+import type { AdequationTechniqueApi } from '~/api/adequation.types'
+import { CRITERES_SANTE, propositionDe, type OngletNotationApi } from '~/utils/notation'
 
 /** Bloc « Santé technique » de l'onglet Notation : fin de support (technologies), dette, stabilité, architecture, note proposée. */
 defineProps<{
   lu: OngletNotationApi
-  apercu: ApercuNotation
+  /** Lecture ou aperçu de l'onglet (serveur) : aperçu de la note, fin de support. */
+  vue: AdequationTechniqueApi
   modifiable: boolean
-  /** Note globale d'architecture (simulée, UX-E19) : l'architecture se note dans le bloc « Conformité à l'architecture ». */
-  noteArchitecture: number | null
 }>()
 /** Le brouillon de l'onglet (`useNotationBrouillon`), modifié sur place. */
-const brouillon = defineModel<Brouillon>('brouillon', { required: true })
+const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 </script>
@@ -36,7 +36,8 @@ const { t } = useI18n()
         :application="lu.application.id"
         :technologies="lu.technologies"
         :ajoutables="lu.ajoutables"
-        :apercu="apercu"
+        :apercu="vue.apercu"
+        :fin-de-support="vue.finDeSupport"
         :geste="lu.gestes.technologies"
         @change="emit('change')"
       />
@@ -44,10 +45,11 @@ const { t } = useI18n()
     <ChampCritere
       v-for="c in CRITERES_SANTE"
       :key="c"
-      v-model="brouillon.criteres[c]"
+      :model-value="brouillon.criteres[c] ?? ''"
       :critere="c"
       :trace="lu.notation.criteres[c]"
       :modifiable="modifiable"
+      @update:model-value="brouillon.criteres[c] = $event"
     >
       <PropositionAssistant
         :application="lu.application.id"
@@ -65,7 +67,7 @@ const { t } = useI18n()
           :libelle="t('adequation.architecture.calculee')"
           couleur="brouillon"
         />
-        {{ noteArchitecture === null ? t('adequation.architecture.non_renseigne') : t('adequation.sante.calcule_globale', { note: noteArchitecture }) }}
+        {{ vue.conformite.note === null ? t('adequation.architecture.non_renseigne') : t('adequation.sante.calcule_globale', { note: vue.conformite.note }) }}
       </span>
     </LigneChamp>
   </Carte>

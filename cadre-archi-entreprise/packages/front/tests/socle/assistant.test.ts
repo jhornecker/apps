@@ -9,12 +9,13 @@ import VerdictProposeAssistant from '~/components/evaluation/VerdictProposeAssis
 import CelluleNote from '~/components/notation/CelluleNote.vue'
 import DialogueImportNotation from '~/components/notation/DialogueImportNotation.vue'
 import GestesParc from '~/components/notation/GestesParc.vue'
-import OngletNotation from '~/components/notation/OngletNotation.vue'
+import OngletNotation from '~/components/notation/OngletAdequation.vue'
 import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { creerI18n } from '~/i18n/options'
 import type { ApercuImportNotationApi, LigneParc } from '~/utils/notation'
 import * as F from './assistant-fixtures'
+import * as N from './notation-fixtures'
 
 // UX-E10-L6 : gestes d'écriture de l'assistant et de l'import (retenir, rejeter, tout retenir, demander, aperçu puis application,
 // refus). Données générées par packages/application/tests/assistant-fixtures.test.ts.
@@ -46,7 +47,11 @@ afterEach(() => {
 })
 
 const monterOnglet = async (onglet = F.onglet, volet: 'technique' | 'fonctionnelle' = 'technique') => {
-  lire.mockImplementation(async (c) => (c.endsWith('/onglet') ? onglet : { ...F.apercu }))
+  lire.mockImplementation(async (c) => {
+    if (c.endsWith('/adequation/technique')) return { ...N.adequationTechnique, application: { ...N.adequationTechnique.application, id: 'APP-001' } }
+    if (c.endsWith('/adequation/fonctionnelle')) return { ...N.adequationFonctionnelle, application: { ...N.adequationFonctionnelle.application, id: 'APP-001' } }
+    return c.endsWith('/onglet') ? onglet : { ...F.apercu }
+  })
   const w = mount(OngletNotation, { props: { id: 'APP-001', volet }, global: global() })
   await flushPromises()
   return w
@@ -73,7 +78,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
   })
 
   it('synthèse de la fiche : chaque proposition en attente sous son axe, avec son effet ; « 3 propositions de l’assistant attendent »', async () => {
-    lire.mockImplementation(async () => F.synthese)
+    lire.mockImplementation(async (c) => (c.endsWith('/adequation/synthese') ? N.syntheseAdequation : F.synthese))
     const w = mount(SyntheseNotation, { props: { id: 'APP-001' }, global: global() })
     await flushPromises()
     const lignes = w.findAll('.propositions-synthese li').map((l) => l.text())

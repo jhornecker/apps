@@ -1,50 +1,61 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cleNiveau, lignesFamilles, noteGlobale, REGLES, type EtatTechnique, type Niveau } from '~/utils/fiches/adequation-simulee'
+import type { ConformiteApi, NiveauConformiteApi } from '~/api/adequation.types'
+import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
 
 /**
  * « Conformité à l'architecture » de l'onglet Adéquation technique : une seule liste en accordéon (famille dépliable, règles dessous). On note au niveau qu'on veut :
  * règle par règle (3 niveaux + N/A), famille directement, ou note globale seule ; chaque niveau est forçable par le stylo qui ouvre un panneau sur place.
- * SIMULÉ en maquette (utils/fiches/adequation-simulee.ts) : le serveur ne porte pas encore ces verdicts ni la cascade.
+ * Le front n'affiche que ce que rend le serveur (`conformite`, calculé sur le brouillon par l'aperçu) : la cascade n'est jamais recalculée ici.
  */
-const props = defineProps<{ modifiable: boolean }>()
-const etat = defineModel<EtatTechnique>('etat', { required: true })
+const props = defineProps<{ conformite: ConformiteApi; modifiable: boolean }>()
+const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
 const { t } = useI18n()
-const NIVEAUX: readonly Niveau[] = ['conforme', 'moyen', 'non_conforme', 'na']
-const libelleCourt = (n: Niveau): string => t(n === 'moyen' ? 'adequation.niveau.moyen_court' : cleNiveau(n))
-const couleur = (n: Niveau | null): 'conforme' | 'attente' | 'ecart' | 'brouillon' => (n === 'conforme' ? 'conforme' : n === 'moyen' ? 'attente' : n === 'non_conforme' ? 'ecart' : 'brouillon')
+const NIVEAUX: readonly NiveauConformiteApi[] = ['conforme', 'moyennement_conforme', 'non_conforme', 'non_applicable']
+/** Note globale de chaque niveau saisi (conforme 5, moyennement 3, non conforme 1) : le serveur la porte comme une note de 1 à 5. */
+const NOTE_DU_NIVEAU: Record<Exclude<NiveauConformiteApi, 'non_applicable'>, string> = { conforme: '5', moyennement_conforme: '3', non_conforme: '1' }
+const niveauDeNote = (n: string): NiveauConformiteApi | '' => (n === '5' || n === '4' ? 'conforme' : n === '3' ? 'moyennement_conforme' : n === '' ? '' : 'non_conforme')
+const libelle = (n: NiveauConformiteApi): string => t(`adequation.niveau.${n}`)
+const libelleCourt = (n: NiveauConformiteApi): string => (n === 'moyennement_conforme' ? t('adequation.niveau.moyennement_conforme_court') : libelle(n))
+const couleur = (n: NiveauConformiteApi | null): 'conforme' | 'attente' | 'ecart' | 'brouillon' => (n === 'conforme' ? 'conforme' : n === 'moyennement_conforme' ? 'attente' : n === 'non_conforme' ? 'ecart' : 'brouillon')
 
-const lignes = computed(() => lignesFamilles(etat.value))
-const globale = computed(() => noteGlobale(etat.value))
+const globale = computed(() => props.conformite)
 const ouvertes = reactive(new Set<string>(['securite']))
 const basculer = (f: string): void => { if (ouvertes.has(f)) ouvertes.delete(f); else ouvertes.add(f) }
 const libelleFamille = (f: string): string => t(`adequation.famille.${f}`)
 
-const poser = (regle: string, n: Niveau): void => {
+const poser = (regle: string, n: NiveauConformiteApi): void => {
   if (!props.modifiable) return
-  etat.value = { ...etat.value, verdicts: { ...etat.value.verdicts, [regle]: etat.value.verdicts[regle] === n ? null : n } }
+  brouillon.value.verdicts[regle] = brouillon.value.verdicts[regle] === n ? '' : n
 }
 
 /** Panneau de forçage ouvert : `famille:<clé>` ou `globale`. */
-const panneau = ref<{ cible: string; niveau: Niveau | ''; motif: string } | null>(null)
+const panneau = ref<{ cible: string; niveau: NiveauConformiteApi | ''; motif: string } | null>(null)
 const ouvrirPanneau = (cible: string): void => {
-  const f = cible === 'globale' ? etat.value.globale : etat.value.familles[cible.slice(8)] ?? null
+  if (cible === 'globale') {
+    const g = brouillon.value.globale
+    panneau.value = { cible, niveau: niveauDeNote(g.note), motif: g.motif }
+    return
+  }
+  const f = brouillon.value.familles[cible.slice(8)]
   panneau.value = { cible, niveau: f?.niveau ?? '', motif: f?.motif ?? '' }
 }
 /** Le motif d'un forçage est facultatif (décision du porteur). */
-const valide = computed(() => panneau.value !== null)
 const valider = (): void => {
   const p = panneau.value
-  if (p === null || !valide.value) return
-  const valeur = p.niveau === '' ? null : { niveau: p.niveau, motif: p.motif.trim() }
-  etat.value = p.cible === 'globale' ? { ...etat.value, globale: valeur } : { ...etat.value, familles: { ...etat.value.familles, [p.cible.slice(8)]: valeur } }
+  if (p === null) return
+  if (p.cible === 'globale') brouillon.value.globale = { note: p.niveau === '' || p.niveau === 'non_applicable' ? '' : NOTE_DU_NIVEAU[p.niveau], motif: p.niveau === '' ? '' : p.motif }
+  else brouillon.value.familles[p.cible.slice(8)] = { niveau: p.niveau, motif: p.niveau === '' ? '' : p.motif }
   panneau.value = null
 }
-const choixPanneau = computed<readonly Niveau[]>(() => (panneau.value?.cible === 'globale' ? NIVEAUX.filter((n) => n !== 'na') : NIVEAUX))
-const comment = computed(() => (globale.value.familles.length === 0
-  ? t('adequation.architecture.comment_vide')
-  : t('adequation.architecture.comment', { familles: globale.value.familles.join(', '), note: globale.value.calculee ?? '' })))
+const choixPanneau = computed<readonly NiveauConformiteApi[]>(() => (panneau.value?.cible === 'globale' ? NIVEAUX.filter((n) => n !== 'non_applicable') : NIVEAUX))
+const comment = computed(() => {
+  const familles = props.conformite.familles.flatMap((f) => (f.effectif === null || f.effectif === 'non_applicable' ? [] : [libelleCourt(f.effectif).toLowerCase()]))
+  return familles.length === 0
+    ? t('adequation.architecture.comment_vide')
+    : t('adequation.architecture.comment', { familles: familles.join(', '), note: props.conformite.calculee ?? '' })
+})
 </script>
 
 <template>
@@ -58,9 +69,9 @@ const comment = computed(() => (globale.value.familles.length === 0
         >{{ globale.note }}</b>
         <b v-else>—</b>
         <Pill
-          :libelle="t(globale.force ? 'adequation.architecture.forcee' : 'adequation.architecture.calculee')"
-          :couleur="globale.force ? 'attente' : 'brouillon'"
-          :title="globale.force?.motif"
+          :libelle="t(globale.etat === 'forcee' ? 'adequation.architecture.forcee' : globale.etat === 'saisie' ? 'adequation.architecture.saisi' : 'adequation.architecture.calculee')"
+          :couleur="globale.etat === 'forcee' ? 'attente' : 'brouillon'"
+          :title="globale.globale?.motif ?? undefined"
         />
         <button
           v-if="modifiable"
@@ -106,7 +117,6 @@ const comment = computed(() => (globale.value.familles.length === 0
         <button
           type="button"
           class="bouton principal petit"
-          :disabled="!valide"
           @click="valider"
         >{{ t('adequation.architecture.valider') }}</button>
         <button
@@ -130,7 +140,7 @@ const comment = computed(() => (globale.value.familles.length === 0
         <span />
       </div>
       <template
-        v-for="l in lignes"
+        v-for="l in conformite.familles"
         :key="l.famille"
       >
         <div
@@ -148,27 +158,27 @@ const comment = computed(() => (globale.value.familles.length === 0
             <span class="chevron">{{ ouvertes.has(l.famille) ? '▾' : '▸' }}</span>
             <b>{{ libelleFamille(l.famille) }}</b>
           </button>
-          <span class="compte">{{ t('adequation.architecture.n_sur', { n: l.notees, total: l.total }) }}</span>
+          <span class="compte">{{ t('adequation.architecture.n_sur', { n: l.notees, total: l.regles.filter((r) => !r.retiree).length }) }}</span>
           <span class="niveau">
-            <template v-if="l.niveau === null">
+            <template v-if="l.effectif === null">
               <span class="discret">{{ t('adequation.architecture.non_renseigne') }}</span>
             </template>
-            <template v-else-if="l.niveau === 'na'">
+            <template v-else-if="l.effectif === 'non_applicable'">
               <span class="discret">{{ t('adequation.architecture.na_ne_compte_pas') }}</span>
             </template>
             <template v-else>
               <Pill
-                :libelle="t(cleNiveau(l.niveau))"
-                :couleur="couleur(l.niveau)"
-                :title="l.force?.motif"
+                :libelle="libelle(l.effectif)"
+                :couleur="couleur(l.effectif)"
+                :title="l.saisie?.motif ?? undefined"
               />
               <Pill
-                :libelle="t(l.force ? (l.notees > 0 ? 'adequation.architecture.force' : 'adequation.architecture.saisi') : 'adequation.architecture.calcule')"
-                :couleur="l.force ? 'attente' : 'brouillon'"
-                :title="l.force?.motif"
+                :libelle="t(l.etat === 'force' ? 'adequation.architecture.force' : l.etat === 'saisi' ? 'adequation.architecture.saisi' : 'adequation.architecture.calcule')"
+                :couleur="l.saisie ? 'attente' : 'brouillon'"
+                :title="l.saisie?.motif ?? undefined"
               />
               <span
-                v-if="l.force && l.notees > 0 && l.calcule && l.calcule !== 'na'"
+                v-if="l.etat === 'force' && l.calcule && l.calcule !== 'non_applicable'"
                 class="discret"
               >{{ t('adequation.architecture.calcule_texte', { niveau: libelleCourt(l.calcule).toLowerCase() }) }}</span>
             </template>
@@ -196,7 +206,7 @@ const comment = computed(() => (globale.value.familles.length === 0
               @click="panneau.niveau = ''"
             >
               {{ t('adequation.architecture.suivre') }}<span
-                v-if="l.calcule && l.calcule !== 'na'"
+                v-if="l.calcule && l.calcule !== 'non_applicable'"
                 class="discret"
               > ({{ libelleCourt(l.calcule).toLowerCase() }})</span>
             </button>
@@ -219,7 +229,6 @@ const comment = computed(() => (globale.value.familles.length === 0
             <button
               type="button"
               class="bouton principal petit"
-              :disabled="!valide"
               @click="valider"
             >{{ t('adequation.architecture.valider') }}</button>
             <button
@@ -232,12 +241,15 @@ const comment = computed(() => (globale.value.familles.length === 0
         </div>
         <template v-if="ouvertes.has(l.famille)">
           <div
-            v-for="r in REGLES[l.famille] ?? []"
+            v-for="r in l.regles"
             :key="r.id"
             class="regle"
             role="row"
           >
-            <span class="libelle"><code>{{ r.id }}</code> {{ r.libelle }}</span>
+            <span class="libelle"><code>{{ r.id }}</code> {{ r.titre }}<small
+              v-if="r.retiree"
+              class="discret"
+            > {{ t('adequation.architecture.retiree') }}</small></span>
             <span
               class="segments"
               role="radiogroup"
@@ -248,12 +260,22 @@ const comment = computed(() => (globale.value.familles.length === 0
                 :key="n"
                 type="button"
                 role="radio"
-                :aria-checked="etat.verdicts[r.id] === n"
-                :class="[{ coche: etat.verdicts[r.id] === n }, `n-${n}`]"
+                :aria-checked="brouillon.verdicts[r.id] === n"
+                :class="[{ coche: brouillon.verdicts[r.id] === n }, `n-${n}`]"
                 :disabled="!modifiable"
                 @click="poser(r.id, n)"
-              >{{ n === 'na' ? 'N/A' : libelleCourt(n) }}</button>
+              >{{ n === 'non_applicable' ? t('adequation.niveau.non_applicable') : libelleCourt(n) }}</button>
             </span>
+            <label
+              v-if="brouillon.verdicts[r.id] === 'non_applicable'"
+              class="raison"
+            >{{ t('adequation.niveau.raison_na') }}
+              <input
+                v-model="brouillon.raisons[r.id]"
+                type="text"
+                maxlength="500"
+                :readonly="!modifiable"
+              ></label>
           </div>
         </template>
       </template>
@@ -299,4 +321,6 @@ const comment = computed(() => (globale.value.familles.length === 0
 .motif input { flex: 1; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .actions { display: flex; gap: 0.5rem; }
 @media (max-width: 47.5rem) { .entete, .famille { grid-template-columns: 1fr 1fr; } .regle { grid-template-columns: 1fr; } }
+.raison { grid-column: 1 / -1; display: flex; gap: 0.6rem; align-items: center; font-size: 0.82rem; }
+.raison input { flex: 1; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 </style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import OngletNotation from '~/components/notation/OngletNotation.vue'
+import OngletAdequation from '~/components/notation/OngletAdequation.vue'
 import { ongletDeUrl } from '~/utils/fiches/onglets'
 
 /** Onglets d'adéquation d'une application (UX-E19) : l'onglet ouvert vient de l'URL, comme pour la page de la fiche. */
@@ -11,7 +11,7 @@ const volet = computed(() => (ongletDeUrl(route.query['onglet']) === 'adequation
 </script>
 
 <template>
-  <OngletNotation
+  <OngletAdequation
     :id="id"
     :key="volet"
     :volet="volet"
