@@ -46,6 +46,8 @@ export const ChiffresBudget = z.strictObject({
   portefeuilles: z.array(ChiffresPortefeuille),
   /** Portefeuilles avec enveloppe dont l'arbitré la dépasse. */
   portefeuillesEnDepassement: z.number().int(),
+  /** Initiatives non retenues, sans budget comprises : LE compteur lu par la Roadmap (« masquées »), l'arbitrage et le bandeau. */
+  nonRetenues: z.number().int(),
 })
 export type ChiffresBudget = z.infer<typeof ChiffresBudget>
 
@@ -62,5 +64,6 @@ export const chiffresBudget = (cadre: CadrePeriode, lignes: readonly LignePeriod
     disponible: cadre.disponible, enveloppes: avecEnveloppe.length === 0 ? null : somme(avecEnveloppe),
     retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, cadre.disponible),
     portefeuilles, portefeuillesEnDepassement: portefeuilles.filter((p) => p.ecart.etat === 'depasse').length,
+    nonRetenues: lignes.filter((l) => l.nonRetenue).length,
   }
 }

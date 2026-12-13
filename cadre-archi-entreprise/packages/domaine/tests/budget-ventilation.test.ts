@@ -16,7 +16,7 @@ const cadre = (disponible: number | null, e = exercice()): CadrePeriode => ({
 })
 /** Une ligne de période : `build` (capex `capex`) et `run` à l'année, répartis sur quatre trimestres. */
 const ligne = (initiative: string, build: number, capex: number, run = 0, p: Partial<LignePeriode> = {}): LignePeriode => ({
-  initiative: initiative as IniId, portefeuille: null, retenue: true, finale: false, projetee: false, reliquat: false,
+  initiative: initiative as IniId, portefeuille: null, retenue: true, finale: false, nonRetenue: false, projetee: false, reliquat: false,
   consommation: [0, 1, 2, 3].map(() => (build + run) / 4 * K), runTrimestre: [0, 1, 2, 3].map(() => run / 4 * K), reliquatTrimestre: [0, 0, 0, 0],
   montantExercice: (build + run) * K, runExercice: run * K, capexTrimestre: [0, 1, 2, 3].map(() => capex / 4 * K), capexExercice: capex * K, ...p,
 })

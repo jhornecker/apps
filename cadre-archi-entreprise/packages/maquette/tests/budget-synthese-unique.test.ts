@@ -29,4 +29,15 @@ describe('synthèse budgétaire unique', () => {
     expect(budget.portefeuillesEnDepassement).toBe(budget.portefeuilles.filter((p) => p.ecart.etat === 'depasse').length)
     for (const p of budget.portefeuilles) expect(p.ecart.etat === 'depasse').toBe(p.enveloppe !== null && p.arbitre > p.enveloppe)
   })
+
+  it('un seul compteur de non retenues : la Roadmap (masquées), l\'arbitrage et la synthèse disent le même nombre (A15)', async () => {
+    const s = creerFauxServeur()
+    const exercice = (await s.fetcher<{ exercices: { id: string }[] }>('/api/budget/exercices')).exercices[0]?.id ?? ''
+    const syn = await s.fetcher<Syntheses & { budget: { nonRetenues: number } }>(`/api/budget/exercices/${exercice}/syntheses-campagnes`)
+    const annuelle = syn.campagnes[0]?.campagne ?? ''
+    const { bandeau } = await s.fetcher<{ bandeau: { ventilation: { nonRetenues: { nombre: number } } } }>(`/api/budget/campagnes/${annuelle}/synthese`)
+    const vues = await s.fetcher<{ budget: { nonRetenuesMasquees: number } }>(`/api/roadmap/vues?exercice=${exercice}`)
+    expect(bandeau.ventilation.nonRetenues.nombre).toBe(syn.budget.nonRetenues)
+    expect(vues.budget.nonRetenuesMasquees).toBe(syn.budget.nonRetenues)
+  })
 })
