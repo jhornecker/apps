@@ -33,6 +33,13 @@ module.exports = {
       to: { path: '^packages/(adaptateurs|api|mcp|front)/', pathNot: '^packages/adaptateurs/$1/' },
     },
     {
+      name: 'archives-sans-node',
+      comment: 'Le lecteur de zip tourne aussi dans le navigateur (maquette) : aucun module `node:` (LLD chargement-jeu-donnees § 7.1).',
+      severity: 'error',
+      from: { path: '^packages/adaptateurs/archives/src/' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'api-sans-front',
       severity: 'error',
       from: { path: '^packages/api/' },

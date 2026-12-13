@@ -14,12 +14,11 @@ const erreurHttp = (statusCode: number, erreur: unknown): Error =>
   Object.assign(new Error(`maquette_${statusCode}`), { statusCode, data: { erreur } })
 
 /**
- * Écritures dont l'adaptateur est facultatif dans les use cases (export du référentiel, synchronisation endoflife.date, transcriptions) : sans lui, le vrai use case répond
+ * Écritures dont l'adaptateur est facultatif dans les use cases (synchronisation endoflife.date, transcriptions) : sans lui, le vrai use case répond
  * lui-même « indisponible » au lieu de lever, après avoir contrôlé le rôle et l'entrée. Seule cette réponse, reconnue par commande, est annoncée « non disponible en maquette » ;
  * une autre réponse (403, 400 de validation...) passe telle quelle. Les autres écritures sans adaptateur passent par `AdaptateurAbsent` (composition).
  */
 const REPONSES_PORT_ABSENT: Readonly<Record<string, (erreur: { code?: string; raison?: string; detail?: string }) => boolean>> = {
-  exporterReferentiel: (e) => e.code === 'export_refuse' && e.raison === 'indisponible',
   synchroniserTechnologies: (e) => e.code === 'validation' && e.detail === 'desactive',
   importerTranscription: (e) => e.code === 'transcription_indisponible',
 }

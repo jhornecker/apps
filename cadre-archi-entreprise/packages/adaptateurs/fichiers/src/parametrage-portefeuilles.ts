@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
-import type { EcrivainEquipes, EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille, NouvelleEquipe } from '@cadre/application'
+import type { CacheReferentiel, EcrivainEquipes, EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille, NouvelleEquipe } from '@cadre/application'
 import { type Document, isMap, isSeq, parse, parseDocument, YAMLParseError } from 'yaml'
 import { versCamelCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
@@ -29,7 +29,7 @@ const ENVELOPPE_EQUIPE = (e: NouvelleEquipe): readonly (readonly [string, number
   ['internes', e.internes], ['cout_internes', e.coutInternes], ['externes', e.externes], ['cout_externes', e.coutExternes], ['debut', e.debut], ['fin', e.fin],
 ]
 
-export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes {
+export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes, CacheReferentiel {
   readonly #racine: string
   readonly #options: OptionsParametragePortefeuilles
   #dernierValide: ParametragePortefeuilles | null = null
@@ -45,6 +45,24 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
   async lire(): Promise<EtatParametragePortefeuilles> {
     if (this.#watcher === null || this.#cache === null) await this.#charger()
     return this.#cache ?? { parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, erreur: null, source: 'defaut' }
+  }
+
+  /**
+   * Vide le cache et le « dernier paramétrage valide » (port `CacheReferentiel`). Le dossier `parametrage/` a été remplacé : la surveillance, attachée à
+   * l'ancien dossier, est refermée puis rouverte sur le nouveau (dans la file, sans bloquer l'appelant).
+   */
+  vider(): void {
+    this.#dernierValide = null
+    this.#cache = null
+    const ancien = this.#watcher
+    if (ancien === null) return
+    this.#watcher = null
+    this.#file = this.#file
+      .then(async () => {
+        await ancien.close()
+        await this.demarrer()
+      })
+      .catch((e: unknown) => this.#options.surErreur?.(e))
   }
 
   /** Charge puis surveille le fichier : toute modification est prise en compte sans redémarrage. */

@@ -1,11 +1,11 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CATEGORIES_EXPORT, DOSSIER_EXPORT_PAR_TYPE, Manifeste } from '@cadre/domaine'
+import { CATEGORIES_EXPORT, DOSSIER_EXPORT_PAR_TYPE, Manifeste, VERSION_MODELE } from '@cadre/domaine'
 import { strFromU8, unzipSync } from 'fflate'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { DOSSIER_PAR_TYPE, ExportReferentielFichiers } from '../src/index.ts'
+import { DOSSIER_PAR_TYPE, ETAPES_MIGRATION, ExportReferentielFichiers } from '../src/index.ts'
 
 let racine = ''
 beforeEach(async () => {
@@ -66,11 +66,15 @@ describe('ExportReferentielFichiers (L4-E06-F01)', () => {
     expect(i.fichiers.map((f) => f.chemin)).not.toContain('parametrage/visites.json')
   })
 
+  it('VERSION_MODELE égale le nombre d\'étapes de migration connues', () => {
+    expect(VERSION_MODELE).toBe(ETAPES_MIGRATION.length)
+  })
+
   it('le manifeste se relit en YAML, est valide et ses empreintes correspondent aux fichiers', async () => {
     await peupler()
     const { zip } = await exporter()
     const brut = parse(strFromU8(zip['cadre-export-2026-12-01/manifeste.yaml'] ?? new Uint8Array()), { schema: 'core' }) as Record<string, unknown>
-    expect(brut).toMatchObject({ format: 'cadre-export', version_format: 1, genere_le: META.genereLe, genere_par: 'ana.b', total_objets: 3, pieces: 1, versions_historique: 1, ignores: 0 })
+    expect(brut).toMatchObject({ format: 'cadre-export', version_format: 1, version_modele: VERSION_MODELE, genere_le: META.genereLe, genere_par: 'ana.b', total_objets: 3, pieces: 1, versions_historique: 1, ignores: 0 })
     expect((brut['objets'] as Record<string, number>)['initiative']).toBe(1)
     const fichiers = brut['fichiers'] as { chemin: string; taille: number; sha256: string }[]
     expect(fichiers).toHaveLength(7)
@@ -80,7 +84,7 @@ describe('ExportReferentielFichiers (L4-E06-F01)', () => {
       expect(contenu?.length).toBe(f.taille)
       expect(createHash('sha256').update(contenu ?? new Uint8Array()).digest('hex')).toBe(f.sha256)
     }
-    expect(Manifeste.safeParse({ ...brut, versionFormat: 1, genereLe: META.genereLe, generePar: 'ana.b', totalObjets: 3, versionsHistorique: 1, fichiers }).success).toBe(true)
+    expect(Manifeste.safeParse({ ...brut, versionFormat: 1, versionModele: VERSION_MODELE, genereLe: META.genereLe, generePar: 'ana.b', totalObjets: 3, versionsHistorique: 1, fichiers }).success).toBe(true)
   })
 
   it('emporte les compagnons de notes d\'historique, sans les compter comme des versions (UX-E04-F03)', async () => {

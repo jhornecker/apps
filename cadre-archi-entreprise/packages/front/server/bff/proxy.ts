@@ -33,9 +33,17 @@ const TAILLE_MAX_TRANSCRIPTION = 5 * 1024 * 1024
 /** Idéation (UX-E17) : document joint et visuel d'une idée, même enveloppe que `joindreDocument` côté API (`routes-idees.ts`, `corpsFichier`). */
 export const CHEMINS_FICHIER_IDEE: ReadonlySet<string> = new Set(['commandes/joindreDocumentIdee', 'commandes/deposerIdee', 'commandes/modifierIdee'])
 
+/**
+ * Chargement d'un jeu de données (UX-E19) : zip de 48 Mio en base64 dans du JSON, même plafond que l'API (`bodyLimit` de 66 Mio). Ces deux routes seulement.
+ * Le délai est celui des commandes (`delaiCommandesMs`, 300 s) : il couvre les 180 s attendus (aperçu, sauvegarde, échange, reconstruction de l'index).
+ */
+export const CHEMINS_JEU_DONNEES: ReadonlySet<string> = new Set(['commandes/analyserJeuDonnees', 'commandes/chargerJeuDonnees'])
+export const LIMITE_CORPS_JEU_DONNEES = 66 * 1024 * 1024
+
 /** Taille maximale du corps relayé : 1 Mo, sauf le dépôt d'un document (taille du fichier en base64 + enveloppe JSON, comme l'API). */
 export const limiteCorps = (chemin: string, tailleMaxDocument: number, tailleMaxImport: number = tailleMaxDocument): number => {
   const normalise = chemin.split('/').filter((s) => s !== '').join('/')
+  if (CHEMINS_JEU_DONNEES.has(normalise)) return LIMITE_CORPS_JEU_DONNEES
   if (normalise === CHEMIN_DEPOT_DOCUMENT || CHEMINS_FICHIER_IDEE.has(normalise)) return Math.ceil(tailleMaxDocument * 1.4) + 4096
   // Dépôt d'un classeur d'import : même enveloppe base64 que les pièces jointes, avec sa propre taille maximale.
   if (normalise === CHEMIN_EXTRACTION_DOCUMENTS) return Math.ceil(tailleMaxImport * 1.4) + 4096 * 5
