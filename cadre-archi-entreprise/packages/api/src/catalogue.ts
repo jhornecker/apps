@@ -91,7 +91,7 @@ export const decrire = (serveur: object, d: DescriptionRoute): void => {
     nature: d.nature ?? (d.methode === 'GET' ? 'lecture' : 'commande'),
     action: d.action ?? null,
     domaine: e.domaine,
-    resume: d.resume ?? phrase(mots(d.operation ?? operation)),
+    resume: d.resume ?? phrase(mots(d.operation ?? d.action ?? operation)),
     ...(d.entree === undefined ? {} : { entree: d.entree }),
     ...(d.sortie === undefined ? {} : { sortie: d.sortie }),
   })
