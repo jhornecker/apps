@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useApiSchemas } from '~/api/schemas'
 import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
 import { contenuEditable, lireContenu, NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -20,6 +21,7 @@ const { aRole } = useSession()
 const api = useApiSchemas()
 const { traduire } = useEnvoi()
 const niveauActif = ref<Niveau>('c1')
+const enGrand = ref(false)
 const peutGenerer = computed(() => aRole('architecte'))
 
 type Etat = { chargement: boolean; vue: VueSchemaApi | null; occupe: boolean; erreur: string; degrade: boolean; precision: string; edition: boolean; source: string }
@@ -75,29 +77,40 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 
 <template>
   <div class="schemas">
-    <div
-      v-if="sousOnglets"
-      class="sous-onglets"
-      role="tablist"
-    >
-      <button
-        v-for="n in NIVEAUX_SCHEMA"
-        :key="n"
-        type="button"
-        role="tab"
-        class="sous-onglet"
-        :aria-selected="niveauActif === n"
-        @click="niveauActif = n"
-      >
-        {{ t(`schemas.${n}.titre`) }}
-      </button>
-    </div>
     <Carte
       v-for="n in NIVEAUX_SCHEMA.filter((x) => !sousOnglets || x === niveauActif)"
       :key="n"
-      :titre="t(`schemas.${n}.titre`)"
+      :titre="sousOnglets ? t('schemas.titre_compact') : t(`schemas.${n}.titre`)"
     >
-      <p class="aide">
+      <div
+        v-if="sousOnglets"
+        class="sous-onglets"
+        role="tablist"
+      >
+        <button
+          v-for="niv in NIVEAUX_SCHEMA"
+          :key="niv"
+          type="button"
+          role="tab"
+          class="sous-onglet"
+          :aria-selected="niveauActif === niv"
+          @click="niveauActif = niv"
+        >
+          {{ t(`schemas.${niv}.titre`) }}
+        </button>
+        <button
+          v-if="etats[niveauActif].vue"
+          type="button"
+          class="grand"
+          @click="enGrand = true"
+        >
+          {{ t('schemas.ouvrir_en_grand') }}
+        </button>
+      </div>
+      <p
+        v-if="!sousOnglets"
+        class="aide"
+      >
         {{ t(`schemas.${n}.aide`) }}
       </p>
       <Chargement v-if="etats[n].chargement" />
@@ -138,78 +151,127 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
           v-if="peutGenerer"
           class="actions"
         >
-          <label>
-            <span>{{ t('schemas.precision') }}</span>
-            <textarea
-              v-model="etats[n].precision"
-              rows="2"
-              maxlength="1000"
-              :placeholder="t('schemas.precision_exemple')"
-            />
-          </label>
-          <div class="boutons">
+          <p
+            v-if="sousOnglets"
+            class="boutons"
+          >
             <button
               type="button"
-              class="bouton principal"
+              class="bouton"
               :disabled="etats[n].occupe"
               @click="generer(n)"
             >
-              {{ etats[n].occupe ? t('action.envoi') : etats[n].vue ? t('schemas.regenerer_ia') : t('schemas.generer') }}
+              {{ etats[n].occupe ? t('action.envoi') : etats[n].vue ? t('schemas.regenerer_ia') : t('schemas.generer_ia') }}
             </button>
-            <button
-              v-if="etats[n].vue"
-              type="button"
-              class="bouton"
-              :disabled="etats[n].occupe"
-              @click="redessiner(n)"
-            >
-              {{ t('schemas.redessiner') }}
-            </button>
-            <button
-              v-if="etats[n].vue"
-              type="button"
-              class="bouton"
-              :aria-expanded="etats[n].edition"
-              @click="etats[n].edition = !etats[n].edition"
-            >
-              {{ t('schemas.modifier_source') }}
-            </button>
-          </div>
-          <div
-            v-if="etats[n].edition"
-            class="source"
+            <span class="aide brouillon">{{ t('schemas.brouillon') }}</span>
+          </p>
+          <component
+            :is="sousOnglets ? 'details' : 'div'"
+            class="options"
           >
-            <p class="aide">
-              {{ t('schemas.source_aide') }}
-            </p>
+            <summary v-if="sousOnglets">
+              {{ t('schemas.options') }}
+            </summary>
             <label>
-              <span class="visuel-cache">{{ t('schemas.modifier_source') }}</span>
+              <span>{{ t('schemas.precision') }}</span>
               <textarea
-                v-model="etats[n].source"
-                class="json"
-                rows="14"
-                spellcheck="false"
-                maxlength="100000"
+                v-model="etats[n].precision"
+                rows="2"
+                maxlength="1000"
+                :placeholder="t('schemas.precision_exemple')"
               />
             </label>
-            <button
-              type="button"
-              class="bouton"
-              :disabled="etats[n].occupe"
-              @click="enregistrerSource(n)"
+            <div class="boutons">
+              <button
+                v-if="!sousOnglets"
+                type="button"
+                class="bouton principal"
+                :disabled="etats[n].occupe"
+                @click="generer(n)"
+              >
+                {{ etats[n].occupe ? t('action.envoi') : etats[n].vue ? t('schemas.regenerer_ia') : t('schemas.generer') }}
+              </button>
+              <button
+                v-if="etats[n].vue"
+                type="button"
+                class="bouton"
+                :disabled="etats[n].occupe"
+                @click="redessiner(n)"
+              >
+                {{ t('schemas.redessiner') }}
+              </button>
+              <button
+                v-if="etats[n].vue"
+                type="button"
+                class="bouton"
+                :aria-expanded="etats[n].edition"
+                @click="etats[n].edition = !etats[n].edition"
+              >
+                {{ t('schemas.modifier_source') }}
+              </button>
+            </div>
+            <div
+              v-if="etats[n].edition"
+              class="source"
             >
-              {{ t('schemas.enregistrer_source') }}
-            </button>
-          </div>
+              <p class="aide">
+                {{ t('schemas.source_aide') }}
+              </p>
+              <label>
+                <span class="visuel-cache">{{ t('schemas.modifier_source') }}</span>
+                <textarea
+                  v-model="etats[n].source"
+                  class="json"
+                  rows="14"
+                  spellcheck="false"
+                  maxlength="100000"
+                />
+              </label>
+              <button
+                type="button"
+                class="bouton"
+                :disabled="etats[n].occupe"
+                @click="enregistrerSource(n)"
+              >
+                {{ t('schemas.enregistrer_source') }}
+              </button>
+            </div>
+          </component>
         </div>
       </template>
     </Carte>
+    <Dialogue
+      v-if="enGrand && etats[niveauActif].vue"
+      :titre="t(`schemas.${niveauActif}.titre`)"
+      variante="simple"
+      largeur="large"
+      @ferme="enGrand = false"
+    >
+      <SchemaSvg
+        :disposition="etats[niveauActif].vue!.disposition"
+        :titre="etats[niveauActif].vue!.source.titre"
+      />
+      <template #pied>
+        <button
+          type="button"
+          class="bouton"
+          @click="enGrand = false"
+        >
+          {{ t('schemas.fermer') }}
+        </button>
+      </template>
+    </Dialogue>
   </div>
 </template>
 
 <style scoped>
 .schemas { display: grid; gap: 1.25rem; }
-.sous-onglets { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--bordure); }
+.grand { margin-inline-start: auto; font: inherit; background: none; border: 0; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
+.grand:hover { color: var(--couleur-accent); }
+.brouillon { margin: 0; }
+.options { display: grid; gap: 0.75rem; }
+.options > summary { cursor: pointer; color: var(--texte-secondaire); font-size: 0.875rem; }
+.sous-onglets { display: flex; gap: 1.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--bordure); }
 .sous-onglet { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
 .sous-onglet[aria-selected='true'] { color: var(--texte); font-weight: 600; border-bottom-color: var(--couleur-accent); }
 .aide, .meta { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }

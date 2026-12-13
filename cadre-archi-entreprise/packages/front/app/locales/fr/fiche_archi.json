@@ -1,0 +1,39 @@
+{
+  "documents": {
+    "titre": "Documents attendus",
+    "colonne": {
+      "document": "Document",
+      "pour": "Pour",
+      "etat": "État"
+    },
+    "pour": {
+      "hld": "Porte B",
+      "securite": "Porte B",
+      "conformite": "Mise en production"
+    },
+    "fourni": "Lien fourni ↗",
+    "a_fournir": "À fournir",
+    "ajouter_lien": "+ lien",
+    "modifier_lien": "Modifier",
+    "note": "Un lien fourni ici coche l'attendu de la porte."
+  },
+  "avis": {
+    "titre": "Avis de la Design Authority",
+    "demande": "Demandé",
+    "non_demande": "Non demandé",
+    "seance": "séance du {date}",
+    "prochaine": "prochaine séance le {date}",
+    "demander": "Demander un avis ou une revue d'architecture →",
+    "demande_ok": "Avis demandé."
+  },
+  "conformite": {
+    "titre": "Conformité",
+    "regles": "{n} règle évaluée | {n} règles évaluées",
+    "nc": "{n} non-conformité ouverte | {n} non-conformités ouvertes",
+    "applications": "{n} application touchée | {n} applications touchées",
+    "vide": "Rien pour l'instant.",
+    "colonne": {
+      "statut": "Statut"
+    }
+  }
+}
