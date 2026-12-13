@@ -1,4 +1,4 @@
-# UX-E21-F01 · Revue d'engagement : modèle commun, portes A et B converties
+# UX-E21-F01 · Revue d'engagement : modèle commun, portes A et B reprises dans le même objet
 
 **Epic** : UX-E21 · Revue d'engagement  
 **Périmètre** : domaine, seeds et jeu (sans conversion, Q6), application  

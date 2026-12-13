@@ -8,23 +8,31 @@
 
 ## Décisions du porteur (13 décembre 2026)
 
-| N° | Sujet | Décision |
+| N° | Sujet | Décision (numéros de la LLD, § 6) |
 | --- | --- | --- |
-| D1 | Objet | Un seul objet « revue d'engagement », trois types : **A** (cadrage, l'actuelle porte A), **B** (lancement de la réalisation, l'actuelle porte B), **Intermédiaire** (en cours de projet, pour redemander du budget ou un autre motif, répétable). |
-| D2 | Périmètre | Une revue B ou intermédiaire porte l'initiative entière ou une liste de lots (D18). |
-| D3 | Déclencheurs | ~~Chaque trimestre, à chaque lot, ou à la demande~~ : remplacé par D17 (aucune revue imposée). |
-| D4 | Séance | La revue se passe en séance (comités d'investissement) ; sa date est choisie parmi les séances. |
-| D5 | Porte non passée | Une initiative « En réalisation » qui n'a pas passé une porte voit cette porte grisée, sans statut, sans alerte. |
-| D7 | Comité | « Comité d'investissement » : comité à part (nouveau type d'instance), qui passe les portes A, B et les revues intermédiaires. |
-| D6 | Attendus | Cochés automatiquement à partir des données. Architecture = avis favorable de la Design Authority. Chiffrage automatique avec l'indication « macro » ou « ferme ». Cadrage détaillé à la main. |
-| D17 | Aucune revue imposée | Tant que le plan roule, rien n'est demandé ; revue intermédiaire seulement pour obtenir plus (budget, lots, durée) ou faire arbitrer. Ni rythme, ni revue attendue, ni alerte de période. |
-| D18 | Une porte B, n intermédiaires | Une porte A et une porte B par initiative, n revues intermédiaires. La porte B peut valider les lots L1 et L2 ; il faut repasser pour le lot L3. |
-| D19 | Budget | Le budget demandé en comité est un budget proposé ; validé, il devient le budget du projet (écrit à l'acceptation). Réduire ou suspendre remettent à jour le budget du projet. La porte B engage une durée. Avant la B, le chiffrage n'est que « macro ». |
+| D1 | Objet | Un seul objet « revue d'engagement », trois types : **A** (cadrage), **B** (lancement de la réalisation), **Intermédiaire** (répétable). |
+| D2 | Périmètre | Une revue peut porter sur des lots, ou non (précisé par D18 et D24). |
+| D3 | Déclencheurs | Remplacé par D17. |
+| D4 | Séance | La revue se passe en séance ; sa date est celle d'une séance. |
+| D5 | Porte non passée | Une initiative en réalisation qui n'a pas passé une porte voit cette porte grisée, sans statut, sans alerte. |
+| D6 | Attendus | Cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage « macro » ou « ferme » ; cadrage détaillé à la main. |
+| D7 | Issues (Q1, D23) | Confirmer, réduire, refuser, suspendre, arrêter ; état « suspendue ». |
+| D8 | Montant (Q2) | La revue intermédiaire demande un montant ; durée facultative. |
+| D9, D10 | Rythme, revues attendues (Q3, Q4) | Remplacés par D17. |
+| D11 | Données (Q6) | Pas de conversion ; seeds et jeu réécrits. |
+| D12 | Intermédiaire (Q7) | Seulement pour un projet lancé. |
+| D13 | Noms (Q8) | « Porte A », « Porte B », « Revue intermédiaire », ensemble « Revue d'engagement ». |
+| D14 | Avis avec réserves (Q9a) | Attendu partiel, forçable par l'architecte avec motif. |
+| D15 | Comité (Q9b) | « Comité d'investissement » : nouveau type d'instance, passe A, B et intermédiaires. |
+| D16 | Confiance (S1) | Remplacée par D19 (maturité calculée). |
+| D17 | Aucune revue imposée | Tant que le plan roule, rien n'est demandé ; revue intermédiaire seulement pour obtenir plus ou faire arbitrer. |
+| D18 | Une porte B, n intermédiaires (Q5) | Une porte A, une porte B, n revues intermédiaires ; périmètre initiative ou lots. |
+| D19 | Budget | Le budget proposé, validé, devient le budget du projet ; réduire ou suspendre le remettent à jour ; la porte B engage une durée ; avant la B, chiffrage « macro ». |
 | D20 | Instantané | Les revues passées sont figées. |
-| D22 | Lot hors périmètre | Signal orange, jamais bloquant. |
-| D23 | Refus | Une demande refusée ne stoppe pas le projet (issue « refusé », distincte d'« arrêter »). |
-| D24 | Périmètre | N'importe quel ensemble de lots, ou toute l'initiative ; seul ce qui est dedans est engagé. |
-| D21 | Volet budget | La validation d'une revue montre budget avant, demande, budget après, validé ou KO. |
+| D21 | Volet budget | Budget avant, demande, budget après, décision. |
+| D22 | Lot hors périmètre (Q11) | Signal orange, jamais bloquant. |
+| D23 | Refus (T1) | Une demande refusée laisse le projet continuer sans augmentation ; « arrêter » arrête le projet. |
+| D24 | Périmètre (Q10) | N'importe quel ensemble de lots, ou toute l'initiative ; seul ce qui est dedans est engagé. |
 
 ## Questions au porteur (LLD § 7)
 
@@ -46,7 +54,7 @@
 
 | Feature | Contenu |
 | --- | --- |
-| F01 | Revue d'engagement : modèle commun, portes A et B converties |
+| F01 | Revue d'engagement : modèle commun, portes A et B reprises dans le même objet |
 | F02 | Préparer une revue en séance |
 | F03 | Attendus cochés automatiquement |
 | F04 | Revue intermédiaire et budget du projet |
