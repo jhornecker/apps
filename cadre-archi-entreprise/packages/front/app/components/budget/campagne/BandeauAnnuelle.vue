@@ -13,10 +13,11 @@ import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
 const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
+const engageProjete = computed(() => t('budget.roadmap.entete.engage') + ' ' + formaterK(props.synthese.entete.engage) + ' · ' + t('budget.roadmap.entete.projete') + ' ' + formaterK(props.synthese.entete.projete))
 const k = (v: number | null): string => (v === null ? t('socle.cellule.vide') : formaterK(v))
 
 type LigneCase = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
-type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null }
+type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null; detail?: string }
 
 const ligne = (nature: 'capex' | 'opex', montant: number | null, rouge = false, libelle = t(`budget_ventile.nature.${nature}`)): readonly LigneCase[] =>
   montant === null ? [] : [{ nature, libelle, montant: formaterK(montant), rouge }]
@@ -42,7 +43,7 @@ const cases = computed<readonly CaseBandeau[]>(() => {
     { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(v.budget.total), rouge: false, douce: true, lignes: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)], note: null },
     {
       cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(v.retenus.total), rouge: depasse, douce: false,
-      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null,
+      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null, detail: engageProjete.value,
     },
     { cle: 'reste', titre: t(depasse ? 'budget_ventile.bandeau.depassement' : 'budget_ventile.bandeau.reste'), total: k(v.reste.total), rouge: depasse, douce: false, lignes: [...reste('capex'), ...reste('opex')], note: null },
     {
@@ -79,6 +80,13 @@ const cases = computed<readonly CaseBandeau[]>(() => {
       >
         <span>{{ l.libelle }}</span>
         <span class="montant">{{ l.montant }}</span>
+      </p>
+      <p
+        v-if="c.detail"
+        class="note"
+        data-testid="engage-projete"
+      >
+        {{ c.detail }}
       </p>
       <p
         v-if="c.note !== null"

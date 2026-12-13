@@ -11,7 +11,7 @@ const K = 1_000
 const TRIMESTRES = ['2027-T1', '2027-T2', '2027-T3', '2027-T4']
 
 export const synthesesAvecCampagnes = (): SynthesesCampagnesApi => ({
-  budget: { disponible: 2_205 * K, enveloppes: 0, retenu: 0, projete: 0, arbitre: 0, ecart: { etat: 'dedans', depassement: 0, reste: 2_205 * K }, portefeuilles: [], portefeuillesEnDepassement: 0, nonRetenues: 0 },
+  budget: { disponible: 2_205 * K, enveloppes: 0, retenu: 0, projete: 0, arbitre: 0, ecart: { etat: 'dedans', depassement: 0, reste: 2_205 * K }, portefeuilles: [], portefeuillesEnDepassement: 0, nonRetenues: 0, entete: { initiatives: 0, enveloppe: null, engage: 0, projete: 0, atterrissage: 0, ecart: null } },
   exercice: 'EXE-2027', disponible: 2_205 * K,
   campagnes: [
     { campagne: 'EXE-2027-A', periode: 'annuelle', nature: 'annuelle', etat: 'en_cours', trimestres: TRIMESTRES, base: 2_205 * K, retenu: 1_900 * K, ecart: -305 * K,
@@ -33,12 +33,13 @@ export const syntheseT1 = (): SyntheseCampagnePeriodeApi => {
     synthese: t1,
     atterrissage: { ...synthesesAvecCampagnes().atterrissage, portefeuilles: [{ portefeuille: 'digital', ecart: 140 * K }, { portefeuille: 'data', ecart: -15 * K }, { portefeuille: null, ecart: null }] },
     bandeau: { mois: 3, moisRestants: null, passe: 0, initiatives: 3, ecartPart: 0.04, clotureEnFinExercice: false },
+    entete: { initiatives: 0, enveloppe: null, engage: 0, projete: 0, atterrissage: 0, ecart: null },
   }
 }
 export const syntheseAnnuelle = (): SyntheseCampagnePeriodeApi => {
   const a = synthesesAvecCampagnes().campagnes[0]
   if (a === undefined) throw new Error('fixture')
-  return { synthese: a, atterrissage: { ...synthesesAvecCampagnes().atterrissage, portefeuilles: [] }, bandeau: { mois: 12, moisRestants: null, passe: null, initiatives: null, ecartPart: null, clotureEnFinExercice: true } }
+  return { synthese: a, atterrissage: { ...synthesesAvecCampagnes().atterrissage, portefeuilles: [] }, bandeau: { mois: 12, moisRestants: null, passe: null, initiatives: null, ecartPart: null, clotureEnFinExercice: true }, entete: { initiatives: 0, enveloppe: null, engage: 0, projete: 0, atterrissage: 0, ecart: null } }
 }
 
 export const ligneCampagne = (id: string, surcharge: Partial<LigneGrilleCampagneApi> = {}): LigneGrilleCampagneApi => ({
