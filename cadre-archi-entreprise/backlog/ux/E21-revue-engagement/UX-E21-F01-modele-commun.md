@@ -1,7 +1,7 @@
 # UX-E21-F01 · Revue d'engagement : modèle commun, portes A et B converties
 
 **Epic** : UX-E21 · Revue d'engagement  
-**Périmètre** : domaine, fichiers (conversion), application  
+**Périmètre** : domaine, seeds et jeu (sans conversion, Q6), application  
 **LLD** : `docs/lld/revue-engagement.md` (§ 2.2, 2.4, 2.6, 3)
 
 ## Story
@@ -17,6 +17,5 @@ En tant qu'architecte, je veux que les portes A et B et les revues en cours de p
 
 ## Critères d'acceptation
 
-- [ ] Un référentiel migré n'a plus de champ `portes` ; chaque porte renseignée devient une revue `INI-xxx-En` avec sa décision, son issue, ses attendus et son avis.
-- [ ] La migration est idempotente et journalisée en codes et ID seulement.
-- [ ] Une ancienne date de porte sans séance correspondante est gardée et signalée « séance à choisir ».
+- [ ] Les seeds et le jeu de la maquette n'ont plus de champ `portes` ; chaque porte renseignée y devient une revue `INI-xxx-En` avec sa décision, son issue, ses attendus et son avis.
+- [ ] Un fichier qui porte encore `portes` est refusé par le schéma (aucune conversion, Q6).

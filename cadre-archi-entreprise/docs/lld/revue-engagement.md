@@ -189,7 +189,7 @@ Le montant validé en revue (Q2) est **comparé**, jamais additionné, et la com
 | `demanderAvisArchitecture { revue }` | même nom | idem |
 | `proposerDecisionRevue { revue, issue?, decideur? }` | `proposerPorte` | architecte |
 
-`effetValidation` applique l'issue à la revue désignée par le lien `franchit { revue, issue }`. Les noms d'API anciens (`planifierPorte`, `proposerPorte`) restent **un cycle** comme alias (traduits vers la revue du type), puis disparaissent ; ils sont retirés du catalogue d'API tools.
+`effetValidation` applique l'issue à la revue désignée par le lien `franchit { revue, issue }`. Les noms d'API anciens (`planifierPorte`, `proposerPorte`) disparaissent sans alias (Q6) ; ils sont retirés du catalogue d'API tools.
 
 `lireValidation` rend `revues: RevueVue[]` (dont les attendues, marquées `attendue: true`), l'étape courante, la **phrase de situation** et la **prochaine action** de la frise (PNG 01), toutes calculées par le serveur. Le front n'écrit aucune règle.
 
@@ -209,7 +209,7 @@ Mêmes droits qu'aujourd'hui (`permissions.ts`) ; chaque commande vérifie le p�
 
 ## 3. Conversion des données
 
-> **Q6 (E1)** : pour la fiche d'adéquation (UX-E19), le porteur a choisi de supprimer sans convertir, rien n'étant en production. Si la même réponse vaut ici, § 3.1 et § 3.2 tombent : pas d'étape, pas de lecture tolérante, pas d'alias d'API ; seuls les seeds et le jeu sont réécrits (§ 3.3). Le texte ci-dessous vaut si la conversion est retenue.
+> **Q6 tranchée (13 décembre 2026) : pas de conversion.** Rien n'est en production (même choix que UX-E19). § 3.1 et § 3.2 sont **retirés du développement** : pas d'étape de migration, pas de lecture tolérante, pas d'alias d'API ; un fichier qui porte encore `portes` est refusé par le schéma strict. Seuls les seeds et le jeu de la maquette sont réécrits (§ 3.3), en appliquant à la main les règles C1 à C7 ci-dessous, gardées comme guide de réécriture.
 
 ### 3.1 Étape `revues_engagement` (fin de `ETAPES_MIGRATION`)
 
@@ -252,7 +252,7 @@ Le calcul budgétaire (synthèse unique), les campagnes et leurs gestes, l'arbit
 | R0 | PNG : frise avec revues intermédiaires, fenêtre « Préparer une revue », carte revue intermédiaire dans Gouvernance ; validés par le porteur | Sonnet | validation porteur |
 | R1 | Maquette Vue (sur la fiche UX-E20 une fois versée), logique simulée et signalée | Sonnet | validation porteur |
 | R2 | Domaine : schéma `RevueEngagement`, paramétrage, issues, effets, attendus dérivés, état `non_passee`, retrait de `porte_non_tracee` ; tests unitaires | Sonnet | tests ciblés |
-| R3 | Conversion : étape `revues_engagement`, lecture tolérante, seeds et jeu régénérés | Sonnet | migration à blanc sur les seeds, idempotence |
+| R3 | Réécriture des seeds et du jeu de la maquette (Q6 : sans conversion) | Sonnet | seeds relus par le schéma, test de concordance maquette |
 | R4 | Application et API : commandes § 2.8, alias, `lireValidation`, droits | Sonnet | tests de use case et API |
 | R5 | Revues attendues, alertes `trimestre_non_revu` et `budget_non_aligne_revue`, Flash, pastille Budget, catalogue d'API | Sonnet | tests ciblés |
 | R6 | Front branché sur le serveur, relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | Sonnet puis Opus | suite complète au versement |
@@ -274,6 +274,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - D8 (Q2) : la revue intermédiaire engage un montant (requis) ; la période (trimestres de début et de fin) est facultative.
 - D9 (Q3) : rythme à la demande pour tous ; trimestriel dès que le portefeuille travaille en campagnes trimestrielles.
 - D10 (Q4) : les revues attendues sont calculées et montrées « à préparer » ; une revue n'est créée que quand quelqu'un choisit sa séance.
+- D11 (Q6) : pas de conversion des données ; seeds et jeu réécrits.
 - D6 : attendus cochés automatiquement à partir des données ; architecture = avis favorable de la Design Authority ; chiffrage automatique avec « macro » ou « ferme » ; cadrage détaillé à la main.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -283,7 +284,7 @@ Deck ou dossier de revue intermédiaire ; revue d'engagement portant sur plusieu
 - **Q3 — Rythme par client.** *Réponse (13 décembre 2026) : à la demande pour tous ; trimestriel quand le portefeuille travaille en campagnes trimestrielles.*
 - **Q4 — Revues attendues.** Proposé : Cadre les calcule et les affiche « à préparer », il ne les crée pas tout seul. *Réponse (13 décembre 2026) : les montrer seulement ; ce sont les gens qui choisissent la séance (le porteur est revenu sur un premier choix « créer d'office »).*
 - **Q5 — Lot (A4).** Proposé : A et B restent au niveau de l'initiative ; seule la revue intermédiaire se lie à un lot. *Réponse : —*
-- **Q6 — Conversion (E1).** Proposé : comme pour UX-E19, pas de conversion (rien en production) ; seeds et jeu réécrits. *Réponse : —*
+- **Q6 — Conversion (E1).** *Réponse (13 décembre 2026) : réécrire les jeux, sans conversion.*
 - **Q7 — Revue intermédiaire avant la porte B (E2).** Proposé : non, réservée au projet lancé ; avant B, on repasse en revue A ou on avance la B. *Réponse : —*
 - **Q8 — Noms à l'écran (B6).** Proposé : objet « Revue d'engagement » ; types « Porte A », « Porte B », « Revue intermédiaire » ; bouton « Préparer la porte B » / « Préparer la revue ». *Réponse : —*
 - **Q9 — Avis avec réserves et comité d'investissement (B3, B9).** Proposé : avis « avec réserves » = attendu coché avec la mention ; « comité d'investissement » = libellé des séances du comité DSI (porte B et revues intermédiaires). *Réponse : —*
