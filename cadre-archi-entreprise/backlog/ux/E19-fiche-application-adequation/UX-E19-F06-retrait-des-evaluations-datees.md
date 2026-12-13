@@ -8,13 +8,13 @@
 
 ## Story
 
-En tant qu'équipe, nous voulons retirer le code des évaluations datées une fois la conversion faite, pour ne garder qu'un seul chemin.
+En tant qu'équipe, nous voulons retirer le code des évaluations datées une fois les jeux de démo réécrits, pour ne garder qu'un seul chemin.
 
 ## Règles
 
-| RG-ADQ-050 | Retirés : type `evaluation` et `EvaId` (lecture des archives seulement), routes `/evaluations/*` et commandes associées, écran `/evaluations/:id`, onglet Évaluations. |
-| RG-ADQ-051 | Gardés et déplacés sur l'application : verdicts, propositions de verdicts de l'assistant, graphe, NC depuis un verdict. |
-| RG-ADQ-052 | Abandonnés (Q4, Q5) : ADR rédigé depuis une évaluation, contradictions entre sources, validation du graphe. |
+| RG-ADQ-050 | Retirés : type `evaluation`, `EvaId` et la source de NC `evaluation`, routes `/evaluations/*` et commandes associées, écran `/evaluations/:id`, onglet Évaluations. |
+| RG-ADQ-051 | Gardés et déplacés sur l'application : verdicts, propositions de verdicts de l'assistant, graphe avec ses contradictions et sa validation, NC depuis un verdict. |
+| RG-ADQ-052 | Abandonné (Q4) : ADR rédigé depuis un verdict ou une évaluation. |
 | RG-ADQ-053 | Conventions à jour : `typage.md`, `stockage.md`, `front-nuxt.md`, `ia.md` ; catalogue d'API et métamodèle régénérés. |
 
 ## Critères d'acceptation

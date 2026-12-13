@@ -14,7 +14,7 @@ En tant qu'architecte, je veux voir et modifier les schémas C1 et C2 directemen
 
 | RG-ADQ-020 | Le graphe (éléments, échanges, preuve, confiance) est porté par l'application et mis à jour en place. |
 | RG-ADQ-021 | C1 et C2 se calculent depuis le graphe par le code (fonction existante `schemasEvaluation`, renommée). |
-| RG-ADQ-022 | L'import d'un graphe en markdown reste possible. Les contradictions et la validation du graphe disparaissent (Q5). |
+| RG-ADQ-022 | L'import d'un graphe en markdown reste possible. Les contradictions et la validation du graphe sont gardées (Q5) ; modifier un graphe validé le repasse en brouillon. |
 | RG-ADQ-023 | « Exporter en slide » suit la charte des exports (bouton turquoise, picto commun) et exporte le schéma affiché. |
 
 ## Critères d'acceptation
