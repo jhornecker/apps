@@ -11,7 +11,6 @@ En tant qu'architecte ou porteur, je veux préparer une revue en choisissant une
 ## Règles
 
 | RG-REV-05 | La séance doit convenir (même type d'instance, portefeuille compatible) ; une séance passée ou close est acceptée et signalée « régularisation ». |
-| RG-REV-24 | Les revues (porte A, porte B, intermédiaire) se passent par défaut au **Comité d'investissement**, nouveau type d'instance ; le paramétrage peut en choisir un autre par type. |
 | RG-REV-08 | Droits : architecte et porteur (sur ses initiatives) préparent, modifient, retirent ; seul l'architecte propose la décision. Contrôlé par le serveur. |
 | RG-REV-09 | « Demander une revue » est une entrée à part dans « Autres actions » ; « Proposer un arbitrage » y renvoie aussi. L'arbitrage entre initiatives ne change pas. |
 
