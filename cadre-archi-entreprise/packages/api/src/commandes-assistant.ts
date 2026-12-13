@@ -32,6 +32,14 @@ export const EFFETS_COMMANDES: Readonly<Record<string, readonly string[]>> = {
   proposerIssuesDepuisTranscription: ['Le modèle analysera la transcription.'],
   proposerOrdreDuJour: ['Le modèle proposera un ordre du jour.'],
   redigerBrouillonDecision: ['Le modèle rédigera un brouillon de décision.'],
+  proposerArbitrage: ['Le modèle proposera un arbitrage.'],
+  demanderPropositionsNotation: ['Le modèle proposera des notes pour les applications.'],
+  proposerComplexite: ['Le modèle évaluera la complexité.'],
+  proposerLissageCampagne: ['Le modèle proposera un lissage de la campagne.'],
+  proposerQualificationAdherence: ['Le modèle proposera une qualification de l’adhérence.'],
+  proposerVerdictsApplication: ['Le modèle proposera des verdicts pour l’application.'],
+  proposerDecisionsComparables: ['Le modèle cherchera des décisions comparables.'],
+  preparerDossierPorte: ['Le modèle préparera le dossier de porte.'],
   // Interroge la source publique des cycles de vie : rien ne doit partir vers l'extérieur avant le clic de l'utilisateur.
   synchroniserTechnologies: ['Cadre interrogera la source publique des cycles de vie des technologies.'],
 }
