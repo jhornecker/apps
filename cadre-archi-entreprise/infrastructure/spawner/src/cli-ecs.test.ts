@@ -202,4 +202,20 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
     expect(await executerCli([...E, 'mettre-a-jour', 'acme', '9.9.9'], deps(executeur))).toBe(0)
     expect(aws.definitions.at(-1)?.containerDefinitions?.[0]?.image).toMatch(/:9\.9\.9$/)
   })
+
+  it('mettre-a-jour sans référentiel (API jamais démarrée) : sauvegarde ignorée, la version change quand même', async () => {
+    const { appels, executeur } = fabrique()
+    await creerAcme(executeur)
+    expect(await executerCli([...E, 'mettre-a-jour', 'acme', '9.9.9'], deps(executeur))).toBe(0)
+    expect(appels.some((a) => a.commande === 'tar')).toBe(false)
+    expect(aws.definitions.at(-1)?.containerDefinitions?.[0]?.image).toMatch(/:9\.9\.9$/)
+  })
+
+  it('supprimer sans référentiel (API jamais démarrée) : sauvegarde ignorée, le client est supprimé', async () => {
+    const { appels, executeur } = fabrique()
+    await creerAcme(executeur)
+    expect(await executerCli([...E, 'supprimer', 'acme', '--oui-je-confirme', 'acme'], deps(executeur))).toBe(0)
+    expect(appels.some((a) => a.commande === 'tar')).toBe(false)
+    expect(aws.appels).toContain('supprimerServices acme')
+  })
 })
