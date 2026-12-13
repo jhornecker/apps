@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import IconeInfo from '~/components/socle/IconeInfo.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
 
@@ -63,7 +64,16 @@ const cases = computed<readonly CaseBandeau[]>(() => {
       :class="{ douce: c.douce }"
       :data-testid="`case-${c.cle}`"
     >
-      <span class="k">{{ c.titre }}</span>
+      <span class="k">{{ c.titre }}
+        <span
+          v-if="c.cle === 'reste'"
+          class="info"
+          role="img"
+          :title="t('budget_ventile.bandeau.reste_info')"
+          :aria-label="t('budget_ventile.bandeau.reste_info')"
+          data-testid="reste-info"
+        ><IconeInfo :taille="14" /></span>
+      </span>
       <p
         class="grand"
         :class="{ rouge: c.rouge }"
@@ -103,6 +113,7 @@ const cases = computed<readonly CaseBandeau[]>(() => {
 .cartouche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
 .case { padding: 0.75rem 1.1rem 0.9rem; border-left: 1px solid var(--bordure); min-width: 0; }
 .case:first-child { border-left: 0; }
+.info { display: inline-flex; vertical-align: middle; margin-left: 0.25rem; cursor: help; color: var(--texte-secondaire); }
 .douce { background: var(--surface-douce); }
 .k { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .grand { margin: 0.15rem 0 0.6rem; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
