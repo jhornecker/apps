@@ -254,7 +254,7 @@ resource "aws_lambda_function" "hub" {
     local_mount_path = "/mnt/cadre"
   }
   environment {
-    variables = {
+    variables = merge({
       NODE_ENV                 = "production"
       CADRE_SPAWNER_RACINE     = "/mnt/cadre"
       CADRE_SECRETS_ARN        = aws_secretsmanager_secret.hub.arn
@@ -267,7 +267,10 @@ resource "aws_lambda_function" "hub" {
       CADRE_DOMAINE_BASE       = var.domaine
       CADRE_DOMAINES_OPERATEUR = join(",", var.domaines_operateur)
       CADRE_HUB_SPAWNER_LAMBDA = aws_lambda_function.spawner.function_name
-    }
+      },
+      # Clé publique age (non secrète) : destinataire du chiffrement des secrets des nouveaux clients par le hub.
+      var.age_destinataires != "" ? { SOPS_AGE_RECIPIENTS = var.age_destinataires } : {},
+    )
   }
   depends_on = [module.stockage, aws_cloudwatch_log_group.hub, aws_iam_role_policy.hub, aws_iam_role_policy_attachment.hub_vpc]
 }
