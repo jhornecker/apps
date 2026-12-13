@@ -226,6 +226,7 @@ Les 11 fichiers de `seeds/referentiel/` qui portent `portes`, et `jeu.json` de l
 
 - chaque porte renseignée devient une revue (`INI-xxx-E1` pour A, la suivante pour B), avec sa décision, son issue, sa date (via une séance du Comité d'investissement à cette date, créée si besoin), ses attendus déclarés et son avis ; une porte tranchée reçoit ses `attendusFiges` ;
 - les décisions `porte` pointent la revue (`franchit { revue, issue }`), les avis d'architecture leur revue (`avis_sur { revue }`) ;
+- les séances passées des portes déjà créées dans les jeux (PR 167, fil budget : type de la décision de porte, comité DSI ou comité du portefeuille, statut « close ») sont **requalifiées** `comite_investissement`, en même temps que la réécriture (étape R2/R3) ;
 - ajouts (fictifs) : une revue intermédiaire confirmée (initiative en réalisation, lot L2), une revue attendue « T2 » non préparée, une initiative en réalisation avec porte A non passée (J4), des séances « Comité d'investissement » (J5), la confiance du chiffrage déclarée sur quelques initiatives.
 
 Puis `pnpm seeds:generer`, `pnpm --filter @cadre/maquette jeu:generer`, `pnpm --filter @cadre/api metamodele:generer`. Les zips des jeux hôpital et Lumenor (fichiers projet `seeds/coherent-13dec/`, fil « Rendre cohérents le jeu hôpital et le budget ») sont réécrits de la même façon, en coordination avec ce fil.
