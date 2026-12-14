@@ -142,6 +142,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   proposerDecisionsComparables: ['POST', 'initiatives/{initiative}/propose-comparable-decisions'],
   proposerIssuesDepuisTranscription: ['POST', 'reviews/{revue}/propose-issues'],
   proposerLissageCampagne: ['POST', 'budget/fiscal-years/{exercice}/propose-smoothing'],
+  proposerMiseEnPageSchema: ['POST', 'initiatives/{initiative}/schemas/{niveau}/propose-layout'],
   proposerOrdreDuJour: ['POST', 'reviews/{revue}/propose-agenda'],
   proposerPorte: ['POST', 'initiatives/{id}/gates/{porte}/propose'],
   proposerQualificationAdherence: ['POST', 'adherences/{a}/{b}/propose-qualification'],

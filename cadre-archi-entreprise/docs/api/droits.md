@@ -208,6 +208,7 @@
 | GET | `/initiatives/:initiative/schemas/:niveau` | lecture | lireSchema | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/initiatives/:initiative/schemas/:niveau` | commande | enregistrerSchema | architecte |
 | POST | `/initiatives/:initiative/schemas/:niveau/generate` | commande | genererSchema | architecte |
+| POST | `/initiatives/:initiative/schemas/:niveau/propose-layout` | commande | proposerMiseEnPageSchema | architecte |
 | POST | `/initiatives/:initiative/schemas/:niveau/regenerate` | commande | regenererSchema | architecte |
 | DELETE | `/initiatives/:initiative/schemas/:niveau/target` | commande | retirerCibleSchema | architecte |
 | POST | `/initiatives/:initiative/work-packages` | commande | ajouterLot | architecte, porteur |

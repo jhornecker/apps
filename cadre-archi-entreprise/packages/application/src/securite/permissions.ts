@@ -254,6 +254,8 @@ export const PERMISSIONS = {
   // Éditeur de graphe C1/C2 (UX-E22) : enregistrer la face actuelle ou cible, retirer la cible
   enregistrerSchema: ARCHITECTE,
   retirerCibleSchema: ARCHITECTE,
+  // Mise en page par l'IA : propose des positions, n'écrit rien
+  proposerMiseEnPageSchema: ARCHITECTE,
   lireSchema: TOUS,
   // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
   genererDossier: ARCHITECTE,

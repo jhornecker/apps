@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { FORMATS_DOSSIER } from '@cadre/application'
-import { IniId, PieceJointe, ContenuSchema, DateIso, Disposition, NiveauSchema, ModeEchange, OrigineSchema, SourceSchema, ok } from '@cadre/domaine'
+import { CleElement, IniId, PieceJointe, ContenuSchema, DateIso, Disposition, NiveauSchema, ModeEchange, OrigineSchema, SourceSchema, ok } from '@cadre/domaine'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -61,6 +61,15 @@ export const enregistrerRoutesSchemas = (serveur: FastifyInstance, deps: DepsRou
     return r.ok ? ok({ schema: r.valeur }) : r
   }
   const entreeLecture = strict({ initiative: IniId, niveau: NiveauSchema })
+  // Mise en page par l'IA : propose des positions (rien n'est écrit), appel du modèle donc limite stricte comme la génération
+  const Position = z.object({ cle: z.string(), x: z.number().int(), y: z.number().int() })
+  commande(
+    serveur, deps, 'proposerMiseEnPageSchema',
+    strict({ initiative: IniId, niveau: NiveauSchema, contenu: ContenuSchema, consigne: optionnel(z.string().max(500)), precedente: optionnel(z.array(strict({ cle: CleElement, x: z.number().int().min(0).max(20_000), y: z.number().int().min(0).max(20_000) })).max(40)) }),
+    z.object({ degrade: z.boolean(), positions: z.array(Position), explication: z.string() }),
+    (c, e) => c.proposerMiseEnPageSchema({ initiative: e.initiative, niveau: e.niveau, contenu: e.contenu, consigne: e.consigne, precedente: e.precedente }),
+    { bodyLimit: 256 * 1024, config: limiteStricte(10, 60_000) },
+  )
   lecture(serveur, deps, '/initiatives/:initiative/schemas/:niveau', entreeLecture, sortieLecture, lireUnSchema)
   lecture(serveur, deps, '/schemas/:initiative/:niveau', entreeLecture, sortieLecture, lireUnSchema)
   // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant

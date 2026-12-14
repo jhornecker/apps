@@ -30,7 +30,7 @@ import {
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
-  genererBrouillonAdr, qualifierDepuisEdb, genererSchema, regenererSchema, enregistrerSchema, retirerCibleSchema, lireSchema, genererDossier,
+  genererBrouillonAdr, qualifierDepuisEdb, genererSchema, regenererSchema, enregistrerSchema, proposerMiseEnPageSchema, retirerCibleSchema, lireSchema, genererDossier,
   importerTranscription, importerCommentaires, lireJurisprudence, proposerDecisionsComparables, lireFournisseursTranscription, proposerIssuesDepuisTranscription, validerPropositionsRevue, appliquerIssuesRetenues, lirePropositionsRevue, SourceTranscriptionsMemoire, lireTranscriptionRevue, lireInvitationRevue,
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
@@ -345,6 +345,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   genererSchema: async (i, j) => genererSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
   regenererSchema: async (i, j) => regenererSchema(await base(i, j))({ initiative: INI, niveau: 'c1', contenu: { elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null, technologies: '', x: null, y: null }], relations: [] } }),
   enregistrerSchema: async (i, j) => enregistrerSchema(await base(i, j))({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: { elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null, technologies: '', x: null, y: null }], relations: [] } }),
+  proposerMiseEnPageSchema: async (i, j) => proposerMiseEnPageSchema(await base(i, j))({ initiative: INI, niveau: 'c1', contenu: { elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null, technologies: '', x: null, y: null }], relations: [] } }),
   retirerCibleSchema: async (i, j) => retirerCibleSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
   lireSchema: async (i, j) => lireSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
   genererDossier: async (i, j) => genererDossier(await base(i, j))({ initiative: INI, format: 'pptx' }),

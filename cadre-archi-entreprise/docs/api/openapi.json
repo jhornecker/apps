@@ -34128,6 +34128,171 @@
         }
       }
     },
+    "/initiatives/{initiative}/schemas/{niveau}/propose-layout": {
+      "post": {
+        "operationId": "proposerMiseEnPageSchema",
+        "summary": "Proposer mise en page schema",
+        "tags": [
+          "schemas"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "proposerMiseEnPageSchema",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "contenu": {
+                    "type": "object",
+                    "properties": {
+                      "elements": {
+                        "minItems": 1,
+                        "maxItems": 40,
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/S_c6a91a3caaa4"
+                        }
+                      },
+                      "relations": {
+                        "maxItems": 80,
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/S_f2c39329c24f"
+                        }
+                      }
+                    },
+                    "required": [
+                      "elements",
+                      "relations"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "consigne": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "precedente": {
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_351ff2fac25d"
+                    }
+                  }
+                },
+                "required": [
+                  "contenu"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "initiative",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "niveau",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "c1",
+                "c2"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "degrade": {
+                      "type": "boolean"
+                    },
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "cle": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "y": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "cle",
+                          "x",
+                          "y"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "explication": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "degrade",
+                    "positions",
+                    "explication"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/initiatives/{initiative}/schemas/{niveau}/regenerate": {
       "post": {
         "operationId": "regenererSchema",
@@ -60920,6 +61085,30 @@
           "type",
           "cible",
           "sujet"
+        ],
+        "additionalProperties": false
+      },
+      "S_351ff2fac25d": {
+        "type": "object",
+        "properties": {
+          "cle": {
+            "$ref": "#/components/schemas/S_e9941549c72a"
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20000
+          }
+        },
+        "required": [
+          "cle",
+          "x",
+          "y"
         ],
         "additionalProperties": false
       },

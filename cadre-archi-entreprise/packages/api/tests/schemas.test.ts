@@ -102,6 +102,25 @@ describe('éditeur de graphe : enregistrer et retirer la cible (API)', () => {
   })
 })
 
+describe('mise en page par l\'IA (API)', () => {
+  const contenu = { elements: [el('u', 'personne'), el('s', 'systeme')], relations: [{ de: 'u', vers: 's', libelle: 'utilise', technologie: '' }] }
+  const positions = [{ cle: 'u', x: 60, y: 80 }, { cle: 's', x: 380, y: 80 }]
+  it('POST propose-layout : positions vérifiées, dégradé sans assistant, 403 hors architecte, 400 entrée invalide, 404', async () => {
+    const { post } = await demarrer(new AssistantFactice([JSON.stringify({ positions, explication: 'Zones.' })]))
+    const base = { initiative: 'INI-001', niveau: 'c1', contenu }
+    const r = await post('proposerMiseEnPageSchema', base)
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toEqual({ degrade: false, positions, explication: 'Zones.' })
+    expect((await post('proposerMiseEnPageSchema', base, 'porteur')).statusCode).toBe(403)
+    for (const corps of [{ ...base, extra: 1 }, { ...base, consigne: 'x'.repeat(501) }, { ...base, precedente: [{ cle: 'u', x: -1, y: 0 }] }, { ...base, niveau: 'c9' }]) {
+      expect((await post('proposerMiseEnPageSchema', corps)).statusCode, JSON.stringify(corps)).toBe(400)
+    }
+    expect((await post('proposerMiseEnPageSchema', { ...base, initiative: 'INI-099' })).statusCode).toBe(404)
+    const sans = await demarrer()
+    expect((await sans.post('proposerMiseEnPageSchema', base)).json()).toMatchObject({ degrade: true, explication: '' })
+  })
+})
+
 describe('dossier d\'architecture (API)', () => {
   it('génère une photographie versionnée, dégradée sans assistant ; 400, 403, 404, 503', async () => {
     const { post, rendu } = await demarrer()

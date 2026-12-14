@@ -124,6 +124,7 @@ import {
 } from './commandes/notifications.ts'
 import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, qualifierDepuisEdb } from './commandes/assistant.ts'
+import { proposerMiseEnPageSchema } from './commandes/schemas-mise-en-page.ts'
 import { enregistrerSchema, genererSchema, regenererSchema, retirerCibleSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
 import { importerTranscription } from './commandes/transcription.ts'
@@ -582,6 +583,7 @@ const composerBase = (deps: DepsApplication) => {
     regenererSchema: regenererSchema(deps),
     enregistrerSchema: enregistrerSchema(deps),
     retirerCibleSchema: retirerCibleSchema(deps),
+    proposerMiseEnPageSchema: proposerMiseEnPageSchema(deps),
     lireSchema: lireSchema(deps),
     // Dossier d'architecture
     genererDossier: genererDossier(deps),
