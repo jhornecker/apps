@@ -15,7 +15,7 @@ const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
 const Enjeu = z.object({ id: EnjId, titre: z.string(), niveau: NiveauEnjeu })
 const Ecart = z.object({ motif: z.string(), explication: z.string().nullable(), rattacheeA: z.string().nullable(), le: DateIso })
 const Personnes = z.record(z.string(), z.object({ nom: z.string(), direction: z.string().nullable() }))
-const Archive = z.object({ motif: z.enum(['manuel', 'expiration']), statutAvant: z.enum(['a_l_etude', 'incorporee', 'ecartee']), par: z.string(), le: DateIso })
+const Archive = z.object({ motif: z.enum(['manuel', 'expiration', 'fusion']), statutAvant: z.enum(['a_l_etude', 'incorporee', 'ecartee']), par: z.string(), le: DateIso })
 const Ligne = z.object({
   id: IdeId, titre: z.string(), statut: StatutIdee, demandeur: z.string(), enjeux: z.array(Enjeu), gains: GainsIdee.nullable(), votes: z.number().int(), aVote: z.boolean(),
   commentaires: z.number().int(), deposeeLe: DateIso, portefeuille: z.string().nullable(), initiative: IniId.nullable(), ecart: Ecart.nullable(),
@@ -25,18 +25,20 @@ const SortieListe = z.object({
   lignes: z.array(Ligne), compteurs: z.object({ a_l_etude: z.number().int(), incorporee: z.number().int(), ecartee: z.number().int(), archivee: z.number().int() }),
   ongletArchivees: z.boolean(), personnes: Personnes, matchs: z.number().int(), tronquee: z.boolean(), peutDeposer: z.boolean(),
 })
-const Geste = z.object({ permis: z.boolean(), raison: z.enum(['role', 'statut', 'perimetre', 'sans_perimetre', 'incorporee']).nullable() })
+const Geste = z.object({ permis: z.boolean(), raison: z.enum(['role', 'statut', 'perimetre', 'sans_perimetre', 'incorporee', 'delai', 'fusion_non_annulable']).nullable() })
 const SortieFiche = z.object({
   idee: z.object({
     id: IdeId, titre: z.string(), statut: StatutIdee, corps: z.string(), gains: GainsIdee.nullable(), portefeuille: z.string().nullable(), portefeuilleLibelle: z.string().nullable(), liensDocuments: z.array(LienDocumentIdee),
-    documents: z.array(z.object({ nom: z.string(), chemin: z.string(), type: z.string() })), visuel: z.string().nullable(), enjeux: z.array(Enjeu), demandeur: z.string(),
+    documents: z.array(z.object({ nom: z.string(), chemin: z.string(), type: z.string(), origine: IdeId.nullable() })), visuel: z.string().nullable(), enjeux: z.array(Enjeu), demandeur: z.string(),
     deposeeLe: DateIso, derniereActivite: DateIso, votes: z.number().int(), aVote: z.boolean(),
-    commentaires: z.array(z.object({ auteur: z.string(), date: DateIso, texte: z.string(), role: z.enum(['architecte', 'gouvernance']).nullable() })),
+    commentaires: z.array(z.object({ auteur: z.string(), date: DateIso, texte: z.string(), role: z.enum(['architecte', 'gouvernance']).nullable(), origine: IdeId.nullable() })),
     incorporation: z.object({ initiative: IniId, titre: z.string().nullable(), par: z.string(), le: DateIso, ouvrable: z.boolean() }).nullable(),
     ecart: Ecart.extend({ par: z.string(), rattacheeTitre: z.string().nullable() }).nullable(),
     expiration: DateIso.nullable(), archive: Archive.nullable(),
+    fusionnees: z.array(z.object({ id: IdeId, titre: z.string() })),
+    fusion: z.object({ dans: IdeId, titre: z.string().nullable(), le: DateIso, par: z.string(), annulableJusquau: DateIso, annulable: z.boolean() }).nullable(),
   }),
-  gestes: z.object({ modifier: z.boolean(), soutenir: z.boolean(), commenter: z.boolean(), incorporer: Geste, ecarter: Geste, remettreALEtude: Geste, archiver: Geste, restaurer: Geste, supprimer: Geste }),
+  gestes: z.object({ modifier: z.boolean(), soutenir: z.boolean(), commenter: z.boolean(), incorporer: Geste, ecarter: Geste, remettreALEtude: Geste, archiver: Geste, restaurer: Geste, supprimer: Geste, annulerFusion: Geste }),
   portefeuillesProposes: z.array(z.object({ code: z.string(), libelle: z.string() })),
   categories: z.array(z.string()),
   motifsEcart: z.array(z.string()),

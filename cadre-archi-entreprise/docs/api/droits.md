@@ -157,6 +157,9 @@
 | POST | `/gaps` | commande | creerGap | architecte |
 | GET | `/gaps-matrix` | lecture | matriceGaps | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/ideas` | lecture | listerIdees | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/ideas/:a/similar/:b/link` | commande | lierIdees | architecte, decideur, porteur |
+| POST | `/ideas/:a/similar/:b/mark-distinct` | commande | separerIdees | architecte, decideur, porteur |
+| POST | `/ideas/:gardee/merge` | commande | fusionnerIdees | architecte, decideur, porteur |
 | GET | `/ideas/:id` | lecture | lireIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/ideas/:id/comment` | commande | commenterIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/ideas/:id/delete` | commande | supprimerIdee | architecte |
@@ -166,11 +169,14 @@
 | POST | `/ideas/:id/pass` | commande | passerIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/ideas/:id/restore` | commande | restaurerIdee | architecte |
 | POST | `/ideas/:id/return-to-study` | commande | remettreALEtude | architecte, decideur, porteur |
+| GET | `/ideas/:id/similar` | lecture | rapprochementIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/ideas/:id/support` | commande | soutenirIdee | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/ideas/:id/unmerge` | commande | annulerFusionIdee | architecte, decideur, porteur |
 | POST | `/ideas/archive` | commande | archiverIdees | architecte |
 | GET | `/ideas/matcher` | lecture | piocherIdees | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/ideas/my-matches` | lecture | mesMatchs | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/ideas/settings` | commande | modifierParametrageIdees | architecte |
+| GET | `/ideas/similar` | lecture | ideesProchesDuTexte | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/ideas/stakes` | lecture | enjeuxPourIdees | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/import/work-packages` | lecture | listerLotsImport | architecte |
 | GET | `/import/work-packages/:lot` | lecture | lireLotImport | architecte |
@@ -182,6 +188,9 @@
 | POST | `/imports/:lot/validate-objects` | commande | validerObjetsImportes | architecte |
 | POST | `/index/rebuild` | commande | reindexer | architecte |
 | POST | `/initiatives` | commande | creerInitiative | architecte, porteur |
+| POST | `/initiatives/:a/similar/:b/link` | commande | lierInitiatives | architecte, decideur |
+| POST | `/initiatives/:a/similar/:b/mark-distinct` | commande | separerInitiatives | architecte, decideur |
+| POST | `/initiatives/:gardee/merge` | commande | fusionnerInitiatives | architecte, decideur |
 | POST | `/initiatives/:id/answer-qualification` | commande | repondreQualification | architecte, porteur |
 | POST | `/initiatives/:id/attach-portfolio` | commande | rattacherInitiative | architecte, porteur |
 | GET | `/initiatives/:id/calendar/preview` | lecture | apercuCalendrier | architecte, decideur, porteur, lecteur, responsable_production |
@@ -203,6 +212,7 @@
 | POST | `/initiatives/:id/reviews/:revue/request-opinion` | commande | demanderAvisArchitectureRevue | architecte, porteur |
 | POST | `/initiatives/:id/reviews/:revue/withdraw` | commande | retirerRevue | architecte, porteur |
 | POST | `/initiatives/:id/rule-evaluations` | commande | evaluerRegle | architecte |
+| POST | `/initiatives/:id/unmerge` | commande | annulerFusionInitiative | architecte, decideur |
 | POST | `/initiatives/:id/validate-complexity` | commande | validerComplexite | architecte, porteur |
 | PATCH | `/initiatives/:id/value` | commande | noterValeur | architecte, porteur |
 | PATCH | `/initiatives/:id/wsjf` | commande | noterWsjf | architecte, porteur |
@@ -218,6 +228,7 @@
 | POST | `/initiatives/:initiative/work-packages` | commande | ajouterLot | architecte, porteur |
 | POST | `/initiatives/:source/dependencies` | commande | declarerDependance | architecte, porteur |
 | DELETE | `/initiatives/:source/dependencies/:cible` | commande | retirerDependance | architecte, porteur |
+| GET | `/initiatives/duplicates` | lecture | doublonsInitiatives | architecte, decideur |
 | GET | `/instances/:revue/invitation` | lecture | lireInvitationRevue | architecte |
 | GET | `/instances/:revue/proposals` | lecture | lirePropositionsRevue | architecte, decideur |
 | GET | `/instances/:revue/transcription` | lecture | lireTranscriptionRevue | architecte, decideur |
