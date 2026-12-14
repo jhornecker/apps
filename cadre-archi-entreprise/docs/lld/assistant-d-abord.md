@@ -82,7 +82,7 @@ demande reprise du chiffrage s'affiche « budget inchangé ». Ce lot a besoin q
 | `vide` | rien | non | — |
 
 Une valeur proposée puis **corrigée** avant validation devient `saisi` par la personne qui valide ; l'origine garde `assistant` tant que le texte n'a pas été
-réécrit en entier (Q1, § 9). « Importé » n'est plus un état : c'est un `saisi` d'origine `import` (la personne qui importe en est l'auteur).
+réécrit en entier (Q1 tranchée, D1). « Importé » n'est plus un état : c'est un `saisi` d'origine `import` (la personne qui importe en est l'auteur).
 
 ### 2.2 La trace commune
 
@@ -320,6 +320,7 @@ noms et saisie » et le lot « geste de décision » touchent `front/app/compone
 - **Q1 — Proposition corrigée.** Une réponse proposée par l'assistant, que la personne corrige avant de la valider : on l'affiche « Saisi par Marie,
   le 14/12 » (recommandé), avec « d'après l'assistant » dans l'infobulle tant que le texte n'a pas été réécrit en entier ? Autre choix : garder « proposé
   par l'assistant, validé par Marie ».
+  *Tranchée par le porteur (14 décembre 2026, 17 h 53) : « Saisi par la personne », origine « d'après l'assistant » en infobulle (D1).*
 - **Q2 — « Déjà validé » avant la porte B.** Aujourd'hui, sans budget accordé, Cadre compte le chiffrage comme « déjà validé », donc la demande reprise
   du chiffrage s'affiche « + 0 ». Recommandé : « déjà validé » = seulement ce qu'une revue ou un arbitrage a accordé, 0 sinon.
 - **Q3 — Proposer tout seul ?** Sur un onglet d'adéquation jamais noté, l'assistant propose-t-il dès l'ouverture, ou seulement quand on clique
