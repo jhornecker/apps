@@ -25,15 +25,16 @@ const props = defineProps<{
 const { t } = useI18n()
 const { calque, donnees, choisir: choisirCalque } = useCalquesSchema()
 const etat = computed(() => etatDepuisDisposition(props.disposition))
-const habillage = computed(() => (props.traits ? { flux: props.traits.map((x) => (x.enQuestion ? 'en-question' : '')) } : undefined))
+/** Toile ajustée aux boîtes (`compact`) : une consultation n'a pas besoin de la grande feuille de l'éditeur. */
+const habillage = computed(() => ({ compact: true, ...(props.traits ? { flux: props.traits.map((x) => (x.enQuestion ? 'en-question' : '')) } : {}) }))
 const selection = ref<Selection>(null)
 const toile = ref<InstanceType<typeof EditeurSchemaToile> | null>(null)
 const defile = ref<HTMLElement | null>(null)
 const zoom = ref(1)
 const vueZone = ref({ x: 0, y: 0, l: 0, h: 0 })
 const taille = computed(() => ({
-  l: Math.max(960, ...etat.value.elements.map((x: ElementEdite) => x.x + LARGEUR + 80)),
-  h: Math.max(620, ...etat.value.elements.map((x: ElementEdite) => x.y + HAUTEUR + 80)),
+  l: Math.max(...etat.value.elements.map((x: ElementEdite) => x.x + LARGEUR + 20)),
+  h: Math.max(...etat.value.elements.map((x: ElementEdite) => x.y + HAUTEUR + 20)),
 }))
 const CALQUES: readonly Calque[] = ['aucun', 'time', 'criticite', 'fin_support']
 
@@ -42,10 +43,10 @@ const majVue = (): void => {
   if (d === null) return
   vueZone.value = { x: d.scrollLeft / zoom.value, y: d.scrollTop / zoom.value, l: d.clientWidth / zoom.value, h: d.clientHeight / zoom.value }
 }
-/** Jamais sous 80 % : en dessous, le texte des boîtes n'est plus lisible (on défile plutôt). */
+/** Jamais sous 50 % : en dessous, le texte des boîtes n'est plus lisible (on défile plutôt). */
 const ajuster = (): void => {
   const dispo = defile.value?.clientWidth ?? 0
-  zoom.value = dispo > 0 && dispo < taille.value.l ? Math.max(0.8, Math.floor((dispo / taille.value.l) * 10) / 10) : 1
+  zoom.value = dispo > 0 && dispo < taille.value.l ? Math.max(0.5, Math.floor((dispo / taille.value.l) * 10) / 10) : 1
   void nextTick(majVue)
 }
 const changerZoom = (pas: number): void => { zoom.value = Math.min(2, Math.max(0.5, Math.round((zoom.value + pas) * 10) / 10)) }
@@ -119,56 +120,58 @@ defineExpose({ svg: computed(() => toile.value?.svg ?? null) })
           @choisir="selection = $event"
         />
       </div>
-      <div
-        class="zoom"
-        role="group"
-        :aria-label="t('schemas.editeur.zoom')"
-      >
-        <button
-          type="button"
-          :aria-label="t('schemas.editeur.zoom_moins')"
-          @click="changerZoom(-0.1)"
+      <div class="pied">
+        <div
+          class="zoom"
+          role="group"
+          :aria-label="t('schemas.editeur.zoom')"
         >
-          {{ t('schemas.editeur.sym.moins') }}
-        </button>
-        <span>{{ Math.round(zoom * 100) }} %</span>
-        <button
-          type="button"
-          :aria-label="t('schemas.editeur.zoom_plus')"
-          @click="changerZoom(0.1)"
+          <button
+            type="button"
+            :aria-label="t('schemas.editeur.zoom_moins')"
+            @click="changerZoom(-0.1)"
+          >
+            {{ t('schemas.editeur.sym.moins') }}
+          </button>
+          <span>{{ Math.round(zoom * 100) }} %</span>
+          <button
+            type="button"
+            :aria-label="t('schemas.editeur.zoom_plus')"
+            @click="changerZoom(0.1)"
+          >
+            {{ t('schemas.editeur.sym.plus') }}
+          </button>
+          <button
+            type="button"
+            :aria-label="t('schemas.editeur.zoom_ajuste')"
+            @click="ajuster()"
+          >
+            {{ t('schemas.editeur.sym.ajuste') }}
+          </button>
+        </div>
+        <svg
+          class="mini"
+          aria-hidden="true"
+          :viewBox="`0 0 ${String(taille.l)} ${String(taille.h)}`"
         >
-          {{ t('schemas.editeur.sym.plus') }}
-        </button>
-        <button
-          type="button"
-          :aria-label="t('schemas.editeur.zoom_ajuste')"
-          @click="ajuster()"
-        >
-          {{ t('schemas.editeur.sym.ajuste') }}
-        </button>
+          <rect
+            v-for="x in etat.elements"
+            :key="x.cle"
+            :x="x.x"
+            :y="x.y"
+            :width="LARGEUR"
+            :height="HAUTEUR"
+            rx="10"
+          />
+          <rect
+            class="cadre-vue"
+            :x="vueZone.x"
+            :y="vueZone.y"
+            :width="Math.min(vueZone.l, taille.l)"
+            :height="Math.min(vueZone.h, taille.h)"
+          />
+        </svg>
       </div>
-      <svg
-        class="mini"
-        aria-hidden="true"
-        :viewBox="`0 0 ${String(taille.l)} ${String(taille.h)}`"
-      >
-        <rect
-          v-for="x in etat.elements"
-          :key="x.cle"
-          :x="x.x"
-          :y="x.y"
-          :width="LARGEUR"
-          :height="HAUTEUR"
-          rx="10"
-        />
-        <rect
-          class="cadre-vue"
-          :x="vueZone.x"
-          :y="vueZone.y"
-          :width="Math.min(vueZone.l, taille.l)"
-          :height="Math.min(vueZone.h, taille.h)"
-        />
-      </svg>
     </div>
   </section>
 </template>
@@ -182,10 +185,11 @@ defineExpose({ svg: computed(() => toile.value?.svg ?? null) })
 .segments button { font: inherit; font-size: 0.875rem; padding: 0.25rem 0.7rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .segments button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .zone { position: relative; min-width: 0; background-image: radial-gradient(var(--bordure) 1px, transparent 1px); background-size: 20px 20px; }
-.defile { overflow: auto; max-height: 34rem; }
-.zoom { position: absolute; left: 0.75rem; bottom: 0.75rem; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.35rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); font-size: 0.875rem; }
+.defile { overflow: auto; min-height: 14rem; max-height: 34rem; }
+.pied { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding: 0.5rem 0.75rem; border-top: 1px solid var(--bordure); background: var(--surface); }
+.zoom { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.35rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); font-size: 0.875rem; }
 .zoom button { font: inherit; border: 0; background: none; padding: 0.15rem 0.45rem; cursor: pointer; color: var(--texte); }
-.mini { position: absolute; right: 0.75rem; bottom: 0.75rem; width: 9rem; height: 5.5rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface-douce); pointer-events: none; }
+.mini { width: 9rem; height: 5.5rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface-douce); pointer-events: none; }
 .mini rect { fill: var(--couleur-accent); opacity: 0.55; }
 .mini .cadre-vue { fill: none; stroke: var(--texte); stroke-width: 14; opacity: 1; }
 </style>
