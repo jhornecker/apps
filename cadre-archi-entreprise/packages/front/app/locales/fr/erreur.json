@@ -17,7 +17,7 @@
   "initiative_transitoire_sans_echeance": "Une initiative transitoire exige une échéance.",
   "objet_deja_existant": "Un objet porte déjà cet ID.",
   "piece_jointe_refusee": "Le document est refusé (type ou taille).",
-  "rendu_indisponible": "Le service de génération pptx est indisponible. Réessayez dans un instant.",
+  "rendu_indisponible": "Le service de génération pptx est injoignable. Vérifiez qu'il est lancé (en local : pnpm dev:rendu, ou le conteneur rendu-python avec son port 8000 publié), puis réessayez.",
   "rendu_refuse": "Le service de génération pptx a refusé la demande.",
   "import_refuse": "Le fichier d'import est refusé.",
   "transcription_indisponible": "La source de transcription n'est pas configurée ou ne répond pas. Le dépôt d'un fichier reste possible.",
