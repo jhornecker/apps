@@ -142,7 +142,7 @@ export const lireMatriceAdherences =
     const origines = [...new Set(initiatives.flatMap((i) => (i.origine === null ? [] : [i.origine])))].sort((x, y) => Number(x > y) - Number(x < y))
     const base = { seuil: parametrage.seuil, assistantActif: deps.assistant?.actif === true, total: initiatives.length, limite: SEUIL_FILTRE_OBLIGATOIRE, portefeuilles, origines }
     if (filtreObligatoire(initiatives.length, filtres.portefeuilles ?? [])) {
-      return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], conflitsPriorite: [], bandeau: VIDE })
+      return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], conflitsPriorite: [], arbitragesOuverts: [], bandeau: VIDE })
     }
 
     const retenues = initiatives.filter(
