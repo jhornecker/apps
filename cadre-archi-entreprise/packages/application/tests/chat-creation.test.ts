@@ -312,7 +312,7 @@ describe('questions et description des types', () => {
     await jouer(e, id)
     expect(e.assistant.demandesTours).toHaveLength(1)
     const vue = val(await e.cas.lireConversation({ id }))
-    expect(vue?.messages.at(-1)).toMatchObject({ role: 'assistant', blocs: [{ type: 'question', question: 'Quelle priorité ?', choix: ['haute', 'moyenne', 'basse'] }] })
+    expect(vue?.messages.at(-1)).toMatchObject({ role: 'assistant', blocs: [{ type: 'question', question: 'Quelle priorité ?', choix: ['Haute', 'Moyenne', 'Basse'] }] })
   })
   it('decrire_type rend les champs, obligatoires et valeurs permises ; le contexte résume les neuf types', async () => {
     const e = demarrer(['architecte'], [{ appels: [{ nom: 'decrire_type', entree: { type: 'gap' } }] }, { texte: 'ok' }])

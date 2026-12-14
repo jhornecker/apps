@@ -1,3 +1,4 @@
+import { libeller } from './modele/libeller-sortie.ts'
 import { EXTENSIONS_PAR_DEFAUT, NiveauSchema, nomPersonneDesignee, ObjetId, TypeObjet, IniId, type Extension, type PersonneDesignee, type Result, type Role } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -299,6 +300,6 @@ export const creerRegistre = (cas: CasOutils, extensions: readonly Extension[] =
     }
     if (!r.ok) return { ok: false, contenu: plafonnerResultat(JSON.stringify({ ok: false, erreur: erreurVisible(r.erreur) })), code: r.erreur.code }
     const projete = o.projeter(r.valeur)
-    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: masquerExtensions(projete, extensions) })), code: null }
+    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: masquerExtensions(libeller(projete), extensions) })), code: null }
   },
 })
