@@ -118,7 +118,7 @@ describe('panneau « Rendre la décision »', () => {
     expect(w.find('input[inputmode="numeric"]').exists()).toBe(false)
     await w.find('[data-testid="enregistrer-decision"]').trigger('click')
     await flushPromises()
-    const envoye = ecrire.mock.calls.at(-1)?.[2] as Record<string, unknown>
+    const envoye = (ecrire.mock.calls.at(-1) as unknown[] | undefined)?.[2] as Record<string, unknown>
     expect(envoye).toMatchObject({ choix: 'refuse' })
     expect(envoye).not.toHaveProperty('montantAccorde')
     expect(envoye).not.toHaveProperty('dureeAccordee')
