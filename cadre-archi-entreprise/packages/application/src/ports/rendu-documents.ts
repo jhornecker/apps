@@ -56,6 +56,7 @@ export type DonneesDossier = {
     readonly categorie: string
     readonly statut: string
     readonly classement: string | null
+    /** Fin calculée du calendrier (`finCalendrier`), jamais saisie. */
     readonly echeance: string | null
     readonly sponsor: string | null
     readonly porteur: string | null
@@ -67,7 +68,8 @@ export type DonneesDossier = {
   readonly narration: { readonly synthese: string; readonly contexte: string; readonly solution: string; readonly risques: string; readonly recommandation: string }
   readonly qualification: readonly { readonly question: string; readonly reponse: string }[]
   readonly valeur: {
-    readonly cout: { readonly build: number; readonly runAnnuel: number; readonly devise: string } | null
+    /** Coût du budget (un seul coût) ; tout est en euros (UX-E20-F07, RG-INI-051). */
+    readonly cout: { readonly build: number; readonly runAnnuel: number; readonly devise: 'EUR' } | null
     readonly nature: readonly string[]
     readonly valeurAttendue: string | null
     readonly horizonMois: number | null

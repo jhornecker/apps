@@ -30,7 +30,7 @@ export const lignesDeFaits = (f: FaitsDossier): string[] => {
     ...f.regles.map((r) => `Règle ${r.id} : ${r.titre} (${r.force}) évaluée ${r.evaluation}`),
     ...f.nonConformites.map((n) => `Non-conformité ${n.id} : ${n.titre} (${n.gravite}, ${n.statut})`),
     ...f.adrs.map((a) => `ADR ${a.id} : ${a.titre} (${a.statut}, décideur ${a.decideur})`),
-    ...(f.valeur.cout === null ? [] : [`Coût estimé : ${String(f.valeur.cout.build)} ${f.valeur.cout.devise} en build, ${String(f.valeur.cout.runAnnuel)} ${f.valeur.cout.devise} par an en run`]),
+    ...(f.valeur.cout === null ? [] : [`Coût estimé : ${String(f.valeur.cout.build)} € en build, ${String(f.valeur.cout.runAnnuel)} € par an en run`]),
     ...(f.valeur.valeurAttendue === null ? [] : [`Valeur attendue : ${f.valeur.valeurAttendue}`]),
     ...f.schemas.map((s) => `Schéma ${s.niveau.toUpperCase()} disponible : ${s.disposition.noeuds.map((n) => n.nom).join(', ')}`),
   ]

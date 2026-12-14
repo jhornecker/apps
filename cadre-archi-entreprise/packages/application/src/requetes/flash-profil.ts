@@ -1,5 +1,5 @@
 import {
-  composerFlashProfil, derniereVisite, err, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
+  composerFlashProfil, derniereVisite, err, finCalendrier, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
   type DateIso, type FlashProfil, type LecturesFlashProfil, type PerimetreFlash, type ProfilFlash, type Result,
   estPersonneDesignee,
 } from '@cadre/domaine'
@@ -109,7 +109,7 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
     derniereVisite: derniereVisiteLue,
     simule: [],
     seances: seancesDuPerimetre(s.agenda, dansPortefeuille),
-    initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: i.echeance })),
+    initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: finCalendrier(i) })),
     applications: (restreint ? s.applications.filter((a) => touchees.has(a.id)) : s.applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres), adequationFonctionnelle: a.adequationFonctionnelle, santeTechnique: a.santeTechnique })),
     aArbitrer: aArbitrerDuPerimetre(s.vue, restreint, idsPerimetre),
     ...indicateursDe(s.vue),
