@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 221 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 222 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -171,7 +171,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/index/rebuild` | `POST /commandes/reindexer` | reindexer |
 
-## `/initiatives` (42)
+## `/initiatives` (43)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -203,6 +203,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/initiatives/{initiative}/reactivate` | `POST /commandes/reactiverInitiative` | reactiverInitiative |
 | Créer | POST `/initiatives/{initiative}/schemas/{niveau}/generate` | `POST /commandes/genererSchema` | genererSchema |
 | Créer | POST `/initiatives/{initiative}/schemas/{niveau}/propose-layout` | `POST /commandes/proposerMiseEnPageSchema` | proposerMiseEnPageSchema |
+| Créer | POST `/initiatives/{initiative}/schemas/{niveau}/rebuild-from-file` | `POST /commandes/reconstruireSchemaDepuisFichier` | reconstruireSchemaDepuisFichier |
 | Créer | POST `/initiatives/{initiative}/schemas/{niveau}/regenerate` | `POST /commandes/regenererSchema` | regenererSchema |
 | Créer | POST `/initiatives/{initiative}/work-packages` | `POST /commandes/ajouterLot` | ajouterLot |
 | Créer | POST `/initiatives/{source}/dependencies` | `POST /commandes/declarerDependance` | declarerDependance |

@@ -214,3 +214,32 @@ describe('RenduDocumentsHttp', () => {
     expect(await rendu.slideObjet({ type: 'gap', contenu: {} })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
   })
 })
+
+describe('RenduDocumentsHttp.lireDiapositive', () => {
+  const json = (status: number, corps: unknown): Awaited<ReturnType<Fetch>> => reponse(status, new TextEncoder().encode(JSON.stringify(corps)))
+  const service = {
+    largeur: 12_192_000, hauteur: 6_858_000, nombre_diapositives: 2,
+    formes: [{ id: 2, texte: 'Portail', forme: 'rectangle', x: 10, y: 20, l: 300, h: 100 }],
+    connecteurs: [{ depart: 2, arrivee: null, texte: '' }],
+    images: [{ type: 'image/png', octets_base64: Buffer.from([1, 2, 3]).toString('base64'), x: 0, y: 0, l: 5, h: 5 }],
+  }
+
+  it('poste le pptx en base64 et rend la diapositive en camelCase', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), json(200, service)) })
+    const r = await rendu.lireDiapositive({ pptx: zip, diapositive: 2 })
+    expect(vu?.url).toBe('http://rendu:8000/lecture/diapositive')
+    expect(vu?.corps).toEqual({ pptx_base64: Buffer.from(zip).toString('base64'), diapositive: 2 })
+    expect(r.ok && r.valeur.nombreDiapositives).toBe(2)
+    expect(r.ok && r.valeur.formes[0]).toEqual({ id: 2, texte: 'Portail', forme: 'rectangle', x: 10, y: 20, l: 300, h: 100 })
+    expect(r.ok && Array.from(r.valeur.images[0]?.octets ?? [])).toEqual([1, 2, 3])
+  })
+
+  it('transmet la raison d\'un refus connu, ignore une raison inconnue, refuse une réponse mal formée', async () => {
+    const via = (status: number, corps: unknown) => new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async () => json(status, corps) }).lireDiapositive({ pptx: zip, diapositive: 1 })
+    expect(await via(422, { erreur: 'diapositive_inconnue' })).toEqual({ ok: false, erreur: { code: 'rendu_refuse', raison: 'diapositive_inconnue' } })
+    expect(await via(422, { erreur: 'autre' })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+    expect(await via(200, { ...service, formes: [{ id: 'x' }] })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+    expect(await via(503, {})).toEqual({ ok: false, erreur: { code: 'rendu_indisponible' } })
+  })
+})
