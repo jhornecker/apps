@@ -92,12 +92,12 @@ describe('étape Arbitrage de l\'exercice : Tableau / Planning et campagne coura
   }
   const presentation = (w: ReturnType<typeof mount>, texte: string) => w.findAll('[data-testid="etape-arbitrage"] .barre-arbitrage button[role="radio"]').find((b) => b.text() === texte)
 
-  it('ouvre la première campagne de période en cours : bouton Tableau / Planning, sélecteur, bandeau, sans budget, grille', async () => {
+  it('ouvre l\'annuelle en cours (comme le dessin) : bouton Tableau / Planning, sélecteur, bandeau, sans budget, grille', async () => {
     const { lire, navigateTo } = installer()
     const w = await monter()
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/syntheses-campagnes')
-    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-T1/synthese')
-    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-T1/grille')
+    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-A/synthese')
+    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-A/grille')
     expect(presentation(w, 'Tableau')?.attributes('aria-checked')).toBe('true')
     expect(presentation(w, 'Planning')?.attributes('aria-checked')).toBe('false')
     expect(w.find('[data-testid="selecteur-campagne"]').exists()).toBe(true)
@@ -106,7 +106,7 @@ describe('étape Arbitrage de l\'exercice : Tableau / Planning et campagne coura
     expect(w.find('[data-testid="grille-campagne"]').exists()).toBe(true)
     expect(w.find('[data-testid="barre-vue"]').exists()).toBe(false)
     expect(w.find('[data-testid="etape-arbitrer"]').exists()).toBe(false)
-    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/budget', query: { exercice: 'EXE-2027', etape: 'arbitrage', campagne: 'EXE-2027-T1', vue: 'grille', presentation: 'grille' } }, { replace: true })
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/budget', query: { exercice: 'EXE-2027', etape: 'arbitrage', campagne: 'EXE-2027-A', vue: 'grille', presentation: 'grille' } }, { replace: true })
   })
   it('la campagne et les critères de l\'URL partent au serveur ; une vue inconnue ou l\'ancienne vue clôture ouvre le Tableau', async () => {
     const { lire } = installer({ query: { campagne: 'EXE-2027-A', vue: 'nimporte', tri: 'build:desc', affichage: 'portefeuille' } })
@@ -125,7 +125,7 @@ describe('étape Arbitrage de l\'exercice : Tableau / Planning et campagne coura
     expect(navigateTo).toHaveBeenLastCalledWith({ path: '/budget', query: expect.objectContaining({ etape: 'arbitrage', vue: 'simplifiee' }) }, { replace: true })
     expect(w.find('[data-testid="barre-vue"]').exists()).toBe(true)
     expect(w.find('[data-testid="bandeau-campagne-periode"]').exists()).toBe(true)
-    expect(w.get('[data-testid="simplifiee-stub"]').text()).toBe('EXE-2027-T1')
+    expect(w.get('[data-testid="simplifiee-stub"]').text()).toBe('EXE-2027-A')
     expect(w.find('[data-testid="grille-campagne"]').exists()).toBe(false)
     await presentation(w, 'Tableau')?.trigger('click')
     await flushPromises()
@@ -169,8 +169,8 @@ describe('étape Arbitrage de l\'exercice : Tableau / Planning et campagne coura
     await w.setProps({ exercice: 'EXE-2028', resume: EXERCICE_2028 })
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
-    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2028-T1/grille')
-    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/budget', query: { exercice: 'EXE-2028', etape: 'arbitrage', campagne: 'EXE-2028-T1', vue: 'grille', presentation: 'grille' } }, { replace: true })
+    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2028-A/grille')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/budget', query: { exercice: 'EXE-2028', etape: 'arbitrage', campagne: 'EXE-2028-A', vue: 'grille', presentation: 'grille' } }, { replace: true })
   })
   it('lien collé sur une autre campagne du même exercice : la campagne change sans recharger l\'exercice', async () => {
     const { lire, route } = installer()
@@ -204,8 +204,8 @@ describe('étape Arbitrage de l\'exercice : Tableau / Planning et campagne coura
     const g = w.getComponent({ name: 'GrilleCampagne' })
     g.vm.$emit('ouvrir', 'INI-001')
     await flushPromises()
-    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/budget', query: { exercice: 'EXE-2027', etape: 'arbitrage', campagne: 'EXE-2027-T1', vue: 'grille', presentation: 'grille', fiche: 'INI-001', onglet: 'arbitrer' } }, { replace: false })
-    expect(w.getComponent({ name: 'FicheArbitrage' }).props('campagne')).toBe('EXE-2027-T1')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/budget', query: { exercice: 'EXE-2027', etape: 'arbitrage', campagne: 'EXE-2027-A', vue: 'grille', presentation: 'grille', fiche: 'INI-001', onglet: 'arbitrer' } }, { replace: false })
+    expect(w.getComponent({ name: 'FicheArbitrage' }).props('campagne')).toBe('EXE-2027-A')
     w.getComponent({ name: 'FicheArbitrage' }).vm.$emit('onglet', 'ajuster')
     await flushPromises()
     expect(navigateTo).toHaveBeenLastCalledWith(expect.objectContaining({ query: expect.objectContaining({ fiche: 'INI-001', onglet: 'ajuster' }) }), { replace: true })

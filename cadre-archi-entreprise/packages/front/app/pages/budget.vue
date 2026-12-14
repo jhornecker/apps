@@ -19,6 +19,7 @@ import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Onglets from '~/components/socle/Onglets.vue'
+import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Pill from '~/components/socle/Pill.vue'
 import type { SaisieExercice } from '~/api/budget.types'
 import { actionPrendreSnapshot, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
@@ -59,8 +60,10 @@ const etape = computed<EtapeExercice>(() => ONGLET_ETAPE[onglet.value] ?? 'campa
 const { sousTitres, charger: chargerEtat } = useEtatEtapesExercice()
 /** Campagne dont la clôture s'ouvre (« Consulter » du premier écran, ou lien) ; sans elle, l'étape 4 propose la clôture de l'annuelle. */
 const campagneCloture = ref<string | undefined>(onglet.value === 'cloture' && typeof route.query['campagne'] === 'string' ? route.query['campagne'] : undefined)
-const choisirEtape = (e: EtapeExercice): void => {
+const choisirEtape = async (e: EtapeExercice): Promise<void> => {
   campagneCloture.value = undefined
+  // L'Arbitrage s'ouvre sur l'annuelle : l'URL est remise à zéro avant qu'il ne lise `?campagne=` (celle d'une étape précédente ne le suit pas).
+  if (e === 'arbitrage') await navigateTo({ path: '/budget', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), etape: 'arbitrage' } }, { replace: true })
   onglet.value = ETAPE_URL[e] ?? 'choix'
 }
 /** L'étape est dans l'URL (un lien ou un retour arrière la garde) ; l'Arbitrage y ajoute ses propres critères (vue, tri, fiche). */
@@ -254,7 +257,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
     </EtatVide>
     <template v-else-if="lecture">
       <header class="tete">
-        <div>
+        <div class="ligne-titre">
           <h2>
             {{ t('budget.exercice_titre', { annee: lecture.exercice.annee }) }}
             <Pill
@@ -262,44 +265,71 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
               :code="lecture.exercice.statut"
             />
           </h2>
-          <p class="intro">
-            {{ t(`budget.intro_${onglet}`) }}
-          </p>
+          <div class="outils">
+            <SelecteurExercice
+              v-if="exercices.length > 1"
+              :model-value="courant"
+              :exercices="exercices"
+              @update:model-value="choisirExercice"
+            />
+            <BasculeEdition :desactive="lecture.exercice.statut === 'clos'" />
+            <!-- Menu « … » : Snapshots et Historique, puis les deux gestes d'exercice (ouvrir un exercice, passer au suivant). -->
+            <details
+              class="autres"
+              data-testid="menu-autres"
+            >
+              <summary
+                :aria-label="t('budget.exercice_budgetaire.autres')"
+                :title="t('budget.exercice_budgetaire.autres')"
+              >
+                {{ t('budget.exercice_budgetaire.points') }}
+              </summary>
+              <div class="contenu-autres">
+                <button
+                  v-for="o in onglets.filter((x) => x.cle === 'snapshots' || x.cle === 'historique')"
+                  :key="o.cle"
+                  type="button"
+                  class="geste"
+                  :data-autre="o.cle"
+                  @click="onglet = o.cle"
+                >
+                  {{ o.libelle }}
+                </button>
+                <BoutonOuvrirExercice
+                  discret
+                  :peut-creer="peutCreer"
+                  :exercices="exercices"
+                  @ouvert="ouvert"
+                />
+                <PassageExercice
+                  :exercice="lecture.exercice.id"
+                  :titre="lecture.exercice.titre"
+                  :annee="lecture.exercice.annee"
+                  :peut-passer="lecture.peutPasser"
+                  :empreinte="lecture.empreinte"
+                  @ouvert="passe"
+                />
+              </div>
+            </details>
+          </div>
         </div>
+        <p class="intro">
+          {{ t(`budget.intro_${onglet}`) }}
+        </p>
         <EtapesExercice
           class="etapes-page"
           :etape="etape"
           :sous-titres="sousTitres"
           @choisir="choisirEtape"
         />
-        <div class="outils">
-          <BarreCampagne
-            :compteur="snapshots?.depuisDernierSnapshot ?? 0"
-            :modifiable="modifiable"
-            :avec-snapshot="onglet === 'snapshots'"
-            @prendre="prendre = true"
-          />
-          <SelecteurExercice
-            v-if="exercices.length > 1"
-            :model-value="courant"
-            :exercices="exercices"
-            @update:model-value="choisirExercice"
-          />
-          <BoutonOuvrirExercice
-            discret
-            :peut-creer="peutCreer"
-            :exercices="exercices"
-            @ouvert="ouvert"
-          />
-          <PassageExercice
-            :exercice="lecture.exercice.id"
-            :titre="lecture.exercice.titre"
-            :annee="lecture.exercice.annee"
-            :peut-passer="lecture.peutPasser"
-            :empreinte="lecture.empreinte"
-            @ouvert="passe"
-          />
-        </div>
+        <BarreCampagne
+          v-if="onglet === 'snapshots'"
+          sans-bascule
+          :compteur="snapshots?.depuisDernierSnapshot ?? 0"
+          :modifiable="modifiable"
+          avec-snapshot
+          @prendre="prendre = true"
+        />
       </header>
       <MessageErreur
         :message="message"
@@ -314,23 +344,6 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
       </p>
       <!-- La barre d'étapes remplace la rangée d'onglets, masquée (les onglets restent la structure de la page) ; Snapshots et Historique sont dans le menu « … ». -->
       <div class="sans-rangee">
-        <details class="autres">
-          <summary
-            :aria-label="t('budget.exercice_budgetaire.autres')"
-            :title="t('budget.exercice_budgetaire.autres')"
-          >
-            {{ t('budget.exercice_budgetaire.points') }}
-          </summary>
-          <button
-            v-for="o in onglets.filter((x) => x.cle === 'snapshots' || x.cle === 'historique')"
-            :key="o.cle"
-            type="button"
-            :data-autre="o.cle"
-            @click="onglet = o.cle"
-          >
-            {{ o.libelle }}
-          </button>
-        </details>
         <Onglets
           v-model="onglet"
           :onglets="onglets"
@@ -409,20 +422,17 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
 
 <style scoped>
 .budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-.etapes-page { flex-basis: 100%; order: 1; }
-.tete > div:first-child { flex-basis: 100%; order: 0; }
-.outils { order: 2; flex-basis: 100%; padding-right: 3.2rem; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; justify-content: flex-end; font-size: 0.85rem; color: var(--texte-secondaire); }
-.tete { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
+.tete { display: grid; gap: 0.6rem; }
+.ligne-titre { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; justify-content: flex-end; font-size: 0.85rem; color: var(--texte-secondaire); }
 h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 44rem; }
-button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
-button.secondaire { background: var(--surface); color: var(--couleur-accent); }
+.intro { margin: 0; color: var(--texte-secondaire); max-width: 44rem; }
 .info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
-.sans-rangee { position: relative; }
 .sans-rangee :deep([role='tablist']) { display: none; }
-.autres { position: absolute; right: 0; top: -2.6rem; }
+.autres { position: relative; }
 .autres summary { list-style: none; cursor: pointer; padding: 0.2rem 0.7rem; border: 1px solid var(--bordure); border-radius: 99px; background: var(--surface); }
-.autres[open] { display: grid; gap: 0.25rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.4rem; z-index: 2; }
-.autres button { font: inherit; border: 0; background: none; text-align: left; cursor: pointer; color: var(--couleur-accent); padding: 0.2rem 0.5rem; }
+.autres[open] .contenu-autres { position: absolute; right: 0; top: calc(100% + 0.3rem); display: grid; gap: 0.25rem; min-width: 14rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.4rem; z-index: 5; box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 0.12); }
+.contenu-autres :deep(button) { width: 100%; text-align: left; }
+.geste { font: inherit; border: 0; background: none; text-align: left; cursor: pointer; color: var(--couleur-accent); padding: 0.35rem 0.6rem; }
 </style>

@@ -20,7 +20,7 @@ const texte = (w: { html: () => string }): string => sansEspace(w.html().replace
 const global = { plugins: [i18n], components: { EtatVide, Chargement, Erreur } }
 
 describe('utils historique : valeurs, champs et sources', () => {
-  it('un montant en K€ : le nombre seul dans un tableau, l\'unité une seule fois dans une phrase', () => {
+  it('un montant en k€ : le nombre seul dans un tableau, l\'unité une seule fois dans une phrase', () => {
     expect(sansEspace(valeurHistorique('coutTotalAlloue', 1_000_000, f, 'tableau'))).toBe('1 000')
     expect(sansEspace(valeurHistorique('coutTotalAlloue', 1_000_000, f, 'phrase'))).toBe('1 000 k€')
     expect(valeurHistorique('enveloppe', 600_000, f, 'phrase')).not.toContain('k€k€')
@@ -98,7 +98,7 @@ describe('Historique d\'un objet : changements et note par version', () => {
     expect(lignes[0]?.text()).toContain('c.lemaire')
     expect(lignes[0]?.find('.avatar').text()).toBe('CL')
   })
-  it('champ, avant → après, en K€ sans doublon d\'unité, ligne de tableau par son libellé', () => {
+  it('champ, avant → après, en k€ sans doublon d\'unité, ligne de tableau par son libellé', () => {
     const w = monterHistorique()
     const c = w.findAll('[data-testid="changement"]').map((x) => texte(x))
     expect(c[0]).toBe('enveloppe · Data 600 k€ → devient 550 k€')

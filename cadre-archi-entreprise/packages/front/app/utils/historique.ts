@@ -45,7 +45,7 @@ export type HistoriqueExerciceApi = {
 /** Ce qu'il faut de vue-i18n pour formater une valeur : `n`, `t` et `te` (existence d'une clé de traduction). */
 export type FormateurHistorique = Formateur & { readonly te: (cle: string) => boolean }
 
-/** Champs dont la valeur est un montant en euros : affichés en K€ (présentation seule, la valeur vient du serveur). */
+/** Champs dont la valeur est un montant en euros : affichés en k€ (présentation seule, la valeur vient du serveur). */
 export const CHAMPS_MONTANT: readonly string[] = ['enveloppe', 'fraisStructure', 'runExistant', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement']
 /** Champs dont la valeur est une personne (identifiant d'annuaire ou de session, ou liste séparée par des virgules) : l'écran en montre le nom. Même liste que le serveur. */
 export const CHAMPS_PERSONNE: readonly string[] = ['porteur', 'responsable', 'responsableMetier', 'responsableIt', 'decideur', 'proprietaire', 'membres', 'creePar', 'validePar', 'complexiteValidePar', 'cloturePar']
@@ -68,7 +68,7 @@ export const nomCampagneCourt = (periode: string, f: FormateurHistorique): strin
   f.te(`budget.periode_campagne.${periode}`) ? f.t(`budget.periode_campagne.${periode}`) : periode
 
 /**
- * Valeur affichable : « — » si vide, oui/non, nombre ; un montant en K€ (`tableau` : le nombre seul, l'unité est dans l'en-tête ;
+ * Valeur affichable : « — » si vide, oui/non, nombre ; un montant en k€ (`tableau` : le nombre seul, l'unité est dans l'en-tête ;
  * `phrase` : unité comprise, une seule fois) ; un code neutre est traduit quand une traduction existe.
  */
 export const valeurHistorique = (champ: string, valeur: ValeurHistoriqueApi, f: FormateurHistorique, forme: 'tableau' | 'phrase', noms?: NomsApi): string => {

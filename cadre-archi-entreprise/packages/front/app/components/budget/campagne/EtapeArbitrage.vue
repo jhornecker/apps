@@ -79,9 +79,16 @@ const relire = async (): Promise<void> => {
   await campagnes.relire(tableau.value)
   emit('modifie')
 }
+/** Charge les campagnes de l'exercice ; sans campagne demandée, l'étape s'ouvre sur l'annuelle en cours (comme le dessin), à défaut la première de période. */
+const chargerCampagnes = async (exercice: string, demandee: unknown): Promise<void> => {
+  await campagnes.charger(exercice, demandee, tableau.value)
+  if (typeof demandee === 'string' && demandee !== '') return
+  const annuelleId = campagnes.ouvertes.value.find((c) => c.nature === 'annuelle')?.campagne
+  if (annuelleId !== undefined && annuelleId !== campagnes.campagne.value) await campagnes.choisir(annuelleId, tableau.value)
+}
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
-  await campagnes.charger(courant.value, requete()['campagne'], tableau.value)
+  await chargerCampagnes(courant.value, requete()['campagne'])
   etat.value = campagnes.erreur.value && campagnes.syntheses.value === undefined ? 'erreur' : 'pret'
   synchroniserUrl()
 }
@@ -90,7 +97,7 @@ onMounted(charger)
 watch(courant, async (id, avant) => {
   if (id === avant || id === '') return
   fiche.fermer()
-  await campagnes.charger(id, undefined, tableau.value)
+  await chargerCampagnes(id, undefined)
   synchroniserUrl()
 })
 
@@ -160,16 +167,22 @@ watch(() => route.query, () => {
             :etiquette="t('budget.arbitrage_etape.vue')"
             @update:model-value="choisirPresentation"
           />
-          <BarreVue
-            v-if="!tableau"
-            :vue="vue"
-            :avec-capacite="avecCapacite"
-            @choisir="choisirVue"
-          />
-          <span class="meme">{{ t('budget.arbitrage_etape.meme_chose') }}</span>
+          <template v-if="!tableau">
+            <span class="etiquette">{{ t('budget.arbitrage_etape.affichage') }}</span>
+            <BarreVue
+              :vue="vue"
+              :avec-capacite="avecCapacite"
+              @choisir="choisirVue"
+            />
+          </template>
+          <span
+            v-else
+            class="meme"
+          >{{ t('budget.arbitrage_etape.meme_chose') }}</span>
         </div>
         <SelecteurCampagne
           v-if="campagnes.ouvertes.value.length > 1 && campagnes.campagne.value !== null"
+          class="a-droite"
           :campagnes="campagnes.ouvertes.value"
           :model-value="campagnes.campagne.value"
           :libelle="libelle"
@@ -259,6 +272,7 @@ watch(() => route.query, () => {
 <style scoped>
 .barre-arbitrage { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .presentation { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; min-width: 0; }
+.a-droite { margin-left: auto; flex: 0 0 auto; }
 .etiquette, .meme { color: var(--texte-secondaire); font-size: 0.85rem; }
 .campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 /* Repère de hauteur nulle (le trou de la grille est repris par la marge) : il se colle en haut dès que le gros bandeau est passé, la fine ligne flotte dessous. */
