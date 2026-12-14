@@ -47,7 +47,8 @@ describe('liste : une modification sur place ne démonte pas le tableau', () => 
     await w.find('td input').trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(ecrire).toHaveBeenCalled()
-    expect(lire).toHaveBeenCalledTimes(2)
+    // Deux lectures de la liste (chargement, puis relecture) et deux lectures de titre pour les identifiants cités (règle, initiative).
+    expect(lire).toHaveBeenCalledTimes(4)
     expect(w.find('.chargement').exists()).toBe(false)
     expect(w.find('table').exists()).toBe(true)
     w.unmount()
