@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import { useI18nStatut } from '~/composables/useI18nStatut'
-import { couleurStatut, type CouleurStatut } from '~/utils/statuts'
+import { couleurStatut, type CouleurPastille } from '~/utils/statuts'
 
 /** Pastille de statut : la couleur vient du code neutre, le libellé de vue-i18n. Mêmes couleurs dans tous les thèmes. */
 const props = defineProps<{
@@ -10,11 +10,11 @@ const props = defineProps<{
   code?: string
   /** Libellé déjà traduit (pastille libre : « Classement : cible »). Prioritaire sur `code`. */
   libelle?: string
-  couleur?: CouleurStatut
+  couleur?: CouleurPastille
 }>()
 
 const { libelleStatut } = useI18nStatut()
-const couleurRetenue = computed<CouleurStatut>(() => props.couleur ?? (props.type && props.code ? couleurStatut(props.type, props.code) : 'brouillon'))
+const couleurRetenue = computed<CouleurPastille>(() => props.couleur ?? (props.type && props.code ? couleurStatut(props.type, props.code) : 'brouillon'))
 const texte = computed(() => props.libelle ?? (props.type && props.code ? libelleStatut(props.type, props.code) : (props.code ?? '')))
 </script>
 
@@ -43,5 +43,9 @@ const texte = computed(() => props.libelle ?? (props.type && props.code ? libell
 .pill--ecart { --pill-couleur: var(--statut-ecart); }
 .pill--nuance { --pill-couleur: var(--statut-nuance); }
 .pill--brouillon { --pill-couleur: var(--statut-brouillon); }
+.pill--niveau-1, .pill--niveau-2, .pill--niveau-3 { color: var(--texte); background: color-mix(in srgb, var(--pill-couleur) 28%, var(--surface)); }
+.pill--niveau-1 { --pill-couleur: var(--niveau-1); }
+.pill--niveau-2 { --pill-couleur: var(--niveau-2); }
+.pill--niveau-3 { --pill-couleur: var(--niveau-3); }
 .pill--accent { --pill-couleur: var(--couleur-accent); }
 </style>

@@ -19,3 +19,7 @@ Rien : changement d'affichage seulement. Les couleurs de portefeuille (bleu, ora
 ## Reste à faire (hors lot)
 
 Roadmap : barres à la couleur du portefeuille ; carte des capacités : états (couverte, partielle, sans application) ; écarts aux enjeux et Dépendances : en-tête au style des autres tableaux. Jeton `--geste-decision` (ambre) : posé par le lot « textes, noms et saisie » (PR 221) et réutilisé tel quel.
+
+## Lot frise commune (14 décembre)
+
+[UX-E28-F04](UX-E28-F04-frise-commune.md) : un composant `socle/FriseEtapes.vue` pour la frise de la fiche initiative et le fil de l'exercice budgétaire.

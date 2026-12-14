@@ -3,7 +3,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useMenuFlottant } from '~/composables/useMenuFlottant'
 import type { TypeObjet } from '~/composables/useI18nStatut'
-import type { CouleurStatut } from '~/utils/statuts'
+import type { CouleurPastille } from '~/utils/statuts'
 
 /**
  * Pastille qui, si on lui donne des options, s'ouvre d'un clic sur la liste des valeurs disponibles : le même geste pour un statut
@@ -12,13 +12,13 @@ import type { CouleurStatut } from '~/utils/statuts'
  * l'envoi : un appel à la fois, message d'erreur traduit, menu refermé, puis `change` quand l'écriture a réussi. `ecrire` rend
  * `false` quand il n'a rien écrit (le choix est traité ailleurs, un dialogue de motif par exemple) : pas de `change` alors.
  */
-export type PastilleOption = { valeur: string; type?: TypeObjet; code?: string; libelle?: string; couleur?: CouleurStatut }
+export type PastilleOption = { valeur: string; type?: TypeObjet; code?: string; libelle?: string; couleur?: CouleurPastille }
 const props = defineProps<{
   /** La pastille affichée. */
   type?: TypeObjet
   code?: string
   libelle?: string
-  couleur?: CouleurStatut
+  couleur?: CouleurPastille
   options: readonly PastilleOption[]
   /** Libellé accessible du déclencheur (« Changer le statut : En instruction »). */
   etiquette: string

@@ -44,6 +44,10 @@
   --statut-attente: #e08a00;
   /* Teinte du geste « décision à rendre » : ambre, partout la même (charte des gestes, UX-E27). */
   --geste-decision: #b45309;
+  /* Autres gestes (charte des visualisations), communs à tous les thèmes : proposé par l'assistant (violet), calculé par Cadre (gris), recommandé (vert léger). */
+  --geste-assistant: #8a6fd6;
+  --geste-calcule: #d3d8e2;
+  --geste-recommande: #bfe6cf;
   --statut-ecart: #c93c3c;
   --statut-nuance: #7c4dce;
   --statut-brouillon: #8a93a3;
@@ -63,9 +67,9 @@
   /* Teintes de portefeuille (L4-E09, plan de métro) : le rang du portefeuille choisit la teinte ; 0 = neutre. Bleu, ardoise, ocre (maquette 06), puis vert, violet, sarcelle. */
   --portefeuille-0: #8a93a3;
   --portefeuille-1: #2f5bea;
-  --portefeuille-2: #d16618;
+  --portefeuille-2: #d6401a;
   --portefeuille-3: #0e957e;
-  --portefeuille-4: #ad7c00;
+  --portefeuille-4: #8f8a00;
   --portefeuille-5: #7a5acf;
   --portefeuille-6: #5d6678;
   /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
@@ -151,10 +155,6 @@
   --matrice-coin-debut: #f4efe6;
   --matrice-coin-vise: #e4edfd;
   --matrice-filet: #ffffff;
-  /* Teintes des gestes : proposé par l'assistant, calculé par Cadre, recommandé (la décision à rendre est `--geste-decision`). */
-  --geste-assistant: #8a6fd6;
-  --geste-calcule: #d3d8e2;
-  --geste-recommande: #bfe6cf;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
 .bouton,
