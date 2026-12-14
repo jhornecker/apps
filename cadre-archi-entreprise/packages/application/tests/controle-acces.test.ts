@@ -343,7 +343,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   remplacerAdr: async (i, j) =>
     remplacerAdr(await avec(i, j, objets.adr({ statut: 'acceptee' }), objets.adr({ id: 'ADR-002', statut: 'acceptee' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
   genererSchema: async (i, j) => genererSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
-  regenererSchema: async (i, j) => regenererSchema(await base(i, j))({ initiative: INI, niveau: 'c1', contenu: { elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null }], relations: [] } }),
+  regenererSchema: async (i, j) => regenererSchema(await base(i, j))({ initiative: INI, niveau: 'c1', contenu: { elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null, technologies: '', x: null, y: null }], relations: [] } }),
   lireSchema: async (i, j) => lireSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
   genererDossier: async (i, j) => genererDossier(await base(i, j))({ initiative: INI, format: 'pptx' }),
   importerTranscription: async (i, j) => importerTranscription({ ...(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' }))), transcriptions: { manuel: new SourceTranscriptionsMemoire('manuel', { reference: 'r', intervenants: [], segments: [{ locuteur: 'A', debut: null, texte: 'x' }] }) } })({ revue: REV, fournisseur: 'manuel', fichier: { nom: 'x.txt', contenu: new Uint8Array([65]) } }),

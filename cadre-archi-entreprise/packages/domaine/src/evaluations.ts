@@ -1,4 +1,4 @@
-import { ContenuSchema, erreursSchema, type ElementSchema, type NiveauSchema, type RelationSchema, type TypeElement } from './schemas.ts'
+import { ContenuSchema, erreursSchema, libelleNormalise, type ElementSchema, type NiveauSchema, type RelationSchema, type TypeElement } from './schemas.ts'
 import { AppId } from './id.ts'
 import { GrapheEvaluation, type TypeElementGraphe, type Verdict, type VerdictRegle } from './objets/graphe-architecture.ts'
 
@@ -34,7 +34,7 @@ const valide = (niveau: NiveauSchema, contenu: { elements: ElementSchema[]; rela
 const relationsUniques = (relations: RelationSchema[]): RelationSchema[] => {
   const vues = new Set<string>()
   return relations.filter((r) => {
-    const k = `${r.de}>${r.vers}>${r.libelle}`
+    const k = `${r.de}>${r.vers}>${libelleNormalise(r.libelle)}`
     if (r.de === r.vers || vues.has(k)) return false
     vues.add(k)
     return true
@@ -56,15 +56,16 @@ export const schemasEvaluation = (graphe: Graphe, application: { readonly id: st
   if (graphe.elements.length === 0) return { c1: null, c2: null }
   const vers = (e: Graphe['elements'][number]): ElementSchema => ({
     cle: e.cle, nom: e.nom, type: TYPE_C4[e.type], description: e.description ?? '', application: e.type === 'systeme_externe' ? e.application : null,
+    technologies: '', x: null, y: null,
   })
-  const relation = (x: Graphe['echanges'][number], de: string, versCle: string): RelationSchema => ({ de, vers: versCle, libelle: libelleRelationEchange(x.libelle), technologie: '' })
+  const relation = (x: Graphe['echanges'][number], de: string, versCle: string): RelationSchema => ({ de, vers: versCle, libelle: libelleRelationEchange(x.libelle), technologie: '', mode: null })
   const systeme = cleLibre('systeme', new Set(graphe.elements.map((e) => e.cle)))
   const appId = AppId.safeParse(application.id)
   const conteneurs = new Set(graphe.elements.filter((e) => e.type === 'conteneur').map((e) => e.cle))
   const projete = (cle: string): string => (conteneurs.has(cle) ? systeme : cle)
   const c1 = valide('c1', {
     elements: [
-      { cle: systeme, nom: application.titre.slice(0, 80), type: 'systeme', description: '', application: appId.success ? appId.data : null },
+      { cle: systeme, nom: application.titre.slice(0, 80), type: 'systeme', description: '', application: appId.success ? appId.data : null, technologies: '', x: null, y: null },
       ...graphe.elements.filter((e) => e.type !== 'conteneur').map(vers),
     ],
     relations: relationsUniques(graphe.echanges.map((x) => relation(x, projete(x.de), projete(x.vers)))),

@@ -79,6 +79,7 @@ class Noeud(Strict):
     type: TypeElement
     description: Annotated[str, StringConstraints(max_length=240)] = ""
     interne: bool
+    technologies: Annotated[str, StringConstraints(max_length=80)] = ""
     x: Coord
     y: Coord
     l: Annotated[int, Field(ge=1, le=2000)]
@@ -95,6 +96,7 @@ class Lien(Strict):
     vers: Cle
     libelle: Annotated[str, StringConstraints(max_length=80)]
     technologie: Annotated[str, StringConstraints(max_length=60)] = ""
+    mode: Literal["utilisation", "api_synchrone", "api_asynchrone", "commande", "evenement", "batch"] | None = None
     x1: Coord
     y1: Coord
     x2: Coord

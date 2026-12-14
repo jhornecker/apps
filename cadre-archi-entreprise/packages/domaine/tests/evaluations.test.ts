@@ -60,7 +60,7 @@ describe('évaluation d\'architecture datée (UX-E10-F07)', () => {
     })
     const { c1 } = schemasEvaluation(g, { id: 'APP-002', titre: 'Portail' })
     expect(c1?.elements[0]?.cle).toBe('systeme_')
-    expect(c1?.relations).toEqual([{ de: 'systeme_', vers: 'erp', libelle: 'Export', technologie: '' }])
+    expect(c1?.relations).toEqual([{ de: 'systeme_', vers: 'erp', libelle: 'Export', technologie: '', mode: null }])
     expect(schemasEvaluation(GrapheEvaluation.parse({ elements: [{ cle: 'a', type: 'acteur', nom: 'A' }] }), { id: 'APP-002', titre: 'P' }).c2).toBeNull()
     expect(schemasEvaluation(GrapheEvaluation.parse({}), { id: 'APP-002', titre: 'P' })).toEqual({ c1: null, c2: null })
   })

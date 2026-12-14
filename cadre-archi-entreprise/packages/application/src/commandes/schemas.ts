@@ -1,5 +1,5 @@
 import {
-  err, ok, disposer, erreursSchema, ContenuSchema, NiveauSchema, type Application, type Disposition, type Initiative, type IniId, type PieceJointe, type Result, type SourceSchema,
+  err, ok, dispositionDe, erreursSchema, ContenuAssistant, ContenuSchema, NiveauSchema, type Application, type Disposition, type Initiative, type IniId, type PieceJointe, type Result, type SourceSchema,
 } from '@cadre/domaine'
 import { joindrePiecesGenerees } from '../documents/pieces-generees.ts'
 import type { RenduDocuments } from '../ports/rendu-documents.ts'
@@ -39,7 +39,7 @@ export type ResultatSchema = {
 const rendreEtJoindre = async (
   deps: DepsSchemas, initiative: IniId, source: SourceSchema, avecSource: boolean, auteur: string,
 ): Promise<Result<readonly PieceJointe[], ErreurCommande>> => {
-  const disposition: Disposition = disposer(source)
+  const disposition: Disposition = dispositionDe(source)
   const rendu = await deps.rendu.schema({ niveau: source.niveau, titre: source.titre, disposition })
   if (!rendu.ok) return rendu
   return joindrePiecesGenerees(
@@ -61,7 +61,7 @@ const contenuParAssistant = async (
   deps: DepsSchemas, auteur: string, entree: EntreeGenererSchema, niveau: SourceSchema['niveau'], faits: Awaited<ReturnType<typeof faitsDe>>,
 ): Promise<Result<ContenuSchema | undefined, ErreurCommande>> => {
   if (!actif(deps)) return ok(undefined)
-  const r = await appeler(deps, auteur, { usage: 'schema', objet: entree.initiative, donnees: donneesSchema(niveau, faits, entree.precision) }, ContenuSchema)
+  const r = await appeler(deps, auteur, { usage: 'schema', objet: entree.initiative, donnees: donneesSchema(niveau, faits, entree.precision) }, ContenuAssistant)
   if (!r.ok) return ouvreDegrade(r.erreur) ? ok(undefined) : err(enErreurCommande(r.erreur)) // indisponibilité ou quota : le contenu reste indéfini (mode dégradé)
   // Les applications citées existent dans le référentiel (une référence inconnue invalide toute la sortie).
   const connues = new Map<string, Application>()
@@ -99,6 +99,7 @@ export const genererSchema =
     const source: SourceSchema = {
       niveau: niveau.data, titre: titreDe(niveau.data, initiative.valeur), origine: contenu === undefined ? 'faits' : 'assistant',
       genereLe: deps.horloge.aujourdhui(), ...(contenu ?? squelette(niveau.data, faits)),
+      face: 'actuel', genese: null, revision: 0,
     }
     const pieces = await rendreEtJoindre(deps, entree.initiative, source, true, acces.valeur.id)
     return pieces.ok ? ok({ degrade: contenu === undefined, source, pieces: pieces.valeur }) : pieces
@@ -130,6 +131,7 @@ export const regenererSchema =
       source = {
         niveau: niveau.data, titre: stockee.ok ? stockee.valeur.titre : titreDe(niveau.data, initiative.valeur), origine: 'manuel',
         genereLe: deps.horloge.aujourdhui(), ...lu.data,
+        face: 'actuel', genese: stockee.ok ? stockee.valeur.genese : null, revision: stockee.ok ? stockee.valeur.revision : 0,
       }
     } else if (stockee.ok) source = stockee.valeur
     else return stockee
