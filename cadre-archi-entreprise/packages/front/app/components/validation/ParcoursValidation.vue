@@ -1,61 +1,68 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { EtapeParcoursApi, PorteApi } from '~/utils/validation'
+import type { EtapeParcoursApi } from '~/utils/validation'
+import type { RevueApi, RevuesApi } from '~/api/revues.types'
+import { estTranchee, listeDe, codesLots } from '~/utils/revues-engagement'
 
 /**
  * Parcours de validation (maquette 10) : idée, porte A (losange), avant-projet, porte B (losange), construction, livrée. Losange plein
- * si la porte est franchie, vide sinon ; point plein pour une étape faite, anneau pour l'étape en cours. Tout vient du serveur.
+ * si la porte est franchie, vide sinon ; point plein pour une étape faite, anneau pour l'étape en cours. Tout vient du serveur : l'état de chaque porte est celui de sa revue
+ * (`lireRevues`), la porte B dit son périmètre, la construction compte les revues intermédiaires (UX-E21-R6).
  */
 /** `marquerIci` : l'étape en cours porte la bulle « Vous êtes ici » (frise de la synthèse, UX-E20) ; `sansConfiance` masque la phrase de confiance du chiffrage. */
-const props = defineProps<{ parcours: readonly EtapeParcoursApi[]; portes: readonly PorteApi[]; maturite: string; marquerIci?: boolean; sansConfiance?: boolean }>()
-const { t, d } = useI18n()
+const props = defineProps<{ parcours: readonly EtapeParcoursApi[]; revues: RevuesApi; maturite: string; marquerIci?: boolean; sansConfiance?: boolean }>()
+const { t, d, locale } = useI18n()
 
-const porteDe = (code: string): PorteApi | undefined => props.portes.find((p) => `porte_${p.code}` === code)
+const revueDe = (code: string): RevueApi | undefined => props.revues.revues.find((r) => `porte_${r.type}` === code)
+const intermediaires = computed(() => props.revues.revues.filter((r) => r.type === 'intermediaire'))
 /**
  * Porte jamais passée alors que l'initiative est déjà plus loin (en réalisation, livrée) : elle reste sur la frise, grisée et sans statut
- * (décision du porteur, 13 décembre 2026). Une porte franchie, ajournée ou refusée garde son état.
+ * (décision du porteur, 13 décembre 2026). Une porte tranchée garde son état.
  */
 const ignoree = (e: EtapeParcoursApi): boolean => {
   if (e.code !== 'porte_a' && e.code !== 'porte_b') return false
-  const p = porteDe(e.code)
-  if (p === undefined || p.etat === 'franchie' || p.etat === 'ajournee' || p.etat === 'refusee') return false
+  const r = revueDe(e.code)
+  if (r !== undefined && estTranchee(r)) return false
   const rang = props.parcours.findIndex((x) => x.code === e.code)
   const courant = props.parcours.findIndex((x) => x.etat === 'courant')
   return courant > rang
 }
 const estPorte = (code: string): boolean => code === 'porte_a' || code === 'porte_b'
+const franchie = (code: string): boolean => revueDe(code)?.etat === 'franchie'
 
 const date = (iso: string): string => d(new Date(`${iso}T00:00:00`), 'court')
 
 const sousTitre = (e: EtapeParcoursApi): string => {
-  const p = porteDe(e.code)
-  if (p !== undefined) {
-    if (p.etat === 'franchie' && p.franchieLe !== null) return t('validation.parcours.franchie', { date: date(p.franchieLe) })
-    if (p.etat === 'ajournee' && p.franchieLe !== null) return t('validation.parcours.ajournee', { date: date(p.franchieLe) })
-    if (p.etat === 'refusee' && p.franchieLe !== null) return t('validation.parcours.refusee', { date: date(p.franchieLe) })
-    if (p.prevue !== null) return t('validation.parcours.prevue', { date: date(p.prevue) })
+  const r = revueDe(e.code)
+  if (estPorte(e.code)) {
+    if (r !== undefined && estTranchee(r) && r.trancheeLe !== null) return t(`revue.parcours.${r.etat}`, { date: date(r.trancheeLe) })
+    if (r?.seance) return t('validation.parcours.prevue', { date: date(r.seance.date) })
     return t('validation.parcours.a_preparer')
   }
   if (e.code === 'avant_projet' && e.etat === 'courant') {
-    const b = props.portes.find((x) => x.code === 'b')
+    const b = props.revues.revues.find((x) => x.type === 'b' && !estTranchee(x))
     return b === undefined ? '' : t('validation.parcours.avant_projet_en_cours', { pourcent: b.score.pourcent })
   }
+  if (e.code === 'construction' && intermediaires.value.length > 0) return t('revue.parcours.compteur', { n: intermediaires.value.length }, intermediaires.value.length)
   return ''
 }
 const detailPorte = (e: EtapeParcoursApi): string => {
-  const p = porteDe(e.code)
-  if (p === undefined) return ''
-  if (p.decision !== null) {
-    let issue = ''
-    if (p.issue !== null) {
-      const libelle = t(`validation.porte.issue.${p.issue}`)
-      issue = ` · ${libelle}`
-    }
-    return `${p.decision}${issue}`
-  }
-  return p.prevue === null ? '' : t(`validation.porte.instance.${p.instance}`)
+  const r = revueDe(e.code)
+  if (r === undefined) return ''
+  if (e.code === 'porte_b' && r.perimetre.portee === 'lots') return t('revue.parcours.perimetre', { lots: listeDe(codesLots(r.perimetre.lots), locale.value) })
+  if (r.decision !== null && estTranchee(r) && r.issue !== null) return `${r.decision.id} · ${t(`revue.issue.${r.issue}`)}`
+  return r.seance === null ? '' : t(`validation.porte.instance.${r.instance}`)
 }
+/** Sous la construction : la revue intermédiaire en cours, sinon la dernière tranchée. */
+const detailConstruction = (e: EtapeParcoursApi): string => {
+  if (e.code !== 'construction') return ''
+  const cours = intermediaires.value.find((r) => !estTranchee(r))
+  if (cours !== undefined) return t('revue.parcours.en_cours')
+  const derniere = props.revues.situation.derniereRevue
+  return derniere !== null && derniere.type === 'intermediaire' ? t('revue.parcours.derniere', { issue: t(`revue.issue.${derniere.issue}`), date: date(derniere.trancheeLe) }) : ''
+}
+const detailDe = (e: EtapeParcoursApi): string => detailPorte(e) || detailConstruction(e)
 const libelleMaturite = computed(() => t('validation.confiance.phrase', { valeur: t(`validation.confiance.${props.maturite}`) }))
 </script>
 
@@ -85,7 +92,7 @@ const libelleMaturite = computed(() => t('validation.confiance.phrase', { valeur
         >{{ t('validation.parcours.vous_etes_ici') }}</span>
         <span
           class="marque"
-          :class="{ losange: estPorte(e.code), plein: estPorte(e.code) ? porteDe(e.code)?.etat === 'franchie' : e.etat === 'fait' }"
+          :class="{ losange: estPorte(e.code), plein: estPorte(e.code) ? franchie(e.code) : e.etat === 'fait' }"
           aria-hidden="true"
         />
         <strong>{{ t(`validation.parcours.${e.code}`) }}</strong>
@@ -94,9 +101,9 @@ const libelleMaturite = computed(() => t('validation.confiance.phrase', { valeur
           class="sous"
         >{{ sousTitre(e) }}</span>
         <span
-          v-if="detailPorte(e) && !ignoree(e)"
+          v-if="detailDe(e) && !ignoree(e)"
           class="detail"
-        >{{ detailPorte(e) }}</span>
+        >{{ detailDe(e) }}</span>
         <span
           v-if="!ignoree(e)"
           class="sr"

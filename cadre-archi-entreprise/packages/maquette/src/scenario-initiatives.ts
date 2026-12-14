@@ -18,14 +18,6 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
     if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_initiatives: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
   }
   const commande = jouer(architecte)
-  /** Ajoute un lot et rend son identifiant (le compteur de l'initiative peut garder l'ID d'un lot supprimé). */
-  const ajouterLot = async (corps: Record<string, unknown>): Promise<string> => {
-    const r = await routeur.appeler('POST', '/commandes/ajouterLot', corps, architecte)
-    const lots = (r?.corps as { lots?: { id: string }[] } | undefined)?.lots
-    const id = lots?.at(-1)?.id
-    if (r === undefined || r.statut >= 400 || id === undefined) throw new Error(`scenario_maquette_initiatives: ajouterLot ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
-    return id
-  }
   const commandePorteur = jouer(porteur)
   const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
   const dep = (source: string, cible: string, nature: string, criticite: string, justification: string, livrableAttendu: string | null = null) =>
@@ -105,8 +97,8 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await dep('INI-003-L2', 'INI-003-L1', 'fin_debut', 'bloquante', 'Les connecteurs utilisent la plateforme livrée')
   await commande('modifierLot', { lot: 'INI-004-L1', dureeTrimestres: 2, livrables: 'Format Factur-X en émission, transmission à la plateforme agréée' })
   await commande('modifierLot', { lot: 'INI-004-L2', dureeTrimestres: 2 })
-  const archivage = await ajouterLot({ initiative: 'INI-004', titre: 'Archivage légal des factures', livrables: 'Coffre-fort numérique, restitution à 10 ans', dureeTrimestres: 1, demarrage: '2027-T1' })
-  await dep(archivage, 'INI-004-L1', 'fin_debut', 'bloquante', 'On archive ce qui a été émis')
+  // Le lot d'archivage (INI-004-L4) vient des seeds : il est ajouté par la revue intermédiaire INI-004-E3 (UX-E21, § 3.1) ; le scénario ne pose que sa dépendance.
+  await dep('INI-004-L4', 'INI-004-L1', 'fin_debut', 'bloquante', 'On archive ce qui a été émis')
   jour('2026-11-23')
   await commande('ajouterCommentaire', { id: 'INI-004', texte: 'Retard de la plateforme agréée : la réception des factures fournisseurs ne démarrera pas au T2 comme prévu.' })
   await commande('joindreDocument', { id: 'INI-004', nom: 'Planning-facturation-electronique.md', contenuBase64: base64('# Planning\n\nÉmission puis réception puis archivage (document fictif de la maquette).\n') })
@@ -120,8 +112,7 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await dep('INI-007-L1', 'INI-006', 'fin_debut', 'bloquante', 'L\'alimentation s\'appuie sur le référentiel client unique')
   await dep('INI-007-L2', 'INI-007-L1', 'fin_debut', 'souhaitable', 'La vue client lit l\'entrepôt alimenté')
   await commande('ajouterCommentaire', { id: 'INI-007', texte: 'Dépendance au référentiel client unique (INI-006) : le planning actuel ne la tient pas, à arbitrer en comité Finance.' })
-  await commande('planifierPorte', { id: 'INI-007', porte: 'a', prevue: '2026-12-17', instance: 'comite_portefeuille' })
-  await commande('renseignerAttendu', { id: 'INI-007', porte: 'a', code: 'macro_chiffrage', statut: 'partiel', note: 'Fourchette en cours de rédaction' })
+  await commande('preparerRevue', { id: 'INI-007', type: 'a' })
 
   // Référentiel client unique et chantiers à qualifier
   jour('2026-11-13')
@@ -145,12 +136,19 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
     if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_revue_engagement: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
     return r.corps
   }
-  // Entrepôt de données cloud : trois lots, porte B proposée au comité (décideur = une personne)
+  // Entrepôt de données cloud : trois lots, porte B proposée au comité (décideur désigné à la décision)
   await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Socle et ingestion', livrables: 'Socle cloud, ingestion des sources', dureeTrimestres: 1, demarrage: null })
   await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Modèle et restitution', livrables: 'Modèle de données, premiers tableaux de bord', dureeTrimestres: 2, demarrage: null })
   await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Bascule des usages', livrables: 'Migration des usages, arrêt de l\'ancien entrepôt', dureeTrimestres: 2, demarrage: null })
-  await jouer('planifierPorte', { id: 'INI-007', porte: 'b', prevue: '2027-01-21', instance: 'comite_dsi' })
-  const proposee = await jouer('proposerPorte', { id: 'INI-007', porte: 'b', issue: null, decideur: { annuaire: 'c.bernard' } }) as { id?: string; decision?: string } | undefined
-  const idDecision = proposee?.decision ?? proposee?.id
+  await jouer('preparerRevue', { id: 'INI-007', type: 'b' })
+  const proposee = await jouer('proposerDecisionRevue', { id: 'INI-007', revue: 'INI-007-E2', issue: null, decideur: { annuaire: 'c.bernard' } }) as { id?: string } | undefined
+  const idDecision = proposee?.id
   if (idDecision?.startsWith('DEC-')) await jouer('modifierObjet', { id: idDecision, champs: { titre: 'Porte B · Lancement · Entrepôt de données cloud' } })
+  if (idDecision === 'DEC-037') {
+    await jouer('definirOptionsDecision', { decision: idDecision, options: [
+      { id: 'O1', titre: 'Lancer les trois lots', resume: 'Toute la demande du projet, validée d\'un bloc.', recommandee: false },
+      { titre: 'Lancer le socle et l\'ingestion, décaler la suite', resume: 'Premier lot seul, le reste après la revue du premier trimestre.', demande: { perimetre: { portee: 'lots', lots: ['INI-007-L1'] }, ecart: { montant: 180000, dureeTrimestres: 1 } } },
+    ] })
+    await jouer('definirDocumentDecision', { decision: idDecision, document: { nature: 'lien', url: 'https://documents.exemple.fr/entrepot-donnees/dossier-de-decision.pdf', libelle: 'Dossier de décision de l\'entrepôt de données (fictif)' } })
+  }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PortesInitiative, apercuArbitrage, apresChangementDeDemarrage, apresChangementDeDuree, controlerAjustement, controlerEtalement, etalementAEcrire, imputerAjustement,
+  apercuArbitrage, apresChangementDeDemarrage, apresChangementDeDuree, controlerAjustement, controlerEtalement, etalementAEcrire, imputerAjustement,
   montantsInitiative, phasage, plafondBuildExercice, ajustementAEcrire, ajustementAffiche, sousEnveloppesAllouees, trimestresDeExercice, trimestresNominauxDansExercice,
   type ContexteMontants, type InitiativeMontants, type SousEnveloppe,
 } from '../src/index.ts'
@@ -12,7 +12,7 @@ const CTX: ContexteMontants = {
 const se = (montant: number, source: 'interne' | 'externe' = 'interne', nature: 'capex' | 'opex' = 'capex'): SousEnveloppe => ({ libelle: null, montant, nature, source })
 const ini = (p: Partial<InitiativeMontants> = {}): InitiativeMontants => ({
   id: 'INI-001' as InitiativeMontants['id'], sousEnveloppes: [], coutTotalAlloue: null, run: null, demarrage: null, etalement: null, statutBudget: 'qualifiee',
-  transversesPct: {}, dateSouhaitee: null, dureeTrimestres: null, validation: 'idee', portes: PortesInitiative.parse({}), ...p,
+  transversesPct: {}, dateSouhaitee: null, dureeTrimestres: null, validation: 'idee', revues: [], ...p,
 })
 /** INI-009 : 730 K€, 4 T depuis 2027-T1, run 120 dès le démarrage. */
 const ini009 = (p: Partial<InitiativeMontants> = {}): InitiativeMontants =>

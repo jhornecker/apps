@@ -260,6 +260,40 @@ class AvisRendu(Strict):
     avis: Code | None = None
 
 
+class LigneVoletRendu(Strict):
+    montant: float | None = None
+    duree_trimestres: int | None = Field(default=None, ge=0, le=400)
+
+
+class VoletRendu(Strict):
+    avant: LigneVoletRendu
+    demande: LigneVoletRendu
+    apres: LigneVoletRendu
+    inchange: bool
+    decision: Code
+
+
+class LotRendu(Strict):
+    id: Id
+    titre: Titre
+
+
+class LotsCouvertsRendu(Strict):
+    tous: bool
+    lots: list[LotRendu] = Field(default_factory=list, max_length=100)
+
+
+class RevueRendue(Strict):
+    """Revue intermédiaire (UX-E21-R5) : motif, nature de la demande, lots couverts et volet budget, calculés par le code."""
+
+    id: Id
+    motif: Code | None = None
+    precision: str | None = Field(default=None, max_length=500)
+    nature: Code
+    lots: LotsCouvertsRendu
+    volet: VoletRendu | None = None
+
+
 class Score(Strict):
     fournis: int = Field(ge=0, le=100)
     total: int = Field(ge=0, le=100)
@@ -269,7 +303,7 @@ class Score(Strict):
 class DemandeDossierPorte(Gabarit):
     """Dossier d'une porte (A ou B) : faits calculés par le code, narration rédigée par l'assistant (brouillon à valider)."""
 
-    porte: Literal["a", "b"]
+    porte: Literal["a", "b", "intermediaire"]
     libelle: Titre
     etat: Code
     issue: Code | None = None
@@ -283,6 +317,7 @@ class DemandeDossierPorte(Gabarit):
     attendus: list[AttenduRendu] = Field(default_factory=list, max_length=50)
     alertes: list[AlerteRendue] = Field(default_factory=list, max_length=50)
     avis: AvisRendu | None = None
+    revue: RevueRendue | None = None
 
 
 class IniNote(Strict):

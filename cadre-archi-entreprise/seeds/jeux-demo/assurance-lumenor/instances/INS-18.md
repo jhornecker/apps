@@ -2,7 +2,7 @@
 id: INS-18
 type: instance
 statut: close
-type_instance: comite_portefeuille
+type_instance: comite_investissement
 organe: null
 portefeuille: vie
 date: 2025-05-15

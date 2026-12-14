@@ -197,7 +197,8 @@ export type LecturesFlashProfil = {
   readonly aujourdhui: DateIso
   readonly derniereVisite: DateIso
   readonly simule: readonly string[]
-  readonly seances: readonly { date: DateIso; titre: string; typeInstance: string; statut: string; decisions: readonly { statut: string }[] }[]
+  /** `revuesSansDecision` : revues d'engagement ouvertes inscrites à la séance dont aucune décision n'est soumise (elles restent à préparer). */
+  readonly seances: readonly { date: DateIso; titre: string; typeInstance: string; statut: string; decisions: readonly { statut: string }[]; revuesSansDecision?: number }[]
   readonly initiatives: readonly { id: string; titre: string; statut: string; completude: number; echeance: string | null }[]
   readonly applications: readonly { id: string; titre: string; criteresSaisis: number; adequationFonctionnelle: number | null; santeTechnique: number | null }[]
   readonly aArbitrer: readonly { adr: string; titre: string; attenteJours: number; initiative: string | null }[]
@@ -240,12 +241,12 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const appsEnCours = l.applications.filter((a) => etatQualificationApplication(a) === 'en_cours')
   const appsQualifiees = l.applications.length - appsAQualifier.length - appsEnCours.length
 
-  // Échéances de gouvernance : séances planifiées dans l'horizon
+  // Échéances de gouvernance : séances planifiées dans l'horizon ; une revue d'engagement inscrite compte comme un point à arbitrer (UX-E21, LLD § 2.9)
   const limite = ajouterJours(l.aujourdhui, HORIZON_FLASH_ECHEANCES_JOURS)
   const demain = ajouterJours(l.aujourdhui, 1)
   const seances = l.seances.filter((s) => estSeanceATenir(s.statut) && s.date >= l.aujourdhui && s.date <= limite)
   const echeances: LigneEcheanceFlash[] = seances.map((s) => {
-    const nb = s.decisions.filter((d) => d.statut === 'soumise').length
+    const nb = s.decisions.filter((d) => d.statut === 'soumise').length + (s.revuesSansDecision ?? 0)
     return {
       date: s.date,
       instance: s.typeInstance,

@@ -1,5 +1,5 @@
 import {
-  avecCompletude, calendrierDe, err, estOrpheline, maturiteChiffrage, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
+  avecCompletude, calendrierDe, err, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
   type CalendrierInitiative, type Exercice, type Initiative, type MaturiteChiffrage, type TailleMacro, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -169,7 +169,7 @@ export const lireFiche =
     return ok({ objet: visible, sortants, entrants, modifiable: modifiableAvecPriorite(objet, acces.valeur, champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte, noms: await nomsDes(deps, personnesDeLaFiche(objet)),
       calendrier: initiative === null ? null : calendrierDe(initiative),
       calcules: initiative === null ? null : await calculesDe(deps, initiative, acces.valeur),
-      maturiteChiffrage: initiative === null ? null : maturiteChiffrage(initiative),
+      maturiteChiffrage: initiative === null ? null : maturiteChiffrageRevues(initiative),
       qualificationDeduite: initiative === null ? null : reponsesDeduites(initiative),
     })
   }

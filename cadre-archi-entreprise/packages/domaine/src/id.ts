@@ -35,8 +35,16 @@ export const CampagneId = z.string().regex(/^EXE-\d{4}-(?:A|T[1-4]|S[12])$/).bra
 export type CampagneId = z.infer<typeof CampagneId>
 
 /** Lot d'initiative (`INI-009-L1`) : adressable, rangé dans le fichier de l'initiative, jamais un type d'objet. Distinct du `LotId` d'un lot d'import. */
+/** Option d'une décision (`O1`, `O2`…), numérotée dans la décision et jamais réutilisée (UX-E21, RG-REV-32). */
+export const OptionId = z.string().regex(/^O[1-9]\d{0,3}$/).brand<'OPT'>()
+export type OptionId = z.infer<typeof OptionId>
+
 export const LotIniId = z.string().regex(/^INI-\d{3,}-L[1-9]\d{0,3}$/).brand<'LOT'>()
 export type LotIniId = z.infer<typeof LotIniId>
+
+/** Revue d'engagement (`INI-001-E3`) : adressable, rangée dans le fichier de l'initiative, jamais un type d'objet (UX-E21). Préfixe `E` : `R` est pris par les releases. */
+export const RevueIniId = z.string().regex(/^INI-\d{3,}-E[1-9]\d{0,3}$/).brand<'RVE'>()
+export type RevueIniId = z.infer<typeof RevueIniId>
 
 /** Release d'initiative (`INI-009-R1`) : adressable, rangée dans le fichier de l'initiative, jamais un type d'objet (UX-E16). */
 export const RelIniId = z.string().regex(/^INI-\d{3,}-R[1-9]\d{0,3}$/).brand<'REL'>()

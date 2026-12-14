@@ -27,6 +27,7 @@ import { enregistrerRoutesMep } from './routes-mep.ts'
 import { enregistrerRoutesIdees } from './routes-idees.ts'
 import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
 import { enregistrerRoutesFicheInitiative } from './routes-fiche-initiative.ts'
+import { enregistrerRoutesDecisionsRevue, enregistrerRoutesRevues } from './routes-revues.ts'
 
 /** Plafond du corps d'un appel IA (défini dans `routes-communs.ts`, réexporté ici). */
 export { CORPS_MAX_IA } from './routes-communs.ts'
@@ -55,6 +56,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   enDomaine(serveur, 'lectures', () => enregistrerRoutesLectures(serveur, deps))
   enDomaine(serveur, 'initiatives', () => enregistrerRoutesInitiatives(serveur, deps))
   enDomaine(serveur, 'fiche-initiative', () => enregistrerRoutesFicheInitiative(serveur, deps))
+  enDomaine(serveur, 'revues', () => enregistrerRoutesRevues(serveur, deps))
+  enDomaine(serveur, 'decisions-revue', () => enregistrerRoutesDecisionsRevue(serveur, deps))
   enDomaine(serveur, 'import', () => enregistrerRoutesImport(serveur, deps))
   enDomaine(serveur, 'schemas', () => enregistrerRoutesSchemas(serveur, deps))
   enDomaine(serveur, 'transcription', () => enregistrerRoutesTranscription(serveur, deps))

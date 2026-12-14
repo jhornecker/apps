@@ -67,6 +67,27 @@ describe('RenduDocumentsHttp', () => {
     expect((vu?.corps['attendus'] as unknown[]).length).toBe(50)
   })
 
+  it('poste le dossier d\'une revue intermédiaire avec son volet en snake_case, lots bornés', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
+    const ligne = (montant: number | null, duree: number | null) => ({ montant, dureeTrimestres: duree })
+    const r = await rendu.dossierPorte({
+      porte: 'intermediaire', libelle: 'Revue intermédiaire', etat: 'prevue', issue: null, prevue: null, instance: 'comite_investissement',
+      initiative: { id: 'INI-001', titre: 'T', validation: 'en_realisation', complexite: null }, photographie: { date: '2026-12-01', version: 1 }, narrationParIa: false,
+      narration: { synthese: 's', attendus: 'a', risques: 'r', recommandation: 'q' }, score: { fournis: 1, total: 2, pourcent: 50 }, attendus: [], alertes: [], avis: null,
+      revue: {
+        id: 'INI-001-E3', motif: 'budget', precision: 'p'.repeat(600), nature: 'supplementaire',
+        lots: { tous: false, lots: Array.from({ length: 120 }, (_, k) => ({ id: `INI-001-L${String(k + 1)}`, titre: 'Lot' })) },
+        volet: { avant: ligne(290_000, 4), demande: ligne(40_000, 1), apres: ligne(330_000, 5), inchange: false, decision: 'en_attente' },
+      },
+    })
+    expect(r).toEqual({ ok: true, valeur: zip })
+    expect(vu?.corps).toMatchObject({ porte: 'intermediaire', revue: { id: 'INI-001-E3', nature: 'supplementaire', volet: { demande: { montant: 40_000, duree_trimestres: 1 }, decision: 'en_attente' } } })
+    const revue = vu?.corps['revue'] as { precision: string; lots: { lots: unknown[] } }
+    expect(revue.precision.length).toBe(500)
+    expect(revue.lots.lots).toHaveLength(100)
+  })
+
   it('poste le deck de la porte B en snake_case profond, recit nul en mode dégradé, corps borné', async () => {
     let vu: { url: string; corps: Record<string, unknown> } | undefined
     const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })

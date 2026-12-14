@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
-import { useDecisionPorte } from '~/composables/useDecisionPorte'
-import type { FicheVue } from '~/utils/fiches/types'
+import type { DecisionRevueApi } from '~/api/revues.types'
+import { libellePersonne } from '~/utils/personnes'
+import { codesLots, listeDe, estTranchee } from '~/utils/revues-engagement'
 
-/** Quatre tuiles au-dessus des onglets d'une décision de porte (UX-E21, R1) : porte sur, séance, décideur, dossier. */
-const props = defineProps<{ fiche: FicheVue }>()
-const { t } = useI18n()
+/**
+ * Quatre tuiles au-dessus des onglets d'une décision de revue (UX-E21, R1 puis R6) : porte sur, séance, décideur, dossier. Tout vient de `lireDecisionRevue` :
+ * la séance et ses jours, le décideur (nom de l'annuaire, jamais l'identifiant), le dossier (attendus et avis préalable).
+ */
+const props = defineProps<{ vue: DecisionRevueApi }>()
+const { t, te, locale } = useI18n()
 const { date: formaterDate } = useFormat()
-const { idInitiative, titreInitiative, perimetreCarte, seance, decideur, porte, tranchee } = useDecisionPorte(toRef(props, 'fiche'))
-const joursRestants = computed(() => (seance.value === null ? null : Math.max(0, Math.round((new Date(seance.value).getTime() - new Date().getTime()) / 86_400_000))))
-const avis = computed(() => porte.value?.avis ?? null)
-const score = computed(() => porte.value?.score)
+const revue = computed(() => props.vue.revue)
+const tranchee = computed(() => estTranchee(revue.value))
+const perimetre = computed(() => (revue.value.perimetre.portee === 'initiative' ? t('revue.budget.toute') : listeDe(codesLots(revue.value.perimetre.lots), locale.value)))
+/** Le serveur pose `a_designer` tant qu'aucun décideur n'est nommé : ce code neutre se lit « à désigner ». */
+const decideur = computed(() => (props.vue.decideur === 'a_designer' ? '' : libellePersonne(props.vue.decideur, props.vue.noms)))
+const seance = computed(() => props.vue.seance)
+const instance = computed(() => (seance.value === null ? '' : te(`validation.porte.instance.${seance.value.typeInstance}`) ? t(`validation.porte.instance.${seance.value.typeInstance}`) : seance.value.typeInstance))
+const etatAvis = computed(() => t(`revue.avis.tuile.${revue.value.avisPrealable.etat}`))
 </script>
 
 <template>
@@ -25,27 +33,38 @@ const score = computed(() => porte.value?.score)
         {{ t('revue.decision.porte_sur') }}
       </p>
       <p class="gras">
-        <IdLink :id="idInitiative" /> {{ titreInitiative }}
+        <IdLink
+          :id="vue.initiative.id"
+          :titre="vue.initiative.titre"
+        />
       </p>
-      <p
-        v-if="perimetreCarte !== ''"
-        class="detail"
-      >
-        {{ t('revue.decision.perimetre', { lots: perimetreCarte }) }}
+      <p class="detail">
+        {{ t('revue.decision.perimetre', { lots: perimetre }) }}
       </p>
     </div>
     <div class="carte-info">
       <p class="etiquette">
         {{ t('revue.decision.seance') }}
       </p>
-      <p class="gras">
-        {{ t('revue.instance_investissement') }} {{ seance ? t('revue.decision.du', { date: formaterDate(seance) }) : '' }}
+      <p
+        v-if="seance"
+        class="gras"
+      >
+        {{ instance }} {{ t('revue.decision.du', { date: formaterDate(seance.date) }) }}
       </p>
       <p
-        v-if="joursRestants !== null && !tranchee"
+        v-else
+        class="gras"
+      >
+        {{ t('revue.decision.pas_de_seance') }}
+      </p>
+      <p
+        v-if="seance && seance.jours !== null && !tranchee"
         class="detail"
       >
-        {{ t('revue.decision.dans_jours', { n: joursRestants }) }}
+        {{ t('revue.decision.dans_jours', { n: seance.jours }, seance.jours) }}<template v-if="seance.statut !== 'ordre_du_jour_valide'">
+          · {{ t('revue.decision.odj_a_valider') }}
+        </template>
       </p>
     </div>
     <div class="carte-info">
@@ -53,24 +72,18 @@ const score = computed(() => porte.value?.score)
         {{ t('revue.decision.decideur') }}
       </p>
       <p class="gras">
-        {{ decideur }}
-      </p>
-      <p class="detail">
-        {{ t('revue.decision.presidente') }}
+        {{ decideur || t('revue.decision.decideur_a_designer') }}
       </p>
     </div>
     <div class="carte-info">
       <p class="etiquette">
         {{ t('revue.decision.dossier') }}
       </p>
-      <p
-        v-if="score"
-        class="gras"
-      >
-        {{ t('revue.decision.attendus', { fournis: score.fournis, total: score.total }, score.fournis) }}
+      <p class="gras">
+        {{ t('revue.decision.attendus', { fournis: revue.score.fournis, total: revue.score.total }, revue.score.fournis) }}
       </p>
       <p class="detail">
-        {{ avis?.decision ? t('revue.decision.avis_rendu') : avis?.demande ? t('revue.decision.avis_demande') : t('revue.decision.avis_non_demande') }}
+        {{ etatAvis }}
       </p>
     </div>
   </div>

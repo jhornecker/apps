@@ -147,7 +147,20 @@
       "statut": "Impossible dans le statut actuel de l'idée.",
       "perimetre": "Cette idée ne relève pas de votre périmètre.",
       "sans_perimetre": "Aucun périmètre ne vous est attribué.",
-      "incorporee": "L'idée est incorporée : l'initiative la cite. Archivez-la plutôt."
+      "incorporee": "L'idée est incorporée : l'initiative la cite. Archivez-la plutôt.",
+      "revue_tranchee": "La revue est tranchée : elle ne change plus.",
+      "decision_ouverte": "Une décision est déjà ouverte pour cette revue.",
+      "decision_soumise": "La décision est soumise : la revue ne se modifie plus.",
+      "avis_deja_demande": "Un avis d'architecture est déjà demandé.",
+      "forcage_sans_cause": "Rien à forcer : l'attendu n'est pas partiel à cause d'un avis avec réserves.",
+      "decision_rendue": "La décision est déjà rendue.",
+      "decision_non_soumise": "Soumettez d'abord la décision à la séance.",
+      "decision_figee": "La décision est rendue : ses options et son document ne changent plus.",
+      "chiffre_manquant": "On n'engage pas sans chiffre : renseignez le montant et la durée demandés.",
+      "choix_hors_type": "Ce choix n'existe pas pour ce type de revue.",
+      "issue_non_parametree": "Cette issue n'est pas paramétrée pour ce type de revue.",
+      "budget_non_visible": "Le budget n'est pas visible avec votre rôle.",
+      "partiel_sans_budget": "« Validé en partie » suppose un budget demandé."
     }
   },
   "onglet": {

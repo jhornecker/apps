@@ -26,15 +26,3 @@ export const libelleTrimestre = (code: string): string => {
   const m = /^(\d{4})-T([1-4])$/.exec(code)
   return m === null ? code : `T${m[2]} ${m[1]}`
 }
-
-/**
- * Fin d'une initiative depuis un début et une durée, pour l'onglet Gouvernance seulement (`VoletBudgetRevue`, UX-E21, simulé jusqu'à R6).
- * Ne sert plus à la fiche initiative : ailleurs, la fin vient du serveur (`calendrier`, aperçu).
- */
-export const resoudreCalendrier = (e: { mode: 'debut'; debut: string; fin: string; duree: string; build: string; coutTrimestriel: number | null }): { debut: string; fin: string } => {
-  const m = /^(\d{4})-T([1-4])$/.exec(e.debut.trim().toUpperCase())
-  const n = Number(e.duree)
-  if (m === null || !Number.isInteger(n) || n < 1) return { debut: m === null ? '' : e.debut.trim().toUpperCase(), fin: '' }
-  const rang = Number(m[1]) * 4 + (Number(m[2]) - 1) + (n - 1)
-  return { debut: e.debut.trim().toUpperCase(), fin: `${Math.floor(rang / 4)}-T${(rang % 4) + 1}` }
-}

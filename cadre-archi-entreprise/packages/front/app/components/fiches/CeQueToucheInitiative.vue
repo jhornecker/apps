@@ -5,6 +5,7 @@ import { useApiAdherences } from '~/api/adherences'
 import type { DependanceApi } from '~/api/adherences.types'
 import { useApiEnjeux } from '~/api/enjeux'
 import { useApiObjets } from '~/api/objets'
+import { useApiRevues } from '~/api/revues'
 import IdLink from '~/components/socle/IdLink.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Pill from '~/components/socle/Pill.vue'
@@ -26,6 +27,7 @@ const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
 const { t, te } = useI18n()
 const api = useApiObjets()
+const apiRevues = useApiRevues()
 const { date: formaterDate } = useFormat()
 const apiEnjeux = useApiEnjeux()
 const apiAdherences = useApiAdherences()
@@ -42,8 +44,8 @@ const nbDependances = computed(() => dependances.value.length)
 const seancesPrevues = ref<readonly { porte: string; date: string }[]>([])
 const chargerSeances = async (): Promise<void> => {
   try {
-    const v = await api.lireValidation({ id: props.fiche.id })
-    seancesPrevues.value = v.portes.filter((p) => p.prevue !== null && p.etat !== 'franchie').map((p) => ({ porte: p.libelle, date: p.prevue as string }))
+    const v = await apiRevues.lireRevues({ id: props.fiche.id })
+    seancesPrevues.value = v.revues.flatMap((r) => (r.seance !== null && r.issue === null ? [{ porte: r.libelle, date: r.seance.date }] : []))
   } catch {
     seancesPrevues.value = []
   }

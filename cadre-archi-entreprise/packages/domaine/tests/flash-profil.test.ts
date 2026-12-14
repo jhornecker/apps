@@ -146,6 +146,12 @@ describe('composerFlashProfil', () => {
       expect(f.simule).toEqual(['perimetre', 'derniere_visite'])
     }
   })
+  it('une séance qui a une revue d\'engagement inscrite sans décision soumise compte parmi ses points à préparer (UX-E21, § 2.9)', () => {
+    const avec = { ...lectures, seances: lectures.seances.map((x) => (x.date === '2026-12-03' ? { ...x, revuesSansDecision: 2 } : x)) }
+    const f = composerFlashProfil(avec, 'architecte', perimetre)
+    const bloc = f.blocs.find((b) => b.code === 'echeances')
+    expect(bloc).toMatchObject({ lignes: [{ date: '2026-12-01', preparer: { code: 'a_arbitrer', n: 1 } }, { date: '2026-12-03', preparer: { code: 'a_arbitrer', n: 2 } }] })
+  })
   it('architecte : échéances de la semaine seulement, qualification, OKR en retard, changements depuis la dernière visite', () => {
     const f = composer('architecte')
     expect(f.tuiles.map((t) => [t.code, t.valeur])).toEqual([['echeances', 2], ['initiatives_a_qualifier', 1], ['applications_a_qualifier', 1], ['budget_engage', 1000]])

@@ -6,9 +6,11 @@ import { actionsVisibles, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
 import { avecGestesDecision } from '~/utils/decision'
 import type { ValidationApi } from '~/utils/validation'
+import type { Geste } from '~/utils/notation'
+import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
-const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean }>()
+const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste }>()
 const emit = defineEmits<{ change: []; modifier: []; ouvrir: [onglet: string]; rendre: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
@@ -37,7 +39,7 @@ const estInitiative = computed(() => props.objet.type === 'initiative')
 /** Décision de porte (UX-E21) : même en-tête que l'initiative, bouton principal « Rendre la décision » tant qu'elle n'est pas tranchée. */
 const decisionPorte = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'porte')
 const groupee = computed(() => estInitiative.value || decisionPorte.value)
-const ouverteDecision = computed(() => decisionPorte.value && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
+const ouverteDecision = computed(() => decisionPorte.value && props.rendreGeste !== undefined && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 const prochaine = ref<'a' | 'b' | undefined>(undefined)
 const chargerProchaine = async (): Promise<void> => {
   if (!estInitiative.value) return
@@ -92,15 +94,14 @@ const fait = (resultat?: unknown): void => {
     >
       {{ t('action.preparer_porte', { porte: prochaine.toUpperCase() }) }}
     </button>
-    <button
-      v-if="ouverteDecision && !enEdition"
-      type="button"
-      class="principal"
+    <BoutonGeste
+      v-if="ouverteDecision && rendreGeste && !enEdition"
+      :geste="rendreGeste"
+      :libelle="t('revue.decision.rendre')"
+      principal
       data-testid="action-principale"
-      @click="emit('rendre')"
-    >
-      {{ t('revue.decision.rendre') }}
-    </button>
+      @clic="emit('rendre')"
+    />
     <button
       v-if="peutModifier"
       ref="boutonModifier"

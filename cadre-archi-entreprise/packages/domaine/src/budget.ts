@@ -191,7 +191,14 @@ const clesBudgetDe = (o: Record<string, unknown>): readonly string[] =>
   o['type'] === 'initiative' ? CLES_BUDGET_INITIATIVE : o['type'] === 'decision' ? CLES_BUDGET_DECISION : []
 
 /**
- * Retire d'une valeur JSON (réponse d'API) toute notion de budget : clés budget de l'initiative et de la décision. Copie profonde ; l'entrée n'est pas
+ * Une ligne chiffrée d'une revue d'engagement (UX-E21) : budget vu, écart demandé, ligne du volet, option d'une décision, lien `franchit`. Elle porte toujours le montant et la durée
+ * ensemble ; sans l'extension Budget, seule la durée reste (LLD revue-engagement § 2.10).
+ */
+const ligneMontantDuree = (o: Record<string, unknown>): boolean => 'montant' in o && 'dureeTrimestres' in o
+
+/**
+ * Retire d'une valeur JSON (réponse d'API) toute notion de budget : clés budget de l'initiative et de la décision, et montant des lignes chiffrées des revues d'engagement
+ * (budget proposé, instantané, options et lien `franchit` d'une décision de revue : le montant devient nul, la durée reste). Copie profonde ; l'entrée n'est pas
  * modifiée. À appliquer quand l'extension Budget est inactive. L'objet `exercice` n'est pas retiré ici : il est invisible (`objetVisible`).
  */
 export const masquerBudget = (valeur: unknown): unknown => {
@@ -199,7 +206,8 @@ export const masquerBudget = (valeur: unknown): unknown => {
   if (valeur === null || typeof valeur !== 'object') return valeur
   const o = valeur as Record<string, unknown>
   const retirer = clesBudgetDe(o)
-  return Object.fromEntries(Object.entries(o).filter(([k]) => !retirer.includes(k)).map(([k, v]) => [k, masquerBudget(v)]))
+  const masque = Object.fromEntries(Object.entries(o).filter(([k]) => !retirer.includes(k)).map(([k, v]) => [k, masquerBudget(v)]))
+  return ligneMontantDuree(o) ? { ...masque, montant: null } : masque
 }
 
 const vide = (v: unknown): boolean =>

@@ -17,6 +17,7 @@ import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
 import { ongletsFiche } from '~/utils/fiches/onglets'
 import { surSaisieEnregistree, useContextePage } from '~/composables/useContextePage'
 import { declarationFiche } from '~/utils/contexte-page'
+import { useDecisionRevue } from '~/composables/useDecisionRevue'
 
 /** Fiche générique : le contenu vient de la configuration d'affichage du type, jamais d'un écran codé à la main. */
 const { t } = useI18n()
@@ -32,6 +33,10 @@ const edition = ref(false)
 /** Décision de porte (UX-E21) : le bouton « Rendre la décision » de l'en-tête incrémente ce compteur, la synthèse ouvre son panneau. */
 const rendre = ref(0)
 const decisionPorte = computed(() => fiche.value?.type === 'decision' && fiche.value.brut['typeDecision'] === 'porte')
+/** Lecture de la décision de revue (serveur) : tuiles, synthèse et bouton « Rendre la décision » la partagent. */
+const decisionRevue = useDecisionRevue(() => (decisionPorte.value && fiche.value ? fiche.value.id : null), () => fiche.value?.empreinte)
+/** Décision de porte portée par une revue d'engagement : seule celle-ci prend la fiche refondue (sinon fiche générique). */
+const fichePorte = computed(() => decisionPorte.value && decisionRevue.vue.value !== null)
 const { active: extensionActive, charger: chargerExtensions } = useExtensions()
 onMounted(chargerExtensions)
 
@@ -119,18 +124,19 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :titre="fiche.titre"
     />
     <div
-      :class="{ 'entete-ini': fiche.type === 'initiative' || decisionPorte }"
+      :class="{ 'entete-ini': fiche.type === 'initiative' || fichePorte }"
     >
       <FicheBandeau
         :fiche="fiche"
         :figee="edition"
-        :avec-titre="fiche.type === 'initiative' || decisionPorte"
+        :avec-titre="fiche.type === 'initiative' || fichePorte"
         @change="charger"
       />
       <ActionsFiche
         :objet="fiche.brut"
         :modifiable="fiche.modifiable"
         :en-edition="edition"
+        :rendre-geste="decisionRevue.vue.value?.gestes.rendre"
         @change="charger"
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"
@@ -138,8 +144,8 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       />
     </div>
     <TuilesDecisionPorte
-      v-if="decisionPorte && !edition"
-      :fiche="fiche"
+      v-if="fichePorte && decisionRevue.vue.value && !edition"
+      :vue="decisionRevue.vue.value"
     />
     <BoutonExportSlide
       v-if="!edition && fiche.type === 'instance'"
@@ -181,6 +187,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :parent-capacite="parentCapacite"
         :enfants-visibles="enfantsVisibles"
         :rendre="rendre"
+        :decision-revue="decisionRevue.vue.value"
         @change="charger"
         @ouvrir="onglet = $event"
         @annule="edition = false"

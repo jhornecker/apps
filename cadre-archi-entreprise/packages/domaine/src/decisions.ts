@@ -20,7 +20,7 @@ export const TYPES_INSTANCE_ARCHITECTURE: readonly TypeInstance[] = ['revue_arch
 export const TYPES_DECISION_BUDGET: readonly TypeDecision[] = ['arbitrage_budgetaire']
 
 const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['arbitrage', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire']
-const TOUS_TYPES_INSTANCE: readonly TypeInstance[] = ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep']
+const TOUS_TYPES_INSTANCE: readonly TypeInstance[] = ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement']
 
 export const typesDecisionDisponibles = (extensions: readonly Extension[]): readonly TypeDecision[] =>
   TOUS_TYPES_DECISION.filter((t) =>
@@ -49,7 +49,7 @@ export const instanceParDefaut = (type: TypeDecision): TypeInstance => {
     case 'arbitrage_budgetaire':
       return 'comite_portefeuille'
     case 'porte':
-      return 'comite_dsi'
+      return 'comite_investissement'
     case 'avis_architecture':
     case 'adr':
       return 'revue_architecture'
@@ -106,8 +106,8 @@ export const prochaineSeance = <T extends SeanceAgenda>(
 export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'porte_sans_effet', 'avis_sans_effet'] as const
 export type AlerteDecision = (typeof ALERTES_DECISION)[number]
 
-/** Initiative vue par les alertes de porte et d'avis : ses portes (L4-E10). */
-type InitiativePortes = { readonly id: string; readonly portes: { readonly a: { readonly decision: string | null }; readonly b: { readonly decision: string | null; readonly avisArchi: string | null } } }
+/** Initiative vue par les alertes de porte et d'avis : ses revues d'engagement (UX-E21). */
+type InitiativePortes = { readonly id: string; readonly revues: readonly { readonly id: string; readonly decision: string | null; readonly avisArchi: string | null }[] }
 type ContexteAlertes = {
   readonly seances: readonly SeanceAgenda[]
   readonly portefeuilles: readonly string[]
@@ -124,16 +124,16 @@ const porteSansEffet = (decision: DecisionAlertee, initiatives: readonly Initiat
   const lien = decision.liens.find((l) => l.type === 'franchit')
   if (lien?.type !== 'franchit') return false
   const cible = initiatives.find((i) => i.id === lien.cible)
-  return cible?.portes[lien.porte].decision !== decision.id
+  return cible?.revues.find((r) => r.id === lien.revue)?.decision !== decision.id
 }
 
-/** Un avis d'architecture accepté dont l'effet n'est pas porté : un avis plus récent peut avoir remplacé celui-ci, seule une initiative sans aucun avis le signale. */
+/** Un avis d'architecture accepté dont l'effet n'est pas porté : un avis plus récent peut avoir remplacé celui-ci, seule une revue sans aucun avis le signale. */
 const avisSansEffet = (decision: DecisionAlertee, initiatives: readonly InitiativePortes[]): boolean => {
   if (decision.typeDecision !== 'avis_architecture') return false
   const lien = decision.liens.find((l) => l.type === 'avis_sur')
-  if (lien === undefined) return false
+  if (lien?.type !== 'avis_sur') return false
   const cible = initiatives.find((i) => i.id === lien.cible)
-  return (cible?.portes.b.avisArchi ?? null) === null
+  return (cible?.revues.find((r) => r.id === lien.revue)?.avisArchi ?? null) === null
 }
 
 export const alertesDecision = (decision: DecisionAlertee, contexte: ContexteAlertes): readonly AlerteDecision[] => {

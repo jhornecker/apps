@@ -6,7 +6,7 @@ import type { Reference } from '~/utils/references'
 import type { ValidationApi } from '~/utils/validation'
 import type { ApercuValeurApi, NiveauValeurApi } from '~/utils/valeur'
 import type {
-  AlertesRattachementApi, ComplexiteProposeeApi, ExportListeApi, LienEcritApi, ObjetCreeApi, ResultatDossierPorteApi, ResultatProposerPorteApi, ResultatRecherche,
+  AlertesRattachementApi, ComplexiteProposeeApi, ExportListeApi, LienEcritApi, ObjetCreeApi, ResultatRecherche,
   SaisieCalendrierApi, SortieCalendrierApi,
 } from './objets.types'
 import type { TransportApi } from './transport'
@@ -95,17 +95,9 @@ export const creerApiObjets = (t: TransportApi) => ({
   /** Rend les références qui bloquent la suppression (`capacite_referencee`) par l'erreur, pas par le résultat. */
   supprimerCapacite: (e: { id: string }): Promise<unknown> => t.ecrire<unknown>('commandes/supprimerCapacite', 'POST', e),
 
-  // Validation d'une initiative (portes A et B, complexité) : ces commandes rendent l'objet écrit, `OngletValidation` s'en sert pour savoir qu'elles ont abouti.
-  planifierPorte: (e: { id: string; porte: string; prevue: string | null }): Promise<unknown> => t.ecrire<unknown>('commandes/planifierPorte', 'POST', e),
-  renseignerAttendu: (e: { id: string; porte: string; code: string; statut: string }): Promise<unknown> => t.ecrire<unknown>('commandes/renseignerAttendu', 'POST', e),
-  proposerPorte: (e: { id: string; porte: string; issue: string | null }): Promise<ResultatProposerPorteApi> =>
-    t.ecrire<ResultatProposerPorteApi>('commandes/proposerPorte', 'POST', e),
-  demanderAvisArchitecture: (e: { id: string }): Promise<unknown> => t.ecrire<unknown>('commandes/demanderAvisArchitecture', 'POST', e),
+  // Validation d'une initiative (complexité) : les revues d'engagement ont leur propre client (`api/revues.ts`).
   proposerComplexite: (e: { id: string }): Promise<ComplexiteProposeeApi> => t.ecrire<ComplexiteProposeeApi>('commandes/proposerComplexite', 'POST', e),
   validerComplexite: (e: { id: string; complexite: string }): Promise<unknown> => t.ecrire<unknown>('commandes/validerComplexite', 'POST', e),
-  preparerDossierPorte: (e: { initiative: string; porte: string }): Promise<ResultatDossierPorteApi> =>
-    t.ecrire<ResultatDossierPorteApi>('commandes/preparerDossierPorte', 'POST', e),
-
   /**
    * Commande nommée par une configuration d'action (`ActionConfig.commande`, retrait d'une liste inverse, slide d'export) : le formulaire fabrique le corps.
    * Couvre `reactiverInitiative`, `deciderAdr`, `redigerBrouillonDecision`, les commandes de capacités, de règles et d'import (corriger, fusionner, arbitrer)

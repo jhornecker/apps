@@ -2,7 +2,7 @@
 id: INS-07
 type: instance
 statut: close
-type_instance: comite_portefeuille
+type_instance: comite_investissement
 organe: null
 portefeuille: distrib
 date: 2026-03-19
