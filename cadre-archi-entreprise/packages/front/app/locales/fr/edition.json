@@ -67,5 +67,7 @@
     "indicative": "Indicative",
     "macro": "Macro (± 30 %)",
     "fermee": "Ferme"
-  }
+  },
+  "calendrier_ailleurs": "Le calendrier (début, durée, fin) se modifie à un seul endroit :",
+  "calendrier_ouvrir": "onglet Planning et budget"
 }
