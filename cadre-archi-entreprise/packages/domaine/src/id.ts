@@ -24,6 +24,8 @@ export const TecId = id('TEC', /^TEC-\d{3,}$/)
 /** `EVA-NNN` : une évaluation d'architecture datée d'une application (UX-E10-F07). */
 /** `IDE-NNN` : une idée du pot commun (UX-E17). Devient une initiative (`INI-NNN`) à l'incorporation. */
 export const IdeId = id('IDE', /^IDE-\d{3,}$/)
+/** `DM-NN` : une donnée maître (UX-E23). */
+export const DmId = id('DM', /^DM-\d{2,}$/)
 
 /** ID d'un cliché ou snapshot : `CLI-AAAA-NN` (numéro dans l'année). Pas un type d'objet : écrit une fois, jamais indexé comme source de vérité. */
 export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()
@@ -62,14 +64,15 @@ export type NcId = z.infer<typeof NcId>
 export type ExerciceId = z.infer<typeof ExerciceId>
 export type TecId = z.infer<typeof TecId>
 export type IdeId = z.infer<typeof IdeId>
+export type DmId = z.infer<typeof DmId>
 
-/** Les types d'objets, en codes neutres : ceux du MVP, `capacite` (lot 2), `decision` et `instance` (lot 4, ils remplacent `adr` et `revue`), `exercice` (UX-E04, extension Budget), `technologie` (UX-E10-F04), `evaluation` (UX-E10-F07), `idee` (UX-E17). */
-export const TYPES_OBJET = ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc', 'exercice', 'technologie', 'idee'] as const
+/** Les types d'objets, en codes neutres : ceux du MVP, `capacite` (lot 2), `decision` et `instance` (lot 4, ils remplacent `adr` et `revue`), `exercice` (UX-E04, extension Budget), `technologie` (UX-E10-F04), `evaluation` (UX-E10-F07), `idee` (UX-E17), `donnee_maitre` (UX-E23). */
+export const TYPES_OBJET = ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc', 'exercice', 'technologie', 'idee', 'donnee_maitre'] as const
 export const TypeObjet = z.enum(TYPES_OBJET)
 export type TypeObjet = z.infer<typeof TypeObjet>
 
 /** Un ID d'objet quelconque. */
-export const ObjetId = z.union([IniId, DecisionId, RegId, GapId, EnjId, CapId, AppId, InstanceId, NcId, ExerciceId, TecId, IdeId])
+export const ObjetId = z.union([IniId, DecisionId, RegId, GapId, EnjId, CapId, AppId, InstanceId, NcId, ExerciceId, TecId, IdeId, DmId])
 export type ObjetId = z.infer<typeof ObjetId>
 
 const SCHEMA_ID_PAR_TYPE = {
@@ -85,6 +88,7 @@ const SCHEMA_ID_PAR_TYPE = {
   exercice: ExerciceId,
   technologie: TecId,
   idee: IdeId,
+  donnee_maitre: DmId,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type IdDuType<T extends TypeObjet> = z.infer<(typeof SCHEMA_ID_PAR_TYPE)[T]>
@@ -103,6 +107,7 @@ export const PREFIXE_PAR_TYPE = {
   exercice: 'EXE',
   technologie: 'TEC',
   idee: 'IDE',
+  donnee_maitre: 'DM',
 } as const satisfies Record<TypeObjet, string>
 
 /** Type d'objet d'un ID, `null` si ce n'est pas un ID valide. */

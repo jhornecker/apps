@@ -26,6 +26,7 @@ import { jouerScenarioAdherences } from './scenario-adherences.ts'
 import { jouerScenarioGaps } from './scenario-gaps.ts'
 import { jouerScenarioInitiatives, jouerScenarioRevueEngagement } from './scenario-initiatives.ts'
 import { jouerScenarioInstances } from './scenario-instances.ts'
+import { jouerScenarioDonneesMaitres } from './scenario-donnees-maitres.ts'
 import { jouerScenarioEquipes } from './scenario-equipes.ts'
 import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
@@ -75,7 +76,10 @@ const LECTEUR_JEU = {
   manifeste: (texte: string): unknown => {
     try {
       const brut: unknown = parse(texte, { schema: 'core' })
-      return typeof brut === 'object' && brut !== null && !Array.isArray(brut) ? versCamelCase(brut) : {}
+      if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return {}
+      // Les clés de `objets` sont des types d'objet (`donnee_maitre`) : elles restent telles quelles, comme dans le vrai adaptateur.
+      const camel = versCamelCase(brut) as Record<string, unknown>
+      return 'objets' in brut ? { ...camel, objets: (brut as Record<string, unknown>)['objets'] } : camel
     } catch {
       return {}
     }
@@ -128,6 +132,7 @@ export const composer = async () => {
   await jouerScenarioLots(routeur, horloge)
   await jouerScenarioMep(routeur, horloge)
   await jouerScenarioIdeation(routeur, horloge)
+  await jouerScenarioDonneesMaitres(routeur, horloge)
   await jouerScenarioRevueEngagement(routeur, horloge)
   await jouerScenarioRapprochement(routeur, horloge)
   // Passage quotidien du planificateur (`systeme`) : archive les idées à l'étude dont la durée de vie est dépassée, sans route (ce n'est pas un geste de personne).

@@ -1,18 +1,57 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiDonneesMaitres } from '~/api/donnees-maitres'
+import type { FiltreStatutDonneesMaitres, LigneDonneeMaitreApi, ListeDonneesMaitresApi } from '~/api/donnees-maitres.types'
+import DialogueDonneeMaitre from '~/components/donnees-maitres/DialogueDonneeMaitre.vue'
 import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
-import {
-  applicationsDe, DONNEES_MAITRES, etatMaitre, filtrerDonnees, maitresDe, MAX_DONNEES_MAITRES, trouverDonnee, type DonneeMaitre,
-} from '~/utils/donnees-maitres-simule'
 import type { Ligne } from '~/utils/tableau'
 
-/** Liste des données maîtres (UX-E23-F01, PNG 01). Données SIMULÉES dans la maquette (`utils/donnees-maitres-simule.ts`). */
+/**
+ * Liste des données maîtres (UX-E23-F01, PNG 01). Le serveur filtre (recherche `q`, statut `?statut=` de l'URL, actives par défaut), compte, rend le plafond,
+ * les domaines déjà utilisés et le geste « ajouter » (permis, ou refusé avec sa raison) ; l'écran n'en calcule rien.
+ */
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
+const api = useApiDonneesMaitres()
 definirEcran({ titre: t('donnees_maitres.titre') })
 const recherche = ref('')
-const donnees = computed(() => filtrerDonnees(DONNEES_MAITRES, recherche.value))
+const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+const liste = ref<ListeDonneesMaitresApi | null>(null)
+const creation = ref(false)
+const statut = computed<FiltreStatutDonneesMaitres | undefined>(() => {
+  const s = route.query['statut']
+  return s === 'retiree' || s === 'toutes' ? s : undefined
+})
+const requete = (): string => {
+  const p = new URLSearchParams()
+  if (recherche.value.trim() !== '') p.set('q', recherche.value.trim())
+  if (statut.value !== undefined) p.set('statut', statut.value)
+  return p.toString()
+}
+let numero = 0
+const charger = async (): Promise<void> => {
+  numero += 1
+  const moi = numero
+  try {
+    const lu = await api.listerDonneesMaitres({ requete: requete() })
+    if (moi !== numero) return
+    liste.value = lu
+    etat.value = 'pret'
+  } catch {
+    if (moi === numero) etat.value = 'erreur'
+  }
+}
+// La frappe n'appelle le serveur qu'une fois la saisie posée ; la liste affichée reste en place pendant l'appel.
+let minuteur: ReturnType<typeof setTimeout> | undefined
+watch(recherche, () => {
+  clearTimeout(minuteur)
+  minuteur = setTimeout(() => { void charger() }, 250)
+})
+onBeforeUnmount(() => { clearTimeout(minuteur) })
+watch(statut, () => { void charger() }, { immediate: true })
+
 const colonnes = computed(() => [
   { cle: 'nom', libelle: t('donnees_maitres.colonne.nom'), tri: true, entete: true },
   { cle: 'description', libelle: t('donnees_maitres.colonne.description') },
@@ -21,21 +60,32 @@ const colonnes = computed(() => [
   { cle: 'applications', libelle: t('donnees_maitres.colonne.applications'), aligne: 'droite' as const, tri: true },
   { cle: 'circulation', libelle: t('donnees_maitres.colonne.circulation') },
 ])
-const lignes = computed<Ligne[]>(() => donnees.value.map((d) => ({ id: d.id, nom: d.nom, description: d.resume, domaine: d.domaine, applications: applicationsDe(d) })))
-const de = (l: Ligne): DonneeMaitre | undefined => trouverDonnee(String(l['id']))
+const lignes = computed<Ligne[]>(() => (liste.value?.lignes ?? []).map((d) => ({ id: d.id, nom: d.titre, description: d.resume, domaine: d.domaine, applications: d.applications })))
+const de = (l: Ligne): LigneDonneeMaitreApi | undefined => liste.value?.lignes.find((x) => x.id === l['id'])
+const nomsMaitres = (d: LigneDonneeMaitreApi): string => d.maitres.map((m) => m.titre ?? m.application ?? '').join(' · ')
 const ouvrir = (l: Ligne): void => { void router.push(`/donnees-maitres/${String(l['id'])}`) }
+const refus = computed(() => {
+  const g = liste.value?.gestes.creer
+  return g === undefined || g.permis ? '' : t(`donnees_maitres.refus.${g.raison ?? 'role'}`)
+})
+const cree = (id: string): void => {
+  creation.value = false
+  void router.push(`/donnees-maitres/${id}`)
+}
 </script>
 
 <template>
-  <div class="donnees">
+  <Chargement v-if="etat === 'chargement'" />
+  <Erreur
+    v-else-if="etat === 'erreur' || !liste"
+    @reessayer="charger"
+  />
+  <div
+    v-else
+    class="donnees"
+  >
     <p class="sous-titre">
       {{ t('donnees_maitres.sous_titre') }}
-    </p>
-    <p
-      class="simulee"
-      role="note"
-    >
-      {{ t('donnees_maitres.simulee') }}
     </p>
     <div class="barre">
       <input
@@ -52,8 +102,9 @@ const ouvrir = (l: Ligne): void => { void router.push(`/donnees-maitres/${String
       <button
         type="button"
         class="bouton principal"
-        disabled
-        :title="t('donnees_maitres.ajouter_aide')"
+        :disabled="!liste.gestes.creer.permis"
+        :title="refus === '' ? undefined : refus"
+        @click="creation = true"
       >
         {{ t('donnees_maitres.ajouter') }}
       </button>
@@ -70,14 +121,19 @@ const ouvrir = (l: Ligne): void => { void router.push(`/donnees-maitres/${String
       >
         <template #cell-nom="{ ligne }">
           <b>{{ ligne['nom'] }}</b>
+          <Pill
+            v-if="de(ligne)?.statut === 'retiree'"
+            couleur="brouillon"
+            :libelle="t('donnees_maitres.fiche.retiree')"
+          />
         </template>
         <template #cell-maitres="{ ligne }">
           <template v-if="de(ligne)">
             <PastilleMaitre
-              :etat="etatMaitre(de(ligne) as DonneeMaitre)"
-              :nombre="maitresDe(de(ligne) as DonneeMaitre).length"
+              :etat="de(ligne)?.etat ?? 'aucun'"
+              :nombre="de(ligne)?.maitres.length ?? 0"
             />
-            <span class="noms">{{ maitresDe(de(ligne) as DonneeMaitre).map((f) => f.nom).join(' · ') }}</span>
+            <span class="noms">{{ nomsMaitres(de(ligne) as LigneDonneeMaitreApi) }}</span>
           </template>
         </template>
         <template #cell-applications="{ ligne }">
@@ -99,16 +155,21 @@ const ouvrir = (l: Ligne): void => { void router.push(`/donnees-maitres/${String
       />
     </Carte>
     <p class="pied">
-      {{ t('donnees_maitres.plafond', { n: DONNEES_MAITRES.length, max: MAX_DONNEES_MAITRES }, DONNEES_MAITRES.length) }}
+      {{ t('donnees_maitres.plafond', { n: liste.total, max: liste.max }, liste.total) }}
       {{ t('donnees_maitres.pied') }}
     </p>
+    <DialogueDonneeMaitre
+      v-if="creation"
+      :domaines="liste.domaines"
+      @ferme="creation = false"
+      @enregistre="cree"
+    />
   </div>
 </template>
 
 <style scoped>
 .donnees { display: grid; gap: 0.9rem; }
 .sous-titre, .pied { margin: 0; color: var(--texte-secondaire); }
-.simulee { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); font-style: italic; }
 .barre { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .barre input { width: 18rem; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); font: inherit; }
 .barre .bouton { margin-left: auto; }

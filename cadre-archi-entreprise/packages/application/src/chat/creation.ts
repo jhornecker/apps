@@ -82,6 +82,8 @@ const SCHEMAS = {
   technologie: o({}),
   // L'idée (UX-E17) se dépose par `deposerIdee` (ouverte à tout connecté), pas par le chat.
   idee: o({}),
+  // La donnée maître (UX-E23) se crée par `creerDonneeMaitre` (architecte), pas par le chat.
+  donnee_maitre: o({}),
   nc: o({
     titre: court, regle: z.union([RegId, Ref]), concerne: z.union([IniId, AppId, Ref]), gravite: GraviteNc, source: SourceNc,
     responsable: court.optional(), echeance: DateIso.optional(), corps: texte.optional(),
@@ -90,7 +92,7 @@ const SCHEMAS = {
 
 /** Champs qui portent un lien vers un autre objet : leur type de cible. Un `#oN` y est accepté et résolu à la création. */
 export const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]>>> = {
-  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {}, exercice: {}, technologie: {}, idee: {},
+  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {}, exercice: {}, technologie: {}, idee: {}, donnee_maitre: {},
   capacite: { parent: ['capacite'] },
   gap: { enjeu: ['enjeu'], applications: ['application'] },
   decision: { initiative: ['initiative'] },
@@ -101,12 +103,12 @@ export const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly Type
 /** `null` : type que le chat ne crée pas (l'exercice budgétaire). */
 export const ACTION_CREATION: Record<TypeObjet, Action | null> = {
   regle: 'creerRegle', enjeu: 'creerEnjeu', capacite: 'creerCapacite', gap: 'creerGap', application: 'creerApplication',
-  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc', exercice: null, technologie: null, idee: null,
+  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc', exercice: null, technologie: null, idee: null, donnee_maitre: null,
 }
 
 /** Statut que le code pose à la création (brouillon ou proposé quand le type en a un). */
 export const STATUT_POSE: Record<TypeObjet, string> = {
-  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', exercice: 'ouvert', technologie: 'active', idee: 'a_l_etude',
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', exercice: 'ouvert', technologie: 'active', idee: 'a_l_etude', donnee_maitre: 'active',
 }
 
 type Valeurs = Record<string, unknown>
@@ -136,7 +138,8 @@ export const creerObjet = (cas: CasCreation, type: TypeObjet, champs: Valeurs): 
     case 'instance': return lancer(SCHEMAS.instance, (c) => cas.planifierRevue(c))(champs)
     case 'exercice':
     case 'technologie':
-    case 'idee': return Promise.resolve(err(validation('type', 'type_non_creable')))
+    case 'idee':
+    case 'donnee_maitre': return Promise.resolve(err(validation('type', 'type_non_creable')))
     case 'nc': return lancer(SCHEMAS.nc, (c) => cas.ouvrirNc({ ...c, regle: RegId.parse(c.regle), concerne: typeof c.concerne === 'string' && c.concerne.startsWith('INI') ? IniId.parse(c.concerne) : AppId.parse(c.concerne) }))(champs)
   }
 }
@@ -184,7 +187,7 @@ export const lireVisible = async (deps: DepsExtensions & { depot: DepotObjets },
   return r.ok && objetVisible(r.valeur as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps)) ? r.valeur : undefined
 }
 
-const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', exercice: 'EXE-9999', technologie: 'TEC-999', idee: 'IDE-999' }
+const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', exercice: 'EXE-9999', technologie: 'TEC-999', idee: 'IDE-999', donnee_maitre: 'DM-99' }
 const NIVEAUX = NiveauCapacite.options
 
 const valeurs = (v: unknown): string[] => {

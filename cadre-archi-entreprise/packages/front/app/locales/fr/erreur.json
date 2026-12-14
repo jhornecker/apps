@@ -212,7 +212,10 @@
     "trop_d_idees": "Vous avez atteint le nombre d'idées déposables aujourd'hui.",
     "longueur_invalide": "Le texte est vide ou trop long.",
     "application_inconnue": "Une boîte désigne une application qui n'existe pas dans le référentiel.",
-    "schema_absent": "La cible se pose sur un schéma actuel enregistré : enregistrez d'abord l'actuel."
+    "schema_absent": "La cible se pose sur un schéma actuel enregistré : enregistrez d'abord l'actuel.",
+    "maitre_inconnu": "Une case « maître » désigne une boîte absente du graphe.",
+    "maitre_sur_donnee": "La donnée au centre ne peut pas être cochée comme système maître.",
+    "maitres_invalides": "La liste des systèmes maîtres est invalide."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",
@@ -226,5 +229,7 @@
   },
   "transformation_interrompue": "La transformation de tags a été interrompue par une panne : les initiatives déjà modifiées ont été rétablies (vérifiez-les).",
   "accepte_hors_adr": "Seule une décision d'architecture peut accepter une non-conformité.",
-  "conflit_version": "Ce schéma a été modifié par quelqu'un d'autre depuis l'ouverture de l'éditeur : rien n'a été enregistré. Recharger la dernière version abandonne vos changements non enregistrés ; exportez-les en image avant si vous voulez les reprendre."
+  "conflit_version": "Ce schéma a été modifié par quelqu'un d'autre depuis l'ouverture de l'éditeur : rien n'a été enregistré. Recharger la dernière version abandonne vos changements non enregistrés ; exportez-les en image avant si vous voulez les reprendre.",
+  "plafond_donnees_maitres": "Le plafond de données maîtres actives est atteint : retirez-en une avant d'en ajouter.",
+  "titre_deja_pris": "Une donnée maître active porte déjà ce nom."
 }

@@ -82,7 +82,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       for (const type of TYPES_OBJET) {
         const r = await get(`/objets?type=${type}`)
         expect(r.statusCode, type).toBe(200)
-        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 19 : type === 'nc' ? 11 : type === 'enjeu' ? 13 : type === 'idee' ? 0 : 10)
+        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 19 : type === 'nc' ? 11 : type === 'enjeu' ? 13 : type === 'idee' || type === 'donnee_maitre' ? 0 : 10)
       }
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)

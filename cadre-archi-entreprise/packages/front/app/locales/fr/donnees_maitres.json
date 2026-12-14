@@ -1,11 +1,9 @@
 {
   "titre": "Données maîtres",
   "sous_titre": "8 à 10 au plus. Chacune est un agrégat : une description, un domaine de rattachement, ses systèmes maîtres et son graphe de circulation.",
-  "simulee": "Maquette : les données maîtres sont simulées dans le navigateur, le serveur ne les connaît pas encore.",
   "rechercher": "Rechercher une donnée…",
   "rechercher_libelle": "Rechercher une donnée maître",
   "ajouter": "+ Ajouter une donnée maître",
-  "ajouter_aide": "Pas encore disponible dans la maquette.",
   "plafond": "{n} donnée sur {max} au plus. | {n} données sur {max} au plus.",
   "pied": "Plusieurs maîtres dans un même domaine : un signal à regarder (orange), jamais un blocage. Deux domaines disjoints font deux données distinctes.",
   "aucune": "Aucune donnée maître ne correspond à la recherche.",
@@ -45,9 +43,13 @@
     "retour": "← Retour aux données maîtres",
     "resume": "{applications} · {cree} crée, {modifie} modifie, {lit} lisent",
     "nb_applications": "{n} application | {n} applications",
-    "enregistre": "Enregistré pour cette session (simulé : rien n'est envoyé au serveur).",
-    "enregistrer_aide": "Maquette : l'enregistrement est gardé dans ce navigateur jusqu'à la fermeture de l'onglet.",
-    "case_maitre": "« {nom} » est un système maître de cette donnée"
+    "enregistre": "Enregistré.",
+    "case_maitre": "« {nom} » est un système maître de cette donnée",
+    "conflit": "Cette donnée a été modifiée entre-temps : rechargez la dernière version. Rien n'a été enregistré.",
+    "retirer_cible": "Retirer la cible",
+    "modifier": "Modifier la donnée",
+    "retiree": "Retirée",
+    "stylo": "✎"
   },
   "role": {
     "titre": "Rôle du flux",
@@ -55,5 +57,24 @@
     "modifie": "Modifie",
     "lit": "Lit"
   },
-  "legende_maitre": "Système maître"
+  "legende_maitre": "Système maître",
+  "refus": {
+    "role": "Seul un architecte peut ajouter une donnée maître.",
+    "plafond": "Le plafond de données maîtres actives est atteint.",
+    "extension_inactive": "L'extension Architecture n'est pas active.",
+    "retiree": "Cette donnée est retirée : elle n'est plus modifiable.",
+    "active": "Cette donnée est active."
+  },
+  "dialogue": {
+    "titre_creation": "Ajouter une donnée maître",
+    "titre_modification": "Modifier la donnée maître",
+    "nom": "Nom de la donnée",
+    "domaine": "Domaine de rattachement",
+    "domaine_aide": "Un simple libellé : choisissez un domaine déjà utilisé ou saisissez-en un.",
+    "resume": "Ce que ça décrit, en quelques mots",
+    "description": "Description",
+    "annuler": "Annuler",
+    "creer": "Ajouter",
+    "enregistrer": "Enregistrer"
+  }
 }
