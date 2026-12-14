@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   AssistantFactice, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire, ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
 } from '@cadre/application'
@@ -30,7 +31,7 @@ const demarrer = async (assistant?: AssistantFactice) => {
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     },
   })
-  const post = (usecase: string, payload: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: payload as object })
+  const post = (usecase: string, payload: unknown, qui = 'arch') => serveur.inject({ ...enRequete(usecase, payload as object), headers: auth(qui) })
   await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
   return { post, depot, traces }
 }

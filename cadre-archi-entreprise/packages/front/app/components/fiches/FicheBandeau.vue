@@ -11,6 +11,7 @@ const props = defineProps<{ fiche: FicheVue; /** Initiative (UX-E20) : le titre 
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
+const { libelleStatut } = useI18nStatut()
 const { parametrage, charger: chargerParametrage } = useParametrage()
 onMounted(() => { void chargerParametrage() })
 /** Origine d'une initiative : sa pastille est colorée par le rang de l'origine dans le paramétrage. */
@@ -34,6 +35,9 @@ const libelleBandeau = (c: FicheVue['bandeau'][number]): string => {
 }
 /** Décision de porte proposée et pas encore rendue (UX-E21) : la pastille dit « À trancher », le menu de statut revient une fois la décision rendue. */
 const aTrancher = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && (props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise') && props.figee !== true)
+/** Application (écart 7) : les étiquettes de l'en-tête sont en lecture seule, elles se modifient dans les informations de la fiche ; chacune rappelle sa catégorie. */
+const etiquettesLecture = computed(() => props.fiche.type === 'application')
+const etiquette = (c: FicheVue['bandeau'][number]): string => `${t(`fiche.champ.${c.cle}`)} : ${libelleBandeau(c)}`
 const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.hierarchie?.orpheline === true)
 </script>
 
@@ -54,6 +58,13 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       v-if="aTrancher"
       couleur="attente"
       :libelle="t('revue.decision.a_trancher')"
+    />
+    <Pill
+      v-else-if="etiquettesLecture"
+      :type="fiche.type"
+      :code="fiche.statut"
+      :libelle="`${t('fiche.champ.cycle_vie')} : ${libelleStatut(fiche.type, fiche.statut)}`"
+      data-test="etiquette-cycle-vie"
     />
     <MenuStatut
       v-else
@@ -76,8 +87,17 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       :origines="parametrage.origines"
       data-test="pastille-origine"
     />
+    <template v-if="etiquettesLecture">
+      <Pill
+        v-for="c in fiche.bandeau"
+        :key="c.cle"
+        couleur="brouillon"
+        :libelle="etiquette(c)"
+        :data-test="`etiquette-${c.cle}`"
+      />
+    </template>
     <PastilleChamp
-      v-for="c in fiche.bandeau.filter((x) => avecTitre !== true || x.format !== 'note10')"
+      v-for="c in etiquettesLecture ? [] : fiche.bandeau.filter((x) => avecTitre !== true || x.format !== 'note10')"
       :key="c.cle"
       :type="fiche.type"
       :objet="fiche.brut"

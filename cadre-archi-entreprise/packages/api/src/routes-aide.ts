@@ -2,7 +2,7 @@ import { composerUseCases, masquerExtensions, PERMISSIONS, type Action, type Dep
 import { assainirChampsJournal, EXTENSIONS_PAR_DEFAUT, type Extension, type Result } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { z } from 'zod'
-import { actionLue, compterAlias, decrire, type NatureRoute } from './catalogue.ts'
+import { actionLue, decrire, type NatureRoute } from './catalogue.ts'
 import { CHEMINS, cheminAlias, parametresDe } from './chemins.ts'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 
@@ -69,12 +69,12 @@ export const commande = <E extends Schema, S>(
   options: { bodyLimit?: number; config?: object } = {},
 ): void => {
   const cible = CHEMINS[nom]
-  const alias = cheminAlias(nom)
+  // Une commande sans chemin par ressource (fichiers et gros volumes) reste sur `POST /commandes/<nom>` ; les autres n'ont que leur chemin par ressource.
+  const repli = cheminAlias(nom)
   decrire(serveur, {
-    methode: cible?.methode ?? 'POST', chemin: cible?.chemin ?? alias, operation: nom, nature: natureDeCommande(nom), action: nom in PERMISSIONS ? (nom as Action) : null, entree, sortie,
-    ...(cible === undefined ? {} : { alias }),
+    methode: cible?.methode ?? 'POST', chemin: cible?.chemin ?? repli, operation: nom, nature: natureDeCommande(nom), action: nom in PERMISSIONS ? (nom as Action) : null, entree, sortie,
   })
-  const gerer = (parametres: readonly string[], ancien: boolean) => async (req: FastifyRequest, reponse: FastifyReply): Promise<FastifyReply> => {
+  const gerer = (parametres: readonly string[]) => async (req: FastifyRequest, reponse: FastifyReply): Promise<FastifyReply> => {
     // Un chemin par ressource : les valeurs du chemin sont reversées dans l'entrée et l'emportent sur le corps (RG-CAT-F11-4).
     const params = req.params as Record<string, string>
     const corps = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as object
@@ -83,19 +83,14 @@ export const commande = <E extends Schema, S>(
       const [p] = lu.error.issues
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
-    if (ancien && cible !== undefined) {
-      compterAlias(serveur, alias)
-      reponse.header('deprecation', 'true').header('link', `<${cible.chemin.replaceAll(/:([A-Za-z_]+)/g, '{$1}')}>; rel="successor-version"`)
-    }
     const cas = composerUseCases({ ...deps, identite: req.identite })
     return repondre(reponse, await appeler(cas, lu.data), sortie, 200, deps.extensions)
   }
   if (cible === undefined) {
-    serveur.post(alias, { ...options }, gerer([], false))
+    serveur.post(repli, { ...options }, gerer([]))
     return
   }
-  serveur.route({ method: cible.methode, url: cible.chemin, ...options, handler: gerer(parametresDe(cible.chemin), false) })
-  serveur.post(alias, { ...options }, gerer([], true))
+  serveur.route({ method: cible.methode, url: cible.chemin, ...options, handler: gerer(parametresDe(cible.chemin)) })
 }
 
 /** Une route GET par requête : paramètres de chemin et de requête validés par zod, puis use case, puis sortie validée. */

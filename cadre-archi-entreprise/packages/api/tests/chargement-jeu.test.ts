@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import { construireManifeste, Objet, type Manifeste } from '@cadre/domaine'
 import {
   DepotObjetsMemoire, ExportReferentielMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalChargementMemoire, JournalExportMemoire, LecteurArchiveMemoire, NotificationMemoire,
@@ -82,7 +83,7 @@ beforeEach(async () => monter())
 const zip = Buffer.from('PK\u0003\u0004 zip fictif').toString('base64')
 const corps = (extra: object = {}) => ({ nom: 'jeu-demo.zip', contenuBase64: zip, ...extra })
 const post = (route: 'analyserJeuDonnees' | 'chargerJeuDonnees', payload: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
-  serveur.inject({ method: 'POST', url: `/commandes/${route}`, headers: auth(qui), payload: payload as object })
+  serveur.inject({ ...enRequete(route, payload as object), headers: auth(qui) })
 const ids = async () => (await depot.lister('initiative')).map((o) => o.id).sort()
 
 describe('chargement d\'un jeu de données (UX-E19, LLD § 8)', () => {

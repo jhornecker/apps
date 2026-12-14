@@ -70,7 +70,7 @@ const retirerInscrit = async (adr: string): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await apiInstances.desinscrireAdr({ revue: props.fiche.id, adr })
+    await apiInstances.desinscrireAdr({ revue: props.fiche.id, id: adr })
     emit('change')
   } catch (e) {
     erreur(e)

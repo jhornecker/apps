@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, AssistantFactice, type Utilisateur,
@@ -47,7 +48,7 @@ const monter = async (assistant?: AssistantFactice): Promise<void> => {
 beforeEach(async () => monter())
 
 const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
-  serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
 const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
 
 describe('adhérences (L4-E03)', () => {

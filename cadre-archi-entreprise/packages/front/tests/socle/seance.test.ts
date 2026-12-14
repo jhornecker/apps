@@ -29,7 +29,7 @@ describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
     expect(l?.ajout.champs[0]).toMatchObject({ cle: 'id', kind: 'reference', types: ['decision'], statuts: ['soumise'], requis: true })
     expect(construireCorps(l?.ajout as ActionConfig, { id: 'adr-002' }, 'REV-2026-09').corps).toEqual({ id: 'ADR-002', revue: 'REV-2026-09' })
     expect(l?.commandeRetrait).toBe('desinscrireAdr')
-    expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', adr: 'ADR-002' })
+    expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', id: 'ADR-002' })
   })
   it('la liste est gérable sur la fiche d\'une revue dès que le serveur annonce des liens gérables, sans passer par « Modifier »', () => {
     const api = (liensGerables: { lien: string; cibles: ['initiative'] }[]) => construireFiche({ objet: { id: 'REV-2026-09', type: 'instance', titre: 'DA', statut: 'planifiee', date: '2026-12-03' }, sortants: [], entrants: [], liensGerables })
@@ -159,7 +159,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(lignes[1]?.find('button').exists()).toBe(false)
     await w.find('[aria-label="Retirer ADR-002 de la liste"]').trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', adr: 'ADR-002' })
+    expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', id: 'ADR-002' })
     w.unmount()
   })
 })

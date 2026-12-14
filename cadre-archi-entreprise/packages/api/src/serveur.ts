@@ -167,7 +167,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     if (req.provenance === 'interface') return
     const gabarit = req.routeOptions.url
     if (gabarit === undefined || (req.method === 'POST' && gabarit === CHEMIN_MCP_API)) return
-    naturesParRoute ??= new Map(catalogueDe(serveur).flatMap((e): [string, EntreeCatalogue][] => [[`${e.methode} ${e.chemin}`, e], ...(e.alias === undefined ? [] : [[`POST ${e.alias}`, e] as [string, EntreeCatalogue]])]))
+    naturesParRoute ??= new Map(catalogueDe(serveur).map((e): [string, EntreeCatalogue] => [`${e.methode} ${e.chemin}`, e]))
     const entree = naturesParRoute.get(`${req.method === 'HEAD' ? 'GET' : req.method} ${gabarit}`)
     if (entree !== undefined && naturePermise(req.provenance, entree.nature, reglageAutre)) return
     options.refusProvenance?.({ provenance: req.provenance, nature: entree?.nature ?? 'hors_catalogue', operation: entree?.operation ?? 'hors_catalogue' })

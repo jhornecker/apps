@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import { DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur } from '@cadre/application'
 import { classeurVersXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
@@ -36,7 +37,7 @@ const xlsx = (...donnees: Array<ReadonlyArray<string | number | null>>) =>
 const deposer = (contenuBase64: string, nom = 'regles.xlsx', qui: keyof typeof UTILISATEURS = 'arch') =>
   serveur.inject({ method: 'POST', url: '/commandes/importerDocuments', headers: auth(qui), payload: { nom, contenuBase64 } })
 const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
-  serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
 
 describe('GET /gabarits/:gabarit', () => {
   it('télécharge un classeur xlsx en pièce jointe, lisible par le lecteur', async () => {

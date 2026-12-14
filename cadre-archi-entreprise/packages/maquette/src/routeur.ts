@@ -1,6 +1,7 @@
 import type { enregistrerRoutes } from '../../api/src/routes.ts'
 // Charge l'ajout de `identite` à `FastifyRequest` (déclaré par le serveur) pour que les routes du vrai back se typent ici.
 import type {} from '../../api/src/serveur.ts'
+import { CHEMINS, requeteDeCommande } from '../../api/src/chemins.ts'
 
 type FastifyInstance = Parameters<typeof enregistrerRoutes>[0]
 
@@ -44,9 +45,15 @@ export const creerRouteur = () => {
     return { route, params }
   }
 
-  const appeler = async (methode: string, url: string, corps: unknown, identite: unknown, entetes: Record<string, string> = {}): Promise<Reponse | undefined> => {
+  const appeler = async (methode: string, urlAppelee: string, corpsAppele: unknown, identite: unknown, entetes: Record<string, string> = {}): Promise<Reponse | undefined> => {
+    // Les scénarios appellent une commande par son nom (`POST /commandes/<nom>`) : elle part sur son chemin par ressource ; seules les commandes de fichiers gardent `/commandes/`.
+    const nomCommande = methode === 'POST' && urlAppelee.startsWith('/commandes/') ? urlAppelee.slice('/commandes/'.length) : ''
+    const requeteCommande = nomCommande in CHEMINS ? requeteDeCommande(nomCommande, corpsAppele) : undefined
+    const methodeEffective = requeteCommande?.methode ?? methode
+    const url = requeteCommande?.url ?? urlAppelee
+    const corps = requeteCommande === undefined ? corpsAppele : requeteCommande.corps
     const [chemin = '', requete = ''] = url.split('?')
-    const trouve = trouver(methode, chemin)
+    const trouve = trouver(methodeEffective, chemin)
     if (trouve === undefined) return undefined
     const query = Object.fromEntries(new URLSearchParams(requete))
     const rep: Reponse = { statut: 200, corps: undefined, entetes: {} }

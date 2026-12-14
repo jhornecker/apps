@@ -184,12 +184,12 @@ Déjà en place : 401 `non_authentifie` (pas connecté ou jeton invalide), 403 `
 
 | Ce que fait la commande | Verbe et chemin | Exemples (aujourd'hui → cible) |
 | --- | --- | --- |
-| Créer un objet | `POST /<ressources>` | `creerInitiative` → `POST /initiatives` ; `creerEquipe` → `POST /equipes` |
-| Modifier des champs d'un objet | `PATCH /<ressources>/{id}` | `modifierObjet` → `PATCH /objets/{id}` ; `modifierRegle` → `PATCH /regles/{id}` ; `mettreAJourApplication` → `PATCH /applications/{id}` |
-| Modifier un groupe de champs qui a **son propre droit** | `PATCH /<ressources>/{id}/<partie>` | `noterValeur` → `PATCH /initiatives/{id}/valeur` ; `definirSousEnveloppes` → `PATCH /initiatives/{id}/budget/sous-enveloppes` ; `definirPriorite` → `PATCH /initiatives/{id}/priorite` |
-| Ajouter, modifier, retirer un sous-objet | `POST`, `PATCH`, `DELETE /<ressources>/{id}/<sous-objets>[/{sid}]` | `ajouterLot` → `POST /initiatives/{id}/lots` ; `modifierLot` → `PATCH /initiatives/{id}/lots/{lot}` ; `supprimerLot` → `DELETE /initiatives/{id}/lots/{lot}` ; `ajouterResultatCle` → `POST /enjeux/{id}/resultats-cles` |
-| Geste métier sur un objet | `POST /<ressources>/{id}/<geste>` | `deciderAdr` → `POST /decisions/{id}/decider` ; `cloturerCampagne` → `POST /campagnes/{id}/cloturer` ; `incorporerIdee` → `POST /idees/{id}/incorporer` ; `changerStatut` → `POST /objets/{id}/changer-statut` |
-| Geste métier sur une collection ou plusieurs objets | `POST /<ressources>/<geste>` | `arbitrerInitiatives` → `POST /initiatives/arbitrer` ; `transformerTags` → `POST /tags/transformer` ; `reindexer` → `POST /index/reconstruire` |
+| Créer un objet | `POST /<ressources>` | `creerInitiative` → `POST /initiatives` ; `creerEquipe` → `POST /teams` |
+| Modifier des champs d'un objet | `PATCH /<ressources>/{id}` | `modifierObjet` → `PATCH /objects/{id}` ; `modifierRegle` → `PATCH /rules/{id}` ; `mettreAJourApplication` → `PATCH /applications/{id}` |
+| Modifier un groupe de champs qui a **son propre droit** | `PATCH /<ressources>/{id}/<partie>` | `noterValeur` → `PATCH /initiatives/{id}/value` ; `definirSousEnveloppes` → `PATCH /budget/initiatives/{id}/sub-envelopes` ; `definirPriorite` → `PATCH /initiatives/{id}/priority` |
+| Ajouter, modifier, retirer un sous-objet | `POST`, `PATCH`, `DELETE /<ressources>/{id}/<sous-objets>[/{sid}]` | `ajouterLot` → `POST /initiatives/{initiative}/work-packages` ; `modifierLot` → `PATCH /work-packages/{lot}` ; `supprimerLot` → `DELETE /work-packages/{lot}` ; `ajouterResultatCle` → `POST /stakes/{enjeu}/key-results` |
+| Geste métier sur un objet | `POST /<ressources>/{id}/<geste>` | `deciderAdr` → `POST /decisions/adr/{id}/decide` ; `cloturerCampagne` → `POST /budget/campaigns/{campagne}/close` ; `incorporerIdee` → `POST /ideas/{id}/incorporate` ; `changerStatut` → `POST /objects/{id}/change-status` |
+| Geste métier sur une collection ou plusieurs objets | `POST /<ressources>/<geste>` | `arbitrerInitiatives` → `POST /budget/fiscal-years/{exercice}/arbitrate` ; `transformerTags` → `POST /tags/transform` ; `reindexer` → `POST /index/rebuild` |
 | Export (lecture qui produit un fichier) | `GET /<ressources>/export…` si les paramètres tiennent dans l'URL, sinon `POST /<ressources>/exporter` (nature `lecture`) | `exporterSlideGaps` → `POST /matrice-gaps/exporter` ; `exporterListe` → `POST /objets/exporter` |
 | Lien d'une fiche | `POST`, `DELETE /<ressources>/{id}/liens[/{type}/{cible}]` | `gererLien`, `lierInitiative` |
 
@@ -197,18 +197,30 @@ Principes :
 
 1. **Une route = une action de `PERMISSIONS`**, comme aujourd'hui. On ne regroupe jamais deux actions derrière un même chemin et un même verbe : un `PATCH` qui toucherait des champs de droits différents (`modifierObjet` pour A P, `definirStatutBudget` pour A D) devient deux chemins (`PATCH /initiatives/{id}` et `PATCH /initiatives/{id}/budget/statut`). Le contrôle de droit reste par action, pas par champ.
 2. **Le nom de l'opération ne change pas** : `operationId` de l'OpenAPI = nom de l'action (`deciderAdr`), nom du tool = sa forme snake_case (`decider_adr`). Le modèle ne voit jamais l'URL : **aucun effet sur le catalogue de tools**.
-3. **Ressources** : le pluriel du type en français (`initiatives`, `decisions`, `applications`, `capacites`, `enjeux`, `gaps`, `regles`, `nc`, `instances`, `technologies`, `evaluations`, `exercices`, `campagnes`, `portefeuilles`, `equipes`, `idees`, `lots-ecriture`, `conversations`, `personnes`). `/objets/{id}` reste pour les commandes génériques qui valent pour tous les types (modification, statut, commentaire, pièce jointe).
+3. **Ressources** : le pluriel du type **en anglais** (décision du porteur du 14 décembre : les chemins de l'API sont en anglais ; le code, les noms d'opérations, les noms de tools et les champs JSON restent en français pour l'instant, le modèle en anglais est noté pour plus tard) (`initiatives`, `decisions`, `applications`, `capacites`, `enjeux`, `gaps`, `regles`, `nc`, `instances`, `technologies`, `evaluations`, `exercices`, `campagnes`, `portefeuilles`, `equipes`, `idees`, `lots-ecriture`, `conversations`, `personnes`). `/objets/{id}` reste pour les commandes génériques qui valent pour tous les types (modification, statut, commentaire, pièce jointe).
 4. **Corps d'un `PATCH`** : les seuls champs à changer ; un champ absent ne change pas, `null` efface (comme aujourd'hui). L'empreinte de concurrence reste dans le corps (`empreinte`) ; passer à `If-Match` est une amélioration possible, hors périmètre.
 5. **Identifiant dans le chemin, plus dans le corps** : `{id}` est validé par son motif (`IniId`…) comme aujourd'hui ; le corps ne le répète pas.
 6. **Le geste est le dernier segment** du chemin (`/decisions/{id}/decider`), à l'infinitif (décision du porteur, 14 décembre : plutôt qu'un deux-points littéral, qui obligeait la maquette, le BFF et Fastify à un traitement spécial). Un geste ne peut pas porter le nom d'une sous-ressource ou d'une lecture existante du même chemin ; le test d'équivalence des chemins le vérifie (Fastify refuse un doublon `verbe + chemin`).
 
-**Transition par alias**
+**Transition par alias (retirée le 14 décembre 2026)**
+
+> Les alias `/commandes/<nom>` des commandes migrées sont retirés : chaque commande n'a plus que son chemin par ressource. Restent sur `POST /commandes/<nom>` les commandes de fichiers et de gros volumes (plafonds de corps par chemin). Une suppression n'a pas de corps : `supprimerIdee`, qui exige un motif, est donc le geste `POST /ideas/{id}/delete`.
+
 
 - Chaque entrée du catalogue porte `chemin` (le nouveau) et `alias` (l'ancien `/commandes/<nom>`). Les deux chemins sont enregistrés sur le **même** gestionnaire : même validation, mêmes droits, même journal.
 - Dans l'OpenAPI, l'alias est marqué `deprecated: true` ; ses réponses portent l'en-tête `Deprecation: true` et un `Link` vers le nouveau chemin. Un compteur d'appels par alias (journal technique, sans argument) dit quand plus personne ne s'en sert.
 - Le front, la maquette et les tests passent au nouveau chemin domaine par domaine (environ 130 commandes appelées par le front et la maquette, dans quelque 170 fichiers avec les tests). Les alias sont retirés en une fois quand le compteur est à zéro sur la recette et que plus aucun fichier n'appelle `/commandes/` (test).
 - Le serveur MCP n'est pas touché : ses tools appellent l'opération par le catalogue, pas par un chemin écrit en dur.
 - La table complète « ancienne → nouvelle » est **générée** du catalogue (`docs/api/chemins.md`) et relue par le porteur avant le retrait des alias.
+
+
+**Règles ajoutées le 14 décembre 2026** (recette du porteur) :
+
+- Chemins **en anglais** (ressources et gestes) : `/non-conformities`, `/work-packages`, `/decisions/adr/{id}/decide`, `/budget/campaigns/{campagne}/close`. Les lectures (GET) restent en français pour l'instant.
+- Le **geste est le dernier segment**, à l'infinitif (`/decide`, `/close`), jamais un deux-points.
+- Les noms de paramètres de chemin sont ceux des champs JSON (français) : `{lot}`, `{campagne}`, `{initiative}`. `{a}`/`{b}` des adhérences désignent les deux initiatives d'une paire, sans ordre.
+- **Décisions** : les ADR sont sous `/decisions/adr/{id}/…` ; les décisions de comité (revue d'engagement) iront sous `/decisions/committee/{id}/…` ; `GET /decisions` liste les deux.
+- Une commande avec fichier ou corps volumineux (plafond propre) reste sur `/commandes/<nom>` jusqu'à sa migration.
 
 ### 2.6 Les clients du front par domaine, générés depuis le catalogue
 
