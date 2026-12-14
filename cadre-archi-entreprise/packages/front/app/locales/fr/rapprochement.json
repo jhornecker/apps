@@ -28,7 +28,8 @@
     "bandeau_un_peu": "1 idée un peu proche détectée",
     "comparer_les_deux": "Comparer les deux",
     "lien_pose": "Lien posé par {par} le {date}",
-    "qui_traite": "Seuls l'architecte, la gouvernance et le porteur du portefeuille voient et traitent les rapprochements. Le déposant est prévenu du résultat."
+    "qui_traite": "Seuls l'architecte, la gouvernance et le porteur du portefeuille voient et traitent les rapprochements. Le déposant est prévenu du résultat.",
+    "bandeau_detail_plusieurs": "{liste} semblent parler de la même chose."
   },
   "comparer": {
     "titre": "Ces deux idées parlent-elles de la même chose ?",
@@ -45,7 +46,8 @@
     "decide_liees": "Les deux idées sont liées.",
     "points_mots": "mots {mots}",
     "meme_portefeuille": "même portefeuille ({portefeuille})",
-    "commentaires": "aucun commentaire | {n} commentaire | {n} commentaires"
+    "commentaires": "aucun commentaire | {n} commentaire | {n} commentaires",
+    "position": "{i} / {n}"
   },
   "fusion": {
     "titre": "Fusionner ces deux idées ?",
@@ -96,5 +98,6 @@
     "de": "{valeur} (de {id})",
     "non_renseigne": "non renseigné",
     "sponsor": "Sponsor : {sponsor}"
-  }
+  },
+  "sans_strategique": "Sans enjeu stratégique"
 }

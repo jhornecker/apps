@@ -3,13 +3,14 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiIdees } from '~/api/idees'
 import DialogueFusionnerIdees, { type IdeeComparee } from '~/components/idees/DialogueFusionnerIdees.vue'
+import EnjeuxGroupes from '~/components/idees/EnjeuxGroupes.vue'
 import TexteSurligne from '~/components/idees/TexteSurligne.vue'
 import TroisGestes, { type Geste } from '~/components/idees/TroisGestes.vue'
 import { nomPersonne, type FicheIdee, type PersonnesIdees } from '~/utils/ideation'
-import type { IdeePossible } from '~/utils/rapprochement-simule'
+import type { IdeePossible, Proximite } from '~/utils/rapprochement-simule'
 
 /** Deux idées côte à côte (description, enjeux, soutiens, commentaires) et trois gestes : « pas la même », « lier », « fusionner » (SIMULÉS : seul l'écran change). */
-const props = defineProps<{ a: IdeePossible; b: IdeePossible; mots: readonly string[]; enjeuxCommuns: readonly string[]; personnes: PersonnesIdees }>()
+const props = defineProps<{ a: IdeePossible; b: IdeePossible; mots: readonly string[]; enjeuxCommuns: readonly string[]; personnes: PersonnesIdees; proximite: Proximite; position: number; total: number }>()
 const emit = defineEmits<{ ferme: []; decide: [type: 'pas_la_meme' | 'liees' | 'fusion', gardee?: string] }>()
 const { t } = useI18n()
 const api = useApiIdees()
@@ -23,7 +24,7 @@ onMounted(async () => {
 })
 const comparees = computed<IdeeComparee[]>(() => [props.a, props.b].map((base, i) => {
   const f = fiches.value[i]
-  return { ...base, corps: f?.idee.corps ?? '', enjeuxNoms: f?.idee.enjeux.map((e) => e.titre) ?? [], commentaires: f?.idee.commentaires.length ?? 0, portefeuille: f?.idee.portefeuilleLibelle ?? null, demandeurNom: nomPersonne(props.personnes, base.demandeur) }
+  return { ...base, corps: f?.idee.corps ?? '', enjeuxIds: f?.idee.enjeux.map((e) => e.id) ?? [], commentaires: f?.idee.commentaires.length ?? 0, portefeuille: f?.idee.portefeuilleLibelle ?? null, demandeurNom: nomPersonne(props.personnes, base.demandeur) }
 }))
 const portefeuilleCommun = computed(() => {
   const [x, y] = comparees.value
@@ -63,6 +64,13 @@ const choisir = (cle: string): void => {
     largeur="large"
     @ferme="emit('ferme')"
   >
+    <p class="niveau">
+      <Pill
+        :libelle="t(`rapprochement.proximite.${proximite}`)"
+        :couleur="proximite === 'tres' ? 'accent' : 'brouillon'"
+      />
+      <span>{{ t('rapprochement.comparer.position', { i: position, n: total }) }}</span>
+    </p>
     <div class="paire">
       <article
         v-for="i in comparees"
@@ -84,16 +92,7 @@ const choisir = (cle: string): void => {
         >
           {{ i.corps }}
         </p>
-        <p
-          v-if="i.enjeuxNoms.length > 0"
-          class="enjeux"
-        >
-          <span
-            v-for="n in i.enjeuxNoms"
-            :key="n"
-            class="etiquette"
-          >{{ n }}</span>
-        </p>
+        <EnjeuxGroupes :ids="i.enjeuxIds" />
         <p class="note">
           {{ POUCE }} {{ t('rapprochement.idee.soutiens', { n: i.votes }) }} · {{ BULLE }} {{ t('rapprochement.comparer.commentaires', { n: i.commentaires }, i.commentaires) }}
         </p>
@@ -129,8 +128,7 @@ const choisir = (cle: string): void => {
 .ident { margin: 0; font-size: 0.8rem; color: var(--texte-secondaire); }
 h3 { margin: 0.4rem 0; font-size: 1.05rem; }
 .corps { margin: 0 0 0.5rem; font-size: 0.88rem; }
-.enjeux { margin: 0 0 0.4rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.etiquette { font-size: 0.75rem; padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--surface-douce); border: 1px solid var(--bordure); }
+.niveau { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.85rem; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 .simule { margin: 0 0 1rem; padding: 0.5rem 0.7rem; border: 1px dashed var(--bordure-controle); border-radius: var(--rayon-petit); font-size: 0.82rem; color: var(--texte-secondaire); }
 </style>

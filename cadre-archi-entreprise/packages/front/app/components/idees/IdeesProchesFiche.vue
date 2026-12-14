@@ -54,7 +54,8 @@ const premiere = computed(() => proches.value[0])
       <span class="signe">{{ LIEN }}</span>
       <div class="texte">
         <strong>{{ proches.length === 1 ? t(`rapprochement.idee.bandeau_un_${premiere.proximite}`) : t('rapprochement.idee.bandeau_plusieurs', { n: proches.length }) }}</strong>
-        <span>{{ t('rapprochement.idee.bandeau_detail', { titre: premiere.titre, id: premiere.id }) }}</span>
+        <span v-if="proches.length === 1">{{ t('rapprochement.idee.bandeau_detail', { titre: premiere.titre, id: premiere.id }) }}</span>
+        <span v-else>{{ t('rapprochement.idee.bandeau_detail_plusieurs', { liste: proches.map((p) => `« ${p.titre} » (${p.id})`).join(' et ') }) }}</span>
       </div>
       <button
         type="button"
@@ -130,6 +131,9 @@ const premiere = computed(() => proches.value[0])
       :b="comparee"
       :mots="comparee.motsCommuns"
       :enjeux-communs="comparee.enjeuxCommuns"
+      :proximite="comparee.proximite"
+      :position="Math.max(0, proches.findIndex((p) => p.id === comparee?.id)) + 1"
+      :total="proches.length"
       :personnes="personnes"
       @ferme="comparee = null"
       @decide="decide"

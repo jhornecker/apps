@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
+import EnjeuxGroupes from '~/components/idees/EnjeuxGroupes.vue'
 import TroisGestes, { type Geste } from '~/components/idees/TroisGestes.vue'
 import { useFormat } from '~/composables/useFormat'
 import { useParametrage } from '~/composables/useParametrage'
@@ -17,7 +18,7 @@ type Carte = { id: string; titre: string; statut: string; portefeuille: string; 
 const props = defineProps<{ couples: readonly CoupleInitiatives[] }>()
 const emit = defineEmits<{ ferme: [] }>()
 const { t } = useI18n()
-const { nombre } = useFormat()
+const { nombre, echeance } = useFormat()
 const api = useApiObjets()
 const { charger: chargerParametrage, libelle: libellePortefeuille } = useParametrage()
 const { decider } = useRapprochement()
@@ -35,7 +36,7 @@ const lireCarte = async (id: string): Promise<Carte> => {
     id, titre: o.titre, statut: o.statut, portefeuille: libellePortefeuille(texte(o['portefeuille'])), sponsor: texte(o['sponsor']),
     budget: valeur?.cout?.build ?? null,
     applications: f.sortants.filter((s) => s.lien.type === 'touche').map((s) => s.cible?.titre ?? ''),
-    enjeux: f.sortants.filter((s) => s.lien.type === 'sert').map((s) => s.cible?.titre ?? ''),
+    enjeux: f.sortants.filter((s) => s.lien.type === 'sert').map((s) => s.cible?.id ?? ''),
     date: texte(o['dateSouhaitee']) || null,
   }
 }
@@ -50,6 +51,7 @@ watch(couple, async (c) => {
   }
 }, { immediate: true })
 const carte = (id: string): Carte | undefined => cartes.value[id]
+const dateTexte = (id: string): string => { const d = carte(id)?.date; return d === null || d === undefined ? t('rapprochement.initiatives.non_renseigne') : echeance(d) }
 const NBSP = '\u00a0'
 const kEuros = (n: number | null): string => (n === null ? t('rapprochement.initiatives.non_renseigne') : `${nombre(Math.round(n / 1000))}${NBSP}k€`)
 
@@ -128,14 +130,12 @@ const ids = (c: CoupleInitiatives): string[] => [c.a, c.b]
             </p>
             <p class="note">
               {{ t('rapprochement.initiatives.budget', { montant: kEuros(carte(id)?.budget ?? null) }) }}
-              · {{ t('rapprochement.initiatives.date', { date: carte(id)?.date ?? t('rapprochement.initiatives.non_renseigne') }) }}
+              · {{ t('rapprochement.initiatives.date', { date: dateTexte(id) }) }}
             </p>
             <p class="note">
               {{ t('rapprochement.initiatives.applications', { liste: carte(id)?.applications.join(', ') || t('rapprochement.initiatives.aucune') }) }}
             </p>
-            <p class="note">
-              {{ t('rapprochement.initiatives.enjeux', { liste: carte(id)?.enjeux.join(', ') || t('rapprochement.initiatives.aucune') }) }}
-            </p>
+            <EnjeuxGroupes :ids="carte(id)?.enjeux ?? []" />
           </template>
         </article>
       </div>
@@ -198,7 +198,7 @@ const ids = (c: CoupleInitiatives): string[] => [c.a, c.b]
               type="radio"
               name="date"
               :value="id"
-            > {{ t('rapprochement.initiatives.de', { valeur: carte(id)?.date ?? t('rapprochement.initiatives.non_renseigne'), id }) }}
+            > {{ t('rapprochement.initiatives.de', { valeur: dateTexte(id), id }) }}
           </label>
         </fieldset>
       </div>

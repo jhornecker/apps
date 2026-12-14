@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { IdeePossible } from '~/utils/rapprochement-simule'
 
 /** Une idée de la comparaison, avec ce que la fusion regroupe. */
-export type IdeeComparee = IdeePossible & { corps: string; enjeuxNoms: readonly string[]; commentaires: number; portefeuille: string | null; demandeurNom: string }
+export type IdeeComparee = IdeePossible & { corps: string; enjeuxIds: readonly string[]; commentaires: number; portefeuille: string | null; demandeurNom: string }
 /** Fusion de deux idées (SIMULÉE) : on choisit celle qui reste, soutiens et commentaires s'additionnent (une personne ne compte qu'une fois : au plus la somme ici). */
 const props = defineProps<{ idees: readonly IdeeComparee[] }>()
 const emit = defineEmits<{ ferme: []; fusionne: [gardee: string] }>()
