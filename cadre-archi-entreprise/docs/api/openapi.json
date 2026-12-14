@@ -50553,6 +50553,12 @@
                                     }
                                   ]
                                 },
+                                "montantExercice": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
                                 "dependances": {
                                   "anyOf": [
                                     {
@@ -50664,6 +50670,7 @@
                                 "fin",
                                 "horsFenetre",
                                 "situation",
+                                "montantExercice",
                                 "dependances",
                                 "lots"
                               ],

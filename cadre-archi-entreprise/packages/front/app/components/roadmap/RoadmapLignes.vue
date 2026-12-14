@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
 import BarreTemps, { type EtatBarre } from '~/components/socle/BarreTemps.vue'
 import Infobulle from '~/components/socle/Infobulle.vue'
@@ -19,6 +20,7 @@ import type { BandeLectureApi, LigneRoadmapApi, LotRoadmapApi } from '~/utils/ro
 const props = defineProps<{ ecarts?: ReadonlyMap<string, LigneEcartEquipesApi> | undefined; trimestreEcart?: string | undefined; bandes: readonly BandeLectureApi[]; trimestres: readonly string[]; annee: number; detail: boolean; libellePortefeuille: (code: string) => string; libelleTrimestre: (t: string) => string }>()
 const emit = defineEmits<{ equipes: [portefeuille: string] }>()
 const { t } = useI18n()
+const f = useFormatBudget()
 
 type Rangee = { cle: string; ligne: LigneRoadmapApi; lot: LotRoadmapApi | null }
 const rangees = (b: BandeLectureApi): readonly Rangee[] => b.lignes.flatMap((ligne) => [
@@ -113,6 +115,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
               :etat="etatBarre(r.ligne)"
               :teinte="r.ligne.teinte"
               :texte="texteBarre(r.ligne)"
+              :montant="r.ligne.montantExercice === null ? undefined : f.formaterK(r.ligne.montantExercice)"
               :detail="etiquetteBarre(`${r.ligne.initiative} ${r.ligne.titre}`, r.ligne.debut, r.ligne.fin, r.ligne.situation === null ? '' : t(`situation_exercice.situation.${r.ligne.situation}`))"
               :coupe-avant="place(r.ligne.debut, r.ligne.duree)?.coupeAvant"
               :coupe-apres="place(r.ligne.debut, r.ligne.duree)?.coupeApres"
