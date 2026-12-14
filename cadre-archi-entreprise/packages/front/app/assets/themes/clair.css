@@ -39,7 +39,7 @@
   --bordure-controle: #7d8798;
   --duree-effet: 150ms;
   --barre-hauteur: 4rem;
-  /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
+  /* Couleurs de statut et de geste : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
   --statut-conforme: #1f9d55;
   --statut-attente: #e08a00;
   /* Teinte du geste « décision à rendre » : ambre, partout la même (charte des gestes, UX-E27). */
