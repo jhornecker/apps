@@ -51,8 +51,9 @@ onMounted(() => {
   void useApiObjets().lireFiche({ id: props.id }).then((f) => { titreInitiative.value = f.objet.titre }).catch(() => undefined)
 })
 const disponibles = computed<Record<Niveau, boolean>>(() => ({ c1: etats.value.c1.vue !== null, c2: etats.value.c2.vue !== null }))
-/** Onglets C1 / C2 de l'éditeur : on ferme l'éditeur d'un niveau pour ouvrir celui de l'autre (le bouton est inactif tant que des changements restent à enregistrer). */
+/** Onglets C1 / C2 de l'éditeur : on ferme l'éditeur d'un niveau pour ouvrir celui de l'autre. */
 const changerNiveau = (de: Niveau, vers: Niveau): void => {
+  if (!disponibles.value[vers]) return
   etats.value[de].edition = false
   niveauActif.value = vers
   etats.value[vers].edition = true

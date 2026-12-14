@@ -25,6 +25,17 @@ const e = useEditeurSchema(props.vue, props.niveau)
 const calque = ref<Calque>('aucun')
 const donnees = ref<Record<string, DonneesCalque>>({})
 const zoom = ref(1)
+/** Niveau demandé tant que des modifications non enregistrées attendent la confirmation d'abandon. */
+const niveauDemande = ref<Niveau | null>(null)
+const demanderNiveau = (n: Niveau): void => {
+  if (e.modifie.value) niveauDemande.value = n
+  else emit('niveau', n)
+}
+const abandonner = (): void => {
+  const n = niveauDemande.value
+  niveauDemande.value = null
+  if (n !== null) emit('niveau', n)
+}
 const consigne = ref('')
 const toile = ref<InstanceType<typeof EditeurSchemaToile> | null>(null)
 const recherche = ref('')
@@ -145,13 +156,32 @@ const mini = computed(() => {
           type="button"
           role="tab"
           :aria-selected="n === niveau"
-          :disabled="n !== niveau && (!niveauxDispo[n] || e.modifie.value)"
-          :title="n !== niveau && e.modifie.value ? t('schemas.editeur.niveau_verrou') : undefined"
-          @click="n !== niveau && emit('niveau', n)"
+          @click="n !== niveau && demanderNiveau(n)"
         >
           {{ t(`schemas.${n}.titre`) }}
         </button>
       </div>
+      <p
+        v-if="niveauDemande !== null"
+        class="confirmation"
+        role="alertdialog"
+        :aria-label="t('schemas.editeur.abandon_question')"
+      >
+        {{ t('schemas.editeur.abandon_question') }}
+        <button
+          type="button"
+          class="danger"
+          @click="abandonner"
+        >
+          {{ t('schemas.editeur.abandonner') }}
+        </button>
+        <button
+          type="button"
+          @click="niveauDemande = null"
+        >
+          {{ t('schemas.editeur.rester') }}
+        </button>
+      </p>
     </header>
     <div
       class="barre"
@@ -392,7 +422,9 @@ const mini = computed(() => {
 .niveaux { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--bordure); }
 .niveaux button { font: inherit; padding: 0.5rem 1.1rem; border: 1px solid transparent; border-bottom: 0; border-radius: var(--rayon-petit) var(--rayon-petit) 0 0; background: none; color: var(--texte-secondaire); cursor: pointer; }
 .niveaux button[aria-selected='true'] { background: var(--surface); border-color: var(--bordure); color: var(--texte); font-weight: 700; margin-bottom: -1px; }
-.niveaux button:disabled { cursor: not-allowed; opacity: 0.55; }
+.confirmation { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); }
+.confirmation button { font: inherit; padding: 0.25rem 0.8rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
+.confirmation .danger { color: var(--texte-ecart); }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon) var(--rayon) 0 0; background: var(--surface); }
 .espace { flex: 1; }
 .etiq { color: var(--texte-secondaire); font-size: 0.875rem; }
