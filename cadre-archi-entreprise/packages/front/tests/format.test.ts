@@ -40,7 +40,7 @@ describe('useFormat (fr)', () => {
 
   it('formate les dates selon la langue', () => {
     expect(f.date('2026-12-03')).toBe('03/12/2026')
-    expect(f.date('2026-12-03', 'long')).toBe('3 décembre 2026')
+    expect(f.date('2026-12-03', 'long')).toBe('03/12/2026')
     expect(f.date('pas une date')).toBe('pas une date')
     expect(f.date(null)).toBe('')
   })

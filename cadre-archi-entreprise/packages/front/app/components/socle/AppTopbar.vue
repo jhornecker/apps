@@ -112,7 +112,6 @@ const roleLibelle = computed(() => {
         <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
       </svg>
     </button>
-    <BasculeTheme />
     <div
       ref="conteneur"
       class="utilisateur"
@@ -154,6 +153,7 @@ const roleLibelle = computed(() => {
           >
             {{ roleLibelle }}
           </p>
+          <BasculeTheme class="theme-compte" />
           <button
             type="button"
             class="deconnexion"
@@ -232,4 +232,5 @@ const roleLibelle = computed(() => {
   .titres { flex-basis: 100%; }
   .qui { display: none; }
 }
+.theme-compte { margin: 0.4rem 0; }
 </style>

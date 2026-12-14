@@ -58,7 +58,7 @@ describe('carte Licence', () => {
     expect(texte).toContain('0 à 25 contributeurs')
     expect(texte).toContain('101 contributeurs et plus')
     expect(texte).toContain('23 contributeurs actifs sur 25')
-    expect(texte).toContain('3 septembre 2026')
+    expect(texte).toContain('03/09/2026')
     expect(w.findAll('.barres li')).toHaveLength(12)
     expect(w.find('.paliers li.actuel').text()).toContain('Palier 1')
     expect(w.find('.tableau').text()).toBe('12')

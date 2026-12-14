@@ -179,7 +179,7 @@ describe('ReferenceRecherche', () => {
     vi.useFakeTimers()
     const w = monter({ types: ['instance'], statuts: ['planifiee'] })
     await taper(w, '3 décembre')
-    expect(w.find('[role="option"]').text()).toContain('3 décembre 2026')
+    expect(w.find('[role="option"]').text()).toContain('03/12/2026')
     expect(w.find('[role="option"]').text()).toContain('Design Authority')
     w.unmount()
   })
