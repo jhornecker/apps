@@ -61,9 +61,9 @@
   /* Teintes de portefeuille (L4-E09, plan de métro) : le rang du portefeuille choisit la teinte ; 0 = neutre. Bleu, ardoise, ocre (maquette 06), puis vert, violet, sarcelle. */
   --portefeuille-0: #8a93a3;
   --portefeuille-1: #2f5bea;
-  --portefeuille-2: #d16618;
+  --portefeuille-2: #d6401a;
   --portefeuille-3: #0e957e;
-  --portefeuille-4: #ad7c00;
+  --portefeuille-4: #8f8a00;
   --portefeuille-5: #7a5acf;
   --portefeuille-6: #5d6678;
   /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */

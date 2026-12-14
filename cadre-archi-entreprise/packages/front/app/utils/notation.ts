@@ -39,7 +39,8 @@ export const CRITICITES: readonly Criticite[] = ['basse', 'moyenne', 'haute']
 export const AVIS_FAMILLE = ['conforme', 'ecarts_mineurs', 'ecart_majeur'] as const
 
 /** Couleur de statut d'un classement TIME (pastilles, quadrants) : même code couleur que la maquette 02. */
-export const COULEUR_TIME: Readonly<Record<CodeTime, CouleurStatut>> = { invest: 'conforme', migrate: 'attente', eliminate: 'ecart', tolerate: 'brouillon' }
+/** Charte des visualisations : le classement TIME est une étiquette, pas un état ; rouge, orange et vert restent réservés aux états. */
+export const COULEUR_TIME: Readonly<Record<CodeTime, CouleurStatut>> = { invest: 'brouillon', migrate: 'brouillon', eliminate: 'brouillon', tolerate: 'brouillon' }
 export const COULEUR_PRIORITE: Readonly<Record<Priorite, CouleurStatut>> = { haute: 'ecart', moyenne: 'attente', basse: 'brouillon' }
 export const COULEUR_CRITICITE: Readonly<Record<Criticite, CouleurStatut>> = { haute: 'ecart', moyenne: 'attente', basse: 'brouillon' }
 
