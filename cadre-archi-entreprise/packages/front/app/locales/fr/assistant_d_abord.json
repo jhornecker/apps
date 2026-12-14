@@ -1,0 +1,39 @@
+{
+  "simule": "Simulé dans la maquette : les propositions de l'assistant, l'état des champs (calculé, proposé, saisi) et le montant repris du chiffrage ne sont pas encore calculés par le serveur. Ce que vous enregistrez, lui, est vraiment écrit.",
+  "adequation": {
+    "titre_premier": "Laissez l'assistant proposer les critères et l'avis",
+    "aide_premier": "Un seul geste remplit les critères et l'avis général de cet onglet, avec le passage cité. Rien n'est enregistré tant que vous n'avez pas cliqué sur Enregistrer.",
+    "titre_propose": "Proposition de l'assistant · à valider",
+    "aide_propose": "Les valeurs en violet viennent de l'assistant. Corrigez ce qui ne va pas, puis Enregistrer : elles comptent alors comme saisies par vous.",
+    "ecarter": "Écarter la proposition",
+    "citation": "d'après {source} : « {extrait} »",
+    "avis_aide": "Proposé par l'assistant, il reste obligatoire : relisez-le puis enregistrez l'onglet."
+  },
+  "revue": {
+    "propose": "Repris du chiffrage de l'initiative",
+    "a_ajuster": "Le chiffrage porte sur toute l'initiative : à ajuster pour les seuls lots de cette revue.",
+    "aide": "Montant et durée sont proposés d'après le chiffrage ; ils ne comptent qu'une fois la demande validée.",
+    "valider": "Valider la demande",
+    "valider_aide": "Enregistre le montant et la durée proposés tels quels.",
+    "deja_valide_zero": "Simulé : « déjà validé » reprend encore le chiffrage ; le serveur le ramènera à ce qui a été accordé (0 si rien), pour que la demande ne s'affiche pas « inchangée »."
+  },
+  "seance": {
+    "titre": "Compte rendu proposé par l'assistant",
+    "etape_transcription": "1. Transcription",
+    "etape_proposer": "2. Proposer avec l'assistant",
+    "etape_main": "3. Rédiger à la main",
+    "transcription_importee": "Transcription importée : {nom}, {duree} min",
+    "sans_transcription": "Importez la transcription pour que l'assistant propose le compte rendu, les issues et les actions.",
+    "aide": "Un seul geste propose le compte rendu, les issues et les actions. Chaque point cite un passage de la transcription.",
+    "propose_titre": "Compte rendu · proposé par l'assistant",
+    "issues": "Issues proposées",
+    "actions": "Actions proposées",
+    "valider": "Valider le compte rendu",
+    "corriger": "Corriger",
+    "ecarter": "Écarter",
+    "segment": "passage {n}",
+    "main": "Rédiger à la main",
+    "deja_saisi": "Un compte rendu existe déjà : la proposition s'affiche à côté et ne l'écrase pas.",
+    "clore_sans": "Clore la séance reste possible sans compte rendu."
+  }
+}

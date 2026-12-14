@@ -14,6 +14,8 @@ defineProps<{
   /** Lecture ou aperçu de l'onglet (serveur) : aperçu de la note, fin de support. */
   vue: AdequationTechniqueApi
   modifiable: boolean
+  /** Propositions de l'assistant par critère (SIMULÉES, UX-E32). */
+  simulee?: Readonly<Record<string, { valeur: string; source: string; extrait: string }>> | null
 }>()
 /** Le brouillon de l'onglet (`useNotationBrouillon`), modifié sur place. */
 const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
@@ -50,6 +52,7 @@ const { t } = useI18n()
       :trace="lu.notation.criteres[c]"
       :modifiable="modifiable"
       :noms="lu.noms"
+      :propose="simulee?.[c] ?? null"
       @update:model-value="brouillon.criteres[c] = $event"
     >
       <PropositionAssistant

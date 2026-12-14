@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import type { DemandeProposeeSimulee } from '~/utils/assistant-d-abord'
 import type { LigneVoletApi, LotRevueApi, MaturiteApi, NatureDemandeApi, PerimetreRevueApi, PerimetreSaisieApi, VoletBudgetApi } from '~/api/revues.types'
 import { codeLot, codesLots, eurosDepuisK, listeDe, lotsDuPerimetre } from '~/utils/revues-engagement'
 
@@ -30,6 +32,10 @@ const props = defineProps<{
   decideur?: string
   /** Saisie de la demande sur la carte de la revue : lots de l'initiative et verrou pendant un envoi. */
   edition?: { lots: readonly LotRevueApi[]; occupe: boolean }
+  /** Demande reprise du chiffrage (SIMULÉE, UX-E32-F04) : montant et durée prérempli, « proposé » tant que la demande n'est pas validée. */
+  propose?: DemandeProposeeSimulee | null
+  /** Demande validée telle que proposée : l'origine « chiffrage » se lit en infobulle. */
+  validee?: { origine: 'chiffrage' | 'personne' } | null
 }>()
 const emit = defineEmits<{ modifier: [modification: ModificationDemande] }>()
 const { t, locale } = useI18n()
@@ -51,7 +57,10 @@ const chiffrage = computed(() => (props.maturite === undefined ? '' : t('revue.b
 
 // --- Saisie de la demande (carte de la revue) ---
 const saisieMontant = ref('')
-watch(() => demande.value.montant, (m) => { saisieMontant.value = m === null ? '' : String(Math.round(m / 1000)) }, { immediate: true })
+watch(() => [demande.value.montant, props.propose?.montant] as const, ([m, p]) => { saisieMontant.value = props.propose ? String(Math.round((p ?? 0) / 1000)) : m === null ? '' : String(Math.round(m / 1000)) }, { immediate: true })
+const validerProposition = (): void => {
+  if (props.propose) emit('modifier', { montant: props.propose.montant, duree: props.propose.dureeTrimestres })
+}
 const validerMontant = (): void => {
   const euros = eurosDepuisK(saisieMontant.value)
   if (euros !== demande.value.montant) emit('modifier', { montant: euros })
@@ -141,7 +150,7 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           </button>
         </div>
         <p
-          v-if="edition && volet.avant.montant !== null"
+          v-if="edition && (volet.avant.montant !== null || propose)"
           class="montant"
         >
           <input
@@ -155,8 +164,32 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
             @keydown.enter.prevent="validerMontant"
           > {{ t('revue.budget.unite') }}
         </p>
+        <div
+          v-if="edition && propose"
+          class="propose"
+          data-testid="demande-proposee"
+        >
+          <PastilleEtatChamp etat="propose" />
+          <small>{{ t('assistant_d_abord.revue.propose') }} · {{ duree(propose.dureeTrimestres) }}</small>
+          <small v-if="propose.mention">{{ t('assistant_d_abord.revue.a_ajuster') }}</small>
+          <small>{{ t('assistant_d_abord.revue.deja_valide_zero') }}</small>
+          <button
+            type="button"
+            class="bouton principal"
+            :disabled="edition.occupe"
+            :title="t('assistant_d_abord.revue.valider_aide')"
+            @click="validerProposition"
+          >
+            {{ t('assistant_d_abord.revue.valider') }}
+          </button>
+        </div>
+        <PastilleEtatChamp
+          v-else-if="edition && validee"
+          etat="saisi"
+          :origine="validee.origine"
+        />
         <p
-          v-else
+          v-if="!(edition && (volet.avant.montant !== null || propose))"
           class="montant"
         >
           {{ volet.inchange ? t('revue.budget.inchange') : principal(demande) }}
@@ -192,7 +225,7 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           </details>
           <label>{{ t('revue.budget.duree') }}
             <select
-              :value="demande.dureeTrimestres ?? ''"
+              :value="demande.dureeTrimestres ?? propose?.dureeTrimestres ?? ''"
               :disabled="edition.occupe"
               @change="changerDuree"
             >
@@ -349,6 +382,8 @@ h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: ce
 .bascule button.actif { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .saisie-montant { font: inherit; font-weight: 700; width: 6ch; text-align: right; padding: 0.1rem 0.3rem; border: 1px solid transparent; border-radius: var(--rayon-petit); background: transparent; color: inherit; }
 .saisie-montant:hover, .saisie-montant:focus { border-color: var(--bordure); background: var(--surface); }
+.propose { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.propose small { color: var(--provenance-assistant-texte); font-size: 0.82rem; }
 .reglages { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.875rem; color: var(--texte-secondaire); align-items: center; }
 .reglages label { display: inline-flex; align-items: center; gap: 0.4rem; }
 .reglages select { font: inherit; padding: 0.15rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

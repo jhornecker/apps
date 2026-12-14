@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiRevues } from '~/api/revues'
+import { demandeDepuisChiffrageSimulee } from '~/utils/assistant-d-abord'
 import Carte from '~/components/socle/Carte.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CarteRevue from './CarteRevue.vue'
@@ -40,9 +41,12 @@ const justification = ref('')
 const indisponible = ref(false)
 const { date: formaterDate } = useFormat()
 
+const taille = ref<number | null>(null)
 const chargerLots = async (): Promise<void> => {
   try {
     const o = (await api.lireFiche({ id: props.id })).objet
+    // SIMULÉ (UX-E32-F04) : le serveur rendra `demandeProposee` ; ici, la taille de l'initiative (le coût vient du volet budgétaire de la revue).
+    taille.value = typeof o['dureeTrimestres'] === 'number' ? o['dureeTrimestres'] : null
     lots.value = Array.isArray(o['lots']) ? (o['lots'] as { id: string; titre: string; statut?: string }[]).filter((l) => l.statut !== 'abandonne').map((l) => ({ id: l.id, titre: l.titre })) : []
   } catch {
     lots.value = []
@@ -181,6 +185,7 @@ const seancesLiees = computed(() => {
       :budget-visible="budgetVisible"
       :noms="donnees.noms"
       :valeur-declaree="r.type === 'b' ? donnees.valeurDeclaree : null"
+      :proposee="r.type === 'b' && budgetVisible ? demandeDepuisChiffrageSimulee(r.voletBudget?.avant.montant ?? null, r.voletBudget?.avant.dureeTrimestres ?? taille, r.perimetre.portee === 'lots') : null"
       @planifier="(s) => planifier(r, s)"
       @attendu="(c, s) => attendu(r, c, s)"
       @proposer="(i, m, d) => proposer(r, i, m, d)"

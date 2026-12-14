@@ -36,6 +36,11 @@
     "calcule": "Calculé par Cadre",
     "propose": "Proposé par l'assistant · à valider",
     "saisi": "Saisi",
-    "valide_par": "Validé par {nom}, le {date}"
+    "valide_par": "Validé par {nom}, le {date}",
+    "origine": "Origine",
+    "origine_personne": "Saisi par la personne",
+    "origine_assistant": "D'après l'assistant",
+    "origine_import": "Importé",
+    "origine_chiffrage": "Repris du chiffrage"
   }
 }

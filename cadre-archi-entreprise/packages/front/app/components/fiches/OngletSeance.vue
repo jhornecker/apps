@@ -14,7 +14,7 @@ import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import PointsSeance from '~/components/decision/PointsSeance.vue'
-import PropositionsTranscription from '~/components/fiches/PropositionsTranscription.vue'
+import CompteRenduPropose from '~/components/fiches/CompteRenduPropose.vue'
 import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -378,6 +378,22 @@ const decider = async (adr: string): Promise<void> => {
         </button>
       </template>
     </ListeGeree>
+    <CarteTranscription
+      v-if="aRole('architecte') || (aRole('decideur') && fiche.statut !== 'planifiee')"
+      :revue="fiche.id"
+      :statut="fiche.statut"
+      @change="emit('change')"
+    />
+    <CompteRenduPropose
+      v-if="(aRole('architecte') || aRole('decideur')) && fiche.statut !== 'planifiee'"
+      :revue="fiche.id"
+      :titre="fiche.titre ?? ''"
+      :corps="fiche.corps"
+      :sujets="lignesInscrits.map((l) => ({ id: l.id, titre: l.titre }))"
+      :peut-gerer="peutGerer"
+      @change="emit('change')"
+      @main="ouvrirCr"
+    />
     <Carte :titre="t('seance.compte_rendu')">
       <template
         v-if="peutGerer && !crEdition"
@@ -442,18 +458,6 @@ const decider = async (adr: string): Promise<void> => {
         </button>
       </div>
     </Carte>
-    <CarteTranscription
-      v-if="aRole('architecte') || (aRole('decideur') && fiche.statut !== 'planifiee')"
-      :revue="fiche.id"
-      :statut="fiche.statut"
-      @change="emit('change')"
-    />
-    <PropositionsTranscription
-      v-if="(aRole('architecte') || aRole('decideur')) && fiche.statut !== 'planifiee'"
-      :revue="fiche.id"
-      :statut="fiche.statut"
-      @change="emit('change')"
-    />
     <FormulaireCommande
       v-if="edition"
       :action="edition.config"

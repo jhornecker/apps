@@ -11,10 +11,12 @@ import BlocCriticite from '~/components/notation/BlocCriticite.vue'
 import BlocSante from '~/components/notation/BlocSante.vue'
 import ConformiteArchitecture from '~/components/notation/ConformiteArchitecture.vue'
 import OuvrirNcVerdicts from '~/components/notation/OuvrirNcVerdicts.vue'
+import ProposerAdequation from '~/components/notation/ProposerAdequation.vue'
 import PanneauResultat from '~/components/notation/PanneauResultat.vue'
 import SchemasApplication from '~/components/notation/SchemasApplication.vue'
 import { useAdequationBrouillon, type Volet } from '~/composables/useAdequationBrouillon'
 import type { OngletNotationApi } from '~/utils/notation'
+import { estPremierGeste, proposerAdequationSimulee, type PropositionAdequationSimulee } from '~/utils/assistant-d-abord'
 
 /**
  * Onglets « Adéquation fonctionnelle » et « Adéquation technique » d'une application (UX-E19) : la saisie est un brouillon local, l'aperçu du serveur se relance
@@ -30,6 +32,7 @@ const lu = ref<AdequationFonctionnelleApi | AdequationTechniqueApi | null>(null)
 const notation = ref<OngletNotationApi | null>(null)
 const { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler, envoi, erreur } = useAdequationBrouillon(toRef(props, 'id'), toRef(props, 'volet'), lu)
 const enregistre = ref(false)
+const simulee = ref<PropositionAdequationSimulee | null>(null)
 const technique = computed(() => props.volet === 'technique')
 /** Ce qui s'affiche : l'aperçu du brouillon (le serveur calcule), sinon la lecture. */
 const vue = computed(() => apercu.value ?? lu.value)
@@ -50,10 +53,35 @@ const charger = async (): Promise<void> => {
 }
 onMounted(charger)
 watch(() => props.id, () => {
+  simulee.value = null
   etat.value = 'chargement'
   void charger()
 })
+/**
+ * « Proposer avec l'assistant » (UX-E32-F03, SIMULÉ) : critères et avis prennent la valeur proposée dans le brouillon, marquée « proposé » tant qu'elle n'est pas
+ * changée ; « Enregistrer » les écrit (vraie commande), l'avis reste obligatoire. Écarter remet le brouillon d'avant.
+ */
+const avantProposition = ref<{ criteres: Record<string, string>; avis: string } | null>(null)
+const premierGeste = computed(() => lu.value !== null && estPremierGeste(lu.value.criteres as Record<string, unknown>, lu.value.avis?.texte))
+const proposer = (): void => {
+  const p = proposerAdequationSimulee(props.volet)
+  avantProposition.value = { criteres: { ...brouillon.criteres }, avis: brouillon.avis }
+  for (const [c, v] of Object.entries(p.criteres)) brouillon.criteres[c] = v.valeur
+  brouillon.avis = p.avis.texte
+  simulee.value = p
+}
+const ecarter = (): void => {
+  if (avantProposition.value !== null) {
+    Object.assign(brouillon.criteres, avantProposition.value.criteres)
+    brouillon.avis = avantProposition.value.avis
+  }
+  simulee.value = null
+  avantProposition.value = null
+}
+const avisPropose = computed(() => (simulee.value !== null && brouillon.avis === simulee.value.avis.texte ? simulee.value.avis : null))
+const avisSaisi = computed(() => (lu.value?.avis != null && lu.value.avis.texte === brouillon.avis ? { par: lu.value.avis.par, le: lu.value.avis.le } : null))
 const relire = async (): Promise<void> => {
+  simulee.value = null
   await charger()
   emit('change')
 }
@@ -81,7 +109,15 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
   >
     <div class="grille">
       <div class="colonne">
+        <ProposerAdequation
+          :premier="premierGeste && simulee === null"
+          :propose="simulee !== null"
+          :modifiable="modifiable"
+          @proposer="proposer"
+          @ecarter="ecarter"
+        />
         <BandeauAssistant
+          v-if="(notation.propositions?.enAttente ?? 0) > 0"
           :discret="(notation.propositions?.enAttente ?? 0) === 0"
           :application="lu.application.id"
           :propositions="notation.propositions"
@@ -100,6 +136,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
             v-model:brouillon="brouillon"
             :lu="notation"
             :modifiable="modifiable"
+            :simulee="simulee?.criteres ?? null"
             @change="relire"
           />
           <BlocCriticite
@@ -116,6 +153,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
             :lu="notation"
             :vue="vueTechnique"
             :modifiable="modifiable"
+            :simulee="simulee?.criteres ?? null"
             @change="relire"
           />
           <ConformiteArchitecture
@@ -144,6 +182,9 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
         <AvisGeneral
           v-model="brouillon.avis"
           :modifiable="modifiable"
+          :propose="avisPropose"
+          :saisi="avisSaisi"
+          :noms="lu.noms"
           :aide="t(technique ? 'adequation.avis.aide_technique' : 'adequation.avis.aide_fonctionnelle')"
         />
         <div
