@@ -21,6 +21,6 @@
 - **L2** (A2 à A4) : F01, F04, F06.
 - **L3** (A5, A6) : F02, F03, F05, front branché, relecture Opus.
 
-## Questions ouvertes
+## Questions
 
-Q1 à Q6 de la LLD (§ 9), posées une à la fois.
+Aucune : Q1 à Q6 de la LLD (§ 9) tranchées par le porteur le 14 décembre 2026 (D1 à D6). LLD close.

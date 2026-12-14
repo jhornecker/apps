@@ -273,7 +273,7 @@ proposition) : refusées à la provenance `autre` (lecture seule par défaut). L
 
 Une migration par le mécanisme existant (`adaptateurs/fichiers/src/migration.ts`, lancée par `migrer-cli`), à blanc d'abord, rapport à l'appui :
 
-1. **Traces d'avant, reconstituées depuis l'historique** (recommandé, Q6) : pour chaque champ suivi qui a une valeur saisie sans trace, la migration
+1. **Traces d'avant, reconstituées depuis l'historique** (Q6 tranchée, D6) : pour chaque champ suivi qui a une valeur saisie sans trace, la migration
    parcourt les versions de l'objet, trouve la dernière version où la valeur a changé et en reprend l'auteur et la date ; le canal `assistant` ou `mcp` de la
    note d'écriture donne `origine: assistant`. Sans version utilisable (objet créé par import ou modifié directement dans les fichiers) : `origine: import`,
    auteur = `creePar`, date = `creeLe`, et la ligne est listée dans le rapport.
@@ -315,7 +315,7 @@ noms et saisie » et le lot « geste de décision » touchent `front/app/compone
 - Migration : à blanc, rapport, rejouable ; un objet sans historique.
 - Front (A6) : la pastille lit `etats` ; aucun calcul d'état dans les composants (test anti-régression sur `OngletQualification.vue`).
 
-## 9. Questions au porteur (une à la fois)
+## 9. Questions au porteur (toutes tranchées le 14 décembre 2026)
 
 - **Q1 — Proposition corrigée.** Une réponse proposée par l'assistant, que la personne corrige avant de la valider : on l'affiche « Saisi par Marie,
   le 14/12 » (recommandé), avec « d'après l'assistant » dans l'infobulle tant que le texte n'a pas été réécrit en entier ? Autre choix : garder « proposé
@@ -333,6 +333,7 @@ noms et saisie » et le lot « geste de décision » touchent `front/app/compone
 - **Q5 — Compte rendu et clôture.** Clore une séance sans compte rendu reste permis (recommandé), ou on l'exige quand une transcription existe ?
   *Tranchée par le porteur (14 décembre 2026, 17 h 57) : toujours permis (D5).*
 - **Q6 — Données d'avant.** Pour les réponses déjà validées, on retrouve qui et quand dans l'historique (recommandé), ou on affiche « Saisi » sans nom ?
+  *Tranchée par le porteur (14 décembre 2026, 18 h 00) : depuis l'historique (D6). Toutes les questions sont tranchées : LLD close.*
 
 ## 10. Hors périmètre (noté)
 
