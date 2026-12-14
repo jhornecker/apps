@@ -1,3 +1,4 @@
+import { libelleChoix } from './modele/libeller-sortie.ts'
 import { numeroFinal, champSaisie, ObjetPropose, Proposition as PropositionSchema, TypeSaisie, type ChangementNormalise, type Conversation, type PrealableSaisie, type Proposition, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
@@ -196,7 +197,7 @@ export const poserQuestion: OutilChat = {
   action: 'envoyerMessage',
   async executer(_ctx, brut) {
     const e = brut as { question: string; choix?: string[] }
-    return { contenu: JSON.stringify({ ok: true, donnee: { question_posee: true } }), erreur: false, blocs: [{ type: 'question', question: e.question, choix: e.choix ?? [], extrait: null, groupes: [] }], arreter: true }
+    return { contenu: JSON.stringify({ ok: true, donnee: { question_posee: true } }), erreur: false, blocs: [{ type: 'question', question: e.question, choix: (e.choix ?? []).map(libelleChoix), extrait: null, groupes: [] }], arreter: true }
   },
 }
 
