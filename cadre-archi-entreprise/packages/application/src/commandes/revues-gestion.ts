@@ -1,6 +1,6 @@
 import {
-  controlerSeance, EcartBudgetDemande, err, InstanceId, IniId, MotifDemandeRevue, NatureDemande, ok, PerimetreRevue, refusBudgetRevue, refusModification, refusPerimetre, refusPreparation, REVUES_MAX, RevueIniId,
-  TypeRevue, type BudgetProposeRevue, type ContexteMontants, type Decision, type Initiative, type Lien, type Result, type RevueEngagement,
+  controlerSeance, demandeDepuisChiffrage, EcartBudgetDemande, err, InstanceId, IniId, MotifDemandeRevue, NatureDemande, ok, PerimetreRevue, refusBudgetRevue, refusModification, refusPerimetre, refusPreparation, REVUES_MAX, RevueIniId,
+  TypeRevue, type BudgetProposeRevue, type ContexteMontants, type DateIso, type Decision, type Initiative, type Lien, type Result, type RevueEngagement,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { charger, ecrireObjet, preparer, validation, type ErreurCommande } from './commun.ts'
@@ -57,7 +57,7 @@ const invalide = (e: z.ZodError): ErreurCommande => validation(e.issues[0]?.path
 
 /** Budget proposé rangé en écart au budget vu à la saisie (T4) ; contrôlé par la règle d'ajustement (RG-AJU-01) et par le type (porte A : montant seul, Q12). */
 const construireBudget = (
-  i: Initiative, type: RevueEngagement['type'], revue: string, saisie: z.output<typeof EntreeBudgetPropose>, contexte: ContexteMontants | null,
+  i: Initiative, type: RevueEngagement['type'], revue: string, saisie: z.output<typeof EntreeBudgetPropose>, contexte: ContexteMontants | null, auteur: AuteurSaisie,
 ): Result<BudgetProposeRevue, ErreurCommande> => {
   const vu = syntheseDeRevue(i, contexte)
   const ecart = saisie.ecart ?? {
@@ -69,8 +69,14 @@ const construireBudget = (
   if (type === 'a' && ecart.dureeTrimestres !== null) return err(validation('budgetPropose.dureeTrimestres', 'duree_porte_a'))
   const refus = refusBudgetRevue(i, contexte, revue, ecart.montant)
   if (refus !== null) return err(refus)
-  return ok({ avantVu: { montant: vu.montant, dureeTrimestres: vu.dureeTrimestres }, ecart })
+  // UX-E32-F04 : la trace est posée par le code ; « chiffrage » quand la demande enregistrée est celle que le serveur proposait, « personne » sinon.
+  const proposee = demandeDepuisChiffrage(i, { type, perimetre: auteur.perimetre }, contexte, vu)
+  const origine = proposee !== null && proposee.ecart.montant === ecart.montant && proposee.ecart.dureeTrimestres === ecart.dureeTrimestres ? 'chiffrage' : 'personne'
+  return ok({ avantVu: { montant: vu.montant, dureeTrimestres: vu.dureeTrimestres }, ecart, trace: { par: auteur.par, le: auteur.le, origine } })
 }
+
+/** Qui enregistre la demande, quand, et sur quel périmètre (pour reconnaître une demande reprise du chiffrage). */
+type AuteurSaisie = { readonly par: string; readonly le: DateIso; readonly perimetre: RevueEngagement['perimetre'] }
 
 /** Séance choisie : elle existe, convient (type d'instance, portefeuille) ; passée ou close, elle est acceptée et signalée (RG-REV-05). */
 const verifierSeance = async (
@@ -83,12 +89,12 @@ const verifierSeance = async (
 
 /** Le budget (avec son contexte) n'est lu que si une demande chiffrée est saisie : une revue sans budget ne dépend pas d'un exercice. */
 const budgetSaisi = async (
-  deps: DepsRevues, i: Initiative, type: RevueEngagement['type'], revue: string, saisie: z.output<typeof EntreeBudgetPropose> | null | undefined,
+  deps: DepsRevues, i: Initiative, type: RevueEngagement['type'], revue: string, saisie: z.output<typeof EntreeBudgetPropose> | null | undefined, auteur: AuteurSaisie,
 ): Promise<Result<BudgetProposeRevue | null | undefined, ErreurCommande>> => {
   if (saisie === undefined || saisie === null) return ok(saisie)
   const contexte = await contexteBudgetRevue(deps, i)
   if (!contexte.ok) return contexte
-  return construireBudget(i, type, revue, saisie, contexte.valeur)
+  return construireBudget(i, type, revue, saisie, contexte.valeur, auteur)
 }
 
 /**
@@ -121,7 +127,7 @@ export const preparerRevue =
         if (!s.ok) return s
         regularisation = s.valeur.regularisation
       }
-      const budget = await budgetSaisi(deps, i, e.type, id.data, e.budgetPropose)
+      const budget = await budgetSaisi(deps, i, e.type, id.data, e.budgetPropose, { par: c.utilisateur.id, le: deps.horloge.aujourdhui(), perimetre })
       if (!budget.ok) return budget
       const revue: RevueEngagement = {
         id: id.data, type: e.type, perimetre, motif: e.motif ?? null, precision: e.precision ?? null, seance: e.seance ?? null, instance: null, nature: e.nature ?? null,
@@ -171,8 +177,12 @@ export const modifierRevue =
         if (!s.ok) return s
         regularisation = s.valeur.regularisation
       }
-      const budget = await budgetSaisi(deps, i, avant.type, avant.id, e.budgetPropose)
+      const budget = await budgetSaisi(deps, i, avant.type, avant.id, e.budgetPropose, { par: c.utilisateur.id, le: deps.horloge.aujourdhui(), perimetre: e.perimetre ?? avant.perimetre })
       if (!budget.ok) return budget
+      // Une écriture sans changement réel ne touche pas la trace (UX-E32-F01).
+      const precedente = avant.budgetPropose
+      const gardeTrace = budget.valeur != null && precedente !== null && precedente.trace !== null && precedente.ecart.montant === budget.valeur.ecart.montant && precedente.ecart.dureeTrimestres === budget.valeur.ecart.dureeTrimestres
+      const demandeSaisie = gardeTrace && budget.valeur != null ? { ...budget.valeur, trace: precedente?.trace ?? null } : budget.valeur
       const revue: RevueEngagement = {
         ...avant,
         ...(e.perimetre === undefined ? {} : { perimetre: e.perimetre }),
@@ -180,7 +190,7 @@ export const modifierRevue =
         ...(e.precision === undefined ? {} : { precision: e.precision }),
         ...(e.seance === undefined ? {} : { seance: e.seance }),
         ...(e.nature === undefined ? {} : { nature: e.nature }),
-        ...(budget.valeur === undefined ? {} : { budgetPropose: budget.valeur }),
+        ...(demandeSaisie === undefined ? {} : { budgetPropose: demandeSaisie }),
       }
       const ouverte = decisionOuverteDe(decisions)
       const auteur = c.utilisateur.id

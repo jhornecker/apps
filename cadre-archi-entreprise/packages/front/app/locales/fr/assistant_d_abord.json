@@ -14,8 +14,7 @@
     "a_ajuster": "Le chiffrage porte sur toute l'initiative : à ajuster pour les seuls lots de cette revue.",
     "aide": "Montant et durée sont proposés d'après le chiffrage ; ils ne comptent qu'une fois la demande validée.",
     "valider": "Valider la demande",
-    "valider_aide": "Enregistre le montant et la durée proposés tels quels.",
-    "deja_valide_zero": "Simulé : « déjà validé » reprend encore le chiffrage (0 si rien n'est accordé, côté serveur)."
+    "valider_aide": "Enregistre le montant et la durée proposés tels quels."
   },
   "seance": {
     "titre": "Compte rendu proposé par l'assistant",

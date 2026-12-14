@@ -1,7 +1,7 @@
 import type { DecisionRevueVue, RevuesVue } from '@cadre/application'
 import { SortieNoms } from '@cadre/application'
 import {
-  ALERTES_REVUE, AvisArchitecture, BudgetProposeRevue, DecisionId, DateIso, EcartBudgetDemande, ETATS_REVUE_ENGAGEMENT, InstanceId, InstantaneRevue, IniId, IssueRevue,
+  ALERTES_REVUE, AvisArchitecture, BudgetProposeRevue, DecisionId, DateIso, EcartBudgetDemande, LigneVolet, ETATS_REVUE_ENGAGEMENT, InstanceId, InstantaneRevue, IniId, IssueRevue,
   LotIniId, MATURITES_CHIFFRAGE, MotifDemandeRevue, NatureDemande, PersonneDesignee, RevueIniId, StatutAttendu, StatutDecision, TypeInstance, TypeRevue, ValidationInitiative, VoletBudget,
   CHOIX_DECISION,
 } from '@cadre/domaine'
@@ -35,7 +35,8 @@ export const SortieRevue = z.object({
   id: RevueIniId, type: TypeRevue, libelle: z.string(), etat: z.enum(ETATS_REVUE_ENGAGEMENT), perimetre: Perimetre, motif: MotifDemandeRevue.nullable(), precision: z.string().nullable(),
   nature: NatureDemande, instance: TypeInstance, seance: Seance.nullable(), regularisation: z.boolean(), seancesPossibles: z.array(Seance), attendus: z.array(AttenduRevue),
   score: z.object({ fournis: z.number().int(), total: z.number().int(), pourcent: z.number() }),
-  budgetPropose: BudgetProposeRevue.extend({ budgetChangeDepuis: z.boolean() }).nullable(), voletBudget: VoletBudget.nullable(), horsDemande: z.array(Lot), instantane: InstantaneRevue.nullable(),
+  budgetPropose: BudgetProposeRevue.extend({ budgetChangeDepuis: z.boolean() }).nullable(),
+  demandeProposee: z.strictObject({ total: LigneVolet, ecart: LigneVolet, mention: z.enum(['chiffrage_initiative', 'chiffrage_lots']).nullable() }).nullable(), voletBudget: VoletBudget.nullable(), horsDemande: z.array(Lot), instantane: InstantaneRevue.nullable(),
   issue: IssueRevue.nullable(), trancheeLe: DateIso.nullable(), decision: z.object({ id: DecisionId, statut: StatutDecision, titre: z.string() }).nullable(), avisPrealable: AvisPrealable,
   alertes: z.array(z.enum(ALERTES_REVUE)),
   gestes: z.object({

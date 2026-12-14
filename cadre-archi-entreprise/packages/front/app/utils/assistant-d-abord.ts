@@ -42,11 +42,6 @@ export const proposerAdequationSimulee = (volet: Volet): PropositionAdequationSi
 export const estPremierGeste = (criteres: Readonly<Record<string, unknown>>, avis: string | null | undefined): boolean =>
   Object.values(criteres).every((c) => c === null || c === undefined) && (avis ?? '').trim() === ''
 
-/** Demande de la porte B reprise du chiffrage (simulée) : coût demandé et durée de l'initiative, jamais saisis. */
-export type DemandeProposeeSimulee = { montant: number; dureeTrimestres: number; mention: 'chiffrage_initiative' | 'chiffrage_lots' | null }
-export const demandeDepuisChiffrageSimulee = (coutDemande: number | null, dureeTrimestres: number | null, parLots: boolean): DemandeProposeeSimulee | null =>
-  coutDemande === null || dureeTrimestres === null ? null : { montant: coutDemande, dureeTrimestres, mention: parLots ? 'chiffrage_lots' : null }
-
 /** Compte rendu proposé depuis la transcription (simulé) : le code composerait le markdown, le modèle n'écrit que les phrases. */
 export type CompteRenduSimule = {
   markdown: string

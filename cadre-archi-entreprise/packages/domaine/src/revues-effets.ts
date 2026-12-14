@@ -1,6 +1,6 @@
 import type { DecisionId, OptionId, RevueIniId } from './id.ts'
 import { ajustementAEcrire, controlerAjustement } from './budget-arbitrage-gestes.ts'
-import { coutTotalAlloue, type ContexteMontants } from './budget-montants.ts'
+import { type ContexteMontants } from './budget-montants.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { PersonneDesignee } from './objets/commun.ts'
 import type { Initiative } from './objets/initiative.ts'
@@ -67,13 +67,16 @@ export const validationApresRevue = (courante: ValidationInitiative, type: Revue
  */
 export const refusBudgetRevue = (i: Initiative, contexte: ContexteMontants | null, revue: string, ecartMontant: number | null): ErreurMetier | null => {
   if (contexte === null || ecartMontant === null) return null
-  const refus = controlerAjustement(i, contexte, coutTotalAlloue(i, contexte.accompagnementExternePct) + ecartMontant)
+  const refus = controlerAjustement(i, contexte, (i.coutTotalAlloue ?? 0) + ecartMontant)
   return refus === null || refus === 'aucun_changement' ? null : impossible(revue, refus)
 }
 
-/** L'état courant du budget du projet : le coût total alloué (nul sans l'extension Budget) et la durée. */
+/**
+ * L'état courant du budget du projet : ce qu'une revue ou un arbitrage a **réellement alloué** (0 sinon, nul sans l'extension Budget) et la durée.
+ * UX-E32 Q2 : avant, « déjà validé » retombait sur le coût demandé, et une demande reprise du chiffrage s'affichait « + 0 ».
+ */
 export const syntheseCourante = (i: Initiative, contexte: ContexteMontants | null): SyntheseRevue => ({
-  montant: contexte === null ? null : coutTotalAlloue(i, contexte.accompagnementExternePct),
+  montant: contexte === null ? null : (i.coutTotalAlloue ?? 0),
   dureeTrimestres: i.dureeTrimestres,
 })
 

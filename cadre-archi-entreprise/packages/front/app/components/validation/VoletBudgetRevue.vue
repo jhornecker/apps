@@ -3,8 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import type { DemandeProposeeSimulee } from '~/utils/assistant-d-abord'
-import type { LigneVoletApi, LotRevueApi, MaturiteApi, NatureDemandeApi, PerimetreRevueApi, PerimetreSaisieApi, VoletBudgetApi } from '~/api/revues.types'
+import type { DemandeProposeeApi, LigneVoletApi, LotRevueApi, MaturiteApi, NatureDemandeApi, PerimetreRevueApi, PerimetreSaisieApi, VoletBudgetApi } from '~/api/revues.types'
 import { codeLot, codesLots, eurosDepuisK, listeDe, lotsDuPerimetre } from '~/utils/revues-engagement'
 
 /**
@@ -32,8 +31,8 @@ const props = defineProps<{
   decideur?: string
   /** Saisie de la demande sur la carte de la revue : lots de l'initiative et verrou pendant un envoi. */
   edition?: { lots: readonly LotRevueApi[]; occupe: boolean }
-  /** Demande reprise du chiffrage (SIMULÉE, UX-E32-F04) : montant et durée prérempli, « proposé » tant que la demande n'est pas validée. */
-  propose?: DemandeProposeeSimulee | null
+  /** Demande reprise du chiffrage par le serveur (UX-E32-F04) : montant et durée préremplis, « proposé » tant que la demande n'est pas validée. */
+  propose?: DemandeProposeeApi | null
   /** Demande validée telle que proposée : l'origine « chiffrage » se lit en infobulle. */
   validee?: { origine: 'chiffrage' | 'personne' } | null
 }>()
@@ -57,9 +56,9 @@ const chiffrage = computed(() => (props.maturite === undefined ? '' : t('revue.b
 
 // --- Saisie de la demande (carte de la revue) ---
 const saisieMontant = ref('')
-watch(() => [demande.value.montant, props.propose?.montant] as const, ([m, p]) => { saisieMontant.value = props.propose ? String(Math.round((p ?? 0) / 1000)) : m === null ? '' : String(Math.round(m / 1000)) }, { immediate: true })
+watch(() => [demande.value.montant, props.propose?.ecart.montant] as const, ([m, p]) => { saisieMontant.value = props.propose ? String(Math.round((p ?? 0) / 1000)) : m === null ? '' : String(Math.round(m / 1000)) }, { immediate: true })
 const validerProposition = (): void => {
-  if (props.propose) emit('modifier', { montant: props.propose.montant, duree: props.propose.dureeTrimestres })
+  if (props.propose) emit('modifier', { montant: props.propose.ecart.montant, duree: props.propose.ecart.dureeTrimestres })
 }
 const validerMontant = (): void => {
   const euros = eurosDepuisK(saisieMontant.value)
@@ -170,9 +169,8 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           data-testid="demande-proposee"
         >
           <PastilleEtatChamp etat="propose" />
-          <small>{{ t('assistant_d_abord.revue.propose') }} · {{ duree(propose.dureeTrimestres) }}</small>
+          <small>{{ t('assistant_d_abord.revue.propose') }} · {{ duree(propose.ecart.dureeTrimestres) }}</small>
           <small v-if="propose.mention">{{ t('assistant_d_abord.revue.a_ajuster') }}</small>
-          <small>{{ t('assistant_d_abord.revue.deja_valide_zero') }}</small>
           <button
             type="button"
             class="bouton principal"
@@ -225,7 +223,7 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           </details>
           <label>{{ t('revue.budget.duree') }}
             <select
-              :value="demande.dureeTrimestres ?? propose?.dureeTrimestres ?? ''"
+              :value="demande.dureeTrimestres ?? propose?.ecart.dureeTrimestres ?? ''"
               :disabled="edition.occupe"
               @change="changerDuree"
             >

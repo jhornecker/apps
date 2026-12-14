@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
-import type { DemandeProposeeSimulee } from '~/utils/assistant-d-abord'
+import type { DemandeProposeeApi } from '~/api/revues.types'
 import VoletBudgetRevue, { type ModificationDemande } from '~/components/validation/VoletBudgetRevue.vue'
 import ProposerDecisionRevue from '~/components/validation/ProposerDecisionRevue.vue'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -22,7 +22,7 @@ const props = defineProps<{
   revue: RevueApi; occupe: boolean; deplie?: boolean; lots: readonly LotRevueApi[]; maturite?: MaturiteApi; complexite?: string | null
   valeurDeclaree?: ValeurDeclareeApi | null; budgetVisible: boolean; noms?: NomsApi
   /** Demande reprise du chiffrage (SIMULÉE, UX-E32-F04), seulement tant que la demande n'est pas enregistrée. */
-  proposee?: DemandeProposeeSimulee | null
+  proposee?: DemandeProposeeApi | null
 }>()
 const emit = defineEmits<{
   planifier: [seance: string | null]
@@ -334,7 +334,7 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       :entete="voletEntete"
       :edition="editable ? { lots, occupe } : undefined"
       :propose="revue.budgetPropose == null ? proposee ?? null : null"
-      :validee="revue.budgetPropose != null && proposee != null && revue.budgetPropose.ecart.montant === proposee.montant ? { origine: 'chiffrage' } : null"
+      :validee="revue.budgetPropose?.trace?.origine === 'chiffrage' ? { origine: 'chiffrage' } : null"
       @modifier="emit('modifier', $event)"
     />
     <p

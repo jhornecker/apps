@@ -51,7 +51,7 @@ describe('RevueEngagement', () => {
   it('le budget proposé range le budget vu et l\'écart demandé', () => {
     const r = revue({ budgetPropose: { avantVu: { montant: 120000, dureeTrimestres: 4 }, ecart: { montant: 40000, dureeTrimestres: 1 } } })
     expect(r.budgetPropose?.ecart).toEqual({ montant: 40000, dureeTrimestres: 1 })
-    expect(revue({ budgetPropose: {} }).budgetPropose).toEqual({ avantVu: { montant: null, dureeTrimestres: null }, ecart: { montant: null, dureeTrimestres: null } })
+    expect(revue({ budgetPropose: {} }).budgetPropose).toEqual({ avantVu: { montant: null, dureeTrimestres: null }, ecart: { montant: null, dureeTrimestres: null }, trace: null })
   })
 })
 

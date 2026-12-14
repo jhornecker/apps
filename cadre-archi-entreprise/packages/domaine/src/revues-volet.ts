@@ -1,3 +1,4 @@
+import { coutTotalDemande, type ContexteMontants } from './budget-montants.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { LotIniId } from './id.ts'
@@ -67,7 +68,7 @@ export const voletBudget = (revue: RevueEngagement, synthese: SyntheseRevue, cho
 export const voletParOption = (revue: RevueEngagement, options: readonly OptionDecision[], synthese: SyntheseRevue, choix?: ChoixRevue): Readonly<Record<string, VoletBudget | null>> =>
   Object.fromEntries(options.map((o) => {
     const demande = demandeDeLOption(revue, o)
-    const budgetPropose: BudgetProposeRevue = { avantVu: revue.budgetPropose?.avantVu ?? { montant: synthese.montant, dureeTrimestres: synthese.dureeTrimestres }, ecart: demande.ecart }
+    const budgetPropose: BudgetProposeRevue = { avantVu: revue.budgetPropose?.avantVu ?? { montant: synthese.montant, dureeTrimestres: synthese.dureeTrimestres }, ecart: demande.ecart, trace: null }
     return [o.id, voletBudget({ ...revue, perimetre: demande.perimetre, budgetPropose }, synthese, choix)]
   }))
 
@@ -120,4 +121,34 @@ export const refusAccorde = (issue: IssueRevue, demande: LigneVolet, accorde: Li
   const reduit = plusBas(montant, demande.montant) || plusBas(duree, demande.dureeTrimestres)
   if (issue === 'go_partiel' || issue === 'reduit') return reduit ? null : refusRevue('partiel_sans_ecart')
   return reduit ? refusRevue('valide_montant_reduit') : null
+}
+
+// --- Demande reprise du chiffrage (UX-E32-F04, LLD assistant-d-abord § 3.3) ---
+
+/** Ce que le serveur propose pour la demande d'une revue : total et écart (montant, durée), et la mention « chiffrage de toute l'initiative, à ajuster » pour des lots. */
+export type DemandeProposee = {
+  readonly total: LigneVolet
+  readonly ecart: LigneVolet
+  readonly mention: 'chiffrage_initiative' | 'chiffrage_lots' | null
+}
+
+/**
+ * La demande préremplie depuis le chiffrage de l'initiative, jamais saisie : porte A, aucune ; porte B, le coût demandé (accompagnement compris) et la taille de
+ * l'initiative ; revue intermédiaire, le coût demandé **seulement s'il dépasse** le déjà validé. L'écart = total − déjà validé (`syntheseCourante` : ce qui a été
+ * réellement accordé, 0 sinon, Q2). Pour des lots, le chiffrage est celui de toute l'initiative (Q4) : la mention le dit. Nulle sans l'extension Budget ou sans chiffrage.
+ * Pure : le résultat n'est qu'une proposition, rien n'existe pour le serveur tant que la demande n'est pas enregistrée (RG-REV-26 inchangée).
+ */
+export const demandeDepuisChiffrage = (i: Initiative, revue: Pick<RevueEngagement, 'type' | 'perimetre'>, contexte: ContexteMontants | null, valide: SyntheseRevue): DemandeProposee | null => {
+  if (revue.type === 'a' || contexte === null) return null
+  const montant = Math.round(coutTotalDemande(i, contexte.accompagnementExternePct))
+  if (montant <= 0) return null
+  const dejaMontant = valide.montant ?? 0
+  if (revue.type === 'intermediaire' && montant <= dejaMontant) return null
+  const duree = i.dureeTrimestres
+  const dejaDuree = dejaMontant > 0 ? (valide.dureeTrimestres ?? 0) : 0
+  return {
+    total: { montant, dureeTrimestres: duree },
+    ecart: { montant: montant - dejaMontant, dureeTrimestres: duree === null ? null : Math.max(0, duree - dejaDuree) },
+    mention: revue.perimetre.portee === 'lots' ? 'chiffrage_lots' : null,
+  }
 }
