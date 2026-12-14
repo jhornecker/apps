@@ -1,0 +1,77 @@
+import { chiffresBudget, err, ExerciceId, ok, type Result } from '@cadre/domaine'
+import { z } from 'zod'
+import { validation, type ErreurCommande } from '../commandes/commun.ts'
+import { exigerBudget } from '../extensions.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { arrondi, chargerCampagne, r, type DepsCampagne } from './campagne.ts'
+import { chargerPeriode, sortieChiffresBudget } from './synthese-campagnes.ts'
+
+// Total unique d'un exercice, calculé par le serveur pour l'assistant et les chats externes : l'enveloppe, le disponible, l'arbitré, l'engagé et le reste à affecter
+// viennent de la synthèse budgétaire unique (`chiffresBudget`, la même que le bandeau de l'arbitrage et le Flash) ; rien n'est recalculé ici. Le modèle n'additionne jamais
+// les portefeuilles : il cite ces chiffres et les `definitions`, qui disent ce que chacun mesure.
+
+const EntreeSyntheseExercice = z.strictObject({ exercice: ExerciceId })
+
+/** Ce que mesure chaque chiffre : rendu avec les chiffres, pour que le modèle ne les confonde pas. */
+export const DEFINITIONS_EXERCICE = {
+  enveloppeGlobale: "Enveloppe saisie sur l'exercice, avant frais de structure, run existant et reliquats engagés.",
+  disponible: "Enveloppe globale − frais de structure − run existant − reliquats engagés (RG-EXE-02) : ce qui reste à répartir entre les portefeuilles. Ce n'est pas la somme de leurs enveloppes : il peut la dépasser, l'écart étant la réserve non affectée.",
+  enveloppesPortefeuilles: "Somme des enveloppes saisies par portefeuille (celles que le disponible répartit) ; un portefeuille sans enveloppe puise dans la réserve.",
+  reserveNonAffectee: "Disponible − somme des enveloppes de portefeuille (RG-EXE-03) : positive, c'est du disponible non réparti, ce qui explique un disponible supérieur à la somme des enveloppes ; négative, les enveloppes dépassent le disponible.",
+  arbitre: "Engagé + projeté : le montant retenu ou projeté à l'arbitrage (build et run nouveau de l'exercice).",
+  engage: "Montant des initiatives retenues (engagées).",
+  projete: "Montant des initiatives projetées.",
+  resteAAffecter: "Disponible − arbitré (0 si l'arbitré dépasse le disponible) : le reste de l'exercice entier.",
+  sommeRestesPortefeuilles: "Somme des restes de chaque portefeuille (enveloppe − arbitré, 0 pour un portefeuille en dépassement) : une autre notion que le reste à affecter de l'exercice, qui part du disponible et compense les dépassements ; les deux ne s'égalent pas.",
+} as const
+
+export type SyntheseTotalExercice = {
+  readonly exercice: { readonly id: ExerciceId; readonly titre: string }
+  readonly unite: 'EUR'
+  readonly enveloppeGlobale: number | null
+  readonly fraisStructure: number
+  readonly runExistant: number
+  readonly reliquatsEngages: number
+  readonly disponible: number | null
+  readonly enveloppesPortefeuilles: number | null
+  readonly reserveNonAffectee: number | null
+  readonly arbitre: number
+  readonly engage: number
+  readonly projete: number
+  /** `sans_enveloppe` : pas de disponible, rien à comparer. */
+  readonly etat: 'dedans' | 'depasse' | 'sans_enveloppe'
+  readonly resteAAffecter: number | null
+  readonly depassement: number
+  readonly sommeRestesPortefeuilles: number | null
+  readonly portefeuillesEnDepassement: number
+  readonly definitions: Readonly<Record<string, string>>
+}
+
+/** Total d'un exercice (enveloppe, disponible, arbitré, engagé, reste à affecter) et ce que chaque chiffre mesure. Exige l'extension Budget. Tout rôle reconnu. */
+export const lireSyntheseExercice =
+  (deps: DepsCampagne) =>
+  async (entree: { exercice: string }): Promise<Result<SyntheseTotalExercice, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireSyntheseExercice', entree.exercice)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const lu = EntreeSyntheseExercice.safeParse(entree)
+    if (!lu.success) return err(validation('exercice', 'id_invalide'))
+    const charge = await chargerCampagne(deps, lu.data.exercice)
+    if (!charge.ok) return charge
+    const { cadre, lignes } = chargerPeriode(charge.valeur)
+    const c = sortieChiffresBudget(chiffresBudget(cadre, lignes))
+    const detail = charge.valeur.synthese.detail
+    const avecEnveloppe = c.portefeuilles.filter((p) => p.enveloppe !== null)
+    return ok({
+      exercice: { id: charge.valeur.exercice.id, titre: charge.valeur.exercice.titre },
+      unite: 'EUR',
+      enveloppeGlobale: arrondi(detail.enveloppe), fraisStructure: r(detail.fraisStructure), runExistant: r(detail.runExistant), reliquatsEngages: r(detail.reliquatsEngages),
+      disponible: c.disponible, enveloppesPortefeuilles: c.enveloppes, reserveNonAffectee: arrondi(cadre.reserve),
+      arbitre: c.arbitre, engage: c.retenu, projete: c.projete,
+      etat: c.ecart.etat === 'sans_reference' ? 'sans_enveloppe' : c.ecart.etat, resteAAffecter: c.ecart.reste, depassement: c.ecart.depassement,
+      sommeRestesPortefeuilles: avecEnveloppe.length === 0 ? null : avecEnveloppe.reduce((s, p) => s + (p.ecart.reste ?? 0), 0),
+      portefeuillesEnDepassement: c.portefeuillesEnDepassement,
+      definitions: DEFINITIONS_EXERCICE,
+    })
+  }

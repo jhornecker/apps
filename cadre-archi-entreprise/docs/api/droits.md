@@ -78,6 +78,7 @@
 | GET | `/budget/fiscal-years/:id/roadmap` | lecture | lireRoadmapCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/fiscal-years/:id/rollover` | lecture | previsualiserPassageExercice | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/fiscal-years/:id/snapshots` | lecture | listerSnapshots | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/budget/fiscal-years/:id/summary` | lecture | lireSyntheseExercice | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/initiatives/:id/amounts` | lecture | lireMontantsInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/initiatives/:id/arbitration-note` | commande | definirAnnotationArbitrage | architecte, decideur, porteur |
 | GET | `/budget/initiatives/:id/arbitration-preview` | lecture | previsualiserArbitrage | architecte, decideur, porteur, lecteur, responsable_production |

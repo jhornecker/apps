@@ -38,6 +38,7 @@ import { chargerJeuDonnees } from './commandes/jeu-donnees/charger-jeu-donnees.t
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { ok } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
+import { lireSyntheseExercice } from './requetes/synthese-exercice.ts'
 import { lireSynthesePortefeuilles } from './requetes/synthese-portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
@@ -343,6 +344,7 @@ const composerBase = (deps: DepsApplication) => {
     previsualiserResteAFaire: previsualiserResteAFaire(deps),
     // Synthèses de campagne et atterrissage (UX-E04-F13)
     listerSynthesesCampagnes: listerSynthesesCampagnes(deps),
+    lireSyntheseExercice: lireSyntheseExercice(deps),
     lireSyntheseCampagne: lireSyntheseCampagne(deps),
     previsualiserCloture: previsualiserCloture(deps),
     previsualiserOuvertureCampagne: previsualiserOuvertureCampagne(deps),

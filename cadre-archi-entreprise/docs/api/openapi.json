@@ -15094,6 +15094,174 @@
         }
       }
     },
+    "/budget/fiscal-years/{id}/summary": {
+      "get": {
+        "operationId": "get_budget_fiscal_years_id_summary",
+        "summary": "Lire synthese exercice",
+        "tags": [
+          "budget"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireSyntheseExercice",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^EXE-\\d{4}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "exercice": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^EXE-\\d{4}$"
+                        },
+                        "titre": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "titre"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "unite": {
+                      "type": "string",
+                      "const": "EUR"
+                    },
+                    "enveloppeGlobale": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "fraisStructure": {
+                      "type": "number"
+                    },
+                    "runExistant": {
+                      "type": "number"
+                    },
+                    "reliquatsEngages": {
+                      "type": "number"
+                    },
+                    "disponible": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "enveloppesPortefeuilles": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "reserveNonAffectee": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "arbitre": {
+                      "type": "number"
+                    },
+                    "engage": {
+                      "type": "number"
+                    },
+                    "projete": {
+                      "type": "number"
+                    },
+                    "etat": {
+                      "type": "string",
+                      "enum": [
+                        "dedans",
+                        "depasse",
+                        "sans_enveloppe"
+                      ]
+                    },
+                    "resteAAffecter": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "depassement": {
+                      "type": "number"
+                    },
+                    "sommeRestesPortefeuilles": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "portefeuillesEnDepassement": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "definitions": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "exercice",
+                    "unite",
+                    "enveloppeGlobale",
+                    "fraisStructure",
+                    "runExistant",
+                    "reliquatsEngages",
+                    "disponible",
+                    "enveloppesPortefeuilles",
+                    "reserveNonAffectee",
+                    "arbitre",
+                    "engage",
+                    "projete",
+                    "etat",
+                    "resteAAffecter",
+                    "depassement",
+                    "sommeRestesPortefeuilles",
+                    "portefeuillesEnDepassement",
+                    "definitions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/budget/initiatives/{id}/amounts": {
       "get": {
         "operationId": "get_budget_initiatives_id_amounts",

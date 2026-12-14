@@ -55,6 +55,8 @@ export const AGREGATS: readonly Agregat[] = [
     nom: 'exercice', type: 'exercice', prefixes: /^EXE-\d{4}$/,
     parties: [
       { nom: 'fiche', chemin: '/budget/fiscal-years/:id', defaut: true },
+      // Total unique calculé par Cadre (enveloppe, disponible, arbitré, engagé, reste à affecter) et ce que chacun mesure : jamais additionner les portefeuilles soi-même.
+      { nom: 'synthese', chemin: '/budget/fiscal-years/:id/summary', defaut: true },
       { nom: 'montants', chemin: '/budget/fiscal-years/:id/amounts', defaut: true },
       { nom: 'campagnes', chemin: '/budget/fiscal-years/:id/campaign-summaries', defaut: true },
       { nom: 'arbitrages', chemin: '/budget/fiscal-years/:id/arbitrations', defaut: false },
