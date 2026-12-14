@@ -114,7 +114,11 @@ const fin = (): void => {
   glisse.value = null
 }
 const touche = (e: KeyboardEvent, el: ElementEdite): void => {
-  if (props.lectureSeule) return
+  // Lecture : ni déplacement ni suppression, seule la sélection (Entrée, Espace) reste possible au clavier.
+  if (props.lectureSeule) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); emit('choisir', { genre: 'boite', cle: el.cle }) }
+    return
+  }
   const pas = e.shiftKey ? 50 : 10
   const d: Record<string, [number, number]> = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] }
   const v = d[e.key]
@@ -142,7 +146,7 @@ defineExpose({ svg })
 <template>
   <svg
     ref="svg"
-    :class="['toile', { clair: habillage?.clair }]"
+    :class="['toile', { clair: habillage?.clair, lecture: lectureSeule }]"
     role="application"
     :aria-label="titre"
     :width="largeur * zoom"
@@ -486,12 +490,15 @@ defineExpose({ svg })
 .clair .element.choisi .corps, .clair .element:focus-visible .corps { stroke: var(--texte); stroke-width: 3; }
 .element .corps.marque-ok { stroke: var(--statut-conforme); stroke-width: 4; }
 .element .corps.marque-attente { stroke: var(--statut-attente); stroke-width: 4; }
-.relation.role-cree line:not(.large) { stroke: var(--statut-nuance); stroke-width: 2.2; }
-.relation.role-modifie line:not(.large) { stroke: var(--statut-attente); stroke-width: 2.2; stroke-dasharray: 8 4; }
-.relation.role-lit line:not(.large) { stroke: var(--couleur-accent); stroke-width: 2.2; }
+.relation.role-cree :is(line, polyline):not(.large) { stroke: var(--statut-nuance); stroke-width: 2.2; }
+.relation.role-modifie :is(line, polyline):not(.large) { stroke: var(--statut-attente); stroke-width: 2.2; stroke-dasharray: 8 4; }
+.relation.role-lit :is(line, polyline):not(.large) { stroke: var(--couleur-accent); stroke-width: 2.2; }
 .relation.role-cree .etiquette { stroke: var(--statut-nuance); }
 .relation.role-modifie .etiquette { stroke: var(--statut-attente); }
 .relation.role-lit .etiquette { stroke: var(--couleur-accent); }
+.relation.en-question :is(line, polyline):not(.large) { stroke: var(--statut-ecart); stroke-dasharray: 5 5; }
+.relation.en-question .libelle, .relation.en-question .techno { fill: var(--statut-ecart); }
+.toile.lecture .element, .toile.lecture .element:active { cursor: default; }
 .poignee { fill: var(--surface); stroke: var(--couleur-accent); stroke-width: 2; }
 .plus { cursor: crosshair; }
 .plus circle { fill: var(--couleur-accent); }

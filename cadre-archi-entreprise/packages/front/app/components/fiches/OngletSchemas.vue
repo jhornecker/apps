@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiSchemas } from '~/api/schemas'
 import EditeurSchema from '~/components/schemas/EditeurSchema.vue'
-import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
+import VueSchema from '~/components/schemas/VueSchema.vue'
 import type { FaceAEnregistrer } from '~/composables/useEditeurSchema'
 import { lireErreurApi } from '~/utils/actions'
 import { nomAffiche, type NomsApi } from '~/utils/personnes'
@@ -198,9 +198,10 @@ const recharger = async (n: Niveau): Promise<void> => {
           />
         </div>
         <template v-if="etats[n].vue">
-          <SchemaSvg
+          <VueSchema
             :disposition="etats[n].vue.disposition"
             :titre="etats[n].vue.source.titre"
+            :systeme="titreInitiative"
           />
           <p class="meta">
             {{ t('schemas.genere', { date: date(etats[n].vue.source.genereLe, 'long'), origine: t(`schemas.origine.${etats[n].vue.source.origine}`) }) }}
@@ -300,9 +301,10 @@ const recharger = async (n: Niveau): Promise<void> => {
       largeur="large"
       @ferme="enGrand = false"
     >
-      <SchemaSvg
+      <VueSchema
         :disposition="etats[niveauActif].vue!.disposition"
         :titre="etats[niveauActif].vue!.source.titre"
+        :systeme="titreInitiative"
       />
       <template #pied>
         <button

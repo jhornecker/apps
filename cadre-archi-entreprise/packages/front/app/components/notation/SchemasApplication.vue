@@ -4,14 +4,14 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AdequationTechniqueApi } from '~/api/adequation.types'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
-import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
+import VueSchema from '~/components/schemas/VueSchema.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 
 /**
  * Schémas C1 et C2 portés par l'application (UX-E19) : deux sous-onglets, un schéma à la fois sur toute la largeur, « Ouvrir en grand » en plein écran, export en slide.
- * Dessinés par `SchemaSvg` à partir de la disposition du serveur (même géométrie que le pptx). L'état du graphe (brouillon ou validé), ses contradictions ouvertes et
+ * Dessinés par `VueSchema` (la toile de l'éditeur C1/C2 en lecture, UX-E22-F06) à partir de la disposition du serveur. L'état du graphe (brouillon ou validé), ses contradictions ouvertes et
  * « Valider le schéma » sont des commandes immédiates, hors du brouillon de l'onglet : la fiche se relit ensuite.
  */
 const props = defineProps<{ id: string; graphe: AdequationTechniqueApi['graphe']; gestes: AdequationTechniqueApi['gestes'] }>()
@@ -77,9 +77,10 @@ const exporter = async (): Promise<void> => {
       v-if="disposition"
       class="dessin"
     >
-      <SchemaSvg
+      <VueSchema
         :disposition="disposition"
         :titre="t(`adequation.schemas.${niveau}`)"
+       
         :traits="graphe.traits[niveau]"
       />
     </div>
@@ -155,9 +156,10 @@ const exporter = async (): Promise<void> => {
       @ferme="grand = false"
     >
       <div class="dessin grand">
-        <SchemaSvg
+        <VueSchema
           :disposition="disposition"
           :titre="t(`adequation.schemas.${niveau}`)"
+         
           :traits="graphe.traits[niveau]"
         />
       </div>
@@ -177,8 +179,7 @@ const exporter = async (): Promise<void> => {
 <style scoped>
 .actions { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .discret { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.82rem; }
-.dessin { max-width: 100%; overflow-x: auto; margin-bottom: 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
-.dessin :deep(svg) { min-width: 36rem; }
+.dessin { max-width: 100%; margin-bottom: 0.7rem; }
 .etat { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
 .contradictions { list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.4rem; font-size: 0.85rem; }
 .contradictions li { display: grid; gap: 0.4rem; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
