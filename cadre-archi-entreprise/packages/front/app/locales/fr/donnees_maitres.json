@@ -1,0 +1,59 @@
+{
+  "titre": "Données maîtres",
+  "sous_titre": "8 à 10 au plus. Chacune est un agrégat : une description, un domaine de rattachement, ses systèmes maîtres et son graphe de circulation.",
+  "simulee": "Maquette : les données maîtres sont simulées dans le navigateur, le serveur ne les connaît pas encore.",
+  "rechercher": "Rechercher une donnée…",
+  "rechercher_libelle": "Rechercher une donnée maître",
+  "ajouter": "+ Ajouter une donnée maître",
+  "ajouter_aide": "Pas encore disponible dans la maquette.",
+  "plafond": "{n} donnée sur {max} au plus. | {n} données sur {max} au plus.",
+  "pied": "Plusieurs maîtres dans un même domaine : un signal à regarder (orange), jamais un blocage. Deux domaines disjoints font deux données distinctes.",
+  "aucune": "Aucune donnée maître ne correspond à la recherche.",
+  "colonne": {
+    "nom": "Donnée (agrégat)",
+    "description": "Ce que ça décrit",
+    "maitres": "Système(s) maître(s)",
+    "domaine": "Domaine",
+    "applications": "Applications",
+    "circulation": "Circulation"
+  },
+  "applications": "{n} application | {n} applications",
+  "voir_circulation": "Circulation →",
+  "maitre": {
+    "unique": "Maître unique",
+    "plusieurs": "{n} maîtres",
+    "aucun": "Aucun maître",
+    "legende_unique": "Un seul système maître",
+    "legende_plusieurs": "Plusieurs systèmes maîtres",
+    "etiquette": "★ Maître",
+    "phrase_unique": "Un seul maître : tout va bien.",
+    "phrase_plusieurs": "{n} maîtres dans le même domaine : à regarder.",
+    "phrase_aucun": "Aucun maître déclaré.",
+    "court_unique": "Un seul",
+    "court_plusieurs": "Plusieurs"
+  },
+  "agregat": "Agrégat",
+  "fiche": {
+    "description": "Ce que ça décrit",
+    "domaine": "Domaine de rattachement",
+    "maitres": "Système(s) maître(s)",
+    "graphe": "Graphe de circulation",
+    "graphe_aide": "Même éditeur que les schémas C1/C2. La donnée reste au centre. Choisissez une boîte pour la cocher comme système maître.",
+    "centre": "Donnée maître",
+    "alerte_plusieurs": "{n} systèmes maîtres pour « {nom} » dans le même domaine : c'est un signal, pas une erreur.",
+    "introuvable": "Donnée maître introuvable.",
+    "retour": "← Retour aux données maîtres",
+    "resume": "{applications} · {cree} crée, {modifie} modifie, {lit} lisent",
+    "nb_applications": "{n} application | {n} applications",
+    "enregistre": "Enregistré pour cette session (simulé : rien n'est envoyé au serveur).",
+    "enregistrer_aide": "Maquette : l'enregistrement est gardé dans ce navigateur jusqu'à la fermeture de l'onglet.",
+    "case_maitre": "« {nom} » est un système maître de cette donnée"
+  },
+  "role": {
+    "titre": "Rôle du flux",
+    "cree": "Crée",
+    "modifie": "Modifie",
+    "lit": "Lit"
+  },
+  "legende_maitre": "Système maître"
+}
