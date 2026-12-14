@@ -14,7 +14,8 @@ const enCours = new Set<string>()
 export const useTitresObjets = () => {
   let api: ReturnType<typeof useApiObjets> | null = null
   const charger = async (ids: readonly string[]): Promise<void> => {
-    const manquants = ids.filter((id) => titres[id] === undefined && !enCours.has(id))
+    /** Au plus 40 lectures par appel : une longue liste ne lance pas une lecture par ligne (les suivantes restent en identifiant seul). */
+    const manquants = [...new Set(ids)].filter((id) => titres[id] === undefined && !enCours.has(id)).slice(0, 40)
     if (manquants.length === 0) return
     try { api ??= useApiObjets() } catch { return }
     const a = api

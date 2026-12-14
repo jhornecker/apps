@@ -103,7 +103,7 @@ describe('AgendaInstances', () => {
     expect(cartes).toHaveLength(2)
     expect(cartes[0]?.find('h3').text()).toBe('Comité de portefeuille · Digital')
     expect(cartes[0]?.find('.prochaine').text()).toContain('INS-02')
-    expect(cartes[0]?.find('.prochaine').text()).toContain('le 2026-12-10')
+    expect(cartes[0]?.find('.prochaine').text()).toContain('Séance le 10/12/2026')
     expect(cartes[0]?.find('.prochaine a').attributes('href')).toBe('/fiches/INS-02')
     expect(cartes[0]?.findAll('.seances li')).toHaveLength(2)
     expect(cartes[0]?.text()).toContain('2 décisions')
