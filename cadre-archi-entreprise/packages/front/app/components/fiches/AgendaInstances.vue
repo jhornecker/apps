@@ -67,8 +67,11 @@ const prochaine = computed(() => (a: AgendaApi) => a.seances.find((s) => s.id ==
           class="prochaine"
         >
           {{ t('instances.prochaine') }}
-          <IdLink :id="prochaine(a)?.id ?? ''" />
-          · {{ date(prochaine(a)?.date ?? '') }}
+          <IdLink
+            :id="prochaine(a)?.id ?? ''"
+            :titre="t('instances.seance_du', { date: date(prochaine(a)?.date ?? '') })"
+            en-ligne
+          />
         </p>
         <p
           v-else
@@ -81,8 +84,11 @@ const prochaine = computed(() => (a: AgendaApi) => a.seances.find((s) => s.id ==
             v-for="s in a.seances"
             :key="s.id"
           >
-            <IdLink :id="s.id" />
-            <span>{{ date(s.date) }}</span>
+            <IdLink
+              :id="s.id"
+              :titre="t('instances.seance_du', { date: date(s.date) })"
+              en-ligne
+            />
             <Pill
               type="instance"
               :code="s.statut"

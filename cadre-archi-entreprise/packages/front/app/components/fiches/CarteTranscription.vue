@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import type { FournisseurTranscription as Fournisseur, InvitationApi, SourceTranscription, VueTranscriptionApi as Vue } from '~/api/instances.types'
 import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
+import { datesIsoEnTexte } from '~/utils/dates'
 import { base64 } from '~/utils/base64'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
@@ -31,6 +32,8 @@ const fournisseurs = ref<Fournisseur[]>(['manuel'])
 const fournisseur = ref<Fournisseur>('manuel')
 const reunion = ref('')
 const invitation = ref<InvitationApi | null>(null)
+/** Dates en jj/mm/aaaa dans le texte à copier comme à l'écran. */
+const texteInvitation = computed(() => datesIsoEnTexte(invitation.value?.texte ?? ''))
 const { erreur, envoi: occupe, executer } = useEnvoi()
 const info = ref('')
 const texteVisible = ref(false)
@@ -97,7 +100,7 @@ const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
 const copier = async (): Promise<void> => {
   if (invitation.value === null) return
   try {
-    await navigator.clipboard.writeText(invitation.value.texte)
+    await navigator.clipboard.writeText(datesIsoEnTexte(invitation.value.texte))
     info.value = t('transcription.invitation_copie')
   } catch {
     info.value = ''
@@ -277,7 +280,7 @@ const copier = async (): Promise<void> => {
       <p class="aide">
         {{ t('transcription.invitation_aide') }}
       </p>
-      <pre>{{ invitation.texte }}</pre>
+      <pre>{{ texteInvitation }}</pre>
       <button
         type="button"
         class="discret"

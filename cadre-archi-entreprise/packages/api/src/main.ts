@@ -6,7 +6,7 @@ import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/a
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, DepotPairesRapprochementFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, RemplacementReferentielFichiers, reprendreChargements, StockageDocumentsFichiers, ZonePreparationFichiers, lireInstructionsClient } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, DepotPairesRapprochementFichiers, ParametrageIdeesFichiers, NomsPersonnesJeuFichiers, ParametragePortefeuillesFichiers, RemplacementReferentielFichiers, reprendreChargements, StockageDocumentsFichiers, ZonePreparationFichiers, lireInstructionsClient } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -15,7 +15,7 @@ import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { analyserSynonymes, assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
-import { NomsPersonnesAnnuaire, NomsPersonnesRepli } from '@cadre/application'
+import { NomsPersonnesAnnuaire, NomsPersonnesAvecSecours, NomsPersonnesRepli } from '@cadre/application'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
@@ -87,8 +87,8 @@ try {
   const instructionsClient = await lireInstructionsClient(configuration.racineReferentiel)
   const application = {
     correspondancePersonnes,
-    // Sans annuaire (essai local), le repli lit le nom dans l'identifiant (`dr.lacroix` → `Dr Lacroix`) au lieu de l'afficher brut.
-    nomsPersonnes: annuaire.actif ? new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) : new NomsPersonnesRepli(),
+    // Sans annuaire (essai local) : le nom vient du jeu (`parametrage/personnes.yaml`), à défaut de l'identifiant (`dr.lacroix` → `Dr Lacroix`).
+    nomsPersonnes: annuaire.actif ? new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) : new NomsPersonnesAvecSecours(new NomsPersonnesJeuFichiers(configuration.racineReferentiel), new NomsPersonnesRepli()),
     parametrageEnjeux,
     perimetres,
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),

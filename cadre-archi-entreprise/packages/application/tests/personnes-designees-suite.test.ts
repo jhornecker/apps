@@ -98,7 +98,7 @@ describe('documents : nom en clair', () => {
     expect((await genererSlideDecision(deps)({ adr: 'ADR-001' as never })).ok).toBe(true)
     expect(m.rendu.slides[0]?.adr.decideur).toBe('Inès Roux')
     expect((await genererPackRevue(deps)({ revue: 'REV-2026-12' as never })).ok).toBe(true)
-    expect(m.rendu.packs[0]?.revue.membres).toEqual(['k.leroy', 'Léa Moreau'])
+    expect(m.rendu.packs[0]?.revue.membres).toEqual(['K. Leroy', 'Léa Moreau'])
     expect(m.rendu.packs[0]?.sujets[0]?.decideur).toBe('Inès Roux')
     expect((await exporterSlideDecisions(deps)()).ok).toBe(true)
     expect(m.rendu.slidesObjet[0]?.contenu['cartes']).toMatchObject([{ decideur: 'Inès Roux' }])

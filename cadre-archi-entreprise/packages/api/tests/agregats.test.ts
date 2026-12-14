@@ -115,7 +115,8 @@ describe('chercher avec un signal calculé par le serveur (UX-E33-F04)', () => {
     await creer({ titre: 'Refonte intranet', categorie: 'evolution', dateSouhaitee: '2026-T4', dureeTrimestres: 2 })
     const r = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { signal: 'en_retard' } })).texte) as { total: number; lignes: { id: string; signaux?: { code: string; motif: string; depuis: string }[] }[] }
     expect(r.total).toBe(1)
-    expect(r.lignes[0]).toMatchObject({ id: 'INI-003', signaux: [{ code: 'en_retard', motif: 'echeance_depassee', depuis: '2026-T2' }] })
+    // Le tool rend le trimestre comme l'écran l'écrit (« T2 2026 »), jamais le code.
+    expect(r.lignes[0]).toMatchObject({ id: 'INI-003', signaux: [{ code: 'en_retard', motif: 'echeance_depassee', depuis: 'T2 2026' }] })
     // Sans signal, la liste est inchangée et ne porte aucun signal.
     const tout = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'initiative' })).texte) as { total: number; lignes: { signaux?: unknown }[] }
     expect(tout.total).toBe(4)

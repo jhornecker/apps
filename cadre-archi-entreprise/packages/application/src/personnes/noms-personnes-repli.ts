@@ -1,18 +1,6 @@
 import type { NomsPersonnes, PersonneAffichee } from '../ports/noms-personnes.ts'
+import { nomDepuisIdentifiant } from '@cadre/domaine'
 import { ID_SYSTEME } from './noms-personnes-annuaire.ts'
-
-/** Un identifiant lisible : au moins deux mots de lettres séparés par `.`, `_` ou `-` (`dr.lacroix`, `jean-marc.petit`). `systeme` et les identifiants opaques n'en sont pas. */
-const IDENTIFIANT_NOMINATIF = /^\p{L}+(?:[._-]\p{L}+)+$/u
-const majuscule = (mot: string): string => (mot.length === 1 ? `${mot.toUpperCase()}.` : `${mot.charAt(0).toUpperCase()}${mot.slice(1)}`)
-
-/**
- * Nom lisible déduit d'un identifiant de personne (`dr.lacroix` → `Dr Lacroix`, `a.durand` → `A. Durand`) : `undefined` quand l'identifiant n'a pas cette forme.
- * Pur : ne lit rien, n'invente aucune donnée.
- */
-export const nomDepuisIdentifiant = (id: string): string | undefined => {
-  if (!IDENTIFIANT_NOMINATIF.test(id)) return undefined
-  return id.toLowerCase().split(/[._-]/).filter((m) => m !== '').map(majuscule).join(' ')
-}
 
 /**
  * Noms des personnes quand aucun annuaire n'est branché (essai local, client sans annuaire) : au lieu de l'identifiant brut, le nom qu'il laisse lire. Un identifiant
@@ -25,5 +13,22 @@ export class NomsPersonnesRepli implements NomsPersonnes {
       const nom = nomDepuisIdentifiant(id)
       return nom === undefined ? [] : [[id, { nom, direction: null }] as const]
     }))
+  }
+}
+
+/** Complète une source de noms par une autre : ce que `principale` connaît fait foi, le reste se lit par `secours`. */
+export class NomsPersonnesAvecSecours implements NomsPersonnes {
+  readonly #principale: NomsPersonnes
+  readonly #secours: NomsPersonnes
+
+  constructor(principale: NomsPersonnes, secours: NomsPersonnes) {
+    this.#principale = principale
+    this.#secours = secours
+  }
+
+  async noms(identifiants: readonly string[]): Promise<Readonly<Record<string, PersonneAffichee>>> {
+    const connus = await this.#principale.noms(identifiants)
+    const manquants = identifiants.filter((id) => connus[id] === undefined)
+    return manquants.length === 0 ? connus : { ...(await this.#secours.noms(manquants)), ...connus }
   }
 }

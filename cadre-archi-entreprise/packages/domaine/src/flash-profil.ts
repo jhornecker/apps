@@ -21,6 +21,8 @@ export const REPLI_OKR_RETARD_PCT = 50
 export const REPLI_OKR_ROUGE_PCT = 30
 /** Nombre de lignes montrées par un bloc de liste. */
 export const LIGNES_PAR_BLOC = 3
+/** Le signal des équipes montre tous les portefeuilles (huit au plus) : en couper un en cacherait un dépassement. */
+const LIGNES_SIGNAL_EQUIPES = 8
 
 // --- Forme de la sortie ---------------------------------------------------------------------------------------------------------------------
 
@@ -300,7 +302,9 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   }))
 
   // Signal des équipes
-  const signal: LigneListeFlash[] = l.ecarts.slice(0, LIGNES_PAR_BLOC).map((p) => ({
+  // Les dépassements d'abord (le plus fort en tête), puis les marges qui s'amenuisent, puis les coûts non renseignés ; tous les portefeuilles tiennent dans le bloc.
+  const parGravite = l.ecarts.toSorted((a, b) => (a.ecart ?? Number.MAX_SAFE_INTEGER) - (b.ecart ?? Number.MAX_SAFE_INTEGER))
+  const signal: LigneListeFlash[] = parGravite.slice(0, LIGNES_SIGNAL_EQUIPES).map((p) => ({
     id: null,
     titre: p.libelle,
     pastille:

@@ -12,6 +12,8 @@ export type OutilsChat = {
   api: ApiChat
   /** Contexte de la page affichée, envoyé avec chaque message (UX-E13-L1, F01) ; absent : `autre`. */
   contexte?: () => ContextePageApi
+  /** Chemin de la page affichée (sans la requête) : distingue les pages sans objet ni liste, qui ont toutes le contexte `autre`. */
+  chemin?: () => string
   /** Appelé avec l'ID d'un objet que l'assistant vient d'enregistrer : la page qui l'affiche se relit. */
   signaler?: (objet: string) => void
   stockage?: Storage | undefined
@@ -123,7 +125,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const sujet = ref<string | null>(null)
   /** Conversation mise de côté parce que la page a changé : le panneau le dit et propose de la reprendre. */
   const precedente = ref<{ id: string; titre: string; sujet: string | null } | null>(null)
-  const sujetPage = (): string => sujetDeContexte(outils.contexte?.() ?? { page: 'autre' })
+  const sujetPage = (): string => sujetDeContexte(outils.contexte?.() ?? { page: 'autre' }, outils.chemin?.())
 
   const memoriser = (): void => {
     const id = courante.value?.id ?? precedente.value?.id ?? null

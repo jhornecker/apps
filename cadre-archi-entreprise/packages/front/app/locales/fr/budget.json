@@ -818,8 +818,8 @@
     "legende_base": "base du trimestre",
     "panneau": {
       "besoin_capacite": "besoin / capacité",
-      "sur_capacite": "/ {capacite} ETP",
-      "excedent": "+{valeur}",
+      "sur_capacite": "pour {capacite} ETP disponibles",
+      "excedent": "+{valeur} en dépassement",
       "separateur": ", ",
       "sans_compensation": "Surcharge sans compensation ({surcharges}) : à lisser ou à décaler.",
       "surcharge": "Surcharge sur le trimestre : à lisser ou à décaler.",
@@ -1391,7 +1391,7 @@
     "glyphe_modifier": "✎",
     "modifier": "Modifier les paramètres de « {campagne} »",
     "modifier_info": "La nature, la période et les portefeuilles de la campagne",
-    "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre.",
+    "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent à l'étape Enveloppes. Tout est facultatif au départ : une campagne vide s'ouvre.",
     "fenetre": {
       "titre": "Créer une campagne",
       "titre_modifier": "Modifier la campagne",
