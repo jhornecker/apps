@@ -12,6 +12,7 @@ import CalendrierSaisie from '~/components/fiches/CalendrierSaisie.vue'
 import { rubriquesInitiative } from '~/utils/edition-rubriques'
 import type { SaisieCalendrierApi } from '~/api/objets.types'
 import { nomAffiche } from '~/utils/personnes'
+import ChampTags from '~/components/socle/ChampTags.vue'
 
 /**
  * Modification sur place d'une fiche : les champs que le serveur annonce modifiables passent en saisie, tous les autres
@@ -244,6 +245,13 @@ const enregistrer = async (forcer = false): Promise<void> => {
             :decrit="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
             @update:model-value="(v: string) => (saisie[c.cle] = v)"
           />
+          <ChampTags
+            v-else-if="c.kind === 'liste' && c.cle === 'tags'"
+            :id="id(c)"
+            :model-value="saisie[c.cle] ?? ''"
+            :decrit="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+            @update:model-value="(v: string) => (saisie[c.cle] = v)"
+          />
           <textarea
             v-else-if="c.kind === 'long'"
             :id="id(c)"
@@ -263,7 +271,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
             :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : c.kind === 'liste' ? `${id(c)}-aide` : undefined"
           >
           <p
-            v-if="c.kind === 'liste'"
+            v-if="c.kind === 'liste' && c.cle !== 'tags'"
             :id="`${id(c)}-aide`"
             class="aide"
           >
