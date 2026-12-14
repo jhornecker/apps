@@ -113,7 +113,7 @@ export type AdequationTechniqueApi = {
   propositionsVerdicts: PropositionsVerdictsLuesApi | null
   avis: AvisGeneralApi | null
   revue: RevueOngletApi
-  gestes: { noter: Geste; graphe: Geste; validerGraphe: Geste; /** « Modifier le schéma » (UX-E22-F08). */ schema: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
+  gestes: { noter: Geste; marquerRevue: Geste; graphe: Geste; validerGraphe: Geste; /** « Modifier le schéma » (UX-E22-F08). */ schema: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
   /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
   noms?: NomsApi
 }
