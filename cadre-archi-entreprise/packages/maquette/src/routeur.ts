@@ -1,6 +1,7 @@
 import type { enregistrerRoutes } from '../../api/src/routes.ts'
 // Charge l'ajout de `identite` à `FastifyRequest` (déclaré par le serveur) pour que les routes du vrai back se typent ici.
 import type {} from '../../api/src/serveur.ts'
+import { traduireAncienChemin } from '../../api/src/anciens-chemins.ts'
 import { CHEMINS, requeteDeCommande } from '../../api/src/chemins.ts'
 
 type FastifyInstance = Parameters<typeof enregistrerRoutes>[0]
@@ -50,7 +51,8 @@ export const creerRouteur = () => {
     const nomCommande = methode === 'POST' && urlAppelee.startsWith('/commandes/') ? urlAppelee.slice('/commandes/'.length) : ''
     const requeteCommande = nomCommande in CHEMINS ? requeteDeCommande(nomCommande, corpsAppele) : undefined
     const methodeEffective = requeteCommande?.methode ?? methode
-    const url = requeteCommande?.url ?? urlAppelee
+    // Les scénarios et tests peuvent écrire une lecture à l'ancien nom (`/objets/…`) : elle part sur le chemin anglais.
+    const url = requeteCommande?.url ?? traduireAncienChemin(urlAppelee)
     const corps = requeteCommande === undefined ? corpsAppele : requeteCommande.corps
     const [chemin = '', requete = ''] = url.split('?')
     const trouve = trouver(methodeEffective, chemin)

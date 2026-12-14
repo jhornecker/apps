@@ -6,7 +6,7 @@ import ListeGeree from '~/components/socle/ListeGeree.vue'
 import { type ActionConfig } from '~/utils/actions'
 import { configTache, corpsStatutTache, type EvenementAdrApi, type TacheAdrApi } from '~/utils/taches'
 import type { FicheVue } from '~/utils/fiches/types'
-import { nomAffiche } from '~/utils/personnes'
+import { libellePersonne, nomAffiche } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -68,7 +68,7 @@ const lignesTaches = computed(() =>
   taches.value.map((x) => ({
     id: x.id,
     libelle: x.libelle,
-    responsable: x.responsable,
+    responsable: libellePersonne(x.responsable, props.fiche.noms),
     echeance: date(x.echeance),
     origine: origine(x.revue),
     statut: x.statut,

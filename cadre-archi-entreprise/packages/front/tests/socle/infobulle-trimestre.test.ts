@@ -64,7 +64,7 @@ describe('InfobulleTrimestre (L6, R4)', () => {
     const lignes = [{ initiative: 'INI-012', titre: 'Lac de données', valeur: 150_000, reliquat: false, projetee: true, nature: null }]
     const w = mount(InfobulleTrimestre, { props: { libelle: 'T2 2027', infobulle: { ...essai, projete: 150_000, groupes: [{ portefeuille: 'finance', teinte: 3, valeur: 150_000, lignes }] }, formater, nom, unite: 'budget', ouvrable: true }, global })
     expect(w.get('[data-projete]').text().replace(/\s+/g, ' ')).toContain('150 k€')
-    expect(w.text()).toContain('projetée')
+    expect(w.text()).toContain('· retenue')
     await w.get('[data-fiche="INI-012"]').trigger('click')
     expect(w.emitted('ouvrir')).toEqual([['INI-012']])
     expect(monter().find('[data-projete]').exists()).toBe(false)

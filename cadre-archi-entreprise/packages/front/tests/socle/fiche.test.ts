@@ -66,6 +66,12 @@ describe('construireFiche', () => {
     expect(v.bandeau.map((c) => c.cle)).toEqual(['categorie', 'classement', 'priorite', 'completude'])
     expect(v.attributs.map((c) => c.cle)).toEqual(['sponsor']) // porteur null, classementEcheance absent ; l'échéance n'existe plus (fin calculée par le serveur)
   })
+  it('« validé par » d\'une décision montre le nom de l\'annuaire, l\'identifiant à défaut (annuaire partout, suite)', () => {
+    const decision = { ...fiche, objet: { id: 'ADR-001', type: 'decision', titre: 'Choix', statut: 'acceptee', validePar: 'c.bernard', corps: '', commentaires: [], piecesJointes: [] } } as unknown as FicheApi
+    const noms = { 'c.bernard': { nom: 'Claire Bernard', direction: null } }
+    expect(construireFiche({ ...decision, noms }).attributs.find((c) => c.cle === 'validePar')?.valeur).toBe('Claire Bernard')
+    expect(construireFiche(decision).attributs.find((c) => c.cle === 'validePar')?.valeur).toBe('c.bernard')
+  })
   it('sections de liens sortants selon la configuration, attributs de lien en colonnes', () => {
     const vise = v.sections.find((s) => s.cle === 'sortant_vise')
     expect(vise?.lignes).toMatchObject([{ id: 'G-03', titre: 'Souscription manuelle', statut: 'ouvert', champs: [{ cle: 'niveau', valeur: 'reduit' }] }])

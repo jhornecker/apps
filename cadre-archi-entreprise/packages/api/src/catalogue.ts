@@ -23,7 +23,7 @@ export type EntreeCatalogue = {
 }
 
 /** Les trois routes sans action de droits (LLD § 1.2) : sonde, identité, ouverture de l'écran Utilisateurs. */
-export const ROUTES_SANS_ACTION: readonly string[] = ['GET /sante', 'GET /moi', 'GET /parametrage/personnes/acces']
+export const ROUTES_SANS_ACTION: readonly string[] = ['GET /sante', 'GET /me', 'GET /settings/people/access']
 
 /** Commandes dont la méthode est POST mais qui ne font que lire (exports) : nature écrite, jamais déduite de la méthode (RG-CAT-02). */
 export const COMMANDES_EN_LECTURE: ReadonlySet<string> = new Set([

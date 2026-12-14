@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { PERMISSIONS } from '@cadre/application'
 import { z } from 'zod'
 import type { EntreeCatalogue } from './catalogue.ts'
+import { ANCIENS_CHEMINS } from './anciens-chemins.ts'
 import { cheminAlias, estMigree, parametresDe } from './chemins.ts'
 
 /**
@@ -87,7 +88,7 @@ const jsonSchema = (schema: z.ZodType, io: 'input' | 'output', global: Definitio
   }
 }
 
-/** `/objets/:id` → `/objets/{id}`. */
+/** `/objects/:id` → `/objects/{id}`. */
 export const cheminOpenApi = (chemin: string): string => chemin.replaceAll(/:([A-Za-z]+)/g, '{$1}')
 const parametresDeChemin = parametresDe
 
@@ -244,7 +245,8 @@ export const genererChemins = (catalogue: readonly EntreeCatalogue[]): string =>
   })
   return ['# Chemins des commandes par ressource', '', `Généré du catalogue (\`pnpm catalogue:api\`) : ${String(migrees.length)} commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).`,
     'Chemins en anglais (les noms d\'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l\'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.', '',
-    '**Lire les paramètres de chemin** : `{id}` est l\'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d\'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d\'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).', '', ...sections].join('\n')
+    '**Lire les paramètres de chemin** : `{id}` est l\'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d\'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d\'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).', '', ...sections, '## Lectures et routes écrites à la main (ancien → nouveau chemin)', '', 'Les lectures `GET` et les routes écrites à la main sont aussi en anglais ; les noms d\'opérations restent en français. `/sante` (sonde) ne change pas.', '',
+    '| Ancien chemin | Nouveau chemin |', '| --- | --- |', ...Object.entries(ANCIENS_CHEMINS).map(([a, n]) => `| \`${a}\` | \`${n}\` |`), ''].join('\n')
 }
 
 /**
@@ -257,5 +259,7 @@ export const genererCheminsFront = (catalogue: readonly EntreeCatalogue[]): stri
     .sort((a, b) => a.operation.localeCompare(b.operation))
     .map((e) => `  ${e.operation}: ['${e.methode}', '${cheminOpenApi(e.chemin).replace(/^\//, '')}'],`)
   return ['// Généré par `pnpm catalogue:api` (packages/api) depuis le catalogue d\'API : ne pas modifier à la main.', '// nom d\'opération → [verbe, chemin]. UX-E18-F13.',
-    "export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATCH' | 'DELETE', string]>> = {", ...lignes, '}', ''].join('\n')
+    "export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATCH' | 'DELETE', string]>> = {", ...lignes, '}', '',
+    '// Anciens chemins (lectures et routes écrites à la main) → chemins anglais : les clients écrivent l\'ancien nom, le transport envoie le nouveau.',
+    'export const CHEMINS_ANCIENS: Readonly<Record<string, string>> = {', ...Object.entries(ANCIENS_CHEMINS).map(([a, n]) => `  '${a.replace(/^\//, '')}': '${n.replace(/^\//, '')}',`), '}', ''].join('\n')
 }

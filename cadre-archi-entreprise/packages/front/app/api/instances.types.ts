@@ -1,5 +1,5 @@
 // Types de réponse du domaine « instances » (agenda, transcriptions, décisions) : déplacés de `utils/` et des composants (LLD clients d'API § 2.2). Aucune règle ici.
-import type { PersonneApi } from '~/utils/personnes'
+import type { NomsApi, PersonneApi } from '~/utils/personnes'
 
 /** Une séance de l'agenda d'une instance, telle que la rend `GET /agenda` (calculée par le serveur). */
 export type SeanceApi = { id: string; titre: string; date: string; statut: string; dureeMin: number; decisions: number }
@@ -27,6 +27,8 @@ export type SegmentTranscription = { locuteur: string; debut: string | null; tex
 export type VueTranscriptionApi = {
   transcription: { fournisseur: FournisseurTranscription; reference: string; importeLe: string; importePar: string; intervenants: string[]; segments: SegmentTranscription[] }
   empreinte: string
+  /** Nom de la personne qui a importé la transcription (annuaire), par identifiant. */
+  noms?: NomsApi
 }
 export type FournisseursTranscriptionApi = { fournisseurs: FournisseurTranscription[]; defaut: FournisseurTranscription }
 export type InvitationApi = { sujet: string; texte: string }

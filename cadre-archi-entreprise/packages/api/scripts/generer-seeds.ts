@@ -171,7 +171,7 @@ for (const [id, titre, origine, statut, porteur, indicateur, horizon] of ENJEUX)
     ...commun('2026-02-02', ARCHI, '2026-09-14'), id, type: 'enjeu', niveau: 'operationnel', titre, origine, statut, porteur, indicateur: null, horizon,
     resultatsCles: [{ id: 'KR-1', libelle, mode, unite, depart, actuel, cible, echeance: null, calcul: null, misAJourLe: '2026-09-14' }],
     liens: [...(parent === undefined ? [] : [{ type: 'repond_a', cible: parent }]), ...(ENJEUX_VISANT[id] ?? []).map((cible) => ({ type: 'vise', cible }))],
-    corps: `## Pourquoi\n\n${titre}. Enjeu repris du schéma directeur et suivi par ${porteur}.\n\n## Indicateur\n\n${indicateur}.\n`,
+    corps: `## Pourquoi\n\n${titre}. Enjeu repris du schéma directeur.\n\n## Indicateur\n\n${indicateur}.\n`,
   })
 }
 for (const [id, titre, porteur, horizon] of STRATEGIQUES) {

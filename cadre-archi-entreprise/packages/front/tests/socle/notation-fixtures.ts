@@ -2176,7 +2176,8 @@ export const onglet: OngletNotationApi = {
       "permis": true,
       "raison": null
     }
-  }
+  },
+  "noms": {}
 }
 
 export const ongletLecteur: OngletNotationApi = {
@@ -2561,7 +2562,8 @@ export const ongletLecteur: OngletNotationApi = {
       "permis": false,
       "raison": "role"
     }
-  }
+  },
+  "noms": {}
 }
 
 export const apercuDetteForte: ApercuNotation = {
@@ -2972,7 +2974,8 @@ export const synthese: SyntheseNotationApi = {
   "noter": {
     "permis": true,
     "raison": null
-  }
+  },
+  "noms": {}
 }
 
 export const syntheseSansNote: SyntheseNotationApi = {
@@ -3075,7 +3078,8 @@ export const syntheseSansNote: SyntheseNotationApi = {
   "noter": {
     "permis": true,
     "raison": null
-  }
+  },
+  "noms": {}
 }
 
 export const adequationTechnique: AdequationTechniqueApi = {
@@ -3311,7 +3315,8 @@ export const adequationTechnique: AdequationTechniqueApi = {
       "raison": null
     },
     "ncAOuvrir": 0
-  }
+  },
+  "noms": {}
 }
 
 export const adequationTechniqueLecteur: AdequationTechniqueApi = {
@@ -3547,7 +3552,8 @@ export const adequationTechniqueLecteur: AdequationTechniqueApi = {
       "raison": "role"
     },
     "ncAOuvrir": 0
-  }
+  },
+  "noms": {}
 }
 
 export const adequationFonctionnelle: AdequationFonctionnelleApi = {
@@ -3657,7 +3663,8 @@ export const adequationFonctionnelle: AdequationFonctionnelleApi = {
       "permis": true,
       "raison": null
     }
-  }
+  },
+  "noms": {}
 }
 
 export const apercuAdequationTechnique: AdequationTechniqueApi = {
@@ -3900,7 +3907,8 @@ export const apercuAdequationTechnique: AdequationTechniqueApi = {
       "raison": null
     },
     "ncAOuvrir": 0
-  }
+  },
+  "noms": {}
 }
 
 export const syntheseAdequation: SyntheseAdequationApi = {
@@ -4000,5 +4008,6 @@ export const syntheseAdequation: SyntheseAdequationApi = {
       "permis": true,
       "raison": null
     }
-  }
+  },
+  "noms": {}
 }

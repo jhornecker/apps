@@ -20,8 +20,8 @@ export const enregistrerRoutesAdherences = (serveur: FastifyInstance, deps: Deps
   }), SortiePropositionAdherence, (c, e) => c.proposerQualificationAdherence(e))
   commande(serveur, deps, 'genererNoteArbitrage', strict({ a: IniId, b: IniId }), SortieNoteArbitrage, (c, e) => c.genererNoteArbitrage(e))
   // Matrice (L4-E03-F03) : filtres en listes séparées par des virgules
-  lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)), portee: optionnel(z.enum(PORTEES_MATRICE_ADHERENCES)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
-  lecture(serveur, deps, '/adherences/ordre', z.object({}), OrdreConstruction, (c) => c.lireOrdreConstruction())
+  lecture(serveur, deps, '/adherences/matrix', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)), portee: optionnel(z.enum(PORTEES_MATRICE_ADHERENCES)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
+  lecture(serveur, deps, '/adherences/order', z.object({}), OrdreConstruction, (c) => c.lireOrdreConstruction())
   lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
-  lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
+  lecture(serveur, deps, '/adherences/settings', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
 }

@@ -25,9 +25,9 @@ export const enregistrerRoutesValeur = (serveur: FastifyInstance, deps: DepsRout
     nature: z.array(NatureValeur).max(NatureValeur.options.length).optional(),
     valeurAttendue: nul(z.string().max(2000)),
   }), Objet, (c, e) => c.noterValeur(e), { bodyLimit: 16_384 })
-  lecture(serveur, deps, '/objets/:id/valeur/apercu', z.object({
+  lecture(serveur, deps, '/objects/:id/value/preview', z.object({
     id: IniId, valeurMetier: noteRequete, urgence: noteRequete, reductionRisque: noteRequete, effetLevier: noteRequete, taille: noteRequete,
   }), ApercuValeur, (c, e) => c.apercuValeur(e))
   // Écran de décision (UX-E08-F02, RG-VPB-06) : accepter une porte B franchie sans valeur déclarée est annoncé refusé.
-  lecture(serveur, deps, '/objets/:id/decision/gestes', z.object({ id: DecisionId }), GestesDecision, (c, e) => c.lireGestesDecision(e))
+  lecture(serveur, deps, '/objects/:id/decision/actions', z.object({ id: DecisionId }), GestesDecision, (c, e) => c.lireGestesDecision(e))
 }

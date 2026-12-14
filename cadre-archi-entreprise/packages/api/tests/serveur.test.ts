@@ -62,7 +62,7 @@ describe('authentification des appels', () => {
     const r = await serveur.inject({ method: 'GET', url: '/moi', headers: bearer('jeton-sans-role') })
     expect(r.statusCode).toBe(200)
     expect(r.json()).toEqual({ id: 'u-0', roles: [] })
-    for (const url of ['/moi', '/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs', '/idees/IDE-001', '/idees/IDE-001/documents'])
+    for (const url of ['/me', '/ideas', '/ideas/stakes', '/ideas/matcher', '/ideas/my-matches', '/ideas/IDE-001', '/ideas/IDE-001/documents'])
       expect(routeSansRole('GET', url), url).toBe(true)
     for (const url of ['/commandes/deposerIdee', '/commandes/soutenirIdee', '/ideas/IDE-001/support', '/ideas/IDE-001/pass', '/ideas/IDE-001/comment'])
       expect(routeSansRole('POST', url), url).toBe(true)

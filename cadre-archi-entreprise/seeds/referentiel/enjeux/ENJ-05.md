@@ -32,7 +32,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Réduire de 15 % le coût de run du SI. Enjeu repris du schéma directeur et suivi par l.petit.
+Réduire de 15 % le coût de run du SI. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

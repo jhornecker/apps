@@ -29,15 +29,15 @@ export const enregistrerRoutesPortefeuilles = (serveur: FastifyInstance, deps: D
   commande(serveur, deps, 'modifierEquipe', EntreeModifierEquipe, sortieEquipe, (c, e) => c.modifierEquipe(e))
   commande(serveur, deps, 'affecterEquipeInitiative', EntreeAffecterEquipeInitiative, sortieObjet, (c, e) => c.affecterEquipeInitiative(e))
   commande(serveur, deps, 'rattacherEquipe', EntreeRattacherEquipe, z.object({ lots: z.number().int(), initiatives: z.number().int() }), (c, e) => c.rattacherEquipe(e))
-  lecture(serveur, deps, '/equipes', z.object({}), SortieEquipes, (c) => c.lireEquipes())
-  lecture(serveur, deps, '/equipes/ecart', EntreeEcartEquipes, SortieEcartEquipes, (c, e) => c.lireEcartEquipes(e))
+  lecture(serveur, deps, '/teams', z.object({}), SortieEquipes, (c) => c.lireEquipes())
+  lecture(serveur, deps, '/teams/gap', EntreeEcartEquipes, SortieEcartEquipes, (c, e) => c.lireEcartEquipes(e))
   // LLD exercice-budgetaire § 2.3 : aperçus des fenêtres d'enveloppe (voyant) et d'équipe (coût facial), à la frappe ; rien n'est stocké.
-  lecture(serveur, deps, '/equipes/ecart/apercu', z.object({ trimestre: z.string().max(7), portefeuille: CodeParametre, enveloppe: optionnel(z.coerce.number().int().min(0).max(100_000_000_000)) }),
+  lecture(serveur, deps, '/teams/gap/preview', z.object({ trimestre: z.string().max(7), portefeuille: CodeParametre, enveloppe: optionnel(z.coerce.number().int().min(0).max(100_000_000_000)) }),
     SortieApercuEcartEquipes, (c, e) => c.apercuEcartEquipes(e))
-  lecture(serveur, deps, '/equipes/apercu-cout', z.object({ coutInternes: optionnel(z.coerce.number().int().min(0).max(1_000_000_000)), coutExternes: optionnel(z.coerce.number().int().min(0).max(1_000_000_000)) }),
+  lecture(serveur, deps, '/teams/cost-preview', z.object({ coutInternes: optionnel(z.coerce.number().int().min(0).max(1_000_000_000)), coutExternes: optionnel(z.coerce.number().int().min(0).max(1_000_000_000)) }),
     SortieApercuCoutEquipe, (c, e) => c.apercuCoutEquipe(e))
-  lecture(serveur, deps, '/portefeuilles', z.object({}), SortiePortefeuilles, (c) => c.lirePortefeuilles())
-  lecture(serveur, deps, '/objets/:id/alertes', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
-  lecture(serveur, deps, '/objets/:id/lots', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))
-  lecture(serveur, deps, '/lots', z.object({ initiative: optionnel(IniId), statut: optionnel(StatutLot) }), SortieLots, (c, e) => c.listerLots(e))
+  lecture(serveur, deps, '/portfolios', z.object({}), SortiePortefeuilles, (c) => c.lirePortefeuilles())
+  lecture(serveur, deps, '/objects/:id/alerts', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
+  lecture(serveur, deps, '/objects/:id/work-packages', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))
+  lecture(serveur, deps, '/work-packages', z.object({ initiative: optionnel(IniId), statut: optionnel(StatutLot) }), SortieLots, (c, e) => c.listerLots(e))
 }

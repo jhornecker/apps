@@ -13,6 +13,6 @@ export const enregistrerRoutesLots = (serveur: FastifyInstance, deps: DepsRoutes
   commande(serveur, deps, 'validerLot', strict({ id: LotEcritureId, vu: strict({ modifieLe: z.string().max(40), operations: z.number().int().min(0).max(2000) }) }), LotEcriture, (c, e) => c.validerLot({ id: e.id, moyen: 'page_cadre', vu: e.vu }))
   commande(serveur, deps, 'refuserLot', strict({ id: LotEcritureId }), LotEcriture, (c, e) => c.refuserLot(e.id))
   commande(serveur, deps, 'appliquerLot', strict({ id: LotEcritureId }), LotEcriture, (c, e) => c.appliquerLot(e.id))
-  lecture(serveur, deps, '/lots-ecriture', z.object({}), z.array(LotEcriture), (c) => c.listerLotsEcriture())
-  lecture(serveur, deps, '/lots-ecriture/:id', z.object({ id: LotEcritureId }), LotEcriture, (c, e) => c.lireLot(e.id))
+  lecture(serveur, deps, '/write-batches', z.object({}), z.array(LotEcriture), (c) => c.listerLotsEcriture())
+  lecture(serveur, deps, '/write-batches/:id', z.object({ id: LotEcritureId }), LotEcriture, (c, e) => c.lireLot(e.id))
 }

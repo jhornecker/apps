@@ -14,11 +14,11 @@ export const enregistrerRoutesDependancesValidation = (serveur: FastifyInstance,
     ...dependance, nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)), livrableAttendu: nul(z.string().max(500)), aConfirmer: optionnel(z.boolean()),
   }), SortieResultatDependance, (c, e) => c.declarerDependance(e))
   commande(serveur, deps, 'retirerDependance', strict(dependance), SortieResultatDependance, (c, e) => c.retirerDependance(e))
-  lecture(serveur, deps, '/objets/:id/dependances', z.object({ id: IniId }), SortieDependancesInitiative, (c, e) => c.lireDependancesInitiative(e))
-  lecture(serveur, deps, '/dependances/non-tenues', z.object({ portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre) }), SortieDependancesNonTenues, (c, e) => c.lireDependancesNonTenues(e))
+  lecture(serveur, deps, '/objects/:id/dependencies', z.object({ id: IniId }), SortieDependancesInitiative, (c, e) => c.lireDependancesInitiative(e))
+  lecture(serveur, deps, '/dependencies/unmet', z.object({ portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre) }), SortieDependancesNonTenues, (c, e) => c.lireDependancesNonTenues(e))
 
   // Validation (L4-E10, UX-E21) : revues d'engagement (portes A et B, revues intermédiaires) en lecture, complexité ; rien ne bloque, les alertes sont calculées à la lecture
-  lecture(serveur, deps, '/objets/:id/validation', z.object({ id: IniId }), SortieValidation, (c, e) => c.lireValidation(e))
+  lecture(serveur, deps, '/objects/:id/validation', z.object({ id: IniId }), SortieValidation, (c, e) => c.lireValidation(e))
   commande(serveur, deps, 'proposerComplexite', strict({ id: IniId }), z.object({ propose: CodeParametre.nullable(), justification: z.string().nullable(), mode: z.enum(['propose', 'indisponible']) }), (c, e) => c.proposerComplexite(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'validerComplexite', strict({ id: IniId, complexite: CodeParametre }), sortieObjet, (c, e) => c.validerComplexite(e))
   // Dossier d'une revue d'engagement (UX-E21-R5) : porte A, deck de la porte B ou revue intermédiaire ; les autres commandes de revue sont dans routes-revues.ts

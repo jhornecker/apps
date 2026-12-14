@@ -59,6 +59,18 @@ describe('composants partagés de la notation', () => {
     expect(mount(PastilleProvenance, { props: { provenance: 'calcul' }, global: global() }).find('.infobulle').exists()).toBe(false)
   })
 
+  it('la provenance d\'un critère montre le nom de l\'auteur (annuaire), l\'identifiant à défaut', async () => {
+    const noms = { 'a.durand': { nom: 'Camille Durand', direction: null } }
+    const trace = { valeur: 'moyenne', provenance: 'saisi' as const, par: 'a.durand', le: '2026-03-18' }
+    const avec = mount(ChampCritere, { props: { critere: 'dette', modelValue: 'moyenne', trace, modifiable: true, noms }, global: global() })
+    expect(avec.find('.auteur').text()).toContain('Camille Durand')
+    expect(avec.find('.auteur').text()).not.toContain('a.durand')
+    await avec.find('.infobulle').trigger('mouseenter')
+    expect(avec.find('[role="tooltip"]').text()).toContain('Camille Durand')
+    const sans = mount(ChampCritere, { props: { critere: 'dette', modelValue: 'moyenne', trace, modifiable: true }, global: global() })
+    expect(sans.find('.auteur').text()).toContain('a.durand')
+  })
+
   it('choix à trois crans : « — non renseigné » puis les niveaux, radios groupés et libellés ; la saisie remonte le code', async () => {
     const w = mount(ChampCritere, { props: { critere: 'dette', modelValue: 'moyenne', trace: onglet.notation.criteres.dette, modifiable: true }, global: global() })
     const radios = w.findAll('input[type="radio"]')

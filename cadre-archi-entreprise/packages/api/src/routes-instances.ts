@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { ActionRevue, DecisionId, DateIso, OrganeInstance, IniId, InstanceId, Objet, PreferencesNotifications, ReglagesNotifications, CodeParametre, ALERTES_DECISION, EXTENSIONS, TypeInstance } from '@cadre/domaine'
+import { ActionRevue, PersonneDesignee, DecisionId, DateIso, OrganeInstance, IniId, InstanceId, Objet, PreferencesNotifications, ReglagesNotifications, CodeParametre, ALERTES_DECISION, EXTENSIONS, TypeInstance } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieAgenda, SortieEcheancesInstances } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -14,16 +14,16 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
   }), (c) => c.envoyerAlertes())
   commande(serveur, deps, 'configurerNotifications', ReglagesNotifications, ReglagesNotifications, (c, e) => c.configurerNotifications(e))
   commande(serveur, deps, 'definirPreferencesNotifications', PreferencesNotifications, PreferencesNotifications, (c, e) => c.definirPreferencesNotifications(e))
-  lecture(serveur, deps, '/notifications/reglages', z.object({}), ReglagesNotifications, (c) => c.lireReglagesNotifications())
+  lecture(serveur, deps, '/notifications/settings', z.object({}), ReglagesNotifications, (c) => c.lireReglagesNotifications())
   lecture(serveur, deps, '/notifications/preferences', z.object({}), PreferencesNotifications, (c) => c.lirePreferencesNotifications())
 
   // Séances des instances (comité de portefeuille, comité DSI, revue d'architecture)
   lecture(serveur, deps, '/extensions', z.object({}), z.object({ actives: z.array(z.enum(EXTENSIONS)) }), (c) => c.lireExtensions())
   lecture(serveur, deps, '/agenda', z.object({ typeInstance: optionnel(TypeInstance), portefeuille: optionnel(CodeParametre) }), SortieAgenda, (c, e) => c.lireAgenda(e))
-  lecture(serveur, deps, '/agenda/echeances', z.object({}), SortieEcheancesInstances, (c) => c.lireEcheancesInstances())
-  lecture(serveur, deps, '/decisions/:id/alertes', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
+  lecture(serveur, deps, '/agenda/deadlines', z.object({}), SortieEcheancesInstances, (c) => c.lireEcheancesInstances())
+  lecture(serveur, deps, '/decisions/:id/alerts', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
   commande(serveur, deps, 'planifierRevue', strict({
-    typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(z.string())), titre: optionnel(z.string()),
+    typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(PersonneDesignee)), titre: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.planifierRevue(e))
   commande(serveur, deps, 'proposerOrdreDuJour', strict({ revue: InstanceId }), z.object({
     revue: InstanceId,

@@ -21,8 +21,8 @@ export const jouerScenario = async (routeur: Routeur, horloge: HorlogeMaquette):
   await commande('mettreAJourApplication', { id: 'APP-001', version: '9.1' })
   // APP-010 : la fiche des maquettes de l'adéquation (UX-E19) : critères fonctionnels et dette renseignés, 850 utilisateurs
   // Responsables désignés par leur identifiant d'annuaire : la fiche affiche leur nom, pas l'identifiant.
-  await commande('mettreAJourApplication', { id: 'APP-010', responsableMetier: 'u-sophie', responsableIt: 'u-thomas' })
-  await commande('mettreAJourApplication', { id: 'APP-002', responsableMetier: 'u-lea', responsableIt: 'u-thomas' })
+  await commande('mettreAJourApplication', { id: 'APP-010', responsableMetier: { annuaire: 'u-sophie' }, responsableIt: { annuaire: 'u-thomas' } })
+  await commande('mettreAJourApplication', { id: 'APP-002', responsableMetier: { annuaire: 'u-lea' }, responsableIt: { annuaire: 'u-thomas' } })
   // La technologie de la fiche (Java) est liée : « Fin de support » de l'onglet technique et « Technologies » des caractéristiques disent la même chose.
   await commande('gererLien', { id: 'APP-010', action: 'ajouter', lien: { type: 'utilise', cible: 'TEC-003', versions: ['11'] } })
   // Les deux onglets sont écrits comme sur l'écran (avis général obligatoire, verdicts à trois niveaux, graphe validé) : la mise à jour porte sa date et son auteur.

@@ -57,7 +57,7 @@ describe('client chat', () => {
   })
 
   it('le lien du fichier d’arbitrage passe par le BFF, identifiants encodés', () => {
-    expect(urlArbitrageChat({ conversation: 'CNV-1', proposition: 'PRO 1' })).toBe('/api/chat/conversations/CNV-1/propositions/PRO%201/arbitrage.xlsx')
+    expect(urlArbitrageChat({ conversation: 'CNV-1', proposition: 'PRO 1' })).toBe('/api/chat/conversations/CNV-1/proposals/PRO%201/arbitrage.xlsx')
     expect(PREFIXES).toEqual(['chat/'])
   })
 })

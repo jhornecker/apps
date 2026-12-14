@@ -9,7 +9,7 @@ import { optionnel, PPTX } from './routes-communs.ts'
 export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   const strict = z.strictObject
   // Roadmap en lecture seule (UX-E12-F03) : les dates des initiatives, sans composition ni sélection
-  lecture(serveur, deps, '/roadmap/vues', z.strictObject({
+  lecture(serveur, deps, '/roadmap/views', z.strictObject({
     exercice: optionnel(ExerciceId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.enum(['1', '0']).transform((v) => v === '1')),
   }), SortieVueRoadmap, (c, e) => c.lireRoadmapVues(e))
   // Export pptx de la Roadmap en vision simple : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké

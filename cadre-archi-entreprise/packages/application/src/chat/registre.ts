@@ -87,12 +87,15 @@ const coupe = (s: string, max: number): string => (s.length > max ? `${s.slice(0
 const REFS = ['initiatives', 'decisions', 'referentiel'] as const satisfies readonly Perimetre[]
 
 /** Personnes désignées d'une fiche rendues par leur nom affiché (texte, nom d'annuaire ou identifiant) : l'assistant ne lit jamais la forme `{ annuaire }`. */
-const nomsDesDesignes = (f: Fiche): Record<string, string | null> => {
+const nomsDesDesignes = (f: Fiche): Record<string, unknown> => {
   const o = f.objet
   const nom = (p: PersonneDesignee | null): string | null => nomPersonneDesignee(p, f.noms)
   if (o.type === 'initiative' || o.type === 'enjeu') return { porteur: nom(o.porteur) }
   if (o.type === 'nc') return { responsable: nom(o.responsable) }
   if (o.type === 'capacite') return { responsableMetier: nom(o.responsableMetier) }
+  if (o.type === 'application') return { responsableMetier: nom(o.responsableMetier), responsableIt: nom(o.responsableIt) }
+  if (o.type === 'decision') return { decideur: nom(o.decideur), taches: o.taches.map((t) => ({ ...t, responsable: nom(t.responsable) })) }
+  if (o.type === 'instance') return { membres: o.membres.map((m) => nom(m)), actions: o.actions.map((a) => ({ ...a, responsable: nom(a.responsable) })) }
   return {}
 }
 

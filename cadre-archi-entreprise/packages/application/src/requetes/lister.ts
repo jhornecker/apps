@@ -35,7 +35,7 @@ export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & 
 }
 
 /** Colonnes de liste qui portent une personne désignée (texte libre ou annuaire). */
-const COLONNES_PERSONNE: ReadonlySet<string> = new Set(['porteur', 'responsable', 'responsableMetier'])
+const COLONNES_PERSONNE: ReadonlySet<string> = new Set(['porteur', 'responsable', 'responsableMetier', 'decideur'])
 const personneDe = (o: Objet, cle: string): PersonneDesignee | null => {
   if (!COLONNES_PERSONNE.has(cle)) return null
   const v: unknown = (o as Record<string, unknown>)[cle]

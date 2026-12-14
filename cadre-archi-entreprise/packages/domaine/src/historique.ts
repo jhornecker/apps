@@ -173,7 +173,13 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
   if (champ === 'enveloppeLignes') return resumerEnveloppeLignes(valeur)
   const membre = MEMBRE_RESUME.get(champ)
   if (membre !== undefined) return membreResume(valeur, membre[0], membre[1])
-  if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted(comparerCodes).join(',')
+  // Liste de codes, de textes ou de personnes désignées (membres d'une instance : texte libre ou `{ annuaire: id }`, rendu par l'identifiant).
+  if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string' || (estObjet(v) && Object.keys(v).length === 1 && typeof v['annuaire'] === 'string'))) {
+    const refs = valeur.map((v) => (typeof v === 'string' ? v : String((v as Record<string, unknown>)['annuaire'])))
+    return refs.length === 0 ? null : refs.toSorted(comparerCodes).join(',')
+  }
+  // Personne désignée par l'annuaire (`{ annuaire: id }`) : son identifiant, que l'écran remplace par le nom (LLD annuaire-partout-suite § 2.1).
+  if (estObjet(valeur) && Object.keys(valeur).length === 1 && typeof valeur['annuaire'] === 'string') return valeur['annuaire']
   return scalaire(valeur) ? valeur : null
 }
 

@@ -54,7 +54,7 @@ const adrAvantRevue = (c: ContexteRevue, r: ReglagesNotifications['adrAvantRevue
         architecte: c.architectes,
         decideur: [referencePersonneDesignee(adr.decideur)],
         porteur: [referencePersonneDesignee(c.initiativeDe(adr)?.porteur)],
-        membre: c.revue.membres,
+        membre: c.revue.membres.map((m) => referencePersonneDesignee(m)),
       }),
     })
   }
@@ -73,7 +73,7 @@ const revueProche = (c: ContexteRevue, r: ReglagesNotifications['revueProche']):
       architecte: c.architectes,
       decideur: c.adrsDeLaRevue.map((a) => referencePersonneDesignee(a.decideur)),
       porteur: c.adrsDeLaRevue.map((a) => referencePersonneDesignee(c.initiativeDe(a)?.porteur)),
-      membre: c.revue.membres,
+      membre: c.revue.membres.map((m) => referencePersonneDesignee(m)),
     }),
   }]
 }
@@ -96,7 +96,7 @@ const dossierIncomplet = (c: ContexteRevue, r: ReglagesNotifications['dossierInc
         architecte: c.architectes,
         decideur: [referencePersonneDesignee(adr.decideur)],
         porteur: [referencePersonneDesignee(ini.porteur)],
-        membre: c.revue.membres,
+        membre: c.revue.membres.map((m) => referencePersonneDesignee(m)),
       }),
     })
   }

@@ -34,7 +34,8 @@ export const Instance = z.strictObject({
   portefeuille: CodeParametre.nullable().default(null),
   date: DateIso,
   dureeMin: z.number().int().min(1),
-  membres: z.array(z.string().trim().min(1)).default([]),
+  /** Chaque membre est une personne désignée : texte libre ou référence d'annuaire (TECH-E02-F09). */
+  membres: z.array(personneDesignee()).default([]),
   ordreDuJourValideLe: DateIso.nullable().default(null),
   packEnvoyeLe: DateIso.nullable().default(null),
   actions: z.array(ActionRevue).default([]),

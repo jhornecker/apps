@@ -26,6 +26,15 @@ describe('utils historique : valeurs, champs et sources', () => {
     expect(valeurHistorique('enveloppe', 600_000, f, 'phrase')).not.toContain('k€k€')
     expect(valeurHistorique('run', 45_000, f, 'phrase')).not.toContain('k€k€')
   })
+  it('un champ personne montre le nom de l\'annuaire (liste comprise), l\'identifiant ou le texte libre sinon (annuaire partout, suite)', () => {
+    const noms = { 'l.petit': { nom: 'Laure Petit', direction: null }, 'u-lea': { nom: 'Léa Moreau', direction: null } }
+    expect(valeurHistorique('responsableMetier', 'l.petit', f, 'phrase', noms)).toBe('Laure Petit')
+    expect(valeurHistorique('responsableMetier', 'u-lea', f, 'phrase', noms)).toBe('Léa Moreau')
+    expect(valeurHistorique('membres', 'l.petit,x.inconnu', f, 'phrase', noms)).toBe('Laure Petit, x.inconnu')
+    expect(valeurHistorique('porteur', 'Direction générale', f, 'phrase', noms)).toBe('Direction générale')
+    expect(valeurHistorique('responsableMetier', 'l.petit', f, 'phrase')).toBe('l.petit')
+    expect(valeurHistorique('titre', 'l.petit', f, 'phrase', noms)).toBe('l.petit')
+  })
   it('vide, booléen, pourcentage, nombre, code neutre traduit', () => {
     expect(valeurHistorique('rang', null, f, 'tableau')).toBe('—')
     expect(valeurHistorique('active', true, f, 'tableau')).toBe('oui')

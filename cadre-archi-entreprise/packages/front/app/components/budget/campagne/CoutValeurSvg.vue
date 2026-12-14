@@ -29,7 +29,7 @@ const points = computed(() => props.donnees.points.map((p) => {
 }))
 const valeur = (p: PointCoutValeurApi): string => n(p.valeur, 'dixieme')
 const quadrant = (p: PointCoutValeurApi): string => t(`valeur.cout_valeur.quadrant.${p.quadrant}`)
-const situation = (p: PointCoutValeurApi): string => t(`valeur.cout_valeur.situation.${p.situation}`)
+const situation = (p: PointCoutValeurApi): string => t(`situation_exercice.situation.${p.situation}`)
 const etiquette = (p: PointCoutValeurApi): string => t('valeur.cout_valeur.point', {
   id: p.initiative, titre: p.titre, portefeuille: nomPtf(p.portefeuille), cout: formaterK(p.cout), valeur: valeur(p), quadrant: quadrant(p), situation: situation(p),
 })

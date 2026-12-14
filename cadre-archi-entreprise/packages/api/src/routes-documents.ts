@@ -21,8 +21,8 @@ export const enregistrerRoutesDocuments = (serveur: FastifyInstance, deps: DepsR
     // Base64 : un tiers de plus que le fichier, plus l'enveloppe JSON.
     { bodyLimit: Math.ceil(tailleMax * 1.4) + 4096 },
   )
-  decrire(serveur, { methode: 'GET', chemin: '/objets/:id/documents', operation: 'telechargerPieceJointe', action: 'telechargerPieceJointe', nature: 'lecture', sortie: 'fichier' })
-  serveur.get('/objets/:id/documents', async (req, reponse) => {
+  decrire(serveur, { methode: 'GET', chemin: '/objects/:id/documents', operation: 'telechargerPieceJointe', action: 'telechargerPieceJointe', nature: 'lecture', sortie: 'fichier' })
+  serveur.get('/objects/:id/documents', async (req, reponse) => {
     const requete = z.object({ id: Id }).safeParse(req.params)
     const chemin = z.object({ chemin: z.string().min(1).max(512) }).safeParse(req.query)
     if (!requete.success || !chemin.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'requete', detail: 'invalide' } })

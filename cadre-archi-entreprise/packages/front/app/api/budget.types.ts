@@ -1,4 +1,5 @@
 import type { AlerteLigneApi, PrioriteGrille, StatutBudgetGrille } from '~/utils/grille'
+import type { NomsApi } from '~/utils/personnes'
 import type { NiveauValeurApi, NotesValeurApi } from '~/utils/valeur'
 
 /**
@@ -183,7 +184,7 @@ export type ResumeSnapshotApi = {
   /** Annoncé par le serveur (snapshot manuel de l'exercice ouvert). La restauration est retirée (RV33). */
   actable: boolean
 }
-export type ListeSnapshotsApi = { snapshots: readonly ResumeSnapshotApi[]; dernier: string | null; depuisDernierSnapshot: number }
+export type ListeSnapshotsApi = { snapshots: readonly ResumeSnapshotApi[]; dernier: string | null; depuisDernierSnapshot: number; noms?: NomsApi }
 
 export type ChampEcartInitiativeApi = 'priorite' | 'statutBudget' | 'coutTotalDemande' | 'coutTotalAlloue' | 'buildExercice' | 'runAnnuel' | 'campagneRetenue'
 export type EcartBudgetApi =

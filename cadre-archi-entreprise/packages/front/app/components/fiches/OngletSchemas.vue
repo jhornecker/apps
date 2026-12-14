@@ -2,9 +2,11 @@
 import IconeExport from '~/components/socle/IconeExport.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { useApiSchemas } from '~/api/schemas'
+import EditeurSchema from '~/components/schemas/EditeurSchema.vue'
 import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
-import { contenuEditable, lireContenu, NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
+import { NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -21,22 +23,22 @@ const { aRole } = useSession()
 const api = useApiSchemas()
 const { traduire } = useEnvoi()
 const niveauActif = ref<Niveau>('c1')
+const titreInitiative = ref('')
 const enGrand = ref(false)
 const peutGenerer = computed(() => aRole('architecte'))
 
-type Etat = { chargement: boolean; vue: VueSchemaApi | null; occupe: boolean; erreur: string; degrade: boolean; precision: string; edition: boolean; source: string }
+type Etat = { chargement: boolean; vue: VueSchemaApi | null; occupe: boolean; erreur: string; degrade: boolean; precision: string; edition: boolean }
 const etats = ref<Record<Niveau, Etat>>({
-  c1: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false, source: '' },
-  c2: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false, source: '' },
+  c1: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false },
+  c2: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false },
 })
-const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
+const lien = (chemin: string): string => `/api/objects/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
 
 const charger = async (n: Niveau): Promise<void> => {
   const e = etats.value[n]
   try {
     e.vue = (await api.lireSchema({ initiative: props.id, niveau: n })).schema
-    e.source = e.vue === null ? '' : contenuEditable(e.vue.source)
     e.erreur = ''
   } catch (error_) {
     e.erreur = traduire(error_)
@@ -44,7 +46,18 @@ const charger = async (n: Niveau): Promise<void> => {
     e.chargement = false
   }
 }
-onMounted(() => NIVEAUX_SCHEMA.forEach((n) => void charger(n)))
+onMounted(() => {
+  NIVEAUX_SCHEMA.forEach((n) => void charger(n))
+  void useApiObjets().lireFiche({ id: props.id }).then((f) => { titreInitiative.value = f.objet.titre }).catch(() => undefined)
+})
+const disponibles = computed<Record<Niveau, boolean>>(() => ({ c1: etats.value.c1.vue !== null, c2: etats.value.c2.vue !== null }))
+/** Onglets C1 / C2 de l'éditeur : on ferme l'éditeur d'un niveau pour ouvrir celui de l'autre. */
+const changerNiveau = (de: Niveau, vers: Niveau): void => {
+  if (!disponibles.value[vers]) return
+  etats.value[de].edition = false
+  niveauActif.value = vers
+  etats.value[vers].edition = true
+}
 
 const lancer = async (n: Niveau, appel: () => Promise<ResultatSchemaApi>): Promise<void> => {
   const e = etats.value[n]
@@ -65,13 +78,11 @@ const lancer = async (n: Niveau, appel: () => Promise<ResultatSchemaApi>): Promi
 }
 const generer = (n: Niveau): Promise<void> => lancer(n, () => api.genererSchema({ initiative: props.id, niveau: n, ...(etats.value[n].precision.trim() === '' ? {} : { precision: etats.value[n].precision.trim() }) }))
 const redessiner = (n: Niveau): Promise<void> => lancer(n, () => api.regenererSchema({ initiative: props.id, niveau: n }))
-const enregistrerSource = async (n: Niveau): Promise<void> => {
-  const contenu = lireContenu(etats.value[n].source)
-  if (contenu === null) {
-    etats.value[n].erreur = t('erreur.detail.source_invalide')
-    return
-  }
-  await lancer(n, () => api.regenererSchema({ initiative: props.id, niveau: n, contenu }))
+const enregistrerContenu = (n: Niveau, contenu: { elements: unknown[]; relations: unknown[] }): Promise<void> =>
+  lancer(n, () => api.regenererSchema({ initiative: props.id, niveau: n, contenu }))
+const metaDe = (n: Niveau): string => {
+  const v = etats.value[n].vue
+  return v === null ? '' : t('schemas.genere', { date: date(v.source.genereLe, 'long'), origine: t(`schemas.origine.${v.source.origine}`) })
 }
 </script>
 
@@ -125,6 +136,29 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
         >
           {{ t('schemas.degrade') }}
         </p>
+        <div
+          v-if="etats[n].vue && etats[n].edition"
+          class="plein"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('schemas.editeur.titre')"
+          @keydown.esc="etats[n].edition = false"
+        >
+          <EditeurSchema
+            :key="n"
+            :vue="etats[n].vue"
+            :niveau="n"
+            :occupe="etats[n].occupe"
+            :erreur="etats[n].erreur"
+            :meta="metaDe(n)"
+            :initiative="id"
+            :titre-initiative="titreInitiative"
+            :niveaux-dispo="disponibles"
+            @niveau="changerNiveau(n, $event)"
+            @enregistrer="enregistrerContenu(n, $event)"
+            @fermer="etats[n].edition = false"
+          />
+        </div>
         <template v-if="etats[n].vue">
           <SchemaSvg
             :disposition="etats[n].vue.disposition"
@@ -148,7 +182,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
         />
 
         <div
-          v-if="peutGenerer"
+          v-if="peutGenerer && !etats[n].edition"
           class="actions"
         >
           <p
@@ -162,6 +196,14 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
               @click="generer(n)"
             >
               {{ etats[n].occupe ? t('action.envoi') : etats[n].vue ? t('schemas.regenerer_ia') : t('schemas.generer_ia') }}
+            </button>
+            <button
+              v-if="etats[n].vue"
+              type="button"
+              class="bouton"
+              @click="etats[n].edition = true"
+            >
+              {{ t('schemas.modifier_schema') }}
             </button>
             <span class="aide brouillon">{{ t('schemas.brouillon') }}</span>
           </p>
@@ -201,39 +243,12 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
                 {{ t('schemas.redessiner') }}
               </button>
               <button
-                v-if="etats[n].vue"
+                v-if="etats[n].vue && !sousOnglets"
                 type="button"
                 class="bouton"
-                :aria-expanded="etats[n].edition"
-                @click="etats[n].edition = !etats[n].edition"
+                @click="etats[n].edition = true"
               >
-                {{ t('schemas.modifier_source') }}
-              </button>
-            </div>
-            <div
-              v-if="etats[n].edition"
-              class="source"
-            >
-              <p class="aide">
-                {{ t('schemas.source_aide') }}
-              </p>
-              <label>
-                <span class="visuel-cache">{{ t('schemas.modifier_source') }}</span>
-                <textarea
-                  v-model="etats[n].source"
-                  class="json"
-                  rows="14"
-                  spellcheck="false"
-                  maxlength="100000"
-                />
-              </label>
-              <button
-                type="button"
-                class="bouton"
-                :disabled="etats[n].occupe"
-                @click="enregistrerSource(n)"
-              >
-                {{ t('schemas.enregistrer_source') }}
+                {{ t('schemas.modifier_schema') }}
               </button>
             </div>
           </component>
@@ -266,6 +281,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 
 <style scoped>
 .schemas { display: grid; gap: 1.25rem; }
+.plein { position: fixed; inset: 1rem; z-index: 40; overflow: auto; padding: 1rem; border-radius: var(--rayon); background: var(--fond); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--texte) 40%, transparent); }
 .grand { margin-inline-start: auto; font: inherit; background: none; border: 0; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
 .grand:hover { color: var(--couleur-accent); }
 .brouillon { margin: 0; align-self: center; }
@@ -282,8 +298,5 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 .actions { display: grid; gap: 0.75rem; margin-top: 1rem; }
 .actions label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
 .actions textarea { width: 100%; font: inherit; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; box-sizing: border-box; }
-.json { font-family: var(--police-mono); font-size: 0.8125rem; }
 .boutons { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.source { display: grid; gap: 0.5rem; }
-.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

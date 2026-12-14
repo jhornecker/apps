@@ -61,8 +61,8 @@ export const rassemblerFaits = async (
 ): Promise<Omit<DonneesDossier, 'narration' | 'narrationParIa'>> => {
   const { gaps, niveaux, applications, regles } = await lireObjetsLies(deps, i)
   const enjeux = await titresEnjeux(deps, gaps)
-  const noms = await nomsDesDesignees(deps, [i.porteur])
   const adrs = (await deps.depot.lister('decision')).filter((a): a is Decision => a.type === 'decision' && a.liens.some((l) => l.type === 'decide_pour' && l.cible === i.id))
+  const noms = await nomsDesDesignees(deps, [i.porteur, ...adrs.map((a) => a.decideur)])
   const ncs = (await deps.depot.lister('nc')).filter((n): n is Nc => n.type === 'nc' && n.liens.some((l) => l.type === 'concerne' && l.cible === i.id))
   const schemas = await lireSchemas(deps, i)
   return {
@@ -81,7 +81,7 @@ export const rassemblerFaits = async (
     applications: applications.map(({ app, effet }) => ({ id: app.id, titre: app.titre, nature: app.nature, hebergement: app.hebergement, time: app.time, effet })),
     regles: regles.map(({ regle, evaluation }) => ({ id: regle.id, titre: regle.titre, force: regle.force, evaluation })),
     nonConformites: ncs.map((n) => ({ id: n.id, titre: n.titre, gravite: n.gravite, statut: n.statut })),
-    adrs: adrs.map((a) => ({ id: a.id, titre: a.titre, statut: a.statut, decideur: nomPersonneDesignee(a.decideur) ?? '' })),
+    adrs: adrs.map((a) => ({ id: a.id, titre: a.titre, statut: a.statut, decideur: nomPersonneDesignee(a.decideur, noms) ?? '' })),
     schemas,
   }
 }

@@ -11,39 +11,39 @@ export type NomAgregat = (typeof NOMS_AGREGATS)[number]
 type Partie = { readonly nom: string; readonly chemin: string; /** Rendue par défaut ; sinon seulement si `detail` la nomme. */ readonly defaut: boolean }
 type Agregat = { readonly nom: NomAgregat; readonly type: string; readonly prefixes: RegExp; readonly parties: readonly Partie[] }
 
-const FICHE: Partie = { nom: 'fiche', chemin: '/objets/:id', defaut: true }
-const ALERTES: Partie = { nom: 'alertes', chemin: '/objets/:id/alertes', defaut: true }
+const FICHE: Partie = { nom: 'fiche', chemin: '/objects/:id', defaut: true }
+const ALERTES: Partie = { nom: 'alertes', chemin: '/objects/:id/alerts', defaut: true }
 
 export const AGREGATS: readonly Agregat[] = [
   {
     nom: 'initiative', type: 'initiative', prefixes: /^INI-\d{3,}$/,
     parties: [
       FICHE,
-      { nom: 'lots', chemin: '/objets/:id/lots', defaut: true },
-      { nom: 'budget', chemin: '/budget/initiatives/:id/montants', defaut: true },
-      { nom: 'reste_a_faire', chemin: '/budget/initiatives/:id/reste-a-faire', defaut: false },
-      { nom: 'dependances', chemin: '/objets/:id/dependances', defaut: true },
-      { nom: 'gouvernance', chemin: '/objets/:id/validation', defaut: true },
+      { nom: 'lots', chemin: '/objects/:id/work-packages', defaut: true },
+      { nom: 'budget', chemin: '/budget/initiatives/:id/amounts', defaut: true },
+      { nom: 'reste_a_faire', chemin: '/budget/initiatives/:id/remaining-work', defaut: false },
+      { nom: 'dependances', chemin: '/objects/:id/dependencies', defaut: true },
+      { nom: 'gouvernance', chemin: '/objects/:id/validation', defaut: true },
       ALERTES,
-      { nom: 'valeur', chemin: '/objets/:id/valeur/apercu', defaut: false },
-      { nom: 'documents', chemin: '/objets/:id/documents', defaut: false },
-      { nom: 'historique', chemin: '/objets/:id/historique', defaut: false },
+      { nom: 'valeur', chemin: '/objects/:id/value/preview', defaut: false },
+      { nom: 'documents', chemin: '/objects/:id/documents', defaut: false },
+      { nom: 'historique', chemin: '/objects/:id/history', defaut: false },
     ],
   },
   {
     nom: 'application', type: 'application', prefixes: /^APP-\d{3,}$/,
     parties: [
       FICHE,
-      { nom: 'adequation', chemin: '/applications/:id/adequation/synthese', defaut: true },
-      { nom: 'notation', chemin: '/applications/:id/notation/synthese', defaut: true },
-      { nom: 'technologies', chemin: '/applications/:id/correspondances-stack', defaut: true },
-      { nom: 'adequation_technique', chemin: '/applications/:id/adequation/technique', defaut: false },
+      { nom: 'adequation', chemin: '/applications/:id/adequacy/summary', defaut: true },
+      { nom: 'notation', chemin: '/applications/:id/rating/summary', defaut: true },
+      { nom: 'technologies', chemin: '/applications/:id/stack-matches', defaut: true },
+      { nom: 'adequation_technique', chemin: '/applications/:id/adequacy/technical', defaut: false },
       ALERTES,
     ],
   },
   {
     nom: 'decision', type: 'decision', prefixes: /^(?:DEC|ADR)-\d{3,}$/,
-    parties: [FICHE, { nom: 'alertes_decision', chemin: '/decisions/:id/alertes', defaut: true }, { nom: 'decisions_comparables', chemin: '/jurisprudence/:id', defaut: false }, { nom: 'gestes', chemin: '/objets/:id/decision/gestes', defaut: false }],
+    parties: [FICHE, { nom: 'alertes_decision', chemin: '/decisions/:id/alerts', defaut: true }, { nom: 'decisions_comparables', chemin: '/case-law/:id', defaut: false }, { nom: 'gestes', chemin: '/objects/:id/decision/actions', defaut: false }],
   },
   { nom: 'enjeu', type: 'enjeu', prefixes: /^ENJ-\d{2,}$/, parties: [FICHE, ALERTES] },
   { nom: 'capacite', type: 'capacite', prefixes: /^CAP-\d{2,}$/, parties: [FICHE, ALERTES] },
@@ -51,10 +51,10 @@ export const AGREGATS: readonly Agregat[] = [
   {
     nom: 'exercice', type: 'exercice', prefixes: /^EXE-\d{4}$/,
     parties: [
-      { nom: 'fiche', chemin: '/budget/exercices/:id', defaut: true },
-      { nom: 'montants', chemin: '/budget/exercices/:id/montants', defaut: true },
-      { nom: 'campagnes', chemin: '/budget/exercices/:id/syntheses-campagnes', defaut: true },
-      { nom: 'arbitrages', chemin: '/budget/exercices/:id/arbitrages', defaut: false },
+      { nom: 'fiche', chemin: '/budget/fiscal-years/:id', defaut: true },
+      { nom: 'montants', chemin: '/budget/fiscal-years/:id/amounts', defaut: true },
+      { nom: 'campagnes', chemin: '/budget/fiscal-years/:id/campaign-summaries', defaut: true },
+      { nom: 'arbitrages', chemin: '/budget/fiscal-years/:id/arbitrations', defaut: false },
     ],
   },
   { nom: 'regle', type: 'regle', prefixes: /^REG-[A-Z]+-\d{2,}$/, parties: [FICHE] },
@@ -122,7 +122,7 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
   if (a === undefined) return { statut: 'erreur', texte: 'agregat_inconnu' }
   const c = args.criteres ?? {}
   const requete = new URLSearchParams({ type: a.type, ...(c.statut === undefined ? {} : { statut: c.statut }), ...(c.enjeu === undefined ? {} : { enjeu: c.enjeu }) })
-  const r = await lire(`/objets?${requete.toString()}`)
+  const r = await lire(`/objects?${requete.toString()}`)
   if (r.statut === 401 || r.statut === 403) return { statut: 'refuse', texte: 'non_autorise' }
   if (r.statut >= 400) return { statut: 'erreur', texte: `requete_refusee_${String(r.statut)}` }
   let lignes: Ligne[]

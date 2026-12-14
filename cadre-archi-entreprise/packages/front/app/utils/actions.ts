@@ -3,7 +3,7 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 import { NIVEAUX, NIVEAU_PARENT, type NiveauCapacite } from '~/utils/capacites'
 import { configDecision } from '~/utils/decision'
 import type { Geste } from '~/utils/notation'
-import { decoderPersonne } from '~/utils/personnes'
+import { decoderPersonne, decoderPersonnes } from '~/utils/personnes'
 
 /**
  * Actions de fiche et créations de liste, décrites par configuration : quelle commande, quels champs, quelles valeurs
@@ -13,7 +13,7 @@ export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 /**
  * `reference` : désigne un objet **existant** du référentiel, par une recherche libre à autocomplétion (jamais un ID tapé de
  * mémoire). `id` : l'identifiant d'un objet **à créer** (saisi). */
-export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne'
+export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne' | 'personnes'
 
 export type ChampForm = {
   /** Chemin pointé dans le corps de la commande (`lien.cible`). */
@@ -131,7 +131,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
 /** Créations proposées par les listes (une par rubrique). `champId` absent : rien n'est imposé. */
 export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   initiative: { cle: 'creer_initiative', commande: 'creerInitiative', roles: ARCH_PORTEUR, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique'])] },
-  decision: { cle: 'creer_decision', commande: 'redigerBrouillonDecision', roles: ARCH, champs: [{ ...choix('typeDecision', 'type_decision', TYPES_DECISION), reservees: TYPES_DECISION_ARCHITECTURE }, requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }] },
+  decision: { cle: 'creer_decision', commande: 'redigerBrouillonDecision', roles: ARCH, champs: [{ ...choix('typeDecision', 'type_decision', TYPES_DECISION), reservees: TYPES_DECISION_ARCHITECTURE }, requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'personne' }), { cle: 'corps', kind: 'long' }] },
   nc: { cle: 'creer_nc', commande: 'ouvrirNc', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), requis({ cle: 'concerne', kind: 'reference', types: ['initiative', 'application'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']), { cle: 'responsable', kind: 'texte' }, { cle: 'echeance', kind: 'date' }] },
   regle: { cle: 'creer_regle', commande: 'creerRegle', roles: ARCH, champs: [choix('famille', 'famille', ['donnees', 'integration', 'build', 'saas', 'code', 'securite']), requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']), choix('verification', 'verification', ['code', 'flux', 'entretien']), requis({ cle: 'critere', kind: 'long' })] },
   enjeu: { cle: 'creer_enjeu', commande: 'creerEnjeu', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), { cle: 'porteur', kind: 'texte' }, { cle: 'horizon', kind: 'nombre' }] },
@@ -168,6 +168,9 @@ const poserTexte = (c: ChampForm, texte: string, corps: Record<string, unknown>,
   } else if (c.kind === 'personne') {
     // Personne désignée : le texte libre, ou `{ annuaire }` quand une suggestion de l'annuaire a été retenue.
     poser(corps, c.cle, decoderPersonne(texte))
+  } else if (c.kind === 'personnes') {
+    // Choix multiple de personnes désignées : chacune en texte libre ou `{ annuaire }`.
+    poser(corps, c.cle, decoderPersonnes(texte))
   } else if (c.kind === 'liste') {
     poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
   } else {

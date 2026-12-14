@@ -58,6 +58,7 @@
     "proposee": "proposée",
     "retenue": "retenue",
     "forcee": "forcée",
+    "manuelle": "retenue",
     "criteres": "{n} critères sur {total} renseignés",
     "aucune_note": "Pas encore notée",
     "maj": "Mise à jour le {le} par {par}",

@@ -6,9 +6,10 @@ import LigneChamp from '~/components/notation/LigneChamp.vue'
 import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
 import { useFormat } from '~/composables/useFormat'
 import { NIVEAUX_CRITERE, type CritereSaisi, type Trace } from '~/utils/notation'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 
 /** Un critère de la notation : « — non renseigné » puis ses trois crans, la provenance de la valeur enregistrée ; le slot reçoit la proposition de l'assistant. */
-const props = defineProps<{ critere: CritereSaisi; modelValue: string; trace: (Trace & { valeur: string }) | null; modifiable: boolean }>()
+const props = defineProps<{ critere: CritereSaisi; modelValue: string; trace: (Trace & { valeur: string }) | null; modifiable: boolean; noms?: NomsApi | undefined }>()
 const emit = defineEmits<{ 'update:modelValue': [valeur: string] }>()
 const { t, te } = useI18n()
 const { date } = useFormat()
@@ -43,11 +44,12 @@ const trace = computed(() => (props.trace !== null && props.trace.valeur === pro
         :provenance="trace.provenance"
         :par="trace.par"
         :le="trace.le"
+        :noms="noms"
       />
       <small
         v-if="trace.par || trace.le"
         class="auteur"
-      >{{ [trace.par, trace.le ? date(trace.le) : null].filter(Boolean).join(' · ') }}</small>
+      >{{ [trace.par ? nomAffiche(noms, trace.par) : null, trace.le ? date(trace.le) : null].filter(Boolean).join(' · ') }}</small>
     </span>
     <slot />
   </LigneChamp>

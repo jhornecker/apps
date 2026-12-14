@@ -30,7 +30,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Préparer l'adoption de l'IA générative. Enjeu repris du schéma directeur et suivi par k.leroy.
+Préparer l'adoption de l'IA générative. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

@@ -66,13 +66,13 @@ describe('vue Coût × valeur', () => {
     expect(w.get('.marque[data-id="INI-020"] path').classes()).toContain('creux')
     const texte = net(w.get('svg.nuage').text())
     for (const q of ['Quick wins (2)', 'Projets majeurs (2)', 'Petits gains (1)', 'À questionner (1)', 'coût médian 600 K€', 'valeur 3,0']) expect(texte).toContain(q)
-    expect(w.text()).toContain('plein : retenue')
+    expect(w.text()).toContain('plein : planifiée')
     w.unmount()
   })
   it('chaque point est un bouton focalisable, décrit, avec son infobulle ; clic et clavier ouvrent la fiche', async () => {
     const w = await monter()
     const b = w.get('button.point[data-id="INI-015"]')
-    expect(b.attributes('aria-label')).toBe('INI-015 Tableau de bord du risque, Data, 400 K€, valeur 3,0 sur 5, Quick wins, retenue')
+    expect(b.attributes('aria-label')).toBe('INI-015 Tableau de bord du risque, Data, 400 K€, valeur 3,0 sur 5, Quick wins, planifiée')
     await b.trigger('focusin')
     expect(net(w.get('[role="tooltip"]').text())).toContain('Valeur 3,0 / 5')
     expect(net(w.get('[role="tooltip"]').text())).toContain('métier 4 · urgence 3 · risque 3 · levier 2')
@@ -109,11 +109,11 @@ describe('vue Coût × valeur', () => {
     expect(net(w.get('svg.nuage').text())).toContain('coût médian 900 K€')
     w.unmount()
   })
-  it('annuelle : légende « retenue ou projetée », projetées pleines', async () => {
+  it('annuelle : légende « retenue ou planifiée », projetées pleines', async () => {
     const w = await monter({ campagne: 'EXE-2027-A' })
-    expect(w.text()).toContain('plein : retenue ou projetée')
+    expect(w.text()).toContain('plein : retenue ou planifiée')
     expect(w.get('.marque[data-id="INI-022"] path').classes()).toContain('plein')
-    expect(w.get('button.point[data-id="INI-022"]').attributes('aria-label')).toContain('projetée')
+    expect(w.get('button.point[data-id="INI-022"]').attributes('aria-label')).toContain('retenue')
     w.unmount()
   })
   it('teinte et forme stables d’une campagne à l’autre (M1) ; sans portefeuille : marque neutre (m1)', async () => {

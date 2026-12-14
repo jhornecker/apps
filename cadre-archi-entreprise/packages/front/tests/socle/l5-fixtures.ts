@@ -1408,7 +1408,8 @@ export const ecranSeuils: EcranSeuilsApi = {
         }
       ]
     }
-  ]
+  ],
+  "noms": {}
 }
 
 export const ecranSeuilsLecteur: EcranSeuilsApi = {
@@ -1463,7 +1464,8 @@ export const ecranSeuilsLecteur: EcranSeuilsApi = {
         }
       ]
     }
-  ]
+  ],
+  "noms": {}
 }
 
 export const apercuSeuils: ApercuSeuilsApi = {

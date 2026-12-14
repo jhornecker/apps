@@ -67,6 +67,18 @@ describe('CarteTranscription', () => {
     expect(w.text()).toContain('Transcription importée : 1 segments.')
   })
 
+  it('montre le nom de la personne qui a importé la transcription (annuaire), son identifiant à défaut', async () => {
+    reponses['instances/REV-2026-12/transcription'] = { vue: { ...VUE, noms: { 'a.durand': { nom: 'Camille Durand', direction: null } } } }
+    const avec = monter()
+    await flushPromises()
+    expect(avec.text()).toContain('Camille Durand')
+    expect(avec.text()).not.toContain('a.durand')
+    reponses['instances/REV-2026-12/transcription'] = { vue: VUE }
+    const sans = monter()
+    await flushPromises()
+    expect(sans.text()).toContain('a.durand')
+  })
+
   it('échappe le contenu d\'une transcription (aucun HTML interprété)', async () => {
     reponses['instances/REV-2026-12/transcription'] = { vue: VUE }
     const w = monter()

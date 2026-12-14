@@ -18,7 +18,7 @@ import { ajouterLotSousVerrou } from './lots.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { MAX_CARACTERES, MAX_DOCUMENTS } from './assistant.ts'
 import { chiffrageImporte } from './budget-initiative.ts'
-import { charger, creerAvecId, enEcriture, preparer, prochainId, enregistrer, refuserSiFinal, validation, type ErreurCommande } from './commun.ts'
+import { charger, creerAvecId, enEcriture, noterPersonne, preparer, prochainId, enregistrer, refuserSiFinal, validation, type ErreurCommande } from './commun.ts'
 import { plafondStrategiques, prochainIdRegle } from './referentiel.ts'
 
 export const TAILLE_MAX_IMPORT = 10 * 1024 * 1024
@@ -95,6 +95,8 @@ export const importerDocuments =
       const id = SchemaLotId.parse(await prochainIdLot(deps.preparation, aujourdhui.slice(0, 4)))
       const lot: LotImport = { id, fichier, auteur, deposeLe: aujourdhui, objets: objets.valeur, documents: [{ nom: fichier.slice(0, 120), format: 'xlsx', caracteres: 0 }], modele: null, versionPrompt: null }
       await deps.preparation.creer(lot)
+      // L'auteur du lot (journal d'import) n'est écrit par aucun objet : sa correspondance `sub → oid` est notée ici (annuaire-partout-suite § 2.1).
+      await noterPersonne(deps, acces.valeur)
       return ok(lot)
     })
   }

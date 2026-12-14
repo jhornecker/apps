@@ -14,7 +14,7 @@ import { naturePermise, type Provenance, type ReglageProvenanceAutre } from './p
 /** Domaines jamais offerts à un modèle (conversations du chat, administration du référentiel, périmètres) : figés par un test. */
 export const DOMAINES_JAMAIS_EXPOSES: readonly string[] = ['chat', 'administration', 'perimetres']
 /** Préfixes de chemin jamais offerts (annuaire des personnes, identité). */
-export const CHEMINS_JAMAIS_EXPOSES: readonly string[] = ['/parametrage/', '/moi', '/sante']
+export const CHEMINS_JAMAIS_EXPOSES: readonly string[] = ['/settings/', '/me', '/sante']
 
 export type ContexteOutils = {
   readonly roles: readonly Role[]
@@ -88,7 +88,7 @@ export const OUTILS: readonly Outil[] = [
   },
 ]
 
-const ROUTE_DE_OUTIL: Readonly<Record<string, string>> = { rechercher: '/recherche', lire: '/objets/:id', chercher: '/objets' }
+const ROUTE_DE_OUTIL: Readonly<Record<string, string>> = { rechercher: '/search', lire: '/objects/:id', chercher: '/objects' }
 
 /** Tools offerts à cet appelant : un tool qui porte une lecture n'est listé que si cette lecture lui est visible (rôle et provenance). */
 export const outilsOfferts = (serveur: FastifyInstance, ctx: Pick<ContexteOutils, 'roles' | 'provenance' | 'reglageAutre'>): readonly Outil[] =>
@@ -149,13 +149,13 @@ export const appelerOutil = async (serveur: FastifyInstance, nom: string, args: 
   if (nom === 'rechercher') {
     const a = ARGS_RECHERCHER.safeParse(args ?? {})
     if (!a.success) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
-    const e = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === '/recherche')
+    const e = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === '/search')
     if (e === undefined || !operationVisible(e, ctx)) return { texte: 'outil_inconnu', erreur: true, statut: 'inconnu' }
     return appelerRoute(serveur, e, { texte: a.data.texte }, ctx)
   }
   if (nom === 'lire' || nom === 'chercher') {
     // Lire et chercher s'appuient sur les lectures de fiche et de liste : visibles, sinon l'outil n'existe pas pour cet appelant.
-    const base = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === (nom === 'lire' ? '/objets/:id' : '/objets'))
+    const base = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === (nom === 'lire' ? '/objects/:id' : '/objects'))
     if (base === undefined || !operationVisible(base, ctx)) return { texte: 'outil_inconnu', erreur: true, statut: 'inconnu' }
     if (nom === 'lire') {
       const a = ARGS_LIRE.safeParse(args ?? {})

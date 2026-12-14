@@ -206,7 +206,10 @@ const defaut = (c: CleNumerique): number => {
     </div>
     <div class="colonne">
       <EffetSeuils :apercu="apercu" />
-      <HistoriqueSeuils :historique="ecran.historique" />
+      <HistoriqueSeuils
+        :historique="ecran.historique"
+        :noms="ecran.noms"
+      />
       <p class="aide">
         {{ t('parametrage.seuils.reserve') }}
       </p>

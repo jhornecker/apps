@@ -92,10 +92,10 @@
     "filtre": "Portefeuille",
     "tous": "Tous",
     "sans_portefeuille": "Sans portefeuille",
-    "plein": "plein : retenue",
-    "plein_annuelle": "plein : retenue ou projetée",
+    "plein": "plein : planifiée",
+    "plein_annuelle": "plein : retenue ou planifiée",
     "creux": "creux : non retenue",
-    "creux_annuelle": "creux : ni retenue ni projetée",
+    "creux_annuelle": "creux : ni retenue ni planifiée",
     "svg_titre": "Initiatives de la campagne placées par coût total (abscisse) et valeur sur 5 (ordonnée)",
     "axe_cout": "Coût total (K€)",
     "axe_valeur": "Valeur (sur 5)",
@@ -107,11 +107,6 @@
       "projets_majeurs": "Projets majeurs",
       "petits_gains": "Petits gains",
       "a_questionner": "À questionner"
-    },
-    "situation": {
-      "retenue": "retenue",
-      "projetee": "projetée",
-      "non_retenue": "non retenue"
     },
     "point": "{id} {titre}, {portefeuille}, {cout} K€, valeur {valeur} sur 5, {quadrant}, {situation}",
     "bulle_titre": "{id} · {titre}",

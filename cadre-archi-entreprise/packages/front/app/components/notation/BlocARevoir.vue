@@ -3,12 +3,13 @@ import { useI18n } from 'vue-i18n'
 import type { AvisGeneralApi, RevueOngletApi } from '~/api/adequation.types'
 import { useFormat } from '~/composables/useFormat'
 import { useSignalRevue } from '~/composables/useSignalRevue'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 
 /**
  * Mise à jour d'un onglet d'adéquation (UX-E19) : date de la dernière mise à jour, prochaine mise à jour conseillée et signaux « à revoir », tous rendus par le serveur.
  * Mettre à jour, c'est enregistrer l'onglet avec son avis général : il n'y a pas de geste « marquer comme revue » à part. Un signal, jamais un blocage.
  */
-defineProps<{ revue: RevueOngletApi; avis: AvisGeneralApi | null }>()
+defineProps<{ revue: RevueOngletApi; avis: AvisGeneralApi | null; noms?: NomsApi | undefined }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const { texteSignal: texte } = useSignalRevue()
@@ -21,7 +22,7 @@ const { texteSignal: texte } = useSignalRevue()
         <dt>{{ t('adequation.maj.derniere') }}</dt>
         <dd>
           <b>{{ revue.revueLe ? date(revue.revueLe) : t('adequation.maj.jamais') }}</b>
-          <small v-if="revue.revueLe && avis">{{ t('adequation.maj.par', { nom: avis.par }) }}</small>
+          <small v-if="revue.revueLe && avis">{{ t('adequation.maj.par', { nom: nomAffiche(noms, avis.par) }) }}</small>
         </dd>
         <dt>{{ t('adequation.maj.prochaine') }}</dt>
         <dd><b>{{ revue.prochaineRevue ? date(revue.prochaineRevue) : '—' }}</b></dd>

@@ -1,6 +1,7 @@
 // Types de réponse du domaine « notation » : déplacés de `utils/notation.ts` (LLD clients d'API § 2.2). Aucune règle ici.
 import type { CodeTime } from '~/utils/capacites'
 import type { Geste } from '~/api/communs.types'
+import type { NomsApi } from '~/utils/personnes'
 
 export type Criticite = 'basse' | 'moyenne' | 'haute'
 export type Provenance = 'saisi' | 'importe' | 'assistant' | 'calcul'
@@ -72,6 +73,8 @@ export type OngletNotationApi = {
   /** Dernière demande à l'assistant (UX-E10-F12), `null` sans demande. */
   propositions: PropositionsNotationApi | null
   gestes: { noter: Geste; revue: Geste; technologies: Geste; assistant: Geste; propositions: Geste }
+  /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
+  noms?: NomsApi
 }
 /** Propositions de l'assistant (UX-E10-F12) : état et effet rendus par le serveur ; `deja` : la valeur est déjà en place. */
 export type CritereProposable = CritereSaisi
@@ -114,6 +117,8 @@ export type SyntheseNotationApi = {
   /** Propositions de l'assistant en attente et leur effet (RG-IAN-07), rendues par le serveur. */
   assistant: PropositionNotationApi[]
   noter: Geste
+  /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
+  noms?: NomsApi
 }
 export type AxeParc = {
   retenue: number | null; mode: ModeNote | null; motif: string | null; proposee: number | null; options: OptionRetenue[]

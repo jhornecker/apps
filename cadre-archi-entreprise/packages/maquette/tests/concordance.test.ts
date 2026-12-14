@@ -1,3 +1,4 @@
+import { traduireAncienChemin } from '../../api/src/anciens-chemins.ts'
 import { CHEMINS, requeteDeCommande } from '../../api/src/chemins.ts'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -623,7 +624,7 @@ const formeDe = (vrai: unknown): z.ZodType => {
   return vrai === null ? z.null() : z.custom((x) => typeof x === typeof vrai)
 }
 const ROUTES_SOCLE: Socle[] = [
-  { methode: 'GET', chemin: '/api/moi', schema: formeDe },
+  { methode: 'GET', chemin: '/api/me', schema: formeDe },
   { methode: 'GET', chemin: '/api/chat/etat', schema: formeDe },
   // BFF du front : le vrai serveur de l'API ne les porte pas ; leur contrat est celui que lit le front (`utils/session.ts`, `useSession`).
   { methode: 'GET', chemin: '/auth/session', schema: () => z.object({ connecte: z.boolean(), csrf: z.string(), utilisateur: z.object({ nom: z.string() }) }).strict() },
@@ -688,7 +689,9 @@ const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPor
   // Une commande est rejouée sur son chemin par ressource (gabarit de la table des chemins).
   const c = /^POST \/api\/commandes\/(\w+)$/.exec(r)
   const cible = c?.[1] === undefined ? undefined : CHEMINS[c[1]]
-  return cible === undefined ? r : `${cible.methode} /api${cible.chemin}`
+  if (cible !== undefined) return `${cible.methode} /api${cible.chemin}`
+  const [methode = '', chemin = ''] = r.split(' ')
+  return `${methode} /api${traduireAncienChemin(chemin.slice('/api'.length))}`
 })
 
 /**

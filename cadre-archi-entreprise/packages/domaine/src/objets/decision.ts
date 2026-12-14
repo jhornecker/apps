@@ -51,7 +51,7 @@ export type StatutTache = z.infer<typeof StatutTache>
 export const TacheDecision = z.strictObject({
   id: z.string().regex(/^T-\d{2,}$/),
   libelle: z.string().trim().min(1).max(MOTIF_MAX),
-  responsable: Personne,
+  responsable: PersonneDesignee,
   echeance: DateIso,
   statut: StatutTache.default('todo'),
   revue: InstanceId.nullable().default(null),
@@ -126,7 +126,7 @@ export const Decision = z.strictObject({
   type: z.literal('decision'),
   typeDecision: TypeDecision,
   statut: StatutDecision,
-  /** Qui préside ou a tranché : texte libre ou personne de l'annuaire  ; nul : « décideur à désigner » (informatif, le droit de rendre reste le rôle décideur). */
+  /** Personne désignée (texte libre ou référence d'annuaire, TECH-E02-F09) qui préside ou a tranché ; nul : « décideur à désigner » (informatif, le droit de rendre reste le rôle décideur). */
   decideur: PersonneDesignee.nullable().default(null),
   /** Instance qui prend la décision ; nul : l'instance par défaut du type de décision (`instanceParDefaut`). */
   typeInstance: TypeInstance.nullable().default(null),

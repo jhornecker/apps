@@ -28,7 +28,7 @@ const relire = (): void => { if (generation.aRelire.value) { generation.relue();
 watch(generation.aRelire, relire)
 onMounted(relire)
 const peutJoindre = computed(() => aRole('architecte', 'porteur'))
-const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
+const lien = (chemin: string): string => `/api/objects/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
 const octetsVersBase64 = (octets: Uint8Array): string => {
   let binaire = ''

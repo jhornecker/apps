@@ -6,7 +6,7 @@ export const PREFIXES = ['chat/'] as const
 
 /** Lien de téléchargement du fichier d'arbitrage d'une masse (`GET chat/…/arbitrage.xlsx`, par le BFF) : un lien `download`, pas un appel du transport. */
 export const urlArbitrageChat = (e: { conversation: string; proposition: string }): string =>
-  `/api/chat/conversations/${encodeURIComponent(e.conversation)}/propositions/${encodeURIComponent(e.proposition)}/arbitrage.xlsx`
+  `/api/chat/conversations/${encodeURIComponent(e.conversation)}/proposals/${encodeURIComponent(e.proposition)}/arbitrage.xlsx`
 
 /** Entrée commune des gestes sur une proposition. */
 type EntreeProposition = { conversation: string; proposition: string }

@@ -16,6 +16,7 @@ import { geste } from './notation-parc.ts'
 import { Geste, SignalEcran, TechnologieUtilisee, AxeApercu } from './notation-ecrans-sorties.ts'
 import { choixLus, entreesProposition, notationDe, type DepsSeuilsNotation } from './notation.ts'
 import { libelleVersion, signauxEcran } from './notation-signaux.ts'
+import { avecNoms, SortieNoms } from './noms.ts'
 import { contexte, lireApplication, technologiesUtilisees, type Contexte } from './onglet-notation.ts'
 
 // Lectures des onglets d'adéquation de la fiche application (UX-E19-F02, LLD docs/lld/UX-E19.md § 3.2) : le front affiche, il ne calcule rien.
@@ -51,6 +52,7 @@ export const SyntheseAdequation = z.strictObject({
   fonctionnelle: AxeSynthese,
   technique: AxeSynthese,
   gestes: z.strictObject({ noterFonctionnelle: Geste, noterTechnique: Geste }),
+  noms: SortieNoms,
 })
 export type SyntheseAdequation = z.infer<typeof SyntheseAdequation>
 
@@ -63,6 +65,8 @@ export const AdequationFonctionnelle = z.strictObject({
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
   gestes: z.strictObject({ noter: Geste }),
+  /** Noms des auteurs cités (avis, saisies, verdicts), par identifiant. */
+  noms: SortieNoms,
 })
 export type AdequationFonctionnelle = z.infer<typeof AdequationFonctionnelle>
 
@@ -132,6 +136,7 @@ export const AdequationTechnique = z.strictObject({
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
   gestes: z.strictObject({ noter: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Retenir ou écarter un verdict proposé par l'assistant. */ propositions: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
+  noms: SortieNoms,
 })
 export type AdequationTechnique = z.infer<typeof AdequationTechnique>
 
@@ -194,14 +199,14 @@ export const lireSyntheseAdequation =
       return { note: a.retenue, mode: a.mode, proposee: a.proposition.note, motif: a.motif, avis, revue: revueDe(app, nom, ctx, signaux, nom === 'sante' ? fin : null, evenements) }
     }
     const propose = timePropose(app.adequationFonctionnelle, app.santeTechnique)
-    return ok({
+    return ok(await avecNoms(deps, {
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
       poids: { criticite: app.criticite, utilisateurs: app.nombreUtilisateurs?.valeur ?? null, prioriteRefonte: prioriteRefonte(app.adequationFonctionnelle, app.criticite, ctx.seuils), signaux },
       time: { propose, decide: app.time, ecart: ecartTime(app.time, propose) },
       fonctionnelle: axe('adequation', app.avisFonctionnel),
       technique: axe('sante', app.avisTechnique),
       gestes: { noterFonctionnelle: geste(u, 'noterAdequationFonctionnelle'), noterTechnique: geste(u, 'noterAdequationTechnique') },
-    })
+    }))
   }
 
 /** Onglet « Adéquation fonctionnelle » : critères, aperçu de la note, avis, mise à jour. Tout rôle reconnu. */
@@ -211,7 +216,7 @@ const construireFonctionnelle = async (deps: Deps, action: 'lireAdequationFoncti
     const { app, u, ctx, regles, initiatives } = l.valeur
     const { n } = resume({ app, ctx, regles, initiatives }, 'adequation')
     const signaux = signauxEcran(n, ctx.technologies, ctx.aujourdhui)
-    return ok({
+    return ok(await avecNoms(deps, {
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
       utilisateurs: app.nombreUtilisateurs?.valeur ?? null,
       criteres: app.criteres,
@@ -220,7 +225,7 @@ const construireFonctionnelle = async (deps: Deps, action: 'lireAdequationFoncti
       avis: app.avisFonctionnel,
       revue: revueDe(app, 'adequation', ctx, signaux, null, n.revue.motifs.filter((m) => m.motif === 'livraison')),
       gestes: { noter: geste(u, 'noterAdequationFonctionnelle') },
-    })
+    }))
 }
 export const lireAdequationFonctionnelle = (deps: Deps) => (entree: { id: string }): Promise<Result<AdequationFonctionnelle, ErreurCommande>> =>
   construireFonctionnelle(deps, 'lireAdequationFonctionnelle', entree.id)
@@ -274,7 +279,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
     const technologies = technologiesUtilisees(app, ctx)
     const ncAOuvrir = c.verdicts.filter((v) => v.niveau === 'non_conforme' && v.nc === null).length
     const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, regles)
-    return ok({
+    return ok(await avecNoms(deps, {
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
       criteres: app.criteres,
       apercu: apercuAxe(app, 'sante', ctx, regles),
@@ -310,7 +315,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
         propositions: geste(u, 'retenirVerdictsProposesApplication', 'ecarterVerdictProposeApplication'),
         ncAOuvrir,
       },
-    })
+    }))
 }
 export const lireAdequationTechnique = (deps: Deps) => (entree: { id: string }): Promise<Result<AdequationTechnique, ErreurCommande>> => construireTechnique(deps, 'lireAdequationTechnique', entree.id)
 /** Aperçu de l'onglet technique avec la saisie du brouillon (verdicts, niveaux, note globale) : la cascade est celle du serveur, rien n'est écrit. */

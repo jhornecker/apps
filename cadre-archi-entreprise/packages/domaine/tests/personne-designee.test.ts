@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ActionRevue, Capacite, Enjeu, estPersonneDesignee, idAnnuaireDesigne, Initiative, Nc, nomPersonneDesignee, PersonneDesignee, referencePersonneDesignee } from '../src/index.ts'
+import { ActionRevue, Application, Capacite, Decision, Instance, TacheDecision, Enjeu, estPersonneDesignee, idAnnuaireDesigne, Initiative, Nc, nomPersonneDesignee, PersonneDesignee, referencePersonneDesignee } from '../src/index.ts'
 import { EXEMPLES, INITIATIVE } from './fixtures/exemples.ts'
 
 // Annuaire partout (LLD annuaire-partout § 4) : une personne désignée est un texte libre ou { annuaire: id }. Données fictives.
@@ -66,5 +66,35 @@ describe('PersonneDesignee', () => {
     expect(estPersonneDesignee({ annuaire: 'u-ines' }, 'm.martin', 'u-ines')).toBe(true)
     expect(estPersonneDesignee({ annuaire: 'u-ines' }, 'm.martin', undefined)).toBe(false)
     expect(estPersonneDesignee(null, 'm.martin')).toBe(false)
+  })
+})
+
+// Annuaire partout, suite (LLD annuaire-partout-suite § 2.2) : décideur, tâche d'ADR, membres d'une instance, responsables d'une application.
+describe('PersonneDesignee : champs de la suite', () => {
+  const forme = { annuaire: 'u-ines' }
+  it('Decision.decideur : texte libre ou annuaire, jamais vide', () => {
+    expect(Decision.parse({ ...EXEMPLES.decision, decideur: forme }).decideur).toEqual(forme)
+    expect(Decision.parse({ ...EXEMPLES.decision, decideur: ' DSI ' }).decideur).toBe('DSI')
+    expect(Decision.safeParse({ ...EXEMPLES.decision, decideur: '  ' }).success).toBe(false)
+    expect(Decision.safeParse({ ...EXEMPLES.decision, decideur: { annuaire: 'u ines' } }).success).toBe(false)
+  })
+  it('TacheDecision.responsable : texte libre ou annuaire', () => {
+    const tache = { id: 'T-01', libelle: 'Compléter', echeance: '2027-01-15', creeLe: '2026-12-01', creePar: 'a.durand' }
+    expect(TacheDecision.parse({ ...tache, responsable: forme }).responsable).toEqual(forme)
+    expect(TacheDecision.parse({ ...tache, responsable: 'k.leroy' }).responsable).toBe('k.leroy')
+    expect(TacheDecision.safeParse({ ...tache, responsable: '' }).success).toBe(false)
+  })
+  it('Instance.membres : une liste mêlant textes libres et références d\'annuaire', () => {
+    const lu = Instance.parse({ ...EXEMPLES.instance, membres: ['a.durand', forme, ' Direction '] })
+    expect(lu.membres).toEqual(['a.durand', forme, 'Direction'])
+    expect(Instance.safeParse({ ...EXEMPLES.instance, membres: [{ annuaire: '' }] }).success).toBe(false)
+    expect(Instance.safeParse({ ...EXEMPLES.instance, membres: [''] }).success).toBe(false)
+  })
+  it('Application.responsableMetier et responsableIt : texte, annuaire ou nul', () => {
+    const lu = Application.parse({ ...EXEMPLES.application, responsableMetier: forme, responsableIt: 'DSI' })
+    expect(lu.responsableMetier).toEqual(forme)
+    expect(lu.responsableIt).toBe('DSI')
+    expect(Application.parse({ ...EXEMPLES.application, responsableMetier: null }).responsableMetier).toBeNull()
+    expect(Application.safeParse({ ...EXEMPLES.application, responsableIt: { annuaire: 'a b' } }).success).toBe(false)
   })
 })

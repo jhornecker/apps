@@ -38,7 +38,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Réduire la dette applicative on-premise. Enjeu repris du schéma directeur et suivi par k.leroy.
+Réduire la dette applicative on-premise. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

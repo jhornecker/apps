@@ -3,7 +3,7 @@
  * aucun changement : « champ, avant → après » vient du serveur (différence de versions successives), ce fichier ne fait que le présenter
  * (libellés, unités, source d'une modification).
  */
-import type { NomsApi } from '~/utils/personnes'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import { formaterK, formaterMontantK, formaterNombre, type Formateur } from '~/utils/budget'
 
 export type ValeurHistoriqueApi = number | string | boolean | null
@@ -47,6 +47,9 @@ export type FormateurHistorique = Formateur & { readonly te: (cle: string) => bo
 
 /** Champs dont la valeur est un montant en euros : affichés en K€ (présentation seule, la valeur vient du serveur). */
 export const CHAMPS_MONTANT: readonly string[] = ['enveloppe', 'fraisStructure', 'runExistant', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement']
+/** Champs dont la valeur est une personne (identifiant d'annuaire ou de session, ou liste séparée par des virgules) : l'écran en montre le nom. Même liste que le serveur. */
+export const CHAMPS_PERSONNE: readonly string[] = ['porteur', 'responsable', 'responsableMetier', 'responsableIt', 'decideur', 'proprietaire', 'membres', 'creePar', 'validePar', 'complexiteValidePar', 'cloturePar']
+
 /** Champs dont la valeur est un pourcentage. */
 export const CHAMPS_POURCENT: readonly string[] = ['accompagnementExternePct', 'plafondMonteeChargePct', 'pourcentage', 'transversesPct']
 
@@ -68,8 +71,10 @@ export const nomCampagneCourt = (periode: string, f: FormateurHistorique): strin
  * Valeur affichable : « — » si vide, oui/non, nombre ; un montant en K€ (`tableau` : le nombre seul, l'unité est dans l'en-tête ;
  * `phrase` : unité comprise, une seule fois) ; un code neutre est traduit quand une traduction existe.
  */
-export const valeurHistorique = (champ: string, valeur: ValeurHistoriqueApi, f: FormateurHistorique, forme: 'tableau' | 'phrase'): string => {
+export const valeurHistorique = (champ: string, valeur: ValeurHistoriqueApi, f: FormateurHistorique, forme: 'tableau' | 'phrase', noms?: NomsApi): string => {
   if (valeur === null) return f.t('socle.cellule.vide')
+  // Personne : le nom de l'annuaire (repli sur la valeur tel quel, texte libre compris).
+  if (typeof valeur === 'string' && CHAMPS_PERSONNE.includes(champ)) return valeur.split(',').map((v) => nomAffiche(noms, v)).join(', ')
   if (typeof valeur === 'boolean') return f.t(valeur ? 'historique.valeur.oui' : 'historique.valeur.non')
   if (typeof valeur === 'number') {
     if (estMontant(champ)) return forme === 'tableau' ? formaterK(valeur, f) : formaterMontantK(valeur, f)

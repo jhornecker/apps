@@ -40,5 +40,5 @@ export const enregistrerRoutesFicheInitiative = (serveur: FastifyInstance, deps:
     id: IniId, empreinte: optionnel(z.string().min(1).max(64)), saisie: SaisieCalendrierEntree,
   }), SortieCalendrier, (c, e) => c.definirCalendrier(e), { bodyLimit: 4096 })
   // `GET /initiatives/{id}/calendrier/apercu` : même calcul, rien n'est écrit.
-  lecture(serveur, deps, '/initiatives/:id/calendrier/apercu', QueryApercu, SortieCalendrier, (c, e) => c.apercuCalendrier(e))
+  lecture(serveur, deps, '/initiatives/:id/calendar/preview', QueryApercu, SortieCalendrier, (c, e) => c.apercuCalendrier(e))
 }

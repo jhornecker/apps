@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { joindrePersonnes } from '~/utils/personnes'
 import { CHAMPS_EDITION, champsEnEdition, commandeEdition, construireModification, racineDe, valeurInitiale } from '~/utils/edition'
 import type { ObjetApi } from '~/utils/fiches/types'
 
@@ -7,7 +8,7 @@ const ini = (extra: Record<string, unknown> = {}): ObjetApi => ({
   valeur: { nature: ['gain_financier'], valeurAttendue: 'Moins de saisies', horizonMois: 12 }, corps: 'Texte', ...extra,
 })
 const TOUT_INI = ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'valeur', 'corps']
-const toutesSaisies = (o: ObjetApi, champs = champsEnEdition(o.type, TOUT_INI)) => Object.fromEntries(champs.map((c) => [c.cle, valeurInitiale(o, c.cle)]))
+const toutesSaisies = (o: ObjetApi, champs = champsEnEdition(o.type, TOUT_INI)) => Object.fromEntries(champs.map((c) => [c.cle, valeurInitiale(o, c.cle, c.kind)]))
 
 describe('champs en édition', () => {
   it('seulement ceux que le serveur annonce modifiables et que le front sait saisir', () => {
@@ -93,7 +94,7 @@ describe('construireModification', () => {
     const c = champsEnEdition('instance', ['date', 'dureeMin', 'membres'])
     const s = toutesSaisies(rev, c)
     expect(construireModification('instance', c, { ...s, dureeMin: 'longtemps' }, rev).erreurs).toEqual([{ cle: 'dureeMin', code: 'nombre_invalide' }])
-    expect(construireModification('instance', c, { ...s, date: '2026-12-10', membres: 'a, b' }, rev).corps).toEqual({ id: 'REV-2026-09', champs: { date: '2026-12-10', membres: ['a', 'b'] } })
+    expect(construireModification('instance', c, { ...s, date: '2026-12-10', membres: joindrePersonnes(['a', 'b']) }, rev).corps).toEqual({ id: 'REV-2026-09', champs: { date: '2026-12-10', membres: ['a', 'b'] } })
   })
   it('règle : corps à plat pour modifierRegle', () => {
     const r: ObjetApi = { id: 'REG-SAAS-02', type: 'regle', titre: 'Clause', statut: 'active', niveau: 'principe', force: 'obligatoire', verification: 'entretien', critere: 'x', applicabilite: ['saas'], source: null, corps: '' }

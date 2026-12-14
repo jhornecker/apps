@@ -273,13 +273,13 @@ describe('synthèse de la fiche : carte Valeur', () => {
 })
 
 // Les attendus de la porte B viennent du serveur (`lireRevues`) : on reprend les codes et statuts des fixtures générées pour en faire une revue.
-const revueDePorte = (porte: typeof F.porteB): RevueApi => revueB({
+const revueDePorte = (porte: typeof F.revueB): RevueApi => revueB({
   attendus: (porte['attendus'] as { code: string; statut: 'fourni' | 'partiel' | 'non_demarre' }[]).map((a) => ({ code: a.code, statut: a.statut, auto: false, force: false, note: null, indication: null, forcer: null })),
 })
 const monterCarte = (revue: RevueApi, valeurDeclaree: typeof F.valeurDeclaree) => mount(CarteRevue, { props: { revue, occupe: false, lots: [], budgetVisible: true, valeurDeclaree }, global: global() })
 
 describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
-  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => monterCarte(revueDePorte(F.porteB), valeurDeclaree)
+  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => monterCarte(revueDePorte(F.revueB), valeurDeclaree)
   it('détail rendu par le serveur et lien « Compléter » vers l’onglet Valeur ; aucune liste de statut (attendu calculé)', () => {
     const w = monter(F.valeurDeclaree)
     expect(w.text()).toContain('3,5 / 5 · 4 notes sur 4 · valeur attendue décrite')
