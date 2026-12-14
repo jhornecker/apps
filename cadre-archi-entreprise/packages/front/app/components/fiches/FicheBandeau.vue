@@ -42,7 +42,10 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
 </script>
 
 <template>
-  <div class="bandeau">
+  <div
+    class="bandeau"
+    :class="{ 'sur-une-ligne': fiche.type === 'decision' && fiche.brut['arbitrage'] != null }"
+  >
     <span
       class="type"
     >{{ t(`fiche.type.${fiche.type}`) }}</span>
@@ -50,6 +53,7 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
     <h1
       v-if="avecTitre === true"
       class="titre"
+      :title="fiche.titre"
     >
       {{ fiche.titre }}
     </h1>
@@ -113,5 +117,7 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
 <style scoped>
 .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .titre { margin: 0; font-size: 1.35rem; }
+.sur-une-ligne { flex-wrap: nowrap; }
+.sur-une-ligne .titre { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .type { color: var(--texte-secondaire); font-size: 0.875rem; }
 </style>

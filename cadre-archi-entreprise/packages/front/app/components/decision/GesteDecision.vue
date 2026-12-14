@@ -38,7 +38,6 @@ onMounted(() => { void chargerTitres([...initiatives.value, ...(seance.value ===
 watch(() => props.fiche.id, () => { void chargerTitres([...initiatives.value, ...(seance.value === undefined ? [] : [seance.value])]) })
 /** « À savoir avant de trancher » (UX-E29-F02) : l'écart, ce que ça touche. La décision comparable n'existe pas encore dans les données (SIMULÉ : non montrée). */
 const savoir = computed(() => (arbitrage.value === null || arbitrage.value.ecartJours === null || arbitrage.value.ecartJours === undefined ? undefined : t('geste_decision.savoir.ecart', { n: arbitrage.value.ecartJours }, arbitrage.value.ecartJours)))
-const versRendre = (): void => { document.querySelector('[data-testid="rendre-decision"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 /** Décision rendue : la phrase de l'option retenue est écrite dans le motif de la dernière issue (voir `RendreDecision`). */
 const retenue = computed(() => {
   const trace = Array.isArray(props.fiche.brut['trace']) ? (props.fiche.brut['trace'] as { nature?: string; motif?: string }[]) : []
@@ -66,19 +65,7 @@ const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (
       :retenue="aRendre ? undefined : retenue"
       :titre="titre"
       :date-seance="seance === undefined ? undefined : dates[seance]"
-    >
-      <template #action>
-        <button
-          v-if="aRendre && peutRendre"
-          type="button"
-          class="rendre-haut"
-          data-testid="rendre-haut"
-          @click="versRendre"
-        >
-          {{ t('geste_decision.rendre.bouton') }}
-        </button>
-      </template>
-    </BandeauDecision>
+    />
     <section
       v-if="aRendre && savoir"
       class="savoir"
@@ -144,7 +131,6 @@ const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (
 
 <style scoped>
 .geste { display: grid; gap: 1rem; }
-.rendre-haut { font: inherit; font-weight: 600; padding: 0.35rem 0.9rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: var(--statut-attente); color: var(--couleur-sur-statut); cursor: pointer; }
 .savoir { padding: 0.7rem 1rem; border: 1px solid var(--statut-ecart); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
 .savoir h2 { margin: 0 0 0.3rem; font-size: 1rem; }
 .savoir p { margin: 0; }
