@@ -14,7 +14,7 @@ import type { LigneArbitrageApi } from '~/utils/budget'
 
 /**
  * « Décisions d'arbitrage budgétaire — au registre des décisions » (maquette 33) : une ligne par décision qui acte un snapshot, avec le
- * différentiel qu'elle a produit. Les synthèses viennent du serveur ; les zéros sont montrés « — », le build en K€ avec son unité.
+ * différentiel qu'elle a produit. Les synthèses viennent du serveur ; les zéros sont montrés « — », le build en k€ avec son unité.
  */
 const props = defineProps<{ exercice: string; actualisation: number }>()
 const { t, d } = useI18n()

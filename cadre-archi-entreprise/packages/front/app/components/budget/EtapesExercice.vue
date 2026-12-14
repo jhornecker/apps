@@ -3,13 +3,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 /**
- * Les quatre étapes de l'exercice budgétaire : Campagnes (choisir ou créer), Paramètres et enveloppes, Arbitrage, Suivi. Un simple fil de navigation : chaque étape est un
- * écran qui existe déjà ; rien n'est bloqué ni imposé dans l'ordre.
+ * Les quatre étapes de l'exercice budgétaire : Campagnes (choisir ou créer), Enveloppes, Arbitrage, Clôture et suivi. Un simple fil de navigation : chaque étape est un
+ * écran qui existe déjà ; rien n'est bloqué ni imposé dans l'ordre. Chaque étape dit son état en sous-titre (composé par la page, qui lit le serveur).
  */
-export type EtapeExercice = 'campagnes' | 'parametres' | 'arbitrage' | 'suivi'
-const ETAPES: readonly EtapeExercice[] = ['campagnes', 'parametres', 'arbitrage', 'suivi']
-const props = defineProps<{ etape: EtapeExercice }>()
-const indice = computed(() => ETAPES.indexOf(props.etape))
+export type EtapeExercice = 'campagnes' | 'enveloppes' | 'arbitrage' | 'cloture'
+const ETAPES_EXERCICE: readonly EtapeExercice[] = ['campagnes', 'enveloppes', 'arbitrage', 'cloture']
+const props = defineProps<{ etape: EtapeExercice; sousTitres?: Partial<Record<EtapeExercice, string>> }>()
+const indice = computed(() => ETAPES_EXERCICE.indexOf(props.etape))
 const emit = defineEmits<{ choisir: [etape: EtapeExercice] }>()
 const { t } = useI18n()
 </script>
@@ -21,7 +21,7 @@ const { t } = useI18n()
   >
     <ol>
       <li
-        v-for="(e, i) in ETAPES"
+        v-for="(e, i) in ETAPES_EXERCICE"
         :key="e"
         :class="{ fait: i < indice, courante: e === etape }"
       >
@@ -36,6 +36,11 @@ const { t } = useI18n()
             aria-hidden="true"
           >{{ i < indice ? t('budget.exercice_budgetaire.etapes.fait') : i + 1 }}</span>
           <span class="libelle">{{ t(`budget.exercice_budgetaire.etapes.${e}`) }}</span>
+          <span
+            v-if="sousTitres?.[e]"
+            class="sous-titre"
+            :data-testid="`etape-${e}-etat`"
+          >{{ sousTitres[e] }}</span>
         </button>
       </li>
     </ol>
@@ -51,6 +56,7 @@ li.fait::before, li.courante::before { background: var(--couleur-accent); }
 button { position: relative; z-index: 1; display: grid; justify-items: center; gap: 0.4rem; font: inherit; border: 0; background: none; color: var(--texte-secondaire); cursor: pointer; padding: 0 0.5rem; }
 .numero { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; border: 3px solid var(--bordure); background: var(--surface); font-size: 1.15rem; font-weight: 700; }
 .libelle { font-weight: 600; text-align: center; }
+.sous-titre { margin-top: -0.25rem; font-size: 0.8rem; font-weight: 400; color: var(--texte-secondaire); text-align: center; }
 li.fait .numero { border-color: var(--couleur-accent); background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 li.fait button { color: var(--texte); }
 li.courante .numero { border-color: var(--couleur-accent); background: var(--couleur-accent); color: var(--couleur-sur-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--couleur-accent) 22%, transparent); }

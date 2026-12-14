@@ -7,7 +7,9 @@ import { initialeRubrique } from '~/utils/menu-lateral'
  * Menu latéral : rubriques et badges de la spec ; en pied, l'état du LLM et de l'index (tirets tant qu'aucune route ne les expose).
  * Épinglé, il est ouvert en permanence ; sinon c'est une barre d'icônes (initiales) qui s'ouvre par-dessus le contenu au survol ou au focus.
  */
-const { t } = useI18n()
+const { t, te } = useI18n()
+/** Libellé du menu : `navigation.menu_<cle>` s'il existe (le titre de page, lui, reste `navigation.<cle>`). */
+const libelleMenu = (r: Rubrique): string => (te(`navigation.menu_${r.cle}`) ? t(`navigation.menu_${r.cle}`) : t(`navigation.${r.cle}`))
 const { badges } = useBadges()
 const { actives } = useExtensions()
 const route = useRoute()
@@ -17,18 +19,19 @@ const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, sessi
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
 
-/** Regroupements affichés : Gouvernance (avec son sous-bloc Arbitrages), Architecture, Administratif (toujours présent). */
+/** Regroupements affichés : Flash (sans titre), Pilotage, Décisions & enjeux, Architecture, Administration (toujours présente). */
 const sections = computed(() =>
   (
     [
-      { cle: 'gouvernance', titre: 'navigation.gouvernance', sous: false },
-      { cle: 'arbitrages', titre: 'navigation.arbitrages', sous: true },
+      { cle: 'flash', titre: '', sous: false },
+      { cle: 'pilotage', titre: 'navigation.pilotage', sous: false },
+      { cle: 'decisions_enjeux', titre: 'navigation.decisions_enjeux', sous: false },
       { cle: 'architecture', titre: 'navigation.architecture', sous: false },
-      { cle: 'administratif', titre: 'navigation.administratif', sous: false },
+      { cle: 'administration', titre: 'navigation.administration', sous: false },
     ] as const
   )
     .map((g) => ({ ...g, rubriques: groupe(g.cle) }))
-    .filter((g) => g.rubriques.length > 0 || g.cle === 'administratif'),
+    .filter((g) => g.rubriques.length > 0 || g.cle === 'administration'),
 )
 
 // Le focus qui quitte le menu le referme ; Échap aussi (au clavier, on ne dépend jamais du survol).
@@ -108,11 +111,11 @@ watch(() => route.path, fermer)
             :to="r.route"
             class="entree"
             :class="{ actif: actif(r) }"
-            :data-initiale="initialeRubrique(t(`navigation.${r.cle}`))"
-            :title="t(`navigation.${r.cle}`)"
+            :data-initiale="initialeRubrique(libelleMenu(r))"
+            :title="libelleMenu(r)"
             :aria-current="actif(r) ? 'page' : undefined"
           >
-            <span class="libelle">{{ t(`navigation.${r.cle}`) }}</span>
+            <span class="libelle">{{ libelleMenu(r) }}</span>
             <span
               v-if="badgeDe(r)"
               class="badge"

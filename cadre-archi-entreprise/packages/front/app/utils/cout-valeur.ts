@@ -23,7 +23,7 @@ export const echelleCv = (points: readonly { cout: number }[]): EchelleCv => {
   const max = coutMax(points)
   return { max, x: (cout) => X0 + (cout / max) * (X1 - X0), y: (valeur) => Y1 - ((valeur - 1) / 4) * (Y1 - Y0) }
 }
-/** Graduations : valeurs 1 à 5 en ordonnée ; coûts tous les 500 K€ (1 000 K€ au-delà de 3 000 K€) en abscisse, en euros. */
+/** Graduations : valeurs 1 à 5 en ordonnée ; coûts tous les 500 k€ (1 000 k€ au-delà de 3 000 k€) en abscisse, en euros. */
 export const graduationsCv = (e: EchelleCv): { valeurs: { n: number; y: number }[]; couts: { euros: number; x: number }[] } => {
   const pas = (e.max > 3_000 * K ? 1_000 : 500) * K
   return {

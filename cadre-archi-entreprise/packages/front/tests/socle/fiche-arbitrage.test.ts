@@ -106,12 +106,12 @@ describe('FicheArbitrage (F07)', () => {
     const w = await monter({ onglet: 'detail' })
     const texte = net(w.get('[data-testid="onglet-detail"] .calc').text())
     expect(texte).toContain('dont 2027 (build)')
-    expect(texte).toContain('dont années suivantes, report (K€)146')
+    expect(texte).toContain('dont années suivantes, report (k€)146')
     expect(texte).not.toContain('années précédentes')
     const lien = w.get('[data-testid="fiche-complete"]')
     expect([lien.attributes('href'), lien.attributes('target'), lien.attributes('rel')]).toEqual(['/fiches/INI-009?onglet=budget', '_blank', 'noopener'])
     const avec = await monter({ onglet: 'detail', anterieure: 120 * K })
-    expect(net(avec.get('[data-testid="onglet-detail"] .calc').text())).toContain('dont années précédentes (K€)120')
+    expect(net(avec.get('[data-testid="onglet-detail"] .calc').text())).toContain('dont années précédentes (k€)120')
 
     expect(net(w.get('[data-testid="fiche-duree"]').text())).toBe('4 trimestres (effective 5)')
     // UX-E08-F04 (RG-CXV-14) : la valeur rendue par le serveur et ses quatre notes.
@@ -173,7 +173,7 @@ describe('FicheArbitrage (F07)', () => {
   it('Arbitrer : « dont années précédentes » seulement s\'il est non nul, report, atterrissage de l\'exercice', async () => {
     const w = await monter()
     expect(w.find('[data-testid="fiche-anterieure"]').exists()).toBe(false)
-    expect(net(w.get('[data-testid="fiche-atterrissage"]').text())).toContain('10 400 K€ (+400)')
+    expect(net(w.get('[data-testid="fiche-atterrissage"]').text())).toContain('10 400 k€ (+400)')
     const avec = await monter({ anterieure: 120 * K })
     expect(net(avec.get('[data-testid="fiche-anterieure"]').text())).toBe('120')
   })

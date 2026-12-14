@@ -4,9 +4,8 @@ import { RUBRIQUES, rubriquesVisibles } from '~/utils/menu'
 import { cheminListe } from '~/utils/ideation'
 
 describe('rubrique Idées (UX-E17)', () => {
-  it('se place juste avant le Paramétrage', () => {
-    const cles = RUBRIQUES.map((r) => r.cle)
-    expect(cles.indexOf('idees')).toBe(cles.indexOf('parametrage') - 1)
+  it('se range dans « Décisions & enjeux », en dernier', () => {
+    expect(RUBRIQUES.filter((r) => r.groupe === 'decisions_enjeux').map((r) => r.cle).at(-1)).toBe('idees')
   })
   it('une personne sans rôle ne voit que les Idées ; avec un rôle, le menu complet', () => {
     expect(rubriquesVisibles(['architecture', 'budget'], [], true).map((r) => r.cle)).toEqual(['idees'])

@@ -179,20 +179,20 @@ describe('AppMenu : l\'extension Architecture', () => {
     return mount(AppMenu, { global })
   }
   afterEach(() => vi.unstubAllGlobals())
-  it('active : Gouvernance, Architecture puis Administratif', () => {
+  it('active : Pilotage, Décisions & enjeux, Architecture puis Administration', () => {
     const w = monter(['architecture'])
     const titres = w.findAll('.titre-groupe').map((t) => t.text())
-    expect(titres).toEqual(['Gouvernance', 'Architecture', 'Administratif'])
+    expect(titres).toEqual(['Pilotage', 'Décisions & enjeux', 'Architecture', 'Administration'])
     const entrees = w.findAll('a.entree').map((a) => a.text())
-    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Enjeux', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Capacités métier', 'Données maîtres', 'Matrice des gaps', 'Règles', 'Non-conformités', 'Portefeuilles', 'Import et revue', 'Idées', 'Paramétrage'])
+    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Applications', 'Décisions', 'Instances', 'Enjeux', 'Écarts aux enjeux', 'Dépendances', 'Idées', 'Capacités métier', 'Données maîtres', 'Non-conformités', 'Règles', 'Technologies', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
     w.unmount()
   })
   it('inactive : aucune entrée de l\'extension, le reste demeure', () => {
     const w = monter([])
-    expect(w.findAll('.titre-groupe').map((t) => t.text())).toEqual(['Gouvernance', 'Architecture', 'Administratif'])
+    expect(w.findAll('.titre-groupe').map((t) => t.text())).toEqual(['Pilotage', 'Décisions & enjeux', 'Architecture', 'Administration'])
     const entrees = w.findAll('a.entree').map((a) => a.text())
-    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Portefeuilles', 'Import et revue', 'Idées', 'Paramétrage'])
-    expect(entrees).not.toContain('Matrice des gaps')
+    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Applications', 'Décisions', 'Instances', 'Dépendances', 'Idées', 'Technologies', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
+    expect(entrees).not.toContain('Écarts aux enjeux')
     w.unmount()
   })
 })

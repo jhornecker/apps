@@ -13,11 +13,12 @@
   "erreur_chargement": "Le budget n'a pas pu être lu.",
   "onglets": "Rubriques du budget",
   "onglet": {
-    "campagnes": "Suivi",
     "parametres": "Paramètres",
     "snapshots": "Snapshots",
     "historique": "Historique",
-    "choix": "Campagnes"
+    "choix": "Campagnes",
+    "arbitrage": "Arbitrage",
+    "cloture": "Clôture et suivi"
   },
   "enregistre_refuse": "La saisie a été refusée : {motif}",
   "cartouche": {
@@ -374,7 +375,7 @@
     "initiatives_modifiees": "initiatives modifiées",
     "build": "build {annee} de la campagne",
     "build_valeur": "{avant} → {apres}",
-    "en_k_euros": "en K€"
+    "en_k_euros": "en k€"
   },
   "intro_parametres": "Les paramètres de l'exercice : enveloppes, frais de structure, run existant, transverses et capacité.",
   "intro_snapshots": "On travaille toujours sur la version courante. Un snapshot fige enveloppes, montants et priorités pour pouvoir revenir en arrière ; il ne touche jamais la planification (démarrage, durée de référence, lots).",
@@ -386,7 +387,7 @@
   },
   "compare": {
     "titre": "Comparer « {nom} » à la version courante",
-    "en_k_euros": "en K€",
+    "en_k_euros": "en k€",
     "snapshot": "Snapshot",
     "courant": "Courant",
     "note": "Les démarrages et les durées ne figurent pas dans le snapshot : seuls les montants, priorités et statuts sont comparés.",
@@ -608,12 +609,12 @@
     "ouvrir_nouvel_onglet": "(ouvrir la fiche de l'initiative dans un nouvel onglet)",
     "retenue_periode": "Planifiée dans la campagne de période",
     "projetee_annuelle": "Retenue dans l'annuelle",
-    "dont_anterieures": "dont années précédentes (K€)",
-    "dont_suivantes": "dont années suivantes, report (K€)",
+    "dont_anterieures": "dont années précédentes (k€)",
+    "dont_suivantes": "dont années suivantes, report (k€)",
     "dont_exercice": "dont {annee} (build)",
     "atterrissage": "Atterrissage projeté de l'exercice",
-    "atterrissage_valeur": "{total} K€ ({ecart})",
-    "cout_demande": "Coût total demandé (K€)",
+    "atterrissage_valeur": "{total} k€ ({ecart})",
+    "cout_demande": "Coût total demandé (k€)",
     "cout_alloue": "Coût total alloué",
     "ouvrir_complete": "Ouvrir la fiche complète de {id} ↗"
   },
@@ -796,7 +797,7 @@
       "atterrissage_reste": "{atterrissage} · reste {montant}"
     },
     "tableau": {
-      "enveloppe": "Enveloppe (K€)",
+      "enveloppe": "Enveloppe (k€)",
       "total": "Total {annee}",
       "sur_base": "/ {base}"
     },
@@ -807,7 +808,7 @@
       "engage_suivant": "déjà engagé sur {annee}",
       "trimestre": "{trimestre} {montant}",
       "separateur": " · ",
-      "par_trimestre": "Par trimestre (retenues) : {detail} K€, la même mesure que la grille et la clôture : le build qui tombe dans le trimestre.",
+      "par_trimestre": "Par trimestre (retenues) : {detail} k€, la même mesure que la grille et la clôture : le build qui tombe dans le trimestre.",
       "etp_trimestre": "{valeur} ETP·trimestre"
     },
     "projetees_de": "{portefeuille} (projetées)",
@@ -884,7 +885,6 @@
     "en_cours": "en cours",
     "cloturee": "clôturée"
   },
-  "intro_campagnes": "Les campagnes de l'exercice, leur base et ce qui est retenu, et l'atterrissage projeté à périmètre constant.",
   "exercice_campagnes": {
     "erreur_chargement": "Les campagnes de l'exercice n'ont pas pu être lues.",
     "ouvrir": "+ Ouvrir une campagne",
@@ -1043,7 +1043,7 @@
     "titre_periode": "Arbitrage : {nom}",
     "titre_annuelle": "Projection : {nom}",
     "tous_portefeuilles": "tous les portefeuilles",
-    "unite": "K€",
+    "unite": "k€",
     "nouvel_onglet": "(nouvel onglet)",
     "erreur_lecture": "La campagne n'a pas pu être lue.",
     "aucune_campagne": "Aucune campagne ouverte",
@@ -1084,9 +1084,9 @@
       "atterrissage_detail": "à périmètre constant · {ecart} sur {disponible}",
       "ecart_portefeuille": "{portefeuille} {ecart}",
       "coche": "✓",
-      "phrase_depasse": "Si chaque portefeuille consomme sa base (ou ce qui y est déjà engagé, si c'est plus) sur les trimestres qui lui restent, l'exercice atterrit à {total} K€, soit {ecart} ({part}) au-delà du disponible.",
+      "phrase_depasse": "Si chaque portefeuille consomme sa base (ou ce qui y est déjà engagé, si c'est plus) sur les trimestres qui lui restent, l'exercice atterrit à {total} k€, soit {ecart} ({part}) au-delà du disponible.",
       "phrase_portefeuilles": "{portefeuilles}.",
-      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} K€ : dans le disponible ({ecart})."
+      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} k€ : dans le disponible ({ecart})."
     },
     "lexique": {
       "titre": "Lexique",
@@ -1130,8 +1130,8 @@
       "portefeuille": "Ptf",
       "priorite": "Prio",
       "demarrage": "Démarrage",
-      "build": "Build {annee} (K€)",
-      "cumul": "Cumul (K€)"
+      "build": "Build {annee} (k€)",
+      "cumul": "Cumul (k€)"
     },
     "groupe": {
       "engagees_avant": "Engagées dans une campagne précédente, en cours sur {periode} ({n})",
@@ -1141,17 +1141,17 @@
       "autres_suite": "Autres non retenues ({n})",
       "ni_retenues_ni_projetees": "Non retenues ({n})"
     },
-    "base_periode": "Base de travail {nom} : {montant} K€ (indicative, on peut dépasser)",
-    "base_annuelle": "Disponible de l'exercice : {montant} K€",
-    "base_annuelle_apres": "Disponible de l'exercice : {montant} K€ · reste {reste} K€",
-    "base_annuelle_portefeuille": "Disponible du portefeuille : {montant} K€",
-    "base_annuelle_portefeuille_apres": "Disponible du portefeuille : {montant} K€ · reste {reste} K€",
-    "reste": "reste {montant} K€",
-    "depassement": "dépassement {montant} K€",
+    "base_periode": "Base de travail {nom} : {montant} k€ (indicative, on peut dépasser)",
+    "base_annuelle": "Disponible de l'exercice : {montant} k€",
+    "base_annuelle_apres": "Disponible de l'exercice : {montant} k€ · reste {reste} k€",
+    "base_annuelle_portefeuille": "Disponible du portefeuille : {montant} k€",
+    "base_annuelle_portefeuille_apres": "Disponible du portefeuille : {montant} k€ · reste {reste} k€",
+    "reste": "reste {montant} k€",
+    "depassement": "dépassement {montant} k€",
     "bloc_periode": "· base {periode} {base} · planifié sur {periode} {retenu}",
     "bloc_annuelle": "· enveloppe {base} · retenu {retenu}",
     "hors_portefeuille": "Hors portefeuilles de l'exercice",
-    "atterrissage": "Disponible de l'exercice : {disponible} K€ · atterrissage projeté {total} K€",
+    "atterrissage": "Disponible de l'exercice : {disponible} k€ · atterrissage projeté {total} k€",
     "dont": "dont {periode} {montant}",
     "alertes": "Alertes",
     "alertes_ligne": "{n} alerte | {n} alertes",
@@ -1188,7 +1188,7 @@
     "intro": "Reste à faire, revu à tout moment : l'initiative vit sa vie, indépendamment de l'arbitrage du trimestre. Passé arrêté à fin {arrete}.",
     "non_retenue": "Le reste à faire ne se revoit que sur une initiative retenue dans une campagne de l'exercice. Le coût total s'ajuste dans l'onglet Budget de la fiche complète.",
     "non_datee": "Pas encore datée : rien à revoir. Le coût total s'ajuste dans l'onglet Budget de la fiche complète.",
-    "cout_total": "Coût total (K€)",
+    "cout_total": "Coût total (k€)",
     "passe": "Passé",
     "reste_au_budget": "Reste au budget",
     "features": "Features livrées (%)",
@@ -1212,10 +1212,10 @@
   },
   "planifier": {
     "titre": "Planifier : {nom}",
-    "aide_simplifiee": "regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · {portee} · en K€",
-    "aide_simplifiee_edition": "regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · en K€ · glisser (ou flèches ← →) pour changer le démarrage ; dater ne retient pas",
-    "aide_budget": "build de l'exercice des retenues, par trimestre et par portefeuille, face à la base de chaque trimestre · en K€ · clic, survol ou focus sur un trimestre : détail dans le panneau",
-    "aide_budget_annuelle": "build de l'exercice des retenues, plus les projetées en clair, par trimestre et par portefeuille, face à la base de chaque trimestre · en K€ · clic, survol ou focus sur un trimestre : détail dans le panneau",
+    "aide_simplifiee": "regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · {portee} · en k€",
+    "aide_simplifiee_edition": "regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · en k€ · glisser (ou flèches ← →) pour changer le démarrage ; dater ne retient pas",
+    "aide_budget": "build de l'exercice des retenues, par trimestre et par portefeuille, face à la base de chaque trimestre · en k€ · clic, survol ou focus sur un trimestre : détail dans le panneau",
+    "aide_budget_annuelle": "build de l'exercice des retenues, plus les projetées en clair, par trimestre et par portefeuille, face à la base de chaque trimestre · en k€ · clic, survol ou focus sur un trimestre : détail dans le panneau",
     "aide_capacitaire": "besoin en ETP des retenues, par trimestre et par portefeuille, face à la capacité · arrondi au demi-ETP supérieur en gras, valeur calculée en petit · clic, survol ou focus sur un trimestre : détail dans le panneau",
     "aide_capacitaire_annuelle": "besoin en ETP des retenues et des projetées, par trimestre et par portefeuille, face à la capacité · arrondi au demi-ETP supérieur en gras, valeur calculée en petit · clic, survol ou focus sur un trimestre : détail dans le panneau"
   },
@@ -1232,8 +1232,8 @@
     },
     "bilan": {
       "titre": "Bilan de la campagne",
-      "aide": "{portee} · build qui tombe dans {periode} · en K€",
-      "aide_fige": "{portee} · build qui tombe dans {periode} · en K€ · figé au snapshot final"
+      "aide": "{portee} · build qui tombe dans {periode} · en k€",
+      "aide_fige": "{portee} · build qui tombe dans {periode} · en k€ · figé au snapshot final"
     },
     "motif": {
       "libelle": "Motif de l'écart (repris dans la décision)",
@@ -1272,7 +1272,7 @@
     "faite_seance": "Inscrite à la séance {seance}.",
     "reste": {
       "titre": "Reste à faire des initiatives engagées",
-      "aide": "fin {periode} : ce qui reste à faire, et sur combien de trimestres · en K€, sauf le reste à faire, en €",
+      "aide": "fin {periode} : ce qui reste à faire, et sur combien de trimestres · en k€, sauf le reste à faire, en €",
       "initiative": "Initiative",
       "cout_total": "Coût total",
       "passe": "Passé",
@@ -1305,8 +1305,8 @@
     },
     "annuelle": {
       "bilan_titre": "Bilan de l'exercice {annee}",
-      "provisoire": "provisoire, l'exercice n'est pas fini · en K€",
-      "definitif": "définitif · en K€",
+      "provisoire": "provisoire, l'exercice n'est pas fini · en k€",
+      "definitif": "définitif · en k€",
       "reserve": "Réserve non affectée",
       "exercice": "Exercice",
       "periode": "Campagne de période",
@@ -1360,10 +1360,10 @@
     "etapes": {
       "libelle": "Étapes de l'exercice",
       "fait": "✓",
-      "parametres": "Paramètres et enveloppes",
+      "campagnes": "Campagnes",
+      "enveloppes": "Enveloppes",
       "arbitrage": "Arbitrage",
-      "suivi": "Suivi",
-      "campagnes": "Campagnes"
+      "cloture": "Clôture et suivi"
     },
     "autres": "Snapshots et historique",
     "points": "…",
@@ -1417,5 +1417,27 @@
     "exporter_slide_budget": "Exporter la slide Budget (pptx)",
     "export_en_cours": "Export en cours…",
     "export_fait": "Export prêt : {nom}"
+  },
+  "intro_arbitrage": "Arbitrez la campagne : en tableau, ou en planning. Ce sont les mêmes initiatives et les mêmes chiffres, seule la présentation change.",
+  "intro_cloture": "Clôturez la campagne quand tout est arbitré, puis suivez l'exercice par portefeuille. Le suivi est visible avant comme après la clôture.",
+  "arbitrage_etape": {
+    "vue": "Vue",
+    "tableau": "Tableau",
+    "planning": "Planning",
+    "meme_chose": "mêmes initiatives, mêmes chiffres : seule la présentation change",
+    "affichage": "Affichage"
+  },
+  "cloture_suivi": {
+    "suivi": "Suivi par portefeuille"
+  },
+  "etat_etapes": {
+    "campagnes": "{annuelles}, {periodes} de période",
+    "annuelles": "{n} annuelle | {n} annuelle | {n} annuelles",
+    "enveloppes": "{montant} sur {n} portefeuilles",
+    "enveloppes_a_fixer": "enveloppes à fixer",
+    "retenu": "{montant} retenus",
+    "cloture_fin": "à clôturer en fin d'exercice",
+    "cloture_possible": "prête à clôturer",
+    "cloture_faite": "exercice clôturé"
   }
 }

@@ -5,7 +5,8 @@ import { useI18n } from 'vue-i18n'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
-import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
+import EtapeArbitrage from '~/components/budget/campagne/EtapeArbitrage.vue'
+import EtapeClotureSuivi from '~/components/budget/cloture/EtapeClotureSuivi.vue'
 import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
 import ChoixCampagne from '~/components/budget/exercice/ChoixCampagne.vue'
 import PassageExercice from '~/components/budget/PassageExercice.vue'
@@ -18,6 +19,7 @@ import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Onglets from '~/components/socle/Onglets.vue'
+import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Pill from '~/components/socle/Pill.vue'
 import type { SaisieExercice } from '~/api/budget.types'
 import { actionPrendreSnapshot, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
@@ -25,6 +27,7 @@ import { useModeEdition } from '~/composables/useModeEdition'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { useEtatEtapesExercice } from '~/composables/useEtatEtapesExercice'
 
 /**
  * Budget (extension Budget, UX-E04) : l'exercice (Paramètres), ses snapshots et l'historique de la campagne. Tout chiffre vient du serveur (`GET /budget/exercices/:id`) ;
@@ -49,17 +52,35 @@ const peutCreer = ref(false)
 const parDefaut = ref<string | null>(null)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
-// Premier écran : le choix de la campagne ; `?etape=parametres|suivi` (retour depuis l'arbitrage) ouvre directement l'étape voulue.
-const ETAPE_URL: Readonly<Record<string, string>> = { parametres: 'parametres', suivi: 'campagnes' }
+// Premier écran : le choix de la campagne ; `?etape=campagnes|enveloppes|arbitrage|cloture` ouvre directement l'étape voulue (anciens liens `parametres` et `suivi` repris).
+const ETAPE_URL: Readonly<Record<string, string>> = { campagnes: 'choix', enveloppes: 'parametres', arbitrage: 'arbitrage', cloture: 'cloture', parametres: 'parametres', suivi: 'cloture' }
+const ONGLET_ETAPE: Readonly<Record<string, EtapeExercice>> = { choix: 'campagnes', parametres: 'enveloppes', arbitrage: 'arbitrage', cloture: 'cloture' }
 const onglet = ref(ETAPE_URL[String(route.query['etape'])] ?? 'choix')
-const etape = computed<EtapeExercice>(() => (onglet.value === 'parametres' ? 'parametres' : onglet.value === 'campagnes' ? 'suivi' : 'campagnes'))
-const choisirEtape = (e: EtapeExercice): void => {
-  if (e === 'arbitrage') void navigateTo({ path: '/arbitrage', query: courant.value === '' ? {} : { exercice: courant.value } })
-  else onglet.value = e === 'parametres' ? 'parametres' : e === 'suivi' ? 'campagnes' : 'choix'
+const etape = computed<EtapeExercice>(() => ONGLET_ETAPE[onglet.value] ?? 'campagnes')
+const { sousTitres, charger: chargerEtat } = useEtatEtapesExercice()
+/** Campagne dont la clôture s'ouvre (« Consulter » du premier écran, ou lien) ; sans elle, l'étape 4 propose la clôture de l'annuelle. */
+const campagneCloture = ref<string | undefined>(onglet.value === 'cloture' && typeof route.query['campagne'] === 'string' ? route.query['campagne'] : undefined)
+const choisirEtape = async (e: EtapeExercice): Promise<void> => {
+  campagneCloture.value = undefined
+  // L'Arbitrage s'ouvre sur l'annuelle : l'URL est remise à zéro avant qu'il ne lise `?campagne=` (celle d'une étape précédente ne le suit pas).
+  if (e === 'arbitrage') await navigateTo({ path: '/budget', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), etape: 'arbitrage' } }, { replace: true })
+  onglet.value = ETAPE_URL[e] ?? 'choix'
 }
+/** L'étape est dans l'URL (un lien ou un retour arrière la garde) ; l'Arbitrage y ajoute ses propres critères (vue, tri, fiche). */
+watch(onglet, (o) => {
+  const e = ONGLET_ETAPE[o]
+  if (e === undefined || e === 'arbitrage' || route.query['etape'] === e) return
+  void navigateTo({ path: '/budget', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), etape: e } }, { replace: true })
+})
+watch(() => route.query['etape'], (e) => {
+  const o = ETAPE_URL[String(e)]
+  if (o !== undefined && o !== onglet.value) onglet.value = o
+})
 /** Ouvrir (ou consulter) une campagne du premier écran : sa grille d'arbitrage, ou sa clôture. */
-const allerCampagne = (campagne: string, vue: 'grille' | 'cloture'): void => {
-  void navigateTo({ path: '/arbitrage', query: { exercice: courant.value, campagne, vue } })
+const allerCampagne = async (campagne: string, vue: 'grille' | 'cloture'): Promise<void> => {
+  await navigateTo({ path: '/budget', query: { exercice: courant.value, etape: vue === 'grille' ? 'arbitrage' : 'cloture', campagne, ...(vue === 'grille' ? { vue } : {}) } })
+  campagneCloture.value = vue === 'cloture' ? campagne : undefined
+  onglet.value = vue === 'grille' ? 'arbitrage' : 'cloture'
 }
 const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
@@ -71,7 +92,8 @@ const { nom: nomSnapshot } = useFormatSnapshot()
 const onglets = computed(() => [
   { cle: 'choix', libelle: t('budget.onglet.choix') },
   { cle: 'parametres', libelle: t('budget.onglet.parametres') },
-  { cle: 'campagnes', libelle: t('budget.onglet.campagnes') },
+  { cle: 'arbitrage', libelle: t('budget.onglet.arbitrage') },
+  { cle: 'cloture', libelle: t('budget.onglet.cloture') },
   { cle: 'snapshots', libelle: t('budget.onglet.snapshots') },
   { cle: 'historique', libelle: t('budget.onglet.historique') },
 ])
@@ -94,6 +116,7 @@ const chargerExercice = async (): Promise<void> => {
     etat.value = 'erreur'
   }
   await chargerSnapshots()
+  await chargerEtat(courant.value)
 }
 
 /** Liste des snapshots : sert à l'onglet Snapshots, au compteur de la barre et au nom des repères de l'historique. */
@@ -140,7 +163,7 @@ onMounted(charger)
 /** L'exercice choisi est dans l'URL : un lien ou un retour arrière le garde. Un choix de l'utilisateur ajoute une entrée d'historique. */
 const synchroniserUrl = (remplacer: boolean): void => {
   if (courant.value === '' || route.query['exercice'] === courant.value) return
-  void navigateTo({ path: '/budget', query: { ...route.query, exercice: courant.value } }, { replace: remplacer })
+  void navigateTo({ path: '/budget', query: { exercice: courant.value, ...(route.query['etape'] === undefined ? {} : { etape: route.query['etape'] }) } }, { replace: remplacer })
 }
 const choisirExercice = (id: string): void => {
   courant.value = id
@@ -234,54 +257,79 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
     </EtatVide>
     <template v-else-if="lecture">
       <header class="tete">
-        <div>
+        <div class="ligne-titre">
           <h2>
             {{ t('budget.exercice_titre', { annee: lecture.exercice.annee }) }}
-            <template v-if="onglet === 'parametres'">
-              · {{ t('budget.exercice_budgetaire.campagne_annuelle', { annee: lecture.exercice.annee }) }}
-            </template>
             <Pill
               type="exercice"
               :code="lecture.exercice.statut"
             />
           </h2>
-          <p class="intro">
-            {{ t(`budget.intro_${onglet}`) }}
-          </p>
+          <div class="outils">
+            <SelecteurExercice
+              v-if="exercices.length > 1"
+              :model-value="courant"
+              :exercices="exercices"
+              @update:model-value="choisirExercice"
+            />
+            <BasculeEdition :desactive="lecture.exercice.statut === 'clos'" />
+            <!-- Menu « … » : Snapshots et Historique, puis les deux gestes d'exercice (ouvrir un exercice, passer au suivant). -->
+            <details
+              class="autres"
+              data-testid="menu-autres"
+            >
+              <summary
+                :aria-label="t('budget.exercice_budgetaire.autres')"
+                :title="t('budget.exercice_budgetaire.autres')"
+              >
+                {{ t('budget.exercice_budgetaire.points') }}
+              </summary>
+              <div class="contenu-autres">
+                <button
+                  v-for="o in onglets.filter((x) => x.cle === 'snapshots' || x.cle === 'historique')"
+                  :key="o.cle"
+                  type="button"
+                  class="geste"
+                  :data-autre="o.cle"
+                  @click="onglet = o.cle"
+                >
+                  {{ o.libelle }}
+                </button>
+                <BoutonOuvrirExercice
+                  discret
+                  :peut-creer="peutCreer"
+                  :exercices="exercices"
+                  @ouvert="ouvert"
+                />
+                <PassageExercice
+                  :exercice="lecture.exercice.id"
+                  :titre="lecture.exercice.titre"
+                  :annee="lecture.exercice.annee"
+                  :peut-passer="lecture.peutPasser"
+                  :empreinte="lecture.empreinte"
+                  @ouvert="passe"
+                />
+              </div>
+            </details>
+          </div>
         </div>
+        <p class="intro">
+          {{ t(`budget.intro_${onglet}`) }}
+        </p>
         <EtapesExercice
           class="etapes-page"
           :etape="etape"
+          :sous-titres="sousTitres"
           @choisir="choisirEtape"
         />
-        <div class="outils">
-          <BarreCampagne
-            :compteur="snapshots?.depuisDernierSnapshot ?? 0"
-            :modifiable="modifiable"
-            :avec-snapshot="onglet === 'snapshots'"
-            @prendre="prendre = true"
-          />
-          <SelecteurExercice
-            v-if="exercices.length > 1"
-            :model-value="courant"
-            :exercices="exercices"
-            @update:model-value="choisirExercice"
-          />
-          <BoutonOuvrirExercice
-            discret
-            :peut-creer="peutCreer"
-            :exercices="exercices"
-            @ouvert="ouvert"
-          />
-          <PassageExercice
-            :exercice="lecture.exercice.id"
-            :titre="lecture.exercice.titre"
-            :annee="lecture.exercice.annee"
-            :peut-passer="lecture.peutPasser"
-            :empreinte="lecture.empreinte"
-            @ouvert="passe"
-          />
-        </div>
+        <BarreCampagne
+          v-if="onglet === 'snapshots'"
+          sans-bascule
+          :compteur="snapshots?.depuisDernierSnapshot ?? 0"
+          :modifiable="modifiable"
+          avec-snapshot
+          @prendre="prendre = true"
+        />
       </header>
       <MessageErreur
         :message="message"
@@ -296,23 +344,6 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
       </p>
       <!-- La barre d'étapes remplace la rangée d'onglets, masquée (les onglets restent la structure de la page) ; Snapshots et Historique sont dans le menu « … ». -->
       <div class="sans-rangee">
-        <details class="autres">
-          <summary
-            :aria-label="t('budget.exercice_budgetaire.autres')"
-            :title="t('budget.exercice_budgetaire.autres')"
-          >
-            {{ t('budget.exercice_budgetaire.points') }}
-          </summary>
-          <button
-            v-for="o in onglets.filter((x) => x.cle === 'snapshots' || x.cle === 'historique')"
-            :key="o.cle"
-            type="button"
-            :data-autre="o.cle"
-            @click="onglet = o.cle"
-          >
-            {{ o.libelle }}
-          </button>
-        </details>
         <Onglets
           v-model="onglet"
           :onglets="onglets"
@@ -328,14 +359,23 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
             @arbitrer="allerCampagne($event, 'grille')"
             @consulter="allerCampagne($event, 'cloture')"
           />
-          <ExerciceCampagnes
-            v-else-if="onglet === 'campagnes'"
+          <EtapeArbitrage
+            v-else-if="onglet === 'arbitrage'"
+            :exercice="courant"
+            :resume="exercices.find((x) => x.id === courant)"
+            @modifie="chargerEtat(courant)"
+          />
+          <EtapeClotureSuivi
+            v-else-if="onglet === 'cloture'"
             :lecture="lecture"
-            :annee="annee"
+            :resume="exercices.find((x) => x.id === courant)"
+            :campagne-demandee="campagneCloture"
             :modifiable="modifiable"
             :libelle="libelle"
             @change="ecrit"
             @modifier="modifierPortefeuille"
+            @arbitrer="onglet = 'arbitrage'"
+            @modifie="chargerExercice"
           />
           <ParametresExercice
             v-else-if="onglet === 'parametres'"
@@ -382,20 +422,17 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
 
 <style scoped>
 .budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-.etapes-page { flex-basis: 100%; order: 1; }
-.tete > div:first-child { flex-basis: 100%; order: 0; }
-.outils { order: 2; flex-basis: 100%; padding-right: 3.2rem; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; justify-content: flex-end; font-size: 0.85rem; color: var(--texte-secondaire); }
-.tete { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
+.tete { display: grid; gap: 0.6rem; }
+.ligne-titre { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; justify-content: flex-end; font-size: 0.85rem; color: var(--texte-secondaire); }
 h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 44rem; }
-button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
-button.secondaire { background: var(--surface); color: var(--couleur-accent); }
+.intro { margin: 0; color: var(--texte-secondaire); max-width: 44rem; }
 .info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
-.sans-rangee { position: relative; }
 .sans-rangee :deep([role='tablist']) { display: none; }
-.autres { position: absolute; right: 0; top: -2.6rem; }
+.autres { position: relative; }
 .autres summary { list-style: none; cursor: pointer; padding: 0.2rem 0.7rem; border: 1px solid var(--bordure); border-radius: 99px; background: var(--surface); }
-.autres[open] { display: grid; gap: 0.25rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.4rem; z-index: 2; }
-.autres button { font: inherit; border: 0; background: none; text-align: left; cursor: pointer; color: var(--couleur-accent); padding: 0.2rem 0.5rem; }
+.autres[open] .contenu-autres { position: absolute; right: 0; top: calc(100% + 0.3rem); display: grid; gap: 0.25rem; min-width: 14rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.4rem; z-index: 5; box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 0.12); }
+.contenu-autres :deep(button) { width: 100%; text-align: left; }
+.geste { font: inherit; border: 0; background: none; text-align: left; cursor: pointer; color: var(--couleur-accent); padding: 0.35rem 0.6rem; }
 </style>
