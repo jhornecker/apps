@@ -12,6 +12,7 @@ import Infobulle from '~/components/socle/Infobulle.vue'
 import DialogueMenageIdee from '~/components/idees/DialogueMenageIdee.vue'
 import DialogueIncorporerIdee from '~/components/idees/DialogueIncorporerIdee.vue'
 import VisuelIdee from '~/components/idees/VisuelIdee.vue'
+import IdeesProchesFiche from '~/components/idees/IdeesProchesFiche.vue'
 
 /** Fiche d'une idée : description, gains, enjeux, documents, commentaires ; à droite le soutien et les gestes que le serveur annonce. */
 const { t } = useI18n()
@@ -171,6 +172,10 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
       >
         <span>{{ t('ideation.fiche.expire_le', { date: date(fiche.idee.expiration, 'long') }) }}</span>
       </div>
+      <IdeesProchesFiche
+        v-if="fiche.idee.statut === 'a_l_etude' && fiche.gestes.ecarter.permis"
+        :fiche="fiche"
+      />
       <div class="colonnes">
         <div class="principal-col">
           <Carte :titre="t('ideation.fiche.description')">
