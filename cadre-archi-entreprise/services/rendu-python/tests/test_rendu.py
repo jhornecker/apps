@@ -438,7 +438,7 @@ ROADMAP = {
         {"genre": "portefeuille", "code": None, "libelle": None, "lignes": [ligne("INI-041", "Migration ERP", "2027-T2", 5, situation="non_retenue")]},
     ],
     "a_dater": [
-        {"initiative": "INI-050", "titre": "Chantier sans date", "portefeuille": "Digital", "date_souhaitee": "2027-09-01"},
+        {"initiative": "INI-050", "titre": "Chantier sans date", "portefeuille": "Digital", "date_souhaitee": "2027-T3"},
         {"initiative": "INI-051", "titre": "Autre chantier", "portefeuille": None, "date_souhaitee": None},
     ],
 }
@@ -484,7 +484,7 @@ def test_roadmap_bandes_priorite_sans_budget_et_sans_portefeuille() -> None:
 
 def test_roadmap_bloc_a_dater_avec_date_souhaitee() -> None:
     tout = "\n".join(textes(client.post("/rendu/roadmap", json=ROADMAP).content))
-    assert "À dater (2)" in tout and "INI-050" in tout and "souhaité 2027-09-01" in tout and "sans date souhaitée" in tout
+    assert "À dater (2)" in tout and "INI-050" in tout and "souhaité 2027-T3" in tout and "sans date souhaitée" in tout
     assert "(Digital)" in tout and "(Sans portefeuille)" in tout
 
 
