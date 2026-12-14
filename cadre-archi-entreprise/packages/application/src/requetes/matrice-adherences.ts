@@ -74,6 +74,8 @@ export type MatriceAdherences = {
   readonly dependances: readonly DependanceMatrice[]
   /** Un conflit de priorité par couple (projet, prérequis obligatoire) ; sert le bloc « conflits » et son compteur. */
   readonly conflitsPriorite: readonly ConflitPriorite[]
+  /** Arbitrages non tranchés (brouillon ou soumis) qui concernent des initiatives affichées : la décision à rendre, nommée à l'écran. */
+  readonly arbitragesOuverts: readonly { readonly decision: string; readonly initiatives: readonly string[] }[]
   readonly bandeau: Bandeau
 }
 
@@ -99,7 +101,7 @@ const VIDE: Bandeau = { nonQualifiees: 0, dependancesNonTenues: 0, conflitsOuver
 
 /** Initiatives qui restent dans la matrice selon la portée (toutes les retenues pour `toutes`). */
 const garderSelonPortee = (
-  portee: PorteeMatriceAdherences, retenues: ReadonlySet<string>, vues: readonly AdherenceMatrice[], dependances: readonly DependanceMatrice[], conflits: readonly ConflitPriorite[], arbitragesOuverts: readonly (readonly string[])[],
+  portee: PorteeMatriceAdherences, retenues: ReadonlySet<string>, vues: readonly AdherenceMatrice[], dependances: readonly DependanceMatrice[], conflits: readonly ConflitPriorite[], arbitragesOuverts: readonly { readonly initiatives: readonly string[] }[],
 ): ReadonlySet<string> => {
   if (portee === 'toutes') return retenues
   const gardees = new Set<string>()
@@ -113,7 +115,7 @@ const garderSelonPortee = (
     vues.filter((r) => r.conflitOuvert).forEach((r) => ajouter(r.a, r.b))
     dependances.filter((d) => d.nonTenue).forEach((d) => ajouter(d.sourceInitiative, d.cibleInitiative))
     conflits.forEach((c) => ajouter(c.source, c.cible))
-    arbitragesOuverts.forEach((a) => ajouter(...a))
+    arbitragesOuverts.forEach((a) => ajouter(...a.initiatives))
   }
   return gardees
 }
@@ -140,7 +142,7 @@ export const lireMatriceAdherences =
     const origines = [...new Set(initiatives.flatMap((i) => (i.origine === null ? [] : [i.origine])))].sort((x, y) => Number(x > y) - Number(x < y))
     const base = { seuil: parametrage.seuil, assistantActif: deps.assistant?.actif === true, total: initiatives.length, limite: SEUIL_FILTRE_OBLIGATOIRE, portefeuilles, origines }
     if (filtreObligatoire(initiatives.length, filtres.portefeuilles ?? [])) {
-      return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], conflitsPriorite: [], bandeau: VIDE })
+      return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], conflitsPriorite: [], arbitragesOuverts: [], bandeau: VIDE })
     }
 
     const retenues = initiatives.filter(
@@ -167,8 +169,8 @@ export const lireMatriceAdherences =
     const dejaCompte = new Set(vues.flatMap((r) => (r.conflitOuvert && r.qualifiee?.decision != null ? [r.qualifiee.decision as string] : [])))
     const arbitragesOuverts = toutesDecisions
       .filter((d) => d.typeDecision === 'arbitrage' && (d.statut === 'brouillon' || d.statut === 'soumise') && !dejaCompte.has(d.id as string))
-      .map((d) => d.liens.flatMap((l) => (l.type === 'decide_pour' && ids.has(l.cible) ? [l.cible as string] : [])))
-      .filter((cibles) => cibles.length > 0)
+      .map((d) => ({ decision: d.id as string, initiatives: d.liens.flatMap((l) => (l.type === 'decide_pour' && ids.has(l.cible) ? [l.cible as string] : [])) }))
+      .filter((a) => a.initiatives.length > 0)
 
     const cumules = scoresCumules(affichees)
     const lignes: InitiativeMatrice[] = ordreMatrice(retenues).map((i) => {
@@ -206,6 +208,7 @@ export const lireMatriceAdherences =
       adherences: vues.filter((r) => gardees.has(r.a) && gardees.has(r.b) && (!nonQualifiees || r.etat !== 'qualifiee')),
       dependances: nonQualifiees ? [] : dependancesAffichees.filter((d) => gardees.has(d.sourceInitiative) && gardees.has(d.cibleInitiative)),
       conflitsPriorite: conflits.filter((c) => gardees.has(c.source) && gardees.has(c.cible)),
+      arbitragesOuverts: arbitragesOuverts.filter((a) => a.initiatives.some((i) => gardees.has(i))),
       // Le bandeau dit toute la situation des initiatives retenues, quelle que soit la portée affichée.
       bandeau: {
         nonQualifiees: vues.filter((r) => r.etat !== 'qualifiee').length,

@@ -9,10 +9,10 @@
     "autre": "Autre"
   },
   "position": {
-    "invest": "Invest",
-    "strategic": "Strategic",
-    "tolerate": "Tolerate",
-    "decommission": "Decommission",
+    "invest": "Investir",
+    "strategic": "Stratégique",
+    "tolerate": "Tolérer",
+    "decommission": "Décommissionner",
     "aucune": "Non positionnée",
     "classee": "Classée"
   },

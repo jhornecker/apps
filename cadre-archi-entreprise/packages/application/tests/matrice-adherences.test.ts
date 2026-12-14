@@ -121,6 +121,7 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
     if (!r.ok) throw new Error('matrice attendue')
     expect(r.valeur.initiatives.map((i) => i.id)).toEqual(['INI-001', 'INI-002'])
     expect(r.valeur.bandeau.conflitsOuverts).toBe(1)
+    expect(r.valeur.arbitragesOuverts).toEqual([{ decision: 'DEC-023', initiatives: ['INI-001', 'INI-002'] }])
   })
   it('en portée « non qualifiées », le serveur ne sert que les adhérences à traiter (pas la qualifiée entre deux initiatives gardées), sans dépendances', async () => {
     const m = monde()

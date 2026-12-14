@@ -49,8 +49,8 @@ describe('fiche technologie : versions', () => {
     const { default: VersionsTechnologie } = await import('~/components/fiches/VersionsTechnologie.vue')
     const fiche = { id: 'TEC-006', type: 'technologie', brut: { versions: [{ cycle: '6', finSecurite: '2024-11-12', position: 'decommission', lts: true }, { cycle: '8', finSecurite: '2026-11-10', position: 'tolerate' }] } } as unknown as FicheVue
     const w = mount(VersionsTechnologie, { props: { fiche }, global: { plugins: [i18n] } })
-    expect(w.text()).toContain('Decommission')
-    expect(w.text()).toContain('Tolerate')
+    expect(w.text()).toContain('Décommissionner')
+    expect(w.text()).toContain('Tolérer')
     expect(w.text()).not.toContain('decommission')
     expect(w.text()).toMatch(/2024/)
   })
