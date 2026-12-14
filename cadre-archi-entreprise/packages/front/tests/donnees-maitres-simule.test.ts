@@ -47,7 +47,7 @@ describe('données maîtres simulées (UX-E23)', () => {
   })
   it('habillage suit l\'état édité : un flux ajouté au libellé du rôle prend son rôle, un libellé libre aucun', () => {
     const g = grapheDe(donnee('DM-06'), libelle, 'Donnée maître')
-    g.relations.push({ de: CLE_CENTRE, vers: 'APP-007', libelle: ' lit ', technologie: '', mode: '' }, { de: CLE_CENTRE, vers: 'APP-010', libelle: 'Copie', technologie: '', mode: '' })
+    g.relations.push({ de: CLE_CENTRE, vers: 'APP-007', libelle: ' lit ', technologie: '', mode: null }, { de: CLE_CENTRE, vers: 'APP-010', libelle: 'Copie', technologie: '', mode: null })
     const h = habillageEtat(g, ['APP-007'], { role: libelle, maitre: 'M', applications: (n) => String(n) })
     expect(h.flux.slice(-2)).toEqual(['role-lit', ''])
   })
