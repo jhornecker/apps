@@ -147,6 +147,13 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     expect(bouton?.attributes('aria-disabled')).toBe('true')
   })
 
+  it('schémas : « Modifier le schéma » (UX-E22-F08) suit le droit d\'architecte servi (geste schema) ; un lecteur ne le voit pas', () => {
+    api(async () => ({}))
+    const texte = (permis: boolean) => mount(SchemasApplication, { props: { id: 'APP-002', graphe: technique.graphe, gestes: { ...technique.gestes, schema: { permis, raison: 'role' as const } } }, global: global() }).text()
+    expect(texte(true)).toContain('Modifier le schéma')
+    expect(texte(false)).not.toContain('Modifier le schéma')
+  })
+
   it('retenue : une note retenue égale à la proposée se range sous « = proposée »', () => {
     const lu = { ...technique, choix: '3', apercu: { ...technique.apercu, options: [{ valeur: 'proposee', note: 3, mode: 'proposee' }, { valeur: '4', note: 4, mode: 'forcee' }] } } as unknown as typeof technique
     expect(brouillonAdequationDe(lu, 'technique').retenue).toBe('proposee')

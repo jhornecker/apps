@@ -33,6 +33,9 @@
 | GET | `/applications/:id/rating/tab` | lecture | lireOngletNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/resolve-contradiction` | commande | trancherContradictionApplication | architecte |
 | POST | `/applications/:id/schema/export` | lecture | exporterSchemaApplication | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/applications/:id/schemas/:niveau` | commande | enregistrerSchemaApplication | architecte |
+| POST | `/applications/:id/schemas/:niveau/propose-layout` | commande | proposerMiseEnPageSchemaApplication | architecte |
+| POST | `/applications/:id/schemas/:niveau/rebuild-from-file` | commande | reconstruireSchemaApplicationDepuisFichier | architecte |
 | POST | `/applications/:id/select-proposals` | commande | retenirPropositionsNotation | architecte |
 | POST | `/applications/:id/select-ratings` | commande | retenirNotes | architecte |
 | GET | `/applications/:id/stack-matches` | lecture | lireCorrespondancesStack | architecte, decideur, porteur, lecteur, responsable_production |

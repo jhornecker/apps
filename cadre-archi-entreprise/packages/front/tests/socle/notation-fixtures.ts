@@ -3258,6 +3258,10 @@ export const adequationTechnique: AdequationTechniqueApi = {
       "c1": null,
       "c2": null
     },
+    "propres": {
+      "c1": null,
+      "c2": null
+    },
     "traits": {
       "c1": null,
       "c2": null
@@ -3304,6 +3308,10 @@ export const adequationTechnique: AdequationTechniqueApi = {
       "raison": null
     },
     "validerGraphe": {
+      "permis": true,
+      "raison": null
+    },
+    "schema": {
       "permis": true,
       "raison": null
     },
@@ -3500,6 +3508,10 @@ export const adequationTechniqueLecteur: AdequationTechniqueApi = {
       "c1": null,
       "c2": null
     },
+    "propres": {
+      "c1": null,
+      "c2": null
+    },
     "traits": {
       "c1": null,
       "c2": null
@@ -3546,6 +3558,10 @@ export const adequationTechniqueLecteur: AdequationTechniqueApi = {
       "raison": "role"
     },
     "validerGraphe": {
+      "permis": false,
+      "raison": "role"
+    },
+    "schema": {
       "permis": false,
       "raison": "role"
     },
@@ -3865,6 +3881,10 @@ export const apercuAdequationTechnique: AdequationTechniqueApi = {
       "c1": null,
       "c2": null
     },
+    "propres": {
+      "c1": null,
+      "c2": null
+    },
     "traits": {
       "c1": null,
       "c2": null
@@ -3911,6 +3931,10 @@ export const apercuAdequationTechnique: AdequationTechniqueApi = {
       "raison": null
     },
     "validerGraphe": {
+      "permis": true,
+      "raison": null
+    },
+    "schema": {
       "permis": true,
       "raison": null
     },

@@ -197,6 +197,9 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   ecarterVerdictProposeApplication: P('/applications/:id/verdicts/dismiss-proposal'),
   ouvrirNcDepuisVerdict: P('/applications/:id/verdicts/open-non-conformity'),
   exporterSchemaApplication: P('/applications/:id/schema/export'),
+  enregistrerSchemaApplication: M('/applications/:id/schemas/:niveau'),
+  proposerMiseEnPageSchemaApplication: P('/applications/:id/schemas/:niveau/propose-layout'),
+  reconstruireSchemaApplicationDepuisFichier: P('/applications/:id/schemas/:niveau/rebuild-from-file'),
 
   // Idéation
   supprimerIdee: P('/ideas/:id/delete'),

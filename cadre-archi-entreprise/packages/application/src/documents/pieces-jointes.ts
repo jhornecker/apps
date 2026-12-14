@@ -28,7 +28,14 @@ const extensionDe = (nom: string): string => {
   return i <= 0 ? '' : nom.slice(i).toLowerCase()
 }
 
-/** Joint un document à un objet : type en liste blanche, taille bornée, nom de stockage régénéré. */
+/**
+ * Noms réservés aux sources de schéma écrites par le code (`schema-<niveau>-<ID>.source.md`, cible comprise) : sur une application, un dépôt à la main
+ * sous ce nom deviendrait son schéma sans passer par `enregistrerSchemaApplication` (droit d'architecte, révision). Refusé pour une application
+ * (UX-E22-F08) ; pour une initiative, la maquette dépose encore ses sources de démonstration ainsi : à trancher avant de l'étendre.
+ */
+const NOM_RESERVE = /^schema-[^.]*\.(?:cible\.)?source\.md$/i
+
+/** Joint un document à un objet : type en liste blanche, taille bornée, nom de stockage régénéré, noms des sources de schéma refusés sur une application. */
 export const joindreDocument =
   (deps: DepsDocuments) =>
   async (entree: { id: ObjetId; nom: string; contenu: Uint8Array }): Promise<Result<PieceJointe, ErreurCommande>> => {
@@ -43,6 +50,7 @@ export const joindreDocument =
     if (entree.contenu.byteLength > (deps.tailleMax ?? TAILLE_MAX_PAR_DEFAUT)) return err({ code: 'piece_jointe_refusee', raison: 'taille' })
     const objetType = SchemaObjetId.safeParse(entree.id).success ? typeDepuisId(entree.id) : null
     if (objetType === null) return err(validation('id', 'id_invalide'))
+    if (objetType === 'application' && NOM_RESERVE.test(nom)) return err({ code: 'piece_jointe_refusee', raison: 'nom' })
     return enEcriture(async () => {
       const objet = await charger(deps.depot, entree.id, objetType)
       if (!objet.ok) return objet

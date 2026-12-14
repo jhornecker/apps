@@ -2,6 +2,7 @@ import {
   AppId, AvisGeneral, BAREME_CONFORMITE, ClassementTime, Criticite, ok, DateIso, dispositionDe, Disposition, contradictionsOuvertes, echangesEnQuestion, ecartTime, EtatFamille, etatRevueAxe,
   FamilleRegle, finDeSupportApplication, GraviteNc, Preuve, GrapheApplication, NiveauConformite, NiveauRegle, noteArchitectureCascade, NoteArchitectureCascade, noteProposee, NoteSurCinq, NotationApplication,
   niveauDepuisNote, optionsRetenue, prioriteRefonte, RegId, resoudreChoix, schemasEvaluation, StatutRevue, timePropose, VerdictApplication, VerificationRegle,
+  fluxAbsents, ModeEchange, OrigineSchema, SourceSchema, type ContenuSchema, type NiveauSchema,
   type Application, type AxeNotation, type NotationConformite, type Regle, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -19,10 +20,12 @@ import { choixLus, entreesProposition, notationDe, type DepsSeuilsNotation } fro
 import { libelleVersion, signauxEcran } from './notation-signaux.ts'
 import { avecNoms, SortieNoms } from './noms.ts'
 import { contexte, lireApplication, technologiesUtilisees, type Contexte } from './onglet-notation.ts'
+import type { StockageDocuments } from '../ports/stockage-documents.ts'
+import { etatSchemaApplication } from '../schemas/application.ts'
 
 // Lectures des onglets d'adéquation de la fiche application (UX-E19-F02, LLD docs/lld/UX-E19.md § 3.2) : le front affiche, il ne calcule rien.
 
-type Deps = DepsRequete & DepsSeuilsNotation
+type Deps = DepsRequete & DepsSeuilsNotation & { documents: StockageDocuments }
 
 const Application_ = z.strictObject({ id: AppId, titre: z.string(), criticite: Criticite })
 
@@ -108,6 +111,21 @@ export const VerdictProposeLu = z.strictObject({
 /** Dernière demande de verdicts à l'assistant : seules les propositions en attente sont rendues. `null` : aucune demande. */
 export const PropositionsVerdictsLues = z.strictObject({ demandeeLe: DateIso, enAttente: z.number().int(), propositions: z.array(VerdictProposeLu) })
 
+/** Flux nommé par les boîtes du schéma calculé (comme l'écart d'une initiative). */
+const FluxNommeLu = z.strictObject({ de: z.string(), vers: z.string(), deNom: z.string(), versNom: z.string(), libelle: z.string(), technologie: z.string(), mode: ModeEchange.nullable() })
+/**
+ * Schéma C1 / C2 enregistré sur l'application (UX-E22-F08) : la fiche le dessine à la place du calculé. `fluxAbsents` : flux du référentiel apparus
+ * depuis la dernière écriture et absents du schéma (calculés par le serveur ; ajoutés seulement au clic de l'architecte).
+ */
+export const SchemaPropreApplication = z.strictObject({
+  source: SourceSchema,
+  disposition: Disposition,
+  revision: z.number().int(),
+  derniereVersion: z.strictObject({ genese: z.strictObject({ origine: OrigineSchema, le: DateIso }), le: DateIso, origine: OrigineSchema, par: z.string() }),
+  fluxAbsents: z.array(FluxNommeLu),
+})
+export type SchemaPropreApplication = z.infer<typeof SchemaPropreApplication>
+
 export const AdequationTechnique = z.strictObject({
   application: Application_,
   criteres: NotationApplication.shape.criteres,
@@ -132,13 +150,16 @@ export const AdequationTechnique = z.strictObject({
     valide: z.boolean(),
     contradictionsOuvertes: z.array(z.string()),
     echangesEnQuestion: z.array(z.string()),
+    /** Schémas calculés du graphe (référentiel). */
     schemas: z.strictObject({ c1: Disposition.nullable(), c2: Disposition.nullable() }),
+    /** Schémas enregistrés sur l'application (UX-E22-F08), nuls tant que l'architecte n'a rien enregistré : la fiche dessine l'enregistré s'il existe, sinon le calculé. */
+    propres: z.strictObject({ c1: SchemaPropreApplication.nullable(), c2: SchemaPropreApplication.nullable() }),
     traits: z.strictObject({ c1: z.array(TraitLien).nullable(), c2: z.array(TraitLien).nullable() }),
   }),
   propositionsVerdicts: PropositionsVerdictsLues.nullable(),
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
-  gestes: z.strictObject({ noter: Geste, marquerRevue: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Retenir ou écarter un verdict proposé par l'assistant. */ propositions: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
+  gestes: z.strictObject({ noter: Geste, marquerRevue: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, /** « Modifier le schéma » (éditeur C1/C2, UX-E22-F08). */ schema: Geste, exporter: Geste, ouvrirNc: Geste, /** Retenir ou écarter un verdict proposé par l'assistant. */ propositions: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
   noms: SortieNoms,
 })
 export type AdequationTechnique = z.infer<typeof AdequationTechnique>
@@ -258,6 +279,18 @@ const propositionsEnAttente = (bloc: NotationConformite['propositionsVerdicts'])
   return { demandeeLe: bloc.demandeeLe, enAttente: propositions.length, propositions }
 }
 
+/** Schéma enregistré d'un niveau, avec sa disposition et les flux du référentiel absents ; nul sans source lisible (la fiche montre alors le calculé). */
+const schemaPropre = async (deps: Deps, app: Application, niveau: NiveauSchema, calcule: ContenuSchema | null): Promise<SchemaPropreApplication | null> => {
+  const etat = await etatSchemaApplication(deps, app, niveau)
+  if (etat.source === undefined) return null
+  const s = etat.source
+  return {
+    source: s, disposition: dispositionDe(s), revision: s.revision,
+    derniereVersion: { genese: s.genese ?? { origine: s.origine, le: s.genereLe }, le: s.genereLe, origine: s.origine, par: etat.par },
+    fluxAbsents: fluxAbsents(calcule, s),
+  }
+}
+
 /** Onglet « Adéquation technique » : santé, conformité à l'architecture (cascade), schémas C1 / C2, avis, mise à jour. Tout rôle reconnu. */
 const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique' | 'apercuAdequationTechnique', id: string, saisie?: SaisieTechnique): Promise<Result<AdequationTechnique, ErreurCommande>> => {
     const l = await lire(deps, action, id, saisie === undefined ? undefined : transformationTechnique(saisie))
@@ -281,6 +314,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
     const contenus = schemasEvaluation(c.graphe, { id: app.id, titre: app.titre }, await stacksDuGraphe(deps, app))
     const c1 = contenus.c1 === null ? null : dispositionDe({ niveau: 'c1', ...contenus.c1 })
     const c2 = contenus.c2 === null ? null : dispositionDe({ niveau: 'c2', ...contenus.c2 })
+    const propres = { c1: await schemaPropre(deps, app, 'c1', contenus.c1), c2: await schemaPropre(deps, app, 'c2', contenus.c2) }
     const technologies = technologiesUtilisees(app, ctx)
     const ncAOuvrir = c.verdicts.filter((v) => v.niveau === 'non_conforme' && v.nc === null).length
     const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, regles)
@@ -305,6 +339,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
         contradictionsOuvertes: contradictionsOuvertes(c.graphe),
         echangesEnQuestion: enQuestion,
         schemas: { c1, c2 },
+        propres,
         traits: { c1: traitsLiens(c1, { graphe: c.graphe }, enQuestion), c2: traitsLiens(c2, { graphe: c.graphe }, enQuestion) },
       },
       propositionsVerdicts: propositionsEnAttente(c.propositionsVerdicts),
@@ -315,6 +350,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
         marquerRevue: geste(u, 'marquerAdequationRevue'),
         graphe: geste(u, 'modifierGrapheApplication', 'trancherContradictionApplication', 'validerGrapheApplication'),
         validerGraphe: gesteValider(geste(u, 'validerGrapheApplication'), c.graphe),
+        schema: geste(u, 'enregistrerSchemaApplication'),
         exporter: geste(u, 'exporterSchemaApplication'),
         ouvrirNc: !extensionsActives(deps).includes('architecture') ? { permis: false, raison: 'extension_inactive' }
           : ncAOuvrir === 0 ? { permis: false, raison: 'aucune_nc' } : geste(u, 'ouvrirNcDepuisVerdict'),

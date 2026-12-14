@@ -78,6 +78,11 @@ export const SourceSchema = z.strictObject({
   genese: z.strictObject({ origine: OrigineSchema, le: DateIso }).nullable().default(null),
   /** Numéro de version de la face, incrémenté à chaque enregistrement (contrôle de version). */
   revision: z.number().int().min(0).default(0),
+  /**
+   * Schéma propre à une application seulement (UX-E22-F08) : empreintes des flux du référentiel connus à la dernière écriture
+   * (`empreinteFlux`). Un flux du référentiel absent du schéma et de cette liste est « apparu depuis » ; un flux retiré à la main n'est pas redemandé.
+   */
+  fluxReferentiel: z.array(z.string().max(200)).max(MAX_RELATIONS).optional(),
 })
 export type SourceSchema = z.infer<typeof SourceSchema>
 

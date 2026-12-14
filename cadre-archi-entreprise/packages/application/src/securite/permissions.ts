@@ -305,6 +305,10 @@ export const PERMISSIONS = {
   importerGrapheMarkdownApplication: ARCHITECTE,
   trancherContradictionApplication: ARCHITECTE,
   validerGrapheApplication: ARCHITECTE,
+  // Schéma C1 / C2 propre à l'application (UX-E22-F08) : même droit que le graphe de l'application
+  enregistrerSchemaApplication: ARCHITECTE,
+  proposerMiseEnPageSchemaApplication: ARCHITECTE,
+  reconstruireSchemaApplicationDepuisFichier: ARCHITECTE,
   ouvrirNcDepuisVerdict: ARCHITECTE,
   proposerVerdictsApplication: ARCHITECTE,
   retenirVerdictsProposesApplication: ARCHITECTE,
