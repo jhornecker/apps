@@ -53,3 +53,70 @@ export const libelleChoix = (choix: string): string => {
   }
   return choix.includes('_') ? libelleValeur(choix) : choix
 }
+
+/** Identifiants d'objets, par préfixe : le type à chercher pour retrouver le titre. */
+const PREFIXES: Readonly<Record<string, string>> = {
+  INI: 'initiative', APP: 'application', DEC: 'decision', ADR: 'decision', NC: 'nc', CAP: 'capacite', REG: 'regle', ENJ: 'enjeu', G: 'gap', INS: 'instance', REV: 'instance', IDE: 'idee',
+}
+const ID_OBJET = /^(INI|APP|DEC|ADR|NC|CAP|REG|ENJ|G|INS|REV|IDE)(?:-[A-Z0-9]+)+$/
+export const MAX_TITRES = 20
+
+export type ReferenceTitree = { readonly titre: string; readonly code?: string | undefined }
+/** Retrouve le titre d'un objet (type tiré du préfixe de l'identifiant) ; `null` si introuvable ou non lisible par l'utilisateur. */
+export type ResoudreTitre = (id: string, type: string) => Promise<ReferenceTitree | null>
+
+const idsSeuls = (valeur: unknown, trouves: Set<string>): void => {
+  if (Array.isArray(valeur)) {
+    for (const v of valeur) idsSeuls(v, trouves)
+    return
+  }
+  if (valeur === null || typeof valeur !== 'object') return
+  for (const [cle, v] of Object.entries(valeur)) {
+    if (typeof v === 'string' && cle !== 'id' && ID_OBJET.test(v)) trouves.add(v)
+    else if (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string' && ID_OBJET.test(x))) for (const x of v as string[]) trouves.add(x)
+    else idsSeuls(v, trouves)
+  }
+}
+
+const ajouterTitres = (valeur: unknown, titres: ReadonlyMap<string, ReferenceTitree>): unknown => {
+  if (Array.isArray(valeur)) return valeur.map((v) => ajouterTitres(v, titres))
+  if (valeur === null || typeof valeur !== 'object') return valeur
+  const noeud = valeur as Record<string, unknown>
+  const sortie: Record<string, unknown> = {}
+  for (const [cle, v] of Object.entries(noeud)) {
+    if (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string' && ID_OBJET.test(x))) {
+      sortie[cle] = v
+      const connus = Object.fromEntries((v as string[]).flatMap((x) => (titres.has(x) ? [[x, titres.get(x)?.titre]] : [])))
+      if (Object.keys(connus).length > 0 && !(`${cle}Titres` in noeud)) sortie[`${cle}Titres`] = connus
+      continue
+    }
+    sortie[cle] = ajouterTitres(v, titres)
+    const t = typeof v === 'string' && cle !== 'id' && ID_OBJET.test(v) ? titres.get(v) : undefined
+    if (t !== undefined) {
+      if (!(`${cle}Titre` in noeud)) sortie[`${cle}Titre`] = t.titre
+      if (t.code !== undefined && !(`${cle}CodeEcran` in noeud)) sortie[`${cle}CodeEcran`] = t.code
+    }
+  }
+  return sortie
+}
+
+/**
+ * Ajoute le titre à côté d'un identifiant d'objet rendu seul (`regle: "REG-INT-03"` → `regleTitre`), au plus `MAX_TITRES` identifiants
+ * par résultat. Un enjeu reçoit aussi le code de l'écran (`…CodeEcran`, S1, O1.1). Un objet que l'utilisateur ne peut pas lire n'a pas de
+ * titre : la résolution passe par les use cases, donc par ses droits.
+ */
+export const titrer = async (valeur: unknown, resoudre: ResoudreTitre): Promise<unknown> => {
+  const ids = new Set<string>()
+  idsSeuls(valeur, ids)
+  if (ids.size === 0) return valeur
+  const titres = new Map<string, ReferenceTitree>()
+  await Promise.all(
+    [...ids].slice(0, MAX_TITRES).map(async (id) => {
+      const type = PREFIXES[id.split('-')[0] ?? '']
+      if (type === undefined) return
+      const t = await resoudre(id, type).catch(() => null)
+      if (t !== null) titres.set(id, t)
+    }),
+  )
+  return titres.size === 0 ? valeur : ajouterTitres(valeur, titres)
+}
