@@ -82,8 +82,8 @@ const barresDe = (c: CodeOption): readonly BarreFrise[] => {
 }
 
 /** Phrase d'option « comme on la dirait », fabriquée depuis le code (SIMULÉ : l'assistant ou l'auteur la rédigerait). */
-const phraseDe = (c: CodeOption, initiative: string | null, jours: number | null): string => {
-  const i = initiative ?? ''
+const phraseDe = (c: CodeOption, initiative: string | null, jours: number | null, titre: (id: string) => string = (id) => id): string => {
+  const i = initiative === null ? '' : titre(initiative)
   if (c === 'decaler') return `Décaler ${i} d'un trimestre${jours === null ? '' : ` pour absorber les ${jours} jours`}`
   if (c === 'avancer') return `Avancer ${i}${jours === null ? '' : ` de ${jours} jours`} pour tenir la date`
   if (c === 'abandonner') return `Abandonner ${i}`
@@ -95,12 +95,12 @@ const phraseDe = (c: CodeOption, initiative: string | null, jours: number | null
  * Les options d'un arbitrage telles que la fiche les sert (`brut.arbitrage`). L'option « décaler » est recommandée (exemple : en vrai, la recommandation est
  * posée par l'architecte ou proposée par l'assistant). Les abandons sont rangés à part : le PNG les replie en une ligne.
  */
-export const optionsDeLArbitrage = (a: ArbitrageBrut): { principales: OptionGeste[]; autres: OptionGeste[] } => {
+export const optionsDeLArbitrage = (a: ArbitrageBrut, titre: (id: string) => string = (id) => id): { principales: OptionGeste[]; autres: OptionGeste[] } => {
   const jours = a.ecartJours ?? 0
   const toutes = a.options.map((o, i): OptionGeste => {
     const c = code(o.code)
     return {
-      id: `O${i + 1}`, code: c, initiative: o.initiative, phrase: phraseDe(c, o.initiative, o.jours ?? a.ecartJours), recommandee: false,
+      id: `O${i + 1}`, code: c, initiative: o.initiative, phrase: phraseDe(c, o.initiative, o.jours ?? a.ecartJours, titre), recommandee: false,
       effets: effetsDe(c, o.jours ?? jours), automatiques: AUTOMATIQUES[c], barres: barresDe(c),
     }
   })
@@ -166,3 +166,11 @@ export const proposerOptions = (question: string): string[] => {
 
 /** Identifiant d'annuaire rendu lisible quand le nom n'est pas servi (`k.leroy` → « K. Leroy »). */
 export const nomLisible = (id: string): string => id.split('.').map((m, i, a) => (i < a.length - 1 ? `${m.charAt(0).toUpperCase()}.` : m.charAt(0).toUpperCase() + m.slice(1))).join(' ')
+
+/** Le décideur d'une décision, par son nom : celui de l'annuaire quand il est servi, sinon l'identifiant lisible (`c.bernard` → « C. Bernard »). */
+export const nomDecideur = (p: unknown, noms: Readonly<Record<string, { readonly nom: string }>> | undefined): string => {
+  const id = typeof p === 'string' ? p : typeof p === 'object' && p !== null && typeof (p as { annuaire?: unknown }).annuaire === 'string' ? (p as { annuaire: string }).annuaire : ''
+  if (id === '') return ''
+  const nom = noms?.[id]?.nom
+  return nom ?? (/^[a-z]+(\.[a-z]+)+$/.test(id) ? nomLisible(id) : id)
+}

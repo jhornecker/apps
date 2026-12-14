@@ -2,21 +2,13 @@
 import { useI18n } from 'vue-i18n'
 import { THEMES } from '~/utils/themes'
 
-/** Choix du thème (par utilisateur, mémorisé) et bascule rapide clair ⇄ sombre. */
+/** Choix du thème (par utilisateur, mémorisé), réglé à un seul endroit : le menu du compte (UX-E27). */
 const { t } = useI18n()
-const { theme, basculer } = useTheme()
+const { theme } = useTheme()
 </script>
 
 <template>
   <div class="theme">
-    <button
-      type="button"
-      class="bascule"
-      :aria-label="theme === 'sombre' ? t('theme.bascule_clair') : t('theme.bascule_sombre')"
-      @click="basculer"
-    >
-      <span aria-hidden="true">{{ theme === 'sombre' ? '☀' : '☾' }}</span>
-    </button>
     <label class="choix">
       <span class="visuel-cache">{{ t('theme.choix') }}</span>
       <select v-model="theme">
@@ -32,7 +24,7 @@ const { theme, basculer } = useTheme()
 
 <style scoped>
 .theme { display: flex; align-items: center; gap: 0.4rem; }
-.bascule, select {
+select {
   font: inherit;
   color: var(--texte);
   background: var(--surface);
