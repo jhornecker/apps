@@ -5,7 +5,7 @@ import { creerI18n } from '~/i18n/options'
 import { ongletsFiche } from '~/utils/fiches/onglets'
 import type { FicheVue } from '~/utils/fiches/types'
 
-const i18n = creerI18n('fr')
+const i18n = creerI18n()
 const t = (cle: string): string => String(i18n.global.t(cle))
 const arbitrage = (liens: unknown[]): FicheVue => ({ id: 'DEC-023', type: 'decision', brut: { typeDecision: 'arbitrage', liens }, commentaires: [], piecesJointes: [] }) as unknown as FicheVue
 
