@@ -21,6 +21,8 @@ const props = defineProps<{
   systeme?: string
   /** Évaluation d'architecture (UX-E10-F11) : un échange laissé en question se dessine en rouge et en pointillé, dans l'ordre des liens. */
   traits?: readonly { mode: string | null; enQuestion: boolean }[] | null
+  /** Plein écran (« Ouvrir en grand ») : la toile prend toute la hauteur et s'ajuste au départ en largeur ET en hauteur. */
+  plein?: boolean
 }>()
 const { t } = useI18n()
 const { calque, donnees, choisir: choisirCalque } = useCalquesSchema()
@@ -45,12 +47,16 @@ const majVue = (): void => {
 }
 /** Jamais sous 50 % : en dessous, le texte des boîtes n'est plus lisible (on défile plutôt). */
 const ajuster = (): void => {
-  const dispo = defile.value?.clientWidth ?? 0
-  zoom.value = dispo > 0 && dispo < taille.value.l ? Math.max(0.5, Math.floor((dispo / taille.value.l) * 10) / 10) : 1
+  const l = defile.value?.clientWidth ?? 0
+  const h = defile.value?.clientHeight ?? 0
+  // Plein écran : tout le schéma tient dans la fenêtre au départ (jusqu'à 30 %), sans dépasser 150 %.
+  if (props.plein && l > 0 && h > 0) zoom.value = Math.min(1.5, Math.max(0.3, Math.floor(Math.min(l / taille.value.l, h / taille.value.h) * 10) / 10))
+  else zoom.value = l > 0 && l < taille.value.l ? Math.max(0.5, Math.floor((l / taille.value.l) * 10) / 10) : 1
   void nextTick(majVue)
 }
-const changerZoom = (pas: number): void => { zoom.value = Math.min(2, Math.max(0.5, Math.round((zoom.value + pas) * 10) / 10)) }
-onMounted(ajuster)
+const changerZoom = (pas: number): void => { zoom.value = Math.min(2, Math.max(props.plein ? 0.3 : 0.5, Math.round((zoom.value + pas) * 10) / 10)) }
+// En plein écran, la fenêtre n'a sa taille qu'une fois ouverte : l'ajustement attend la première image.
+onMounted(() => { if (props.plein) requestAnimationFrame(ajuster); else ajuster() })
 // Un autre schéma (C1 puis C2) : la sélection n'a plus de sens, le zoom se réajuste et le calque actif se relit pour les nouvelles boîtes.
 watch(() => props.disposition, () => {
   selection.value = null
@@ -63,7 +69,7 @@ defineExpose({ svg: computed(() => toile.value?.svg ?? null) })
 
 <template>
   <section
-    class="vue-schema"
+    :class="['vue-schema', { 'plein-ecran': plein }]"
     :aria-label="titre"
   >
     <div
@@ -177,6 +183,9 @@ defineExpose({ svg: computed(() => toile.value?.svg ?? null) })
 </template>
 
 <style scoped>
+.vue-schema.plein-ecran { flex: 1; min-height: 0; grid-template-rows: auto 1fr; }
+.vue-schema.plein-ecran .zone { display: flex; flex-direction: column; min-height: 0; }
+.vue-schema.plein-ecran .defile { flex: 1; max-height: none; min-height: 0; }
 .vue-schema { display: grid; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); overflow: hidden; }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--bordure); }
 .espace { flex: 1; }
