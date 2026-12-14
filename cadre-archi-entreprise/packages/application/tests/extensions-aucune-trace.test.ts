@@ -35,7 +35,7 @@ const ok = <T>(r: Result<T, unknown>): T => {
 const initiative = (id: string, surcharge: object = {}) =>
   objets.initiative({
     id, portefeuille: 'digital', statut: 'en_instruction', titre: `Initiative ${id}`, dateSouhaitee: '2027-T1',
-    taille: 'L', chargeJh: 300, confiance: 'moyenne', accompagnementPct: 20,
+    confiance: 'moyenne',
     chargeTransverse: [{ equipe: 'archi', pourcentage: 10, jours: null, justification: 'Cadrage' }],
     sousEnveloppes: sous, coutTotalAlloue: 400_000, run: { annuel: 50_000, debut: 'livraison', nature: 'licences' }, demarrage: '2027-T1',
     etalement: { exercice: EXE, build: 300_000 }, statutBudget: 'qualifiee', transversesPct: { archi: 5 }, annotationArbitrage: 'Note d’arbitrage',
@@ -66,7 +66,7 @@ const monter = async () => {
   const libre = ok(await prendreSnapshot(actives)({ exercice: EXE, nom: 'Libre' }))
   // Une seconde version de l'initiative : l'historique et la comparaison de versions ont quelque chose à lire.
   m.horloge.avancer(60)
-  await m.poser(initiative('INI-001', { titre: 'Initiative INI-001 révisée', taille: 'XL', coutTotalAlloue: 350_000 }))
+  await m.poser(initiative('INI-001', { titre: 'Initiative INI-001 révisée', confiance: 'faible', coutTotalAlloue: 350_000 }))
   return { m, photo: photo.id as string, libre: libre.id as string }
 }
 
@@ -138,6 +138,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
   lireValidation: (c) => c.lireValidation({ id: INI }),
   apercuValeur: (c) => c.apercuValeur({ id: INI }),
+  apercuCalendrier: (c) => c.apercuCalendrier({ id: INI, saisie: { mode: 'debut', debut: '2027-T1', duree: 40 } }),
   lireAlertesDecision: (c) => c.lireAlertesDecision({ id: 'ADR-001' as never }),
   lireGestesDecision: (c) => c.lireGestesDecision({ id: 'ADR-001' as never }),
   lireAgenda: (c) => c.lireAgenda({}),

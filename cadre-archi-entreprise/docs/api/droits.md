@@ -201,6 +201,8 @@
 | POST | `/initiatives/:id::renseigner-valeur` | commande | renseignerValeur | architecte, porteur |
 | POST | `/initiatives/:id::repondre-qualification` | commande | repondreQualification | architecte, porteur |
 | POST | `/initiatives/:id::valider-complexite` | commande | validerComplexite | architecte, porteur |
+| PATCH | `/initiatives/:id/calendrier` | commande | definirCalendrier | architecte, porteur |
+| GET | `/initiatives/:id/calendrier/apercu` | lecture | apercuCalendrier | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/initiatives/:id/evaluations-regles` | commande | evaluerRegle | architecte |
 | POST | `/initiatives/:id/portes/:porte::planifier` | commande | planifierPorte | architecte, porteur |
 | POST | `/initiatives/:id/portes/:porte::proposer` | commande | proposerPorte | architecte |

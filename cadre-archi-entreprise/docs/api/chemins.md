@@ -55,6 +55,7 @@ Généré du catalogue (`pnpm catalogue:api`). Les anciens chemins restent en al
 | `POST /commandes/deciderRelease` | POST `/releases/{release}:decider` | deciderRelease |
 | `POST /commandes/declarerDependance` | POST `/initiatives/{source}/dependances` | declarerDependance |
 | `POST /commandes/definirAnnotationArbitrage` | PATCH `/budget/initiatives/{id}/annotation-arbitrage` | definirAnnotationArbitrage |
+| `POST /commandes/definirCalendrier` | PATCH `/initiatives/{id}/calendrier` | definirCalendrier |
 | `POST /commandes/definirDemarrage` | PATCH `/budget/initiatives/{id}/demarrage` | definirDemarrage |
 | `POST /commandes/definirDocumentGouvernance` | POST `/initiatives/{initiative}/documents-gouvernance` | definirDocumentGouvernance |
 | `POST /commandes/definirEtalement` | PATCH `/budget/initiatives/{id}/etalement` | definirEtalement |
