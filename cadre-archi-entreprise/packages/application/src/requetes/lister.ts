@@ -1,4 +1,4 @@
-import { cleTag, err, finCalendrier, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, valeursDeFamille, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
+import { cleTag, err, finCalendrier, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
@@ -33,7 +33,16 @@ export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & 
   tags: readonly string[]
   /** Colonne de personne désignée par l'annuaire → identifiant d'annuaire (absente pour un texte libre) : l'édition sur place garde le lien. */
   designees: Readonly<Record<string, string>>
+  /** Signaux calculés par le serveur, présents seulement quand la liste est demandée avec un `signal` (UX-E33) : le front les ignore. */
+  signaux?: readonly SignalLigne[] | undefined
 }
+
+/** Signal d'une ligne : `en_retard` dit pourquoi (échéance ou lot) et depuis quel trimestre ; le lot est nommé pour `lot_en_retard`. */
+export type SignalLigne = { readonly code: 'en_retard'; readonly motif: NonNullable<RetardInitiative['motif']>; readonly depuis: Trimestre; readonly lot?: LotIniId | undefined }
+
+/** Signaux demandables à la liste (`GET /objects?signal=`). */
+export const SIGNAUX_LISTE = ['en_retard'] as const
+export type SignalListe = (typeof SIGNAUX_LISTE)[number]
 
 /** Colonnes de liste qui portent une personne désignée (texte libre ou annuaire). */
 const COLONNES_PERSONNE: ReadonlySet<string> = new Set(['porteur', 'responsable', 'responsableMetier', 'decideur'])
@@ -53,6 +62,8 @@ export type EntreeListerObjets = {
   filtres?: Readonly<Record<string, string>> | undefined
   /** Initiatives et gaps liés à cet enjeu (un gap le sert ; une initiative le sert en direct ou vise un de ses gaps, RG-IEJ-06). */
   enjeu?: EnjId | undefined
+  /** Ne garde que les objets qui portent ce signal, calculé par le serveur à la date du jour (`en_retard` : initiatives seulement). */
+  signal?: SignalListe | undefined
 }
 
 const extraire = (o: Objet, noms: NomsAffiches): { extrait: LigneListe['extrait']; designees: LigneListe['designees'] } => {
@@ -94,7 +105,17 @@ const erreurFiltres = (entree: EntreeListerObjets): ErreurCommande | null => {
   const autorises: readonly string[] = COLONNES_LISTE[entree.type]
   for (const cle of Object.keys(entree.filtres ?? {})) if (!autorises.includes(cle)) return validation(`filtres.${cle}`, 'filtre_inconnu')
   if (entree.enjeu !== undefined && entree.type !== 'gap' && entree.type !== 'initiative') return validation('enjeu', 'filtre_inconnu')
+  if (entree.signal === 'en_retard' && entree.type !== 'initiative') return validation('signal', 'filtre_inconnu')
   return null
+}
+
+/** Signaux demandés de cet objet ; `null` si l'objet ne les porte pas (il sort de la liste). */
+const signauxDe = (o: Objet, entree: EntreeListerObjets, aujourdhui: DateIso): readonly SignalLigne[] | null => {
+  if (entree.signal === undefined) return []
+  if (o.type !== 'initiative') return null
+  const r = retardInitiative(o, aujourdhui)
+  if (!r.enRetard || r.motif === null || r.depuis === null) return null
+  return [{ code: 'en_retard', motif: r.motif, depuis: r.depuis, ...(r.lot === undefined ? {} : { lot: r.lot }) }]
 }
 
 /** Identifiants des gaps (ou des initiatives) liés à l'enjeu. */
@@ -130,6 +151,7 @@ export const calculerListe = async (
   if (invalide !== null) return err(invalide)
   const retenus = entree.enjeu === undefined ? undefined : await idsLiesAEnjeu(deps, entree.type, entree.enjeu)
   const recherche = entree.recherche === undefined ? '' : cleTag(entree.recherche)
+  const aujourdhui = deps.horloge.aujourdhui()
 
   const lignes: LigneEtObjet[] = []
   const visibles = await tousVisibles(deps, entree.type, entree.statut)
@@ -138,9 +160,11 @@ export const calculerListe = async (
     if (retenus !== undefined && !retenus.has(o.id)) continue
     const { extrait, designees } = extraire(o, noms)
     if (!correspondAuxFiltres(o, extrait, entree, recherche)) continue
+    const signaux = signauxDe(o, entree, aujourdhui)
+    if (signaux === null) continue
     lignes.push({
       objet: o,
-      ligne: { ...avecStatutsAtteignables(resume(o), utilisateur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, utilisateur))), extrait, tags: o.tags, designees },
+      ligne: { ...avecStatutsAtteignables(resume(o), utilisateur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, utilisateur))), extrait, tags: o.tags, designees, ...(signaux.length === 0 ? {} : { signaux }) },
     })
   }
   return ok(lignes)

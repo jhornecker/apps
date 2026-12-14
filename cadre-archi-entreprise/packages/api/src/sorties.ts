@@ -41,7 +41,10 @@ export const SortieFiche = z.object({
   qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
 }) satisfies z.ZodType<Fiche>
 
-export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()) })) satisfies z.ZodType<readonly LigneListe[]>
+/** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */
+const SignalLigne = z.object({ code: z.literal('en_retard'), motif: z.enum(['echeance_depassee', 'lot_en_retard']), depuis: Trimestre, lot: LotIniId.optional() })
+
+export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()), signaux: z.array(SignalLigne).optional() })) satisfies z.ZodType<readonly LigneListe[]>
 
 export const SortieFlash = z.object({
   indicateurs: z.object({

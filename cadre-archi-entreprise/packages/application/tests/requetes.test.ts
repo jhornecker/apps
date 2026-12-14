@@ -336,3 +336,32 @@ describe('Rechercher par synonymes du client (UX-E33-F03)', () => {
     expect(r.ok && r.valeur.map((x) => x.id)).toEqual(['APP-002'])
   })
 })
+
+describe('ListerObjets avec le signal en_retard (UX-E33-F04)', () => {
+  // Horloge fixe : 29 novembre 2026, trimestre 2026-T4.
+  const lot = (n: number, surcharge: object = {}) => ({ id: `INI-002-L${String(n)}`, titre: `Lot ${String(n)}`, statut: 'planifie', dureeTrimestres: 1, ...surcharge })
+  it('ne garde que les initiatives en retard, avec le motif ; les initiatives closes et à l\'heure sont écartées', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.initiative({ id: 'INI-001', statut: 'en_realisation', demarrage: '2026-T1', dureeTrimestres: 2 }),
+      objets.initiative({ id: 'INI-002', statut: 'en_realisation', demarrage: '2026-T1', dureeTrimestres: 8, lots: [lot(1, { dureeTrimestres: 2 }), lot(2, { dureeTrimestres: 6 })] }),
+      objets.initiative({ id: 'INI-003', statut: 'cloturee', demarrage: '2026-T1', dureeTrimestres: 2 }),
+      objets.initiative({ id: 'INI-004', statut: 'en_realisation', demarrage: '2026-T4', dureeTrimestres: 1 }),
+    )
+    const r = await listerObjets(m.deps)({ type: 'initiative', signal: 'en_retard' })
+    expect(r.ok && r.valeur.map((l) => [l.id, l.signaux])).toEqual([
+      ['INI-001', [{ code: 'en_retard', motif: 'echeance_depassee', depuis: '2026-T2' }]],
+      ['INI-002', [{ code: 'en_retard', motif: 'lot_en_retard', depuis: '2026-T2', lot: 'INI-002-L1' }]],
+    ])
+    const sans = await listerObjets(m.deps)({ type: 'initiative' })
+    expect(sans.ok && sans.valeur).toHaveLength(4)
+    expect(sans.ok && sans.valeur.every((l) => l.signaux === undefined)).toBe(true)
+  })
+  it('se combine aux filtres de colonne, et n\'existe que pour les initiatives', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.initiative({ id: 'INI-001', statut: 'en_realisation', demarrage: '2026-T1', categorie: 'tactique' }), objets.initiative({ id: 'INI-002', statut: 'en_realisation', demarrage: '2026-T1', categorie: 'evolution' }))
+    const r = await listerObjets(m.deps)({ type: 'initiative', signal: 'en_retard', filtres: { categorie: 'tactique' } })
+    expect(r.ok && r.valeur.map((l) => l.id)).toEqual(['INI-001'])
+    expect(await listerObjets(m.deps)({ type: 'gap', signal: 'en_retard' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+})

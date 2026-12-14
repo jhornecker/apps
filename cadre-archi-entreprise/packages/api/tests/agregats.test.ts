@@ -96,10 +96,36 @@ describe('chercher (liste sur critères)', () => {
   })
 })
 
+describe('chercher avec un signal calculé par le serveur (UX-E33-F04)', () => {
+  it('signal en_retard : ne rend que les initiatives en retard, avec le motif, et le dit à l\'outil', async () => {
+    const creer = (charge: Record<string, unknown>) => serveur.inject({ ...enRequete('creerInitiative', charge), headers: { authorization: 'Bearer arch' } })
+    // Horloge fixe au 29 novembre 2026 (2026-T4) : INI-003 devait finir en 2026-T2, INI-004 finit en 2027-T1.
+    await creer({ titre: 'Migration messagerie', categorie: 'evolution', dateSouhaitee: '2026-T1', dureeTrimestres: 2 })
+    await creer({ titre: 'Refonte intranet', categorie: 'evolution', dateSouhaitee: '2026-T4', dureeTrimestres: 2 })
+    const r = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { signal: 'en_retard' } })).texte) as { total: number; lignes: { id: string; signaux?: { code: string; motif: string; depuis: string }[] }[] }
+    expect(r.total).toBe(1)
+    expect(r.lignes[0]).toMatchObject({ id: 'INI-003', signaux: [{ code: 'en_retard', motif: 'echeance_depassee', depuis: '2026-T2' }] })
+    // Sans signal, la liste est inchangée et ne porte aucun signal.
+    const tout = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'initiative' })).texte) as { total: number; lignes: { signaux?: unknown }[] }
+    expect(tout.total).toBe(4)
+    expect(tout.lignes.every((l) => l.signaux === undefined)).toBe(true)
+  })
+  it('un signal inconnu est refusé par le tool ; un signal sur un type qui ne le porte pas, par l\'API', async () => {
+    expect((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { signal: 'bizarre' } })).rpc?.code).toBe(-32602)
+    const r = await outil('mcp-arch', 'chercher', { agregat: 'decision', criteres: { signal: 'en_retard' } })
+    expect(r.erreur).toBe(true)
+  })
+  it('GET /objects?signal= : paramètre nommé, jamais un filtre de colonne ; refusé pour une valeur inconnue', async () => {
+    const get = (url: string) => serveur.inject({ method: 'GET', url, headers: { authorization: 'Bearer arch' } })
+    expect((await get('/objects?type=initiative&signal=en_retard')).statusCode).toBe(200)
+    expect((await get('/objects?type=initiative&signal=bizarre')).statusCode).toBe(400)
+  })
+})
+
 describe('définition des agrégats', () => {
   it('chaque partie d’agrégat est une lecture GET du catalogue, et l’identifiant dit l’agrégat', () => {
     const lectures = new Set(catalogueDe(serveur).filter((e) => e.methode === 'GET').map((e) => e.chemin))
-    for (const a of AGREGATS) for (const p of a.parties) expect(lectures.has(p.chemin), `${a.nom}.${p.nom} → ${p.chemin}`).toBe(true)
+    for (const a of AGREGATS) for (const p of a.parties) expect(lectures.has(p.chemin.split('?')[0] ?? ''), `${a.nom}.${p.nom} → ${p.chemin}`).toBe(true)
     expect(agregatDeId('INI-001')?.nom).toBe('initiative')
     expect(agregatDeId('ADR-012')?.nom).toBe('decision')
     expect(agregatDeId('REV-2026-01')?.nom).toBe('instance')
