@@ -233,9 +233,9 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
     const { w } = await monter('lecture')
     const panneau = w.get('[data-testid="panneau-capacite"]')
     expect(net(panneau.get('[data-serie="digital"]').text())).toContain('17,5')
-    expect(net(panneau.get('[data-serie="digital"]').text())).toContain('/ 16 ETP')
-    expect(panneau.get('[data-serie="digital"] .sur').text()).toBe('/ 16 ETP')
-    expect(net(panneau.get('[data-serie="digital"] .pill').text())).toBe('+1,5')
+    expect(net(panneau.get('[data-serie="digital"]').text())).toContain('pour 16 ETP disponibles')
+    expect(panneau.get('[data-serie="digital"] .sur').text()).toBe('pour 16 ETP disponibles')
+    expect(net(panneau.get('[data-serie="digital"] .pill').text())).toBe('+1,5 en dépassement')
     expect(panneau.text()).toContain('Surcharge sans compensation (Digital)')
     expect(panneau.find('[data-testid="dont-projetees"]').exists()).toBe(false)
     await panneau.get('[data-fiche="INI-001"]').trigger('click')
@@ -247,7 +247,7 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
     if (digital === undefined) throw new Error('série Digital')
     const series = [{ ...digital, capaciteEtp: 20, trimestres: digital.trimestres.map((q, i) => (i === 0 ? { ...q, capaciteEtp: 12 } : q)) }, ...donnees.series.slice(1)]
     const { w } = await monter('lecture', { ...donnees, series })
-    expect(w.get('[data-testid="panneau-capacite"] [data-serie="digital"] .sur').text()).toBe('/ 12 ETP')
+    expect(w.get('[data-testid="panneau-capacite"] [data-serie="digital"] .sur').text()).toBe('pour 12 ETP disponibles')
   })
   it('ligne de lecture et tableaux : arrondi en gras, calculé en petit, total en bas', async () => {
     const { w } = await monter('lecture')

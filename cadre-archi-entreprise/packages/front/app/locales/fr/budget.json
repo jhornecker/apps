@@ -818,8 +818,8 @@
     "legende_base": "base du trimestre",
     "panneau": {
       "besoin_capacite": "besoin / capacité",
-      "sur_capacite": "/ {capacite} ETP",
-      "excedent": "+{valeur}",
+      "sur_capacite": "pour {capacite} ETP disponibles",
+      "excedent": "+{valeur} en dépassement",
       "separateur": ", ",
       "sans_compensation": "Surcharge sans compensation ({surcharges}) : à lisser ou à décaler.",
       "surcharge": "Surcharge sur le trimestre : à lisser ou à décaler.",

@@ -21,9 +21,17 @@ export type PersonneDesignee = z.infer<typeof PersonneDesignee>
 /** Identifiant d'annuaire d'une personne désignée, nul pour un texte libre. */
 export const idAnnuaireDesigne = (p: PersonneDesignee | null | undefined): string | null => (p !== null && p !== undefined && typeof p === 'object' ? p.annuaire : null)
 
-/** Nom affiché : le texte libre, ou le nom de l'annuaire (repli sur l'id). Nul si la personne est absente. */
+/** Identifiant lisible : au moins deux mots en minuscules séparés par `.`, `_` ou `-` (`dr.lacroix`, `p.morel` ; `u-ines`, identifiant technique, n’en est pas un). Un texte avec espace ou majuscule, `systeme` ou un identifiant opaque n'en est pas un. */
+const IDENTIFIANT_NOMINATIF = /^(?!u[._-])[a-z]+(?:[._-][a-z]{2,})+$/
+const majuscule = (mot: string): string => (mot.length === 1 ? `${mot.toUpperCase()}.` : `${mot.charAt(0).toUpperCase()}${mot.slice(1)}`)
+
+/** Nom lisible déduit d'un identifiant (`dr.lacroix` → `Dr Lacroix`, `p.morel` → `P. Morel`) ; `undefined` si l'identifiant n'a pas cette forme. Pur : n'invente rien. */
+export const nomDepuisIdentifiant = (id: string): string | undefined =>
+  IDENTIFIANT_NOMINATIF.test(id) ? id.split(/[._-]/).map(majuscule).join(' ') : undefined
+
+/** Nom affiché : le texte libre, ou le nom de l'annuaire (repli sur l'id). Un identifiant sans nom connu se lit à défaut `P. Morel`. Nul si la personne est absente. */
 export const nomPersonneDesignee = (p: PersonneDesignee | null | undefined, noms: Readonly<Record<string, { readonly nom: string }>> = {}): string | null =>
-  p === null || p === undefined ? null : typeof p === 'string' ? p : (noms[p.annuaire]?.nom ?? p.annuaire)
+  p === null || p === undefined ? null : typeof p === 'string' ? (noms[p]?.nom ?? nomDepuisIdentifiant(p) ?? p) : (noms[p.annuaire]?.nom ?? nomDepuisIdentifiant(p.annuaire) ?? p.annuaire)
 
 /**
  * Personne désignée posée par le code pour l'utilisateur qui fait le geste (décideur d'une clôture ou d'un snapshot acté) : forme annuaire quand son

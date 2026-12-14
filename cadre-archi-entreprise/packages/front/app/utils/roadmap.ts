@@ -54,3 +54,29 @@ export const hauteurMetro = (nbBandes: number): number => ordonneeLigneMetro(Mat
 export const decalageRang = (rang: number): number => DECALAGES_RANG[rang % DECALAGES_RANG.length] ?? 0
 /** Courbe de la flèche d'un lien : de `fournit` vers `attend`. */
 export const courbeLien = (x1: number, y1: number, x2: number, y2: number): string => `M${String(x1)} ${String(y1)} C${String(x1 + 40)} ${String(y1)} ${String(x2 - 40)} ${String(y2)} ${String(x2)} ${String(y2)}`
+
+/** Emplacements verticaux essayés pour l'étiquette d'un point (au-dessus, en dessous, puis plus loin) et gabarit d'une étiquette. */
+const DECALAGES_ETIQUETTE = [-8, 16, -22, 30] as const
+const LARGEUR_CARACTERE = 5.6
+const HAUTEUR_ETIQUETTE = 13
+
+/**
+ * Place l'étiquette de chaque point sans qu'elle en recouvre une autre : de gauche à droite, le premier emplacement dont le rectangle (à droite du point) ne coupe
+ * aucun rectangle déjà posé. Si tous se recoupent, l'emplacement le moins chargé est gardé. Pur et déterministe : les points gardent leur ordre d'entrée.
+ */
+export const placerEtiquettes = (points: readonly { readonly x: number; readonly y: number; readonly longueur: number }[]): readonly number[] => {
+  type Rect = { x0: number; x1: number; y0: number; y1: number }
+  const poses: Rect[] = []
+  const recoupe = (a: Rect, b: Rect): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+  const resultat = new Array<number>(points.length).fill(DECALAGES_ETIQUETTE[0])
+  const ordre = points.map((p, i) => ({ p, i })).toSorted((a, b) => a.p.x - b.p.x || a.p.y - b.p.y || a.i - b.i)
+  for (const { p, i } of ordre) {
+    const candidats = DECALAGES_ETIQUETTE.map((d) => ({ d, r: { x0: p.x + 10, x1: p.x + 10 + p.longueur * LARGEUR_CARACTERE, y0: p.y + d - HAUTEUR_ETIQUETTE + 3, y1: p.y + d + 3 } }))
+    const libre = candidats.find((c) => poses.every((r) => !recoupe(c.r, r)))
+    const choisi = libre ?? candidats.toSorted((a, b) => poses.filter((r) => recoupe(a.r, r)).length - poses.filter((r) => recoupe(b.r, r)).length)[0] ?? candidats[0]
+    if (choisi === undefined) continue
+    poses.push(choisi.r)
+    resultat[i] = choisi.d
+  }
+  return resultat
+}

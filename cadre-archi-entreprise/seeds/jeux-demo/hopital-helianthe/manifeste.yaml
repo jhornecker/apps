@@ -455,6 +455,9 @@ fichiers:
   - chemin: parametrage/enjeux.yaml
     taille: 80
     sha256: 9eb2d4dc419605b560ba47687e1c8b983588eca7cce4679a4486899d680006be
+  - chemin: parametrage/personnes.yaml
+    taille: 391
+    sha256: 3b1ead741727135828e34f8b152497aedb0621b877e62be6e112aab36e2a8195
   - chemin: parametrage/portefeuilles.yaml
     taille: 2959
     sha256: f6862eb44d7a18b8763cc0f9240f7707c82bcd45a1164d61f9a7039c225dcb08

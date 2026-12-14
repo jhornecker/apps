@@ -33,7 +33,7 @@
   },
   "precision": {
     "dont_demain": "dont {n} demain",
-    "en_cours_de_qualification": "{n} en cours de qualification",
+    "en_cours_de_qualification": "non comptées : {n} déjà en cours de qualification",
     "sur_enveloppes": "sur {montant} d'enveloppes · {m} %",
     "sur_budget": "sur {montant} de budget · {m} %",
     "depassement": "dépassement de {montant}",

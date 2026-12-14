@@ -42,7 +42,7 @@ describe('assemblerFaitsPorteB (deck de la porte B, D1)', () => {
     const lignes = f.enjeux.statut === 'ok' ? f.enjeux.donnees.lignes : []
     expect(lignes[0]).toMatchObject({ id: 'ENJ-02', lien: 'direct', porteur: 'direction Digital', strategique: { code: 'S1', titre: 'Améliorer l\'expérience client' } })
     expect(f.okr.statut === 'ok' && f.okr.donnees.resultats[0]).toMatchObject({ ref: 'okr.ENJ-02.KR-1', mode: 'saisi', actuel: 8, cible: 12 })
-    expect(f.porteurs).toMatchObject({ statut: 'ok', donnees: { porteurIt: 'c.moreau', sponsor: 'h.lambert', architecteReferent: null, equipe: { code: 'portail', personnes: 6 } } })
+    expect(f.porteurs).toMatchObject({ statut: 'ok', donnees: { porteurIt: 'C. Moreau', sponsor: 'h.lambert', architecteReferent: null, equipe: { code: 'portail', personnes: 6 } } })
     expect(f.decision.attendus).toContainEqual({ ref: 'attendu.cadrage', code: 'cadrage', statut: 'partiel', source: 'declare', note: 'v0.6' })
   })
   it('sans l\'extension Budget, la section budget est inaccessible et ne porte aucune donnée ; le reste du deck est produit', async () => {

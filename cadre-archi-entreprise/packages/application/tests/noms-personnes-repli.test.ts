@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { nomDepuisIdentifiant, NomsPersonnesRepli } from '../src/index.ts'
+import { nomDepuisIdentifiant } from '@cadre/domaine'
+import { NomsPersonnesRepli } from '../src/index.ts'
 
 describe('noms de repli sans annuaire', () => {
   it('lit le nom dans un identifiant nominatif', () => {

@@ -12,6 +12,7 @@ export { ParametragePortefeuillesFichiers, type OptionsParametragePortefeuilles 
 export { ParametrageEnjeuxFichiers } from './parametrage-enjeux.ts'
 export { ParametragePerimetresFichiers } from './parametrage-perimetres.ts'
 export { ParametrageIdeesFichiers } from './parametrage-idees.ts'
+export { NomsPersonnesJeuFichiers } from './noms-personnes-jeu.ts'
 export { JournalVisitesFichiers } from './journal-visites.ts'
 export { DepotPairesRapprochementFichiers } from './paires-rapprochement.ts'
 export { CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers } from './reactions-idees.ts'
