@@ -5,7 +5,8 @@ import { useI18n } from 'vue-i18n'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
-import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
+import EtapeArbitrage from '~/components/budget/campagne/EtapeArbitrage.vue'
+import EtapeClotureSuivi from '~/components/budget/cloture/EtapeClotureSuivi.vue'
 import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
 import ChoixCampagne from '~/components/budget/exercice/ChoixCampagne.vue'
 import PassageExercice from '~/components/budget/PassageExercice.vue'
@@ -25,6 +26,7 @@ import { useModeEdition } from '~/composables/useModeEdition'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { useEtatEtapesExercice } from '~/composables/useEtatEtapesExercice'
 
 /**
  * Budget (extension Budget, UX-E04) : l'exercice (Paramètres), ses snapshots et l'historique de la campagne. Tout chiffre vient du serveur (`GET /budget/exercices/:id`) ;
@@ -49,17 +51,29 @@ const peutCreer = ref(false)
 const parDefaut = ref<string | null>(null)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
-// Premier écran : le choix de la campagne ; `?etape=parametres|suivi` (retour depuis l'arbitrage) ouvre directement l'étape voulue.
-const ETAPE_URL: Readonly<Record<string, string>> = { parametres: 'parametres', suivi: 'campagnes' }
+// Premier écran : le choix de la campagne ; `?etape=campagnes|enveloppes|arbitrage|cloture` ouvre directement l'étape voulue (anciens liens `parametres` et `suivi` repris).
+const ETAPE_URL: Readonly<Record<string, string>> = { campagnes: 'choix', enveloppes: 'parametres', arbitrage: 'arbitrage', cloture: 'cloture', parametres: 'parametres', suivi: 'cloture' }
+const ONGLET_ETAPE: Readonly<Record<string, EtapeExercice>> = { choix: 'campagnes', parametres: 'enveloppes', arbitrage: 'arbitrage', cloture: 'cloture' }
 const onglet = ref(ETAPE_URL[String(route.query['etape'])] ?? 'choix')
-const etape = computed<EtapeExercice>(() => (onglet.value === 'parametres' ? 'parametres' : onglet.value === 'campagnes' ? 'suivi' : 'campagnes'))
+const etape = computed<EtapeExercice>(() => ONGLET_ETAPE[onglet.value] ?? 'campagnes')
+const { sousTitres, charger: chargerEtat } = useEtatEtapesExercice()
 const choisirEtape = (e: EtapeExercice): void => {
-  if (e === 'arbitrage') void navigateTo({ path: '/arbitrage', query: courant.value === '' ? {} : { exercice: courant.value } })
-  else onglet.value = e === 'parametres' ? 'parametres' : e === 'suivi' ? 'campagnes' : 'choix'
+  onglet.value = ETAPE_URL[e] ?? 'choix'
 }
+/** L'étape est dans l'URL (un lien ou un retour arrière la garde) ; l'Arbitrage y ajoute ses propres critères (vue, tri, fiche). */
+watch(onglet, (o) => {
+  const e = ONGLET_ETAPE[o]
+  if (e === undefined || e === 'arbitrage' || route.query['etape'] === e) return
+  void navigateTo({ path: '/budget', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), etape: e } }, { replace: true })
+})
+watch(() => route.query['etape'], (e) => {
+  const o = ETAPE_URL[String(e)]
+  if (o !== undefined && o !== onglet.value) onglet.value = o
+})
 /** Ouvrir (ou consulter) une campagne du premier écran : sa grille d'arbitrage, ou sa clôture. */
-const allerCampagne = (campagne: string, vue: 'grille' | 'cloture'): void => {
-  void navigateTo({ path: '/arbitrage', query: { exercice: courant.value, campagne, vue } })
+const allerCampagne = async (campagne: string, vue: 'grille' | 'cloture'): Promise<void> => {
+  await navigateTo({ path: '/budget', query: { exercice: courant.value, etape: vue === 'grille' ? 'arbitrage' : 'cloture', campagne, ...(vue === 'grille' ? { vue } : {}) } })
+  onglet.value = vue === 'grille' ? 'arbitrage' : 'cloture'
 }
 const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
@@ -71,7 +85,8 @@ const { nom: nomSnapshot } = useFormatSnapshot()
 const onglets = computed(() => [
   { cle: 'choix', libelle: t('budget.onglet.choix') },
   { cle: 'parametres', libelle: t('budget.onglet.parametres') },
-  { cle: 'campagnes', libelle: t('budget.onglet.campagnes') },
+  { cle: 'arbitrage', libelle: t('budget.onglet.arbitrage') },
+  { cle: 'cloture', libelle: t('budget.onglet.cloture') },
   { cle: 'snapshots', libelle: t('budget.onglet.snapshots') },
   { cle: 'historique', libelle: t('budget.onglet.historique') },
 ])
@@ -94,6 +109,7 @@ const chargerExercice = async (): Promise<void> => {
     etat.value = 'erreur'
   }
   await chargerSnapshots()
+  await chargerEtat(courant.value)
 }
 
 /** Liste des snapshots : sert à l'onglet Snapshots, au compteur de la barre et au nom des repères de l'historique. */
@@ -140,7 +156,7 @@ onMounted(charger)
 /** L'exercice choisi est dans l'URL : un lien ou un retour arrière le garde. Un choix de l'utilisateur ajoute une entrée d'historique. */
 const synchroniserUrl = (remplacer: boolean): void => {
   if (courant.value === '' || route.query['exercice'] === courant.value) return
-  void navigateTo({ path: '/budget', query: { ...route.query, exercice: courant.value } }, { replace: remplacer })
+  void navigateTo({ path: '/budget', query: { exercice: courant.value, ...(route.query['etape'] === undefined ? {} : { etape: route.query['etape'] }) } }, { replace: remplacer })
 }
 const choisirExercice = (id: string): void => {
   courant.value = id
@@ -237,9 +253,6 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
         <div>
           <h2>
             {{ t('budget.exercice_titre', { annee: lecture.exercice.annee }) }}
-            <template v-if="onglet === 'parametres'">
-              · {{ t('budget.exercice_budgetaire.campagne_annuelle', { annee: lecture.exercice.annee }) }}
-            </template>
             <Pill
               type="exercice"
               :code="lecture.exercice.statut"
@@ -252,6 +265,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
         <EtapesExercice
           class="etapes-page"
           :etape="etape"
+          :sous-titres="sousTitres"
           @choisir="choisirEtape"
         />
         <div class="outils">
@@ -328,14 +342,23 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
             @arbitrer="allerCampagne($event, 'grille')"
             @consulter="allerCampagne($event, 'cloture')"
           />
-          <ExerciceCampagnes
-            v-else-if="onglet === 'campagnes'"
+          <EtapeArbitrage
+            v-else-if="onglet === 'arbitrage'"
+            :exercice="courant"
+            :resume="exercices.find((x) => x.id === courant)"
+            @modifie="chargerEtat(courant)"
+          />
+          <EtapeClotureSuivi
+            v-else-if="onglet === 'cloture'"
             :lecture="lecture"
-            :annee="annee"
+            :resume="exercices.find((x) => x.id === courant)"
+            :campagne-demandee="typeof route.query['campagne'] === 'string' ? route.query['campagne'] : undefined"
             :modifiable="modifiable"
             :libelle="libelle"
             @change="ecrit"
             @modifier="modifierPortefeuille"
+            @arbitrer="onglet = 'arbitrage'"
+            @modifie="chargerExercice"
           />
           <ParametresExercice
             v-else-if="onglet === 'parametres'"

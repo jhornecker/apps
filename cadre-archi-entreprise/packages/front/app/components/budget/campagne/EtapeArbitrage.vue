@@ -1,0 +1,279 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import BarreVue from '~/components/budget/BarreVue.vue'
+import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
+import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
+import EtapePlanifier from '~/components/budget/campagne/EtapePlanifier.vue'
+import SelecteurCampagne from '~/components/budget/campagne/SelecteurCampagne.vue'
+import RecapVoyants from '~/components/budget/exercice/RecapVoyants.vue'
+import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
+import BasculeEdition from '~/components/socle/BasculeEdition.vue'
+import Chargement from '~/components/socle/Chargement.vue'
+import Erreur from '~/components/socle/Erreur.vue'
+import EtatVide from '~/components/socle/EtatVide.vue'
+import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
+import { useContextePage } from '~/composables/useContextePage'
+import { declarationCampagne } from '~/utils/contexte-page'
+import { useCampagneCourante } from '~/composables/useCampagneCourante'
+import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
+import { useLibellesCampagne } from '~/composables/useLibellesCampagne'
+import { useModeEdition } from '~/composables/useModeEdition'
+import type { ResumeExerciceApi } from '~/utils/budget'
+import { vueLivree, type CleVue } from '~/utils/campagne'
+import { criteresCampagneDeRequete, etapeDeVue, requeteDeCriteresCampagne, type CriteresCampagneApi } from '~/utils/grille-campagne'
+
+/**
+ * Étape 3 « Arbitrage » de l'exercice budgétaire (UX-E04-F17, F18, UX-E25-F03) : une seule campagne, deux présentations choisies par le bouton « Tableau / Planning ».
+ * Tableau = la grille d'arbitrage (`?vue=grille`) ; Planning = la Roadmap de la campagne (`?vue=simplifiee|budget|capacitaire`, les trois affichages restent des options du Planning).
+ * Les trois chiffres de tête sont ceux de la campagne, identiques dans les deux vues. La clôture n'est plus ici : elle est l'étape 4. État dans l'URL de la page Budget (`?etape=arbitrage`).
+ */
+const props = defineProps<{ exercice: string; resume: ResumeExerciceApi | undefined }>()
+const emit = defineEmits<{ modifie: [] }>()
+const { t } = useI18n()
+const route = useRoute()
+const { active } = useExtensions()
+const { libelle } = useParametrage()
+const { edition } = useModeEdition()
+const requete = (): Record<string, unknown> => (route.query ?? {}) as Record<string, unknown>
+
+// Vue Tableau : le gros bandeau reste dans le flux ; dès qu'il a défilé hors écran, une fine ligne (budget, retenu, reste ou dépassement) reste en haut,
+// et l'en-tête du tableau se fige dessous. Le repère est un élément de hauteur nulle posé juste après le gros bandeau.
+const repere = ref<HTMLElement | null>(null)
+const defile = ref(false)
+const majDefile = (): void => { defile.value = repere.value !== null && repere.value.getBoundingClientRect().top <= 0 }
+onMounted(() => window.addEventListener('scroll', majDefile, { passive: true }))
+onBeforeUnmount(() => window.removeEventListener('scroll', majDefile))
+
+const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+const courant = computed(() => props.exercice)
+/** `?vue=cloture` (ancien lien) tombe sur le Tableau : la clôture est l'étape 4. */
+const lireVue = (v: unknown): CleVue => { const x = vueLivree(v); return x === 'cloture' ? 'grille' : x }
+const vue = ref<CleVue>(lireVue(requete()['vue']))
+/** Dernière vue du Planning, pour y revenir d'un clic depuis le Tableau. */
+const derniereVuePlanning = ref<CleVue>(vue.value === 'grille' ? 'simplifiee' : vue.value)
+const etape = computed(() => etapeDeVue(vue.value))
+const tableau = computed(() => etape.value === 'arbitrer')
+const criteres = ref<CriteresCampagneApi>(criteresCampagneDeRequete(requete()))
+const fiche = useFicheArbitrage((remplacer) => synchroniserUrl(remplacer))
+fiche.depuisRequete(requete())
+const campagnes = useCampagneCourante(criteres)
+const version = ref(0)
+const resume = computed(() => props.resume)
+const clos = computed(() => resume.value?.statut === 'clos')
+const synthese = computed(() => campagnes.synthese.value?.synthese)
+const { annuelle, nom, portee } = useLibellesCampagne(synthese, resume, etape, libelle)
+// L'assistant connaît la campagne affichée (UX-E13-F01).
+useContextePage(() => (etat.value === 'pret' && campagnes.campagne.value !== null ? declarationCampagne(campagnes.campagne.value) : null))
+const avecCapacite = computed(() => active('capacite'))
+
+/** URL de la page Budget ; elle remplace l'entrée courante, sauf à l'ouverture de la fiche (le retour arrière la ferme, V7-6). */
+const synchroniserUrl = (remplacer = true): void => {
+  void navigateTo({ path: '/budget', query: {
+    ...(courant.value === '' ? {} : { exercice: courant.value }), etape: 'arbitrage', ...(campagnes.campagne.value === null ? {} : { campagne: campagnes.campagne.value }), vue: vue.value,
+    ...requeteDeCriteresCampagne(criteres.value), ...fiche.requete(),
+  } }, { replace: remplacer })
+}
+/** Relit la campagne ; la page Budget relit ses sous-titres et ses chiffres (`modifie`). */
+const relire = async (): Promise<void> => {
+  version.value++
+  await campagnes.relire(tableau.value)
+  emit('modifie')
+}
+const charger = async (): Promise<void> => {
+  etat.value = 'chargement'
+  await campagnes.charger(courant.value, requete()['campagne'], tableau.value)
+  etat.value = campagnes.erreur.value && campagnes.syntheses.value === undefined ? 'erreur' : 'pret'
+  synchroniserUrl()
+}
+onMounted(charger)
+/** Autre exercice choisi dans la page : ses campagnes se rechargent (la fiche ouverte se ferme, elle porte l'ancien exercice). */
+watch(courant, async (id, avant) => {
+  if (id === avant || id === '') return
+  fiche.fermer()
+  await campagnes.charger(id, undefined, tableau.value)
+  synchroniserUrl()
+})
+
+const choisirVue = (v: CleVue): void => {
+  vue.value = lireVue(v)
+  if (vue.value !== 'grille') derniereVuePlanning.value = vue.value
+  synchroniserUrl()
+  if (vue.value === 'grille') void campagnes.relire()
+}
+const optionsVue = computed(() => [
+  { cle: 'grille', libelle: t('budget.arbitrage_etape.tableau') },
+  { cle: 'planning', libelle: t('budget.arbitrage_etape.planning') },
+])
+const choisirPresentation = (cle: string): void => choisirVue(cle === 'grille' ? 'grille' : derniereVuePlanning.value)
+const choisirCampagne = (c: string): void => {
+  void campagnes.choisir(c, tableau.value)
+  synchroniserUrl()
+}
+const changerCriteres = (c: CriteresCampagneApi): void => {
+  criteres.value = c
+  synchroniserUrl()
+  void campagnes.relire()
+}
+// « Capacitaire » n'existe qu'avec l'extension Capacité : sans elle, affichage Simplifié.
+watch([vue, avecCapacite, etat], () => { if (etat.value === 'pret' && vue.value === 'capacitaire' && !avecCapacite.value) choisirVue('simplifiee') })
+/** `campagne` a changé dans l'URL (retour arrière, lien collé) : la page change de campagne. */
+const suivreCampagne = async (): Promise<void> => {
+  if (etat.value !== 'pret') return
+  const demandee = requete()['campagne']
+  if (typeof demandee === 'string' && demandee !== campagnes.campagne.value && campagnes.ouvertes.value.some((x) => x.campagne === demandee)) {
+    await campagnes.choisir(demandee, tableau.value)
+  }
+}
+// Retour arrière, lien collé : l'URL redevient la source de la vue, des critères et de la fiche.
+watch(() => route.query, () => {
+  if (requete()['etape'] !== 'arbitrage') return
+  void suivreCampagne()
+  const c = criteresCampagneDeRequete(requete())
+  if (JSON.stringify(c) !== JSON.stringify(criteres.value)) {
+    criteres.value = c
+    void campagnes.relire()
+  }
+  vue.value = lireVue(requete()['vue'])
+  fiche.depuisRequete(requete())
+})
+</script>
+
+<template>
+  <div
+    class="campagne"
+    :class="{ 'arbitrer-defile': tableau && defile }"
+    data-testid="etape-arbitrage"
+  >
+    <Chargement v-if="etat === 'chargement'" />
+    <Erreur
+      v-else-if="etat === 'erreur'"
+      :texte="t('budget.campagne.erreur_chargement')"
+      @reessayer="charger"
+    />
+    <template v-else>
+      <div class="barre-arbitrage">
+        <div class="presentation">
+          <span class="etiquette">{{ t('budget.arbitrage_etape.vue') }}</span>
+          <InterrupteurChoix
+            :model-value="tableau ? 'grille' : 'planning'"
+            :options="optionsVue"
+            :etiquette="t('budget.arbitrage_etape.vue')"
+            @update:model-value="choisirPresentation"
+          />
+          <BarreVue
+            v-if="!tableau"
+            :vue="vue"
+            :avec-capacite="avecCapacite"
+            @choisir="choisirVue"
+          />
+          <span class="meme">{{ t('budget.arbitrage_etape.meme_chose') }}</span>
+        </div>
+        <SelecteurCampagne
+          v-if="campagnes.ouvertes.value.length > 1 && campagnes.campagne.value !== null"
+          :campagnes="campagnes.ouvertes.value"
+          :model-value="campagnes.campagne.value"
+          :libelle="libelle"
+          @update:model-value="choisirCampagne"
+        />
+        <BasculeEdition :desactive="clos" />
+      </div>
+      <EtatVide
+        v-if="campagnes.campagne.value === null && !campagnes.erreur.value"
+        :titre="t('budget.arbitrer.aucune_campagne')"
+        :texte="t('budget.arbitrer.aucune_campagne_texte')"
+      />
+      <Erreur
+        v-else-if="campagnes.erreur.value"
+        :texte="t('budget.arbitrer.erreur_lecture')"
+        @reessayer="campagnes.relire(tableau)"
+      />
+      <template v-else>
+        <BandeauCampagnePeriode
+          v-if="campagnes.synthese.value"
+          :synthese="campagnes.synthese.value"
+          :portee="portee"
+          :libelle="libelle"
+        />
+        <div
+          v-if="campagnes.synthese.value && tableau"
+          ref="repere"
+          class="repere-leger"
+        >
+          <div
+            v-show="defile"
+            class="bandeau-leger"
+            data-testid="bandeau-leger"
+          >
+            <BandeauCampagnePeriode
+              :synthese="campagnes.synthese.value"
+              :portee="portee"
+              :libelle="libelle"
+            />
+          </div>
+        </div>
+        <RecapVoyants
+          v-if="courant !== '' && resume"
+          :key="version"
+          :exercice="courant"
+          :annee="Number(resume.annee)"
+          mode="arbitrage"
+          :libelle="libelle"
+        />
+        <EtapeArbitrer
+          v-if="tableau"
+          v-bind="{ grille: campagnes.grille.value, criteres, nom }"
+          :portee="portee"
+          :libelle="libelle"
+          :edition="edition && !clos"
+          @criteres="changerCriteres"
+          @modifie="relire"
+          @ouvrir="(id) => fiche.afficher(id)"
+        />
+        <EtapePlanifier
+          v-else
+          :exercice="courant"
+          :campagne="campagnes.campagne.value"
+          :vue="vue === 'capacitaire' && !avecCapacite ? 'simplifiee' : vue"
+          :annuelle="annuelle"
+          :portee="portee"
+          :libelle="libelle"
+          :version="version"
+          @ouvrir="(id) => fiche.afficher(id)"
+          @modifie="relire"
+        />
+      </template>
+      <FicheArbitrage
+        v-if="fiche.initiative.value !== null && courant !== ''"
+        :id="fiche.initiative.value"
+        :exercice="courant"
+        :campagne="campagnes.campagne.value"
+        :onglet="fiche.onglet.value"
+        :libelle="libelle"
+        @ferme="fiche.masquer"
+        @onglet="fiche.allerA"
+        @modifie="relire"
+      />
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.barre-arbitrage { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.presentation { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; min-width: 0; }
+.etiquette, .meme { color: var(--texte-secondaire); font-size: 0.85rem; }
+.campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+/* Repère de hauteur nulle (le trou de la grille est repris par la marge) : il se colle en haut dès que le gros bandeau est passé, la fine ligne flotte dessous. */
+.repere-leger { position: sticky; top: 0; z-index: 6; height: 0; margin-bottom: -1rem; }
+.bandeau-leger { height: 2rem; overflow: hidden; background: var(--surface); border-radius: var(--rayon); box-shadow: 0 0.3rem 0.4rem -0.3rem rgb(0 0 0 / 0.18); }
+.bandeau-leger :deep(.bandeau) { border: 1px solid var(--bordure); }
+.bandeau-leger :deep(.phrase-acc), .bandeau-leger :deep(.nature), .bandeau-leger :deep(.note), .bandeau-leger :deep(.case:nth-child(4)) { display: none; }
+.bandeau-leger :deep(.cartouche) { grid-template-columns: repeat(3, 1fr); }
+.bandeau-leger :deep(.case) { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.25rem 1rem; height: 2rem; box-sizing: border-box; }
+.bandeau-leger :deep(.k) { font-size: 0.65rem; }
+.bandeau-leger :deep(.grand) { margin: 0; font-size: 1.05rem; line-height: 1.2; }
+/* Une fois défilé : l'en-tête du tableau reste figé sous la fine ligne, resserré sur une seule ligne de colonnes. */
+.arbitrer-defile { --collant-haut: 2rem; }
+.arbitrer-defile :deep([data-testid="grille-campagne"] thead tr.groupes) { display: none; }
+.arbitrer-defile :deep([data-testid="grille-campagne"] thead th) { padding: 0.3rem 0.6rem; font-size: 0.68rem; }
+</style>

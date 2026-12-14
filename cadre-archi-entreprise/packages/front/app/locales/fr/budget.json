@@ -13,11 +13,12 @@
   "erreur_chargement": "Le budget n'a pas pu être lu.",
   "onglets": "Rubriques du budget",
   "onglet": {
-    "campagnes": "Suivi",
     "parametres": "Paramètres",
     "snapshots": "Snapshots",
     "historique": "Historique",
-    "choix": "Campagnes"
+    "choix": "Campagnes",
+    "arbitrage": "Arbitrage",
+    "cloture": "Clôture et suivi"
   },
   "enregistre_refuse": "La saisie a été refusée : {motif}",
   "cartouche": {
@@ -884,7 +885,6 @@
     "en_cours": "en cours",
     "cloturee": "clôturée"
   },
-  "intro_campagnes": "Les campagnes de l'exercice, leur base et ce qui est retenu, et l'atterrissage projeté à périmètre constant.",
   "exercice_campagnes": {
     "erreur_chargement": "Les campagnes de l'exercice n'ont pas pu être lues.",
     "ouvrir": "+ Ouvrir une campagne",
@@ -1360,10 +1360,10 @@
     "etapes": {
       "libelle": "Étapes de l'exercice",
       "fait": "✓",
-      "parametres": "Paramètres et enveloppes",
+      "campagnes": "Campagnes",
+      "enveloppes": "Enveloppes",
       "arbitrage": "Arbitrage",
-      "suivi": "Suivi",
-      "campagnes": "Campagnes"
+      "cloture": "Clôture et suivi"
     },
     "autres": "Snapshots et historique",
     "points": "…",
@@ -1417,5 +1417,26 @@
     "exporter_slide_budget": "Exporter la slide Budget (pptx)",
     "export_en_cours": "Export en cours…",
     "export_fait": "Export prêt : {nom}"
+  },
+  "intro_arbitrage": "Arbitrez la campagne : en tableau, ou en planning. Ce sont les mêmes initiatives et les mêmes chiffres, seule la présentation change.",
+  "intro_cloture": "Clôturez la campagne quand tout est arbitré, puis suivez l'exercice par portefeuille. Le suivi est visible avant comme après la clôture.",
+  "arbitrage_etape": {
+    "vue": "Vue",
+    "tableau": "Tableau",
+    "planning": "Planning",
+    "meme_chose": "mêmes initiatives, mêmes chiffres : seule la présentation change"
+  },
+  "cloture_suivi": {
+    "suivi": "Suivi par portefeuille"
+  },
+  "etat_etapes": {
+    "campagnes": "{annuelles}, {periodes} de période",
+    "annuelles": "{n} annuelle | {n} annuelle | {n} annuelles",
+    "enveloppes": "{montant} sur {n} portefeuilles",
+    "enveloppes_a_fixer": "enveloppes à fixer",
+    "retenu": "{montant} retenus",
+    "cloture_fin": "à clôturer en fin d'exercice",
+    "cloture_possible": "prête à clôturer",
+    "cloture_faite": "exercice clôturé"
   }
 }
