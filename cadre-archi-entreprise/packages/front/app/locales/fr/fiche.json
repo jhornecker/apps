@@ -133,7 +133,7 @@
     "chargeJh": "Charge (j/h)",
     "confiance": "Confiance",
     "accompagnementPct": "Accompagnement (%)",
-    "produitEndoflife": "Produit endoflife.date",
+    "produitEndoflife": "Fin de support",
     "versions": "Version utilisée",
     "calendrier": "Calendrier"
   },
@@ -229,7 +229,7 @@
   "decisions": {
     "trace_titre": "Décisions et transitions",
     "trace_vide_titre": "Aucune décision tracée",
-    "trace_vide_texte": "Chaque issue et chaque changement d'état de l'ADR, avec son motif, apparaîtra ici.",
+    "trace_vide_texte": "Chaque issue et chaque changement d'état de la décision d'architecture, avec son motif, apparaîtra ici.",
     "col_date": "Date",
     "col_auteur": "Auteur",
     "col_nature": "Nature",

@@ -9,6 +9,7 @@ import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
 import type { AttenduRevueApi, IssueRevueApi, LotRevueApi, MaturiteApi, RevueApi } from '~/api/revues.types'
 import { couleurEtatRevue, estTranchee, listeDe, codesLots, lotsDuPerimetre } from '~/utils/revues-engagement'
+import { libellePersonne, nomAffiche, type NomsApi } from '~/utils/personnes'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
 /**
@@ -18,7 +19,7 @@ import type { ValeurDeclareeApi } from '~/utils/valeur'
  */
 const props = defineProps<{
   revue: RevueApi; occupe: boolean; deplie?: boolean; lots: readonly LotRevueApi[]; maturite?: MaturiteApi; complexite?: string | null
-  valeurDeclaree?: ValeurDeclareeApi | null; budgetVisible: boolean
+  valeurDeclaree?: ValeurDeclareeApi | null; budgetVisible: boolean; noms?: NomsApi
 }>()
 const emit = defineEmits<{
   planifier: [seance: string | null]
@@ -79,7 +80,7 @@ const motifLibelle = computed(() => (props.revue.motif === null ? '' : t(`revue.
 const pastilleEtat = computed(() => (props.revue.type === 'intermediaire' ? motifLibelle.value : t('revue.porte.prochaine')))
 const voletEntete = computed(() => (props.maturite === undefined || props.revue.type !== 'b' ? undefined : t('revue.budget.maturite', { valeur: t(`validation.confiance.${props.maturite}`) })))
 const issuesVolet = computed(() => props.revue.gestes.issuesProposables.map((i) => i.issue))
-const decideur = computed(() => { const d = props.revue.instantane?.decideur; return typeof d === 'string' ? d : undefined })
+const decideur = computed(() => { const d = props.revue.instantane?.decideur; if (d === null || d === undefined) return undefined; const nom = typeof d === 'string' ? nomAffiche(props.noms, d) : libellePersonne(d, props.noms); return nom === '' ? undefined : nom })
 const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? 'revue.dossier.intermediaire' : 'validation.onglet.dossier', { porte: props.revue.type.toUpperCase() }))
 </script>
 

@@ -59,7 +59,7 @@ describe('BlocJurisprudence', () => {
     expect(w.text()).toContain('Aucune décision rendue')
     const e = monter('REG-AUTRE-01')
     await flushPromises()
-    expect(e.find('[role=alert]').text()).toContain("n'a pas pu être chargée")
+    expect(e.find('[role=alert]').text()).toContain("n'ont pas pu être chargées")
   })
 
   it('initiative : comparables avec raisons ; l\'architecte propose, suggestion non enregistrée', async () => {

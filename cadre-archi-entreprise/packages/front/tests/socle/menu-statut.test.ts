@@ -52,7 +52,7 @@ describe('MenuStatut (un seul composant pour tous les objets)', () => {
     await w.find('button.declencheur').trigger('click')
     await w.findAll('[role="menuitem"]')[0]?.trigger('click')
     await flushPromises()
-    expect(w.find('[role="alert"]').text()).toContain('ADR bloquant')
+    expect(w.find('[role="alert"]').text()).toContain('décision d\'architecture bloquante')
     expect(w.emitted('change')).toBeUndefined()
     w.unmount()
   })

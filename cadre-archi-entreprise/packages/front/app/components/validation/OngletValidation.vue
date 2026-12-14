@@ -179,6 +179,7 @@ const seancesLiees = computed(() => {
       :complexite="donnees.complexite.valeur"
       :maturite="revues?.maturite"
       :budget-visible="budgetVisible"
+      :noms="donnees.noms"
       :valeur-declaree="r.type === 'b' ? donnees.valeurDeclaree : null"
       @planifier="(s) => planifier(r, s)"
       @attendu="(c, s) => attendu(r, c, s)"

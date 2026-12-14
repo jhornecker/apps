@@ -2,7 +2,7 @@
   "reglages_titre": "Règles d'alerte",
   "reglages_aide": "Les alertes partent par mail, avec le titre et le lien de l'objet seulement. Une alerte n'est envoyée qu'une fois par destinataire.",
   "regle": {
-    "adr_avant_revue": "ADR attendu avant une revue",
+    "adr_avant_revue": "Décision d'architecture attendue avant une revue",
     "revue_proche": "Revue à venir",
     "dossier_incomplet": "Dossier toujours incomplet"
   },

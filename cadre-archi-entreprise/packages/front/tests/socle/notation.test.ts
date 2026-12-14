@@ -290,7 +290,7 @@ describe('carte TIME (F09)', () => {
     const a001 = w.find('[data-app="APP-001"]')
     expect(a001.attributes('href')).toBe('/fiches/APP-001?onglet=notation')
     expect(a001.find('.anneau').exists()).toBe(true)
-    expect(a001.find('title').text()).toContain('décidé Migrate')
+    expect(a001.find('title').text()).toContain('décidé Migrer')
     expect(a001.find('.ecart-lib').exists()).toBe(false)
     expect(a001.find('.revoir').exists()).toBe(true)
     expect(a001.find('.bulle').classes()).toContain('t-haute')
@@ -322,8 +322,8 @@ describe('carte TIME (F09)', () => {
     const pan = mount(PanneauxCarteTime, { props: { carte }, global: global() })
     expect(pan.text()).toContain('Application mobile terrain')
     expect(pan.text()).toContain('proposée 4, à retenir')
-    expect(pan.text()).toContain('Proposé : Eliminate')
-    expect(pan.text()).toContain('Décidé : Migrate')
+    expect(pan.text()).toContain('Proposé : Décommissionner')
+    expect(pan.text()).toContain('Décidé : Migrer')
     // Audit M3 : une note proposée par l'assistant pour un axe manquant est celle qu'il reste à retenir.
     const avecAssistant = { ...carte, nonPlacees: carte.nonPlacees.slice(0, 1).map((p) => ({ ...p, manques: [{ axe: 'sante' as const, proposee: null, assistant: null }, { axe: 'adequation' as const, proposee: null, assistant: 4 }] })) }
     const texte = mount(PanneauxCarteTime, { props: { carte: avecAssistant }, global: global() }).text()

@@ -92,18 +92,18 @@
     "arbitrage": "Arbitrage",
     "porte": "Porte",
     "avis_architecture": "Avis d'architecture",
-    "adr": "ADR (décision d'architecture)",
+    "adr": "Décision d'architecture",
     "arbitrage_budgetaire": "Arbitrage budgétaire"
   },
   "type_instance": {
     "comite_portefeuille": "Comité de portefeuille",
     "comite_dsi": "Comité DSI",
-    "revue_architecture": "Revue d'architecture",
+    "revue_architecture": "Design Authority",
     "comite_mep": "Comité de mise en production",
     "comite_investissement": "Comité d'investissement"
   },
   "instance": {
-    "design_authority": "Design authority",
+    "design_authority": "Design Authority",
     "comite_architecture": "Comité d'architecture",
     "revue_technique": "Revue technique"
   },

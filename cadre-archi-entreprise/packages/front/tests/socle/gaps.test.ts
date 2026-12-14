@@ -128,7 +128,7 @@ describe('bandeau et filtres', () => {
   })
 })
 
-describe('page Matrice des gaps', () => {
+describe('page Écarts aux enjeux', () => {
   const lire = vi.fn()
   const naviguer = vi.fn()
   let requeteUrl: Record<string, string> = {}
@@ -153,7 +153,7 @@ describe('page Matrice des gaps', () => {
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('matrice-gaps')
     expect(w.findAll('section.carte')).toHaveLength(1)
-    expect(w.find('h1').text()).toBe('Matrice des gaps')
+    expect(w.find('h1').text()).toBe('Écarts aux enjeux')
     expect(w.find('table').exists()).toBe(true)
     expect(w.findAll('ul.legende li').map((l) => l.text())).toEqual(['Réduit le gap', 'Y contribue', 'Aucun lien'])
     const groupe = w.find('[role="radiogroup"]')

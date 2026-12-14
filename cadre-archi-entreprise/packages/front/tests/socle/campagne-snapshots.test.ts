@@ -131,7 +131,7 @@ describe('RV33 : la restauration est retirée', () => {
   it('page : l\'onglet Snapshots n\'appelle jamais l\'aperçu ni la commande de restauration', async () => {
     const { lectures, ecritures } = installerApi()
     const w = await monterPage()
-    await choisirOnglet(w, 'Snapshots')
+    await choisirOnglet(w, 'Images figées')
     expect(lectures.some((c) => c.endsWith('/restauration'))).toBe(false)
     expect(ecritures.some((e) => e.chemin.includes('restaurer'))).toBe(false)
     w.unmount()
@@ -221,8 +221,8 @@ describe('Historique de la campagne (maquette 33)', () => {
     expect(premiere).toContain('550')
     expect(premiere).not.toMatch(/k€/i)
     expect(premiere).toContain('transfert vers Digital')
-    expect(texte(w.get('[data-testid="compteur-historique"]'))).toBe('5 depuis le dernier snapshot · 7 en tout')
-    expect(texte(w.get('[data-testid="repere-snapshot"]'))).toContain('Snapshot « Avant council du 12/01 » pris le')
+    expect(texte(w.get('[data-testid="compteur-historique"]'))).toBe('5 depuis la dernière image figée · 7 en tout')
+    expect(texte(w.get('[data-testid="repere-snapshot"]'))).toContain('Image figée « Avant council du 12/01 » prise le')
     const tout = texte(w)
     expect(tout).toContain('Lot 3 décalé en 2028')
     expect(tout).toContain('Facturation électronique')
@@ -247,7 +247,7 @@ describe('Historique de la campagne (maquette 33)', () => {
     expect(synthese).toHaveLength(1)
     const ligne = texte(synthese[0] as never)
     expect(ligne).toContain('c.lemaire')
-    expect(ligne).toContain('restauration d\'un snapshot')
+    expect(ligne).toContain('restauration d\'une image figée')
     expect(ligne).toContain('« Avant council du 12/01 »')
     expect(ligne).toContain('2 modifications')
     const bouton = w.get('[data-testid="deplier-restauration"]')
@@ -318,11 +318,11 @@ describe('Page Budget : parcours de la campagne', () => {
   it('mode lecture : six onglets (« Campagnes » d\'abord, Paramètres, Arbitrage, « Clôture et suivi », puis Snapshots et Historique), « Prendre un snapshot » grisé, compteur du serveur', async () => {
     installerApi({ mode: 'lecture' })
     const w = await monterPage()
-    expect(w.findAll('[role="tab"]').map((x) => x.text())).toEqual(['Campagnes', 'Paramètres', 'Arbitrage', 'Clôture et suivi', 'Snapshots', 'Historique'])
+    expect(w.findAll('[role="tab"]').map((x) => x.text())).toEqual(['Campagnes', 'Paramètres', 'Arbitrage', 'Clôture et suivi', 'Images figées', 'Historique'])
     expect(w.find('[data-testid="compteur-modifications"]').exists()).toBe(false)
     await w.get('[data-autre="snapshots"]').trigger('click')
     await flushPromises()
-    expect(w.get('[data-testid="compteur-modifications"]').text()).toBe('✎ 5 modifications depuis le dernier snapshot')
+    expect(w.get('[data-testid="compteur-modifications"]').text()).toBe('✎ 5 modifications depuis la dernière image figée')
     expect(w.get('[data-testid="prendre-snapshot"]').attributes('disabled')).toBeDefined()
     expect(w.get('[data-geste="acter"]').attributes('disabled')).toBeDefined()
   })
@@ -330,12 +330,12 @@ describe('Page Budget : parcours de la campagne', () => {
   it('mode édition : prendre un snapshot = commande prendreSnapshot avec l\'exercice et le nom, puis relecture', async () => {
     const { ecritures, lectures } = installerApi()
     const w = await monterPage()
-    await choisirOnglet(w, 'Snapshots')
+    await choisirOnglet(w, 'Images figées')
     const lecturesAvant = lectures.filter((c) => c.endsWith('/snapshots')).length
     await w.get('[data-testid="prendre-snapshot"]').trigger('click')
     await flushPromises()
     const champ = document.querySelector('dialog input[type="text"]') as HTMLInputElement
-    expect(champ.value).toMatch(/^Snapshot du /)
+    expect(champ.value).toMatch(/^Image figée du /)
     champ.value = 'Avant le comité'
     champ.dispatchEvent(new Event('input'))
     const envoyer = [...document.querySelectorAll('dialog button')].find((b) => b.getAttribute('type') === 'submit') as HTMLButtonElement
@@ -343,14 +343,14 @@ describe('Page Budget : parcours de la campagne', () => {
     await flushPromises()
     expect(ecritures).toEqual([{ chemin: 'commandes/prendreSnapshot', methode: 'POST', corps: { exercice: 'EXE-2027', nom: 'Avant le comité' } }])
     expect(lectures.filter((c) => c.endsWith('/snapshots')).length).toBe(lecturesAvant + 1)
-    expect(w.get('[data-testid="information"]').text()).toBe('Snapshot pris.')
+    expect(w.get('[data-testid="information"]').text()).toBe('Image figée prise.')
     w.unmount()
   })
 
   it('acter depuis la liste (remplace « restaurer depuis la liste », RV33) : le dialogue d\'acte s\'ouvre sur le snapshot choisi', async () => {
     const { ecritures } = installerApi()
     const w = await monterPage()
-    await choisirOnglet(w, 'Snapshots')
+    await choisirOnglet(w, 'Images figées')
     await w.get('[data-snapshot="CLI-2027-03"] [data-geste="acter"]').trigger('click')
     await flushPromises()
     expect(w.findComponent(DialogueActer).props('snapshot')).toMatchObject({ id: 'CLI-2027-03' })
