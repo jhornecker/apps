@@ -63,7 +63,7 @@ import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
-import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
+import { lireMontantsInitiative, lireTotauxInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
 import { decrireTypeSaisie } from './requetes/decrire-type.ts'
@@ -318,6 +318,7 @@ const composerBase = (deps: DepsApplication) => {
     definirParametresPortefeuilleExercice: definirParametresPortefeuilleExercice(deps),
     definirFonctionTransverse: definirFonctionTransverse(deps),
     lireMontantsInitiative: lireMontantsInitiative(deps),
+    lireTotauxInitiative: lireTotauxInitiative(deps),
     listerMontantsExercice: listerMontantsExercice(deps),
     definirSousEnveloppes: definirSousEnveloppes(deps),
     definirRunInitiative: definirRunInitiative(deps),

@@ -142,6 +142,8 @@ export const PERMISSIONS = {
   definirParametresPortefeuilleExercice: ARCHITECTE_DECIDEUR,
   definirFonctionTransverse: ARCHITECTE_DECIDEUR,
   lireMontantsInitiative: TOUS,
+  // UX-E33-F01 : les totaux d'une initiative calculés par le serveur (mêmes droits que ses montants).
+  lireTotauxInitiative: TOUS,
   listerMontantsExercice: TOUS,
   definirSousEnveloppes: ARCHITECTE_PORTEUR,
   definirRunInitiative: ARCHITECTE_PORTEUR,

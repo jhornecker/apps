@@ -20,7 +20,8 @@ export const AGREGATS: readonly Agregat[] = [
     parties: [
       FICHE,
       { nom: 'lots', chemin: '/objects/:id/work-packages', defaut: true },
-      { nom: 'budget', chemin: '/budget/initiatives/:id/amounts', defaut: true },
+      // Totaux calculés par Cadre (demandé avec accompagnement, accordé, capex, opex, run) : le modèle ne les additionne pas lui-même.
+      { nom: 'totaux', chemin: '/budget/initiatives/:id/totals', defaut: true },
       { nom: 'reste_a_faire', chemin: '/budget/initiatives/:id/remaining-work', defaut: false },
       { nom: 'dependances', chemin: '/objects/:id/dependencies', defaut: true },
       { nom: 'gouvernance', chemin: '/objects/:id/validation', defaut: true },

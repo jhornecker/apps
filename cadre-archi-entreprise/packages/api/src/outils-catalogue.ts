@@ -53,7 +53,7 @@ export const OUTILS: readonly Outil[] = [
   },
   {
     name: 'lire',
-    description: "Lit d'un coup un à cinq objets par leur identifiant (INI-, APP-, ADR-/DEC-, ENJ-, CAP-, INS-, EXE-, REG-, NC-, TEC-) : la fiche et tout ce qui s'y rattache (pour une initiative : lots, budget, dépendances, gouvernance, alertes). Les parties sont résumées ; `detail` nomme celles à développer (ex. [\"documents\", \"historique\"]). Une partie que votre utilisateur n'a pas le droit de voir sort avec l'état « non_autorise » : dites-le, ne l'inventez pas. Exemple : lire({ ids: [\"APP-010\", \"INI-078\"] }).",
+    description: "Lit d'un coup un à cinq objets par leur identifiant (INI-, APP-, ADR-/DEC-, ENJ-, CAP-, INS-, EXE-, REG-, NC-, TEC-) : la fiche et tout ce qui s'y rattache (pour une initiative : lots, totaux calculés par Cadre, dépendances, gouvernance, alertes). Les parties sont résumées ; `detail` nomme celles à développer (ex. [\"documents\", \"historique\"]). Une partie que votre utilisateur n'a pas le droit de voir sort avec l'état « non_autorise » : dites-le, ne l'inventez pas. Exemple : lire({ ids: [\"APP-010\", \"INI-078\"] }).",
     inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 5 }, detail: { type: 'array', items: { type: 'string' }, description: 'Parties à développer.' } }, required: ['ids'], additionalProperties: false },
   },
   {

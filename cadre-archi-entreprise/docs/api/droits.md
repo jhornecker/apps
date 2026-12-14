@@ -90,6 +90,7 @@
 | PATCH | `/budget/initiatives/:id/start` | commande | definirDemarrage | architecte, porteur |
 | PATCH | `/budget/initiatives/:id/status` | commande | definirStatutBudget | architecte, decideur |
 | PATCH | `/budget/initiatives/:id/sub-envelopes` | commande | definirSousEnveloppes | architecte, porteur |
+| GET | `/budget/initiatives/:id/totals` | lecture | lireTotauxInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/snapshots/:id/comparison` | lecture | comparerSnapshot | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/snapshots/:id/record` | lecture | previsualiserActe | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/snapshots/:id/record` | commande | acterSnapshot | architecte, decideur, porteur |
