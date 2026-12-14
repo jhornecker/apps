@@ -85,6 +85,7 @@
     "intermediaire": "revue intermédiaire"
   },
   "porte": {
+    "sans_volet": "Aucun volet budgétaire à cette porte : le chiffrage reste macro, la décision est tracée ci-dessus.",
     "prochaine": "prochaine porte",
     "perimetre": "périmètre : {lots}",
     "avis_da": "Design Authority du {date}",
@@ -226,6 +227,7 @@
     "euro": "€",
     "touche": "Ce que touche la décision",
     "initiative_un": "1 initiative",
+    "initiatives_n": "{n} initiative | {n} initiatives",
     "lots_n": "{n} lot | {n} lots",
     "seance_un": "1 séance",
     "avis_un": "1 avis d'architecture",

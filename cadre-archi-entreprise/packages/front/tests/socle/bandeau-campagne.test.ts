@@ -57,7 +57,7 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
     expect(texte(w, 'budget')).toBe('Budget de l\'exercice 3 000 K€ CAPEX 1 800 OPEX 1 200')
     expect(texte(w, 'retenus')).toBe('Retenus 1 499 K€ CAPEX 900 OPEX 599 engagé 0 · projeté 0')
     expect(texte(w, 'reste')).toBe('Reste à affecter 1 501 K€ CAPEX 900 OPEX 601')
-    expect(texte(w, 'non_retenues')).toBe('Initiatives non retenues 1 713 K€ CAPEX 1 000 OPEX 713 4 initiatives au total, dont 3 non chiffrées, non comptées')
+    expect(texte(w, 'non_retenues')).toBe('Initiatives non retenues 1 713 K€ CAPEX 1 000 OPEX 713 4 non retenues, dont 3 non chiffrées, non comptées')
     expect(w.findAll('.rouge')).toHaveLength(0)
     expect(caseDe(w, 'budget').classes()).toContain('douce')
   })
