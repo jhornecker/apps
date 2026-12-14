@@ -30,7 +30,7 @@ const nomBande = (b: BandeLectureApi): string => (b.genre === 'priorite' ? t(`ro
 const teinteBande = (b: BandeLectureApi): number => b.lignes[0]?.teinte ?? 0
 const place = (debut: string, duree: number) => placeDansFenetre(props.trimestres, debut, duree)
 const vide = computed(() => props.bandes.length === 0)
-const texteBarre = (l: LigneRoadmapApi): string => (l.situation === null ? (l.portefeuille === null ? t('roadmap.sans_portefeuille') : props.libellePortefeuille(l.portefeuille)) : t(`roadmap.situation.${l.situation}`))
+const texteBarre = (l: LigneRoadmapApi): string => (l.situation === null ? (l.portefeuille === null ? t('roadmap.sans_portefeuille') : props.libellePortefeuille(l.portefeuille)) : t(`situation_exercice.situation.${l.situation}`))
 const classeBarre = (l: LigneRoadmapApi): string => (l.situation === null ? 'retenue' : l.situation)
 const etiquetteBarre = (titre: string, debut: string, fin: string, situation: string): string => `${titre}, ${props.libelleTrimestre(debut)} → ${props.libelleTrimestre(fin)}${situation === '' ? '' : `, ${situation}`}`
 </script>
@@ -111,7 +111,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
             class="barre"
             :class="[`teinte-${String(r.ligne.teinte)}`, classeBarre(r.ligne), { 'coupe-avant': place(r.ligne.debut, r.ligne.duree)?.coupeAvant, 'coupe-apres': place(r.ligne.debut, r.ligne.duree)?.coupeApres }]"
             role="img"
-            :aria-label="etiquetteBarre(`${r.ligne.initiative} ${r.ligne.titre}`, r.ligne.debut, r.ligne.fin, r.ligne.situation === null ? '' : t(`roadmap.situation.${r.ligne.situation}`))"
+            :aria-label="etiquetteBarre(`${r.ligne.initiative} ${r.ligne.titre}`, r.ligne.debut, r.ligne.fin, r.ligne.situation === null ? '' : t(`situation_exercice.situation.${r.ligne.situation}`))"
             :style="{ gridColumn: `${String(place(r.ligne.debut, r.ligne.duree)?.colonne ?? 1)} / span ${String(place(r.ligne.debut, r.ligne.duree)?.etendue ?? 1)}`, gridRow: String(rangee + 1 + k) }"
           >
             {{ texteBarre(r.ligne) }}

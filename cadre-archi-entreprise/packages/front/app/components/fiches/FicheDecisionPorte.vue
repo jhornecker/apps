@@ -20,7 +20,7 @@ const { t } = useI18n()
 const api = useApiObjets()
 const { date: formaterDate } = useFormat()
 const ficheRef = toRef(props, 'fiche')
-const { idInitiative, porteCode, tranchee, build, lots, debut, titreInitiative, porte, decideur, seance, optionsChiffrees } = useDecisionPorte(ficheRef)
+const { idInitiative, porteCode, tranchee, build, lots, debut, titreInitiative, porte, decideur, seance, optionsChiffrees, demandeTotale } = useDecisionPorte(ficheRef)
 
 /** Options présentées (SIMULÉ : le serveur n'a pas d'options) : deux options chiffrées depuis les lots, la première recommandée. */
 const extras = ref<{ titre: string; detail: string }[]>([])
@@ -91,6 +91,7 @@ const pastilles = computed<readonly PastilleDepliable[]>(() => [
   { cle: 'nc', libelle: t('revue.decision.nc_zero'), vide: true },
 ])
 const texteDemande = computed(() => {
+  if (porteCode.value === 'a') return t('revue.decision.demande_texte_porte_a', { initiative: titreInitiative.value, montant: kEuros(demandeTotale.value) })
   const o = optionVolet.value
   if (o === undefined) return ''
   return t('revue.decision.demande_texte', { lots: t(o.chiffres.lots.length === 1 ? 'revue.decision.lots_du' : 'revue.decision.lots_des', { liste: o.chiffres.libelleLots }), initiative: titreInitiative.value, montant: kEuros(o.chiffres.montant), duree: t('revue.budget.trimestres', { n: o.chiffres.duree }, o.chiffres.duree) })
@@ -107,7 +108,10 @@ const texteDemande = computed(() => {
       <p>{{ texteDemande }}</p>
     </section>
 
-    <section class="bloc">
+    <section
+      v-if="porteCode !== 'a' && options.length > 0"
+      class="bloc"
+    >
       <h2>
         {{ t('revue.decision.options_titre') }}
         <span class="aide">· {{ t('revue.decision.options_aide') }}</span>

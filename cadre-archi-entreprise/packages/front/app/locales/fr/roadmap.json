@@ -35,11 +35,6 @@
     "souhaitee": "souhaitée {trimestre}",
     "sans_souhait": "sans date souhaitée"
   },
-  "situation": {
-    "retenue": "retenue",
-    "projetee": "projetée",
-    "non_retenue": "non retenue"
-  },
   "lot": {
     "a_la_suite": "à la suite",
     "avant_demarrage": "Avant le démarrage de l'initiative",
@@ -49,8 +44,8 @@
     "badge": "{n} dépendance non tenue | {n} dépendances non tenues"
   },
   "legende": {
-    "retenue": "Retenue",
-    "projetee": "Projetée",
+    "retenue": "Planifiée",
+    "projetee": "Retenue",
     "badge": "Dépendance non tenue",
     "lot_date": "Lot daté",
     "lot_suite": "Lot « à la suite »",

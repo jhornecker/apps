@@ -65,6 +65,7 @@
     "avis_rendu": "avis Design Authority rendu",
     "demande_titre": "Ce qui est demandé",
     "demande_texte": "Lancer la réalisation {lots} de l'initiative « {initiative} », pour {montant} sur {duree}.",
+    "demande_texte_porte_a": "Valider l'opportunité de l'initiative « {initiative} » et son premier budget, de {montant}.",
     "demande_texte_toute": "Lancer la réalisation de l'initiative « {initiative} », pour {montant} sur {duree}.",
     "options_titre": "Options présentées",
     "options_aide": "décrites dans le document de la décision ; la fiche ne fait que les référencer",
