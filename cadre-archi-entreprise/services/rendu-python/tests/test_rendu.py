@@ -167,6 +167,19 @@ def test_schema_formes_natives_textes_et_fleches() -> None:
         assert f.left >= 0 and f.top >= 0 and f.left + f.width <= prs.slide_width and f.top + f.height <= prs.slide_height
 
 
+def test_schema_technologies_sous_la_description_mode_non_dessine() -> None:
+    noeuds = [{**n, "technologies": "Java · Kafka"} if n["cle"] == "s" else n for n in DISPOSITION["noeuds"]]
+    liens = [{**DISPOSITION["liens"][0], "mode": "evenement"}, DISPOSITION["liens"][1]]
+    r = client.post("/rendu/schema", json={"niveau": "c1", "titre": "C1", "disposition": {**DISPOSITION, "noeuds": noeuds, "liens": liens}})
+    assert r.status_code == 200
+    tout = textes(r.content)
+    assert "Java · Kafka" in "\n".join(tout)
+    assert "evenement" not in "\n".join(tout)
+    boite = next(f for f in Presentation(BytesIO(r.content)).slides[0].shapes if f.name == "element-s")
+    lignes = [p.text for p in boite.text_frame.paragraphs]
+    assert lignes.index("Java · Kafka") == lignes.index("desc s") + 1
+
+
 def test_schema_c2_perimetre_et_caracteres_de_controle() -> None:
     d = {**DISPOSITION, "perimetre": {"x": 300, "y": 60, "l": 360, "h": 180}}
     d["noeuds"] = [{**d["noeuds"][0]}, {**_noeud("w", "application", 380, 100, True, "Web\x07\x00")}]

@@ -87,6 +87,8 @@ def dessiner(slide: Slide, d: Disposition, langue: str, zone: tuple[int, int, in
         lignes = [(propre(n.nom), pt_nom, True)]
         if n.description:
             lignes.append((propre(n.description), pt_petit, False))
+        if n.technologies:
+            lignes.append((propre(n.technologies), max(pt_petit - 1, 6), False))
         lignes.append((f"[{traduire(langue, 'type_element', n.type)}]", pt_petit, False))
         for i, (ligne, taille, gras) in enumerate(lignes):
             para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()

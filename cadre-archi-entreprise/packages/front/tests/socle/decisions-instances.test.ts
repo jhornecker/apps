@@ -184,7 +184,7 @@ describe('AppMenu : l\'extension Architecture', () => {
     const titres = w.findAll('.titre-groupe').map((t) => t.text())
     expect(titres).toEqual(['Gouvernance', 'Architecture', 'Administratif'])
     const entrees = w.findAll('a.entree').map((a) => a.text())
-    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Enjeux', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Capacités métier', 'Matrice des gaps', 'Règles', 'Non-conformités', 'Portefeuilles', 'Import et revue', 'Idées', 'Paramétrage'])
+    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Enjeux', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Capacités métier', 'Données maîtres', 'Matrice des gaps', 'Règles', 'Non-conformités', 'Portefeuilles', 'Import et revue', 'Idées', 'Paramétrage'])
     w.unmount()
   })
   it('inactive : aucune entrée de l\'extension, le reste demeure', () => {
