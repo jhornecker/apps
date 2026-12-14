@@ -220,20 +220,14 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :id="fiche.id"
         @change="charger"
       />
-      <template v-else-if="onglet === 'commentaires'">
-        <OngletCommentaires
-          :id="fiche.id"
-          :commentaires="fiche.commentaires"
-          :noms="fiche.noms"
-          @change="charger"
-        />
-        <OngletDocuments
-          :id="fiche.id"
-          :pieces="fiche.piecesJointes"
-          :noms="fiche.noms"
-          @change="charger"
-        />
-      </template>
+      <!-- Échanges : même présentation que l'initiative (commentaires et documents côte à côte), UX-E27. -->
+      <OngletsInitiative
+        v-else-if="onglet === 'commentaires'"
+        :fiche="fiche"
+        onglet="echanges"
+        :budget="false"
+        @change="charger"
+      />
       <template v-else>
         <p>
           <button
