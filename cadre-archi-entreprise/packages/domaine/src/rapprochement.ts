@@ -97,9 +97,9 @@ export const ideesProches = (source: IdeeSource, candidates: readonly IdeeCandid
 
 // --- Couples d'initiatives (§ 3.3) ---
 
-export const POIDS_DOUBLONS = { applications: 3, applicationEnPlus: 1, enjeu: 2, gap: 2, portefeuille: 1, sponsor: 1, mot: 1, motsMax: 3 } as const
-/** Un couple est proposé à partir de ce score, et « très proche » à partir du second. À recaler sur le jeu de la maquette. */
-export const SEUIL_DOUBLON = 5
+export const POIDS_DOUBLONS = { applications: 3, applicationEnPlus: 1, enjeu: 3, gap: 1, portefeuille: 1, sponsor: 1, mot: 1, motsMax: 1 } as const
+/** Un couple est proposé à partir de ce score, et « très proche » à partir du second. Calés sur le jeu de la maquette (INI-020/021 `tres`, INI-022/023 `peu`). */
+export const SEUIL_DOUBLON = 6
 export const SEUIL_TRES_PROCHE = 8
 export const COUPLES_MAX = 20
 

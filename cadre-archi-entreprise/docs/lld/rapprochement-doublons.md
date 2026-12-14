@@ -121,13 +121,13 @@ fusion: z.strictObject({
 | Raison (code) | Éléments | Poids |
 | --- | --- | --- |
 | `memes_applications` | applications touchées en commun (initiative et lots non abandonnés) | 3, +1 par application en plus |
-| `meme_enjeu` | enjeux servis (`sert`) en commun | 2 |
-| `meme_gap` | gaps visés (`vise`) en commun | 2 |
+| `meme_enjeu` | enjeux servis (`sert`) en commun | 3 |
+| `meme_gap` | gaps visés (`vise`) en commun | 1 |
 | `meme_portefeuille` | le portefeuille, s'il est le même et non nul | 1 |
 | `meme_sponsor` | le sponsor, s'il est le même et non nul | 1 |
-| `mots_proches` | mots du titre en commun (racines, § 3.1) | 1 par mot, 3 au plus |
+| `mots_proches` | mots du titre en commun (racines, § 3.1) | 1 (un seul point quel que soit le nombre de mots) |
 
-- Proposé si score ≥ **5** ; `tres` si score ≥ **8**, sinon `peu`. Constantes nommées `POIDS_DOUBLONS`, `SEUIL_DOUBLON`, `SEUIL_TRES_PROCHE` (à recaler à l'étape R3 sur le jeu de la maquette : les deux paires du scénario doivent sortir, 020/021 `tres`, 022/023 `peu`, et le reste du jeu ne doit pas inonder le bandeau).
+- Proposé si score ≥ **6** ; `tres` si score ≥ **8**, sinon `peu`. Constantes nommées `POIDS_DOUBLONS`, `SEUIL_DOUBLON`, `SEUIL_TRES_PROCHE` (calées à l'étape R4 sur le jeu de la maquette : 020/021 `tres`, 022/023 `peu`, et un seul autre couple, 001/007, indiscernable de 022/023 : une application et un enjeu en commun).
 - Ordre : score décroissant, puis clé. 20 couples au plus.
 - Les raisons sortent en **codes** avec leurs éléments (ID, codes) ; le front les met en phrase (`rapprochement.json`).
 

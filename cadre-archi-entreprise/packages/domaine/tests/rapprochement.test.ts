@@ -89,8 +89,8 @@ describe('rapprochement : couples d’initiatives', () => {
     expect(couple?.raisons[0]?.elements).toEqual(['APP-001', 'APP-002'])
   })
 
-  it('une application et un enjeu : sous le seuil ; avec un gap : peu', () => {
-    expect(doublonsInitiatives([ini('INI-001', { apps: ['APP-001'], enjeux: ['ENJ-01'] }), ini('INI-002', { apps: ['APP-001'], enjeux: ['ENJ-01'] })], new Set())).toMatchObject([{ proximite: 'peu', score: 6 }])
+  it('une application seule : sous le seuil ; avec un enjeu : peu', () => {
+    expect(doublonsInitiatives([ini('INI-001', { apps: ['APP-001'], enjeux: ['ENJ-01'] }), ini('INI-002', { apps: ['APP-001'], enjeux: ['ENJ-01'] })], new Set())).toMatchObject([{ proximite: 'peu', score: 7 }])
     expect(doublonsInitiatives([ini('INI-001', { apps: ['APP-001'] }), ini('INI-002', { apps: ['APP-001'] })], new Set())).toEqual([])
   })
 
@@ -112,8 +112,8 @@ describe('rapprochement : couples d’initiatives', () => {
   })
 
   it('ordre par score décroissant puis clé, 20 couples au plus', () => {
-    const base = { apps: ['APP-001', 'APP-002'] }
-    const r = doublonsInitiatives([ini('INI-001', base), ini('INI-002', base), ini('INI-003', { apps: ['APP-001', 'APP-002', 'APP-003'] }), ini('INI-004', { apps: ['APP-001', 'APP-002', 'APP-003'] })], new Set())
+    const base = { apps: ['APP-001', 'APP-002'], enjeux: ['ENJ-01'] }
+    const r = doublonsInitiatives([ini('INI-001', base), ini('INI-002', base), ini('INI-003', { ...base, apps: ['APP-001', 'APP-002', 'APP-003'] }), ini('INI-004', { ...base, apps: ['APP-001', 'APP-002', 'APP-003'] })], new Set())
     expect(r[0]?.cle).toBe('INI-003|INI-004')
     const beaucoup = Array.from({ length: 12 }, (_, i) => ini(`INI-${String(i + 1).padStart(3, '0')}`, base))
     expect(doublonsInitiatives(beaucoup, new Set())).toHaveLength(20)

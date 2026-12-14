@@ -97,7 +97,8 @@ import { noterVisite } from './commandes/noter-visite.ts'
 import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
 import { commenterIdee, deposerIdee, ecarterIdee, incorporerIdee, joindreDocumentIdee, modifierIdee, passerIdee, remettreALEtude, soutenirIdee } from './commandes/ideation.ts'
 import { annulerFusionIdee, fusionnerIdees, lierIdees, separerIdees } from './rapprochement/idees.ts'
-import { ideesProchesDuTexte, rapprochementIdee } from './rapprochement/lectures.ts'
+import { annulerFusionInitiative, fusionnerInitiatives, lierInitiatives, separerInitiatives } from './rapprochement/initiatives.ts'
+import { doublonsInitiatives, ideesProchesDuTexte, rapprochementIdee } from './rapprochement/lectures.ts'
 import { enjeuxPourIdees, lireDocumentIdee, lireIdee, listerIdees, mesMatchs, piocherIdees } from './requetes/ideation.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
@@ -551,6 +552,11 @@ const composerBase = (deps: DepsApplication) => {
     lierIdees: lierIdees(ideation),
     fusionnerIdees: fusionnerIdees(ideation),
     annulerFusionIdee: annulerFusionIdee(ideation),
+    doublonsInitiatives: doublonsInitiatives(ideation),
+    separerInitiatives: separerInitiatives(ideation),
+    lierInitiatives: lierInitiatives(ideation),
+    fusionnerInitiatives: fusionnerInitiatives(ideation),
+    annulerFusionInitiative: annulerFusionInitiative(ideation),
     archiverIdees: archiverIdees(ideation),
     restaurerIdee: restaurerIdee(ideation),
     supprimerIdee: supprimerIdee(ideation),

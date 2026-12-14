@@ -1,6 +1,6 @@
 import {
-  EnjId as SchemaEnjId, enjeuxDeIdee, err, ideesProches, LIMITE_PROCHES_DEPOT, LIMITE_PROCHES_FICHE, ok,
-  type DateIso, type IdeeCandidate, type Idee, type IdeId, type Proximite, type Result, type StatutIdee,
+  doublonsInitiatives as calculerDoublonsInitiatives, EnjId as SchemaEnjId, enjeuxDeIdee, err, ideesProches, LIMITE_PROCHES_DEPOT, LIMITE_PROCHES_FICHE, ok,
+  type DateIso, type IdeeCandidate, type RaisonDoublon, type Idee, type IdeId, type Proximite, type Result, type StatutIdee,
 } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { gouvernePartout, personnesDe, portefeuillesDuPerimetre, type EnjeuIdee } from '../ideation/commun.ts'
@@ -120,4 +120,46 @@ export const rapprochementIdee =
     const decider = aLEtude && (gouvernePartout(u) || (porteur && (dansPerimetre(idee) || procheDansPerimetre)))
     const fusionner = aLEtude && vues.proches.length > 0 && (gouvernePartout(u) || (porteur && dansPerimetre(idee) && procheDansPerimetre))
     return ok({ ...vues, liees, fusionnees, gestes: { decider, fusionner } })
+  }
+
+export type CoupleDoublonVue = {
+  readonly a: string
+  readonly b: string
+  readonly proximite: Proximite
+  readonly score: number
+  readonly raisons: readonly RaisonDoublon[]
+}
+export type SortieDoublonsInitiatives = {
+  readonly couples: readonly CoupleDoublonVue[]
+  /** Titre de chaque initiative, application, enjeu et gap cité par un couple (ID vers titre) ; portefeuille et sponsor restent tels quels dans `raisons`. */
+  readonly libelles: Readonly<Record<string, string>>
+}
+
+/**
+ * Les couples d'initiatives qui semblent être la même (LLD § 3.3 et § 4.1) : paires décidées et paires déjà reliées par une adhérence qualifiée autre que `doublon` écartées
+ * par le calcul du domaine. Architecte et gouvernance seulement. Rien n'est écrit.
+ */
+export const doublonsInitiatives =
+  (deps: DepsRapprochement) =>
+  async (): Promise<Result<SortieDoublonsInitiatives, ErreurCommande>> => {
+    const acces = autoriser(deps, 'doublonsInitiatives')
+    if (!acces.ok) return acces
+    const decidees = await clesDecideesLues(deps)
+    if (!decidees.ok) return decidees
+    const initiatives = await tous(deps.index, 'initiative')
+    const couples = calculerDoublonsInitiatives(initiatives, decidees.valeur)
+    const citees = new Set(couples.flatMap((c) => [c.a, c.b]))
+    const titres = new Map<string, string>()
+    for (const type of ['initiative', 'application', 'enjeu', 'gap'] as const) {
+      for (const o of await tous(deps.index, type)) titres.set(o.id, o.titre)
+    }
+    const libelles: Record<string, string> = {}
+    for (const id of [...citees, ...couples.flatMap((c) => c.raisons.filter((r) => r.code !== 'meme_portefeuille' && r.code !== 'meme_sponsor' && r.code !== 'mots_proches').flatMap((r) => r.elements))]) {
+      const titre = titres.get(id)
+      if (titre !== undefined) libelles[id] = titre
+    }
+    return ok({
+      couples: couples.map((c) => ({ a: c.a, b: c.b, proximite: c.proximite, score: c.score, raisons: c.raisons })),
+      libelles,
+    })
   }

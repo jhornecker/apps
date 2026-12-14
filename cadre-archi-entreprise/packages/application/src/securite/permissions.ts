@@ -491,6 +491,12 @@ export const PERMISSIONS = {
   lierIdees: SAUF_LECTEUR,
   fusionnerIdees: SAUF_LECTEUR,
   annulerFusionIdee: SAUF_LECTEUR,
+  // Rapprochement des initiatives (UX-E24, LLD § 4.3) : l'architecte et la gouvernance, lecture et commandes.
+  doublonsInitiatives: ARCHITECTE_DECIDEUR,
+  separerInitiatives: ARCHITECTE_DECIDEUR,
+  lierInitiatives: ARCHITECTE_DECIDEUR,
+  fusionnerInitiatives: ARCHITECTE_DECIDEUR,
+  annulerFusionInitiative: ARCHITECTE_DECIDEUR,
   remettreALEtude: SAUF_LECTEUR,
   // Ménage et durée de vie (I5, LLD § 5 bis) : l'architecte seulement (c'est lui l'administration de Cadre). `expirerIdees` est le passage quotidien du planificateur (identité `systeme`).
   archiverIdees: ARCHITECTE,
