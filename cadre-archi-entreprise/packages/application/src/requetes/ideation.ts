@@ -27,7 +27,7 @@ export type EntreeListerIdees = {
 }
 
 /** Idée archivée (I5) : quand, par qui, pourquoi et d'où elle vient. */
-export type ArchiveIdee = { readonly motif: 'manuel' | 'expiration'; readonly statutAvant: Exclude<StatutIdee, 'archivee'>; readonly par: string; readonly le: DateIso }
+export type ArchiveIdee = { readonly motif: 'manuel' | 'expiration' | 'fusion'; readonly statutAvant: Exclude<StatutIdee, 'archivee'>; readonly par: string; readonly le: DateIso }
 
 export type EcartIdee = { readonly motif: string; readonly explication: string | null; readonly rattacheeA: string | null; readonly le: DateIso }
 

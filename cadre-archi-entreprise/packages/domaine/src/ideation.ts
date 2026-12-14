@@ -85,12 +85,12 @@ export const comparerPile = (a: { readonly id: string; readonly votes: number; r
 
 /**
  * Champs d'idéation omis du fichier tant qu'ils sont nuls (aucune migration, un fichier d'avant se relit à l'identique) : `ideeOrigine` d'une initiative, et pour
- * une idée `visuel`, `gains`, `incorporation`, `archive`, `ecart` et `repriseLe`.
+ * une idée `visuel`, `gains`, `incorporation`, `archive`, `fusion`, `ecart` et `repriseLe` ; `fusion` d'une initiative (UX-E24).
  */
 export const sansIdeationVide = (entete: Record<string, unknown>): Record<string, unknown> => {
   const retire = (o: Record<string, unknown>, cles: readonly string[]): Record<string, unknown> => Object.fromEntries(Object.entries(o).filter(([k, v]) => !(cles.includes(k) && v === null)))
-  if (entete['type'] === 'initiative') return retire(entete, ['ideeOrigine'])
-  if (entete['type'] === 'idee') return retire(entete, ['visuel', 'gains', 'incorporation', 'archive', 'ecart', 'repriseLe'])
+  if (entete['type'] === 'initiative') return retire(entete, ['ideeOrigine', 'fusion'])
+  if (entete['type'] === 'idee') return retire(entete, ['visuel', 'gains', 'incorporation', 'archive', 'fusion', 'ecart', 'repriseLe'])
   return entete
 }
 

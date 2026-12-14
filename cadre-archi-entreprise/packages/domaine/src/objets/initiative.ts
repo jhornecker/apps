@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { IdeId, IniId } from '../id.ts'
+import { DecisionId, IdeId, IniId } from '../id.ts'
 import { DateIso, DateSouhaitee, DureeTrimestres, Echeance, Trimestre } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
@@ -7,9 +7,10 @@ import { champsMisesEnProduction } from '../mises-en-production.ts'
 import { champsValidation } from '../validation.ts'
 import { REVUES_MAX, RevueEngagement } from '../revues-engagement.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
-import { champsBudgetInitiative } from '../budget.ts'
+import { champsBudgetInitiative, RunInitiative, SousEnveloppe } from '../budget.ts'
+import { Lien } from '../liens.ts'
 import { Priorite, Wsjf } from '../priorisation.ts'
-import { champsCommuns, PersonneDesignee } from './commun.ts'
+import { champsCommuns, CheminPieceJointe, Personne, PersonneDesignee } from './commun.ts'
 
 export const StatutInitiative = z.enum([
   'brouillon',
@@ -96,6 +97,31 @@ export const Valeur = z.strictObject({
 })
 export type Valeur = z.infer<typeof Valeur>
 
+/** Budget de l'initiative qui reste, noté avant une fusion qui a pris celui de l'autre (UX-E24) : de quoi le remettre à l'annulation. */
+export const BudgetRepris = z.strictObject({ sousEnveloppes: z.array(SousEnveloppe).max(20), run: RunInitiative.nullable() })
+export type BudgetRepris = z.infer<typeof BudgetRepris>
+/** Dates de l'initiative qui reste, notées avant une fusion qui a pris celles de l'autre (UX-E24). */
+export const DatesReprises = z.strictObject({ demarrage: Trimestre.nullable(), dureeTrimestres: DureeTrimestres.nullable(), dateSouhaitee: DateSouhaitee.nullable() })
+export type DatesReprises = z.infer<typeof DatesReprises>
+
+/** Fusion (UX-E24, LLD rapprochement-doublons § 2.3) : posée sur l'initiative absorbée, avec tout ce qui a été repris dans celle qui reste. */
+export const FusionInitiative = z.strictObject({
+  dans: IniId,
+  par: Personne,
+  le: DateIso,
+  /** L'arbitrage « Abandon de … (doublon avec …) » créé par l'abandon. */
+  decision: DecisionId,
+  reprise: z.strictObject({
+    liens: z.array(Lien).max(200),
+    tags: z.array(z.string()).max(100),
+    piecesJointes: z.array(CheminPieceJointe).max(100),
+    decisions: z.array(DecisionId).max(200),
+    budgetAvant: BudgetRepris.nullable(),
+    datesAvant: DatesReprises.nullable(),
+  }),
+})
+export type FusionInitiative = z.infer<typeof FusionInitiative>
+
 export const Initiative = z.strictObject({
   id: IniId,
   type: z.literal('initiative'),
@@ -153,6 +179,8 @@ export const Initiative = z.strictObject({
   ...champsBudgetInitiative,
   /** Idée dont l'initiative est issue (UX-E17) : posée une seule fois par `incorporerIdee` ; omise du fichier tant que nulle. */
   ideeOrigine: IdeId.nullable().default(null),
+  /** Fusion (UX-E24) : posée sur l'initiative absorbée (statut `abandonnee`, règle de `coherence.ts`) ; omise du fichier tant que nulle. */
+  fusion: FusionInitiative.nullable().default(null),
   ...champsCommuns,
 })
 export type Initiative = z.infer<typeof Initiative>
