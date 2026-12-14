@@ -51,6 +51,7 @@ export const creerApiNotation = (t: TransportApi) => ({
   noterApplication: (e: Corps): Promise<void> => t.ecrire<undefined>('commandes/noterApplication', 'POST', e),
   renseignerCriteres: (e: { id: string; nombreUtilisateurs: number | null }): Promise<void> => t.ecrire<undefined>('commandes/renseignerCriteres', 'POST', e),
   retenirNotes: (e: Corps): Promise<void> => t.ecrire<undefined>('commandes/retenirNotes', 'POST', e),
+  marquerAdequationRevue: (e: { id: string; onglet: 'fonctionnelle' | 'technique' }): Promise<void> => t.ecrire<undefined>('commandes/marquerAdequationRevue', 'POST', e),
   marquerNotationRevue: (e: { id: string }): Promise<void> => t.ecrire<undefined>('commandes/marquerNotationRevue', 'POST', e),
   modifierSeuilsNotation: (e: Record<string, unknown>): Promise<void> => t.ecrire<undefined>('commandes/modifierSeuilsNotation', 'POST', e),
   demanderPropositionsNotation: (e: { applications: string[] } | { sansNote: true }): Promise<ResultatDemandeNotationApi> =>

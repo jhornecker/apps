@@ -116,6 +116,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   lierIdees: ['POST', 'ideas/{a}/similar/{b}/link'],
   lierInitiative: ['POST', 'initiatives/{id}/link'],
   lierInitiatives: ['POST', 'initiatives/{a}/similar/{b}/link'],
+  marquerAdequationRevue: ['POST', 'applications/{id}/adequacy/mark-reviewed'],
   marquerInitiativeLivree: ['POST', 'initiatives/{id}/mark-delivered'],
   marquerNotationRevue: ['POST', 'applications/{id}/mark-rating-reviewed'],
   mettreAJourApplication: ['PATCH', 'applications/{id}'],

@@ -398,7 +398,7 @@ const sansTechnologieVide = (entete: Record<string, unknown>): Record<string, un
 }
 
 const CLES_NOTATION_APPLICATION = [
-  'nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe', 'revueFonctionnelLe', 'revueTechniqueLe', 'avisFonctionnel', 'avisTechnique', 'propositionsNotation',
+  'nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe', 'revueFonctionnelLe', 'revueTechniqueLe', 'avisFonctionnel', 'avisTechnique', 'confirmationFonctionnelle', 'confirmationTechnique', 'propositionsNotation',
 ] as const
 
 const estObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)

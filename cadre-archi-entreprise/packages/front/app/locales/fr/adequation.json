@@ -38,7 +38,10 @@
     "annuelle": "Mise à jour annuelle préconisée (délai réglable dans Paramétrage).",
     "jamais": "jamais",
     "enregistre": "Notation enregistrée : la date de mise à jour est tracée.",
-    "a_revoir": "À revoir"
+    "a_revoir": "À revoir",
+    "marquer": "Marquer comme revue",
+    "sans_changement": "revu sans changement par {nom}, le {le}",
+    "marquer_erreur": "La revue n'a pas pu être enregistrée."
   },
   "nc": {
     "gravite": "Gravité des non-conformités à ouvrir",
