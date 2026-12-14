@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useFormat } from '~/composables/useFormat'
 import type { FicheVue } from '~/utils/fiches/types'
 
@@ -22,6 +23,18 @@ const fin = (v: Version): string => {
   return t('technologie.ecran.catalogue.sans_date')
 }
 const position = (v: Version): string => (v.position && te(`technologie.position.${v.position}`) ? t(`technologie.position.${v.position}`) : t('technologie.position.aucune'))
+const colonnes = computed<Colonne[]>(() => [
+  { cle: 'cycle', libelle: t('fiche.versions.cycle') },
+  { cle: 'sortie', libelle: t('technologie.champ.sortie') },
+  { cle: 'fin', libelle: t('fiche.versions.fin') },
+  { cle: 'position', libelle: t('fiche.versions.position') },
+])
+const lignes = computed(() => versions.value.map((v) => ({
+  cycle: v.lts ? `${v.cycle} · ${t('technologie.ecran.etat_version.lts')}` : v.cycle,
+  sortie: v.sortie ? date(v.sortie) : t('technologie.ecran.catalogue.sans_date'),
+  fin: fin(v),
+  position: position(v),
+})))
 </script>
 
 <template>
@@ -32,46 +45,15 @@ const position = (v: Version): string => (v.position && te(`technologie.position
     >
       {{ t('technologie.ecran.detail.aucune_version') }}
     </p>
-    <table
+    <Tableau
       v-else
-      class="tableau"
-    >
-      <thead>
-        <tr>
-          <th scope="col">
-            {{ t('fiche.versions.cycle') }}
-          </th>
-          <th scope="col">
-            {{ t('technologie.champ.sortie') }}
-          </th>
-          <th scope="col">
-            {{ t('fiche.versions.fin') }}
-          </th>
-          <th scope="col">
-            {{ t('fiche.versions.position') }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="v in versions"
-          :key="v.cycle"
-        >
-          <td>
-            {{ v.cycle }}<span v-if="v.lts"> · {{ t('technologie.ecran.etat_version.lts') }}</span>
-          </td>
-          <td>{{ v.sortie ? date(v.sortie) : t('technologie.ecran.catalogue.sans_date') }}</td>
-          <td>{{ fin(v) }}</td>
-          <td>{{ position(v) }}</td>
-        </tr>
-      </tbody>
-    </table>
+      :colonnes="colonnes"
+      :lignes="lignes"
+      cle-ligne="cycle"
+    />
   </Carte>
 </template>
 
 <style scoped>
-.tableau { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--bordure); }
-td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--bordure); }
 .vide { margin: 0; color: var(--texte-secondaire); }
 </style>
