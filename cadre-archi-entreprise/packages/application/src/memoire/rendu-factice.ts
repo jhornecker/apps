@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesDossier, DonneesDeckPorteB, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, FormatDossier, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
+import type { DonneesAdr, DonneesDossier, DonneesDeckPorteB, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, DiapositiveLue, FormatDossier, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
 
 const octets = (texte: string): Uint8Array => Uint8Array.from(texte, (c) => c.codePointAt(0) as number)
 
@@ -14,6 +14,9 @@ export class RenduFactice implements RenduDocuments {
   readonly roadmaps: DonneesRoadmap[] = []
   readonly slidesObjet: DonneesSlideObjet[] = []
   readonly dossiers: { format: FormatDossier; dossier: DonneesDossier }[] = []
+  readonly lectures: { diapositive: number; octets: number }[] = []
+  /** Diapositive rendue par `lireDiapositive` (à programmer dans le test). */
+  diapositive: DiapositiveLue = { largeur: 12_192_000, hauteur: 6_858_000, nombreDiapositives: 1, formes: [], connecteurs: [], images: [] }
   erreur: ErreurRendu | undefined
   #n = 0
 
@@ -69,5 +72,11 @@ export class RenduFactice implements RenduDocuments {
     if (this.erreur !== undefined) return err(this.erreur)
     this.slidesObjet.push(donnees)
     return ok(octets(`slide-objet-${String(++this.#n)}`))
+  }
+
+  async lireDiapositive(donnees: { pptx: Uint8Array; diapositive: number }): Promise<Result<DiapositiveLue, ErreurRendu>> {
+    if (this.erreur !== undefined) return err(this.erreur)
+    this.lectures.push({ diapositive: donnees.diapositive, octets: donnees.pptx.byteLength })
+    return ok(this.diapositive)
   }
 }

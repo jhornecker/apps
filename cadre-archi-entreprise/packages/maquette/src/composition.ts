@@ -63,7 +63,7 @@ const ADAPTATEURS_ABSENTS = {
    */
   rendu: {
     schema: () => Promise.resolve(ok(new TextEncoder().encode('pptx-maquette'))), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), deckPorteB: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
-    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'), slideObjet: () => absent('rendu'),
+    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'), slideObjet: () => absent('rendu'), lireDiapositive: () => absent('rendu'),
   } satisfies RenduDocuments,
 }
 

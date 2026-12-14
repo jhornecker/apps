@@ -1,9 +1,13 @@
 """Service de rendu de Cadre : reçoit des faits en JSON, renvoie un fichier. Aucun accès au référentiel."""
 
+import base64
+import binascii
+
 from fastapi import FastAPI, Response
 
-from . import deck_porte_b, dossier, dossier_porte, note_arbitrage, objets, roadmap, schemas, slides
+from . import deck_porte_b, dossier, dossier_porte, lecture_diapositive, note_arbitrage, objets, roadmap, schemas, slides
 from .libelles import LANGUES
+from .modeles_lecture import DemandeLireDiapositive, DiapositiveLue
 from .modeles_deck import DemandeDeckPorteB
 from .modeles_objets import DemandeSlideObjet
 from .modeles import DemandeDossier, DemandeDossierPorte, DemandeNoteArbitrage, DemandePackRevue, DemandeRoadmap, DemandeSchema, DemandeSlideDecision
@@ -72,3 +76,21 @@ def slide_objet(demande: DemandeSlideObjet) -> Response:
 @app.post("/rendu/deck-porte-b")
 def rendu_deck_porte_b(demande: DemandeDeckPorteB) -> Response:
     return _langue_connue(demande.langue) or Response(content=deck_porte_b.deck_porte_b_pptx(demande), media_type=PPTX)
+
+
+def _refus(code: str) -> Response:
+    return Response(status_code=422, content=f'{{"erreur":"{code}"}}'.encode(), media_type="application/json")
+
+
+@app.post("/lecture/diapositive", response_model=DiapositiveLue)
+def lire_diapositive(demande: DemandeLireDiapositive) -> Response:
+    """Décrit une diapositive (formes, connecteurs, images) sans rien dessiner ni conserver."""
+    try:
+        contenu = base64.b64decode(demande.pptx_base64, validate=True)
+    except (binascii.Error, ValueError):
+        return _refus("pptx_illisible")
+    try:
+        lue = lecture_diapositive.lire_diapositive(contenu, demande.diapositive)
+    except lecture_diapositive.LectureRefusee as e:
+        return _refus(e.code)
+    return Response(content=lue.model_dump_json(), media_type="application/json")

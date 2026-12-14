@@ -2,7 +2,7 @@ import { err, ok, type Result } from '@cadre/domaine'
 import { NIVEAU_USAGE, type Assistant, type DemandeAssistant, type ErreurAssistant, type NiveauModele, type ReponseAssistant } from '@cadre/application'
 import { z } from 'zod'
 import { posterJson, DELAI_DEFAUT_MS, type Fetch } from './http.ts'
-import { delimiter, type Prompt } from './prompts.ts'
+import { imagesDeDemande, texteDeDemande, type Prompt } from './prompts.ts'
 import { Reflexion } from './reflexion.ts'
 
 const Reponse = z.object({
@@ -28,6 +28,17 @@ export type OptionsAnthropic = {
   readonly prompts: Readonly<Record<DemandeAssistant['usage'], Prompt>>
 }
 
+/** Texte seul : une chaîne ; avec images : blocs `image` (base64) puis `text`. */
+const contenuUtilisateur = (demande: DemandeAssistant): string | readonly Record<string, unknown>[] => {
+  const texte = texteDeDemande(demande)
+  const images = imagesDeDemande(demande)
+  if (images.length === 0) return texte
+  return [
+    ...images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.type, data: Buffer.from(i.octets).toString('base64') } })),
+    { type: 'text', text: texte },
+  ]
+}
+
 /** Anthropic : `POST <url>/v1/messages`. Le schéma de sortie est donné dans le prompt système. */
 export class AssistantAnthropic implements Assistant {
   readonly actif = true
@@ -48,7 +59,7 @@ export class AssistantAnthropic implements Assistant {
         max_tokens: this.o.maxJetons ?? MAX_JETONS_DEFAUT,
         ...thinking,
         system: `${prompt.texte}\n\nSchéma JSON de la sortie :\n${JSON.stringify(demande.schemaSortie)}`,
-        messages: [{ role: 'user', content: delimiter(demande.donnees) }],
+        messages: [{ role: 'user', content: contenuUtilisateur(demande) }],
       },
       this.o.delaiMs ?? DELAI_DEFAUT_MS,
     ))
