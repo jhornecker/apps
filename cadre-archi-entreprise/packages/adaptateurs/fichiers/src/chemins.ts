@@ -14,6 +14,7 @@ export const DOSSIER_PAR_TYPE = {
   exercice: 'exercices',
   technologie: 'technologies',
   idee: 'idees',
+  donnee_maitre: 'donnees-maitres',
 } as const satisfies Record<TypeObjet, string>
 
 export const sousRacine = (racine: string, ...segments: string[]): string | null => {

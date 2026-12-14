@@ -23,6 +23,8 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
   technologie: [],
   // Une idée change de statut par ses commandes (incorporer, écarter, remettre à l'étude).
   idee: 'tous',
+  // Une donnée maître se retire et se restaure par ses commandes.
+  donnee_maitre: 'tous',
 }
 
 /** Statuts atteignables directement depuis `statut` (le domaine valide ensuite la transition et la cohérence). */
