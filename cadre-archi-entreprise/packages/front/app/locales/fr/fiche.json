@@ -341,18 +341,20 @@
       "via_gap": "Via un gap"
     },
     "renvoi": "{libelle} → {onglet}",
-    "titre_application": "Ce que touche l'application",
-    "titre_capacite": "Ce que touche la capacité"
+    "titre_application": "Ce que touche l'application"
   },
-  "touche_cap": {
-    "applications": "{n} application | {n} applications",
-    "enjeux": "{n} enjeu | {n} enjeux",
-    "gaps": "{n} gap | {n} gaps",
-    "enfants": "{n} sous-capacité | {n} sous-capacités",
-    "colonne": {
-      "entrant_sert_application": "Application",
-      "entrant_vise_enjeu": "Enjeu",
-      "entrant_porte_sur_gap": "Gap"
+  "touche_lien": {
+    "pastille": "{titre} ({n})",
+    "enfants": "Sous-capacités",
+    "titre": {
+      "capacite": "Ce que touche la capacité",
+      "gap": "Ce que touche le gap",
+      "enjeu": "Ce que touche l'enjeu",
+      "nc": "Ce que touche la non-conformité",
+      "exercice": "Ce que touche l'exercice",
+      "decision": "Ce que touche la décision",
+      "regle": "Ce que touche la règle",
+      "instance": "Ce que touche l'instance"
     }
   },
   "annuaire": "annuaire",

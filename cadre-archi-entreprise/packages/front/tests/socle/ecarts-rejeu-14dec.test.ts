@@ -36,12 +36,12 @@ describe('calendrier : mode « fin »', () => {
 describe('fiche capacité : « Ce que touche la capacité »', () => {
   it('compte applications, enjeux, gaps et sous-capacités', async () => {
     vi.stubGlobal('useFormatChamp', () => () => '')
-    const { default: CeQueToucheCapacite } = await import('~/components/fiches/CeQueToucheCapacite.vue')
+    const { default: CeQueToucheLiens } = await import('~/components/fiches/CeQueToucheLiens.vue')
     const ligne = (id: string) => ({ id, titre: id, type: 'application', statut: 'active', champs: [] })
     const fiche = { id: 'CAP-03', type: 'capacite', sections: [{ cle: 'entrant_sert_application', lignes: [ligne('APP-001'), ligne('APP-002')], colonnes: [] }, { cle: 'entrant_vise_enjeu', lignes: [], colonnes: [] }], hierarchie: { ancetres: [], enfants: [{ id: 'CAP-04', titre: 'Prendre un rendez-vous' }] } } as unknown as FicheVue
-    const w = mount(CeQueToucheCapacite, { props: { fiche }, global: { plugins: [i18n], stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' } } } })
-    expect(w.text()).toContain('2 applications')
-    expect(w.text()).toContain('0 enjeu')
-    expect(w.text()).toContain('1 sous-capacité')
+    const w = mount(CeQueToucheLiens, { props: { fiche }, global: { plugins: [i18n], stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' } } } })
+    expect(w.text()).toContain('(2)')
+    expect(w.text()).toContain('(0)')
+    expect(w.text()).toContain('Sous-capacités (1)')
   })
 })

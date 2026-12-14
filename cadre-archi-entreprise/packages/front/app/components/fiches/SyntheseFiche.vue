@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import ArbreLiens from '~/components/fiches/ArbreLiens.vue'
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
@@ -196,15 +195,9 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @change="emit('change')"
       @ouvrir="emit('ouvrir', $event)"
     />
-    <CeQueToucheCapacite
-      v-if="!edition && fiche.type === 'capacite'"
+    <CeQueToucheLiens
+      v-if="!edition && fiche.type !== 'initiative' && fiche.type !== 'application' && !decisionRefondue && afficheEnArbre(fiche.type, fiche.sections.length)"
       :fiche="fiche"
-    />
-    <ArbreLiens
-      v-if="!edition && fiche.type !== 'initiative' && fiche.type !== 'application' && fiche.type !== 'capacite' && !decisionRefondue && afficheEnArbre(fiche.type, fiche.sections.length)"
-      :fiche="fiche"
-      @change="emit('change')"
-      @ouvrir="emit('ouvrir', $event)"
     />
     <SectionLiens
       v-for="s in fiche.type === 'initiative' || fiche.type === 'application' || fiche.type === 'capacite' || decisionRefondue || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
