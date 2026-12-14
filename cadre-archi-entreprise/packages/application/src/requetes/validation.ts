@@ -9,6 +9,7 @@ import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles } from './commun.ts'
+import { revuesDe, type ProchaineAction, type RevueVue, type SituationRevues } from './revues-vue.ts'
 import { nomsDes, type NomsAffiches } from './noms.ts'
 import { chargerDependances } from './dependances.ts'
 import type { Geste } from './notation-ecrans-sorties.ts'
@@ -81,6 +82,15 @@ export type ValidationVue = {
   /** Noms (et directions) des personnes citées (validation de la complexité) ; un identifiant inconnu est absent. */
   readonly noms: NomsAffiches
   readonly valeurDeclaree: { readonly valeur: number | null; readonly comptees: number; readonly total: number; readonly decrite: boolean }
+  /**
+   * Revues d'engagement (UX-E21-R4, contrat § 5.1), calculées par le serveur. Facultatifs le temps de la bascule : l'ancien flux des portes reste servi,
+   * et `SortieValidation` (API) ne les expose pas encore (route `GET /initiatives/:id/reviews`).
+   */
+  readonly revues?: readonly RevueVue[]
+  readonly lotsCouverts?: { readonly tous: boolean; readonly lots: readonly { readonly id: string; readonly titre: string }[] }
+  readonly maturite?: MaturiteChiffrage
+  readonly situation?: SituationRevues
+  readonly prochaineAction?: ProchaineAction | null
 }
 
 /**
@@ -202,6 +212,7 @@ export const lireValidation =
         return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible }]
       }),
     ]
+    const rv = await revuesDe(deps, ini, acces.valeur)
     return ok({
       initiative: ini.id,
       validation: ini.validation,
@@ -214,5 +225,10 @@ export const lireValidation =
       gouvernance: syntheseGouvernance({ parcours, portes: portes.map((p) => ({ code: p.code, etat: p.etat, prevue: p.prevue, pourcent: p.score.pourcent })), alertes: alertesVue }, aujourdhui),
       valeurDeclaree: { valeur: notesValeur.valeur, comptees: notesValeur.comptees, total: notesValeur.total, decrite: ini.valeur.valeurAttendue !== null },
       noms: await nomsDes(deps, [ini.complexiteValidePar]),
+      revues: rv.revues,
+      lotsCouverts: rv.lotsCouverts,
+      maturite: rv.maturite,
+      situation: rv.situation,
+      prochaineAction: rv.prochaineAction,
     })
   }
