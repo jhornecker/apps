@@ -284,6 +284,8 @@
 | GET | `/portfolios` | lecture | lirePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/portfolios` | commande | creerPortefeuille | architecte |
 | PATCH | `/portfolios/:code` | commande | modifierPortefeuille | architecte |
+| GET | `/portfolios/:code/summary` | lecture | lireSynthesePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/portfolios/summaries` | lecture | lireSynthesePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/rating/estate` | lecture | lireNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/rating/export` | lecture | exporterNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/rating/request-proposals` | commande | demanderPropositionsNotation | architecte |

@@ -5,11 +5,11 @@ import { z } from 'zod'
 // l'identité de l'appelant : **aucun droit n'est décidé ici**. Une partie refusée par l'API sort `{ partie, etat: "non_autorise" }`, sans contenu ni compte.
 // `chercher(agregat, criteres)` filtre la liste de l'agrégat sur ses colonnes (égalité, plage, tags) et rend des lignes compactes.
 
-export const NOMS_AGREGATS = ['initiative', 'application', 'decision', 'enjeu', 'capacite', 'instance', 'exercice', 'regle', 'nc', 'technologie'] as const
+export const NOMS_AGREGATS = ['initiative', 'application', 'decision', 'enjeu', 'capacite', 'instance', 'exercice', 'regle', 'nc', 'technologie', 'portefeuille'] as const
 export type NomAgregat = (typeof NOMS_AGREGATS)[number]
 
 type Partie = { readonly nom: string; readonly chemin: string; /** Rendue par défaut ; sinon seulement si `detail` la nomme. */ readonly defaut: boolean }
-type Agregat = { readonly nom: NomAgregat; readonly type: string; readonly prefixes: RegExp; readonly parties: readonly Partie[] }
+type Agregat = { readonly nom: NomAgregat; readonly type: string; readonly prefixes: RegExp; readonly parties: readonly Partie[]; /** Identifiant tel que les routes l'attendent (le préfixe `PTF:` n'en fait pas partie). */ readonly cle?: (id: string) => string }
 
 const FICHE: Partie = { nom: 'fiche', chemin: '/objects/:id', defaut: true }
 const ALERTES: Partie = { nom: 'alertes', chemin: '/objects/:id/alerts', defaut: true }
@@ -61,6 +61,8 @@ export const AGREGATS: readonly Agregat[] = [
   { nom: 'regle', type: 'regle', prefixes: /^REG-[A-Z]+-\d{2,}$/, parties: [FICHE] },
   { nom: 'nc', type: 'nc', prefixes: /^NC-\d{3,}$/, parties: [FICHE, ALERTES] },
   { nom: 'technologie', type: 'technologie', prefixes: /^TEC-\d{3,}$/, parties: [{ nom: 'fiche', chemin: '/technologies/:id', defaut: true }] },
+  // UX-E33-F02 : un portefeuille se lit par `PTF:<code>` (ex. PTF:soins) : libellé, budget calculé par Cadre, équipes, initiatives par statut.
+  { nom: 'portefeuille', type: 'portefeuille', prefixes: /^PTF:[a-z][a-z0-9_]{0,39}$/, cle: (id) => id.slice('PTF:'.length), parties: [{ nom: 'fiche', chemin: '/portfolios/:code/summary', defaut: true }] },
 ]
 
 /** L'identifiant dit l'agrégat (`INI-`, `APP-`…). */
@@ -76,7 +78,7 @@ const resumer = (valeur: unknown): unknown => (Array.isArray(valeur) && valeur.l
 export type PartieLue = { readonly partie: string; readonly etat: 'ok' | 'non_autorise' | 'absente' | 'indisponible'; readonly donnee?: unknown }
 
 const lireUnePartie = async (p: Partie, id: string, lire: Lecteur): Promise<PartieLue> => {
-  const r = await lire(p.chemin.replace(':id', encodeURIComponent(id)))
+  const r = await lire(p.chemin.replace(':id', encodeURIComponent(id)).replace(':code', encodeURIComponent(id)))
   if (r.statut === 401 || r.statut === 403) return { partie: p.nom, etat: 'non_autorise' }
   if (r.statut === 404) return { partie: p.nom, etat: 'absente' }
   if (r.statut >= 400) return { partie: p.nom, etat: 'indisponible' }
@@ -91,7 +93,7 @@ export const lireGrappes = async (args: z.infer<typeof ARGS_LIRE>, lire: Lecteur
     const a = agregatDeId(id)
     if (a === undefined) return { id, etat: 'introuvable' }
     const choisies = a.parties.filter((p) => p.defaut || args.detail?.includes(p.nom) === true)
-    const parties = await Promise.all(choisies.map((p) => lireUnePartie(p, id, lire)))
+    const parties = await Promise.all(choisies.map((p) => lireUnePartie(p, a.cle?.(id) ?? id, lire)))
     // Fiche absente ou refusée : tout l'objet l'est (les autres parties ne diraient rien de plus que « il existe »).
     const fiche = parties.find((p) => p.partie === 'fiche' || p.partie === 'fiche_exercice')
     if (fiche !== undefined && fiche.etat === 'absente') return { id, etat: 'introuvable' }
@@ -117,20 +119,27 @@ export const ARGS_CHERCHER_AGREGAT = z.strictObject({
 type Ligne = { id: string; type: string; titre: string; statut: string; extrait?: Record<string, string | number | null>; tags?: string[] }
 const norme = (s: string): string => s.normalize('NFD').replaceAll(/[̀-ͯ]/g, '').toLowerCase()
 
+const COLONNES_PORTEFEUILLE = ['enveloppe', 'arbitre', 'engage', 'projete', 'atterrissage', 'reste', 'depassement', 'budget'] as const
+/** Les synthèses de portefeuille en lignes de liste : titre = libellé, statut = état de l'enveloppe, colonnes = les chiffres calculés par Cadre. */
+const lignesPortefeuilles = (lu: unknown[], statut: string | undefined): Ligne[] =>
+  (lu as Record<string, string | number | null>[])
+    .map((p) => ({ id: `PTF:${String(p['code'])}`, type: 'portefeuille', titre: String(p['libelle']), statut: String(p['etat'] ?? p['budget']), extrait: Object.fromEntries(COLONNES_PORTEFEUILLE.map((k) => [k, p[k] ?? null])) }))
+    .filter((l) => statut === undefined || l.statut === statut)
+
 /** Lignes de l'agrégat qui répondent aux critères : colonnes d'extrait seulement (ce que la liste de l'IHM montre), jamais un champ interne. */
 export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT>, lire: Lecteur): Promise<{ readonly statut: 'ok' | 'refuse' | 'erreur'; readonly texte: string }> => {
   const a = AGREGATS.find((x) => x.nom === args.agregat)
   if (a === undefined) return { statut: 'erreur', texte: 'agregat_inconnu' }
   const c = args.criteres ?? {}
   const requete = new URLSearchParams({ type: a.type, ...(c.statut === undefined ? {} : { statut: c.statut }), ...(c.enjeu === undefined ? {} : { enjeu: c.enjeu }) })
-  const r = await lire(`/objects?${requete.toString()}`)
+  const r = await lire(a.nom === 'portefeuille' ? '/portfolios/summaries' : `/objects?${requete.toString()}`)
   if (r.statut === 401 || r.statut === 403) return { statut: 'refuse', texte: 'non_autorise' }
   if (r.statut >= 400) return { statut: 'erreur', texte: `requete_refusee_${String(r.statut)}` }
   let lignes: Ligne[]
   try {
     const lu: unknown = JSON.parse(r.corps)
     if (!Array.isArray(lu)) return { statut: 'erreur', texte: 'reponse_inattendue' }
-    lignes = lu as Ligne[]
+    lignes = a.nom === 'portefeuille' ? lignesPortefeuilles(lu, c.statut) : (lu as Ligne[])
   } catch {
     return { statut: 'erreur', texte: 'reponse_inattendue' }
   }

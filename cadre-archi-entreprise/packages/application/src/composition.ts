@@ -38,6 +38,7 @@ import { chargerJeuDonnees } from './commandes/jeu-donnees/charger-jeu-donnees.t
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { ok } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
+import { lireSynthesePortefeuilles } from './requetes/synthese-portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
 import { definirAnnotationArbitrage, definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
@@ -319,6 +320,7 @@ const composerBase = (deps: DepsApplication) => {
     definirFonctionTransverse: definirFonctionTransverse(deps),
     lireMontantsInitiative: lireMontantsInitiative(deps),
     lireTotauxInitiative: lireTotauxInitiative(deps),
+    lireSynthesePortefeuilles: lireSynthesePortefeuilles(deps),
     listerMontantsExercice: listerMontantsExercice(deps),
     definirSousEnveloppes: definirSousEnveloppes(deps),
     definirRunInitiative: definirRunInitiative(deps),

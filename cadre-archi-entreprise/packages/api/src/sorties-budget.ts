@@ -80,6 +80,26 @@ export const SortieTotauxInitiative = z.strictObject({
   statutBudget: z.strictObject({ code: StatutBudget, libelle: z.string() }).nullable(),
 })
 
+/** UX-E33-F02 : la synthèse budgétaire d'un portefeuille ; les chiffres sont nuls quand `budget` n'est pas `ok`. */
+export const SortieSynthesePortefeuille = z.strictObject({
+  code: CodeParametre,
+  libelle: z.string(),
+  exercice: z.strictObject({ id: ExerciceId, titre: z.string() }).nullable(),
+  unite: z.literal('EUR'),
+  budget: z.enum(['ok', 'non_autorise', 'sans_exercice', 'hors_exercice']),
+  enveloppe: z.number().nullable(),
+  arbitre: z.number().nullable(),
+  engage: z.number().nullable(),
+  projete: z.number().nullable(),
+  atterrissage: z.number().nullable(),
+  etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']).nullable(),
+  reste: z.number().nullable(),
+  depassement: z.number().nullable(),
+  equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable() }).nullable(),
+  initiatives: z.array(z.strictObject({ statut: z.string(), libelle: z.string(), nombre: z.number().int() })),
+})
+export const SortieSynthesesPortefeuilles = z.array(SortieSynthesePortefeuille)
+
 export const SortieMontantsExercice = z.object({
   lignes: z.array(MontantsSortie.extend({ id: IniId, titre: z.string(), portefeuille: CodeParametre.nullable(), priorite: z.string().nullable() })),
   agregats: z.array(AgregatsCapexOpex),

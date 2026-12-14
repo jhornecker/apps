@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import { EntreeAffecterEquipeInitiative, EntreeCreerEquipe, EntreeModifierEquipe, EntreeEcartEquipes, SortieEcartEquipes, SortieApercuEcartEquipes, SortieApercuCoutEquipe, EntreeRattacherEquipe } from '@cadre/application'
-import { IniId, ok, CodeParametre, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT } from '@cadre/domaine'
+import { ExerciceId, IniId, ok, CodeParametre, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT } from '@cadre/domaine'
 import { z } from 'zod'
+import { SortieSynthesesPortefeuilles } from './sorties-budget.ts'
 import { SortieEquipes, SortiePortefeuilles, SortieLots, SortieLotsInitiative } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -37,6 +38,9 @@ export const enregistrerRoutesPortefeuilles = (serveur: FastifyInstance, deps: D
   lecture(serveur, deps, '/teams/cost-preview', z.object({ coutInternes: optionnel(z.coerce.number().int().min(0).max(1_000_000_000)), coutExternes: optionnel(z.coerce.number().int().min(0).max(1_000_000_000)) }),
     SortieApercuCoutEquipe, (c, e) => c.apercuCoutEquipe(e))
   lecture(serveur, deps, '/portfolios', z.object({}), SortiePortefeuilles, (c) => c.lirePortefeuilles())
+  // UX-E33-F02 : synthèse budgétaire par portefeuille (exercice facultatif : celui du jour) ; sans l'extension Budget, `budget` vaut `non_autorise` et le reste est rendu.
+  lecture(serveur, deps, '/portfolios/summaries', z.object({ exercice: optionnel(ExerciceId) }), SortieSynthesesPortefeuilles, (c, e) => c.lireSynthesePortefeuilles({ exercice: e.exercice }))
+  lecture(serveur, deps, '/portfolios/:code/summary', z.object({ code: CodeParametre, exercice: optionnel(ExerciceId) }), SortieSynthesesPortefeuilles, (c, e) => c.lireSynthesePortefeuilles({ exercice: e.exercice, portefeuille: e.code }))
   lecture(serveur, deps, '/objects/:id/alerts', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
   lecture(serveur, deps, '/objects/:id/work-packages', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))
   lecture(serveur, deps, '/work-packages', z.object({ initiative: optionnel(IniId), statut: optionnel(StatutLot) }), SortieLots, (c, e) => c.listerLots(e))

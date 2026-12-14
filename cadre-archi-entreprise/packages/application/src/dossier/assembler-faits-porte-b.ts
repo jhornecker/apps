@@ -170,7 +170,7 @@ const situationPortefeuille = async (deps: DepsPortefeuilles, initiative: Initia
 }
 
 /** Trimestre de référence du signal des équipes : celui du jour s'il est dans l'exercice, sinon le premier de l'exercice. */
-const trimestreDeReference = (aujourdhui: string, annee: number): string => {
+export const trimestreDeReference = (aujourdhui: string, annee: number): string => {
   const [a, m] = aujourdhui.split('-').map(Number)
   return a === annee && m !== undefined ? `${String(annee)}-T${String(Math.floor((m - 1) / 3) + 1)}` : `${String(annee)}-T1`
 }
