@@ -400,7 +400,7 @@
     },
     "vide": "Aucune application placée : il faut les deux notes retenues.",
     "priorite_titre": "Priorité de refonte",
-    "priorite_sous": "très utilisées, peu adaptées",
+    "priorite_sous": "peu adaptées, classées par criticité",
     "priorite_detail": "{utilisateurs} utilisateurs · adéquation {adequation}",
     "priorite_vide": "Aucune refonte prioritaire.",
     "non_placees": "Non placées",

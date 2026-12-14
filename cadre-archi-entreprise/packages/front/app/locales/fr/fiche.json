@@ -312,6 +312,7 @@
       "entrant_concerne_nc": "+ Rattacher une non-conformité"
     },
     "colonne": {
+      "ilot": "Îlot",
       "sortant_vise": "Gap",
       "sortant_touche": "Application",
       "sortant_evaluee_sur": "Règle",
@@ -387,9 +388,9 @@
   },
   "touche_app": {
     "capacites": "{n} capacité servie | {n} capacités servies",
-    "initiatives": "{n} initiative qui la touche | {n} initiatives qui la touchent",
-    "gaps": "{n} gap qui y porte | {n} gaps qui y portent",
-    "decisions": "{n} décision qui la modifie | {n} décisions qui la modifient",
+    "initiatives": "{n} initiative | {n} initiatives",
+    "gaps": "{n} gap | {n} gaps",
+    "decisions": "{n} décision | {n} décisions",
     "technologies": "{n} technologie | {n} technologies",
     "nc": "{n} non-conformité | {n} non-conformités",
     "colonne": {
