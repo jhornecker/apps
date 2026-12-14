@@ -18,7 +18,7 @@ export type DepsValidation = DepsAssistant & { portefeuilles?: LecteurParametrag
 /** Paramétrage du cycle de validation : le fichier, le dernier valide, ou le défaut (jamais d'échec). */
 export const parametrageValidation = async (deps: { portefeuilles?: LecteurParametragePortefeuilles | undefined }): Promise<ParametrageValidation> => {
   const p = deps.portefeuilles === undefined ? PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT : (await deps.portefeuilles.lire()).parametrage
-  return { complexites: p.complexites, portes: p.portes }
+  return { complexites: p.complexites, portes: p.portes, revues: p.revues }
 }
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
@@ -322,16 +322,20 @@ type ChoixEffet = { issuePorte?: IssuePorte | undefined; avis?: AvisArchitecture
 
 const effetPorte = async (deps: DepsEcriture, decision: Decision, choix: ChoixEffet): Promise<Result<EffetValidation | null, ErreurCommande>> => {
   const lien = decision.liens.find((l) => l.type === 'franchit')
-  if (lien?.type !== 'franchit') return ok(null)
-  const issue = choix.issuePorte ?? lien.issue
-  if (issue === null) return err(validation('issuePorte', 'issue_porte_requise'))
-  if (!IssuePorte.safeParse(issue).success) return err(validation('issuePorte', 'issue_inconnue'))
+  // Un lien `franchit` d'une revue d'engagement (UX-E21) n'a pas de porte : il est traité par l'effet des revues, à la bascule.
+  if (lien?.type !== 'franchit' || lien.porte === undefined) return ok(null)
+  const porte = lien.porte
+  const demandee = choix.issuePorte ?? lien.issue
+  if (demandee === null) return err(validation('issuePorte', 'issue_porte_requise'))
+  const lue = IssuePorte.safeParse(demandee)
+  if (!lue.success) return err(validation('issuePorte', 'issue_inconnue'))
+  const issue = lue.data
   const cible = await charger(deps.depot, lien.cible, 'initiative')
   if (!cible.ok) return ok(null)
   // RG-VPB-06 : la valeur est relue au moment de la validation ; sans elle, la porte B n'est pas franchie et la décision reste non validée.
-  const refus = refusFranchissement(cible.valeur, lien.porte, issue)
+  const refus = refusFranchissement(cible.valeur, porte, issue)
   if (refus !== null) return err(validation('issuePorte', refus))
-  const effet = appliquerIssuePorte(cible.valeur, lien.porte, { decision: decision.id, issue, date: deps.horloge.aujourdhui() })
+  const effet = appliquerIssuePorte(cible.valeur, porte, { decision: decision.id, issue, date: deps.horloge.aujourdhui() })
   return ok({ initiative: effet, lien: { ...lien, issue } })
 }
 

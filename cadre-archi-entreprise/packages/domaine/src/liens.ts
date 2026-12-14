@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { ObjetId, InstanceId, IniId } from './id.ts'
+import { ObjetId, InstanceId, IniId, RevueIniId } from './id.ts'
 import { attributsDependance, CibleDependance } from './dependances.ts'
 import { DateIso } from './temps.ts'
 import { attributsAdherence } from './adherences.ts'
-import { AvisArchitecture, CodePorte, IssuePorte } from './parametrage-validation.ts'
+import { AvisArchitecture, CodePorte, IssuePorte, IssueRevue } from './parametrage-validation.ts'
 
 /**
  * Liens typés : un schéma d'attributs par type de lien (union discriminée sur `type`).
@@ -46,9 +46,25 @@ export const Lien = z.discriminatedUnion('type', [
   lien('remediee_par', {}),
   // Une décision de type `porte` propose l'issue d'une porte pour cette initiative ; son acceptation fait avancer le cycle de validation
   // (ADR projet « cycle de validation, portes et avis »). `issue` : proposée, nulle tant que l'instance n'a pas tranché.
-  lien('franchit', { porte: CodePorte, issue: IssuePorte.nullable().default(null) }),
+  // UX-E21 : `franchit` désigne une porte (ancien flux, `porte`) ou une **revue d'engagement** (`revue`), l'une ou l'autre exactement. Le lien d'une revue porte l'issue
+  // proposée (`IssueRevue`) et, pour « réduit » et « suspendu » (et le montant accordé d'une porte), le budget de l'issue : `montant` et `dureeTrimestres`, revalidés
+  // à l'acceptation. Le lien par `porte` disparaît avec le champ `portes` (bascule R3/R4). Un seul objet (et non deux variantes) : `Lien` reste une union
+  // discriminée sur `type`, que lisent le métamodèle et les couples.
+  lien('franchit', {
+    porte: CodePorte.exactOptional(),
+    revue: RevueIniId.exactOptional(),
+    issue: IssueRevue.nullable().default(null),
+    montant: z.number().finite().nullable().exactOptional(),
+    dureeTrimestres: z.number().int().min(1).max(40).nullable().exactOptional(),
+  }).superRefine((l, ctx) => {
+    const refus = (path: string, message: string): void => ctx.addIssue({ code: 'custom', path: [path], message })
+    if ((l.porte === undefined) === (l.revue === undefined)) refus('revue', 'porte_ou_revue')
+    if (l.porte !== undefined && (l.montant != null || l.dureeTrimestres != null)) refus('montant', 'budget_sans_revue')
+    if (l.porte !== undefined && l.issue !== null && !IssuePorte.safeParse(l.issue).success) refus('issue', 'issue_hors_porte')
+  }),
   // Un avis d'architecture porte sur cette initiative ; accepté, il remplit le prérequis de la porte B.
-  lien('avis_sur', { avis: AvisArchitecture.nullable().default(null) }),
+  // `revue` (UX-E21) : la revue d'engagement que l'avis éclaire ; absente pour l'ancien flux (avis de la porte B).
+  lien('avis_sur', { avis: AvisArchitecture.nullable().default(null), revue: RevueIniId.exactOptional() }),
   // Dépendance d'une initiative (ou de son lot implicite) : cible initiative, lot ou décision (ADR projet « dépendances »). Posée par
   // `declarerDependance`, jamais à la main. Les liens d'un lot sont dans l'entrée de lot (`LienLot`), avec les mêmes attributs.
   z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance }),

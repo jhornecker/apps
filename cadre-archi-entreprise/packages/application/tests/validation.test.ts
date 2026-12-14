@@ -30,14 +30,14 @@ describe('proposerPorte (F01) : décision de type porte en brouillon, rien n\'av
   it('crée un brouillon relié à l\'initiative (porte, issue proposée), instance du paramétrage, corps de faits ; le cycle ne bouge pas', async () => {
     const m = monde(); await m.poser(objets.initiative({ portefeuille: 'digital', titre: 'Portail', ...NOTEE }))
     const r = await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'go_reserves' })
-    expect(r).toMatchObject({ ok: true, valeur: { id: 'DEC-001', typeDecision: 'porte', statut: 'brouillon', typeInstance: 'comite_dsi', portefeuille: 'digital', liens: [{ type: 'franchit', cible: INI, porte: 'b', issue: 'go_reserves' }] } })
+    expect(r).toMatchObject({ ok: true, valeur: { id: 'DEC-001', typeDecision: 'porte', statut: 'brouillon', typeInstance: 'comite_investissement', portefeuille: 'digital', liens: [{ type: 'franchit', cible: INI, porte: 'b', issue: 'go_reserves' }] } })
     expect(r.ok && r.valeur.corps).toContain('Issue proposée : go_reserves')
     expect(r.ok && r.valeur.corps).toContain('Attendus fournis : 1 / 7')
     expect((await lire(m, INI)).validation).toBe('idee')
   })
-  it('porte A : instance par défaut le comité du portefeuille ; instance paramétrable', async () => {
+  it('porte A : instance par défaut le comité d\'investissement ; instance paramétrable', async () => {
     const m = monde(); await m.poser(objets.initiative())
-    expect(await proposerPorte(m.deps)({ id: INI, porte: 'a' })).toMatchObject({ ok: true, valeur: { typeInstance: 'comite_portefeuille', liens: [{ issue: null }] } })
+    expect(await proposerPorte(m.deps)({ id: INI, porte: 'a' })).toMatchObject({ ok: true, valeur: { typeInstance: 'comite_investissement', liens: [{ issue: null }] } })
     const p = monde(); await p.poser(objets.initiative())
     const deps = { ...p.deps, portefeuilles: parametrage({ portes: { A: { instance: 'comite_dsi' } } }) }
     expect(await proposerPorte(deps)({ id: INI, porte: 'a' })).toMatchObject({ ok: true, valeur: { typeInstance: 'comite_dsi' } })
@@ -383,7 +383,7 @@ describe('lireValidation (F02) : parcours, cartes de porte, score, alertes', () 
     expect(a).toMatchObject({ code: 'a', libelle: 'Opportunité', etat: 'franchie', issue: 'go', decision: 'DEC-031', avis: null })
     expect(a?.score).toEqual({ fournis: 3, total: 5, pourcent: 60 })
     expect(a?.attendus.find((x) => x.code === 'valeur')).toMatchObject({ statut: 'fourni', calcule: true })
-    expect(b).toMatchObject({ code: 'b', etat: 'prevue', prevue: '2027-06-10', instance: 'comite_dsi', avis: { requis: true, decision: null, demande: null, prochaineSeance: null } })
+    expect(b).toMatchObject({ code: 'b', etat: 'prevue', prevue: '2027-06-10', instance: 'comite_investissement', avis: { requis: true, decision: null, demande: null, prochaineSeance: null } })
     expect(b?.score).toEqual({ fournis: 1, total: 7, pourcent: 14 })
     expect(b?.attendus.find((x) => x.code === 'hld')).toEqual({ code: 'hld', statut: 'partiel', calcule: false, note: 'v0.6' })
     expect(v.alertes).toEqual([{ code: 'porte_b_sans_avis', niveau: 'rouge' }])

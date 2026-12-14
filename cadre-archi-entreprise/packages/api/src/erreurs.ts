@@ -40,6 +40,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'maximum_strategiques_atteint':
     case 'strategique_avec_operationnels':
       return 409
+    case 'revue_refusee':
+      return 422
     case 'fichier_invalide':
     case 'transformation_interrompue':
       return 500

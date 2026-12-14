@@ -122,7 +122,8 @@ type DecisionAlertee = Pick<Decision, 'id' | 'typeDecision' | 'typeInstance' | '
 const porteSansEffet = (decision: DecisionAlertee, initiatives: readonly InitiativePortes[]): boolean => {
   if (decision.typeDecision !== 'porte') return false
   const lien = decision.liens.find((l) => l.type === 'franchit')
-  if (lien?.type !== 'franchit') return false
+  // Un lien `franchit` d'une revue d'engagement (UX-E21) n'a pas de porte : son effet est lu sur la revue, à la bascule.
+  if (lien?.type !== 'franchit' || lien.porte === undefined) return false
   const cible = initiatives.find((i) => i.id === lien.cible)
   return cible?.portes[lien.porte].decision !== decision.id
 }

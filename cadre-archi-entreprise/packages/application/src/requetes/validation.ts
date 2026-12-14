@@ -146,6 +146,8 @@ export const lireValidation =
     const portes: PorteVue[] = CODES_PORTE.map((code) => {
       const p = ini.portes[code]
       const pp = param.portes[code]
+      // `go_partiel` n'existe que pour les revues d'engagement : l'ancien flux des portes ne le propose pas.
+      const issuesDePorte = pp.issues.filter((i): i is IssuePorte => i !== 'go_partiel')
       const ouverte = decisions.find((d) => d.typeDecision === 'porte' && (d.statut === 'brouillon' || d.statut === 'soumise') && d.liens.some((l) => l.type === 'franchit' && l.porte === code))
       const demande = decisions.find((d) => d.typeDecision === 'avis_architecture' && (d.statut === 'brouillon' || d.statut === 'soumise'))
       const requis = code === 'b' && pp.prerequis === 'avis_architecture'
@@ -156,9 +158,9 @@ export const lireValidation =
         libelle: pp.libelle,
         etat: etatPorte(p),
         issue: p.issue,
-        issuesPermises: pp.issues,
+        issuesPermises: issuesDePorte,
         proposer,
-        issuesProposables: pp.issues.map((i) => {
+        issuesProposables: issuesDePorte.map((i) => {
           const refus = refusFranchissement(ini, code, i)
           return { issue: i, geste: refus === null || !proposer.permis ? proposer : { permis: false, raison: refus } }
         }),

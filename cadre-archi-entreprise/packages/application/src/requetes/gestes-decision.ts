@@ -1,4 +1,4 @@
-import { err, IssueDecision, ok, refusAcceptationPorte, type ObjetId, type Result } from '@cadre/domaine'
+import { err, IssueDecision, IssuePorte, ok, refusAcceptationPorte, type ObjetId, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -24,7 +24,8 @@ export const lireGestesDecision =
     const role = geste(acces.valeur, 'deciderAdr')
     const lien = decision.typeDecision === 'porte' ? decision.liens.find((l) => l.type === 'franchit') : undefined
     const cible = lien?.type === 'franchit' ? await deps.index.lire(lien.cible) : undefined
-    const refus = lien?.type === 'franchit' && cible?.type === 'initiative' ? refusAcceptationPorte(lien, cible) : null
+    const issue = lien?.type === 'franchit' && lien.issue !== null ? IssuePorte.safeParse(lien.issue) : null
+    const refus = lien?.type === 'franchit' && lien.porte !== undefined && cible?.type === 'initiative' ? refusAcceptationPorte({ porte: lien.porte, issue: issue?.success === true ? issue.data : null }, cible) : null
     return ok({
       issues: IssueDecision.options.map((issue) => ({ issue, geste: issue === 'accepte' && refus !== null && role.permis ? { permis: false, raison: refus } : role })),
     })

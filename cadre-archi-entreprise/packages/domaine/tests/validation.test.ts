@@ -30,16 +30,16 @@ describe('cycle de validation : valeurs par défaut et lecture tolérante (RG-GA
 })
 
 describe('paramétrage des portes', () => {
-  it('défauts de la spec : A 3 issues, B 4 issues avec prérequis avis d\'architecture, trois complexités, instances par défaut', () => {
+  it('défauts de la spec : A 3 issues, B 5 issues (dont validé en partie) avec prérequis avis d\'architecture, trois complexités, comité d\'investissement', () => {
     expect(PARAM.complexites).toEqual(['simple', 'moyenne', 'complexe'])
-    expect(PARAM.portes.a).toMatchObject({ libelle: 'Opportunité', issues: ['go', 'ajourne', 'no_go'], instance: 'comite_portefeuille', prerequis: null })
-    expect(PARAM.portes.b).toMatchObject({ libelle: 'Lancement', issues: ['go', 'go_reserves', 'ajourne', 'no_go'], instance: 'comite_dsi', prerequis: 'avis_architecture', trimestresFermes: 2 })
+    expect(PARAM.portes.a).toMatchObject({ libelle: 'Opportunité', issues: ['go', 'ajourne', 'no_go'], instance: 'comite_investissement', prerequis: null })
+    expect(PARAM.portes.b).toMatchObject({ libelle: 'Lancement', issues: ['go', 'go_reserves', 'go_partiel', 'ajourne', 'no_go'], instance: 'comite_investissement', prerequis: 'avis_architecture', trimestresFermes: 2 })
     expect(PARAM.portes.b.attendus).toEqual(['cadrage', 'chiffrage_ferme', 'valeur_declaree', 'hld', 'analyse_secu', 'lots', 'charge_transverse'])
   })
   it('le fichier peut nommer A et B en majuscules, ne renseigner que le libellé : le reste prend le défaut de la porte', () => {
     const p = ParametrageValidation.parse({ portes: { A: { libelle: 'Idée retenue' }, B: { attendus: ['hld'], prerequis: null } }, complexites: ['s', 'm'] })
-    expect(p.portes.a).toMatchObject({ libelle: 'Idée retenue', issues: ['go', 'ajourne', 'no_go'], instance: 'comite_portefeuille' })
-    expect(p.portes.b).toMatchObject({ libelle: 'Lancement', attendus: ['hld'], prerequis: null, instance: 'comite_dsi' })
+    expect(p.portes.a).toMatchObject({ libelle: 'Idée retenue', issues: ['go', 'ajourne', 'no_go'], instance: 'comite_investissement' })
+    expect(p.portes.b).toMatchObject({ libelle: 'Lancement', attendus: ['hld'], prerequis: null, instance: 'comite_investissement' })
     expect(p.complexites).toEqual(['s', 'm'])
   })
   it('le principe des deux portes n\'est pas paramétrable : une troisième porte est ignorée, une issue inconnue refusée', () => {
