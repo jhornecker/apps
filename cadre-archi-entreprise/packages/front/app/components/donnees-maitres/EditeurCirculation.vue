@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiDonneesMaitres } from '~/api/donnees-maitres'
 import type { FicheDonneeMaitreApi, VueCirculationApi } from '~/api/donnees-maitres.types'
-import { useApiNotation } from '~/api/notation'
+import PaletteCirculation from '~/components/donnees-maitres/PaletteCirculation.vue'
 import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
+import { useCalquesSchema } from '~/composables/useCalquesSchema'
 import { useEditeurSchema, type Selection } from '~/composables/useEditeurSchema'
 import { lireErreurApi } from '~/utils/actions'
-import { CLE_CENTRE, habillageEtat, maitresDuGraphe, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
-import { contenuDe, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
+import { boitesNonRattachees, CLE_CENTRE, habillageEtat, maitresDuGraphe, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
+import { contenuDe, type Calque } from '~/utils/editeur-schema'
+import type { Reference } from '~/utils/references'
 import { exporterSvg } from '~/utils/exporter-svg'
 import type { SourceApi, VueSchemaApi } from '~/utils/schemas'
+import { applicationsLiees } from '~/utils/vue-schema'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
@@ -23,7 +26,6 @@ import { useEnvoi } from '~/composables/useEnvoi'
 const props = defineProps<{ fiche: FicheDonneeMaitreApi; enregistre?: boolean }>()
 const emit = defineEmits<{ maitres: [Maitre[]]; enregistre: []; recharger: [] }>()
 const { t } = useI18n()
-const notation = useApiNotation()
 const api = useApiDonneesMaitres()
 const { traduire } = useEnvoi()
 const role = (r: RoleFlux): string => t(`donnees_maitres.role.${r}`)
@@ -54,20 +56,13 @@ const maitres = ref<string[]>([...props.fiche.circulation.maitres])
 const peutEcrire = computed(() => props.fiche.gestes.enregistrer.permis)
 
 const habillage = computed(() => habillageEtat(e.courant.value, maitres.value, {
-  role, maitre: t('donnees_maitres.maitre.etiquette'), applications: (n) => t('donnees_maitres.fiche.nb_applications', { n }, n),
+  role, maitre: t('donnees_maitres.maitre.etiquette'), applications: (n) => t('donnees_maitres.fiche.nb_applications', { n }, n), nonRattachee: t('donnees_maitres.fiche.non_rattachee'),
 }))
-const calque = ref<Calque>('aucun')
-const donnees = ref<Record<string, DonneesCalque>>({})
-const chargerCalque = async (c: Calque): Promise<void> => {
-  calque.value = c
-  if (c === 'aucun' || Object.keys(donnees.value).length > 0) return
-  try {
-    const parc = await notation.lireNotationParc({ requete: '' })
-    for (const l of parc.lignes) donnees.value[l.application] = { fin: null, time: l.time.decide ?? l.time.propose, criticite: l.criticite, titre: l.titre }
-  } catch {
-    calque.value = 'aucun'
-  }
-}
+const nonRattachees = computed(() => boitesNonRattachees(e.courant.value).length)
+/** Calques et titres des applications liées (le panneau affiche « APP-002 · Portail distributeurs ») : lus sur le parc, comme l'éditeur des initiatives. */
+const { calque, donnees, lireParc, choisir: choisirCalque } = useCalquesSchema()
+const chargerCalque = (c: Calque): Promise<void> => choisirCalque(c, applicationsLiees(e.courant.value))
+onMounted(() => { void lireParc().catch(() => undefined) })
 const consigne = ref('')
 const choisir = (s: Selection): void => { e.selection.value = s }
 /** Cases « maître » cochées depuis le dernier enregistrement : une modification comme une autre (le composable ne les connaît pas). */
@@ -80,6 +75,8 @@ const choisie = computed(() => {
   const s = e.selection.value
   return s?.genre === 'boite' && s.cle !== CLE_CENTRE && e.face.value === 'actuel' ? e.actuel.value.elements.find((x) => x.cle === s.cle) ?? null : null
 })
+/** Boîte tirée du référentiel : une boîte d'application rattachée, au titre de la fiche (comme l'éditeur C1/C2). */
+const ajouterReference = (r: Reference): void => { e.ajouterBoite('application', { nom: r.titre, application: r.id }) }
 const basculerMaitre = (cle: string): void => {
   maitres.value = maitres.value.includes(cle) ? maitres.value.filter((k) => k !== cle) : [...maitres.value, cle]
 }
@@ -247,48 +244,16 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
       {{ t('donnees_maitres.fiche.enregistre') }}
     </p>
     <div :class="['corps', { 'avec-panneau': e.selection.value !== null }]">
-      <div class="palette">
-        <h4>{{ t('schemas.editeur.ajouter_boite') }}</h4>
-        <button
-          v-for="x in (['application', 'externe'] as const)"
-          :key="x"
-          type="button"
-          class="entree"
-          :disabled="!peutEcrire"
-          @click="e.ajouterBoite(x)"
-        >
-          {{ t(`schemas.type.${x}`) }}
-        </button>
-        <p class="aide">
-          {{ t('donnees_maitres.fiche.graphe_aide') }}
-        </p>
-        <label
-          v-if="choisie"
-          class="case-maitre"
-        >
-          <input
-            type="checkbox"
-            :checked="maitres.includes(choisie.cle)"
-            :disabled="!peutEcrire"
-            @change="basculerMaitre(choisie.cle)"
-          >
-          {{ t('donnees_maitres.fiche.case_maitre', { nom: choisie.nom }) }}
-        </label>
-        <h4>{{ t('donnees_maitres.role.titre') }}</h4>
-        <ul>
-          <li
-            v-for="r in (['cree', 'modifie', 'lit'] as const)"
-            :key="r"
-          >
-            <i :class="['carre', r]" />{{ role(r) }}
-          </li>
-        </ul>
-        <h4>{{ t('donnees_maitres.legende_maitre') }}</h4>
-        <ul>
-          <li><i class="carre unique" />{{ t('donnees_maitres.maitre.court_unique') }}</li>
-          <li><i class="carre plusieurs" />{{ t('donnees_maitres.maitre.court_plusieurs') }}</li>
-        </ul>
-      </div>
+      <PaletteCirculation
+        :peut-ecrire="peutEcrire"
+        :details="donnees"
+        :non-rattachees="nonRattachees"
+        :choisie="choisie"
+        :maitres="maitres"
+        @ajouter="e.ajouterBoite($event)"
+        @reference="ajouterReference"
+        @maitre="basculerMaitre"
+      />
       <div class="defile">
         <EditeurSchemaToile
           ref="toile"
@@ -339,20 +304,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
 .note { margin: 0; padding: 0.4rem 0.75rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); }
 .corps.avec-panneau { grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; }
-.palette { display: grid; align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
-.palette h4 { margin: 0.25rem 0 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
-.palette ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
-.entree { font: inherit; padding: 0.4rem 0.6rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; text-align: start; }
-.entree:hover { border-color: var(--couleur-accent); }
-.case-maitre { display: flex; gap: 0.4rem; align-items: flex-start; padding: 0.4rem 0.5rem; border: 1px solid var(--statut-conforme); border-radius: var(--rayon-petit); background: var(--surface-douce); cursor: pointer; }
-.aide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
-.carre { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.45rem; vertical-align: -1px; }
-.carre.cree { background: var(--statut-nuance); }
-.carre.modifie { background: var(--statut-attente); }
-.carre.lit { background: var(--couleur-accent); }
-.carre.unique { background: var(--statut-conforme); }
-.carre.plusieurs { background: var(--statut-attente); }
 .defile { min-width: 0; overflow: auto; background-image: radial-gradient(var(--bordure) 1px, transparent 1px); background-size: 20px 20px; }
 /* La toile commune dessine les flux en polylignes ; ses couleurs de rôle ne visent que `line` (fichier de l'éditeur commun, hors de ce lot) : on les pose ici aussi. */
-@media (max-width: 1100px) { .corps, .corps.avec-panneau { grid-template-columns: 1fr; } .palette { border-inline-end: 0; } }
+@media (max-width: 1100px) { .corps, .corps.avec-panneau { grid-template-columns: 1fr; } }
 </style>

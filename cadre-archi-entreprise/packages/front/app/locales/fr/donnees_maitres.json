@@ -49,7 +49,11 @@
     "retirer_cible": "Retirer la cible",
     "modifier": "Modifier la donnée",
     "retiree": "Retirée",
-    "stylo": "✎"
+    "stylo": "✎",
+    "non_rattachee": "non rattachée",
+    "non_rattachees": "{n} boîte non rattachée au référentiel | {n} boîtes non rattachées au référentiel",
+    "non_rattachees_aide": "Choisissez la boîte, puis une application du référentiel dans le panneau.",
+    "referentiel_aide": "Ajoute une boîte reliée à l'application choisie : son nom et son identifiant viennent du référentiel."
   },
   "role": {
     "titre": "Rôle du flux",
