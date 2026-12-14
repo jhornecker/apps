@@ -66,7 +66,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   technologie: {
     bandeau: [],
     attributs: [texte('produitEndoflife')],
-    sections: [entrant('utilise', ['application'])],
+    sections: [entrant('utilise', ['application'], [{ cle: 'versions', format: 'liste' }])],
   },
   regle: {
     bandeau: [code('famille'), code('niveau'), code('force')],
