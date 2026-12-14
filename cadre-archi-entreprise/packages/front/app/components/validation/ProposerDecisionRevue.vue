@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -21,6 +21,30 @@ const duree = ref('')
 const BUDGET_REQUIS: readonly IssueRevueApi[] = ['reduit', 'suspendu']
 const decisionOuverte = computed(() => (props.revue.decision !== null && (props.revue.decision.statut === 'brouillon' || props.revue.decision.statut === 'soumise') ? props.revue.decision : null))
 
+const declencheur = ref<HTMLButtonElement | null>(null)
+const liste = ref<HTMLUListElement | null>(null)
+/** Menu au clavier (motif ARIA « menu ») : à l'ouverture, le focus va au premier article ; flèches, Début et Fin s'y déplacent ; Échap ferme et rend le focus au bouton. */
+const articles = (): HTMLButtonElement[] => [...(liste.value?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])]
+const focaliser = (i: number): void => {
+  const b = articles()
+  if (b.length > 0) b[((i % b.length) + b.length) % b.length]?.focus()
+}
+const basculer = async (): Promise<void> => {
+  ouvert.value = !ouvert.value
+  if (!ouvert.value) return
+  await nextTick()
+  focaliser(0)
+}
+const clavierListe = (e: KeyboardEvent): void => {
+  const i = articles().indexOf(document.activeElement as HTMLButtonElement)
+  if (e.key === 'ArrowDown') focaliser(i + 1)
+  else if (e.key === 'ArrowUp') focaliser(i - 1)
+  else if (e.key === 'Home') focaliser(0)
+  else if (e.key === 'End') focaliser(articles().length - 1)
+  else if (e.key === 'Tab') { ouvert.value = false; return }
+  else return
+  e.preventDefault()
+}
 const choisir = (issue: IssueRevueApi | null): void => {
   ouvert.value = false
   if (issue !== null && BUDGET_REQUIS.includes(issue)) {
@@ -35,7 +59,11 @@ const envoyer = (): void => {
   attente.value = null
 }
 const echap = (e: KeyboardEvent): void => {
-  if (e.key === 'Escape') { ouvert.value = false; attente.value = null }
+  if (e.key !== 'Escape') return
+  const etaitOuvert = ouvert.value
+  ouvert.value = false
+  attente.value = null
+  if (etaitOuvert) declencheur.value?.focus()
 }
 </script>
 
@@ -60,20 +88,23 @@ const echap = (e: KeyboardEvent): void => {
     />
     <template v-else>
       <button
+        ref="declencheur"
         type="button"
         class="bouton"
         aria-haspopup="menu"
         :aria-expanded="ouvert"
         :disabled="occupe"
-        @click="ouvert = !ouvert"
+        @click="basculer"
       >
         {{ t('validation.onglet.proposer_decision') }}
       </button>
       <ul
         v-if="ouvert"
+        ref="liste"
         class="menu"
         role="menu"
         :aria-label="t('validation.porte.issue_proposee')"
+        @keydown="clavierListe"
       >
         <li role="none">
           <button

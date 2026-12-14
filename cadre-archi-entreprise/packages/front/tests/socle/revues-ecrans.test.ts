@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
 import OptionsDecision from '~/components/fiches/OptionsDecision.vue'
 import PanneauRendreDecision from '~/components/fiches/PanneauRendreDecision.vue'
+import ProposerDecisionRevue from '~/components/validation/ProposerDecisionRevue.vue'
 import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
 import { creerI18n } from '~/i18n/options'
 import { codeLot, couleurEtatRevue, estTranchee, listeDe, lotsDuPerimetre, statutDecisionRevue, eurosDepuisK } from '~/utils/revues-engagement'
-import { decisionRevue, volet } from './revues-fixtures'
+import { decisionRevue, revueB, volet } from './revues-fixtures'
 
 const i18n = creerI18n()
 const global = { plugins: [i18n], stubs: { NuxtLink: { template: '<a><slot /></a>' }, Infobulle: { template: '<span><slot /></span>' } } }
@@ -137,5 +138,25 @@ describe('panneau « Rendre la décision »', () => {
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(true)
     expect(w.emitted('rendue')).toBeUndefined()
+  })
+})
+
+describe('« Proposer la décision ▾ » au clavier', () => {
+  it('le focus va au premier article à l\'ouverture, les flèches le déplacent, Échap ferme et rend le focus au bouton', async () => {
+    const w = mount(ProposerDecisionRevue, { props: { revue: revueB(), occupe: false, avecMontant: false }, global, attachTo: document.body })
+    const bouton = w.find('button[aria-haspopup="menu"]')
+    await bouton.trigger('click')
+    await flushPromises()
+    const articles = w.findAll('[role="menuitem"]')
+    expect(document.activeElement).toBe(articles[0]?.element)
+    await w.find('[role="menu"]').trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(articles[1]?.element)
+    await w.find('[role="menu"]').trigger('keydown', { key: 'ArrowUp' })
+    await w.find('[role="menu"]').trigger('keydown', { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(articles.at(-1)?.element)
+    await w.find('[role="menu"]').trigger('keydown', { key: 'Escape' })
+    expect(w.find('[role="menu"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(bouton.element)
+    w.unmount()
   })
 })
