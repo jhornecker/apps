@@ -19,8 +19,10 @@ const { formaterK } = useFormatBudget()
 const reprise = ref(false)
 const e = (): LectureExerciceApi['exercice'] => props.lecture.exercice
 const detail = (): LectureExerciceApi['synthese']['detail'] => props.lecture.synthese.detail
+/** Saisie en k€ comme tous les montants affichés ; l'envoi reste en euros. */
+const enK = (v: number | null | undefined): number | null => (v === null || v === undefined ? null : v / 1000)
 const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | string | null): void => {
-  emit('saisir', 'definirParametresExercice', { [cle]: v === null ? null : Math.round(Number(v)) } as ChampsParametresExercice)
+  emit('saisir', 'definirParametresExercice', { [cle]: v === null ? null : Math.round(Number(v) * 1000) } as ChampsParametresExercice)
 }
 </script>
 
@@ -32,8 +34,8 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
     <div class="lignes">
       <span>{{ t('budget.param.enveloppe_globale') }}</span>
       <ChampSaisie
-        :model-value="e().enveloppe"
-        unite="€"
+        :model-value="enK(e().enveloppe)"
+        unite="k€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.enveloppe_globale')"
@@ -42,8 +44,8 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
       />
       <span>{{ t('budget.param.frais_structure') }} <span class="aide">· {{ t('budget.param.frais_structure_aide') }}</span></span>
       <ChampSaisie
-        :model-value="e().fraisStructure"
-        unite="€"
+        :model-value="enK(e().fraisStructure)"
+        unite="k€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.frais_structure')"
@@ -52,8 +54,8 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
       />
       <span>{{ t('budget.param.run_existant') }} <span class="aide">· {{ t('budget.param.run_existant_aide') }}</span></span>
       <ChampSaisie
-        :model-value="e().runExistant"
-        unite="€"
+        :model-value="enK(e().runExistant)"
+        unite="k€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.run_existant')"

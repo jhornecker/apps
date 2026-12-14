@@ -41,7 +41,8 @@
     "montant_k": "{valeur} k€",
     "montant_e": "{valeur} €",
     "depassement": "dépassement {valeur}",
-    "reste": "reste {valeur}"
+    "reste": "reste {valeur}",
+    "a_l_atterrissage": "à l'atterrissage"
   },
   "unite": {
     "k_euros": "k€",
@@ -54,7 +55,7 @@
   },
   "param": {
     "enveloppe_titre": "Enveloppe et charges fixes",
-    "en_euros": "en €",
+    "en_euros": "en k€",
     "enveloppe_globale": "Enveloppe globale",
     "frais_structure": "Frais de structure",
     "frais_structure_aide": "salaires du socle, outillage, locaux",

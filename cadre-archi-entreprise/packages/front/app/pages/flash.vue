@@ -9,7 +9,7 @@ import type { FlashProfil } from '~/utils/flash-profil'
 import { largeurBloc } from '~/utils/flash-profil'
 
 /** Flash par profil (`GET /flash-profil`) : échéances, budget, qualification et alertes de la personne connectée ; le serveur décide du profil, du périmètre et des droits. */
-const { t } = useI18n()
+const { t, te } = useI18n()
 const api = useApiFlash()
 const { date } = useFormat()
 const flash = ref<FlashProfil | undefined>(undefined)
@@ -33,7 +33,13 @@ const charger = async (): Promise<void> => {
   }
 }
 /** Périmètre servi : le libellé du serveur ; un portefeuille sans libellé est le périmètre « mes initiatives » (manager sans portefeuille déclaré). */
-const perimetre = (f: FlashProfil): string => (f.perimetre.type === 'portefeuille' && f.perimetre.libelle === '' ? t('flash.perimetre_initiatives') : f.perimetre.libelle)
+/** Un code brut (« securite ») servi comme périmètre se lit en libellé : famille ou origine connue. */
+const lisible = (v: string): string => {
+  if (!/^[a-z][a-z0-9_]*$/.test(v)) return v
+  const cle = ['famille', 'origine'].map((e) => `code.${e}.${v}`).find((c) => te(c))
+  return cle === undefined ? v : t(cle)
+}
+const perimetre = (f: FlashProfil): string => (f.perimetre.type === 'portefeuille' && f.perimetre.libelle === '' ? t('flash.perimetre_initiatives') : lisible(f.perimetre.libelle))
 const sousTitre = computed(() => {
   const f = flash.value
   if (!f) return ''
