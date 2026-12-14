@@ -94,6 +94,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'accepte_hors_adr':
     case 'nc_remediation_sans_gap':
     case 'initiative_transitoire_sans_echeance':
+    case 'calendrier_incomplet':
+    case 'duree_hors_bornes':
       return 422
   }
 }

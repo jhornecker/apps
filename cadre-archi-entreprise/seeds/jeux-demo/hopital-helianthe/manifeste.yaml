@@ -1,6 +1,6 @@
 format: cadre-export
 version_format: 1
-version_modele: 8
+version_modele: 9
 genere_le: 2026-12-13T19:27:17.000Z
 genere_par: seeds
 objets:
@@ -302,62 +302,62 @@ fichiers:
     taille: 459
     sha256: 39c8c61958d4e13c2baa4cef21b1dbd5f90747fb1d3964397cbcb851f38f2cdf
   - chemin: initiatives/INI-001.md
-    taille: 4502
-    sha256: 12bf4c3d0464d016f4eb7cc76f1bb8c51cf7fee953c06c35d2a509f7e9e34fce
+    taille: 4418
+    sha256: 17f15441a9c2d6d638d63756a99cfa7f0d918e6252fdfec1ee96c63d0a925ae0
   - chemin: initiatives/INI-002.md
-    taille: 3717
-    sha256: a0188f534f677e97be548372dcd745bc05145e7d211bc144f3749a680380d735
+    taille: 3635
+    sha256: 549ea5c93a78f90a306dc53b0f07fe25fde42cf9eaecf1cee465a49f88917a08
   - chemin: initiatives/INI-003.md
-    taille: 2975
-    sha256: fc411e0381aa8fb28196b2574653aeb10c55abb2621fa36df2da39d93994b781
+    taille: 2893
+    sha256: 1fc692339f79d71876c78f82ef28a31e417b68b0fd805920672c034a52976ca7
   - chemin: initiatives/INI-004.md
-    taille: 2218
-    sha256: e17b0d257e1157520dfd79a494845cff9b69a62d45e86b3c5e5b8ed6d4c76c52
+    taille: 2190
+    sha256: 59fea65ae96e55f3f33ff9d97fd3c229954e03354fc0f500d53350b14dedb3fe
   - chemin: initiatives/INI-005.md
-    taille: 3010
-    sha256: 413dd02e8c6e4e5ab1289e5876d9ed13f69ea087a5d1967cb2907951f971268e
+    taille: 2928
+    sha256: a96eb608f0a5677770b5b7bcda0c8f2acd8f2442b59b806d01451069738e12b9
   - chemin: initiatives/INI-006.md
-    taille: 4027
-    sha256: ac98eed05a70340c1f45f7efdcdc13b7d7f97953cedec073c2035f77eb9abaef
+    taille: 3945
+    sha256: 93449914fae1637d0c5382b022b781f594a172494d63e1f51157cec99a363c3c
   - chemin: initiatives/INI-007.md
-    taille: 2945
-    sha256: eeabb65cd4fe0abc270f061336018ce581f0183fc754c7077df8a34b23769fe4
+    taille: 2863
+    sha256: 060fe595834a636a6ddeac073450d158af410ddddf4c45aef09292233daa392f
   - chemin: initiatives/INI-008.md
-    taille: 2932
-    sha256: 37e7ec4d25486264ced15d998a1de7adf4707814d56c9ffaabe00110a7b665ca
-  - chemin: initiatives/INI-009.md
-    taille: 2997
-    sha256: b0c826f19bcda73dd4cf088e12da0c0c7373a5da0722ed3930a46aff95afe753
-  - chemin: initiatives/INI-010.md
-    taille: 2098
-    sha256: 7d33f923703300f9207f4963fcf345ba28aac051caa8d93bb983675ec9ac3711
-  - chemin: initiatives/INI-011.md
-    taille: 3027
-    sha256: 1658611f27ed195190a40dfd59dc200acd1aa1f51c9771d03f52ed7af39ea323
-  - chemin: initiatives/INI-012.md
-    taille: 2936
-    sha256: b1f37580b2b8712b62b429712c14e67fc1521ed6b40320268501a38e57d85669
-  - chemin: initiatives/INI-013.md
-    taille: 1823
-    sha256: 884447cb356bd11f2d1a210978b41c75cff0d11dd9135f5395dde7f82a2844ab
-  - chemin: initiatives/INI-014.md
-    taille: 3263
-    sha256: d12955602db1216cc9d93b1a5a572ad5d3f24a5ca0087969ccd083068f97d566
-  - chemin: initiatives/INI-015.md
-    taille: 3763
-    sha256: 6b4ef6acacea7f728c477058209c41cee1e22a780563ab33629c8961cc9cbe53
-  - chemin: initiatives/INI-016.md
-    taille: 2957
-    sha256: 30ed53175e1e00d600b3c7ff1e86e3e4474701796486cb2878e8461425f25ecf
-  - chemin: initiatives/INI-017.md
     taille: 2850
-    sha256: 517b869eccfdc6b0657a8464a0b813dd1de3d6eee92c60b22b9ac3fe2032ae76
+    sha256: 099e8d8bd296fe0ae925e43d10d0e26a1421a2e3b827ed455f4f47c2b6cd8c5a
+  - chemin: initiatives/INI-009.md
+    taille: 2915
+    sha256: 601714195326dede66a17dc3eb1ca1be9d76ca21ce73060dc163e1125ea70473
+  - chemin: initiatives/INI-010.md
+    taille: 2070
+    sha256: 875f72651cf36b9f82dcd9b092e193aac3b280d204efa6ae3c618eef1970ca6e
+  - chemin: initiatives/INI-011.md
+    taille: 2945
+    sha256: 6c165529f23bafe8b9c4eb06f087775950bcd944baf4bf1bebc540e5421a55d6
+  - chemin: initiatives/INI-012.md
+    taille: 2854
+    sha256: fd023d28f0e79011c4da69f8241faef256a80e4cff681d036e1cb5e33223c583
+  - chemin: initiatives/INI-013.md
+    taille: 1795
+    sha256: 7487b13284842d3acdf7d71878a422a4c702afe4f91c7cdb44cc95214b05b6b3
+  - chemin: initiatives/INI-014.md
+    taille: 3181
+    sha256: 8cce580cffd697e7bd5ef62dc1efca1bf13f999f13a82fab962059dbe396a344
+  - chemin: initiatives/INI-015.md
+    taille: 3681
+    sha256: 1195a417217e6360fd98c1939695cd59a6125b4afe82590c92d982a12154b691
+  - chemin: initiatives/INI-016.md
+    taille: 2879
+    sha256: 4ce3842ae2e9120bbecd432788cd3ffa3f3c7733b76c745c8d564de5500359b2
+  - chemin: initiatives/INI-017.md
+    taille: 2768
+    sha256: 3a1476f0e9a6c3c5964fc10bb86f29efeac9b51d684d24f904a926d373f88d43
   - chemin: initiatives/INI-018.md
-    taille: 2340
-    sha256: 3e2a921d95062ee88897e51de9592e5c2f4ebe5947e4d991dc39e2f69c31ba85
+    taille: 2309
+    sha256: d76db3a65a10b842bab4e81051d2f84f187e19132e0b742c3435550ae3fd91dd
   - chemin: initiatives/INI-019.md
-    taille: 2144
-    sha256: 2917c4780c49b285df56e695e82124baed4e263715814ef1582d8aa9603ef597
+    taille: 2116
+    sha256: be78fce9fcc7305f0faa4c6394b7f21d5f15bdce44859d28707a461cfdb3e5a5
   - chemin: instances/INS-01.md
     taille: 475
     sha256: 14285236f7c7ad7c40fdff32bee7c98c255c42767be2917cb94c36c75047df72

@@ -324,7 +324,7 @@ describe('sorties des requêtes sur un jeu peuplé', () => {
     expect(flash.json()).toMatchObject({
       indicateurs: { ncOuvertes: { total: 1, majeures: 1 }, decisionsAArbitrer: { total: 1 } },
       aArbitrer: [{ adr: 'DEC-001', initiative: 'INI-001', bloquant: true, requisAvant: '2026-12-31' }],
-      initiativesIncompletes: [{ id: 'INI-001', completude: 1 }],
+      initiativesIncompletes: [{ id: 'INI-001', completude: 2 }],
       dette: { subie: 1 },
     })
     const matrice = await get('/matrice-gaps')

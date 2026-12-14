@@ -64,7 +64,6 @@ export const fr: LangueGabarit = {
     'initiatives.classementEcheance': ['Échéance du classement', 'Obligatoire si le classement est transitoire : 2027, 2027-T3 ou 2027-09-30.'],
     'initiatives.sponsor': ['Sponsor', 'Sponsor métier.'],
     'initiatives.porteur': ['Porteur', 'Identifiant de la personne qui porte l’initiative.'],
-    'initiatives.echeance': ['Échéance', '2027, 2027-T3 ou 2027-09-30.'],
     'initiatives.portefeuille': ['Portefeuille', 'Code du portefeuille paramétré (digital, finance…). Un code inconnu est signalé à la revue de l’import.'],
     'initiatives.origine': ['Origine', 'Code de l’origine paramétrée (metier, architecture, technique, modernisation, reglementaire). Un code inconnu est signalé à la revue de l’import.'],
     'initiatives.dateSouhaitee': ['Date souhaitée', 'Trimestre demandé avant tout arbitrage : 2027-T3.'],
