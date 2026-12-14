@@ -20,6 +20,7 @@ describe('client données maîtres', () => {
     await api.enregistrerCirculation({ id: 'DM-01', face: 'cible', revision: 2, contenu, maitres: ['APP-003'] })
     await api.retirerCibleCirculation({ id: 'DM-01' })
     await api.proposerMiseEnPageCirculation({ id: 'DM-01', contenu, consigne: 'à droite' })
+    await api.reconstruireCirculationDepuisFichier({ id: 'DM-01', fichier: 'iVBORw==', diapositive: 2, consigne: 'sans légende' })
     await api.retirerDonneeMaitre({ id: 'DM-01' })
     await api.restaurerDonneeMaitre({ id: 'DM-01' })
     expect(t.appels.map((a) => [a.methode, a.chemin, a.corps])).toEqual([
@@ -28,6 +29,7 @@ describe('client données maîtres', () => {
       ['POST', 'commandes/enregistrerCirculation', { id: 'DM-01', face: 'cible', revision: 2, contenu, maitres: ['APP-003'] }],
       ['POST', 'commandes/retirerCibleCirculation', { id: 'DM-01' }],
       ['POST', 'commandes/proposerMiseEnPageCirculation', { id: 'DM-01', contenu, consigne: 'à droite' }],
+      ['POST', 'commandes/reconstruireCirculationDepuisFichier', { id: 'DM-01', fichier: 'iVBORw==', diapositive: 2, consigne: 'sans légende' }],
       ['POST', 'commandes/retirerDonneeMaitre', { id: 'DM-01' }],
       ['POST', 'commandes/restaurerDonneeMaitre', { id: 'DM-01' }],
     ])

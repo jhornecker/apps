@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiDonneesMaitres } from '~/api/donnees-maitres'
 import type { FicheDonneeMaitreApi, VueCirculationApi } from '~/api/donnees-maitres.types'
 import PaletteCirculation from '~/components/donnees-maitres/PaletteCirculation.vue'
+import EditeurSchemaImport from '~/components/schemas/EditeurSchemaImport.vue'
+import EditeurSchemaImportProposition from '~/components/schemas/EditeurSchemaImportProposition.vue'
 import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import { useCalquesSchema } from '~/composables/useCalquesSchema'
 import { useEditeurSchema, type Selection } from '~/composables/useEditeurSchema'
+import { useImportCirculation } from '~/composables/useImportCirculation'
 import { lireErreurApi } from '~/utils/actions'
 import { boitesNonRattachees, CLE_CENTRE, habillageEtat, maitresDuGraphe, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
 import { contenuDe, type Calque } from '~/utils/editeur-schema'
@@ -54,6 +57,20 @@ const vueDe = (f: FicheDonneeMaitreApi): VueSchemaApi => {
 const e = useEditeurSchema(vueDe(props.fiche), 'c2')
 const maitres = ref<string[]>([...props.fiche.circulation.maitres])
 const peutEcrire = computed(() => props.fiche.gestes.enregistrer.permis)
+// « Refaire depuis un fichier » : l'aperçu remplace la face courante, les maîtres lus sur l'image sont proposés cochés ; rien n'est écrit avant « Enregistrer ».
+const imp = useImportCirculation(e, props.fiche.id, maitres)
+const boutonImport = ref<HTMLButtonElement | null>(null)
+// Panneau d'import refermé (Fermer, Appliquer, Refuser) : le focus revient au bouton qui l'a ouvert.
+watch(() => imp.actif.value, (ouvert, avant) => { if (avant && !ouvert) void nextTick(() => boutonImport.value?.focus()) })
+/** Noms des boîtes proposées comme maîtres (cochées, à valider), pour l'annonce et la note de la proposition. */
+const maitresProposes = computed(() => {
+  const p = imp.proposition.value
+  return p === null ? [] : p.resultat.contenu.elements.filter((x) => maitres.value.includes(x.cle)).map((x) => x.nom)
+})
+const annonceImport = computed(() => {
+  const p = imp.proposition.value
+  return p === null ? '' : t('schemas.editeur.import.annonce', { boites: p.resultat.contenu.elements.length, flux: p.resultat.contenu.relations.length })
+})
 
 const habillage = computed(() => habillageEtat(e.courant.value, maitres.value, {
   role, maitre: t('donnees_maitres.maitre.etiquette'), applications: (n) => t('donnees_maitres.fiche.nb_applications', { n }, n), nonRattachee: t('donnees_maitres.fiche.non_rattachee'),
@@ -62,7 +79,7 @@ const nonRattachees = computed(() => boitesNonRattachees(e.courant.value).length
 /** Calques et titres des applications liées (le panneau affiche « APP-002 · Portail distributeurs ») : lus sur le parc, comme l'éditeur des initiatives. */
 const { calque, donnees, lireParc, choisir: choisirCalque } = useCalquesSchema()
 const chargerCalque = (c: Calque): Promise<void> => choisirCalque(c, applicationsLiees(e.courant.value))
-onMounted(() => { void lireParc().catch(() => undefined) })
+onMounted(() => { void lireParc().catch(() => undefined); void imp.chargerEtat() })
 const consigne = ref('')
 const choisir = (s: Selection): void => { e.selection.value = s }
 /** Cases « maître » cochées depuis le dernier enregistrement : une modification comme une autre (le composable ne les connaît pas). */
@@ -193,6 +210,17 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         {{ t('schemas.editeur.mise_en_page') }}
       </button>
       <button
+        ref="boutonImport"
+        type="button"
+        class="bouton petit importer"
+        :disabled="!peutEcrire || imp.assistantActif.value === false || imp.enCours.value || imp.proposition.value !== null"
+        :title="imp.assistantActif.value === false ? t('schemas.editeur.import.bouton_inactif') : undefined"
+        :aria-pressed="imp.ouvert.value"
+        @click="imp.ouvert.value ? imp.fermer() : imp.ouvrir()"
+      >
+        {{ t('schemas.editeur.import.bouton') }}
+      </button>
+      <button
         type="button"
         class="bouton petit"
         @click="exporter"
@@ -243,7 +271,19 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
     >
       {{ t('donnees_maitres.fiche.enregistre') }}
     </p>
-    <div :class="['corps', { 'avec-panneau': e.selection.value !== null }]">
+    <p
+      class="visuel-cache"
+      role="status"
+    >
+      {{ annonceImport }}
+    </p>
+    <p
+      v-if="imp.proposition.value && maitresProposes.length > 0"
+      class="note"
+    >
+      {{ t('donnees_maitres.import.maitres_proposes', { noms: maitresProposes.join(', ') }) }}
+    </p>
+    <div :class="['corps', { 'avec-panneau': e.selection.value !== null || imp.actif.value }]">
       <PaletteCirculation
         :peut-ecrire="peutEcrire"
         :details="donnees"
@@ -277,8 +317,20 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
           @supprimer="e.supprimerSelection()"
         />
       </div>
+      <EditeurSchemaImportProposition
+        v-if="imp.proposition.value"
+        :import="imp"
+        niveau="c2"
+        :face="e.face.value"
+      />
+      <EditeurSchemaImport
+        v-else-if="imp.ouvert.value"
+        :import="imp"
+        niveau="c2"
+        :face="e.face.value"
+      />
       <EditeurSchemaPanneau
-        v-if="e.selection.value !== null"
+        v-else-if="e.selection.value !== null"
         v-model:consigne="consigne"
         :editeur="e"
         niveau="c2"
@@ -304,6 +356,8 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
 .note { margin: 0; padding: 0.4rem 0.75rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); }
 .corps.avec-panneau { grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; }
+.importer { border-color: var(--statut-nuance); color: var(--statut-nuance); font-weight: 600; }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 .defile { min-width: 0; overflow: auto; background-image: radial-gradient(var(--bordure) 1px, transparent 1px); background-size: 20px 20px; }
 /* La toile commune dessine les flux en polylignes ; ses couleurs de rôle ne visent que `line` (fichier de l'éditeur commun, hors de ce lot) : on les pose ici aussi. */
 @media (max-width: 1100px) { .corps, .corps.avec-panneau { grid-template-columns: 1fr; } }

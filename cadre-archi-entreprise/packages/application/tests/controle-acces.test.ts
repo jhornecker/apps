@@ -322,6 +322,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   enregistrerCirculation: async (i, j) => application.enregistrerCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', face: 'actuel', revision: 0, contenu: GRAPHE_DM, maitres: [] }),
   retirerCibleCirculation: async (i, j) => application.retirerCibleCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01' }),
   proposerMiseEnPageCirculation: async (i, j) => application.proposerMiseEnPageCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', contenu: GRAPHE_DM }),
+  reconstruireCirculationDepuisFichier: async (i, j) =>
+    application.reconstruireCirculationDepuisFichier({ ...(await avec(i, j, DM_TEST())), rendu: new RenduFactice(), assistant: new AssistantFactice([JSON.stringify({ boites: [{ cle: 'a', nom: 'A', type: 'application', description: '', technologies: '', position: null }], flux: [], marques: [], explication: '' })]) })({ id: 'DM-01', fichier: 'iVBORw0KGgo=' }),
   retirerDonneeMaitre: async (i, j) => application.retirerDonneeMaitre(await avec(i, j, DM_TEST()))({ id: 'DM-01' }),
   restaurerDonneeMaitre: async (i, j) => application.restaurerDonneeMaitre(await avec(i, j, DM_TEST('retiree')))({ id: 'DM-01' }),
   // Note d'architecture et évaluation datée (UX-E10-L3)

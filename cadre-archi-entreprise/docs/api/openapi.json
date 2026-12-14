@@ -38389,63 +38389,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "contenu": {
-                      "type": "object",
-                      "properties": {
-                        "elements": {
-                          "minItems": 1,
-                          "maxItems": 40,
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/S_b26a1ae31ff6"
-                          }
-                        },
-                        "relations": {
-                          "maxItems": 80,
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/S_e3ba89669a28"
-                          }
-                        }
-                      },
-                      "required": [
-                        "elements",
-                        "relations"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "marques": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "rapprochees": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "explication": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "contenu",
-                    "marques",
-                    "rapprochees",
-                    "explication"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/S_a80ba1ab592cd819"
                 }
               }
             }
@@ -40734,6 +40678,95 @@
                     "revision"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/master-data/{id}/circulation/import": {
+      "post": {
+        "operationId": "reconstruireCirculationDepuisFichier",
+        "summary": "Reconstruire circulation depuis fichier",
+        "tags": [
+          "donnees-maitres"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "reconstruireCirculationDepuisFichier",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "fichier": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 27962035
+                  },
+                  "diapositive": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "consigne": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "fichier"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DM-\\d{2,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_a80ba1ab592cd819"
                 }
               }
             }
@@ -78354,6 +78387,65 @@
             "additionalProperties": false
           }
         ]
+      },
+      "S_a80ba1ab592cd819": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "contenu": {
+            "type": "object",
+            "properties": {
+              "elements": {
+                "minItems": 1,
+                "maxItems": 40,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S_b26a1ae31ff6"
+                }
+              },
+              "relations": {
+                "maxItems": 80,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S_e3ba89669a28"
+                }
+              }
+            },
+            "required": [
+              "elements",
+              "relations"
+            ],
+            "additionalProperties": false
+          },
+          "marques": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "rapprochees": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explication": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contenu",
+          "marques",
+          "rapprochees",
+          "explication"
+        ],
+        "additionalProperties": false
       },
       "S_a8372092331f": {
         "type": "object",
