@@ -70,6 +70,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     const r = await c.exporterSchemaApplication(e)
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   })
+  commande(serveur, deps, 'marquerAdequationRevue', strict({ id: AppId, onglet: z.enum(['fonctionnelle', 'technique']) }), Objet, (c, e) => c.marquerAdequationRevue(e))
   commande(serveur, deps, 'marquerNotationRevue', strict({ id: AppId }), Objet, (c, e) => c.marquerNotationRevue(e))
   commande(serveur, deps, 'modifierSeuilsNotation', strict({
     seuils: strict({

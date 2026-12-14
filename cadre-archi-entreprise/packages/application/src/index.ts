@@ -193,6 +193,7 @@ export * from './commandes/graphe-application.ts'
 export * from './commandes/ouvrir-nc-depuis-verdict.ts'
 export * from './requetes/exporter-schema-application.ts'
 export * from './commandes/marquer-notation-revue.ts'
+export * from './commandes/marquer-adequation-revue.ts'
 export * from './commandes/seuils-notation.ts'
 // Référentiel des technologies et endoflife.date (UX-E10-L2)
 export * from './ports/source-cycle-de-vie.ts'

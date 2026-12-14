@@ -186,6 +186,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   // Adéquation d'une application (a remplacé les évaluations d'architecture)
   noterAdequationFonctionnelle: P('/applications/:id/adequacy/functional/rate'),
   noterAdequationTechnique: P('/applications/:id/adequacy/technical/rate'),
+  marquerAdequationRevue: P('/applications/:id/adequacy/mark-reviewed'),
   apercuAdequationFonctionnelle: P('/applications/:id/adequacy/functional/preview'),
   apercuAdequationTechnique: P('/applications/:id/adequacy/technical/preview'),
   modifierGrapheApplication: M('/applications/:id/graph'),

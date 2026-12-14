@@ -279,6 +279,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   apercuAdequationTechnique: async (i, j) => application.apercuAdequationTechnique(await avec(i, j, objets.application(), objets.regle()))({ id: 'APP-001', globale: { note: 3 } }),
   lireAdequationTechnique: async (i, j) => application.lireAdequationTechnique(await avec(i, j, objets.application()))({ id: 'APP-001' }),
   marquerNotationRevue: async (i, j) => application.marquerNotationRevue(await avec(i, j, objets.application({ santeTechnique: 3 })))({ id: 'APP-001' }),
+  marquerAdequationRevue: async (i, j) => application.marquerAdequationRevue(await avec(i, j, objets.application({ santeTechnique: 3 })))({ id: 'APP-001', onglet: 'technique' }),
   lireSeuilsNotation: async (i, j) => application.lireSeuilsNotation(await base(i, j))(),
   modifierSeuilsNotation: async (i, j) => application.modifierSeuilsNotation({ ...(await base(i, j)), seuilsNotation: new application.ParametrageNotationMemoire() })({ seuils: { delaiRevueMois: 6 } }),
   // Écrans de la notation (UX-E10-L4)

@@ -174,6 +174,7 @@ import { exporterSchemaApplication } from './requetes/exporter-schema-applicatio
 import { importerGrapheMarkdownApplication, modifierGrapheApplication, trancherContradictionApplication, validerGrapheApplication } from './commandes/graphe-application.ts'
 import { noterAdequationFonctionnelle, noterAdequationTechnique } from './commandes/noter-adequation.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
+import { marquerAdequationRevue } from './commandes/marquer-adequation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
 import { creerDonneeMaitre } from './commandes/creer-donnee-maitre.ts'
@@ -500,6 +501,7 @@ const composerBase = (deps: DepsApplication) => {
     trancherContradictionApplication: trancherContradictionApplication(deps),
     validerGrapheApplication: validerGrapheApplication(deps),
     marquerNotationRevue: marquerNotationRevue(deps),
+    marquerAdequationRevue: marquerAdequationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),
     // Référentiel des technologies et endoflife.date (UX-E10-L2)

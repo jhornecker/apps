@@ -8,7 +8,7 @@ import type { NomsApi } from '~/utils/personnes'
 export type NiveauConformiteApi = 'conforme' | 'moyennement_conforme' | 'non_conforme' | 'non_applicable'
 export const NIVEAUX_CONFORMITE: readonly NiveauConformiteApi[] = ['conforme', 'moyennement_conforme', 'non_conforme', 'non_applicable']
 export type AvisGeneralApi = { texte: string; par: string; le: string }
-export type RevueOngletApi = { statut: 'a_noter' | 'a_jour' | 'a_revoir'; aRevoir: boolean; revueLe: string | null; prochaineRevue: string | null; motifs: SignalEcran[] }
+export type RevueOngletApi = { statut: 'a_noter' | 'a_jour' | 'a_revoir'; aRevoir: boolean; revueLe: string | null; prochaineRevue: string | null; motifs: SignalEcran[]; sansChangement: { par: string; le: string } | null }
 export type ApplicationAdequationApi = { id: string; titre: string; criticite: Criticite }
 
 export type AxeSyntheseApi = {
@@ -25,7 +25,7 @@ export type SyntheseAdequationApi = {
   time: TimeLigne
   fonctionnelle: AxeSyntheseApi
   technique: AxeSyntheseApi
-  gestes: { noterFonctionnelle: Geste; noterTechnique: Geste }
+  gestes: { noterFonctionnelle: Geste; noterTechnique: Geste; marquerRevue: Geste }
   /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
   noms?: NomsApi
 }
@@ -38,7 +38,7 @@ export type AdequationFonctionnelleApi = {
   choix: string | null
   avis: AvisGeneralApi | null
   revue: RevueOngletApi
-  gestes: { noter: Geste }
+  gestes: { noter: Geste; marquerRevue: Geste }
   /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
   noms?: NomsApi
 }
@@ -108,7 +108,7 @@ export type AdequationTechniqueApi = {
   propositionsVerdicts: PropositionsVerdictsLuesApi | null
   avis: AvisGeneralApi | null
   revue: RevueOngletApi
-  gestes: { noter: Geste; graphe: Geste; validerGraphe: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
+  gestes: { noter: Geste; marquerRevue: Geste; graphe: Geste; validerGraphe: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
   /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
   noms?: NomsApi
 }

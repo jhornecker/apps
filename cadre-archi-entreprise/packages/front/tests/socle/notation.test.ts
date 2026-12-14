@@ -99,7 +99,7 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     expect(w.find('#motif-sante').exists()).toBe(false)
   })
 
-  it('mise à jour de l\'onglet : date, prochaine mise à jour et signaux « à revoir » du serveur, sans geste à part', () => {
+  it('mise à jour de l\'onglet : date, prochaine mise à jour et signaux « à revoir » du serveur, sans bouton tant que le serveur ne le permet pas', () => {
     const w = mount(BlocARevoir, { props: { revue: technique.revue, avis: null }, global: global() })
     expect(w.text()).toContain('18/03/2026')
     expect(w.text()).toContain('18/03/2027')
@@ -188,6 +188,29 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     await flushPromises()
     expect(apercus.at(-1)).toEqual(['commandes/noterAdequationTechnique', { id: 'APP-002', avis: 'Avis général', criteres: { dette: 'forte', stabilite: 'bonne' } }])
     expect(appels.filter((c) => c.endsWith('/adequation/technique')).length).toBe(lectures + 1)
+  })
+
+  it('« Marquer comme revue » : bouton si le geste est permis, une commande par onglet, puis la fiche se relit', async () => {
+    const appels: string[] = []
+    api(async (c) => { appels.push(c); return lectureAdequation(c) })
+    const w = mount(OngletAdequation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
+    await flushPromises()
+    const bouton = w.findAll('button').find((b) => b.text() === 'Marquer comme revue')
+    expect(bouton).toBeDefined()
+    const lectures = appels.filter((c) => c.endsWith('/adequation/technique')).length
+    await bouton?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/marquerAdequationRevue', 'POST', { id: 'APP-002', onglet: 'technique' })
+    expect(appels.filter((c) => c.endsWith('/adequation/technique')).length).toBe(lectures + 1)
+  })
+
+  it('« Marquer comme revue » : absent pour le lecteur, trace « revu sans changement » affichée', async () => {
+    api(async (c) => (c.endsWith('/adequation/technique') ? F.adequationTechniqueLecteur : ongletLecteur))
+    const lecteur = mount(OngletAdequation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
+    await flushPromises()
+    expect(lecteur.findAll('button').some((b) => b.text() === 'Marquer comme revue')).toBe(false)
+    const w = mount(BlocARevoir, { props: { revue: { ...technique.revue, sansChangement: { par: 'a.durand', le: '2026-12-14' } }, avis: null, noms: { 'a.durand': { nom: 'Camille Durand', direction: null } } }, global: global() })
+    expect(w.text()).toContain('revu sans changement par Camille Durand, le 14/12/2026')
   })
 
   it('enregistrer reste grisé sans avis général', async () => {

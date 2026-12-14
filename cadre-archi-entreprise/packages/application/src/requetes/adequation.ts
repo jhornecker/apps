@@ -33,6 +33,8 @@ export const RevueOnglet = z.strictObject({
   revueLe: DateIso.nullable(),
   prochaineRevue: DateIso.nullable(),
   motifs: z.array(SignalEcran),
+  /** « Revu sans changement » : qui et quand, tant que cette confirmation est la dernière mise à jour de l'onglet ; nul sinon. */
+  sansChangement: z.strictObject({ par: z.string(), le: DateIso }).nullable(),
 })
 
 const AxeSynthese = z.strictObject({
@@ -52,7 +54,7 @@ export const SyntheseAdequation = z.strictObject({
   time: z.strictObject({ propose: ClassementTime.nullable(), decide: ClassementTime.nullable(), ecart: z.boolean() }),
   fonctionnelle: AxeSynthese,
   technique: AxeSynthese,
-  gestes: z.strictObject({ noterFonctionnelle: Geste, noterTechnique: Geste }),
+  gestes: z.strictObject({ noterFonctionnelle: Geste, noterTechnique: Geste, marquerRevue: Geste }),
   noms: SortieNoms,
 })
 export type SyntheseAdequation = z.infer<typeof SyntheseAdequation>
@@ -65,7 +67,7 @@ export const AdequationFonctionnelle = z.strictObject({
   choix: z.string().nullable(),
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
-  gestes: z.strictObject({ noter: Geste }),
+  gestes: z.strictObject({ noter: Geste, marquerRevue: Geste }),
   /** Noms des auteurs cités (avis, saisies, verdicts), par identifiant. */
   noms: SortieNoms,
 })
@@ -136,7 +138,7 @@ export const AdequationTechnique = z.strictObject({
   propositionsVerdicts: PropositionsVerdictsLues.nullable(),
   avis: AvisGeneral.nullable(),
   revue: RevueOnglet,
-  gestes: z.strictObject({ noter: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Retenir ou écarter un verdict proposé par l'assistant. */ propositions: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
+  gestes: z.strictObject({ noter: Geste, marquerRevue: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, exporter: Geste, ouvrirNc: Geste, /** Retenir ou écarter un verdict proposé par l'assistant. */ propositions: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
   noms: SortieNoms,
 })
 export type AdequationTechnique = z.infer<typeof AdequationTechnique>
@@ -146,7 +148,9 @@ const revueDe = (app: Application, axe: AxeNotation, ctx: Contexte, signaux: Ret
     app, evenements, finDeSupport: finDeSupport === null ? null : { le: finDeSupport.le, connueLe: finDeSupport.connueLe, ref: finDeSupport.ref }, aujourdhui: ctx.aujourdhui, seuils: ctx.seuils,
   })
   const motifs = signaux.filter((s) => r.motifs.some((m) => m.motif === s.motif && m.ref === s.ref && m.le === s.le))
-  return { statut: r.statut, aRevoir: r.aRevoir, revueLe: r.revueLe, prochaineRevue: r.prochaineRevue, motifs }
+  const confirmation = axe === 'sante' ? app.confirmationTechnique : app.confirmationFonctionnelle
+  const sansChangement = confirmation !== null && confirmation.le === r.revueLe ? { par: typeof confirmation.par === 'string' ? confirmation.par : '', le: confirmation.le } : null
+  return { statut: r.statut, aRevoir: r.aRevoir, revueLe: r.revueLe, prochaineRevue: r.prochaineRevue, motifs, sansChangement }
 }
 
 /** Contexte de lecture commun : l'application, ses technologies, les règles (la cascade en a besoin). */
@@ -206,7 +210,7 @@ export const lireSyntheseAdequation =
       time: { propose, decide: app.time, ecart: ecartTime(app.time, propose) },
       fonctionnelle: axe('adequation', app.avisFonctionnel),
       technique: axe('sante', app.avisTechnique),
-      gestes: { noterFonctionnelle: geste(u, 'noterAdequationFonctionnelle'), noterTechnique: geste(u, 'noterAdequationTechnique') },
+      gestes: { noterFonctionnelle: geste(u, 'noterAdequationFonctionnelle'), noterTechnique: geste(u, 'noterAdequationTechnique'), marquerRevue: geste(u, 'marquerAdequationRevue') },
     }))
   }
 
@@ -225,7 +229,7 @@ const construireFonctionnelle = async (deps: Deps, action: 'lireAdequationFoncti
       choix: choixLus(app).adequation,
       avis: app.avisFonctionnel,
       revue: revueDe(app, 'adequation', ctx, signaux, null, n.revue.motifs.filter((m) => m.motif === 'livraison')),
-      gestes: { noter: geste(u, 'noterAdequationFonctionnelle') },
+      gestes: { noter: geste(u, 'noterAdequationFonctionnelle'), marquerRevue: geste(u, 'marquerAdequationRevue') },
     }))
 }
 export const lireAdequationFonctionnelle = (deps: Deps) => (entree: { id: string }): Promise<Result<AdequationFonctionnelle, ErreurCommande>> =>
@@ -308,6 +312,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
       revue: revueDe(app, 'sante', ctx, signaux, fin, n.revue.motifs.filter((m) => m.motif === 'livraison' || m.motif === 'referentiel_techno')),
       gestes: {
         noter: geste(u, 'noterAdequationTechnique'),
+        marquerRevue: geste(u, 'marquerAdequationRevue'),
         graphe: geste(u, 'modifierGrapheApplication', 'trancherContradictionApplication', 'validerGrapheApplication'),
         validerGraphe: gesteValider(geste(u, 'validerGrapheApplication'), c.graphe),
         exporter: geste(u, 'exporterSchemaApplication'),
