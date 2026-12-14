@@ -318,6 +318,7 @@ Deck de revue intermédiaire (le dossier, lui, entre au § 8.7) ; revue d'engage
 - D28 (images figées) : « Validé en partie » est une décision du comité (§ 8.4) ; le décideur est une **personne**, nommée par l'annuaire (§ 8.8).
 - D29 (23 h 32, LLD fiche initiative Q1) : l'onglet Gouvernance de la fiche initiative se fait avec la revue d'engagement.
 - D30 (23 h 33, LLD fiche initiative Q2) : le budget fait foi comme coût de build.
+- D31 (14 décembre, 7 h 34, Q12) : la porte A peut valider un **budget d'études** facultatif (montant seul) ; le chiffrage reste macro.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
 
@@ -524,6 +525,7 @@ Fichiers propres à ce lot (la fiche initiative ne les touche pas) : `domaine/sr
 ### 8.12 Questions au porteur (une à la fois)
 
 - **Q12 — La porte A valide-t-elle un budget ?** Les images et la maquette montrent « Déjà validé 120 k€ · Porte A » (et 80 k€ pour INI-004), alors que ce document dit qu'à la porte A rien n'est écrit (macro). Recommandé : oui, la porte A peut valider un **budget d'études** facultatif (montant seul, sans durée), écrit comme les autres revues ; le chiffrage reste « macro ». Autre choix : la porte A n'écrit rien, et « Déjà validé » montre le budget saisi sur la fiche avec la mention « repris de la fiche ».
+  *Tranchée par le porteur (14 décembre 2026, 7 h 34) : oui, budget d'études facultatif (D31).* Conséquences : `budgetPropose` de la revue A = écart de montant seul (durée nulle), facultatif ; s'il est validé, il est écrit par la règle d'ajustement comme pour les autres revues ; la porte A a donc un volet budget (sans durée) ; « Validé en partie » est permis à la porte A quand un montant est demandé (`go_partiel`) ; les options d'une décision de porte A peuvent porter un écart de montant ; le chiffrage reste « macro » (RG-REV-29 inchangée). Remplace « A : nul » au § 2.2 et « aucun budget écrit » au § 2.4 pour la porte A.
 - **Q13 — Demande initiale ou supplémentaire : calculée ou choisie ?** Recommandé : calculée, « initiale » pour la porte B, « supplémentaire » pour une revue intermédiaire ; la saisie se fait toujours en écart (le budget après donne le total). Cela remplace la « saisie en total ou en supplément » de D21.
 - **Q14 — L'option recommandée est-elle toujours la demande du projet ?** Recommandé : oui (option 1) ; pour recommander autre chose, le projet change sa demande et garde l'ancienne comme option.
 - **Q15 — « Avec réserves » et « Ajourner »** absents du panneau de l'image. Recommandé : une case « avec réserves » sous « Validé » (motif requis) et « Ajourner » dans « Autres actions ».
