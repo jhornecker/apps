@@ -11,31 +11,38 @@ import { contenuEditable, couper, lireContenu, points, type DispositionApi, type
 const DISPOSITION: DispositionApi = {
   largeur: 800, hauteur: 300,
   noeuds: [
-    { cle: 'u', nom: 'Distributeur <img src=x onerror=alert(1)>', type: 'personne', description: '', interne: false, x: 40, y: 100, l: 220, h: 92 },
-    { cle: 's', nom: 'Portail', type: 'systeme', description: 'progiciel', interne: true, x: 400, y: 100, l: 220, h: 92 },
+    { cle: 'u', nom: 'Distributeur <img src=x onerror=alert(1)>', type: 'personne', description: '', technologies: '', interne: false, x: 40, y: 100, l: 220, h: 92 },
+    { cle: 's', nom: 'Portail', type: 'systeme', description: 'progiciel', technologies: '', interne: true, x: 400, y: 100, l: 220, h: 92 },
   ],
   perimetre: { x: 380, y: 60, l: 260, h: 170 },
-  liens: [{ de: 'u', vers: 's', libelle: 'utilise', technologie: 'HTTPS', x1: 260, y1: 146, x2: 400, y2: 146, via: null, lx: 330, ly: 146 }],
+  liens: [{ de: 'u', vers: 's', libelle: 'utilise', technologie: 'HTTPS', mode: null, x1: 260, y1: 146, x2: 400, y2: 146, via: null, lx: 330, ly: 146 }],
 }
-const SOURCE = { niveau: 'c1', titre: 'C1 · Portail', origine: 'assistant', genereLe: '2026-11-29', elements: [{ cle: 's', nom: 'Portail', type: 'systeme', description: '', application: null }], relations: [] } as const
+const SOURCE = {
+  niveau: 'c1', titre: 'C1 · Portail', origine: 'assistant', genereLe: '2026-11-29', face: 'actuel', genese: null, revision: 2,
+  elements: [{ cle: 's', nom: 'Portail', type: 'systeme', description: '', application: null, technologies: '', x: null, y: null }], relations: [],
+} as const
 const VUE: VueSchemaApi = {
   source: SOURCE as never, disposition: DISPOSITION,
   pptx: { nom: 'schema-c1-INI-001.pptx', chemin: 'documents/INI-001/0001.pptx', ajoutePar: 'a.durand', date: '2026-11-29' },
   fichierSource: { nom: 'schema-c1-INI-001.source.md', chemin: 'documents/INI-001/0002.md', ajoutePar: 'a.durand', date: '2026-11-29' },
+  revision: 2, derniereVersion: { genese: { origine: 'assistant', le: '2026-11-29' }, le: '2026-11-29', origine: 'assistant', par: 'a.durand' }, cible: null, ecart: null,
 }
 
 const appels: { url: string; corps?: unknown }[] = []
 let reponses: Record<string, unknown> = {}
+/** Réponses des écritures par « MÉTHODE chemin » (une lecture et une écriture peuvent partager un chemin). */
+let ecritures: Record<string, unknown> = {}
 let roles: string[] = ['architecte']
 beforeEach(() => {
   appels.length = 0
-  reponses = { 'schemas/INI-001/c1': { schema: VUE }, 'schemas/INI-001/c2': { schema: null } }
+  ecritures = {}
+  reponses = { 'initiatives/INI-001/schemas/c1': { schema: VUE }, 'initiatives/INI-001/schemas/c2': { schema: null } }
   roles = ['architecte']
   vi.stubGlobal('useApi', () => ({
     lire: async (chemin: string) => reponses[chemin],
-    ecrire: async (chemin: string, _m: string, corps: unknown) => {
-      appels.push({ url: chemin, corps })
-      const r = reponses[chemin]
+    ecrire: async (chemin: string, methode: string, corps: unknown) => {
+      appels.push({ url: methode === 'POST' ? chemin : `${methode} ${chemin}`, corps })
+      const r = ecritures[`${methode} ${chemin}`] ?? reponses[chemin]
       if (r instanceof Error) throw r
       return r
     },
@@ -111,6 +118,47 @@ describe('OngletSchemas', () => {
     await flushPromises()
     expect(w.find('[role="dialog"]').exists()).toBe(true)
     expect(w.find('textarea.json').exists()).toBe(false)
+  })
+
+  it('enregistre depuis l\'éditeur : PATCH avec la révision lue, positions comprises, puis relecture et fermeture', async () => {
+    ecritures['PATCH initiatives/INI-001/schemas/c1'] = { source: SOURCE, pieces: [], revision: 3 }
+    const w = monter()
+    await flushPromises()
+    await w.findAll('button').find((b) => b.text() === 'Modifier le schéma')?.trigger('click')
+    await flushPromises()
+    await w.findAll('g.element')[0]?.trigger('keydown', { key: 'ArrowRight' })
+    await w.findAll('button').find((b) => b.text() === 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(appels).toHaveLength(1)
+    expect(appels[0]?.url).toBe('PATCH initiatives/INI-001/schemas/c1')
+    expect(appels[0]?.corps).toMatchObject({ face: 'actuel', revision: 2, contenu: { elements: [{ cle: 's', technologies: '' }] } })
+    expect(w.find('[role="dialog"]').exists()).toBe(false)
+    expect(w.emitted('change')).toHaveLength(1)
+  })
+
+  it('conflit de version (409) : message clair, l\'éditeur reste ouvert et propose de recharger', async () => {
+    ecritures['PATCH initiatives/INI-001/schemas/c1'] = Object.assign(new Error('x'), { statusCode: 409, data: { erreur: { code: 'conflit_version', revision: 5, par: 'm.martin' } } })
+    const w = monter()
+    await flushPromises()
+    await w.findAll('button').find((b) => b.text() === 'Modifier le schéma')?.trigger('click')
+    await flushPromises()
+    await w.findAll('g.element')[0]?.trigger('keydown', { key: 'ArrowRight' })
+    await w.findAll('button').find((b) => b.text() === 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(w.find('[role="dialog"]').exists()).toBe(true)
+    expect(w.get('p.erreurs').text()).toContain('modifié par quelqu\'un d\'autre')
+    await w.findAll('button').find((b) => b.text() === 'Recharger la dernière version')?.trigger('click')
+    await flushPromises()
+    expect(w.find('p.erreurs').exists()).toBe(false)
+  })
+
+  it('« Dernière version » : genèse, dernière écriture et auteur composés de ce que le serveur sert', async () => {
+    reponses['initiatives/INI-001/schemas/c1'] = { schema: { ...VUE, derniereVersion: { genese: { origine: 'assistant', le: '2026-11-29' }, le: '2026-12-02', origine: 'manuel', par: 'a.durand' } } }
+    const w = monter()
+    await flushPromises()
+    await w.findAll('button').find((b) => b.text() === 'Modifier le schéma')?.trigger('click')
+    await flushPromises()
+    expect(w.text()).toMatch(/Générée par l'assistant le .*, modifiée à la main le .* \(a\.durand\)\./)
   })
 
   it('affiche l\'erreur du serveur traduite', async () => {

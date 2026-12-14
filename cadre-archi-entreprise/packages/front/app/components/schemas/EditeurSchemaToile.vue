@@ -52,7 +52,15 @@ const fantomes = computed(() => props.fluxRetires.map((r) => {
   return de === undefined || vers === undefined ? null : { r, ...traitDe(de, vers) }
 }).filter((x) => x !== null))
 
-const largeurLibelle = (r: { libelle: string; technologie: string }): number => Math.max(r.libelle.length, r.technologie.length + 2) * 7.4 + 22
+/** Points d'un flux : départ, point de passage d'une boucle (flux vers soi), arrivée. */
+const pts = (f: { x1: number; y1: number; x2: number; y2: number; via: { x: number; y: number } | null }): string =>
+  [[f.x1, f.y1], ...(f.via === null ? [] : [[f.via.x, f.via.y]]), [f.x2, f.y2]].map(([x, y]) => `${String(x)},${String(y)}`).join(' ')
+/** Technologie du flux suivie de son mode d'échange quand il est précisé : « [Kafka · événement] ». */
+const techno = (r: { technologie: string; mode: string | null }): string => {
+  const parts = [r.technologie, r.mode === null ? '' : t(`schemas.editeur.modes.${r.mode}`).toLocaleLowerCase()].filter((x) => x !== '')
+  return parts.length === 0 ? '' : `[${parts.join(' · ')}]`
+}
+const largeurLibelle = (r: { libelle: string; technologie: string; mode: string | null }): number => Math.max(r.libelle.length, techno(r).length) * 7.4 + 22
 
 const point = (e: PointerEvent): { x: number; y: number } => {
   const b = svg.value?.getBoundingClientRect()
@@ -167,11 +175,8 @@ defineExpose({ svg })
       :key="`retire-${String(i)}`"
       class="relation retire"
     >
-      <line
-        :x1="f.x1"
-        :y1="f.y1"
-        :x2="f.x2"
-        :y2="f.y2"
+      <polyline
+        :points="pts(f)"
         :marker-end="`url(#${fleche})`"
       />
       <rect
@@ -193,7 +198,7 @@ defineExpose({ svg })
         :x="f.lx"
         :y="f.ly + 11"
         text-anchor="middle"
-      >{{ f.r.technologie === '' ? '' : `[${f.r.technologie}]` }}</text>
+      >{{ techno(f.r) }}</text>
     </g>
     <g
       v-for="el in retires"
@@ -248,18 +253,12 @@ defineExpose({ svg })
       :class="['relation', { choisi: fluxChoisi(f.index) }]"
       @pointerdown.stop="emit('choisir', { genre: 'flux', index: f.index })"
     >
-      <line
+      <polyline
         class="large"
-        :x1="f.x1"
-        :y1="f.y1"
-        :x2="f.x2"
-        :y2="f.y2"
+        :points="pts(f)"
       />
-      <line
-        :x1="f.x1"
-        :y1="f.y1"
-        :x2="f.x2"
-        :y2="f.y2"
+      <polyline
+        :points="pts(f)"
         :marker-end="`url(#${fleche})`"
       />
       <rect
@@ -281,7 +280,7 @@ defineExpose({ svg })
         :x="f.lx"
         :y="f.ly + 11"
         text-anchor="middle"
-      >{{ f.r.technologie === '' ? '' : `[${f.r.technologie}]` }}</text>
+      >{{ techno(f.r) }}</text>
     </g>
 
     <g
@@ -451,17 +450,17 @@ defineExpose({ svg })
 .plus { cursor: crosshair; }
 .plus circle { fill: var(--couleur-accent); }
 .plus text { fill: var(--couleur-sur-accent) !important; font-size: 16px; font-weight: 700; }
-.relation line { stroke: var(--texte); stroke-width: 1.6; fill: none; }
-.relation line.large { stroke: transparent; stroke-width: 16; }
+.relation line, .relation polyline { stroke: var(--texte); stroke-width: 1.6; fill: none; }
+.relation .large { stroke: transparent; stroke-width: 16; }
 .relation { cursor: pointer; }
-.relation.choisi line:not(.large) { stroke: var(--couleur-accent); stroke-width: 3; }
+.relation.choisi :is(line, polyline):not(.large) { stroke: var(--couleur-accent); stroke-width: 3; }
 .relation .etiquette { fill: var(--surface); stroke: var(--bordure); }
 .relation.choisi .etiquette { stroke: var(--couleur-accent); }
 .relation .libelle { fill: var(--texte); font-size: 13px; font-weight: 600; }
 .relation .techno { fill: var(--texte-secondaire); font-size: 12px; }
 .relation.retire .etiquette { stroke: var(--statut-ecart); }
 .relation.retire .libelle, .relation.retire .techno { fill: var(--statut-ecart); }
-.relation.retire line { stroke: var(--statut-ecart); stroke-dasharray: 6 5; }
+.relation.retire :is(line, polyline) { stroke: var(--statut-ecart); stroke-dasharray: 6 5; }
 .fleche { fill: var(--texte); }
 .trace line { stroke: var(--couleur-accent); stroke-width: 2.5; stroke-dasharray: 3 5; }
 .trace .bulle { fill: var(--texte); }

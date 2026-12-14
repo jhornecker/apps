@@ -48,16 +48,17 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
     ],
   }
   await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c1-INI-001.source.md', contenuBase64: base64(`# ${sourceC1.titre}\n\nSource du schéma C1 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC1, null, 2)}\n\`\`\`\n`) })
-  // Schéma C2 de la même initiative (même principe), pour l'éditeur de schéma : boîtes de chaque type, flux étiquetés.
+  // Schéma C2 de la même initiative, pour l'éditeur de schéma. Première version (assistant, sans position) déposée comme source, puis enregistrée à la main
+  // par la vraie commande `enregistrerSchema` : positions, technologies et modes d'échange, puis une cible enregistrée à part (écart actuel → cible, images 1 et 4).
   const sourceC2 = {
-    niveau: 'c2', titre: 'C2 · Portail self-service distributeurs', origine: 'manuel', genereLe: '2026-11-09',
+    niveau: 'c2', titre: 'C2 · Portail self-service distributeurs', origine: 'assistant', genereLe: '2026-11-09', face: 'actuel', genese: { origine: 'assistant', le: '2026-11-09' }, revision: 1,
     elements: [
       { cle: 'distributeur', nom: 'Distributeur', type: 'personne', description: 'Passe ses commandes', application: null },
       { cle: 'portail_web', nom: 'Portail web', type: 'application', description: 'Interface distributeurs', application: 'APP-002' },
       { cle: 'api_commandes', nom: 'API Commandes', type: 'composant', description: 'Règles de commande', application: null },
       { cle: 'base_portail', nom: 'Base portail', type: 'base', description: 'PostgreSQL', application: null },
-      { cle: 'erp', nom: 'ERP commandes', type: 'externe', description: 'Facturation, stocks', application: 'APP-001' },
-      { cle: 'referentiel_client', nom: 'Référentiel client', type: 'externe', description: 'Fiches distributeurs', application: 'APP-003' },
+      { cle: 'erp', nom: 'ERP Lumenor', type: 'externe', description: 'Facturation, stocks', application: 'APP-003' },
+      { cle: 'referentiel_client', nom: 'Référentiel client', type: 'externe', description: 'Fiches distributeurs', application: 'APP-001' },
     ],
     relations: [
       { de: 'distributeur', vers: 'portail_web', libelle: 'Commande', technologie: 'HTTPS' },
@@ -69,6 +70,33 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   }
   await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c2-INI-001.source.md', contenuBase64: base64(`# ${sourceC2.titre}\n\nSource du schéma C2 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC2, null, 2)}\n\`\`\`\n`) })
   jour('2026-11-18')
+  const enregistrer = async (face: 'actuel' | 'cible', revision: number, contenu: unknown): Promise<void> => {
+    const r = await routeur.appeler('PATCH', '/initiatives/INI-001/schemas/c2', { face, revision, contenu }, architecte)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_initiatives: enregistrerSchema ${face} -> ${JSON.stringify(r?.corps)}`)
+  }
+  const boite = (cle: string, nom: string, type: string, description: string, application: string | null, technologies: string, x: number, y: number) => ({ cle, nom, type, description, application, technologies, x, y })
+  const flux = (de: string, vers: string, libelle: string, technologie: string, mode: string | null = null) => ({ de, vers, libelle, technologie, mode })
+  const boitesActuel = [
+    boite('distributeur', 'Distributeur', 'personne', 'Passe ses commandes', null, '', 40, 100),
+    boite('portail_web', 'Portail web', 'application', 'Interface distributeurs', 'APP-002', '', 410, 40),
+    boite('api_commandes', 'API Commandes', 'composant', 'Règles de commande', null, '', 410, 300),
+    boite('base_portail', 'Base portail', 'base', 'Base du portail', null, 'PostgreSQL', 410, 520),
+    boite('erp', 'ERP Lumenor', 'externe', 'Facturation, stocks', 'APP-003', '', 990, 150),
+    boite('referentiel_client', 'Référentiel client', 'externe', 'Fiches distributeurs', 'APP-001', '', 990, 410),
+  ]
+  const fluxActuel = [
+    flux('distributeur', 'portail_web', 'Commande', 'HTTPS'),
+    flux('portail_web', 'api_commandes', 'Appelle', 'REST / JSON'),
+    flux('api_commandes', 'base_portail', 'Lit et écrit', 'JDBC'),
+    flux('api_commandes', 'erp', 'Transmet les commandes', 'Kafka', 'evenement'),
+    flux('api_commandes', 'referentiel_client', 'Lit les fiches client', 'REST / JSON'),
+  ]
+  await enregistrer('actuel', 1, { elements: boitesActuel, relations: fluxActuel })
+  // Cible : le référentiel client disparaît, un cache des commandes arrive, l'écriture en base devient une réplique
+  await enregistrer('cible', 0, {
+    elements: [...boitesActuel.filter((x) => x.cle !== 'referentiel_client'), boite('cache_commandes', 'Cache des commandes', 'base', 'Lectures fréquentes', null, 'Redis', 410, 680)],
+    relations: [...fluxActuel.filter((x) => x.libelle !== 'Lit les fiches client' && x.libelle !== 'Lit et écrit'), flux('api_commandes', 'base_portail', 'Lit et écrit (réplique)', 'JDBC', 'batch'), flux('api_commandes', 'cache_commandes', 'Met en cache', 'Redis')],
+  })
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale et ADV' } })
   // Le sponsor est ramené à l'intitulé de la direction : l'historique garde la modification, et la direction retrouve ses trois initiatives dans le Flash.
   jour('2026-11-19')

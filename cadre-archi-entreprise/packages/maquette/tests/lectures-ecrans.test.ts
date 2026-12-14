@@ -38,8 +38,8 @@ const LECTURES = [
   '/api/objets/INI-001/historique',
   '/api/objets/INI-001/alertes',
   '/api/jurisprudence/INI-001',
-  '/api/schemas/INI-001/c1',
-  '/api/schemas/INI-001/c2',
+  '/api/initiatives/INI-001/schemas/c1',
+  '/api/initiatives/INI-001/schemas/c2',
   '/api/references?texte=ini&types=initiative&limite=8',
   // Instances : agenda de toutes les séances (calendrier) et échéances des 30 prochains jours
   '/api/agenda',
