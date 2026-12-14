@@ -1,5 +1,7 @@
 """Contrats de la lecture d'une diapositive (UX-E22, § 2.9) : le service ne dessine rien, il décrit ce qu'il lit."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 # 20 Mo de pptx en base64 : 4/3 de la taille, avec une marge pour le remplissage.
@@ -32,12 +34,26 @@ class FormeLue(Strict):
     forme: str = Field(max_length=40)
 
 
+Sens = Literal["avant", "deux", "aucun"]
+Liaison = Literal["accroche", "proximite", "aucune"]
+
+
 class ConnecteurLu(Strict):
-    """`depart` et `arrivee` : id d'une forme lue, ou nul si le connecteur ne touche aucune forme."""
+    """`depart` et `arrivee` : id d'une forme lue, ou nul si l'extrémité ne touche aucune forme.
+
+    `sens` : `avant` (une pointe : le flux va de `depart` vers `arrivee`, les extrémités sont déjà remises dans ce sens), `deux`
+    (pointes aux deux bouts) ou `aucun` (trait sans pointe, sens inconnu ; `depart` est alors le début du tracé).
+    `liaison_depart` / `liaison_arrivee` : `accroche` (point d'accroche déclaré dans le fichier), `proximite` (forme déduite de la
+    position de l'extrémité) ou `aucune`. `texte_voisin` : texte d'une zone de texte libre posée au milieu du trait, si le trait n'a pas de texte.
+    """
 
     depart: int | None
     arrivee: int | None
     texte: str = Field(max_length=500)
+    sens: Sens
+    liaison_depart: Liaison
+    liaison_arrivee: Liaison
+    texte_voisin: str = Field(max_length=500)
 
 
 class ImageLue(Strict):
