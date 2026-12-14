@@ -64,11 +64,17 @@ const lireFichier = async (deps: Pick<Deps, 'rendu'>, octets: Uint8Array, diapos
   if (!relue.success) return refus('fichier', 'fichier_illisible')
   const diapo: DiapositiveLue = relue.data
   const reliees = diapo.connecteurs.some((c) => c.depart !== null && c.arrivee !== null)
-  const image = [...diapo.images].sort((a, b) => b.l * b.h - a.l * a.h).find((i) => i.type === 'image/png' || i.type === 'image/jpeg')
+  // Image incrustée : type reconnu à sa signature (pas au type déclaré dans le pptx) et même plafond qu'une image déposée.
+  const image = [...diapo.images]
+    .sort((a, b) => b.l * b.h - a.l * a.h)
+    .flatMap((i) => {
+      const f = formatDe(i.octets)
+      return (f === 'png' || f === 'jpeg') && i.octets.byteLength <= IMAGE_MAX_OCTETS ? [{ type: f === 'png' ? 'image/png' as const : 'image/jpeg' as const, octets: i.octets }] : []
+    })[0]
   const description = reliees || image === undefined ? decrireDiapositive(diapo, numero.data) : undefined
   if (description !== undefined) return ok({ donnees: [{ nom: 'diapositive', contenu: description.texte }], images: [], source: 'diapositive' })
   if (image === undefined) return refus('fichier', 'diapositive_sans_schema')
-  return ok({ donnees: [], images: [{ nom: 'schema', image: { type: image.type as DonneeImage['image']['type'], octets: image.octets } }], source: 'image' })
+  return ok({ donnees: [], images: [{ nom: 'schema', image }], source: 'image' })
 }
 
 const arrondi = (v: number): number => Math.min(20_000, Math.max(0, Math.round(v / PAS_EDITEUR) * PAS_EDITEUR))

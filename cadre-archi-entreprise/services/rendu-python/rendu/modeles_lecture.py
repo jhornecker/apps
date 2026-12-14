@@ -4,6 +4,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 # 20 Mo de pptx en base64 : 4/3 de la taille, avec une marge pour le remplissage.
 PPTX_BASE64_MAX = 28_000_000
+# Archive décompressée (bombe de décompression) : 200 Mo et 5 000 entrées au plus.
+ARCHIVE_OCTETS_MAX = 200 * 1024 * 1024
+ARCHIVE_ENTREES_MAX = 5_000
 IMAGE_MAX = 5 * 1024 * 1024
 FORMES_MAX = 200
 CONNECTEURS_MAX = 400

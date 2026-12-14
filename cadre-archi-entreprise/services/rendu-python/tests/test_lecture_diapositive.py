@@ -1,4 +1,5 @@
 import base64
+import zipfile
 from io import BytesIO
 
 from fastapi.testclient import TestClient
@@ -94,3 +95,13 @@ def test_fichier_illisible_est_refuse() -> None:
 def test_champ_inconnu_est_refuse() -> None:
     r = client.post("/lecture/diapositive", json={"pptx_base64": "AAAA", "diapositive": 1, "x": 1})
     assert r.status_code == 422
+
+
+def test_une_archive_qui_se_decompresse_trop_est_refusee() -> None:
+    tampon = BytesIO()
+    with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("ppt/bombe.xml", b"\0" * (210 * 1024 * 1024))
+    contenu = tampon.getvalue()
+    assert len(contenu) < 1024 * 1024
+    r = _lire(contenu)
+    assert r.status_code == 422 and r.json() == {"erreur": "pptx_illisible"}

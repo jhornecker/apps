@@ -6,6 +6,7 @@ import { monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2])
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1])
 const PPTX = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0, 0])
 const PNG_B64 = 'iVBORw0KGgoBAg=='
 
@@ -156,15 +157,16 @@ describe('reconstruireSchema : pptx', () => {
     expect(texte).toContain('f1 > f2 | Commande')
   })
 
-  it('diapositive avec seulement une image : l\'image part au modèle, la plus grande des png/jpeg', async () => {
+  it('diapositive avec seulement une image : l\'image part au modèle, la plus grande des png/jpeg reconnus à leur signature', async () => {
     const a = new AssistantFactice([sortie()])
     const { deps } = await avec(a)
     m_rendu(deps).diapositive = diapo({ formes: [], connecteurs: [], images: [
-      { type: 'image/png', octets: new Uint8Array([1]), x: 0, y: 0, l: 10, h: 10 }, { type: 'image/png', octets: new Uint8Array([2]), x: 0, y: 0, l: 500, h: 400 },
-      { type: 'image/gif', octets: new Uint8Array([3]), x: 0, y: 0, l: 900, h: 900 },
+      { type: 'image/png', octets: PNG, x: 0, y: 0, l: 10, h: 10 }, { type: 'image/gif', octets: JPEG, x: 0, y: 0, l: 500, h: 400 },
+      // Annoncée png mais sans la signature (un gif) : écartée
+      { type: 'image/png', octets: new Uint8Array([0x47, 0x49, 0x46, 0x38]), x: 0, y: 0, l: 900, h: 900 },
     ] })
     expect((await lire(deps, { fichier: { octets: PPTX } })).ok).toBe(true)
-    expect(a.demandes[0]?.images).toEqual([{ nom: 'schema', image: { type: 'image/png', octets: new Uint8Array([2]) } }])
+    expect(a.demandes[0]?.images).toEqual([{ nom: 'schema', image: { type: 'image/jpeg', octets: JPEG } }])
     expect(a.demandes[0]?.donnees.map((x) => x.nom)).toEqual(['consigne'])
   })
 

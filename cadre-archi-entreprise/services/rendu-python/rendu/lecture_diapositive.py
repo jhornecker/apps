@@ -1,6 +1,7 @@
 """Lecture d'une diapositive pptx (python-pptx) : formes, connecteurs et images incrustées. Rien n'est dessiné, rien n'est conservé."""
 
 import base64
+import zipfile
 from io import BytesIO
 from typing import Iterator
 
@@ -9,7 +10,7 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.oxml.ns import qn
 
 from .modeles_lecture import (
-    CONNECTEURS_MAX, FORMES_MAX, IMAGE_MAX, IMAGES_MAX, ConnecteurLu, DiapositiveLue, FormeLue, ImageLue,
+    ARCHIVE_ENTREES_MAX, ARCHIVE_OCTETS_MAX, CONNECTEURS_MAX, FORMES_MAX, IMAGE_MAX, IMAGES_MAX, ConnecteurLu, DiapositiveLue, FormeLue, ImageLue,
 )
 from .schemas import propre
 
@@ -76,7 +77,20 @@ def _contenant(point: tuple[int, int], formes: list[tuple[int, Boite]]) -> int |
     return min(candidats)[1] if candidats else None
 
 
+def _verifier_archive(contenu: bytes) -> None:
+    """Un pptx est un zip que python-pptx décompresse en entier en mémoire : tailles déclarées et nombre d'entrées bornés avant
+    l'ouverture (bombe de décompression). La lecture d'une entrée ne rend jamais plus que sa taille déclarée."""
+    try:
+        with zipfile.ZipFile(BytesIO(contenu)) as z:
+            entrees = z.infolist()
+    except (zipfile.BadZipFile, ValueError, OSError) as e:
+        raise LectureRefusee("pptx_illisible") from e
+    if len(entrees) > ARCHIVE_ENTREES_MAX or sum(i.file_size for i in entrees) > ARCHIVE_OCTETS_MAX:
+        raise LectureRefusee("pptx_illisible")
+
+
 def lire_diapositive(contenu: bytes, numero: int) -> DiapositiveLue:
+    _verifier_archive(contenu)
     try:
         prs = Presentation(BytesIO(contenu))
         diapos = list(prs.slides)
