@@ -32,6 +32,7 @@
       "plusieurs": "plusieurs gaps ouverts"
     }
   },
+  "mention_etat": "{etat} · {detail}",
   "applis": "{n} application | {n} applications",
   "gaps_ouverts": "{n} gap ouvert | {n} gaps ouverts",
   "sans_classement": "sans classement",
