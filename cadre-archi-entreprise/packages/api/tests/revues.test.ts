@@ -41,8 +41,8 @@ const get = (url: string, qui: Qui = 'arch') => serveur.inject({ method: 'GET', 
 
 /** Une initiative portée par `p.martin`, une séance de comité d'investissement. */
 const preparer = async () => {
-  await post('/commandes/creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', porteur: 'p.martin' })
-  const s = await post('/commandes/planifierRevue', { typeInstance: 'comite_investissement', date: '2027-01-26', dureeMin: 60 })
+  await post('/initiatives', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', porteur: 'p.martin' })
+  const s = await post('/reviews', { typeInstance: 'comite_investissement', date: '2027-01-26', dureeMin: 60 })
   expect(s.statusCode).toBe(200)
   return s.json().id as string
 }
@@ -70,7 +70,7 @@ describe('revues d\'engagement : routes', () => {
     expect(options.statusCode).toBe(200)
     const doc = await patch('/decisions/committee/DEC-001/document', { document: { nature: 'lien', url: 'https://documents.exemple.fr/revue/note.pdf', libelle: 'Note' } })
     expect(doc.json().document).toMatchObject({ nature: 'lien', libelle: 'Note' })
-    expect((await post('/decisions/DEC-001/soumettre', {})).statusCode).toBe(200)
+    expect((await post('/decisions/adr/DEC-001/submit', {})).statusCode).toBe(200)
 
     const revue = await get('/decisions/committee/DEC-001/review', 'decideur')
     expect(revue.statusCode).toBe(200)
@@ -78,8 +78,8 @@ describe('revues d\'engagement : routes', () => {
       decision: { id: 'DEC-001', statut: 'soumise' }, revue: { id: 'INI-001-E1' }, document: { format: 'PDF' }, prerempli: { optionRetenue: 'O1', choix: 'valide' }, gestes: { rendre: { permis: true } },
     })
 
-    // L'ancien chemin de décision ne tranche plus une décision de revue ; le chemin dédié, réservé au décideur, la rend.
-    expect((await post('/decisions/DEC-001/decider', { issue: 'accepte', motif: 'Séance' }, 'decideur')).json()).toMatchObject({ erreur: { code: 'validation', detail: 'utiliser_rendre_decision' } })
+    // Le chemin des ADR ne tranche pas une décision de revue ; le chemin dédié, réservé au décideur, la rend.
+    expect((await post('/decisions/adr/DEC-001/decide', { issue: 'accepte', motif: 'Séance' }, 'decideur')).json()).toMatchObject({ erreur: { code: 'validation', detail: 'utiliser_rendre_decision' } })
     expect((await post('/decisions/committee/DEC-001/render', { optionRetenue: 'O1', choix: 'valide' }, 'arch')).statusCode).toBe(403)
     const rendue = await post('/decisions/committee/DEC-001/render', { optionRetenue: 'O1', choix: 'valide' }, 'decideur')
     expect(rendue.statusCode).toBe(200)
@@ -110,14 +110,10 @@ describe('revues d\'engagement : routes', () => {
     expect((await get('/initiatives/INI-099/reviews')).statusCode).toBe(404)
   })
 
-  it('une route d\'une autre initiative que celle de la revue est refusée ; l\'ancien chemin /commandes/<nom> reste servi, déprécié', async () => {
+  it('une route d\'une autre initiative que celle de la revue est refusée ', async () => {
     await preparer()
-    await post('/commandes/creerInitiative', { titre: 'ERP', categorie: 'evolution' })
+    await post('/initiatives', { titre: 'ERP', categorie: 'evolution' })
     await post('/initiatives/INI-001/reviews', { type: 'a' })
     expect((await patch('/initiatives/INI-002/reviews/INI-001-E1', { precision: 'x' })).statusCode).toBe(400)
-    const alias = await post('/commandes/modifierRevue', { id: 'INI-001', revue: 'INI-001-E1', precision: 'Alias' })
-    expect(alias.statusCode).toBe(200)
-    expect(alias.headers['deprecation']).toBe('true')
-    expect(alias.headers['link']).toContain('/initiatives/{id}/reviews/{revue}')
   })
 })

@@ -2,8 +2,8 @@ import { composerRevues, EntreeDefinirDocumentDecision, EntreeDefinirOptionsDeci
 import { DecisionId, IniId, RevueEngagement, RevueIniId, type Result } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { actionLue, compterAlias, decrire } from './catalogue.ts'
-import { CHEMINS, cheminAlias, parametresDe } from './chemins.ts'
+import { actionLue, decrire } from './catalogue.ts'
+import { CHEMINS, parametresDe } from './chemins.ts'
 import { repondre, type DepsRoutes, type Schema } from './routes-aide.ts'
 import { sortieObjet } from './routes-communs.ts'
 import { SortieDecisionRevue, SortieRevues } from './routes-revues-sorties.ts'
@@ -18,9 +18,8 @@ const commandeRevue = <E extends Schema, S>(
 ): void => {
   const cible = CHEMINS[nom]
   if (cible === undefined) throw new Error(`chemin manquant pour ${nom}`)
-  const alias = cheminAlias(nom)
-  decrire(serveur, { methode: cible.methode, chemin: cible.chemin, operation: nom, nature: 'commande', action: nom in PERMISSIONS ? nom : null, entree, sortie, alias })
-  const gerer = (parametres: readonly string[], ancien: boolean) => async (req: FastifyRequest, reponse: FastifyReply): Promise<FastifyReply> => {
+  decrire(serveur, { methode: cible.methode, chemin: cible.chemin, operation: nom, nature: 'commande', action: nom in PERMISSIONS ? nom : null, entree, sortie })
+  const gerer = (parametres: readonly string[]) => async (req: FastifyRequest, reponse: FastifyReply): Promise<FastifyReply> => {
     const params = req.params as Record<string, string>
     const corps = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as object
     const lu = entree.safeParse(parametres.length === 0 ? req.body : { ...corps, ...Object.fromEntries(parametres.map((p) => [p, params[p]])) })
@@ -28,15 +27,10 @@ const commandeRevue = <E extends Schema, S>(
       const [p] = lu.error.issues
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
-    if (ancien) {
-      compterAlias(serveur, alias)
-      reponse.header('deprecation', 'true').header('link', `<${cible.chemin.replaceAll(/:([A-Za-z_]+)/g, '{$1}')}>; rel="successor-version"`)
-    }
     const cas = composerRevues({ ...deps, identite: req.identite })
     return repondre(reponse, await appeler(cas, lu.data), sortie, 200, deps.extensions)
   }
-  serveur.route({ method: cible.methode, url: cible.chemin, handler: gerer(parametresDe(cible.chemin), false) })
-  serveur.post(alias, gerer([], true))
+  serveur.route({ method: cible.methode, url: cible.chemin, handler: gerer(parametresDe(cible.chemin)) })
 }
 
 const lectureRevue = <E extends Schema, S>(
