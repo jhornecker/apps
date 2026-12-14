@@ -90,6 +90,7 @@
 | PATCH | `/budget/initiatives/:id/start` | commande | definirDemarrage | architecte, porteur |
 | PATCH | `/budget/initiatives/:id/status` | commande | definirStatutBudget | architecte, decideur |
 | PATCH | `/budget/initiatives/:id/sub-envelopes` | commande | definirSousEnveloppes | architecte, porteur |
+| GET | `/budget/initiatives/:id/totals` | lecture | lireTotauxInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/snapshots/:id/comparison` | lecture | comparerSnapshot | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/snapshots/:id/record` | lecture | previsualiserActe | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/snapshots/:id/record` | commande | acterSnapshot | architecte, decideur, porteur |
@@ -283,6 +284,8 @@
 | GET | `/portfolios` | lecture | lirePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/portfolios` | commande | creerPortefeuille | architecte |
 | PATCH | `/portfolios/:code` | commande | modifierPortefeuille | architecte |
+| GET | `/portfolios/:code/summary` | lecture | lireSynthesePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/portfolios/summaries` | lecture | lireSynthesePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/rating/estate` | lecture | lireNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/rating/export` | lecture | exporterNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/rating/request-proposals` | commande | demanderPropositionsNotation | architecte |

@@ -17926,6 +17926,293 @@
         }
       }
     },
+    "/budget/initiatives/{id}/totals": {
+      "get": {
+        "operationId": "get_budget_initiatives_id_totals",
+        "summary": "Lire totaux initiative",
+        "tags": [
+          "budget"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireTotauxInitiative",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "exercice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^EXE-\\d{4}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "unite": {
+                      "type": "string",
+                      "const": "EUR"
+                    },
+                    "initiative": {
+                      "type": "string",
+                      "pattern": "^INI-\\d{3,}$"
+                    },
+                    "exercice": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^EXE-\\d{4}$"
+                        },
+                        "titre": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "titre"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "periode": {
+                      "type": "object",
+                      "properties": {
+                        "debut": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_5609e847848e"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "fin": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_5609e847848e"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "debut",
+                        "fin"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "demande": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "sousEnveloppes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "libelle": {
+                                "type": "string"
+                              },
+                              "nature": {
+                                "type": "string"
+                              },
+                              "montant": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "libelle",
+                              "nature",
+                              "montant"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "accompagnement": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "sousEnveloppes",
+                        "accompagnement"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "accorde": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "capex": {
+                      "type": "number"
+                    },
+                    "opex": {
+                      "type": "number"
+                    },
+                    "run": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "annuel": {
+                              "type": "number"
+                            },
+                            "debut": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_5609e847848e"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "annuel",
+                            "debut"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exerciceCourant": {
+                      "type": "object",
+                      "properties": {
+                        "build": {
+                          "type": "number"
+                        },
+                        "run": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "build",
+                        "run",
+                        "total"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "anneesPrecedentes": {
+                      "type": "number"
+                    },
+                    "consomme": {
+                      "type": "null"
+                    },
+                    "consommeSuivi": {
+                      "type": "boolean",
+                      "const": false
+                    },
+                    "statutBudget": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "entrant_roadmap",
+                                "qualifiee",
+                                "engagee",
+                                "non_retenue"
+                              ]
+                            },
+                            "libelle": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "libelle"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "unite",
+                    "initiative",
+                    "exercice",
+                    "periode",
+                    "demande",
+                    "accorde",
+                    "capex",
+                    "opex",
+                    "run",
+                    "exerciceCourant",
+                    "anneesPrecedentes",
+                    "consomme",
+                    "consommeSuivi",
+                    "statutBudget"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/budget/snapshots/{id}/comparison": {
       "get": {
         "operationId": "get_budget_snapshots_id_comparison",
@@ -47557,6 +47844,139 @@
         }
       }
     },
+    "/portfolios/{code}/summary": {
+      "get": {
+        "operationId": "get_portfolios_code_summary",
+        "summary": "Lire synthese portefeuilles",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireSynthesePortefeuilles",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            }
+          },
+          {
+            "name": "exercice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^EXE-\\d{4}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_dd706479e9dee31c"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/portfolios/summaries": {
+      "get": {
+        "operationId": "get_portfolios_summaries",
+        "summary": "Lire synthese portefeuilles",
+        "tags": [
+          "portefeuilles"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireSynthesePortefeuilles",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "exercice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^EXE-\\d{4}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_dd706479e9dee31c"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/rating/estate": {
       "get": {
         "operationId": "get_rating_estate",
@@ -63824,6 +64244,169 @@
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
       },
+      "S_25a19b041da4f08e": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "libelle": {
+          "type": "string"
+        },
+        "exercice": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^EXE-\\d{4}$"
+                },
+                "titre": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "titre"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unite": {
+          "type": "string",
+          "const": "EUR"
+        },
+        "budget": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "non_autorise",
+            "sans_exercice",
+            "hors_exercice"
+          ]
+        },
+        "enveloppe": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "arbitre": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "engage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "projete": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "atterrissage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "etat": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "dedans",
+                "depasse",
+                "sans_enveloppe"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reste": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "depassement": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "equipes": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "coutAnnuel": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "ecart": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "nombre",
+                "coutAnnuel",
+                "ecart"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initiatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "statut": {
+                "type": "string"
+              },
+              "libelle": {
+                "type": "string"
+              },
+              "nombre": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "statut",
+              "libelle",
+              "nombre"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
       "S_25c8ab2771abf859": {
         "type": "object",
         "properties": {
@@ -71975,6 +72558,30 @@
             "$ref": "#/components/schemas/S_06922a365af21079"
           }
         ]
+      },
+      "S_688c4244275fc5d5": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_25a19b041da4f08e"
+        },
+        "required": [
+          "code",
+          "libelle",
+          "exercice",
+          "unite",
+          "budget",
+          "enveloppe",
+          "arbitre",
+          "engage",
+          "projete",
+          "atterrissage",
+          "etat",
+          "reste",
+          "depassement",
+          "equipes",
+          "initiatives"
+        ],
+        "additionalProperties": false
       },
       "S_6904745f3432d666": {
         "type": "object",
@@ -83808,6 +84415,13 @@
           "lien"
         ],
         "additionalProperties": false
+      },
+      "S_dd706479e9dee31c": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_688c4244275fc5d5"
+        }
       },
       "S_dd727cf3f52e": {
         "type": "object",
