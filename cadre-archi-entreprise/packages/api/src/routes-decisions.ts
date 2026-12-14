@@ -19,7 +19,7 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
     portefeuille: CodeParametre.nullable().optional(), decideur: optionnel(z.string().max(200)),
   }), z.object({ decision: Objet, corps: z.enum(['redige', 'vide']) }), (c, e) => c.proposerArbitrage(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'soumettreDecision', strict({ id: DecisionId, motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.soumettreDecision(e))
-  commande(serveur, deps, 'desinscrireAdr', strict({ revue: InstanceId, adr: DecisionId }), sortieObjet, (c, e) => c.desinscrireAdr(e))
+  commande(serveur, deps, 'desinscrireAdr', strict({ revue: InstanceId, id: DecisionId }), sortieObjet, (c, e) => c.desinscrireAdr(e))
   commande(serveur, deps, 'inscrireAdrARevue', strict({
     id: DecisionId, revue: InstanceId, ordre: optionnel(z.number().int().min(1)), dureeMin: optionnel(z.number().int().min(1)),
   }), sortieObjet, (c, e) => c.inscrireAdrARevue(e))

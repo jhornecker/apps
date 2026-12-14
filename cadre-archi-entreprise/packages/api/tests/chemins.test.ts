@@ -29,8 +29,8 @@ beforeEach(async () => {
 
 describe('outils de chemin', () => {
   it('les paramètres d’un chemin sont ceux qui suivent un deux-points', () => {
-    expect(parametresDe('/lots/:lot/changer-statut')).toEqual(['lot'])
-    expect(parametresDe('/initiatives/:initiative/lots')).toEqual(['initiative'])
+    expect(parametresDe('/work-packages/:lot/change-status')).toEqual(['lot'])
+    expect(parametresDe('/initiatives/:initiative/work-packages')).toEqual(['initiative'])
   })
 })
 
@@ -66,12 +66,12 @@ describe('chemins par ressource des lots', () => {
 
   it("le nouveau chemin et l'ancien donnent la même réponse", async () => {
     const ini = await creer()
-    const nouveau = await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/lots`, headers: entetes('arch'), payload: corpsLot })
+    const nouveau = await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/work-packages`, headers: entetes('arch'), payload: corpsLot })
     const ancien = await serveur.inject({ method: 'POST', url: '/commandes/ajouterLot', headers: entetes('arch'), payload: { ...corpsLot, initiative: ini } })
     expect(nouveau.statusCode).toBe(200)
     expect(ancien.statusCode).toBe(200)
     expect(ancien.headers['deprecation']).toBe('true')
-    expect(ancien.headers['link']).toContain('/initiatives/{initiative}/lots')
+    expect(ancien.headers['link']).toContain('/initiatives/{initiative}/work-packages')
     expect(nouveau.headers['deprecation']).toBeUndefined()
     expect(Object.keys(nouveau.json<object>())).toEqual(Object.keys(ancien.json<object>()))
     expect(compteursAlias(serveur).get('/commandes/ajouterLot')).toBe(1)
@@ -79,24 +79,24 @@ describe('chemins par ressource des lots', () => {
 
   it('modifie, change le statut puis supprime un lot par son chemin', async () => {
     const ini = await creer()
-    const lot = (await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/lots`, headers: entetes('arch'), payload: corpsLot })).json<{ lots: { id: string }[] }>().lots[0]?.id ?? ''
+    const lot = (await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/work-packages`, headers: entetes('arch'), payload: corpsLot })).json<{ lots: { id: string }[] }>().lots[0]?.id ?? ''
     expect(lot).toMatch(/-L1$/)
-    expect((await serveur.inject({ method: 'PATCH', url: `/lots/${lot}`, headers: entetes('arch'), payload: { titre: 'Socle v2' } })).statusCode).toBe(200)
-    expect((await serveur.inject({ method: 'POST', url: `/lots/${lot}/changer-statut`, headers: entetes('arch'), payload: { vers: 'en_cours' } })).statusCode).toBeLessThan(500)
-    expect((await serveur.inject({ method: 'DELETE', url: `/lots/${lot}`, headers: entetes('arch') })).statusCode).toBe(200)
+    expect((await serveur.inject({ method: 'PATCH', url: `/work-packages/${lot}`, headers: entetes('arch'), payload: { titre: 'Socle v2' } })).statusCode).toBe(200)
+    expect((await serveur.inject({ method: 'POST', url: `/work-packages/${lot}/change-status`, headers: entetes('arch'), payload: { vers: 'en_cours' } })).statusCode).toBeLessThan(500)
+    expect((await serveur.inject({ method: 'DELETE', url: `/work-packages/${lot}`, headers: entetes('arch') })).statusCode).toBe(200)
   })
 
   it("l'identifiant du chemin l'emporte sur celui du corps, et les droits restent ceux de la commande", async () => {
     const ini = await creer()
-    const r = await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/lots`, headers: entetes('lecteur'), payload: { ...corpsLot, initiative: 'INI-999' } })
+    const r = await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/work-packages`, headers: entetes('lecteur'), payload: { ...corpsLot, initiative: 'INI-999' } })
     expect(r.statusCode).toBe(403)
-    const autre = await serveur.inject({ method: 'PATCH', url: '/lots/pas-un-lot', headers: entetes('arch'), payload: {} })
+    const autre = await serveur.inject({ method: 'PATCH', url: '/work-packages/pas-un-lot', headers: entetes('arch'), payload: {} })
     expect(autre.statusCode).toBe(400)
   })
 
   it('le catalogue porte le nouveau chemin et l’alias, sous le même nom d’opération', () => {
     const e = catalogueDe(serveur).find((x) => x.operation === 'modifierLot')
-    expect(e).toMatchObject({ methode: 'PATCH', chemin: '/lots/:lot', alias: '/commandes/modifierLot' })
+    expect(e).toMatchObject({ methode: 'PATCH', chemin: '/work-packages/:lot', alias: '/commandes/modifierLot' })
     for (const nom of Object.keys(CHEMINS)) expect(catalogueDe(serveur).filter((x) => x.operation === nom)).toHaveLength(1)
   })
 })

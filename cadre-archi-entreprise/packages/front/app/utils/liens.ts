@@ -71,7 +71,7 @@ export const LISTES_INVERSES: Readonly<Record<string, ListeInverse>> = {
       champs: [{ cle: 'id', kind: 'reference', requis: true, types: ['decision'], statuts: ['soumise'] }],
     },
     commandeRetrait: 'desinscrireAdr',
-    corpsRetrait: (revue, adr) => ({ revue, adr }),
+    corpsRetrait: (revue, adr) => ({ revue, id: adr }),
   },
 }
 

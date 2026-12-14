@@ -250,7 +250,8 @@ export const genererChemins = (catalogue: readonly EntreeCatalogue[]): string =>
     return [`## \`${ressource}\` (${String(entrees.length)})`, '', '| Type | Nouveau chemin | Ancien chemin | Opération |', '| --- | --- | --- | --- |', ...lignes, '']
   })
   return ['# Chemins des commandes par ressource', '', `Généré du catalogue (\`pnpm catalogue:api\`) : ${String(migrees.length)} commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).`,
-    'Un geste est le dernier segment du chemin, à l\'infinitif. Les anciens chemins `/commandes/<nom>` restent en alias déprécié pendant la migration.', '', ...sections].join('\n')
+    'Chemins en anglais (les noms d\'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l\'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` restent en alias déprécié pendant la migration.', '',
+    '**Lire les paramètres de chemin** : `{id}` est l\'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d\'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d\'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).', '', ...sections].join('\n')
 }
 
 /**

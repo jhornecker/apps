@@ -1,145 +1,130 @@
 # Chemins des commandes par ressource
 
 Généré du catalogue (`pnpm catalogue:api`) : 197 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
-Un geste est le dernier segment du chemin, à l'infinitif. Les anciens chemins `/commandes/<nom>` restent en alias déprécié pendant la migration.
+Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` restent en alias déprécié pendant la migration.
+
+**Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
 
 ## `/adherences` (3)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Geste | POST `/adherences/{a}/{b}/generer-note-arbitrage` | `POST /commandes/genererNoteArbitrage` | genererNoteArbitrage |
-| Geste | POST `/adherences/{a}/{b}/proposer-qualification` | `POST /commandes/proposerQualificationAdherence` | proposerQualificationAdherence |
-| Geste | POST `/adherences/{a}/{b}/qualifier` | `POST /commandes/qualifierAdherence` | qualifierAdherence |
+| Créer | POST `/adherences/{a}/{b}/generate-arbitration-note` | `POST /commandes/genererNoteArbitrage` | genererNoteArbitrage |
+| Créer | POST `/adherences/{a}/{b}/propose-qualification` | `POST /commandes/proposerQualificationAdherence` | proposerQualificationAdherence |
+| Créer | POST `/adherences/{a}/{b}/qualify` | `POST /commandes/qualifierAdherence` | qualifierAdherence |
 
 ## `/applications` (20)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/applications` | `POST /commandes/creerApplication` | creerApplication |
+| Créer | POST `/applications/{id}/adequacy/functional/preview` | `POST /commandes/apercuAdequationFonctionnelle` | apercuAdequationFonctionnelle |
+| Créer | POST `/applications/{id}/adequacy/functional/rate` | `POST /commandes/noterAdequationFonctionnelle` | noterAdequationFonctionnelle |
+| Créer | POST `/applications/{id}/adequacy/technical/preview` | `POST /commandes/apercuAdequationTechnique` | apercuAdequationTechnique |
+| Créer | POST `/applications/{id}/adequacy/technical/rate` | `POST /commandes/noterAdequationTechnique` | noterAdequationTechnique |
+| Créer | POST `/applications/{id}/dismiss-proposal` | `POST /commandes/ecarterPropositionNotation` | ecarterPropositionNotation |
+| Créer | POST `/applications/{id}/graph/validate` | `POST /commandes/validerGrapheApplication` | validerGrapheApplication |
+| Créer | POST `/applications/{id}/mark-rating-reviewed` | `POST /commandes/marquerNotationRevue` | marquerNotationRevue |
+| Créer | POST `/applications/{id}/rate` | `POST /commandes/noterApplication` | noterApplication |
+| Créer | POST `/applications/{id}/resolve-contradiction` | `POST /commandes/trancherContradictionApplication` | trancherContradictionApplication |
+| Créer | POST `/applications/{id}/schema/export` | `POST /commandes/exporterSchemaApplication` | exporterSchemaApplication |
+| Créer | POST `/applications/{id}/select-proposals` | `POST /commandes/retenirPropositionsNotation` | retenirPropositionsNotation |
+| Créer | POST `/applications/{id}/select-ratings` | `POST /commandes/retenirNotes` | retenirNotes |
+| Créer | POST `/applications/{id}/verdicts/dismiss-proposal` | `POST /commandes/ecarterVerdictProposeApplication` | ecarterVerdictProposeApplication |
+| Créer | POST `/applications/{id}/verdicts/open-non-conformity` | `POST /commandes/ouvrirNcDepuisVerdict` | ouvrirNcDepuisVerdict |
+| Créer | POST `/applications/{id}/verdicts/propose` | `POST /commandes/proposerVerdictsApplication` | proposerVerdictsApplication |
+| Créer | POST `/applications/{id}/verdicts/select-proposals` | `POST /commandes/retenirVerdictsProposesApplication` | retenirVerdictsProposesApplication |
 | Modifier | PATCH `/applications/{id}` | `POST /commandes/mettreAJourApplication` | mettreAJourApplication |
-| Modifier | PATCH `/applications/{id}/criteres` | `POST /commandes/renseignerCriteres` | renseignerCriteres |
-| Modifier | PATCH `/applications/{id}/graphe` | `POST /commandes/modifierGrapheApplication` | modifierGrapheApplication |
-| Geste | POST `/applications/{id}/adequation/fonctionnelle/apercu` | `POST /commandes/apercuAdequationFonctionnelle` | apercuAdequationFonctionnelle |
-| Geste | POST `/applications/{id}/adequation/fonctionnelle/noter` | `POST /commandes/noterAdequationFonctionnelle` | noterAdequationFonctionnelle |
-| Geste | POST `/applications/{id}/adequation/technique/apercu` | `POST /commandes/apercuAdequationTechnique` | apercuAdequationTechnique |
-| Geste | POST `/applications/{id}/adequation/technique/noter` | `POST /commandes/noterAdequationTechnique` | noterAdequationTechnique |
-| Geste | POST `/applications/{id}/ecarter-proposition` | `POST /commandes/ecarterPropositionNotation` | ecarterPropositionNotation |
-| Geste | POST `/applications/{id}/graphe/valider` | `POST /commandes/validerGrapheApplication` | validerGrapheApplication |
-| Geste | POST `/applications/{id}/marquer-notation-revue` | `POST /commandes/marquerNotationRevue` | marquerNotationRevue |
-| Geste | POST `/applications/{id}/noter` | `POST /commandes/noterApplication` | noterApplication |
-| Geste | POST `/applications/{id}/retenir-notes` | `POST /commandes/retenirNotes` | retenirNotes |
-| Geste | POST `/applications/{id}/retenir-propositions` | `POST /commandes/retenirPropositionsNotation` | retenirPropositionsNotation |
-| Geste | POST `/applications/{id}/schema/exporter` | `POST /commandes/exporterSchemaApplication` | exporterSchemaApplication |
-| Geste | POST `/applications/{id}/trancher-contradiction` | `POST /commandes/trancherContradictionApplication` | trancherContradictionApplication |
-| Geste | POST `/applications/{id}/verdicts/ecarter-proposition` | `POST /commandes/ecarterVerdictProposeApplication` | ecarterVerdictProposeApplication |
-| Geste | POST `/applications/{id}/verdicts/ouvrir-nc` | `POST /commandes/ouvrirNcDepuisVerdict` | ouvrirNcDepuisVerdict |
-| Geste | POST `/applications/{id}/verdicts/proposer` | `POST /commandes/proposerVerdictsApplication` | proposerVerdictsApplication |
-| Geste | POST `/applications/{id}/verdicts/retenir-propositions` | `POST /commandes/retenirVerdictsProposesApplication` | retenirVerdictsProposesApplication |
+| Modifier | PATCH `/applications/{id}/criteria` | `POST /commandes/renseignerCriteres` | renseignerCriteres |
+| Modifier | PATCH `/applications/{id}/graph` | `POST /commandes/modifierGrapheApplication` | modifierGrapheApplication |
 
-## `/budget/campagnes` (5)
+## `/budget/campaigns` (5)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Créer | POST `/budget/campagnes/{campagne}/portefeuilles` | `POST /commandes/ajouterPortefeuilleACampagne` | ajouterPortefeuilleACampagne |
-| Modifier | PATCH `/budget/campagnes/{campagne}` | `POST /commandes/modifierCampagne` | modifierCampagne |
-| Geste | POST `/budget/campagnes/{campagne}/annuler-ouverture` | `POST /commandes/annulerOuvertureCampagne` | annulerOuvertureCampagne |
-| Geste | POST `/budget/campagnes/{campagne}/cloturer` | `POST /commandes/cloturerCampagne` | cloturerCampagne |
-| Geste | POST `/budget/campagnes/{campagne}/rouvrir` | `POST /commandes/rouvrirCampagne` | rouvrirCampagne |
+| Créer | POST `/budget/campaigns/{campagne}/cancel-opening` | `POST /commandes/annulerOuvertureCampagne` | annulerOuvertureCampagne |
+| Créer | POST `/budget/campaigns/{campagne}/close` | `POST /commandes/cloturerCampagne` | cloturerCampagne |
+| Créer | POST `/budget/campaigns/{campagne}/portfolios` | `POST /commandes/ajouterPortefeuilleACampagne` | ajouterPortefeuilleACampagne |
+| Créer | POST `/budget/campaigns/{campagne}/reopen` | `POST /commandes/rouvrirCampagne` | rouvrirCampagne |
+| Modifier | PATCH `/budget/campaigns/{campagne}` | `POST /commandes/modifierCampagne` | modifierCampagne |
 
-## `/budget/exercices` (12)
+## `/budget/fiscal-years` (12)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Créer | POST `/budget/exercices` | `POST /commandes/creerExercice` | creerExercice |
-| Créer | POST `/budget/exercices/{exercice}/campagnes` | `POST /commandes/ouvrirCampagne` | ouvrirCampagne |
-| Créer | POST `/budget/exercices/{exercice}/snapshots` | `POST /commandes/prendreSnapshot` | prendreSnapshot |
-| Modifier | PATCH `/budget/exercices/{id}/fonctions-transverses/{code}` | `POST /commandes/definirFonctionTransverse` | definirFonctionTransverse |
-| Modifier | PATCH `/budget/exercices/{id}/parametres` | `POST /commandes/definirParametresExercice` | definirParametresExercice |
-| Modifier | PATCH `/budget/exercices/{id}/portefeuilles/{portefeuille}` | `POST /commandes/definirParametresPortefeuilleExercice` | definirParametresPortefeuilleExercice |
-| Geste | POST `/budget/exercices/{exercice}/appliquer-lissage` | `POST /commandes/appliquerLissageCampagne` | appliquerLissageCampagne |
-| Geste | POST `/budget/exercices/{exercice}/arbitrer` | `POST /commandes/arbitrerInitiatives` | arbitrerInitiatives |
-| Geste | POST `/budget/exercices/{exercice}/cloturer` | `POST /commandes/cloturerExercice` | cloturerExercice |
-| Geste | POST `/budget/exercices/{exercice}/ouvrir-suivant` | `POST /commandes/ouvrirExerciceSuivant` | ouvrirExerciceSuivant |
-| Geste | POST `/budget/exercices/{exercice}/proposer-lissage` | `POST /commandes/proposerLissageCampagne` | proposerLissageCampagne |
-| Geste | POST `/budget/exercices/{exercice}/reprendre-engagees` | `POST /commandes/reprendreEngagees` | reprendreEngagees |
+| Créer | POST `/budget/fiscal-years` | `POST /commandes/creerExercice` | creerExercice |
+| Créer | POST `/budget/fiscal-years/{exercice}/apply-smoothing` | `POST /commandes/appliquerLissageCampagne` | appliquerLissageCampagne |
+| Créer | POST `/budget/fiscal-years/{exercice}/arbitrate` | `POST /commandes/arbitrerInitiatives` | arbitrerInitiatives |
+| Créer | POST `/budget/fiscal-years/{exercice}/campaigns` | `POST /commandes/ouvrirCampagne` | ouvrirCampagne |
+| Créer | POST `/budget/fiscal-years/{exercice}/close` | `POST /commandes/cloturerExercice` | cloturerExercice |
+| Créer | POST `/budget/fiscal-years/{exercice}/open-next` | `POST /commandes/ouvrirExerciceSuivant` | ouvrirExerciceSuivant |
+| Créer | POST `/budget/fiscal-years/{exercice}/propose-smoothing` | `POST /commandes/proposerLissageCampagne` | proposerLissageCampagne |
+| Créer | POST `/budget/fiscal-years/{exercice}/resume-committed` | `POST /commandes/reprendreEngagees` | reprendreEngagees |
+| Créer | POST `/budget/fiscal-years/{exercice}/snapshots` | `POST /commandes/prendreSnapshot` | prendreSnapshot |
+| Modifier | PATCH `/budget/fiscal-years/{id}/cross-functions/{code}` | `POST /commandes/definirFonctionTransverse` | definirFonctionTransverse |
+| Modifier | PATCH `/budget/fiscal-years/{id}/parameters` | `POST /commandes/definirParametresExercice` | definirParametresExercice |
+| Modifier | PATCH `/budget/fiscal-years/{id}/portfolios/{portefeuille}` | `POST /commandes/definirParametresPortefeuilleExercice` | definirParametresPortefeuilleExercice |
 
 ## `/budget/initiatives` (12)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Modifier | PATCH `/budget/initiatives/{id}/annotation-arbitrage` | `POST /commandes/definirAnnotationArbitrage` | definirAnnotationArbitrage |
-| Modifier | PATCH `/budget/initiatives/{id}/demarrage` | `POST /commandes/definirDemarrage` | definirDemarrage |
-| Modifier | PATCH `/budget/initiatives/{id}/etalement` | `POST /commandes/definirEtalement` | definirEtalement |
+| Créer | POST `/budget/initiatives/{id}/record-adjustment` | `POST /commandes/acterAjustement` | acterAjustement |
+| Créer | POST `/budget/initiatives/{id}/remove-from-campaign` | `POST /commandes/retirerDeCampagne` | retirerDeCampagne |
+| Créer | POST `/budget/initiatives/{id}/revise-remaining-work` | `POST /commandes/reviserResteAFaire` | reviserResteAFaire |
+| Créer | POST `/budget/initiatives/{id}/select` | `POST /commandes/retenirInitiative` | retenirInitiative |
+| Créer | POST `/budget/initiatives/{id}/select-in-campaign` | `POST /commandes/retenirDansCampagne` | retenirDansCampagne |
+| Modifier | PATCH `/budget/initiatives/{id}/arbitration-note` | `POST /commandes/definirAnnotationArbitrage` | definirAnnotationArbitrage |
+| Modifier | PATCH `/budget/initiatives/{id}/cross-cutting` | `POST /commandes/definirTransversesInitiative` | definirTransversesInitiative |
 | Modifier | PATCH `/budget/initiatives/{id}/run` | `POST /commandes/definirRunInitiative` | definirRunInitiative |
-| Modifier | PATCH `/budget/initiatives/{id}/sous-enveloppes` | `POST /commandes/definirSousEnveloppes` | definirSousEnveloppes |
-| Modifier | PATCH `/budget/initiatives/{id}/statut` | `POST /commandes/definirStatutBudget` | definirStatutBudget |
-| Modifier | PATCH `/budget/initiatives/{id}/transverses` | `POST /commandes/definirTransversesInitiative` | definirTransversesInitiative |
-| Geste | POST `/budget/initiatives/{id}/acter-ajustement` | `POST /commandes/acterAjustement` | acterAjustement |
-| Geste | POST `/budget/initiatives/{id}/retenir` | `POST /commandes/retenirInitiative` | retenirInitiative |
-| Geste | POST `/budget/initiatives/{id}/retenir-dans-campagne` | `POST /commandes/retenirDansCampagne` | retenirDansCampagne |
-| Geste | POST `/budget/initiatives/{id}/retirer-de-campagne` | `POST /commandes/retirerDeCampagne` | retirerDeCampagne |
-| Geste | POST `/budget/initiatives/{id}/reviser-reste-a-faire` | `POST /commandes/reviserResteAFaire` | reviserResteAFaire |
+| Modifier | PATCH `/budget/initiatives/{id}/spreading` | `POST /commandes/definirEtalement` | definirEtalement |
+| Modifier | PATCH `/budget/initiatives/{id}/start` | `POST /commandes/definirDemarrage` | definirDemarrage |
+| Modifier | PATCH `/budget/initiatives/{id}/status` | `POST /commandes/definirStatutBudget` | definirStatutBudget |
+| Modifier | PATCH `/budget/initiatives/{id}/sub-envelopes` | `POST /commandes/definirSousEnveloppes` | definirSousEnveloppes |
 
 ## `/budget/snapshots` (1)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Geste | POST `/budget/snapshots/{id}/acter` | `POST /commandes/acterSnapshot` | acterSnapshot |
+| Créer | POST `/budget/snapshots/{id}/record` | `POST /commandes/acterSnapshot` | acterSnapshot |
 
-## `/capacites` (3)
+## `/capabilities` (3)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Créer | POST `/capacites` | `POST /commandes/creerCapacite` | creerCapacite |
-| Retirer | DELETE `/capacites/{id}` | `POST /commandes/supprimerCapacite` | supprimerCapacite |
-| Geste | POST `/capacites/{id}/rattacher` | `POST /commandes/rattacherCapacite` | rattacherCapacite |
+| Créer | POST `/capabilities` | `POST /commandes/creerCapacite` | creerCapacite |
+| Créer | POST `/capabilities/{id}/attach` | `POST /commandes/rattacherCapacite` | rattacherCapacite |
+| Retirer | DELETE `/capabilities/{id}` | `POST /commandes/supprimerCapacite` | supprimerCapacite |
 
 ## `/chat/conversations` (11)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/chat/conversations` | `POST /commandes/creerConversation` | creerConversation |
-| Modifier | PATCH `/chat/conversations/{conversation}/propositions/{proposition}` | `POST /commandes/modifierProposition` | modifierProposition |
-| Retirer | DELETE `/chat/conversations/{conversation}/fichiers/{fichier}` | `POST /commandes/retirerFichierChat` | retirerFichierChat |
+| Créer | POST `/chat/conversations/{conversation}/proposals/{proposition}/cancel` | `POST /commandes/annulerProposition` | annulerProposition |
+| Créer | POST `/chat/conversations/{conversation}/proposals/{proposition}/confirm` | `POST /commandes/confirmerProposition` | confirmerProposition |
+| Créer | POST `/chat/conversations/{conversation}/proposals/{proposition}/confirm-bulk` | `POST /commandes/confirmerMasse` | confirmerMasse |
+| Créer | POST `/chat/conversations/{conversation}/proposals/{proposition}/confirm-change` | `POST /commandes/confirmerModification` | confirmerModification |
+| Créer | POST `/chat/conversations/{conversation}/proposals/{proposition}/confirm-command` | `POST /commandes/confirmerCommande` | confirmerCommande |
+| Créer | POST `/chat/conversations/{conversation}/proposals/{proposition}/resume` | `POST /commandes/reprendreMasse` | reprendreMasse |
+| Créer | POST `/chat/conversations/{conversation}/proposals/{proposition}/stop` | `POST /commandes/arreterMasse` | arreterMasse |
+| Modifier | PATCH `/chat/conversations/{conversation}/proposals/{proposition}` | `POST /commandes/modifierProposition` | modifierProposition |
+| Retirer | DELETE `/chat/conversations/{conversation}/files/{fichier}` | `POST /commandes/retirerFichierChat` | retirerFichierChat |
 | Retirer | DELETE `/chat/conversations/{id}` | `POST /commandes/supprimerConversation` | supprimerConversation |
-| Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/annuler` | `POST /commandes/annulerProposition` | annulerProposition |
-| Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/arreter` | `POST /commandes/arreterMasse` | arreterMasse |
-| Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/confirmer` | `POST /commandes/confirmerProposition` | confirmerProposition |
-| Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/confirmer-commande` | `POST /commandes/confirmerCommande` | confirmerCommande |
-| Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/confirmer-masse` | `POST /commandes/confirmerMasse` | confirmerMasse |
-| Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/confirmer-modification` | `POST /commandes/confirmerModification` | confirmerModification |
-| Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/reprendre` | `POST /commandes/reprendreMasse` | reprendreMasse |
 
 ## `/decisions` (9)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Geste | POST `/decisions/{adr}/desinscrire` | `POST /commandes/desinscrireAdr` | desinscrireAdr |
-| Geste | POST `/decisions/{id}/decider` | `POST /commandes/deciderAdr` | deciderAdr |
-| Geste | POST `/decisions/{id}/generer-pack-revue` | `POST /commandes/genererPackRevue` | genererPackRevue |
-| Geste | POST `/decisions/{id}/generer-slide` | `POST /commandes/genererSlideDecision` | genererSlideDecision |
-| Geste | POST `/decisions/{id}/inscrire-a-revue` | `POST /commandes/inscrireAdrARevue` | inscrireAdrARevue |
-| Geste | POST `/decisions/{id}/remplacer` | `POST /commandes/remplacerAdr` | remplacerAdr |
-| Geste | POST `/decisions/{id}/soumettre` | `POST /commandes/soumettreDecision` | soumettreDecision |
-| Geste | POST `/decisions/proposer-arbitrage` | `POST /commandes/proposerArbitrage` | proposerArbitrage |
-| Geste | POST `/decisions/rediger-brouillon` | `POST /commandes/redigerBrouillonDecision` | redigerBrouillonDecision |
-
-## `/enjeux` (4)
-
-| Type | Nouveau chemin | Ancien chemin | Opération |
-| --- | --- | --- | --- |
-| Créer | POST `/enjeux` | `POST /commandes/creerEnjeu` | creerEnjeu |
-| Créer | POST `/enjeux/{enjeu}/resultats-cles` | `POST /commandes/ajouterResultatCle` | ajouterResultatCle |
-| Modifier | PATCH `/enjeux/{enjeu}/resultats-cles/{resultat}` | `POST /commandes/modifierResultatCle` | modifierResultatCle |
-| Retirer | DELETE `/enjeux/{enjeu}/resultats-cles/{resultat}` | `POST /commandes/retirerResultatCle` | retirerResultatCle |
-
-## `/equipes` (3)
-
-| Type | Nouveau chemin | Ancien chemin | Opération |
-| --- | --- | --- | --- |
-| Créer | POST `/equipes` | `POST /commandes/creerEquipe` | creerEquipe |
-| Modifier | PATCH `/equipes/{code}` | `POST /commandes/modifierEquipe` | modifierEquipe |
-| Geste | POST `/equipes/{equipe}/rattacher` | `POST /commandes/rattacherEquipe` | rattacherEquipe |
+| Créer | POST `/decisions/adr/{id}/decide` | `POST /commandes/deciderAdr` | deciderAdr |
+| Créer | POST `/decisions/adr/{id}/generate-review-pack` | `POST /commandes/genererPackRevue` | genererPackRevue |
+| Créer | POST `/decisions/adr/{id}/generate-slide` | `POST /commandes/genererSlideDecision` | genererSlideDecision |
+| Créer | POST `/decisions/adr/{id}/replace` | `POST /commandes/remplacerAdr` | remplacerAdr |
+| Créer | POST `/decisions/adr/{id}/submit` | `POST /commandes/soumettreDecision` | soumettreDecision |
+| Créer | POST `/decisions/adr/draft` | `POST /commandes/redigerBrouillonDecision` | redigerBrouillonDecision |
+| Créer | POST `/decisions/adr/propose-arbitration` | `POST /commandes/proposerArbitrage` | proposerArbitrage |
+| Geste | POST `/decisions/adr/{id}/register-for-review` | `POST /commandes/inscrireAdrARevue` | inscrireAdrARevue |
+| Geste | POST `/decisions/adr/{id}/unregister` | `POST /commandes/desinscrireAdr` | desinscrireAdr |
 
 ## `/gaps` (1)
 
@@ -147,210 +132,227 @@ Un geste est le dernier segment du chemin, à l'infinitif. Les anciens chemins `
 | --- | --- | --- | --- |
 | Créer | POST `/gaps` | `POST /commandes/creerGap` | creerGap |
 
-## `/idees` (10)
+## `/ideas` (10)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Modifier | PATCH `/idees/parametrage` | `POST /commandes/modifierParametrageIdees` | modifierParametrageIdees |
-| Retirer | DELETE `/idees/{id}` | `POST /commandes/supprimerIdee` | supprimerIdee |
-| Geste | POST `/idees/{id}/commenter` | `POST /commandes/commenterIdee` | commenterIdee |
-| Geste | POST `/idees/{id}/ecarter` | `POST /commandes/ecarterIdee` | ecarterIdee |
-| Geste | POST `/idees/{id}/incorporer` | `POST /commandes/incorporerIdee` | incorporerIdee |
-| Geste | POST `/idees/{id}/passer` | `POST /commandes/passerIdee` | passerIdee |
-| Geste | POST `/idees/{id}/remettre-a-etude` | `POST /commandes/remettreALEtude` | remettreALEtude |
-| Geste | POST `/idees/{id}/restaurer` | `POST /commandes/restaurerIdee` | restaurerIdee |
-| Geste | POST `/idees/{id}/soutenir` | `POST /commandes/soutenirIdee` | soutenirIdee |
-| Geste | POST `/idees/archiver` | `POST /commandes/archiverIdees` | archiverIdees |
+| Créer | POST `/ideas/{id}/comment` | `POST /commandes/commenterIdee` | commenterIdee |
+| Créer | POST `/ideas/{id}/dismiss` | `POST /commandes/ecarterIdee` | ecarterIdee |
+| Créer | POST `/ideas/{id}/incorporate` | `POST /commandes/incorporerIdee` | incorporerIdee |
+| Créer | POST `/ideas/{id}/pass` | `POST /commandes/passerIdee` | passerIdee |
+| Créer | POST `/ideas/{id}/return-to-study` | `POST /commandes/remettreALEtude` | remettreALEtude |
+| Créer | POST `/ideas/{id}/support` | `POST /commandes/soutenirIdee` | soutenirIdee |
+| Créer | POST `/ideas/archive` | `POST /commandes/archiverIdees` | archiverIdees |
+| Modifier | PATCH `/ideas/settings` | `POST /commandes/modifierParametrageIdees` | modifierParametrageIdees |
+| Retirer | DELETE `/ideas/{id}` | `POST /commandes/supprimerIdee` | supprimerIdee |
+| Geste | POST `/ideas/{id}/restore` | `POST /commandes/restaurerIdee` | restaurerIdee |
 
 ## `/imports` (6)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Geste | POST `/imports/{lot}/objets/{cle}/arbitrer-par-adr` | `POST /commandes/arbitrerObjetImporteParAdr` | arbitrerObjetImporteParAdr |
-| Geste | POST `/imports/{lot}/objets/{cle}/corriger` | `POST /commandes/corrigerObjetImporte` | corrigerObjetImporte |
-| Geste | POST `/imports/{lot}/objets/{cle}/fusionner` | `POST /commandes/fusionnerObjetImporte` | fusionnerObjetImporte |
-| Geste | POST `/imports/{lot}/objets/{cle}/rejeter` | `POST /commandes/rejeterObjetImporte` | rejeterObjetImporte |
-| Geste | POST `/imports/{lot}/objets/{cle}/valider` | `POST /commandes/validerObjetImporte` | validerObjetImporte |
-| Geste | POST `/imports/{lot}/valider-objets` | `POST /commandes/validerObjetsImportes` | validerObjetsImportes |
+| Créer | POST `/imports/{lot}/objects/{cle}/arbitrate-by-adr` | `POST /commandes/arbitrerObjetImporteParAdr` | arbitrerObjetImporteParAdr |
+| Créer | POST `/imports/{lot}/objects/{cle}/correct` | `POST /commandes/corrigerObjetImporte` | corrigerObjetImporte |
+| Créer | POST `/imports/{lot}/objects/{cle}/merge` | `POST /commandes/fusionnerObjetImporte` | fusionnerObjetImporte |
+| Créer | POST `/imports/{lot}/objects/{cle}/reject` | `POST /commandes/rejeterObjetImporte` | rejeterObjetImporte |
+| Créer | POST `/imports/{lot}/objects/{cle}/validate` | `POST /commandes/validerObjetImporte` | validerObjetImporte |
+| Créer | POST `/imports/{lot}/validate-objects` | `POST /commandes/validerObjetsImportes` | validerObjetsImportes |
 
 ## `/index` (1)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Geste | POST `/index/reconstruire` | `POST /commandes/reindexer` | reindexer |
+| Créer | POST `/index/rebuild` | `POST /commandes/reindexer` | reindexer |
 
 ## `/initiatives` (32)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/initiatives` | `POST /commandes/creerInitiative` | creerInitiative |
-| Créer | POST `/initiatives/{id}/evaluations-regles` | `POST /commandes/evaluerRegle` | evaluerRegle |
-| Créer | POST `/initiatives/{initiative}/documents-gouvernance` | `POST /commandes/definirDocumentGouvernance` | definirDocumentGouvernance |
-| Créer | POST `/initiatives/{initiative}/lots` | `POST /commandes/ajouterLot` | ajouterLot |
-| Créer | POST `/initiatives/{source}/dependances` | `POST /commandes/declarerDependance` | declarerDependance |
+| Créer | POST `/initiatives/{id}/attach-portfolio` | `POST /commandes/rattacherInitiative` | rattacherInitiative |
+| Créer | POST `/initiatives/{id}/change-stage` | `POST /commandes/changerEtapeInitiative` | changerEtapeInitiative |
+| Créer | POST `/initiatives/{id}/classify` | `POST /commandes/classerInitiative` | classerInitiative |
+| Créer | POST `/initiatives/{id}/fill-in-value` | `POST /commandes/renseignerValeur` | renseignerValeur |
+| Créer | POST `/initiatives/{id}/gates/{porte}/expectations/{code}/fill-in` | `POST /commandes/renseignerAttendu` | renseignerAttendu |
+| Créer | POST `/initiatives/{id}/gates/{porte}/propose` | `POST /commandes/proposerPorte` | proposerPorte |
+| Créer | POST `/initiatives/{id}/gates/{porte}/schedule` | `POST /commandes/planifierPorte` | planifierPorte |
+| Créer | POST `/initiatives/{id}/link` | `POST /commandes/lierInitiative` | lierInitiative |
+| Créer | POST `/initiatives/{id}/mark-delivered` | `POST /commandes/marquerInitiativeLivree` | marquerInitiativeLivree |
+| Créer | POST `/initiatives/{id}/propose-complexity` | `POST /commandes/proposerComplexite` | proposerComplexite |
+| Créer | POST `/initiatives/{id}/request-architecture-opinion` | `POST /commandes/demanderAvisArchitecture` | demanderAvisArchitecture |
+| Créer | POST `/initiatives/{id}/rule-evaluations` | `POST /commandes/evaluerRegle` | evaluerRegle |
+| Créer | POST `/initiatives/{id}/validate-complexity` | `POST /commandes/validerComplexite` | validerComplexite |
+| Créer | POST `/initiatives/{initiative}/abandon` | `POST /commandes/abandonnerInitiative` | abandonnerInitiative |
+| Créer | POST `/initiatives/{initiative}/assign-team` | `POST /commandes/affecterEquipeInitiative` | affecterEquipeInitiative |
+| Créer | POST `/initiatives/{initiative}/generate-adr-draft` | `POST /commandes/genererBrouillonAdr` | genererBrouillonAdr |
+| Créer | POST `/initiatives/{initiative}/generate-file` | `POST /commandes/genererDossier` | genererDossier |
+| Créer | POST `/initiatives/{initiative}/governance-documents` | `POST /commandes/definirDocumentGouvernance` | definirDocumentGouvernance |
+| Créer | POST `/initiatives/{initiative}/propose-comparable-decisions` | `POST /commandes/proposerDecisionsComparables` | proposerDecisionsComparables |
+| Créer | POST `/initiatives/{initiative}/reactivate` | `POST /commandes/reactiverInitiative` | reactiverInitiative |
+| Créer | POST `/initiatives/{initiative}/schemas/{niveau}/generate` | `POST /commandes/genererSchema` | genererSchema |
+| Créer | POST `/initiatives/{initiative}/schemas/{niveau}/regenerate` | `POST /commandes/regenererSchema` | regenererSchema |
+| Créer | POST `/initiatives/{initiative}/work-packages` | `POST /commandes/ajouterLot` | ajouterLot |
+| Créer | POST `/initiatives/{source}/dependencies` | `POST /commandes/declarerDependance` | declarerDependance |
 | Modifier | PATCH `/initiatives/{id}/calendrier` | `POST /commandes/definirCalendrier` | definirCalendrier |
-| Modifier | PATCH `/initiatives/{id}/priorite` | `POST /commandes/definirPriorite` | definirPriorite |
-| Modifier | PATCH `/initiatives/{id}/valeur` | `POST /commandes/noterValeur` | noterValeur |
+| Modifier | PATCH `/initiatives/{id}/priority` | `POST /commandes/definirPriorite` | definirPriorite |
+| Modifier | PATCH `/initiatives/{id}/value` | `POST /commandes/noterValeur` | noterValeur |
 | Modifier | PATCH `/initiatives/{id}/wsjf` | `POST /commandes/noterWsjf` | noterWsjf |
-| Retirer | DELETE `/initiatives/{source}/dependances/{cible}` | `POST /commandes/retirerDependance` | retirerDependance |
-| Geste | POST `/initiatives/{id}/changer-etape` | `POST /commandes/changerEtapeInitiative` | changerEtapeInitiative |
-| Geste | POST `/initiatives/{id}/classer` | `POST /commandes/classerInitiative` | classerInitiative |
-| Geste | POST `/initiatives/{id}/demander-avis-architecture` | `POST /commandes/demanderAvisArchitecture` | demanderAvisArchitecture |
-| Geste | POST `/initiatives/{id}/lier` | `POST /commandes/lierInitiative` | lierInitiative |
-| Geste | POST `/initiatives/{id}/marquer-livree` | `POST /commandes/marquerInitiativeLivree` | marquerInitiativeLivree |
-| Geste | POST `/initiatives/{id}/portes/{porte}/attendus/{code}/renseigner` | `POST /commandes/renseignerAttendu` | renseignerAttendu |
-| Geste | POST `/initiatives/{id}/portes/{porte}/planifier` | `POST /commandes/planifierPorte` | planifierPorte |
-| Geste | POST `/initiatives/{id}/portes/{porte}/proposer` | `POST /commandes/proposerPorte` | proposerPorte |
-| Geste | POST `/initiatives/{id}/proposer-complexite` | `POST /commandes/proposerComplexite` | proposerComplexite |
-| Geste | POST `/initiatives/{id}/rattacher-portefeuille` | `POST /commandes/rattacherInitiative` | rattacherInitiative |
-| Geste | POST `/initiatives/{id}/renseigner-valeur` | `POST /commandes/renseignerValeur` | renseignerValeur |
-| Geste | POST `/initiatives/{id}/repondre-qualification` | `POST /commandes/repondreQualification` | repondreQualification |
-| Geste | POST `/initiatives/{id}/valider-complexite` | `POST /commandes/validerComplexite` | validerComplexite |
-| Geste | POST `/initiatives/{initiative}/abandonner` | `POST /commandes/abandonnerInitiative` | abandonnerInitiative |
-| Geste | POST `/initiatives/{initiative}/affecter-equipe` | `POST /commandes/affecterEquipeInitiative` | affecterEquipeInitiative |
-| Geste | POST `/initiatives/{initiative}/generer-brouillon-adr` | `POST /commandes/genererBrouillonAdr` | genererBrouillonAdr |
-| Geste | POST `/initiatives/{initiative}/generer-dossier` | `POST /commandes/genererDossier` | genererDossier |
-| Geste | POST `/initiatives/{initiative}/portes/{porte}/preparer-dossier` | `POST /commandes/preparerDossierPorte` | preparerDossierPorte |
-| Geste | POST `/initiatives/{initiative}/proposer-decisions-comparables` | `POST /commandes/proposerDecisionsComparables` | proposerDecisionsComparables |
-| Geste | POST `/initiatives/{initiative}/reactiver` | `POST /commandes/reactiverInitiative` | reactiverInitiative |
-| Geste | POST `/initiatives/{initiative}/schemas/{niveau}/generer` | `POST /commandes/genererSchema` | genererSchema |
-| Geste | POST `/initiatives/{initiative}/schemas/{niveau}/regenerer` | `POST /commandes/regenererSchema` | regenererSchema |
+| Retirer | DELETE `/initiatives/{source}/dependencies/{cible}` | `POST /commandes/retirerDependance` | retirerDependance |
+| Geste | POST `/initiatives/{id}/answer-qualification` | `POST /commandes/repondreQualification` | repondreQualification |
+| Geste | POST `/initiatives/{initiative}/gates/{porte}/prepare-file` | `POST /commandes/preparerDossierPorte` | preparerDossierPorte |
 
-## `/lots` (3)
+## `/non-conformities` (7)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Modifier | PATCH `/lots/{lot}` | `POST /commandes/modifierLot` | modifierLot |
-| Retirer | DELETE `/lots/{lot}` | `POST /commandes/supprimerLot` | supprimerLot |
-| Geste | POST `/lots/{lot}/changer-statut` | `POST /commandes/changerStatutLot` | changerStatutLot |
-
-## `/lots-ecriture` (4)
-
-| Type | Nouveau chemin | Ancien chemin | Opération |
-| --- | --- | --- | --- |
-| Créer | POST `/lots-ecriture` | `POST /commandes/creerLot` | creerLot |
-| Geste | POST `/lots-ecriture/{id}/appliquer` | `POST /commandes/appliquerLot` | appliquerLot |
-| Geste | POST `/lots-ecriture/{id}/refuser` | `POST /commandes/refuserLot` | refuserLot |
-| Geste | POST `/lots-ecriture/{id}/valider` | `POST /commandes/validerLot` | validerLot |
-
-## `/nc` (7)
-
-| Type | Nouveau chemin | Ancien chemin | Opération |
-| --- | --- | --- | --- |
-| Créer | POST `/nc` | `POST /commandes/ouvrirNc` | ouvrirNc |
-| Geste | POST `/nc/{nc}/accepter-par-adr` | `POST /commandes/accepterNcParAdr` | accepterNcParAdr |
-| Geste | POST `/nc/{nc}/lever` | `POST /commandes/leverNc` | leverNc |
-| Geste | POST `/nc/{nc}/lever-comite` | `POST /commandes/leverNcComite` | leverNcComite |
-| Geste | POST `/nc/{nc}/rattacher-a-gap` | `POST /commandes/rattacherNcAGap` | rattacherNcAGap |
-| Geste | POST `/nc/{nc}/requalifier` | `POST /commandes/requalifierNc` | requalifierNc |
-| Geste | POST `/nc/ouvrir-comite` | `POST /commandes/ouvrirNcComite` | ouvrirNcComite |
-
-## `/notation` (3)
-
-| Type | Nouveau chemin | Ancien chemin | Opération |
-| --- | --- | --- | --- |
-| Modifier | PATCH `/notation/seuils` | `POST /commandes/modifierSeuilsNotation` | modifierSeuilsNotation |
-| Geste | POST `/notation/demander-propositions` | `POST /commandes/demanderPropositionsNotation` | demanderPropositionsNotation |
-| Geste | POST `/notation/exporter` | `POST /commandes/exporterNotationParc` | exporterNotationParc |
+| Créer | POST `/non-conformities` | `POST /commandes/ouvrirNc` | ouvrirNc |
+| Créer | POST `/non-conformities/{nc}/accept-by-adr` | `POST /commandes/accepterNcParAdr` | accepterNcParAdr |
+| Créer | POST `/non-conformities/{nc}/attach-to-gap` | `POST /commandes/rattacherNcAGap` | rattacherNcAGap |
+| Créer | POST `/non-conformities/{nc}/lift` | `POST /commandes/leverNc` | leverNc |
+| Créer | POST `/non-conformities/{nc}/lift-committee` | `POST /commandes/leverNcComite` | leverNcComite |
+| Créer | POST `/non-conformities/{nc}/requalify` | `POST /commandes/requalifierNc` | requalifierNc |
+| Créer | POST `/non-conformities/open-committee` | `POST /commandes/ouvrirNcComite` | ouvrirNcComite |
 
 ## `/notifications` (3)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
+| Créer | POST `/notifications/send-alerts` | `POST /commandes/envoyerAlertes` | envoyerAlertes |
 | Modifier | PATCH `/notifications/configuration` | `POST /commandes/configurerNotifications` | configurerNotifications |
 | Modifier | PATCH `/notifications/preferences` | `POST /commandes/definirPreferencesNotifications` | definirPreferencesNotifications |
-| Geste | POST `/notifications/envoyer-alertes` | `POST /commandes/envoyerAlertes` | envoyerAlertes |
 
-## `/objets` (3)
-
-| Type | Nouveau chemin | Ancien chemin | Opération |
-| --- | --- | --- | --- |
-| Créer | POST `/objets/{id}/commentaires` | `POST /commandes/ajouterCommentaire` | ajouterCommentaire |
-| Modifier | PATCH `/objets/{id}` | `POST /commandes/modifierObjet` | modifierObjet |
-| Geste | POST `/objets/{id}/changer-statut` | `POST /commandes/changerStatut` | changerStatut |
-
-## `/portefeuilles` (2)
+## `/objects` (3)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Créer | POST `/portefeuilles` | `POST /commandes/creerPortefeuille` | creerPortefeuille |
-| Modifier | PATCH `/portefeuilles/{code}` | `POST /commandes/modifierPortefeuille` | modifierPortefeuille |
+| Créer | POST `/objects/{id}/change-status` | `POST /commandes/changerStatut` | changerStatut |
+| Créer | POST `/objects/{id}/comments` | `POST /commandes/ajouterCommentaire` | ajouterCommentaire |
+| Modifier | PATCH `/objects/{id}` | `POST /commandes/modifierObjet` | modifierObjet |
 
-## `/referentiel` (1)
-
-| Type | Nouveau chemin | Ancien chemin | Opération |
-| --- | --- | --- | --- |
-| Geste | POST `/referentiel/exporter` | `POST /commandes/exporterReferentiel` | exporterReferentiel |
-
-## `/regles` (2)
+## `/portfolios` (2)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Créer | POST `/regles` | `POST /commandes/creerRegle` | creerRegle |
-| Modifier | PATCH `/regles/{id}` | `POST /commandes/modifierRegle` | modifierRegle |
+| Créer | POST `/portfolios` | `POST /commandes/creerPortefeuille` | creerPortefeuille |
+| Modifier | PATCH `/portfolios/{code}` | `POST /commandes/modifierPortefeuille` | modifierPortefeuille |
+
+## `/rating` (3)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Créer | POST `/rating/export` | `POST /commandes/exporterNotationParc` | exporterNotationParc |
+| Créer | POST `/rating/request-proposals` | `POST /commandes/demanderPropositionsNotation` | demanderPropositionsNotation |
+| Modifier | PATCH `/rating/thresholds` | `POST /commandes/modifierSeuilsNotation` | modifierSeuilsNotation |
+
+## `/reference-data` (1)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Créer | POST `/reference-data/export` | `POST /commandes/exporterReferentiel` | exporterReferentiel |
 
 ## `/releases` (6)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/releases` | `POST /commandes/ajouterRelease` | ajouterRelease |
+| Créer | POST `/releases/{release}/cancel-registration` | `POST /commandes/retirerInscription` | retirerInscription |
+| Créer | POST `/releases/{release}/decide` | `POST /commandes/deciderRelease` | deciderRelease |
 | Modifier | PATCH `/releases/{release}` | `POST /commandes/modifierRelease` | modifierRelease |
 | Retirer | DELETE `/releases/{release}` | `POST /commandes/retirerRelease` | retirerRelease |
-| Geste | POST `/releases/{release}/decider` | `POST /commandes/deciderRelease` | deciderRelease |
-| Geste | POST `/releases/{release}/inscrire` | `POST /commandes/inscrireRelease` | inscrireRelease |
-| Geste | POST `/releases/{release}/retirer-inscription` | `POST /commandes/retirerInscription` | retirerInscription |
+| Geste | POST `/releases/{release}/register` | `POST /commandes/inscrireRelease` | inscrireRelease |
 
-## `/revues` (8)
+## `/reviews` (8)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Créer | POST `/revues` | `POST /commandes/planifierRevue` | planifierRevue |
-| Geste | POST `/revues/{revue}/appliquer-issues` | `POST /commandes/appliquerIssuesRetenues` | appliquerIssuesRetenues |
-| Geste | POST `/revues/{revue}/clore` | `POST /commandes/cloreRevue` | cloreRevue |
-| Geste | POST `/revues/{revue}/proposer-issues` | `POST /commandes/proposerIssuesDepuisTranscription` | proposerIssuesDepuisTranscription |
-| Geste | POST `/revues/{revue}/proposer-ordre-du-jour` | `POST /commandes/proposerOrdreDuJour` | proposerOrdreDuJour |
-| Geste | POST `/revues/{revue}/rediger-compte-rendu` | `POST /commandes/redigerCompteRendu` | redigerCompteRendu |
-| Geste | POST `/revues/{revue}/valider-ordre-du-jour` | `POST /commandes/validerOrdreDuJour` | validerOrdreDuJour |
-| Geste | POST `/revues/{revue}/valider-propositions` | `POST /commandes/validerPropositionsRevue` | validerPropositionsRevue |
+| Créer | POST `/reviews` | `POST /commandes/planifierRevue` | planifierRevue |
+| Créer | POST `/reviews/{revue}/apply-issues` | `POST /commandes/appliquerIssuesRetenues` | appliquerIssuesRetenues |
+| Créer | POST `/reviews/{revue}/close` | `POST /commandes/cloreRevue` | cloreRevue |
+| Créer | POST `/reviews/{revue}/draft-minutes` | `POST /commandes/redigerCompteRendu` | redigerCompteRendu |
+| Créer | POST `/reviews/{revue}/propose-agenda` | `POST /commandes/proposerOrdreDuJour` | proposerOrdreDuJour |
+| Créer | POST `/reviews/{revue}/propose-issues` | `POST /commandes/proposerIssuesDepuisTranscription` | proposerIssuesDepuisTranscription |
+| Créer | POST `/reviews/{revue}/validate-agenda` | `POST /commandes/validerOrdreDuJour` | validerOrdreDuJour |
+| Créer | POST `/reviews/{revue}/validate-proposals` | `POST /commandes/validerPropositionsRevue` | validerPropositionsRevue |
 
 ## `/roadmap` (1)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Geste | POST `/roadmap/exporter` | `POST /commandes/exporterRoadmap` | exporterRoadmap |
+| Créer | POST `/roadmap/export` | `POST /commandes/exporterRoadmap` | exporterRoadmap |
+
+## `/rules` (2)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Créer | POST `/rules` | `POST /commandes/creerRegle` | creerRegle |
+| Modifier | PATCH `/rules/{id}` | `POST /commandes/modifierRegle` | modifierRegle |
 
 ## `/slides` (13)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Geste | POST `/slides/applications/exporter` | `POST /commandes/exporterSlideApplications` | exporterSlideApplications |
-| Geste | POST `/slides/budget/exporter` | `POST /commandes/exporterSlideBudget` | exporterSlideBudget |
-| Geste | POST `/slides/capacites/exporter` | `POST /commandes/exporterSlideCapacites` | exporterSlideCapacites |
-| Geste | POST `/slides/cout-equipes/exporter` | `POST /commandes/exporterSlideCoutEquipes` | exporterSlideCoutEquipes |
-| Geste | POST `/slides/decisions/exporter` | `POST /commandes/exporterSlideDecisions` | exporterSlideDecisions |
-| Geste | POST `/slides/enjeux/exporter` | `POST /commandes/exporterSlideEnjeux` | exporterSlideEnjeux |
-| Geste | POST `/slides/equipes/exporter` | `POST /commandes/exporterSlideEquipes` | exporterSlideEquipes |
-| Geste | POST `/slides/gantt/exporter` | `POST /commandes/exporterSlideGantt` | exporterSlideGantt |
-| Geste | POST `/slides/gaps/exporter` | `POST /commandes/exporterSlideGaps` | exporterSlideGaps |
-| Geste | POST `/slides/instances/exporter` | `POST /commandes/exporterSlideInstance` | exporterSlideInstance |
-| Geste | POST `/slides/lots/exporter` | `POST /commandes/exporterSlideLots` | exporterSlideLots |
-| Geste | POST `/slides/regles-ecart/exporter` | `POST /commandes/exporterSlideReglesEcart` | exporterSlideReglesEcart |
-| Geste | POST `/slides/time/exporter` | `POST /commandes/exporterSlideTime` | exporterSlideTime |
+| Créer | POST `/slides/applications/export` | `POST /commandes/exporterSlideApplications` | exporterSlideApplications |
+| Créer | POST `/slides/budget/export` | `POST /commandes/exporterSlideBudget` | exporterSlideBudget |
+| Créer | POST `/slides/capabilities/export` | `POST /commandes/exporterSlideCapacites` | exporterSlideCapacites |
+| Créer | POST `/slides/decisions/export` | `POST /commandes/exporterSlideDecisions` | exporterSlideDecisions |
+| Créer | POST `/slides/gantt/export` | `POST /commandes/exporterSlideGantt` | exporterSlideGantt |
+| Créer | POST `/slides/gaps/export` | `POST /commandes/exporterSlideGaps` | exporterSlideGaps |
+| Créer | POST `/slides/instances/export` | `POST /commandes/exporterSlideInstance` | exporterSlideInstance |
+| Créer | POST `/slides/rule-gaps/export` | `POST /commandes/exporterSlideReglesEcart` | exporterSlideReglesEcart |
+| Créer | POST `/slides/stakes/export` | `POST /commandes/exporterSlideEnjeux` | exporterSlideEnjeux |
+| Créer | POST `/slides/team-costs/export` | `POST /commandes/exporterSlideCoutEquipes` | exporterSlideCoutEquipes |
+| Créer | POST `/slides/teams/export` | `POST /commandes/exporterSlideEquipes` | exporterSlideEquipes |
+| Créer | POST `/slides/time/export` | `POST /commandes/exporterSlideTime` | exporterSlideTime |
+| Créer | POST `/slides/work-packages/export` | `POST /commandes/exporterSlideLots` | exporterSlideLots |
+
+## `/stakes` (4)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Créer | POST `/stakes` | `POST /commandes/creerEnjeu` | creerEnjeu |
+| Créer | POST `/stakes/{enjeu}/key-results` | `POST /commandes/ajouterResultatCle` | ajouterResultatCle |
+| Modifier | PATCH `/stakes/{enjeu}/key-results/{resultat}` | `POST /commandes/modifierResultatCle` | modifierResultatCle |
+| Retirer | DELETE `/stakes/{enjeu}/key-results/{resultat}` | `POST /commandes/retirerResultatCle` | retirerResultatCle |
 
 ## `/tags` (1)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
-| Geste | POST `/tags/transformer` | `POST /commandes/transformerTags` | transformerTags |
+| Créer | POST `/tags/transform` | `POST /commandes/transformerTags` | transformerTags |
+
+## `/teams` (3)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Créer | POST `/teams` | `POST /commandes/creerEquipe` | creerEquipe |
+| Créer | POST `/teams/{equipe}/attach` | `POST /commandes/rattacherEquipe` | rattacherEquipe |
+| Modifier | PATCH `/teams/{code}` | `POST /commandes/modifierEquipe` | modifierEquipe |
 
 ## `/technologies` (7)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/technologies` | `POST /commandes/creerTechnologie` | creerTechnologie |
+| Créer | POST `/technologies/{id}/attach` | `POST /commandes/rattacherTechnologie` | rattacherTechnologie |
 | Créer | POST `/technologies/{id}/versions` | `POST /commandes/enregistrerVersion` | enregistrerVersion |
+| Créer | POST `/technologies/synchronize` | `POST /commandes/synchroniserTechnologies` | synchroniserTechnologies |
 | Modifier | PATCH `/technologies/{id}` | `POST /commandes/modifierTechnologie` | modifierTechnologie |
 | Modifier | PATCH `/technologies/{id}/versions/{cycle}` | `POST /commandes/positionnerVersion` | positionnerVersion |
 | Retirer | DELETE `/technologies/{id}/versions/{cycle}` | `POST /commandes/retirerVersion` | retirerVersion |
-| Geste | POST `/technologies/{id}/rattacher` | `POST /commandes/rattacherTechnologie` | rattacherTechnologie |
-| Geste | POST `/technologies/synchroniser` | `POST /commandes/synchroniserTechnologies` | synchroniserTechnologies |
+
+## `/work-packages` (3)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Créer | POST `/work-packages/{lot}/change-status` | `POST /commandes/changerStatutLot` | changerStatutLot |
+| Modifier | PATCH `/work-packages/{lot}` | `POST /commandes/modifierLot` | modifierLot |
+| Retirer | DELETE `/work-packages/{lot}` | `POST /commandes/supprimerLot` | supprimerLot |
+
+## `/write-batches` (4)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Créer | POST `/write-batches` | `POST /commandes/creerLot` | creerLot |
+| Créer | POST `/write-batches/{id}/apply` | `POST /commandes/appliquerLot` | appliquerLot |
+| Créer | POST `/write-batches/{id}/refuse` | `POST /commandes/refuserLot` | refuserLot |
+| Créer | POST `/write-batches/{id}/validate` | `POST /commandes/validerLot` | validerLot |

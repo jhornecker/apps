@@ -9,7 +9,7 @@ export const COMMANDES_SANS_ROLE = ['deposerIdee', 'modifierIdee', 'joindreDocum
 const LECTURES_SANS_ROLE: ReadonlySet<string> = new Set(['/moi', '/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs'])
 const ECRITURES_SANS_ROLE: ReadonlySet<string> = new Set(COMMANDES_SANS_ROLE.map((c) => `/commandes/${c}`))
 const LECTURE_IDEE = /^\/idees\/IDE-\d{3,}(?:\/documents)?$/
-const GESTE_IDEE = /^\/idees\/IDE-\d{3,}\/(?:soutenir|passer|commenter)$/
+const GESTE_IDEE = /^\/ideas\/IDE-\d{3,}\/(?:support|pass|comment)$/
 export const routeSansRole = (methode: string, chemin: string): boolean => {
   const m = methode.toUpperCase()
   if (m === 'GET' || m === 'HEAD') return LECTURES_SANS_ROLE.has(chemin) || LECTURE_IDEE.test(chemin)

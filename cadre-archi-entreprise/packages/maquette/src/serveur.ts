@@ -30,7 +30,7 @@ const corpsOuErreur = (r: ReponseRouteur, methode: string, chemin: string): unkn
   if (r === undefined) throw erreurHttp(404, { code: 'maquette_non_disponible' })
   if (r.statut >= 400) {
     const erreur = (r.corps as { erreur?: { code?: string; raison?: string; detail?: string } } | undefined)?.erreur
-    const nom = chemin === '/api/technologies/synchroniser' ? 'synchroniserTechnologies' : methode === 'POST' && chemin.startsWith('/api/commandes/') ? chemin.slice('/api/commandes/'.length) : ''
+    const nom = chemin === '/api/technologies/synchronize' ? 'synchroniserTechnologies' : methode === 'POST' && chemin.startsWith('/api/commandes/') ? chemin.slice('/api/commandes/'.length) : ''
     if (erreur !== undefined && REPONSES_PORT_ABSENT[nom]?.(erreur) === true) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     throw erreurHttp(r.statut, (r.corps as { erreur?: unknown } | undefined)?.erreur ?? r.corps)
   }
