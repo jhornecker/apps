@@ -76,7 +76,10 @@ const LECTEUR_JEU = {
   manifeste: (texte: string): unknown => {
     try {
       const brut: unknown = parse(texte, { schema: 'core' })
-      return typeof brut === 'object' && brut !== null && !Array.isArray(brut) ? versCamelCase(brut) : {}
+      if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return {}
+      // Les clés de `objets` sont des types d'objet (`donnee_maitre`) : elles restent telles quelles, comme dans le vrai adaptateur.
+      const camel = versCamelCase(brut) as Record<string, unknown>
+      return 'objets' in brut ? { ...camel, objets: (brut as Record<string, unknown>)['objets'] } : camel
     } catch {
       return {}
     }
