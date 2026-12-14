@@ -31,12 +31,14 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.auteur { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.auteur { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; max-width: 100%; min-width: 0; }
 .avatar {
   display: inline-grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%;
   background: color-mix(in srgb, var(--couleur-accent) 16%, var(--surface)); color: var(--couleur-accent); font-size: 0.7rem; font-weight: 700;
 }
-.texte { display: inline-flex; align-items: baseline; gap: 0.3rem; }
+.texte { display: inline-flex; align-items: baseline; gap: 0.3rem; min-width: 0; }
+/* Un identifiant technique long (sans annuaire) se coupe au lieu de déborder de sa carte. */
+.nom { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .texte.empile { display: grid; gap: 0; }
 .detail { color: var(--texte-secondaire); font-size: 0.8rem; font-weight: 400; }
 </style>

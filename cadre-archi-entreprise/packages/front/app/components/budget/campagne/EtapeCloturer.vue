@@ -64,6 +64,7 @@ const modifie = async (): Promise<void> => {
           :annuelle="apercu.annuelle"
           :annee="annee"
           :libelle="libelle"
+          :cloturee="cloturee"
         />
         <ClotureBilan
           v-else

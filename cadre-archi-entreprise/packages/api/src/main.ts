@@ -15,7 +15,7 @@ import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
-import { NomsPersonnesAnnuaire } from '@cadre/application'
+import { NomsPersonnesAnnuaire, NomsPersonnesRepli } from '@cadre/application'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
@@ -86,7 +86,8 @@ try {
   const parametrageIdees = new ParametrageIdeesFichiers(configuration.racineReferentiel)
   const application = {
     correspondancePersonnes,
-    ...(annuaire.actif ? { nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) } : {}),
+    // Sans annuaire (essai local), le repli lit le nom dans l'identifiant (`dr.lacroix` → `Dr Lacroix`) au lieu de l'afficher brut.
+    nomsPersonnes: annuaire.actif ? new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) : new NomsPersonnesRepli(),
     parametrageEnjeux,
     perimetres,
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),

@@ -21,6 +21,8 @@ const objets = useApiObjets()
 const { etat: session } = useSession()
 const lignes = ref<Ligne[]>([])
 const erreur = ref(false)
+/** Faux tant que la liste n'est pas lue : ni « 0 » ni « aucune décision » ne s'affichent avant. */
+const lue = ref(false)
 const vue = computed<'decideur' | 'architecte' | null>(() => (session.value.roles.includes('decideur') ? 'decideur' : session.value.roles.includes('architecte') ? 'architecte' : null))
 onMounted(async () => {
   if (vue.value === null) return
@@ -48,6 +50,8 @@ onMounted(async () => {
     lignes.value = lus
   } catch {
     erreur.value = true
+  } finally {
+    lue.value = true
   }
 })
 </script>
@@ -61,6 +65,7 @@ onMounted(async () => {
     <header>
       <h2>{{ vue === 'decideur' ? t('geste_decision.flash.titre_rendre') : t('geste_decision.flash.titre_trancher') }}</h2>
       <Pill
+        v-if="lue && !erreur"
         couleur="attente"
         :libelle="String(lignes.length)"
       />
@@ -71,6 +76,13 @@ onMounted(async () => {
       class="aide"
     >
       {{ t('geste_decision.flash.erreur') }}
+    </p>
+    <p
+      v-else-if="!lue"
+      class="aide"
+      role="status"
+    >
+      {{ t('geste_decision.flash.chargement') }}
     </p>
     <p
       v-else-if="lignes.length === 0"
