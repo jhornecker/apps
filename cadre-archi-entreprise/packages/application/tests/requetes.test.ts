@@ -1,4 +1,4 @@
-import { Objet, type DecisionId, type EnjId, type ObjetId } from '@cadre/domaine'
+import { analyserSynonymes, Objet, type DecisionId, type EnjId, type ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { decisionsEnAttente, flash, lireFiche, listerObjets, matriceGaps, soumettreDecision, rechercher } from '../src/index.ts'
 import { enjeu, gap } from '../src/contrats/index.ts'
@@ -310,5 +310,109 @@ describe('audit L3', () => {
     )
     const f = await flash(m.deps)()
     expect(f.ok && f.valeur.dette).toEqual({ assumee: 2, subie: 0, enResorption: 1 })
+  })
+})
+
+describe('Rechercher par synonymes du client (UX-E33-F03)', () => {
+  const synonymes = analyserSynonymes('## Synonymes\n- CRM : base client, V360')
+  it('cherche aussi les synonymes du groupe, sans doublon, et marque ce qui vient d\'un synonyme', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.application({ id: 'APP-001', titre: 'CRM Grands comptes' }), objets.application({ id: 'APP-002', titre: 'Portail V360' }), objets.application({ id: 'APP-003', titre: 'Compta' }))
+    const r = await rechercher({ ...m.deps, synonymes })({ texte: 'base client' })
+    expect(r.ok && r.valeur.map((x) => [x.id, x.via])).toEqual([['APP-001', 'CRM'], ['APP-002', 'V360 → CRM']])
+    const direct = await rechercher({ ...m.deps, synonymes })({ texte: 'crm' })
+    expect(direct.ok && direct.valeur.map((x) => [x.id, x.via])).toEqual([['APP-001', undefined], ['APP-002', 'V360 → CRM']])
+  })
+  it('sans synonymes déclarés, la recherche reste exacte', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.application({ id: 'APP-002', titre: 'Portail V360' }))
+    const r = await rechercher(m.deps)({ texte: 'base client' })
+    expect(r.ok && r.valeur).toEqual([])
+  })
+  it('la visibilité ne change pas : un objet masqué par une extension inactive reste masqué même trouvé par synonyme', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.adr({ id: 'ADR-001', titre: 'Choix V360' }), objets.application({ id: 'APP-002', titre: 'Portail V360' }))
+    const r = await rechercher({ ...m.deps, extensions: ['budget'], synonymes })({ texte: 'base client' })
+    expect(r.ok && r.valeur.map((x) => x.id)).toEqual(['APP-002'])
+  })
+})
+
+describe('ListerObjets avec le signal en_retard (UX-E33-F04)', () => {
+  // Horloge fixe : 29 novembre 2026, trimestre 2026-T4.
+  const lot = (n: number, surcharge: object = {}) => ({ id: `INI-002-L${String(n)}`, titre: `Lot ${String(n)}`, statut: 'planifie', dureeTrimestres: 1, ...surcharge })
+  it('ne garde que les initiatives en retard, avec le motif ; les initiatives closes et à l\'heure sont écartées', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.initiative({ id: 'INI-001', statut: 'en_realisation', demarrage: '2026-T1', dureeTrimestres: 2 }),
+      objets.initiative({ id: 'INI-002', statut: 'en_realisation', demarrage: '2026-T1', dureeTrimestres: 8, lots: [lot(1, { dureeTrimestres: 2 }), lot(2, { dureeTrimestres: 6 })] }),
+      objets.initiative({ id: 'INI-003', statut: 'cloturee', demarrage: '2026-T1', dureeTrimestres: 2 }),
+      objets.initiative({ id: 'INI-004', statut: 'en_realisation', demarrage: '2026-T4', dureeTrimestres: 1 }),
+    )
+    const r = await listerObjets(m.deps)({ type: 'initiative', signal: 'en_retard' })
+    expect(r.ok && r.valeur.map((l) => [l.id, l.signaux])).toEqual([
+      ['INI-001', [{ code: 'en_retard', motif: 'echeance_depassee', depuis: '2026-T2' }]],
+      ['INI-002', [{ code: 'en_retard', motif: 'lot_en_retard', depuis: '2026-T2', lot: 'INI-002-L1' }]],
+    ])
+    const sans = await listerObjets(m.deps)({ type: 'initiative' })
+    expect(sans.ok && sans.valeur).toHaveLength(4)
+    expect(sans.ok && sans.valeur.every((l) => l.signaux === undefined)).toBe(true)
+  })
+  it('se combine aux filtres de colonne, et n\'existe que pour les initiatives', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.initiative({ id: 'INI-001', statut: 'en_realisation', demarrage: '2026-T1', categorie: 'tactique' }), objets.initiative({ id: 'INI-002', statut: 'en_realisation', demarrage: '2026-T1', categorie: 'evolution' }))
+    const r = await listerObjets(m.deps)({ type: 'initiative', signal: 'en_retard', filtres: { categorie: 'tactique' } })
+    expect(r.ok && r.valeur.map((l) => l.id)).toEqual(['INI-001'])
+    expect(await listerObjets(m.deps)({ type: 'gap', signal: 'en_retard' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+})
+
+describe('ListerObjets : fin de support des applications (UX-E33-F06)', () => {
+  // Horloge fixe : 29 novembre 2026. Node 18 : fin de sécurité dépassée ; Node 22 : 2027-04-30 ; PHP : fin atteinte sans date.
+  const technologie = (id: string, titre: string, versions: object[]) => objets.technologie({ id, titre, produitEndoflife: id === 'TEC-001' ? 'nodejs' : 'php', versions })
+  const utilise = (cible: string, ...versions: string[]) => ({ type: 'utilise', cible, versions })
+  const monde6 = async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      technologie('TEC-001', 'Node.js', [
+        { cycle: '18', sortie: '2022-04-19', finSecurite: '2025-04-30', source: 'endoflife' },
+        { cycle: '22', sortie: '2024-04-24', finSecurite: '2027-04-30', source: 'endoflife' },
+      ]),
+      technologie('TEC-002', 'PHP', [{ cycle: '5', sortie: '2010-01-01', finSecurite: null, finAtteinte: true, source: 'endoflife' }]),
+      objets.application({ id: 'APP-001', titre: 'Portail ancien', liens: [utilise('TEC-001', '18')] }),
+      objets.application({ id: 'APP-002', titre: 'Portail récent', liens: [utilise('TEC-001', '22')] }),
+      objets.application({ id: 'APP-003', titre: 'Intranet', liens: [utilise('TEC-002', '5')] }),
+      objets.application({ id: 'APP-004', titre: 'Archivage', finSupport: 2024 }),
+      objets.application({ id: 'APP-005', titre: 'Compta', finSupport: 2030 }),
+      objets.application({ id: 'APP-006', titre: 'Sans date' }),
+    )
+    return m
+  }
+  it('signal hors_support : applications dont la fin est passée ou atteinte, avec la fin et la technologie qui la fixe', async () => {
+    const m = await monde6()
+    const r = await listerObjets(m.deps)({ type: 'application', signal: 'hors_support' })
+    expect(r.ok && r.valeur.map((l) => [l.id, l.signaux, l.finSupport])).toEqual([
+      ['APP-001', [{ code: 'hors_support' }], { le: '2025-04-30', atteinte: false, technologie: { id: 'TEC-001', titre: 'Node.js' } }],
+      ['APP-003', [{ code: 'hors_support' }], { le: null, atteinte: true, technologie: { id: 'TEC-002', titre: 'PHP' } }],
+      ['APP-004', [{ code: 'hors_support' }], { le: '2024-12-31', atteinte: false, technologie: null }],
+    ])
+  })
+  it('finSupportAvant : fin au plus tard à cette date (incluse), fin atteinte comprise, sans date exclue ; la ligne porte la fin sans signal', async () => {
+    const m = await monde6()
+    const r = await listerObjets(m.deps)({ type: 'application', finSupportAvant: '2027-04-30' })
+    expect(r.ok && r.valeur.map((l) => l.id)).toEqual(['APP-001', 'APP-002', 'APP-003', 'APP-004'])
+    const ligne = r.ok ? r.valeur.find((l) => l.id === 'APP-002') : undefined
+    expect(ligne).toMatchObject({ finSupport: { le: '2027-04-30', atteinte: false, technologie: { id: 'TEC-001' } } })
+    expect(ligne?.signaux).toBeUndefined()
+    const avant = await listerObjets(m.deps)({ type: 'application', finSupportAvant: '2027-04-29' })
+    expect(avant.ok && avant.valeur.map((l) => l.id)).toEqual(['APP-001', 'APP-003', 'APP-004'])
+  })
+  it('sans signal ni date, la liste ne calcule rien ; les deux ne valent que pour les applications', async () => {
+    const m = await monde6()
+    const r = await listerObjets(m.deps)({ type: 'application' })
+    expect(r.ok && r.valeur).toHaveLength(6)
+    expect(r.ok && r.valeur.every((l) => l.finSupport === undefined && l.signaux === undefined)).toBe(true)
+    expect(await listerObjets(m.deps)({ type: 'initiative', signal: 'hors_support' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await listerObjets(m.deps)({ type: 'gap', finSupportAvant: '2027-01-01' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await listerObjets(m.deps)({ type: 'application', signal: 'en_retard' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 })

@@ -14,7 +14,7 @@ const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statu
 const ResumeModifiable = Resume.extend({ statutsAtteignables: z.array(z.string()) })
 
 /** Résumé d'objet ; un enjeu porte son code calculé (S1, O1.1). */
-const ResumeAvecCode = Resume.extend({ code: z.string().optional() })
+const ResumeAvecCode = Resume.extend({ code: z.string().optional(), /** Trouvé par un synonyme du client : `V360 → CRM` (UX-E33-F03). */ via: z.string().optional() })
 
 export const SortieResumes = z.array(ResumeAvecCode)
 
@@ -41,7 +41,13 @@ export const SortieFiche = z.object({
   qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
 }) satisfies z.ZodType<Fiche>
 
-export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()) })) satisfies z.ZodType<readonly LigneListe[]>
+/** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */
+const SignalLigne = z.discriminatedUnion('code', [
+  z.object({ code: z.literal('en_retard'), motif: z.enum(['echeance_depassee', 'lot_en_retard']), depuis: Trimestre, lot: LotIniId.optional() }),
+  z.object({ code: z.literal('hors_support') }),
+])
+
+export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()), signaux: z.array(SignalLigne).optional(), finSupport: z.object({ le: DateIso.nullable(), atteinte: z.boolean(), technologie: z.object({ id: z.string(), titre: z.string() }).nullable() }).optional() })) satisfies z.ZodType<readonly LigneListe[]>
 
 export const SortieFlash = z.object({
   indicateurs: z.object({

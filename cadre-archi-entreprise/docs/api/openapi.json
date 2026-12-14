@@ -42595,6 +42595,27 @@
               "type": "string",
               "pattern": "^ENJ-\\d{2,}$"
             }
+          },
+          {
+            "name": "signal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en_retard",
+                "hors_support"
+              ]
+            }
+          },
+          {
+            "name": "finSupportAvant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
           }
         ],
         "responses": {
@@ -42674,6 +42695,104 @@
                         "additionalProperties": {
                           "type": "string"
                         }
+                      },
+                      "signaux": {
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "const": "en_retard"
+                                },
+                                "motif": {
+                                  "type": "string",
+                                  "enum": [
+                                    "echeance_depassee",
+                                    "lot_en_retard"
+                                  ]
+                                },
+                                "depuis": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-T[1-4]$"
+                                },
+                                "lot": {
+                                  "type": "string",
+                                  "pattern": "^INI-\\d{3,}-L[1-9]\\d{0,3}$"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "motif",
+                                "depuis"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "const": "hors_support"
+                                }
+                              },
+                              "required": [
+                                "code"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "finSupport": {
+                        "type": "object",
+                        "properties": {
+                          "le": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "atteinte": {
+                            "type": "boolean"
+                          },
+                          "technologie": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "titre": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "titre"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "le",
+                          "atteinte",
+                          "technologie"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -49367,6 +49486,9 @@
                       "code": {
                         "type": "string"
                       },
+                      "via": {
+                        "type": "string"
+                      },
                       "date": {
                         "type": "string",
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -52186,6 +52308,9 @@
                         "type": "string"
                       },
                       "code": {
+                        "type": "string"
+                      },
+                      "via": {
                         "type": "string"
                       }
                     },
