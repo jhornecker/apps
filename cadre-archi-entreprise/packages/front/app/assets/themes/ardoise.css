@@ -123,8 +123,4 @@
   --matrice-coin-debut: #ece8e0;
   --matrice-coin-vise: #dde7f7;
   --matrice-filet: #f6f8fa;
-  /* Teintes des gestes : proposé par l'assistant, calculé par Cadre, recommandé (la décision à rendre est `--geste-decision`). */
-  --geste-assistant: #7a62c4;
-  --geste-calcule: #cdd3de;
-  --geste-recommande: #b5dcc7;
 }
