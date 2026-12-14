@@ -211,6 +211,7 @@
     "decision_avis": "Avis d'architecture",
     "statut": {
       "acceptee": "Acceptée",
+      "partielle": "Validée en partie",
       "refusee": "Refusée",
       "ajournee": "Ajournée",
       "brouillon": "Brouillon",

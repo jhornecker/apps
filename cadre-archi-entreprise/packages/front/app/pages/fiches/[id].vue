@@ -29,6 +29,9 @@ const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('c
 const fiche = ref<FicheVue | undefined>(undefined)
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
+/** Décision de porte (UX-E21) : le bouton « Rendre la décision » de l'en-tête incrémente ce compteur, la synthèse ouvre son panneau. */
+const rendre = ref(0)
+const decisionPorte = computed(() => fiche.value?.type === 'decision' && fiche.value.brut['typeDecision'] === 'porte')
 const { active: extensionActive, charger: chargerExtensions } = useExtensions()
 onMounted(chargerExtensions)
 
@@ -116,12 +119,12 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :titre="fiche.titre"
     />
     <div
-      :class="{ 'entete-ini': fiche.type === 'initiative' }"
+      :class="{ 'entete-ini': fiche.type === 'initiative' || decisionPorte }"
     >
       <FicheBandeau
         :fiche="fiche"
         :figee="edition"
-        :avec-titre="fiche.type === 'initiative'"
+        :avec-titre="fiche.type === 'initiative' || decisionPorte"
         @change="charger"
       />
       <ActionsFiche
@@ -131,8 +134,13 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         @change="charger"
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"
+        @rendre="rendre++"
       />
     </div>
+    <TuilesDecisionPorte
+      v-if="decisionPorte && !edition"
+      :fiche="fiche"
+    />
     <BoutonExportSlide
       v-if="!edition && fiche.type === 'instance'"
       commande="exporterSlideInstance"
@@ -172,6 +180,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :budget="extensionActive('budget')"
         :parent-capacite="parentCapacite"
         :enfants-visibles="enfantsVisibles"
+        :rendre="rendre"
         @change="charger"
         @ouvrir="onglet = $event"
         @annule="edition = false"
@@ -201,13 +210,21 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :id="fiche.id"
         @change="charger"
       />
-      <OngletCommentaires
-        v-else-if="onglet === 'commentaires'"
-        :id="fiche.id"
-        :commentaires="fiche.commentaires"
-        :noms="fiche.noms"
-        @change="charger"
-      />
+      <template v-else-if="onglet === 'commentaires'">
+        <OngletCommentaires
+          :id="fiche.id"
+          :commentaires="fiche.commentaires"
+          :noms="fiche.noms"
+          @change="charger"
+        />
+        <OngletDocuments
+          v-if="fiche.type === 'decision' && fiche.brut['typeDecision'] === 'porte'"
+          :id="fiche.id"
+          :pieces="fiche.piecesJointes"
+          :noms="fiche.noms"
+          @change="charger"
+        />
+      </template>
       <OngletDocuments
         v-else-if="onglet === 'documents'"
         :id="fiche.id"

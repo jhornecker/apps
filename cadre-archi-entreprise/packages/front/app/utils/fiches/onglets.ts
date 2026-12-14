@@ -85,7 +85,13 @@ export const ongletsFiche = (fiche: FicheVue | undefined, t: Traduire, budget: b
         ...propres(fiche, t, budget),
         { cle: 'echanges', libelle: t('fiche.onglet.echanges'), compteur: fiche.commentaires.length + fiche.piecesJointes.length },
       ]
-    : [
+    : fiche?.type === 'decision' && fiche.brut['typeDecision'] === 'porte'
+      // Décision de porte (UX-E21) : deux onglets, Synthèse et Échanges (commentaires et documents) ; l'historique est un lien.
+      ? [
+          { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
+          { cle: 'commentaires', libelle: t('fiche.onglet.echanges'), compteur: fiche.commentaires.length + fiche.piecesJointes.length },
+        ]
+      : [
         { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
         ...(fiche === undefined ? [] : propres(fiche, t, budget)),
         { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche?.commentaires.length ?? 0 },
