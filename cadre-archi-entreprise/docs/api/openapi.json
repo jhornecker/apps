@@ -26797,6 +26797,15 @@
                       ],
                       "additionalProperties": false
                     },
+                    "empreintes": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
                     "application": {
                       "anyOf": [
                         {
@@ -26871,6 +26880,7 @@
                     "dossier",
                     "aSavoir",
                     "peutRendre",
+                    "empreintes",
                     "application"
                   ],
                   "additionalProperties": false
@@ -26949,10 +26959,29 @@
                     "items": {
                       "$ref": "#/components/schemas/S_104883d5ac86"
                     }
+                  },
+                  "taches": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_8003a330f2df"
+                    }
+                  },
+                  "empreintes": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 20
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 64
+                    }
                   }
                 },
                 "required": [
-                  "optionRetenue"
+                  "optionRetenue",
+                  "empreintes"
                 ],
                 "additionalProperties": false
               }
@@ -28101,7 +28130,7 @@
                     "maxItems": 8,
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/S_60fc10400231"
+                      "$ref": "#/components/schemas/S_25dec6c3529e"
                     }
                   }
                 },
@@ -66221,6 +66250,189 @@
         ],
         "additionalProperties": false
       },
+      "S_25dec6c3529e": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^O[1-9]\\d{0,3}$"
+          },
+          "titre": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "resume": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "recommandee": {
+            "type": "boolean"
+          },
+          "demande": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "perimetre": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "initiative"
+                          }
+                        },
+                        "required": [
+                          "portee"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "lots"
+                          },
+                          "lots": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_0cc91f176c9f"
+                            }
+                          }
+                        },
+                        "required": [
+                          "portee",
+                          "lots"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "ecart": {
+                    "type": "object",
+                    "properties": {
+                      "montant": {
+                        "default": null,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "dureeTrimestres": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "perimetre",
+                  "ecart"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effet": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "decaler",
+                      "avancer",
+                      "decouper",
+                      "abandonner",
+                      "assumer",
+                      "libre"
+                    ]
+                  },
+                  "initiative": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^INI-\\d{3,}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "jours": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "trimestres": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 8
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accepte": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "origine": {
+            "type": "string",
+            "enum": [
+              "personne",
+              "assistant",
+              "calcul"
+            ]
+          }
+        },
+        "required": [
+          "titre"
+        ],
+        "additionalProperties": false
+      },
       "S_263dfac84f4c0eb1": {
         "degrade": {
           "type": "boolean"
@@ -73027,112 +73239,6 @@
         "minimum": 0,
         "maximum": 9007199254740991
       },
-      "S_60fc10400231": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^O[1-9]\\d{0,3}$"
-          },
-          "titre": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "resume": {
-            "type": "string",
-            "maxLength": 300
-          },
-          "recommandee": {
-            "type": "boolean"
-          },
-          "demande": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "perimetre": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "portee": {
-                            "type": "string",
-                            "const": "initiative"
-                          }
-                        },
-                        "required": [
-                          "portee"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "portee": {
-                            "type": "string",
-                            "const": "lots"
-                          },
-                          "lots": {
-                            "minItems": 1,
-                            "maxItems": 20,
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/components/schemas/S_0cc91f176c9f"
-                            }
-                          }
-                        },
-                        "required": [
-                          "portee",
-                          "lots"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  },
-                  "ecart": {
-                    "type": "object",
-                    "properties": {
-                      "montant": {
-                        "default": null,
-                        "type": [
-                          "number",
-                          "null"
-                        ]
-                      },
-                      "dureeTrimestres": {
-                        "default": null,
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
-                    },
-                    "additionalProperties": false
-                  }
-                },
-                "required": [
-                  "perimetre",
-                  "ecart"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "titre"
-        ],
-        "additionalProperties": false
-      },
       "S_61092ba2d905": {
         "type": "object",
         "properties": {
@@ -75741,6 +75847,46 @@
           "libelle",
           "par",
           "le"
+        ],
+        "additionalProperties": false
+      },
+      "S_8003a330f2df": {
+        "type": "object",
+        "properties": {
+          "libelle": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "responsable": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "annuaire": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                  }
+                },
+                "required": [
+                  "annuaire"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "echeance": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "libelle"
         ],
         "additionalProperties": false
       },

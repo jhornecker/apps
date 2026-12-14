@@ -8,26 +8,29 @@ import {
   err,
   estPersonneDesignee,
   initiativesDeLaDecision,
+  objetVisible,
   ok,
   verifierTransition,
   DecisionId,
   InstanceId,
   OptionId,
   type Decision,
-  type DateIso,
+  DateIso,
   type IniId,
   type InitiativeDuGeste,
   type Initiative,
   type Lien,
   type Objet,
-  type PersonneDesignee,
+  PersonneDesignee,
   type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
+import { empreinteObjet } from './empreinte.ts'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { calendrierApres } from './budget-initiative.ts'
 import { charger, ecrireObjet, enEcriture, estDecidable, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { extensionsActives } from '../extensions.ts'
 
 type LienInscription = Extract<Lien, { type: 'inscrit_a' }>
 
@@ -39,6 +42,10 @@ export const EntreeRendreDecision = z.strictObject({
   motif: z.string().max(MOTIF_MAX).optional(),
   /** Lignes automatiques décochées : elles deviennent des tâches. */
   retirees: z.array(z.enum(CLES_AUTOMATIQUES)).max(20).optional(),
+  /** Suites gardées ou ajoutées : écrites avec la décision (responsable : le décideur et échéance : + 30 jours si absents). */
+  taches: z.array(z.strictObject({ libelle: z.string().trim().min(1).max(200), responsable: PersonneDesignee.nullable().optional(), echeance: DateIso.nullable().optional() })).max(10).optional(),
+  /** Empreintes lues avec le geste (la décision et chaque initiative écrite) : si l'une a changé, `conflit_modification` (409) et rien n'est écrit. */
+  empreintes: z.record(z.string(), z.string().max(64)),
 })
 export type EntreeRendreDecision = z.input<typeof EntreeRendreDecision>
 
@@ -81,9 +88,13 @@ export const rendreDecision =
       const lue = await charger(deps.depot, e.id, 'decision')
       if (!lue.ok) return lue
       const decision = lue.valeur
+      // Une décision d'une extension inactive (ADR sans Architecture) n'existe pas pour l'utilisateur : rien n'est divulgué.
+      if (!objetVisible({ type: decision.type, typeDecision: decision.typeDecision }, extensionsActives(deps))) return err({ code: 'objet_introuvable', id: decision.id })
       if (decision.typeDecision === 'porte') return err(validation('id', 'utiliser_rendre_decision_revue'))
       if (decision.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) return err(validation('id', 'utiliser_rendre_decision_revue'))
       if (decision.statut !== 'soumise' || !estDecidable(decision)) return err({ code: 'etat_incompatible', id: decision.id, statut: decision.statut })
+
+      if (e.empreintes[decision.id] !== empreinteObjet(decision)) return err({ code: 'conflit_modification', id: decision.id })
 
       // Séance : ordre du jour validé ou séance tenue, point sans issue. L'animateur rend au nom du décideur, en séance seulement.
       let inscription: LienInscription | undefined
@@ -92,6 +103,7 @@ export const rendreDecision =
       if (e.revue !== undefined) {
         const revue = await charger(deps.depot, e.revue, 'instance')
         if (!revue.ok) return revue
+        if (!objetVisible(revue.valeur, extensionsActives(deps))) return err({ code: 'objet_introuvable', id: e.revue })
         if (revue.valeur.statut !== 'ordre_du_jour_valide' && revue.valeur.statut !== 'tenue') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
         inscription = decision.liens.find((l): l is LienInscription => l.type === 'inscrit_a' && l.cible === e.revue)
         if (inscription === undefined) return err({ code: 'objet_introuvable', id: e.revue })
@@ -147,6 +159,7 @@ export const rendreDecision =
       for (const ecriture of application.ecritures) {
         const ini = lesInitiatives.get(ecriture.initiative)
         if (ini === undefined) continue
+        if (e.empreintes[ini.id] !== empreinteObjet(ini)) return err({ code: 'conflit_modification', id: ini.id })
         let suivante: Initiative = ini
         if (ecriture.demarrage !== undefined) {
           const calendrier = await calendrierApres(deps, ini, ecriture.demarrage, undefined, undefined)
@@ -180,7 +193,10 @@ export const rendreDecision =
 
       // Tâches : lignes décochées, responsable = décideur, échéance + 30 jours ; libellé posé par le code.
       const responsable: PersonneDesignee = decision.decideur ?? auteur
-      const nouvelles: NouvelleTache[] = application.taches.map((t) => ({ libelle: t.libelle, responsable, echeance: ajouterJours(aujourdhui, DELAI_TACHE_JOURS) }))
+      const nouvelles: NouvelleTache[] = [
+        ...application.taches.map((t) => ({ libelle: t.libelle, responsable, echeance: ajouterJours(aujourdhui, DELAI_TACHE_JOURS) })),
+        ...(e.taches ?? []).map((t) => ({ libelle: t.libelle, responsable: t.responsable ?? responsable, echeance: t.echeance ?? ajouterJours(aujourdhui, DELAI_TACHE_JOURS) })),
+      ]
       const contexte = { date: aujourdhui, auteur }
       const liens = decision.liens.map((l) => (inscription !== undefined && l === inscription ? { ...inscription, issue: (vers === 'acceptee' ? 'accepte' : 'refuse') as 'accepte' | 'refuse' } : l))
       const rendue = await preparer(deps, {
@@ -197,12 +213,39 @@ export const rendreDecision =
         validePar: pour === null ? auteur : (typeof decision.decideur === 'string' ? decision.decideur : (decision.decideur?.annuaire ?? auteur)),
       }, auteur)
       if (!rendue.ok) return rendue
-      const ecrite = await ecrireObjet(deps, rendue.valeur, auteur)
-      if (!ecrite.ok) return ecrite
-      for (const objet of aEcrire) {
-        const suite = await ecrireObjet(deps, objet, auteur)
-        if (!suite.ok) return suite
+      // Écriture : la décision (avec ses tâches) puis les initiatives. Un échec (ou une exception) en cours de route remet les objets touchés dans leur
+      // état d'avant, du dernier au premier : pas d'état partiel. Chaque version écrite reste dans `_historique/` (le retour arrière s'y ajoute).
+      const touches: Objet[] = []
+      const defaire = async (): Promise<void> => {
+        for (const ancien of [...touches].reverse()) {
+          // Réécrit seulement si l'objet a changé sur disque : une écriture qui a échoué sans rien écrire ne laisse pas de version en trop.
+          const relu = await deps.depot.lire(ancien.id).catch(() => null)
+          if (relu !== null && relu.ok && empreinteObjet(relu.valeur) === empreinteObjet(ancien)) continue
+          const retabli = await essayer(ancien.id, () => ecrireObjet(deps, ancien, auteur))
+          if (!retabli.ok) deps.journalTechnique?.ecrire('erreur', 'rendre_decision_retour_arriere_echec', { decision: decision.id, objet: ancien.id })
+        }
       }
-      return ok(ecrite.valeur as Decision)
+      const avantDe = new Map<string, Objet>([[decision.id, decision], ...[...lesInitiatives.values()].map((i) => [i.id as string, i as Objet] as const)])
+      let ecrite: Objet | null = null
+      for (const objet of [rendue.valeur, ...aEcrire]) {
+        const ancien = avantDe.get(objet.id)
+        if (ancien !== undefined) touches.push(ancien)
+        const fait = await essayer(objet.id, () => ecrireObjet(deps, objet, auteur))
+        if (!fait.ok) {
+          await defaire()
+          return fait
+        }
+        ecrite ??= fait.valeur
+      }
+      return ecrite === null ? err({ code: 'objet_introuvable', id: decision.id }) : ok(ecrite as Decision)
     })
   }
+
+/** Une écriture qui lève devient une erreur retournée : le retour arrière s'applique comme pour tout autre échec. */
+const essayer = async (id: string, ecrire: () => Promise<Result<Objet, ErreurCommande>>): Promise<Result<Objet, ErreurCommande>> => {
+  try {
+    return await ecrire()
+  } catch {
+    return err({ code: 'fichier_invalide', id, detail: 'exception_ecriture' })
+  }
+}

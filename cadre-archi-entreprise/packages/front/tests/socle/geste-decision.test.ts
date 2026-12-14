@@ -18,7 +18,7 @@ const GESTE = (statut = 'soumise'): GesteDecisionApi => ({
   id: 'DEC-012', titre: 'Arbitrer le démarrage', statut, decideur: { annuaire: 'c.bernard' }, nature: 'dependance_non_tenue', ecartJours: 45, optionRetenue: null,
   options: [opt('O1', 'Décaler INI-001', true, 'decaler'), opt('O2', 'Avancer INI-002', false, 'avancer'), opt('O3', 'On assume l\'écart', false, 'assumer')],
   aujourdhui: [{ initiative: 'INI-001', debut: '2027-T1', fin: '2027-T2', abandonnee: false }], dossier: { complet: true, presents: 0, attendus: 0, manquants: [] },
-  aSavoir: { initiatives: [], comparable: null }, peutRendre: { permis: statut === 'soumise', raison: null, auNomDuDecideur: false }, application: null,
+  aSavoir: { initiatives: [], comparable: null }, peutRendre: { permis: statut === 'soumise', raison: null, auNomDuDecideur: false }, empreintes: { 'DEC-012': 'abc' }, application: null,
 })
 const fiche = (statut = 'soumise'): FicheVue => ({
   id: 'DEC-012', type: 'decision', titre: 'Arbitrer le démarrage', statut, statutsAtteignables: [], bandeau: [], attributs: [], corps: null, sections: [], citePar: [], commentaires: [], piecesJointes: [],
@@ -89,7 +89,7 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     await flushPromises()
     const appels = ecrire.mock.calls as unknown as [string, string, { id?: string; optionRetenue?: string }][]
     const rendre = appels.find((a) => a[0] === 'commandes/rendreDecision')
-    expect(rendre?.[2]).toMatchObject({ id: 'DEC-012', optionRetenue: 'O1' })
+    expect(rendre?.[2]).toMatchObject({ id: 'DEC-012', optionRetenue: 'O1', empreintes: { 'DEC-012': 'abc' } })
   })
 
   it('assumer l\'écart exige un motif : rien n\'est écrit sans lui', async () => {

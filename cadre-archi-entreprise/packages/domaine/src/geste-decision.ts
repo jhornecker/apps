@@ -281,14 +281,15 @@ export const appliquerOption = (
   return { ecritures, lignes, taches, signaux }
 }
 
-type AvecLiensDependance = { readonly liens: readonly { readonly type: string; readonly cible?: string }[]; readonly lots?: readonly { readonly liens?: readonly { readonly type: string; readonly cible?: string }[] }[] }
+type LienDependance = { readonly type: string; readonly cible?: string; readonly assumee?: unknown }
+type AvecLiensDependance = { readonly liens: readonly LienDependance[]; readonly lots?: readonly { readonly liens?: readonly LienDependance[] }[] }
 
 /** Une dépendance de `i` vers l'une des `autres` initiatives (ou l'un de leurs lots). */
 export const cibleUneDesInitiatives = (cible: string, autres: ReadonlySet<string>): boolean => autres.has(cible) || autres.has(cible.replace(/-L\d+$/, ''))
 
 /** Vrai si `i` déclare au moins une dépendance non encore assumée vers l'une des `autres` initiatives. */
 export const aDependanceVers = (i: AvecLiensDependance, autres: ReadonlySet<string>): boolean =>
-  [...i.liens, ...(i.lots ?? []).flatMap((l) => l.liens ?? [])].some((l) => l.type === 'depend_de' && l.cible !== undefined && cibleUneDesInitiatives(l.cible, autres))
+  [...i.liens, ...(i.lots ?? []).flatMap((l) => l.liens ?? [])].some((l) => l.type === 'depend_de' && l.cible !== undefined && (l.assumee === undefined || l.assumee === null) && cibleUneDesInitiatives(l.cible, autres))
 
 // --- Dossier complet ou incomplet (LLD § 2.5) ---
 

@@ -18,7 +18,7 @@ import type { FicheVue } from '~/utils/fiches/types'
  */
 type Action = { id: string; libelle: string; responsable: unknown; echeance: string; garde: boolean; proposee: boolean }
 const props = defineProps<{
-  fiche: FicheVue; option: OptionGesteApi | null; peutRendre: boolean; /** L'animateur rend au nom du décideur (séance seulement). */ auNomDuDecideur: boolean; dossier: DossierDecisionApi | null
+  fiche: FicheVue; option: OptionGesteApi | null; peutRendre: boolean; /** L'animateur rend au nom du décideur (séance seulement). */ auNomDuDecideur: boolean; dossier: DossierDecisionApi | null; /** Empreintes lues avec le geste, renvoyées pour que le serveur refuse si quelque chose a changé. */ empreintes: Record<string, string>
   /** Séance dont l'ordre du jour est validé : la décision y est rendue ; sinon, hors séance. */ seance: string | undefined; seanceValidee: boolean
 }>()
 const emit = defineEmits<{ rendue: []; retiree: [] }>()
@@ -83,20 +83,19 @@ const { date: formaterDate } = useFormat()
 
 // --- Écritures réelles ---
 const exigeMotif = computed(() => props.option?.effet?.code === 'assumer' || props.option?.effet?.code === 'abandonner')
-const ecrireTaches = async (liste: readonly Action[]): Promise<void> => {
-  for (const a of liste.filter((x) => !x.id.startsWith('auto-'))) {
-    await api.executerCommande('gererTacheAdr', { adr: props.fiche.id, operation: 'ajouter', tache: { libelle: a.libelle, responsable: a.responsable, echeance: a.echeance } })
-  }
-}
+/** Suites gardées ou ajoutées à la main : envoyées avec la décision (les lignes décochées deviennent des tâches côté serveur). */
+const suites = (): { libelle: string; responsable: unknown; echeance: string }[] => aLaMain.value.filter((x) => !x.id.startsWith('auto-')).map((a) => ({ libelle: a.libelle, responsable: a.responsable, echeance: a.echeance }))
 const base = (): Record<string, unknown> => ({ id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }) })
 const rendre = async (): Promise<void> => {
   manquant.value = false
   if (props.option === null) return
   if (exigeMotif.value && motif.value.trim() === '') { manquant.value = true; return }
   const ok = await executer(async () => {
-    // La décision d'abord : si elle est refusée, aucune action n'est créée (un nouvel essai ne doublerait rien).
-    await apiInstances.rendreDecision({ id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }), optionRetenue: props.option?.id as string, ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }), retirees: [...decochees.value] })
-    await ecrireTaches(aLaMain.value)
+    // Une seule commande : la décision, ses effets et ses suites s'écrivent ensemble ou pas du tout.
+    await apiInstances.rendreDecision({
+      id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }), optionRetenue: props.option?.id as string,
+      ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }), retirees: [...decochees.value], taches: suites(), empreintes: props.empreintes,
+    })
   })
   if (ok) emit('rendue')
 }

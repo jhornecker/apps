@@ -160,6 +160,7 @@ const rendue = async (): Promise<void> => { await recharger(); emit('change') }
       :peut-rendre="peutRendre"
       :au-nom-du-decideur="auNomDuDecideur"
       :dossier="geste?.dossier ?? null"
+      :empreintes="geste?.empreintes ?? {}"
       :seance="seance"
       :seance-validee="seanceValidee"
       @rendue="rendue"

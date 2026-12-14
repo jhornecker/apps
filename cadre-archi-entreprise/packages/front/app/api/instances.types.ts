@@ -104,6 +104,7 @@ export type GesteDecisionApi = {
     comparable: { decision: string; titre: string; optionRetenue: string | null; titreOption: string | null; raisons: string[] } | null
   }
   peutRendre: { permis: boolean; raison: 'role' | 'etat' | 'porte' | null; auNomDuDecideur: boolean }
+  empreintes: Record<string, string>
   application: { le: string; lignes: { cle: string; objet: string; avant: string | null; apres: string | null }[]; retirees: string[] } | null
 }
 export type PointSeanceApi = {
@@ -114,7 +115,10 @@ export type SeanceGesteApi = {
   revue: string; titre: string; statut: string; date: string; demarreeLe: string | null; dureeMin: number; animateur: unknown; points: PointSeanceApi[]
   avancement: { rendus: number; total: number }; dureePoints: number; depassement: number | null; peutDemarrer: boolean; peutRendre: boolean
 }
-export type EntreeRendreDecisionApi = { id: string; revue?: string; optionRetenue: string; motif?: string; retirees?: string[] }
+export type EntreeRendreDecisionApi = {
+  id: string; revue?: string; optionRetenue: string; motif?: string; retirees?: string[]
+  taches?: { libelle: string; responsable?: unknown; echeance?: string | null }[]; empreintes: Record<string, string>
+}
 export type OptionComprise = { titre: string; effet: EffetOptionApi | null; accepte: string; origine: 'assistant' | 'personne'; degrade: boolean }
 export type OptionProposeeApi = { titre: string; resume: string; accepte: string; effet: EffetOptionApi; origine: 'assistant' | 'calcul' }
 export type SuiteProposeeApi = { libelle: string; responsable: string | null; delaiJours: number | null }

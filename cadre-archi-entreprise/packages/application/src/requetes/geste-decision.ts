@@ -31,6 +31,7 @@ import { budgetActif } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { chargerRoadmap, type Chargee, type DepsRoadmap } from './roadmap-campagne.ts'
 import { objetVisible as visibleDomaine } from '@cadre/domaine'
+import { empreinteObjet } from '../commandes/empreinte.ts'
 import { extensionsActives } from '../extensions.ts'
 import { tous, tousVisibles } from './commun.ts'
 
@@ -52,6 +53,8 @@ export const GesteDecisionVue = z.strictObject({
   optionRetenue: z.string().nullable(), options: z.array(OptionGesteVue), aujourdhui: z.array(Barre), dossier: Dossier,
   aSavoir: z.strictObject({ initiatives: z.array(z.strictObject({ initiative: z.string(), titre: z.string(), debut: z.string().nullable(), montantAnnee: z.number().nullable() })), comparable: ComparableVue.nullable() }),
   peutRendre: z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'etat', 'porte']).nullable(), auNomDuDecideur: z.boolean() }),
+  /** Empreintes de la décision et des initiatives visibles qu'elle vise : renvoyées à `rendreDecision`, qui refuse (409) si l'une a changé depuis. */
+  empreintes: z.record(z.string(), z.string()),
   application: z.strictObject({ le: z.string(), lignes: z.array(z.strictObject({ cle: z.string(), objet: z.string(), avant: z.string().nullable(), apres: z.string().nullable() })), retirees: z.array(z.string()) }).nullable(),
 })
 export type GesteDecisionVue = z.infer<typeof GesteDecisionVue>
@@ -177,6 +180,16 @@ const comparable = (d: Decision, autres: readonly Decision[]): GesteDecisionVue[
 }
 
 /** Le geste d'une décision : options avec leurs effets calculés, dossier, « à savoir », comparable, droit de rendre. */
+/** Empreintes (contenu) de la décision et de ses initiatives visibles. */
+const empreintesDe = async (deps: DepsRoadmap, d: Decision, liees: readonly string[]): Promise<Record<string, string>> => {
+  const sortie: Record<string, string> = { [d.id]: empreinteObjet(d) }
+  for (const id of liees) {
+    const o = await deps.index.lire(id as never)
+    if (o?.type === 'initiative') sortie[id] = empreinteObjet(o)
+  }
+  return sortie
+}
+
 /** Visible selon les extensions actives (une décision ADR ou une séance de revue n'existe pas sans l'extension Architecture). */
 const objetVisible = (o: object, deps: DepsRoadmap): boolean => visibleDomaine(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))
 
@@ -205,6 +218,7 @@ export const lireGesteDecision =
         comparable: comparable(d, autres),
       },
       peutRendre: peutRendre(d, seance, deps, deps.identite.utilisateur()?.roles.includes('decideur') === true),
+      empreintes: await empreintesDe(deps, d, liees),
       application: d.application === null ? null : { le: d.application.le, lignes: d.application.lignes.map((l) => ({ ...l })), retirees: [...d.application.retirees] },
     })
   }

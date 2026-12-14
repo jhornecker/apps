@@ -1,3 +1,4 @@
+import { empreinteObjet } from '../src/commandes/empreinte.ts'
 import { Objet, ROLES, type ExerciceId, type Cliche, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
@@ -419,8 +420,11 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'soumise' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
   deciderAdr: async (i, j) =>
     deciderAdr(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte', motif: 'Validé' }),
-  rendreDecision: async (i, j) =>
-    rendreDecision(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide', animateur: 'u' })))({ id: 'ADR-001' as never, revue: REV, optionRetenue: 'aucune', motif: 'Sans suite' }),
+  rendreDecision: async (i, j) => {
+    const deps = await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide', animateur: 'u' }))
+    const lue = await deps.depot.lire('ADR-001' as never)
+    return rendreDecision(deps)({ id: 'ADR-001' as never, revue: REV, optionRetenue: 'aucune', motif: 'Sans suite', empreintes: lue.ok ? { 'ADR-001': empreinteObjet(lue.valeur) } : {} })
+  },
   comprendreOptionDecision: async (i, j) => comprendreOptionDecision(await avec(i, j, objets.adr({ statut: 'soumise' })))({ id: 'ADR-001', phrase: 'Décaler' }),
   proposerOptionsDecision: async (i, j) => proposerOptionsDecision(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }, { type: 'decide_pour', cible: 'INI-002', bloquant: false, requisAvant: null }], options: [{ id: 'O1', titre: 'x', recommandee: false, effet: null }], compteurOptions: 1, arbitrage: { nature: 'dependance_non_tenue', ecartJours: 45, options: [] } }), objets.initiative(), objets.initiative({ id: 'INI-002' })))({ id: 'ADR-001' }),
   lireActionDecision: async (i, j) => lireActionDecision(await avec(i, j, objets.adr({ statut: 'soumise' })))({ id: 'ADR-001', phrase: 'Prévenir avant le 15/01' }),

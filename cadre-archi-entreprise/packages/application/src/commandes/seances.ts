@@ -1,6 +1,7 @@
 import {
   compareDatesIso,
   err,
+  objetVisible,
   ok,
   typeDepuisId,
   verifierTransition,
@@ -22,7 +23,7 @@ import { CORPS_MAX } from './modifier-objet.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdInstance, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { typeInstancePermis } from '../extensions.ts'
+import { extensionsActives, typeInstancePermis } from '../extensions.ts'
 
 export type EntreePlanifierRevue = {
   /** Type d'instance (`revue_architecture` par défaut : le MVP ne connaissait que la revue). Le type réservé exige l'extension Architecture. */
@@ -380,6 +381,7 @@ export const demarrerSeance =
       const revue = await charger(deps.depot, entree.revue, 'instance')
       if (!revue.ok) return revue
       const r = revue.valeur
+      if (!objetVisible(r, extensionsActives(deps))) return err({ code: 'objet_introuvable', id: r.id })
       if (r.statut === 'tenue') return ok(r)
       if (r.statut !== 'planifiee' && r.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: r.id, statut: r.statut })
       const aujourdhui = deps.horloge.aujourdhui()
@@ -408,6 +410,7 @@ export const reglerPointSeance =
     return enEcriture(async () => {
       const revue = await charger(deps.depot, entree.revue, 'instance')
       if (!revue.ok) return revue
+      if (!objetVisible(revue.valeur, extensionsActives(deps))) return err({ code: 'objet_introuvable', id: revue.valeur.id })
       if (revue.valeur.statut === 'close') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
       if (entree.ordre !== undefined && revue.valeur.statut === 'tenue') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
       type Inscrite = { adr: Decision; lien: Extract<Lien, { type: 'inscrit_a' }> }
