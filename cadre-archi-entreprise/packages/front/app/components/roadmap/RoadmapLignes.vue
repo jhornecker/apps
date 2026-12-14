@@ -31,7 +31,7 @@ const nomBande = (b: BandeLectureApi): string => (b.genre === 'priorite' ? t(`ro
 const teinteBande = (b: BandeLectureApi): number => b.lignes[0]?.teinte ?? 0
 const place = (debut: string, duree: number) => placeDansFenetre(props.trimestres, debut, duree)
 const vide = computed(() => props.bandes.length === 0)
-const texteBarre = (l: LigneRoadmapApi): string => (l.situation === null ? (l.portefeuille === null ? t('roadmap.sans_portefeuille') : props.libellePortefeuille(l.portefeuille)) : t(`situation_exercice.situation.${l.situation}`))
+const texteBarre = (l: LigneRoadmapApi): string => l.titre
 const etatBarre = (l: LigneRoadmapApi): EtatBarre => (l.situation === 'non_retenue' ? 'non_retenue' : l.situation === 'projetee' ? 'retenue' : 'planifiee')
 const etiquetteBarre = (titre: string, debut: string, fin: string, situation: string): string => `${titre}, ${props.libelleTrimestre(debut)} → ${props.libelleTrimestre(fin)}${situation === '' ? '' : `, ${situation}`}`
 </script>
