@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { useTitresObjets } from '~/composables/useTitresObjets'
-import { titreLisible } from '~/utils/dates'
-import { decouperIds } from '~/utils/ids'
+import { useTitreAvecLibelles } from '~/composables/useTitresObjets'
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useApiNotation } from '~/api/notation'
@@ -40,10 +38,7 @@ const libelleBandeau = (c: FicheVue['bandeau'][number]): string => {
 const aTrancher = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && (props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise') && props.figee !== true)
 /** Application (écart 7) : les étiquettes de l'en-tête sont en lecture seule, elles se modifient dans les informations de la fiche ; chacune rappelle sa catégorie. */
 /** Règle « on garde les codes mais avec leur libellé » : un code cité dans un titre généré (« Porte A · Opportunité · INI-001 ») est suivi du titre de l'objet cité. */
-const titresCites = useTitresObjets()
-const idsDuTitre = computed(() => decouperIds(props.fiche.titre).filter((m) => m.id && m.texte !== props.fiche.id).map((m) => m.texte))
-watch(idsDuTitre, (ids) => { void titresCites.charger(ids) }, { immediate: true })
-const titreAvecLibelles = computed(() => decouperIds(titreLisible(props.fiche.titre)).map((m) => (m.id && m.texte !== props.fiche.id && titresCites.titre(m.texte) !== m.texte ? `${m.texte} ${titresCites.titre(m.texte)}` : m.texte)).join(''))
+const titreAvecLibelles = useTitreAvecLibelles(() => props.fiche.id, () => props.fiche.titre)
 const etiquettesLecture = computed(() => props.fiche.type === 'application')
 const etiquette = (c: FicheVue['bandeau'][number]): string => `${t(`fiche.champ.${c.cle}`)} : ${libelleBandeau(c)}`
 const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.hierarchie?.orpheline === true)

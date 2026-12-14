@@ -16,7 +16,8 @@ import { useContextePage } from '~/composables/useContextePage'
 import { declarationListe } from '~/utils/contexte-page'
 import { formaterChamp } from '~/utils/fiches/format'
 import type { ChampVue, ResumeApi } from '~/utils/fiches/types'
-import { lienFiche } from '~/utils/ids'
+import { estId, lienFiche } from '~/utils/ids'
+import { useTitresObjets } from '~/composables/useTitresObjets'
 import { encoderPersonne } from '~/utils/personnes'
 import { LISTES, type FiltreListe } from '~/utils/listes'
 
@@ -130,6 +131,12 @@ const ordonnees = computed<readonly Ligne[]>(() => {
     return sens * (vx < vy ? -1 : vx > vy ? 1 : 0) || i - j
   }).map(([l]) => l)
 })
+/** Règle « on garde les codes mais avec leur libellé » : une colonne texte qui ne contient qu'un identifiant (règle violée, objet concerné) le dit avec le titre de l'objet. */
+const citesListe = useTitresObjets()
+const estCite = (v: unknown): v is string => typeof v === 'string' && estId(v)
+const idsCites = computed(() => ordonnees.value.flatMap((l) => (config.value?.colonnes ?? []).filter((c) => c.format === 'texte').map((c) => l.extrait[c.cle]).filter(estCite)))
+watch(idsCites, (ids) => { void citesListe.charger(ids) }, { immediate: true })
+const avecLibelle = (c: { format: string }, valeur: unknown, texte: string): string => (c.format === 'texte' && estCite(valeur) && citesListe.titre(valeur) !== valeur ? `${valeur} ${citesListe.titre(valeur)}` : texte)
 const donnees = computed(() =>
   ordonnees.value.filter((l) => (props.idsVisibles === undefined || props.idsVisibles.has(l.id)) && cochee(l)).map((l) => ({
     id: l.id,
@@ -142,7 +149,7 @@ const donnees = computed(() =>
     objet: { id: l.id, type: l.type, titre: l.titre, statut: l.statut, ...l.extrait, ...Object.fromEntries(Object.entries(l.designees ?? {}).map(([cle, id]) => [cle, { annuaire: id }])) },
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [`brut_${c.cle}`, l.designees?.[c.cle] === undefined ? (l.extrait[c.cle] ?? null) : encoderPersonne({ annuaire: l.designees[c.cle] })])),
     ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
-    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
+    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, avecLibelle(c, l.extrait[c.cle], formater({ ...c, valeur: l.extrait[c.cle] ?? undefined }))])),
   })),
 )
 const requeteExport = (): { statut?: string; filtres?: Readonly<Record<string, string>> } => {
