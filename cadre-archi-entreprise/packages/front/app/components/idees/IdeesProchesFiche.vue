@@ -1,53 +1,54 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useApiIdees } from '~/api/idees'
+import { useApiRapprochement } from '~/api/rapprochement'
+import type { IdeeProche, SortieFusionIdees, SortieRapprochementIdee } from '~/api/rapprochement.types'
 import DialogueComparerIdees from '~/components/idees/DialogueComparerIdees.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
-import { useRapprochement } from '~/composables/useRapprochement'
-import type { FicheIdee, PersonnesIdees } from '~/utils/ideation'
-import { cleCouple, idesProches, type IdeePossible, type IdeeProche } from '~/utils/rapprochement-simule'
+import { nomPersonne, type FicheIdee } from '~/utils/ideation'
 
 /**
- * Sur la fiche d'une idée à l'étude (architecte, gouvernance, porteur du portefeuille) : bandeau « idée proche détectée » qui nomme l'idée, liste des idées proches,
- * idées déjà liées, et rappel de qui voit et traite. Seules les idées à l'étude sont rapprochées. Proximité SIMULÉE sur la vraie liste ; les décisions ne changent que l'écran.
+ * Sur la fiche d'une idée : le rapprochement lu au serveur (`GET ideas/{id}/similar`). Le bandeau « idée proche détectée » et la liste des idées proches ne s'affichent que si le serveur
+ * annonce `gestes.decider` ; les idées liées et celles fusionnées dedans viennent aussi du serveur. Après une décision, le rapprochement est relu et la fiche est rechargée par l'appelant.
  */
 const props = defineProps<{ fiche: FicheIdee }>()
+const emit = defineEmits<{ decide: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApiIdees()
-const { decisions, decider } = useRapprochement()
-const autres = ref<IdeePossible[]>([])
-const personnes = ref<PersonnesIdees>({})
-const moi = computed<IdeePossible>(() => ({ id: props.fiche.idee.id, titre: props.fiche.idee.titre, statut: props.fiche.idee.statut, votes: props.fiche.idee.votes, demandeur: props.fiche.idee.demandeur, enjeux: props.fiche.idee.enjeux.map((e) => e.id) }))
-onMounted(async () => {
-  try {
-    const liste = await api.lireListeIdees({ requete: 'statut=a_l_etude' })
-    autres.value = liste.lignes.filter((i) => i.id !== moi.value.id).map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, votes: i.votes, demandeur: i.demandeur, enjeux: i.enjeux.map((e) => e.id) }))
-    personnes.value = liste.personnes
-  } catch {
-    autres.value = []
-  }
-})
-const cle = (id: string): string => cleCouple(moi.value.id, id)
-const proches = computed<IdeeProche[]>(() => idesProches(moi.value.titre, moi.value.enjeux, autres.value, 4).filter((p) => decisions.value[cle(p.id)] === undefined))
-const liees = computed(() => autres.value.filter((i) => decisions.value[cle(i.id)]?.type === 'liees'))
-const fusionnees = computed(() => autres.value.filter((i) => decisions.value[cle(i.id)]?.type === 'fusion'))
+const api = useApiRapprochement()
+const { erreur, executer } = useEnvoi()
+const donnees = ref<SortieRapprochementIdee | null>(null)
 const comparee = ref<IdeeProche | null>(null)
+const resultat = ref<SortieFusionIdees | null>(null)
+const charger = async (): Promise<void> => {
+  await executer(async () => { donnees.value = await api.rapprochementIdee({ id: props.fiche.idee.id }) })
+}
+onMounted(charger)
+watch(() => props.fiche.idee.id, charger)
+const proches = computed(() => donnees.value?.proches ?? [])
+const peutDecider = computed(() => donnees.value?.gestes.decider === true)
+const premiere = computed(() => proches.value[0])
+const liees = computed(() => donnees.value?.liees ?? [])
+const fusionnees = computed(() => donnees.value?.fusionnees ?? [])
+const moi = computed(() => ({ id: props.fiche.idee.id, titre: props.fiche.idee.titre, statut: props.fiche.idee.statut, votes: props.fiche.idee.votes, demandeur: props.fiche.idee.demandeur }))
+const nomPar = (id: string): string => nomPersonne(donnees.value?.personnes ?? {}, id)
 const LIEN = '🔗'
 const FUSION = '⊕'
-const decide = (type: 'pas_la_meme' | 'liees' | 'fusion', gardee?: string): void => {
-  if (comparee.value === null) return
-  decider(cle(comparee.value.id), { type, ...(gardee === undefined ? {} : { gardee }) })
+const decide = async (_type: string, fusion?: SortieFusionIdees): Promise<void> => {
   comparee.value = null
+  resultat.value = fusion ?? null
+  await charger()
+  emit('decide')
 }
-const premiere = computed(() => proches.value[0])
 </script>
 
 <template>
   <div class="proches">
+    <MessageErreur :message="erreur" />
     <div
-      v-if="premiere"
+      v-if="peutDecider && premiere"
       class="bandeau"
       role="status"
     >
@@ -66,7 +67,7 @@ const premiere = computed(() => proches.value[0])
       </button>
     </div>
     <Carte
-      v-if="proches.length > 0"
+      v-if="peutDecider && proches.length > 0"
       :titre="`${t('rapprochement.idee.liste')} (${proches.length})`"
     >
       <ul>
@@ -109,21 +110,33 @@ const premiere = computed(() => proches.value[0])
             :titre="i.titre"
             en-ligne
           /></span>
-          <span
-            v-if="decisions[cle(i.id)]?.par"
-            class="note"
-          >{{ t('rapprochement.idee.lien_pose', { par: decisions[cle(i.id)]?.par ?? '', date: date(decisions[cle(i.id)]?.le ?? '', 'long') }) }}</span>
+          <span class="note">{{ t('rapprochement.idee.lien_pose', { par: nomPar(i.par), date: date(i.le, 'long') }) }}</span>
         </li>
         <li
           v-for="i in fusionnees"
           :key="i.id"
         >
-          <span>{{ FUSION }} {{ t('rapprochement.idee.fusionnee', { id: i.id }) }}</span>
+          <span>{{ FUSION }} <IdLink
+            :id="i.id"
+            :titre="i.titre"
+            en-ligne
+          /></span>
+          <span class="note">{{ t('rapprochement.idee.fusionnee_le', { date: date(i.le, 'long') }) }}</span>
         </li>
       </ul>
     </Carte>
-    <p class="encart">
-      {{ t('rapprochement.idee.qui_traite') }} {{ t('rapprochement.simule') }}
+    <p
+      v-if="resultat"
+      class="encart"
+      role="status"
+    >
+      {{ t('rapprochement.fusion.fait', { id: resultat.gardee, votes: resultat.votes }) }}
+    </p>
+    <p
+      v-if="peutDecider"
+      class="encart"
+    >
+      {{ t('rapprochement.idee.qui_traite') }}
     </p>
     <DialogueComparerIdees
       v-if="comparee"
@@ -134,7 +147,8 @@ const premiere = computed(() => proches.value[0])
       :proximite="comparee.proximite"
       :position="Math.max(0, proches.findIndex((p) => p.id === comparee?.id)) + 1"
       :total="proches.length"
-      :personnes="personnes"
+      :personnes="donnees?.personnes ?? {}"
+      :peut-fusionner="donnees?.gestes.fusionner === true"
       @ferme="comparee = null"
       @decide="decide"
     />
