@@ -33,7 +33,9 @@ const premiere = computed(() => proches.value[0])
 const liees = computed(() => donnees.value?.liees ?? [])
 const fusionnees = computed(() => donnees.value?.fusionnees ?? [])
 const moi = computed(() => ({ id: props.fiche.idee.id, titre: props.fiche.idee.titre, statut: props.fiche.idee.statut, votes: props.fiche.idee.votes, demandeur: props.fiche.idee.demandeur }))
-const nomPar = (id: string): string => nomPersonne(donnees.value?.personnes ?? {}, id)
+/** Les personnes que le serveur cite dans le rapprochement, complétées par celles de la fiche (déposant, commentateurs). */
+const personnes = computed(() => ({ ...props.fiche.personnes, ...(donnees.value?.personnes ?? {}) }))
+const nomPar = (id: string): string => nomPersonne(personnes.value, id)
 const LIEN = '🔗'
 const FUSION = '⊕'
 const decide = async (_type: string, fusion?: SortieFusionIdees): Promise<void> => {
@@ -147,7 +149,7 @@ const decide = async (_type: string, fusion?: SortieFusionIdees): Promise<void> 
       :proximite="comparee.proximite"
       :position="Math.max(0, proches.findIndex((p) => p.id === comparee?.id)) + 1"
       :total="proches.length"
-      :personnes="donnees?.personnes ?? {}"
+      :personnes="personnes"
       :peut-fusionner="donnees?.gestes.fusionner === true"
       @ferme="comparee = null"
       @decide="decide"
