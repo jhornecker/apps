@@ -24,8 +24,10 @@ describe('jeu de la maquette : les personnes citées sont dans l\'annuaire', () 
   it('les personnes désignées du jeu qui valent un identifiant d\'annuaire sont en forme annuaire', () => {
     const textes = jeu.objets.flatMap((o) => {
       const x = o as Record<string, unknown>
-      return [x['porteur'], x['responsable'], x['responsableMetier']].filter((v) => typeof v === 'string' && ANNUAIRE.has(v)).map(() => o.id)
-    }).filter((id) => /^(ENJ|INI|NC|CAP)-/.test(id))
+      const membres = Array.isArray(x['membres']) ? (x['membres'] as unknown[]) : []
+      const taches = Array.isArray(x['taches']) ? (x['taches'] as { responsable?: unknown }[]).map((t) => t.responsable) : []
+      return [x['porteur'], x['responsable'], x['responsableMetier'], x['responsableIt'], x['decideur'], ...membres, ...taches].filter((v) => typeof v === 'string' && ANNUAIRE.has(v)).map(() => o.id)
+    }).filter((id) => /^(ENJ|INI|NC|CAP|APP|ADR|DEC|INS|REV)-/.test(id))
     expect(textes).toEqual([])
   })
   it('après les scénarios : les fiches rejouées ne citent que des personnes de l\'annuaire', async () => {

@@ -22,8 +22,12 @@ export const personnesEnAnnuaire = (objet: Objet): Objet => {
       return { ...objet, responsable: designeeMaquette(objet.responsable) } as Objet
     case 'capacite':
       return { ...objet, responsableMetier: designeeMaquette(objet.responsableMetier) } as Objet
+    case 'decision':
+      return { ...objet, decideur: designeeMaquette(objet.decideur), taches: objet.taches.map((t) => ({ ...t, responsable: designeeMaquette(t.responsable) })) } as Objet
+    case 'application':
+      return { ...objet, responsableMetier: designeeMaquette(objet.responsableMetier), responsableIt: designeeMaquette(objet.responsableIt) } as Objet
     case 'instance':
-      return { ...objet, actions: objet.actions.map((a) => ({ ...a, responsable: designeeMaquette(a.responsable) })) } as Objet
+      return { ...objet, membres: objet.membres.map((m) => designeeMaquette(m)), actions: objet.actions.map((a) => ({ ...a, responsable: designeeMaquette(a.responsable) })) } as Objet
     default:
       return objet
   }
