@@ -261,9 +261,9 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     expect(w.get('[data-testid="reserve"]').text()).toBe('305 k€')
     expect(texte(w.get('[data-testid="reliquats-aide"]') )).toContain('2 initiatives')
     const valeurs = w.findAll('input').map((i) => sansEspaceInsecable((i.element as HTMLInputElement).value))
-    expect(valeurs).toContain('7 200 000')
-    expect(valeurs).toContain('1 500 000')
-    expect(valeurs).toContain('2 600 000')
+    expect(valeurs).toContain('7 200')
+    expect(valeurs).toContain('1 500')
+    expect(valeurs).toContain('2 600')
   })
 
   const EXERCICE_2028 = { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }
@@ -306,7 +306,7 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     const lecturesAvant = lire.mock.calls.filter(([c]) => c === 'budget/exercices/EXE-2027').length
     const champ = w.findAll('input').find((i) => i.attributes('aria-label')?.startsWith(i18n.global.t('budget.param.enveloppe_globale')))
     expect(champ).toBeDefined()
-    await champ?.setValue('7 500 000')
+    await champ?.setValue('7 500')
     await champ?.trigger('blur')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/definirParametresExercice', 'POST', { id: 'EXE-2027', empreinte: 'emp-exe', enveloppe: 7_500_000 })
