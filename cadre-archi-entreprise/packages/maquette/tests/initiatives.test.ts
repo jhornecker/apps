@@ -33,8 +33,8 @@ describe('faux serveur : écrans Initiatives et Lots', () => {
       await s.fetcher(`/api/objets/${id}/validation`)
       await s.fetcher(`/api/objets/${id}/valeur/apercu`)
     }
-    // note de cadrage, C1 (source), C2 (source, pptx de remplacement) et sa cible
-    expect((await s.fetcher<{ objet: { piecesJointes: unknown[] } }>('/api/objets/INI-001')).objet.piecesJointes).toHaveLength(5)
+    // note de cadrage, C1 et C2 (source et pptx de remplacement, écrits par enregistrerSchema) et la cible du C2
+    expect((await s.fetcher<{ objet: { piecesJointes: unknown[] } }>('/api/objets/INI-001')).objet.piecesJointes).toHaveLength(6)
   })
 
   it('le C2 d\'INI-001 est positionné, avec technologies, modes et une cible à part qui donne l\'écart de l\'éditeur', async () => {
@@ -44,7 +44,7 @@ describe('faux serveur : écrans Initiatives et Lots', () => {
     expect(schema.source.elements.every((e) => e.x !== null)).toBe(true)
     expect(schema.source.elements.find((e) => e.cle === 'base_portail')?.technologies).toBe('PostgreSQL')
     expect(schema.source.relations.some((r) => r.mode === 'evenement')).toBe(true)
-    expect(schema.derniereVersion).toMatchObject({ genese: { origine: 'assistant' }, origine: 'manuel', par: 'a.durand' })
+    expect(schema.derniereVersion).toMatchObject({ genese: { origine: 'manuel' }, origine: 'manuel', par: 'a.durand' })
     expect(schema.cible?.revision).toBe(1)
     expect(schema.ecart.boitesAjoutees.map((b) => b.nom)).toEqual(['Cache commandes'])
     expect(schema.ecart.boitesRetirees.map((b) => b.nom)).toEqual(['Référentiel client'])

@@ -267,8 +267,9 @@ la cible d'une initiative ne remplace jamais ce schéma ; droit d'architecte ; m
   export du référentiel, pièces jointes), pas de nouveau champ ni de nouveau dossier ; le graphe de l'application (`conformite.graphe`) reste la donnée
   d'évaluation, le schéma est un dessin. **Pas de pptx stocké** : « Exporter en slide » dessine à la demande. Une source illisible (modifiée à la main) est
   traitée comme absente : la fiche montre le calculé et le prochain enregistrement la remplace (révision 0).
-  Ce nom est **réservé** : `joindreDocument` le refuse sur une application (un porteur aurait sinon posé le schéma sans le droit ni la révision).
-  Le même trou existe pour les sources d'une initiative (la maquette y dépose encore ses sources de démonstration) : à trancher à part.
+  Ce nom est **réservé** : `joindreDocument` le refuse sur une application et sur une initiative (un porteur aurait sinon posé le schéma sans le
+  droit ni la révision ; fermé aussi pour l'initiative sur décision du porteur, 14 décembre). La maquette écrit ses schémas de démonstration par
+  `enregistrerSchema`.
 - **Flux connus** : `SourceSchema.fluxReferentiel` (facultatif, absent pour une initiative) garde les **empreintes** (`départ>arrivée>libellé normalisé`,
   `empreinteFlux`, domaine) des flux du schéma calculé au moment de l'écriture. **Flux absents** (`fluxAbsents`, domaine, fonction pure) : flux du schéma
   calculé dont l'empreinte n'est ni dans le schéma enregistré ni dans `fluxReferentiel`, nommés par les boîtes du calculé (`FluxNomme`, comme l'écart).
