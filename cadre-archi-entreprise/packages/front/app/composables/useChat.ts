@@ -5,6 +5,8 @@ import { sujetDeContexte } from '~/utils/contexte-page'
 import { creerSessionChat, type SessionChat } from '~/utils/chat-session'
 
 const CLE = Symbol('chat')
+/** Délai laissé à la nouvelle page pour déclarer son contexte après le départ de l'ancienne. */
+const DELAI_PAGE_POSEE_MS = 150
 
 /** `localStorage` peut manquer ou lever (navigation privée, stockage bloqué) : l'état n'est alors simplement pas mémorisé. */
 const stockageSur = (): Storage | undefined => {
@@ -21,16 +23,20 @@ const stockageSur = (): Storage | undefined => {
  */
 export const fournirChat = (): SessionChat => {
   const page = fournirContextePage()
+  const route = useRoute()
   const session = creerSessionChat({
     contexte: () => page.courant.value?.declaration.contexte ?? { page: 'autre' },
+    chemin: () => route.path,
     signaler: (objet) => { page.enregistre.value = { objet, n: page.enregistre.value.n + 1 } },
     api: useApiChat(),
     stockage: import.meta.client ? stockageSur() : undefined,
   })
   // Entre deux pages, l'ancienne retire sa déclaration avant que la nouvelle pose la sienne : le contexte passe un instant par « autre ».
-  // On ne réagit donc qu'à une page qui déclare un sujet ; une page sans déclaration est traitée à l'ouverture du panneau et à l'envoi.
-  watch(() => sujetDeContexte(page.courant.value?.declaration.contexte ?? { page: 'autre' }), (sujet) => {
-    if (sujet !== 'autre') session.surChangementDePage()
+  // On attend donc que la page soit posée (court délai) avant de comparer : c'est la session qui relit le sujet au moment de décider.
+  let attente: ReturnType<typeof setTimeout> | undefined
+  watch(() => sujetDeContexte(page.courant.value?.declaration.contexte ?? { page: 'autre' }, route.path), () => {
+    if (attente !== undefined) clearTimeout(attente)
+    attente = setTimeout(() => { attente = undefined; session.surChangementDePage() }, DELAI_PAGE_POSEE_MS)
   })
   provide(CLE, session)
   return session
