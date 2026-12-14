@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ArbreLiens from '~/components/fiches/ArbreLiens.vue'
+import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
@@ -178,14 +179,20 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @change="emit('change')"
       @ouvrir="emit('ouvrir', $event)"
     />
+    <CeQueToucheApplication
+      v-if="!edition && fiche.type === 'application'"
+      :fiche="fiche"
+      @change="emit('change')"
+      @ouvrir="emit('ouvrir', $event)"
+    />
     <ArbreLiens
-      v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && afficheEnArbre(fiche.type, fiche.sections.length)"
+      v-if="!edition && fiche.type !== 'initiative' && fiche.type !== 'application' && !decisionPorte && afficheEnArbre(fiche.type, fiche.sections.length)"
       :fiche="fiche"
       @change="emit('change')"
       @ouvrir="emit('ouvrir', $event)"
     />
     <SectionLiens
-      v-for="s in fiche.type === 'initiative' || decisionPorte || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
+      v-for="s in fiche.type === 'initiative' || fiche.type === 'application' || decisionPorte || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
       :key="s.cle"
       :section="s"
       :id-objet="fiche.id"
@@ -196,7 +203,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :id="fiche.id"
     />
     <CitePar
-      v-if="fiche.type !== 'initiative' && !decisionPorte"
+      v-if="fiche.type !== 'initiative' && fiche.type !== 'application' && !decisionPorte"
       :groupes="fiche.citePar"
       @change="emit('change')"
     />

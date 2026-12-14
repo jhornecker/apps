@@ -34,6 +34,7 @@ const TABLEAUX_NATIFS_ADMIS = [
   'components/budget/HistoriqueExercice.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
+  'components/fiches/CeQueToucheApplication.vue',
   'components/fiches/CeQueToucheInitiative.vue',
   'components/fiches/PropositionsTranscription.vue',
   // Onglets Architecture et Gouvernance d'une initiative (UX-E20) : documents attendus avec état et lien par ligne ; décisions et séances en lignes courtes sans en-tête. À rapprocher de `Tableau` plus tard.
