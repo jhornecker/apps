@@ -3265,6 +3265,7 @@ export const adequationTechnique: AdequationTechniqueApi = {
   },
   "propositionsVerdicts": null,
   "avis": null,
+  "avisPropose": null,
   "revue": {
     "statut": "a_revoir",
     "aRevoir": true,
@@ -3502,6 +3503,7 @@ export const adequationTechniqueLecteur: AdequationTechniqueApi = {
   },
   "propositionsVerdicts": null,
   "avis": null,
+  "avisPropose": null,
   "revue": {
     "statut": "a_revoir",
     "aRevoir": true,
@@ -3642,6 +3644,7 @@ export const adequationFonctionnelle: AdequationFonctionnelleApi = {
   },
   "choix": "proposee",
   "avis": null,
+  "avisPropose": null,
   "revue": {
     "statut": "a_revoir",
     "aRevoir": true,
@@ -3857,6 +3860,7 @@ export const apercuAdequationTechnique: AdequationTechniqueApi = {
   },
   "propositionsVerdicts": null,
   "avis": null,
+  "avisPropose": null,
   "revue": {
     "statut": "a_revoir",
     "aRevoir": true,

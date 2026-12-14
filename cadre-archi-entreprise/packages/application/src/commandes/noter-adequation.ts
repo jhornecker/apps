@@ -64,8 +64,8 @@ const controlerCriteres = (criteres: object | undefined, permis: readonly string
 }
 
 /** Avis posé : un avis de même texte garde sa trace (auteur, date). */
-const avisPose = (actuel: Application['avisFonctionnel'], texteAvis: string, par: string, le: string): NonNullable<Application['avisFonctionnel']> =>
-  actuel?.texte === texteAvis ? actuel : AvisGeneral.parse({ texte: texteAvis, par, le })
+const avisPose = (actuel: Application['avisFonctionnel'], texteAvis: string, par: string, le: string, propose: string | null = null): NonNullable<Application['avisFonctionnel']> =>
+  actuel?.texte === texteAvis ? actuel : AvisGeneral.parse({ texte: texteAvis, par, le, origine: propose !== null && propose === texteAvis ? 'assistant' : 'personne' })
 
 type ReglesLues = readonly Pick<Regle, 'id' | 'famille' | 'statut'>[]
 
@@ -168,7 +168,8 @@ const noterOnglet = async (
         if (r.valeur.motif !== null) motifs.push(r.valeur.motif)
       }
     }
-    const pose = avisPose(onglet === 'fonctionnelle' ? avant.avisFonctionnel : avant.avisTechnique, avis.valeur, par, le)
+    const propose = avant.propositionsNotation?.avis?.[onglet === 'fonctionnelle' ? 'fonctionnel' : 'technique'] ?? null
+    const pose = avisPose(onglet === 'fonctionnelle' ? avant.avisFonctionnel : avant.avisTechnique, avis.valeur, par, le, propose)
     app = onglet === 'fonctionnelle' ? { ...app, avisFonctionnel: pose } : { ...app, avisTechnique: pose }
     // Rien de changé (avis compris) : rien d'écrit, la date de l'onglet ne bouge pas.
     if (JSON.stringify(app) === JSON.stringify(avant)) return ok(avant)

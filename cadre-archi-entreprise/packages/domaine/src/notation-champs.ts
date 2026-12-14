@@ -70,7 +70,8 @@ export type NoteRetenue = z.infer<typeof NoteRetenue>
 // --- Avis général et revue par onglet (UX-E19, LLD docs/lld/UX-E19.md) ---
 
 /** Avis général d'un onglet d'adéquation (D6) : obligatoire à l'enregistrement de l'onglet, jamais rédigé par l'assistant. */
-export const AvisGeneral = z.strictObject({ texte: z.string().trim().min(1).max(2000), par: Personne, le: DateIso })
+/** Origine de l'avis (UX-E32) : `assistant` seulement si la personne a enregistré le texte proposé tel quel ; corrigé, il est saisi par la personne. */
+export const AvisGeneral = z.strictObject({ texte: z.string().trim().min(1).max(2000), par: Personne, le: DateIso, origine: z.enum(['personne', 'assistant']).default('personne') })
 export type AvisGeneral = z.infer<typeof AvisGeneral>
 
 // --- Propositions de l'assistant pour la notation (UX-E10-F12, LLD docs/lld/UX-E10-F12.md) ---
@@ -143,6 +144,8 @@ export const PropositionsNotation = z.strictObject({
   sources: z.array(SourceProposition).max(MAX_SOURCES_NOTATION).default([]),
   propositions: z.array(PropositionCritere).max(CritereProposable.options.length).default([])
     .refine((l) => new Set(l.map((p) => p.critere)).size === l.length, { message: 'critere_en_double' }),
+  /** UX-E32 : avis général proposé dans le même appel ; il n'est écrit qu'à l'enregistrement de l'onglet, jamais avant. */
+  avis: z.strictObject({ fonctionnel: z.string().trim().min(1).max(2000).nullable().default(null), technique: z.string().trim().min(1).max(2000).nullable().default(null) }).nullable().default(null),
 })
 export type PropositionsNotation = z.infer<typeof PropositionsNotation>
 

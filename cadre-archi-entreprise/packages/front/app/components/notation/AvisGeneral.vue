@@ -8,7 +8,7 @@ import type { NomsApi } from '~/utils/personnes'
  * Avis général d'un onglet d'adéquation (UX-E19) : obligatoire pour enregistrer, daté et signé, il remplace le précédent à chaque mise à jour.
  * SIMULÉ en maquette : l'obligation est tenue par l'écran, le serveur ne la porte pas encore.
  */
-defineProps<{ modifiable: boolean; aide: string; /** Avis enregistré (auteur, date) tant que le texte n'a pas changé. */ saisi?: { par: string; le: string } | null; /** Proposition de l'assistant (SIMULÉE, UX-E32) : montrée tant que le texte n'a pas été réécrit. */ propose?: { source: string; extrait: string } | null; noms?: NomsApi | undefined }>()
+defineProps<{ modifiable: boolean; aide: string; /** Avis enregistré (auteur, date) tant que le texte n'a pas changé. */ saisi?: { par: string; le: string; origine?: 'personne' | 'assistant' } | null; /** Proposition de l'assistant (SIMULÉE, UX-E32) : montrée tant que le texte n'a pas été réécrit. */ propose?: { source: string; extrait: string } | null; noms?: NomsApi | undefined }>()
 const avis = defineModel<string>({ required: true })
 const { t } = useI18n()
 const id = `avis-${useId()}`
@@ -35,7 +35,7 @@ const id = `avis-${useId()}`
         :par="saisi.par"
         :le="saisi.le"
         :noms="noms"
-        origine="personne"
+        :origine="saisi.origine ?? 'personne'"
       />
     </div>
     <textarea

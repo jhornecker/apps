@@ -210,9 +210,20 @@ export const revueB = {
     "pourcent": 29
   },
   "budgetPropose": null,
+  "demandeProposee": {
+    "total": {
+      "montant": 3100000,
+      "dureeTrimestres": 4
+    },
+    "ecart": {
+      "montant": 3100000,
+      "dureeTrimestres": 4
+    },
+    "mention": null
+  },
   "voletBudget": {
     "avant": {
-      "montant": 3100000,
+      "montant": 0,
       "dureeTrimestres": 4
     },
     "demande": {
@@ -226,7 +237,7 @@ export const revueB = {
     "decision": "en_attente",
     "accorde": null,
     "apres": {
-      "montant": 3100000,
+      "montant": 0,
       "dureeTrimestres": 4
     }
   },
@@ -413,9 +424,20 @@ export const revueBSansValeur = {
     "pourcent": 14
   },
   "budgetPropose": null,
+  "demandeProposee": {
+    "total": {
+      "montant": 210000,
+      "dureeTrimestres": 2
+    },
+    "ecart": {
+      "montant": 210000,
+      "dureeTrimestres": 2
+    },
+    "mention": null
+  },
   "voletBudget": {
     "avant": {
-      "montant": 210000,
+      "montant": 0,
       "dureeTrimestres": 2
     },
     "demande": {
@@ -429,7 +451,7 @@ export const revueBSansValeur = {
     "decision": "en_attente",
     "accorde": null,
     "apres": {
-      "montant": 210000,
+      "montant": 0,
       "dureeTrimestres": 2
     }
   },

@@ -79,7 +79,7 @@ const ecarter = (): void => {
   avantProposition.value = null
 }
 const avisPropose = computed(() => (simulee.value !== null && brouillon.avis === simulee.value.avis.texte ? simulee.value.avis : null))
-const avisSaisi = computed(() => (lu.value?.avis != null && lu.value.avis.texte === brouillon.avis ? { par: lu.value.avis.par, le: lu.value.avis.le } : null))
+const avisSaisi = computed(() => (lu.value?.avis != null && lu.value.avis.texte === brouillon.avis ? { par: lu.value.avis.par, le: lu.value.avis.le, origine: lu.value.avis.origine } : null))
 const relire = async (): Promise<void> => {
   simulee.value = null
   await charger()
