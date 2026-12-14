@@ -140,6 +140,7 @@
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/decisions/:id/geste` | lecture | lireGesteDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/render` | commande | rendreDecision | architecte, decideur |
 | POST | `/decisions/adr/:id/decide` | commande | deciderAdr | decideur |
 | POST | `/decisions/adr/:id/generate-review-pack` | commande | genererPackRevue | architecte |
@@ -240,6 +241,7 @@
 | POST | `/initiatives/:source/dependencies` | commande | declarerDependance | architecte, porteur |
 | DELETE | `/initiatives/:source/dependencies/:cible` | commande | retirerDependance | architecte, porteur |
 | GET | `/initiatives/duplicates` | lecture | doublonsInitiatives | architecte, decideur |
+| GET | `/instances/:id/seance` | lecture | lireSeanceGeste | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/instances/:revue/invitation` | lecture | lireInvitationRevue | architecte |
 | GET | `/instances/:revue/proposals` | lecture | lirePropositionsRevue | architecte, decideur |
 | GET | `/instances/:revue/transcription` | lecture | lireTranscriptionRevue | architecte, decideur |

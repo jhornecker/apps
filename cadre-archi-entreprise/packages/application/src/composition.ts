@@ -74,6 +74,7 @@ import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import { marquerInitiativeLivree, proposerComplexite, validerComplexite } from './commandes/validation.ts'
 import { lireValidation } from './requetes/validation.ts'
 import { lireGestesDecision } from './requetes/gestes-decision.ts'
+import { lireGesteDecision, lireSeanceGeste } from './requetes/geste-decision.ts'
 import { preparerDossierRevue } from './commandes/dossier-porte.ts'
 import { composerRevues } from './commandes/revues-composition.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
@@ -436,6 +437,8 @@ const composerBase = (deps: DepsApplication) => {
     // Validation : revues d'engagement (portes A et B, revues intermédiaires), complexité (L4-E10, UX-E21)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),
+    lireGesteDecision: lireGesteDecision(deps),
+    lireSeanceGeste: lireSeanceGeste(deps),
     proposerComplexite: proposerComplexite(deps),
     validerComplexite: validerComplexite(deps),
     marquerInitiativeLivree: marquerInitiativeLivree(deps),

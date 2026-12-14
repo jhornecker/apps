@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { ActionRevue, PersonneDesignee, DecisionId, DateIso, OrganeInstance, IniId, InstanceId, Objet, PreferencesNotifications, ReglagesNotifications, CodeParametre, ALERTES_DECISION, EXTENSIONS, TypeInstance } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieAgenda, SortieEcheancesInstances } from './sorties.ts'
+import { SeanceGesteVue } from '@cadre/application'
 import { commande, lecture } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
 import { sortieObjet, optionnel } from './routes-communs.ts'
@@ -22,6 +23,7 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
   lecture(serveur, deps, '/agenda', z.object({ typeInstance: optionnel(TypeInstance), portefeuille: optionnel(CodeParametre) }), SortieAgenda, (c, e) => c.lireAgenda(e))
   lecture(serveur, deps, '/agenda/deadlines', z.object({}), SortieEcheancesInstances, (c) => c.lireEcheancesInstances())
   lecture(serveur, deps, '/decisions/:id/alerts', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
+  lecture(serveur, deps, '/instances/:id/seance', z.object({ id: InstanceId }), SeanceGesteVue, (c, e) => c.lireSeanceGeste(e))
   commande(serveur, deps, 'planifierRevue', strict({
     typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(PersonneDesignee)), titre: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.planifierRevue(e))

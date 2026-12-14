@@ -25853,6 +25853,512 @@
         }
       }
     },
+    "/decisions/{id}/geste": {
+      "get": {
+        "operationId": "get_decisions_id_geste",
+        "summary": "Lire geste decision",
+        "tags": [
+          "decisions"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireGesteDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "titre": {
+                      "type": "string"
+                    },
+                    "statut": {
+                      "type": "string"
+                    },
+                    "decideur": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "annuaire": {
+                                  "type": "string",
+                                  "maxLength": 128,
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                                }
+                              },
+                              "required": [
+                                "annuaire"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nature": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ecartJours": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "optionRetenue": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "resume": {
+                            "type": "string"
+                          },
+                          "recommandee": {
+                            "type": "boolean"
+                          },
+                          "accepte": {
+                            "type": "string"
+                          },
+                          "origine": {
+                            "type": "string",
+                            "enum": [
+                              "personne",
+                              "assistant",
+                              "calcul"
+                            ]
+                          },
+                          "effet": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "initiative": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "jours": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "trimestres": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "initiative",
+                                  "jours",
+                                  "trimestres"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "lignes": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "ton": {
+                                  "type": "string",
+                                  "enum": [
+                                    "neutre",
+                                    "bien",
+                                    "mal"
+                                  ]
+                                },
+                                "valeurs": {
+                                  "$ref": "#/components/schemas/S_b2153f46bd14"
+                                },
+                                "precision": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string"
+                                    },
+                                    "valeurs": {
+                                      "$ref": "#/components/schemas/S_b2153f46bd14"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "valeurs"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "ton",
+                                "valeurs"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "automatiques": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "calendrier": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_da7f02137395"
+                            }
+                          },
+                          "signaux": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ignore": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "resume",
+                          "recommandee",
+                          "accepte",
+                          "origine",
+                          "effet",
+                          "lignes",
+                          "automatiques",
+                          "calendrier",
+                          "signaux",
+                          "ignore"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "aujourdhui": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S_da7f02137395"
+                      }
+                    },
+                    "dossier": {
+                      "type": "object",
+                      "properties": {
+                        "complet": {
+                          "type": "boolean"
+                        },
+                        "presents": {
+                          "type": "number"
+                        },
+                        "attendus": {
+                          "type": "number"
+                        },
+                        "manquants": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "complet",
+                        "presents",
+                        "attendus",
+                        "manquants"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "aSavoir": {
+                      "type": "object",
+                      "properties": {
+                        "initiatives": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "initiative": {
+                                "type": "string"
+                              },
+                              "titre": {
+                                "type": "string"
+                              },
+                              "debut": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "montantAnnee": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "initiative",
+                              "titre",
+                              "debut",
+                              "montantAnnee"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "comparable": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "decision": {
+                                  "type": "string"
+                                },
+                                "titre": {
+                                  "type": "string"
+                                },
+                                "optionRetenue": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "titreOption": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "raisons": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "decision",
+                                "titre",
+                                "optionRetenue",
+                                "titreOption",
+                                "raisons"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "initiatives",
+                        "comparable"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "peutRendre": {
+                      "type": "object",
+                      "properties": {
+                        "permis": {
+                          "type": "boolean"
+                        },
+                        "raison": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "role",
+                                "etat",
+                                "porte"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "auNomDuDecideur": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "permis",
+                        "raison",
+                        "auNomDuDecideur"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "application": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "le": {
+                              "type": "string"
+                            },
+                            "lignes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "cle": {
+                                    "type": "string"
+                                  },
+                                  "objet": {
+                                    "type": "string"
+                                  },
+                                  "avant": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "apres": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "cle",
+                                  "objet",
+                                  "avant",
+                                  "apres"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "retirees": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "le",
+                            "lignes",
+                            "retirees"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "titre",
+                    "statut",
+                    "decideur",
+                    "nature",
+                    "ecartJours",
+                    "optionRetenue",
+                    "options",
+                    "aujourdhui",
+                    "dossier",
+                    "aSavoir",
+                    "peutRendre",
+                    "application"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/decisions/{id}/render": {
       "post": {
         "operationId": "rendreDecision",
@@ -39931,6 +40437,299 @@
                   "required": [
                     "couples",
                     "libelles"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/instances/{id}/seance": {
+      "get": {
+        "operationId": "get_instances_id_seance",
+        "summary": "Lire seance geste",
+        "tags": [
+          "instances"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireSeanceGeste",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "revue": {
+                      "type": "string"
+                    },
+                    "titre": {
+                      "type": "string"
+                    },
+                    "statut": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": "string"
+                    },
+                    "demarreeLe": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "dureeMin": {
+                      "type": "number"
+                    },
+                    "animateur": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "annuaire": {
+                                  "type": "string",
+                                  "maxLength": 128,
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                                }
+                              },
+                              "required": [
+                                "annuaire"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "decision": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "statut": {
+                            "type": "string"
+                          },
+                          "ordre": {
+                            "type": "number"
+                          },
+                          "dureeMin": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "issue": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "optionRetenue": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dossier": {
+                            "type": "object",
+                            "properties": {
+                              "complet": {
+                                "type": "boolean"
+                              },
+                              "presents": {
+                                "type": "number"
+                              },
+                              "attendus": {
+                                "type": "number"
+                              },
+                              "manquants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "complet",
+                              "presents",
+                              "attendus",
+                              "manquants"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "titre": {
+                                  "type": "string"
+                                },
+                                "recommandee": {
+                                  "type": "boolean"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "titre",
+                                "recommandee",
+                                "code"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "application": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "lignes": {
+                                    "type": "number"
+                                  },
+                                  "retirees": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "lignes",
+                                  "retirees"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "decision",
+                          "titre",
+                          "statut",
+                          "ordre",
+                          "dureeMin",
+                          "issue",
+                          "optionRetenue",
+                          "dossier",
+                          "options",
+                          "application"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "avancement": {
+                      "type": "object",
+                      "properties": {
+                        "rendus": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "rendus",
+                        "total"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dureePoints": {
+                      "type": "number"
+                    },
+                    "depassement": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "peutDemarrer": {
+                      "type": "boolean"
+                    },
+                    "peutRendre": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "revue",
+                    "titre",
+                    "statut",
+                    "date",
+                    "demarreeLe",
+                    "dureeMin",
+                    "animateur",
+                    "points",
+                    "avancement",
+                    "dureePoints",
+                    "depassement",
+                    "peutDemarrer",
+                    "peutRendre"
                   ],
                   "additionalProperties": false
                 }
@@ -80335,6 +81134,19 @@
         "minimum": 0,
         "maximum": 1000000000000
       },
+      "S_b2153f46bd14": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
       "S_b21d122de4ee": {
         "anyOf": [
           {
@@ -84984,6 +85796,36 @@
             "type": "null"
           }
         ]
+      },
+      "S_da7f02137395": {
+        "type": "object",
+        "properties": {
+          "initiative": {
+            "type": "string"
+          },
+          "debut": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "abandonnee": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "initiative",
+          "debut",
+          "fin",
+          "abandonnee"
+        ],
+        "additionalProperties": false
       },
       "S_dac28b7db1aaf392": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
