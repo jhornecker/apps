@@ -189,9 +189,8 @@ const fait = (resultat?: unknown): void => {
 .principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .principal:hover { color: var(--couleur-sur-accent); opacity: 0.9; }
 .autres { position: relative; }
-/* Teinte du geste « décision à rendre » : ambre, partout la même (charte des gestes). */
-.decision-rendre { background: #b45309; border-color: #b45309; color: #ffffff; }
-.decision-rendre:hover { background: #b45309; color: #ffffff; opacity: 0.9; }
+.decision-rendre { background: var(--geste-decision); border-color: var(--geste-decision); color: var(--couleur-sur-statut); }
+.decision-rendre:hover { background: var(--geste-decision); color: var(--couleur-sur-statut); opacity: 0.9; }
 .menu { position: absolute; z-index: 5; top: 100%; left: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 14rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }
 .menu button { width: 100%; text-align: left; border: 0; }
 .retour { flex-basis: 100%; margin: 0; color: var(--texte-secondaire); }
