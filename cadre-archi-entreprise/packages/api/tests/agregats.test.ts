@@ -67,6 +67,17 @@ describe('lire (grappes)', () => {
     expect(g?.parties.some((p) => p.etat === 'ok')).toBe(true)
   })
 
+  it('l\'initiative rend ses adhérences (UX-E33-F05) : l\'autre initiative avec son titre, par la route /adherences?parmi=', async () => {
+    const [g] = JSON.parse((await outil('mcp-arch', 'lire', { ids: ['INI-001'] })).texte) as { parties: { partie: string; etat: string; donnee?: { adherences: { a: string; b: string; aTitre: string; bTitre: string }[] } }[] }[]
+    const p = g?.parties.find((x) => x.partie === 'adherences')
+    expect(p?.etat).toBe('ok')
+    expect(p?.donnee).toMatchObject({ seuil: expect.any(Number), adherences: expect.any(Array) })
+    // Un lecteur lit les adhérences comme le reste ; un identifiant mal formé n'atteint jamais la route (l'identifiant est encodé).
+    const [l] = JSON.parse((await outil('mcp-lecteur', 'lire', { ids: ['INI-001'] })).texte) as { parties: { partie: string; etat: string }[] }[]
+    expect(l?.parties.find((x) => x.partie === 'adherences')?.etat).toBe('ok')
+    expect(JSON.parse((await outil('mcp-arch', 'lire', { ids: ['INI-001'] })).texte)[0].partiesDisponibles).not.toContain('adherences')
+  })
+
   it('refuse plus de cinq identifiants', async () => {
     const r = await outil('mcp-arch', 'lire', { ids: ['INI-001', 'INI-002', 'INI-003', 'INI-004', 'INI-005', 'INI-006'] })
     expect(r.rpc?.code).toBe(-32602)

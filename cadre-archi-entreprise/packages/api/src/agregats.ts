@@ -24,6 +24,8 @@ export const AGREGATS: readonly Agregat[] = [
       { nom: 'totaux', chemin: '/budget/initiatives/:id/totals', defaut: true },
       { nom: 'reste_a_faire', chemin: '/budget/initiatives/:id/remaining-work', defaut: false },
       { nom: 'dependances', chemin: '/objects/:id/dependencies', defaut: true },
+      // UX-E33-F05 : paires d'initiatives qui se touchent (score, signaux, qualification posée), avec le titre des deux initiatives.
+      { nom: 'adherences', chemin: '/adherences?parmi=:id', defaut: true },
       { nom: 'gouvernance', chemin: '/objects/:id/validation', defaut: true },
       ALERTES,
       { nom: 'valeur', chemin: '/objects/:id/value/preview', defaut: false },
