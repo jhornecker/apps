@@ -17,18 +17,19 @@ const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, sessi
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
 
-/** Regroupements affichés : Gouvernance (avec son sous-bloc Arbitrages), Architecture, Administratif (toujours présent). */
+/** Regroupements affichés : Flash (sans titre), Pilotage, Décisions & enjeux, Architecture, Administration (toujours présente). */
 const sections = computed(() =>
   (
     [
-      { cle: 'gouvernance', titre: 'navigation.gouvernance', sous: false },
-      { cle: 'arbitrages', titre: 'navigation.arbitrages', sous: true },
+      { cle: 'flash', titre: '', sous: false },
+      { cle: 'pilotage', titre: 'navigation.pilotage', sous: false },
+      { cle: 'decisions_enjeux', titre: 'navigation.decisions_enjeux', sous: false },
       { cle: 'architecture', titre: 'navigation.architecture', sous: false },
-      { cle: 'administratif', titre: 'navigation.administratif', sous: false },
+      { cle: 'administration', titre: 'navigation.administration', sous: false },
     ] as const
   )
     .map((g) => ({ ...g, rubriques: groupe(g.cle) }))
-    .filter((g) => g.rubriques.length > 0 || g.cle === 'administratif'),
+    .filter((g) => g.rubriques.length > 0 || g.cle === 'administration'),
 )
 
 // Le focus qui quitte le menu le referme ; Échap aussi (au clavier, on ne dépend jamais du survol).
