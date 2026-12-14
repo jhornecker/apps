@@ -28,7 +28,7 @@ const choisi = (ev: Event): void => {
 
 <template>
   <aside
-    class="import"
+    class="panneau-import"
     :aria-label="t('schemas.editeur.import.titre')"
   >
     <h3>{{ t('schemas.editeur.import.titre') }}</h3>
@@ -72,7 +72,11 @@ const choisi = (ev: Event): void => {
       <span :class="['genre', `genre--${i.fichier.value.genre}`]">{{ t(`schemas.editeur.import.genre.${i.fichier.value.genre}`) }}</span>
       <span class="nom">
         <strong>{{ i.fichier.value.nom }}</strong>
-        <span class="aide">{{ t(`schemas.editeur.import.taille_${taille.unite}`, { valeur: taille.valeur }) }}{{ i.fichier.value.diapositives === null ? '' : t('schemas.editeur.import.diapositives_nombre', { n: i.fichier.value.diapositives }, i.fichier.value.diapositives) }}</span>
+        <span class="aide">{{ t(`schemas.editeur.import.taille_${taille.unite}`, { valeur: taille.valeur }) }}</span>
+        <span
+          v-if="i.fichier.value.diapositives !== null"
+          class="aide"
+        >{{ t('schemas.editeur.import.diapositives_nombre', { n: i.fichier.value.diapositives }, i.fichier.value.diapositives) }}</span>
       </span>
       <button
         type="button"
@@ -158,7 +162,7 @@ const choisi = (ev: Event): void => {
 </template>
 
 <style scoped>
-.import { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 1rem; border-inline-start: 1px solid var(--bordure); background: var(--surface); font-size: 0.875rem; overflow-y: auto; }
+.panneau-import { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 1rem; border-inline-start: 1px solid var(--bordure); background: var(--surface); font-size: 0.875rem; overflow-y: auto; }
 h3 { margin: 0; font-size: 1.1rem; }
 h4 { margin: 0.5rem 0 0; font-size: 0.875rem; }
 p { margin: 0; }
@@ -171,7 +175,7 @@ label { font-weight: 700; margin-top: 0.5rem; }
 .carte { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .genre { flex: none; display: inline-grid; place-items: center; min-width: 2.4rem; height: 2.4rem; border-radius: var(--rayon-petit); font-size: 0.6875rem; font-weight: 800; color: var(--couleur-sur-accent); background: var(--statut-ecart); }
 .genre--png, .genre--jpeg { background: var(--couleur-accent); }
-.nom { display: grid; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.nom { display: grid; gap: 0.1rem; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .retirer { font: inherit; border: 0; background: none; cursor: pointer; color: var(--texte-secondaire); font-size: 1.1rem; }
 .court { width: 5rem; }
 select, input[type='number'], textarea { font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

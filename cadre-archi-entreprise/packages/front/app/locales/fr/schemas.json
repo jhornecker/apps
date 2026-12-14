@@ -223,7 +223,7 @@
       },
       "taille_mo": "{valeur} Mo",
       "taille_ko": "{valeur} Ko",
-      "diapositives_nombre": " · {n} diapositive | · {n} diapositives",
+      "diapositives_nombre": "{n} diapositive | {n} diapositives",
       "diapositive": "Diapositive",
       "consigne": "Consigne (facultatif)",
       "consigne_exemple": "Ex. : ignorer les légendes, garder les couleurs comme technologies",

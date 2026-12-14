@@ -223,7 +223,7 @@ const mini = computed(() => {
       </button>
       <button
         type="button"
-        class="bouton petit import"
+        class="bouton petit importer"
         :disabled="imp.assistantActif.value === false || imp.enCours.value || imp.proposition.value !== null"
         :title="imp.assistantActif.value === false ? t('schemas.editeur.import.bouton_inactif') : undefined"
         :aria-pressed="imp.ouvert.value"
@@ -448,7 +448,7 @@ const mini = computed(() => {
 .segments { display: inline-flex; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); overflow: hidden; }
 .segments button { font: inherit; font-size: 0.875rem; padding: 0.25rem 0.7rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .segments button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
-.import, .ia { border-color: var(--statut-nuance); color: var(--statut-nuance); font-weight: 600; }
+.importer, .ia { border-color: var(--statut-nuance); color: var(--statut-nuance); font-weight: 600; }
 .bandeau { margin: 0; padding: 0.4rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); font-size: 0.875rem; }
 .erreurs { margin: 0; padding: 0.4rem 0.75rem 0.4rem 1.75rem; color: var(--texte-ecart); font-size: 0.875rem; }
 .corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; min-height: 40rem; border: 1px solid var(--bordure); border-top: 0; border-radius: 0 0 var(--rayon) var(--rayon); background: var(--surface); }
