@@ -368,7 +368,7 @@ h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: ce
 .note-bleue { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); color: var(--couleur-accent); }
 .cases { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.5fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5rem; align-items: stretch; }
 .volet--fige .cases { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr) auto minmax(0, 1fr) auto minmax(0, 1.3fr); }
-.case { display: grid; align-content: start; gap: 0.3rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); min-width: 0; }
+.case { overflow-wrap: anywhere; display: grid; align-content: start; gap: 0.3rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); min-width: 0; }
 .case--decision { border-style: dashed; background: transparent; }
 .signe { align-self: center; color: var(--texte-secondaire); font-size: 1.1rem; }
 .case p { margin: 0; }
@@ -377,12 +377,12 @@ h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: ce
 .montant--attente { font-size: 1.1rem; color: var(--texte-secondaire); }
 .montant--vert, .vert { color: var(--statut-conforme); }
 .detail { font-size: 0.875rem; color: var(--texte-secondaire); }
-.bascule { display: inline-flex; width: max-content; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
+.bascule { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .bascule button { font: inherit; font-size: 0.875rem; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .bascule button.actif { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .saisie-montant { font: inherit; font-weight: 700; width: 6ch; text-align: right; padding: 0.1rem 0.3rem; border: 1px solid transparent; border-radius: var(--rayon-petit); background: transparent; color: inherit; }
 .saisie-montant:hover, .saisie-montant:focus { border-color: var(--bordure); background: var(--surface); }
-.propose { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.propose { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .propose small { color: var(--provenance-assistant-texte); font-size: 0.82rem; }
 .reglages { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.875rem; color: var(--texte-secondaire); align-items: center; }
 .reglages label { display: inline-flex; align-items: center; gap: 0.4rem; }

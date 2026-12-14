@@ -67,6 +67,6 @@ const proposeActif = computed(() => (props.propose != null && props.propose.vale
 
 <style scoped>
 .trace { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.propose .auteur { color: var(--provenance-assistant-texte); }
+.propose .auteur { overflow-wrap: anywhere; min-width: 0; color: var(--provenance-assistant-texte); }
 .auteur { color: var(--texte-secondaire); font-size: 0.8rem; }
 </style>

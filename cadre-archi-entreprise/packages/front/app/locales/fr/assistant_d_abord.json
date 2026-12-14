@@ -15,7 +15,7 @@
     "aide": "Montant et durée sont proposés d'après le chiffrage ; ils ne comptent qu'une fois la demande validée.",
     "valider": "Valider la demande",
     "valider_aide": "Enregistre le montant et la durée proposés tels quels.",
-    "deja_valide_zero": "Simulé : « déjà validé » reprend encore le chiffrage ; le serveur le ramènera à ce qui a été accordé (0 si rien), pour que la demande ne s'affiche pas « inchangée »."
+    "deja_valide_zero": "Simulé : « déjà validé » reprend encore le chiffrage (0 si rien n'est accordé, côté serveur)."
   },
   "seance": {
     "titre": "Compte rendu proposé par l'assistant",

@@ -67,5 +67,5 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; min-height: 4.5re
 textarea:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
 .discret { margin: 0.4rem 0 0; color: var(--texte-secondaire); font-size: 0.82rem; }
 .entete .discret { margin: 0; }
-.propose { color: var(--provenance-assistant-texte); }
+.propose { overflow-wrap: anywhere; color: var(--provenance-assistant-texte); }
 </style>

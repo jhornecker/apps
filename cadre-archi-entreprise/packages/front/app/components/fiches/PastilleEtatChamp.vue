@@ -46,7 +46,7 @@ const lignes = computed(() => props.etat !== 'saisi' ? [] : [
 </template>
 
 <style scoped>
-.etat-champ { display: inline-block; white-space: nowrap; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.etat-champ { display: inline-block; max-width: 100%; overflow-wrap: anywhere; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
 .etat-champ--calcule { background: var(--surface-douce, #eceff4); color: var(--texte-secondaire); }
 .etat-champ--propose { background: var(--provenance-assistant-fond); color: var(--provenance-assistant-texte); }
 .etat-champ--saisi { background: color-mix(in srgb, var(--statut-conforme) 18%, var(--surface)); color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
