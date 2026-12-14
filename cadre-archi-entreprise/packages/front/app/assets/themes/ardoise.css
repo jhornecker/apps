@@ -35,11 +35,11 @@
   --origine-6: #0b7676;
   --portefeuille-0: #667185;
   --portefeuille-1: #2d4f8a;
-  --portefeuille-2: #46505f;
-  --portefeuille-3: #946008;
-  --portefeuille-4: #1a7453;
+  --portefeuille-2: #b85710;
+  --portefeuille-3: #0b7f6b;
+  --portefeuille-4: #956a00;
   --portefeuille-5: #6a4fbf;
-  --portefeuille-6: #0b7676;
+  --portefeuille-6: #46505f;
   /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
   --bloc-retenu-texte: #ffffff;
   --bloc-retenu-voile: #00000000;
@@ -106,15 +106,6 @@
   --carte-time-tolerate: #e6eaf0;
   --carte-time-basse: #56606f;
   --carte-time-sans-objet: #76808f;
-  /* Vue Coût × valeur (UX-E08-F04) : teinte par rang du portefeuille dans l'exercice (`teintePortefeuille`), sur la palette des portefeuilles
-     (rangs 1, 3, 4, 5, 6 puis 2 : le gris en dernier, comme la maquette) ; ≥ 3:1 sur la surface et la zone Quick wins. */
-  --cout-valeur-1: #2d4f8a;
-  --cout-valeur-2: #946008;
-  --cout-valeur-3: #1a7453;
-  --cout-valeur-4: #6a4fbf;
-  --cout-valeur-5: #0b7676;
-  --cout-valeur-6: #46505f;
-  --cout-valeur-quick-wins: #e2efe8;
   /* Calendrier des instances : jour du jour, jours des mois voisins, fond d'une séance, trait de gauche par type d'instance (≥ 3:1 sur la surface). */
   --calendrier-aujourdhui: #d6e3fa;
   --calendrier-hors-mois: #e3e8ef;
@@ -124,4 +115,16 @@
   --calendrier-comite-investissement: #9a5a14;
   --calendrier-revue-architecture: #1d7a58;
   --calendrier-comite-mep: #8a5a00;
+  /* Charte des visualisations (UX-E28) : une couleur, un sens. Niveau = une teinte bleue, du clair au foncé (criticité, priorité, score) ; le rouge reste réservé aux états. */
+  --niveau-1: #9bb7e2;
+  --niveau-2: #3b78d0;
+  --niveau-3: #12387d;
+  /* Matrices (carte TIME, coût × valeur) : dégradé continu, le coin le plus bleu est le coin visé ; filet entre les quatre cases. */
+  --matrice-coin-debut: #ece8e0;
+  --matrice-coin-vise: #dde7f7;
+  --matrice-filet: #f6f8fa;
+  /* Teintes des gestes : proposé par l'assistant, calculé par Cadre, recommandé (la décision à rendre est `--geste-decision`). */
+  --geste-assistant: #7a62c4;
+  --geste-calcule: #cdd3de;
+  --geste-recommande: #b5dcc7;
 }
