@@ -51,6 +51,7 @@ describe('formulaire de décision : gestes annoncés par le serveur', () => {
   it('« Décider » depuis la fiche d\'une décision lit les gestes du serveur avant d\'ouvrir le formulaire', async () => {
     const objet = { id: 'DEC-002', type: 'decision', titre: 'Porte B', statut: 'soumise' } as ObjetApi
     const w = mount(ActionsFiche, { props: { objet }, global: { ...global, stubs: { ...global.stubs, FormulaireCommande: { props: ['action'], template: '<div class="formulaire">{{ JSON.stringify(action.gestes) }}</div>' } } } })
+    await w.get('[data-testid="autres-actions"]').trigger('click')
     const decider = w.findAll('button').find((b) => b.text() === 'Décider')
     await decider?.trigger('click')
     await flushPromises()

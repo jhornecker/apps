@@ -34,6 +34,8 @@ const descripteur = computed(() => CHAMPS_EDITION[props.type].find((c) => c.cle 
 const genre = computed(() => descripteur.value?.kind)
 const enLigne = computed(() => genre.value === 'texte' || genre.value === 'nombre' || genre.value === 'date')
 const personne = computed(() => genre.value === 'personne')
+/** Un clic sur la ligne ouvre la fiche : la modification sur place ne part que du petit crayon, visible au survol de la cellule (UX-E27-F03). */
+const CRAYON = '✎'
 const edition = ref(false)
 const saisie = ref('')
 const { envoi, erreur, executer } = useEnvoi()
@@ -110,8 +112,8 @@ const clavier = (e: KeyboardEvent): void => {
   <span
     v-else-if="enLigne"
     class="cellule"
-    @click.stop
-    @keydown.stop
+    @click="edition && $event.stopPropagation()"
+    @keydown="edition && $event.stopPropagation()"
   >
     <input
       v-if="edition"
@@ -123,16 +125,21 @@ const clavier = (e: KeyboardEvent): void => {
       @keydown="clavier"
       @blur="enregistrer"
     >
-    <button
+    <span
       v-else
-      ref="bouton"
-      type="button"
-      class="valeur"
-      :aria-label="`${t('socle.cellule.modifier')} : ${t(`fiche.champ.${cle}`)}`"
-      @click="ouvrir"
+      class="lecture"
     >
-      {{ libelle === '' ? t('socle.cellule.vide') : libelle }}
-    </button>
+      <span class="valeur">{{ libelle === '' ? t('socle.cellule.vide') : libelle }}</span>
+      <button
+        ref="bouton"
+        type="button"
+        class="crayon"
+        :aria-label="`${t('socle.cellule.modifier')} : ${t(`fiche.champ.${cle}`)}`"
+        @click.stop="ouvrir"
+      >
+        {{ CRAYON }}
+      </button>
+    </span>
     <MessageErreur
       :message="erreur"
       balise="span"
@@ -141,8 +148,8 @@ const clavier = (e: KeyboardEvent): void => {
   <span
     v-else-if="personne"
     class="cellule"
-    @click.stop
-    @keydown.stop
+    @click="edition && $event.stopPropagation()"
+    @keydown="edition && $event.stopPropagation()"
   >
     <span
       v-if="edition"
@@ -157,16 +164,21 @@ const clavier = (e: KeyboardEvent): void => {
         @update:model-value="surChoixPersonne"
       />
     </span>
-    <button
+    <span
       v-else
-      ref="bouton"
-      type="button"
-      class="valeur"
-      :aria-label="`${t('socle.cellule.modifier')} : ${t(`fiche.champ.${cle}`)}`"
-      @click="ouvrir"
+      class="lecture"
     >
-      {{ libelle === '' ? t('socle.cellule.vide') : libelle }}
-    </button>
+      <span class="valeur">{{ libelle === '' ? t('socle.cellule.vide') : libelle }}</span>
+      <button
+        ref="bouton"
+        type="button"
+        class="crayon"
+        :aria-label="`${t('socle.cellule.modifier')} : ${t(`fiche.champ.${cle}`)}`"
+        @click.stop="ouvrir"
+      >
+        {{ CRAYON }}
+      </button>
+    </span>
     <MessageErreur
       :message="erreur"
       balise="span"
@@ -177,8 +189,11 @@ const clavier = (e: KeyboardEvent): void => {
 
 <style scoped>
 .cellule { display: inline-flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.valeur { font: inherit; color: inherit; text-align: left; padding: 0.1rem 0.3rem; margin: 0 -0.3rem; border: 1px dashed transparent; border-radius: var(--rayon-petit); background: none; cursor: text; }
-.valeur:hover, .valeur:focus-visible { border-color: var(--bordure); background: var(--surface-douce); outline: none; }
+.lecture { display: inline-flex; align-items: baseline; gap: 0.3rem; }
+.valeur { font: inherit; color: inherit; text-align: left; }
+.crayon { font: inherit; font-size: 0.8rem; line-height: 1; padding: 0.1rem 0.25rem; border: 1px solid transparent; border-radius: var(--rayon-petit); background: none; color: var(--texte-secondaire); cursor: pointer; opacity: 0; }
+.cellule:hover .crayon, .crayon:focus-visible { opacity: 1; }
+.crayon:hover, .crayon:focus-visible { border-color: var(--bordure); background: var(--surface-douce); color: var(--couleur-accent); outline: none; }
 input { font: inherit; width: 100%; min-width: 7rem; padding: 0.2rem 0.4rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .erreur { font-size: 0.8125rem; }
 </style>

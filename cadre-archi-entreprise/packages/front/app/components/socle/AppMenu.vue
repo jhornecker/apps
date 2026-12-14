@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rubriquesVisibles, type Rubrique } from '~/utils/menu'
 import { initialeRubrique } from '~/utils/menu-lateral'
+import { accesRubrique, groupeReplieParDefaut, profilDeRoles } from '~/utils/menu-profil'
 
 /**
  * Menu latéral : rubriques et badges de la spec ; en pied, l'état du LLM et de l'index (tirets tant qu'aucune route ne les expose).
@@ -15,7 +17,13 @@ const { actives } = useExtensions()
 const route = useRoute()
 const { etat: session } = useSession()
 const { epingle, ouvert, basculer, ouvrir, fermer } = useMenu()
-const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, session.value.roles, session.value.sansRole === true).filter((r) => r.groupe === g)
+const profil = computed(() => profilDeRoles(session.value.roles))
+const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, session.value.roles, session.value.sansRole === true).filter((r) => r.groupe === g && accesRubrique(profil.value, r.cle) !== 'masque')
+const enLecture = (r: Rubrique): boolean => accesRubrique(profil.value, r.cle) === 'lecture'
+/** Groupes ouverts ou fermés à la main ; sans choix, le défaut du profil (Architecture replié pour gouvernance, manager, lecteur). */
+const choix = ref<Partial<Record<Rubrique['groupe'], boolean>>>({})
+const replie = (g: Rubrique['groupe']): boolean => !(choix.value[g] ?? !groupeReplieParDefaut(profil.value, g))
+const basculerGroupe = (g: Rubrique['groupe']): void => { choix.value = { ...choix.value, [g]: replie(g) } }
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
 
@@ -96,13 +104,36 @@ watch(() => route.path, fermer)
       :key="g.cle"
     >
       <p
-        v-if="g.titre"
+        v-if="g.titre && !groupeReplieParDefaut(profil, g.cle)"
         class="titre-groupe"
         :class="{ sous: g.sous }"
       >
         {{ t(g.titre) }}
+        <span
+          v-if="g.rubriques.length === 0"
+          class="etat-groupe"
+        >{{ t('navigation.groupe_masque') }}</span>
       </p>
-      <ul class="rubriques">
+      <button
+        v-else-if="g.titre"
+        type="button"
+        class="titre-groupe repliable"
+        :aria-expanded="!replie(g.cle)"
+        @click="basculerGroupe(g.cle)"
+      >
+        <span>{{ t(g.titre) }}</span>
+        <span class="etat-groupe">{{ replie(g.cle) ? t('navigation.groupe_replie') : t('navigation.groupe_deplie') }}</span>
+      </button>
+      <p
+        v-if="replie(g.cle) && g.rubriques.length > 0"
+        class="resume-groupe"
+      >
+        {{ t('navigation.groupe_resume', { n: g.rubriques.length }) }}
+      </p>
+      <ul
+        v-show="!replie(g.cle)"
+        class="rubriques"
+      >
         <li
           v-for="r in g.rubriques"
           :key="r.cle"
@@ -122,6 +153,10 @@ watch(() => route.path, fermer)
               :class="{ alerte: badgeDe(r)?.alerte }"
               :title="badgeDe(r)?.alerte ? t('navigation.badge_alerte', { n: badgeDe(r)?.valeur }) : undefined"
             >{{ badgeDe(r)?.valeur }}</span>
+            <span
+              v-if="enLecture(r)"
+              class="lecture"
+            >{{ t('navigation.lecture') }}</span>
           </NuxtLink>
         </li>
       </ul>
@@ -196,6 +231,11 @@ watch(() => route.path, fermer)
   text-transform: uppercase;
   color: var(--texte-secondaire);
 }
+.titre-groupe:has(.etat-groupe) { display: flex; justify-content: space-between; }
+.titre-groupe.repliable { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }
+.etat-groupe { font-weight: 500; text-transform: none; letter-spacing: 0; }
+.resume-groupe { margin: 0 0 0.4rem; padding: 0 1rem; color: var(--texte-secondaire); font-size: 0.85rem; }
+.entree .lecture { margin-left: auto; padding: 0 0.45rem; border: 1px solid var(--bordure); border-radius: 999px; font-size: 0.7rem; color: var(--texte-secondaire); background: var(--surface-douce); }
 .titre-groupe.sous { margin-top: 0.4rem; font-weight: 500; }
 .epingle {
   flex: none;

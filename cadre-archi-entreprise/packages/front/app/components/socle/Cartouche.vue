@@ -36,15 +36,14 @@ defineProps<{ chiffres: readonly ChiffreCartouche[]; etiquette: string }>()
 </template>
 
 <style scoped>
-.cartouche { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin: 0; }
-.chiffre { padding: 1rem 1.2rem; border-left: 1px solid var(--bordure); min-width: 0; }
-.chiffre:first-child { border-left: 0; }
-.chiffre.accent { background: var(--surface-douce); }
-dt { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); margin-bottom: 0.3rem; }
-dd { margin: 0; font-size: 1.7rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
-.accent dd { color: var(--couleur-accent); }
+/* Tuile de chiffre unique (UX-E27) : cases séparées, quatre au plus par rangée, même hauteur, valeur toujours en noir ; un état = filet de couleur à gauche. */
+.cartouche { background: none; border: 0; box-shadow: none; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; margin: 0; }
+.chiffre { padding: 0.9rem 1.1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); min-width: 0; }
+.chiffre.accent { border-left: 4px solid var(--statut-attente); }
+.chiffre:has(.c-ecart) { border-left: 4px solid var(--statut-ecart); }
+dt { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texte-secondaire); margin-bottom: 0.3rem; }
+dd { margin: 0; font-size: 1.7rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; color: var(--texte); }
 dd small { font-size: 0.9rem; font-weight: 500; color: var(--texte-secondaire); }
-.c-ecart { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .precision { margin: 0.3rem 0 0; color: var(--texte-secondaire); font-size: 0.82rem; }
 </style>

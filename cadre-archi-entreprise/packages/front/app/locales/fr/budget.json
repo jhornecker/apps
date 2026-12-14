@@ -170,7 +170,8 @@
       "cout_precision": "{n} sous-enveloppe + accompagnement · alloué {alloue} | {n} sous-enveloppes + accompagnement · alloué {alloue}",
       "cout_non_chiffre": "non chiffrée",
       "part": "Part {annee}",
-      "part_precision": "{debut} → {fin} · build",
+      "part_report": " · report {annee} : {montant}",
+        "part_precision": "{debut} → {fin} · build",
       "part_vide": "aucun build sur l'exercice",
       "report": "Report {annee}",
       "report_precision": "{debut} → {fin}",
@@ -1379,7 +1380,7 @@
   },
   "choix": {
     "titre": "Campagnes de l'exercice",
-    "creer": "+ Créer une campagne",
+    "creer": "+ Ouvrir une campagne",
     "portefeuilles": "Portefeuilles concernés",
     "actions": "Actions",
     "ouvrir": "Ouvrir",
@@ -1388,9 +1389,9 @@
     "glyphe_modifier": "✎",
     "modifier": "Modifier les paramètres de « {campagne} »",
     "modifier_info": "La nature, la période et les portefeuilles de la campagne",
-    "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre.",
+    "aide": "Choisissez une campagne active ou ouvrez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre.",
     "fenetre": {
-      "titre": "Créer une campagne",
+      "titre": "Ouvrir une campagne",
       "titre_modifier": "Modifier la campagne",
       "nature": "Nature",
       "periode": "Période",
@@ -1402,7 +1403,7 @@
     },
     "modifiee": "Campagne « {campagne} » modifiée."
   },
-  "intro_choix": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres.",
+  "intro_choix": "Choisissez une campagne active ou ouvrez-en une. Le stylo en modifie les paramètres.",
   "recap": {
     "titre_arbitrage": "Récapitulatif",
     "resume": "{n} portefeuilles · {depassements} en dépassement | {n} portefeuille · {depassements} en dépassement | {n} portefeuilles · {depassements} en dépassement",

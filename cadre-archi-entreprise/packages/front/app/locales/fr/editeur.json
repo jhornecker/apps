@@ -1,0 +1,13 @@
+{
+  "etiquette": "Description",
+  "barre": "Mise en forme",
+  "lien_invite": "Adresse du lien (vide pour retirer le lien)",
+  "geste": {
+    "gras": "Gras",
+    "italique": "Italique",
+    "titre": "Titre",
+    "liste": "Liste",
+    "liste_numerotee": "Liste numérotée",
+    "lien": "Lien"
+  }
+}

@@ -49,7 +49,7 @@ const monter = async (modifiable: boolean) => {
 describe('choix de la campagne : premier écran', () => {
   it('liste les campagnes en cours, clôturée et prévue avec leurs gestes, sans mode caché', async () => {
     const w = await monter(true)
-    expect(w.find('[data-testid="creer-campagne"]').text()).toContain('Créer une campagne')
+    expect(w.find('[data-testid="creer-campagne"]').text()).toContain('Ouvrir une campagne')
     expect(w.find('[data-ouvrir-campagne="EXE-2027-A"]').exists()).toBe(true)
     expect(w.find('[data-consulter-campagne="EXE-2027-T1"]').exists()).toBe(true)
     expect(w.find('[data-ouvrir-periode="t3"]').exists()).toBe(true)
@@ -83,7 +83,7 @@ describe('choix de la campagne : fenêtre à trois champs', () => {
     expect(ecritures.at(-1)?.[0]).toBe('commandes/modifierCampagne')
     expect(w.emitted('change')?.[0]?.[0]).toContain('modifiée')
   })
-  it('« + Créer une campagne » ouvre nature, période et portefeuilles', async () => {
+  it('« + Ouvrir une campagne » ouvre nature, période et portefeuilles', async () => {
     const w = await monter(true)
     await w.get('[data-testid="creer-campagne"]').trigger('click')
     await flushPromises()
