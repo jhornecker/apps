@@ -154,7 +154,7 @@ describe('FormulaireEdition : portefeuille et origine', () => {
     const portefeuille = w.findAll('#e-portefeuille option').map((o) => o.text())
     expect(portefeuille).toEqual(expect.arrayContaining(['Digital', 'Finance', 'data']))
     expect(w.findAll('#e-origine option').map((o) => o.text())).toEqual(expect.arrayContaining(['Métier', 'Réglementaire']))
-    expect(w.find('#e-debut').exists()).toBe(true)
+    expect(w.find('.calendrier-ailleurs').exists()).toBe(true)
     w.unmount()
   })
 })
