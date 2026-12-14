@@ -145,8 +145,6 @@ const mini = computed(() => {
           type="button"
           role="tab"
           :aria-selected="n === niveau"
-          :disabled="n !== niveau && (!niveauxDispo[n] || e.modifie.value)"
-          :title="n !== niveau && e.modifie.value ? t('schemas.editeur.niveau_verrou') : undefined"
           @click="n !== niveau && emit('niveau', n)"
         >
           {{ t(`schemas.${n}.titre`) }}
@@ -392,7 +390,6 @@ const mini = computed(() => {
 .niveaux { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--bordure); }
 .niveaux button { font: inherit; padding: 0.5rem 1.1rem; border: 1px solid transparent; border-bottom: 0; border-radius: var(--rayon-petit) var(--rayon-petit) 0 0; background: none; color: var(--texte-secondaire); cursor: pointer; }
 .niveaux button[aria-selected='true'] { background: var(--surface); border-color: var(--bordure); color: var(--texte); font-weight: 700; margin-bottom: -1px; }
-.niveaux button:disabled { cursor: not-allowed; opacity: 0.55; }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon) var(--rayon) 0 0; background: var(--surface); }
 .espace { flex: 1; }
 .etiq { color: var(--texte-secondaire); font-size: 0.875rem; }
