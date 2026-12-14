@@ -109,7 +109,7 @@ button.corps { cursor: pointer; }
 .marque.losange { width: 2.1rem; height: 2.1rem; margin: 0.3rem 0; border-radius: 0.4rem; transform: rotate(45deg); font-size: 0.95rem; }
 .marque.losange .contenu { transform: rotate(-45deg); }
 .forme-revue .marque.losange { width: 1.25rem; height: 1.25rem; margin: 0.75rem 0; border-width: 2px; border-radius: 0.2rem; font-size: 0.7rem; }
-.marque.ambre { border-color: var(--texte-attente); color: var(--texte-attente); }
+.marque.ambre { border-color: var(--geste-decision); color: var(--geste-decision); }
 .libelle { color: var(--texte); font-weight: 600; font-size: 1rem; }
 .sous-titre { margin-top: -0.25rem; font-size: 0.8rem; font-weight: 400; color: var(--texte-secondaire); }
 .detail { font-size: 0.8rem; padding: 0 0.4rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); color: var(--texte-secondaire); }
