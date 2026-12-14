@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IniId, ObjetId } from '@cadre/domaine'
-import { chercherReferences, lireFiche, rechercher } from '../src/index.ts'
+import { chercherReferences, lireFiche, listerObjets, modifierObjet, rechercher } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
@@ -18,6 +18,15 @@ describe('lireFiche d\'une initiative (UX-E20-F08)', () => {
         qualificationDeduite: { sponsor: 'Direction commerciale', nature: 'evolution' }, objet: { completude: 2 },
       },
     })
+  })
+
+  it('Q4 : la complétude rangée suit le sponsor à chaque écriture ; la liste lit la même valeur que la fiche', async () => {
+    const m = monde(['architecte'])
+    await m.poser(objets.initiative())
+    expect(await modifierObjet(m.deps)({ id: INI, champs: { sponsor: 'Direction commerciale' } })).toMatchObject({ ok: true, valeur: { completude: 2 } })
+    const liste = await listerObjets(m.deps)({ type: 'initiative' })
+    expect(liste.ok ? liste.valeur.find((l) => l.id === INI)?.extrait : null).toMatchObject({ completude: 2 })
+    expect(await modifierObjet(m.deps)({ id: INI, champs: { sponsor: null } })).toMatchObject({ ok: true, valeur: { completude: 1 } })
   })
 
   it('calcules : charge interne et taux de l\'exercice avec Budget et un exercice', async () => {

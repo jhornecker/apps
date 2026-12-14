@@ -63,12 +63,15 @@ const dureeValide = (duree: number): boolean => Number.isInteger(duree) && duree
 
 const refus = (e: ErreurMetier): Result<never, ErreurMetier> => err(e)
 
-/** RG-CAL-03 : durée = ⌈ build ÷ coût trimestriel de l'équipe ⌉, ou refus qui dit ce qui manque (RG-CAL-04). */
+/**
+ * RG-CAL-03 : durée = ⌈ build ÷ coût trimestriel de l'équipe ⌉, ou refus qui dit ce qui manque (RG-CAL-04). Le build est pris à l'euro près, comme il s'affiche :
+ * les centimes de l'accompagnement (15 % d'un externe de 1 001 €) n'ajoutent pas un trimestre.
+ */
 const dureeDepuisBudget = (contexte: ContexteCalendrier): Result<number, ErreurMetier> => {
   if (contexte.avecEquipe === false) return refus({ code: 'calendrier_incomplet', manque: 'duree' })
   if (contexte.build === null || contexte.build <= 0) return refus({ code: 'calendrier_incomplet', manque: 'cout_build' })
   if (contexte.coutTrimestriel === null || contexte.coutTrimestriel <= 0) return refus({ code: 'calendrier_incomplet', manque: 'cout_equipe' })
-  return ok(Math.max(DUREE_MIN, Math.ceil(contexte.build / contexte.coutTrimestriel)))
+  return ok(Math.max(DUREE_MIN, Math.ceil(Math.round(contexte.build) / contexte.coutTrimestriel)))
 }
 
 /**

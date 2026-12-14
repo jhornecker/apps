@@ -53,6 +53,13 @@ describe('resoudreCalendrier', () => {
   it('RG-CAL-03 : la durée exacte n’est pas arrondie au-dessus', () => {
     expect(resoudreCalendrier({ mode: 'fin', fin: T('2027-T4'), duree: null }, { build: 400_000, coutTrimestriel: 100_000 })).toEqual({ ok: true, valeur: { debut: '2027-T1', duree: 4 } })
   })
+  it('RG-CAL-03 : le build est pris à l’euro près (les centimes de l’accompagnement n’ajoutent pas un trimestre)', () => {
+    expect(resoudreCalendrier({ mode: 'fin', fin: T('2027-T4'), duree: null }, { build: 400_000.15, coutTrimestriel: 100_000 })).toEqual({ ok: true, valeur: { debut: '2027-T1', duree: 4 } })
+    expect(resoudreCalendrier({ mode: 'fin', fin: T('2027-T4'), duree: null }, { build: 400_000.5, coutTrimestriel: 100_000 })).toEqual({ ok: true, valeur: { debut: '2026-T4', duree: 5 } })
+  })
+  it('RG-CAL-03 : valeurs de la démo (INI-001 de la maquette : 687 000 € de build, équipe Paiement à 75 000 € par trimestre, fin T4 2027)', () => {
+    expect(resoudreCalendrier({ mode: 'fin', fin: T('2027-T4'), duree: null }, { build: 687_000, coutTrimestriel: 75_000 })).toEqual({ ok: true, valeur: { debut: '2025-T3', duree: 10 } })
+  })
   it('RG-CAL-03 (Q3) : sans équipe, la durée est requise', () => {
     expect(resoudreCalendrier({ mode: 'fin', fin: T('2027-T4'), duree: null }, { build: 500_000, coutTrimestriel: null, avecEquipe: false })).toEqual({
       ok: false, erreur: { code: 'calendrier_incomplet', manque: 'duree' },

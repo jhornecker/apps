@@ -1,4 +1,4 @@
-import { numeroFinal,
+import { avecCompletude, numeroFinal,
   err,
   erreursTags,
   ok,
@@ -235,7 +235,10 @@ export const creerAvecId = async (deps: DepsEcriture, id: string, candidat: obje
   const type = typeDepuisId(id)
   if (type === null) return err(validation('id', 'id_invalide'))
   if ((await deps.depot.lire(id as ObjetId)).ok) return err({ code: 'objet_deja_existant', id })
-  return enregistrer(deps, candidat, auteur)
+  const prepare = await preparer(deps, candidat, auteur)
+  if (!prepare.ok) return prepare
+  // Une initiative naît avec sa complétude : la nature (catégorie) et le sponsor saisis sont des réponses déduites (Q4, LLD fiche-initiative-serveur § 2.5).
+  return ecrireObjet(deps, prepare.valeur.type === 'initiative' ? avecCompletude(prepare.valeur) : prepare.valeur, auteur)
 }
 
 export { avecVerrou, enEcriture } from './verrou.ts'

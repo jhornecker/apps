@@ -73,6 +73,30 @@ describe('definirCalendrier', () => {
     expect(r).toMatchObject({ ok: false })
   })
 
+  it('porteur : sur sa propre initiative seulement ; refus journalisé et rien d\'écrit sur celle d\'un autre', async () => {
+    const autre = monde(['porteur'], 'p.autre')
+    await autre.poser(objets.initiative({ porteur: 'm.martin' }))
+    const refus = await definirCalendrier({ ...autre.deps, extensions: BUDGET })({ id: INI, saisie: { mode: 'debut', debut: '2027-T1', duree: 2 } })
+    expect(refus).toMatchObject({ ok: false, erreur: { code: 'non_autorise', usecase: 'definirCalendrier' } })
+    expect(await lire(autre)).toMatchObject({ dateSouhaitee: null, dureeTrimestres: null })
+    expect(autre.journal.refus_).toContainEqual(expect.objectContaining({ utilisateur: 'p.autre', usecase: 'definirCalendrier', raison: 'role_insuffisant', objet: INI }))
+    const sien = monde(['porteur'], 'm.martin')
+    await sien.poser(objets.initiative({ porteur: 'm.martin' }))
+    const ok = await definirCalendrier({ ...sien.deps, extensions: BUDGET })({ id: INI, saisie: { mode: 'debut', debut: '2027-T1', duree: 2 } })
+    expect(ok).toMatchObject({ ok: true, valeur: { calendrier: { debut: '2027-T1', fin: '2027-T2' } } })
+  })
+
+  it('initiative datée : un exercice clos qui la porte refuse le nouveau calendrier, à l\'aperçu comme à l\'écriture', async () => {
+    const m = monde(['architecte'])
+    await m.poser(objets.exercice({ statut: 'clos' }), objets.initiative({ demarrage: '2027-T1', dureeTrimestres: 2, sousEnveloppes: SOUS, statutBudget: 'engagee' }))
+    const saisie = { mode: 'debut', debut: '2027-T2', duree: 2 } as const
+    const apercu = await apercuCalendrier({ ...m.deps, extensions: BUDGET })({ id: INI, saisie })
+    const ecrit = await definirCalendrier({ ...m.deps, extensions: BUDGET })({ id: INI, saisie })
+    expect(apercu).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(ecrit).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await lire(m)).toMatchObject({ demarrage: '2027-T1', dureeTrimestres: 2 })
+  })
+
   it('un lecteur ne peut pas écrire', async () => {
     const m = monde(['lecteur'])
     await m.poser(objets.initiative())

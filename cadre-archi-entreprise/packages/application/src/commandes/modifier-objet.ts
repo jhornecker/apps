@@ -1,6 +1,6 @@
 import {
   type TypeInstance,
-  CHAMPS_CAPACITE, CHAMPS_INITIATIVE_REMPLACES, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
+  CHAMPS_CAPACITE, CHAMPS_INITIATIVE_REMPLACES, completudeInitiative, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Initiative, type Objet, type ObjetId, type Result, type TypeObjet,
   estPersonneDesignee,
 } from '@cadre/domaine'
 import { exigerBudget, exigerCapacite, typeInstancePermis } from '../extensions.ts'
@@ -123,7 +123,9 @@ export const modifierObjet =
       const objet = lu.valeur as Objet
       const refus = controlerObjetLu(deps, objet, utilisateur, entree, noms)
       if (refus !== null) return err(refus)
-      const fusion = { ...objet, ...entree.champs }
+      // Q4 (LLD fiche-initiative-serveur § 2.5) : le sponsor et la catégorie répondent à deux questions de qualification ; la complétude rangée les suit.
+      const touchees = objet.type === 'initiative' && (noms.includes('sponsor') || noms.includes('categorie'))
+      const fusion = touchees ? { ...objet, ...entree.champs, completude: completudeInitiative({ ...objet, ...entree.champs } as Initiative) } : { ...objet, ...entree.champs }
       const refusFusion = controlerFusion(deps, objet, entree.champs, fusion)
       if (refusFusion !== null) return err(refusFusion)
       const prepare = await preparer(deps, fusion, utilisateur.id)
