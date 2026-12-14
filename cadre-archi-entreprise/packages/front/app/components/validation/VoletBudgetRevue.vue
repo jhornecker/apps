@@ -144,7 +144,10 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           v-if="lecture"
           class="detail"
         >
-          {{ lecture.lots }} · {{ calendrier.fin !== '' ? t('revue.budget.du_a', { debut: libelleTrimestre(calendrier.debut), fin: libelleTrimestre(calendrier.fin) }) : '' }}
+          <template v-if="lecture.lots !== ''">
+            {{ lecture.lots }} ·
+          </template>
+          {{ calendrier.fin !== '' ? t('revue.budget.du_a', { debut: libelleTrimestre(calendrier.debut), fin: libelleTrimestre(calendrier.fin) }) : '' }}
         </p>
         <p
           v-if="!lecture"
@@ -226,13 +229,13 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
     >
       <div class="case">
         <p class="etiquette">
-          {{ t('revue.budget.avant') }}
+          {{ t(porteA ? 'revue.budget.avant_porte_a' : 'revue.budget.avant') }}
         </p>
         <p class="montant">
           {{ kEuros(deja) }}
         </p>
         <p class="detail">
-          {{ t('revue.budget.valide_en_porte_a') }}
+          {{ porteA ? t('revue.budget.aucun_avant') : t('revue.budget.valide_en_porte_a') }}
         </p>
       </div>
       <span
@@ -247,7 +250,10 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           {{ kEuros(demande) }}
         </p>
         <p class="detail">
-          {{ nomsLots }} · {{ t('revue.budget.trimestres', { n: dureeEff }, dureeEff) }}
+          <template v-if="!porteA">
+            {{ nomsLots }} ·
+          </template>
+          {{ t('revue.budget.trimestres', { n: dureeEff }, dureeEff) }}
         </p>
       </div>
       <span
@@ -279,7 +285,7 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           {{ kEuros(deja + accordeEuros) }}
         </p>
         <p class="detail">
-          <strong class="vert">{{ accorde === 'partie' ? t('revue.budget.valide_en_partie') : t('revue.budget.valide') }}</strong> · {{ t('revue.budget.chiffrage_ferme', { lots: nomsLots }) }}
+          <strong class="vert">{{ accorde === 'partie' ? t('revue.budget.valide_en_partie') : t('revue.budget.valide') }}</strong> · {{ porteA ? t('revue.budget.chiffrage_macro') : t('revue.budget.chiffrage_ferme', { lots: nomsLots }) }}
         </p>
       </div>
     </div>

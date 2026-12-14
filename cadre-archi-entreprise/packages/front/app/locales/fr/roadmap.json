@@ -44,7 +44,7 @@
     "badge": "{n} dépendance non tenue | {n} dépendances non tenues"
   },
   "legende": {
-    "retenue": "Planifiée",
+    "retenue": "Planifiée (reliquats engagés compris)",
     "projetee": "Retenue",
     "badge": "Dépendance non tenue",
     "lot_date": "Lot daté",

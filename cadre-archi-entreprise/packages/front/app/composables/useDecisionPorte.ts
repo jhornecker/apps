@@ -58,7 +58,8 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
   const optionsChiffrees = computed(() => {
     const n = nbLots.value
     const codes = lots.value.map(codeLot)
-    const partiel = n >= 2
+    // Porte A : un montant seul, sans périmètre de lots (D31).
+    const partiel = n >= 2 && porteCode.value !== 'a'
     const lotsPartiels = partiel ? codes.slice(0, -1) : codes
     const montantPartiel = partiel ? Math.round((demandeTotale.value * (n - 1)) / n / 10_000) * 10_000 : demandeTotale.value
     const libelle = (l: readonly string[]): string => (l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} et ${l.at(-1) ?? ''}`)
@@ -67,6 +68,6 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
       { lots: codes, libelleLots: libelle(codes), montant: demandeTotale.value, duree: partiel ? 5 : 3, horsDemande: [] as string[] },
     ]
   })
-  const perimetreCarte = computed(() => (optionsChiffrees.value[0]?.lots.length ? optionsChiffrees.value[0].libelleLots : perimetres(lots.value).at(-1)?.libelle ?? ''))
+  const perimetreCarte = computed(() => (porteCode.value === 'a' ? '' : optionsChiffrees.value[0]?.lots.length ? optionsChiffrees.value[0].libelleLots : perimetres(lots.value).at(-1)?.libelle ?? ''))
   return { idInitiative, porteCode, initiative, validation, tranchee, build, lots, debut, titreInitiative, porte, decideur, seance, optionsChiffrees, perimetreCarte, demandeTotale }
 }

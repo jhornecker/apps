@@ -66,7 +66,7 @@ const estTranchee = computed(() => tranchee.value || rendue.value !== null)
 const issueFigee = computed<'total' | 'partie' | 'refuse'>(() => accordeSimule.value ?? (props.fiche.statut === 'rejetee' ? 'refuse' : 'total'))
 /** Option affichée par le volet : la retenue après la décision, sinon la recommandée. */
 const optionVolet = computed(() => options.value[rendue.value?.option ?? 0] ?? options.value[0])
-const lectureVolet = computed(() => (optionVolet.value === undefined ? undefined : { option: (rendue.value?.option ?? 0) + 1, montant: optionVolet.value.chiffres.montant, duree: optionVolet.value.chiffres.duree, lots: optionVolet.value.chiffres.libelleLots, horsDemande: optionVolet.value.chiffres.horsDemande }))
+const lectureVolet = computed(() => (optionVolet.value === undefined ? undefined : { option: (rendue.value?.option ?? 0) + 1, montant: optionVolet.value.chiffres.montant, duree: optionVolet.value.chiffres.duree, lots: porteCode.value === 'a' ? '' : optionVolet.value.chiffres.libelleLots, horsDemande: optionVolet.value.chiffres.horsDemande }))
 
 /** Décision comparable (SIMULÉ) : une autre décision de porte déjà rendue. */
 const comparable = ref<{ id: string; titre: string; date: string } | null>(null)

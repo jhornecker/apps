@@ -27,7 +27,10 @@ const score = computed(() => porte.value?.score)
       <p class="gras">
         <IdLink :id="idInitiative" /> {{ titreInitiative }}
       </p>
-      <p class="detail">
+      <p
+        v-if="perimetreCarte !== ''"
+        class="detail"
+      >
         {{ t('revue.decision.perimetre', { lots: perimetreCarte }) }}
       </p>
     </div>
