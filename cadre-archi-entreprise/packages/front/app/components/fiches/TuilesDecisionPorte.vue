@@ -36,6 +36,7 @@ const etatAvis = computed(() => t(`revue.avis.tuile.${revue.value.avisPrealable.
         <IdLink
           :id="vue.initiative.id"
           :titre="vue.initiative.titre"
+          en-ligne
         />
       </p>
       <p class="detail">

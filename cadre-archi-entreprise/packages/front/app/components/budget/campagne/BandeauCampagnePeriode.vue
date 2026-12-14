@@ -44,6 +44,7 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
     />
     <EnteteBudget
       :entete="synthese.entete"
+      :atterrissage="synthese.atterrissage"
       data-testid="bandeau-entete"
     />
     <Accordeon

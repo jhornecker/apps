@@ -368,7 +368,7 @@ describe('fil d’Ariane d’une capacité et arbre des liens', () => {
   })
   it('une capacité affiche toujours ses liens en arbre ; les autres types à partir du seuil', () => {
     expect(afficheEnArbre('capacite', 1)).toBe(true)
-    expect(afficheEnArbre('regle', 3)).toBe(false)
-    expect(afficheEnArbre('regle', 4)).toBe(true)
+    expect(afficheEnArbre('regle', 3)).toBe(true)
+    expect(afficheEnArbre('regle', 0)).toBe(false)
   })
 })

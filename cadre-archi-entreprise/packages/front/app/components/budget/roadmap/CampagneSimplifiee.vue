@@ -162,7 +162,7 @@ const libelleAtterrissage = (atterrissage: number, ecart: number | null): string
 .nom-ptf.teinte-5 { --c: var(--portefeuille-5); }
 .nom-ptf.teinte-6 { --c: var(--portefeuille-6); }
 .entete {
-  grid-column: 1 / -1; align-self: center; display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; align-items: baseline; margin: 0.15rem 0; padding: 0.3rem 0.5rem;
+  grid-column: 1 / -1; align-self: center; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; align-items: baseline; margin: 0.15rem 0; padding: 0.3rem 0.5rem;
   font-size: 0.8rem; background: var(--surface-douce); border-radius: var(--rayon-petit); position: relative; z-index: 1;
 }
 .entete .depasse { color: var(--texte-ecart); }
