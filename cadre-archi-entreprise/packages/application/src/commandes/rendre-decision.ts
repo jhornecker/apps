@@ -28,7 +28,7 @@ import { z } from 'zod'
 import { empreinteObjet } from './empreinte.ts'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { calendrierApres } from './budget-initiative.ts'
-import { charger, ecrireObjet, enEcriture, estDecidable, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, ecrireObjet, noteAction, enEcriture, estDecidable, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { extensionsActives } from '../extensions.ts'
 
@@ -230,7 +230,7 @@ export const rendreDecision =
       for (const objet of [rendue.valeur, ...aEcrire]) {
         const ancien = avantDe.get(objet.id)
         if (ancien !== undefined) touches.push(ancien)
-        const fait = await essayer(objet.id, () => ecrireObjet(deps, objet, auteur))
+        const fait = await essayer(objet.id, () => ecrireObjet(deps, objet, auteur, noteAction('rendreDecision', motif === '' ? {} : { motif })))
         if (!fait.ok) {
           await defaire()
           return fait

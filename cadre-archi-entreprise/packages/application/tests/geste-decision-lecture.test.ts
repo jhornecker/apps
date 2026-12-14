@@ -18,7 +18,7 @@ const prepare = async (roles: Parameters<typeof monde>[0] = ['decideur'], budget
     objets.initiative({ demarrage: '2027-T1', dureeTrimestres: 2 }),
     objets.initiative({ id: 'INI-002', demarrage: '2027-T2', dureeTrimestres: 2 }),
   )
-  return budget ? { ...m.deps, extensions: ['budget'] as const } : m.deps
+  return budget ? { ...m.deps, extensions: ['architecture', 'budget'] as const } : m.deps
 }
 
 describe('lireGesteDecision (UX-E29)', () => {
@@ -42,6 +42,39 @@ describe('lireGesteDecision (UX-E29)', () => {
   })
   it('une décision inconnue est introuvable', async () => {
     expect(await lireGesteDecision(await prepare())({ id: 'ADR-099' as DecisionId })).toMatchObject({ ok: false })
+  })
+})
+
+describe('lireGesteDecision : chacun ne voit que ses données (UX-E29)', () => {
+  it('sans l\'extension Budget, ni montant ni charge ne sont servis', async () => {
+    const r = await lireGesteDecision(await prepare(['decideur'], false))({ id: ADR })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur.aSavoir.initiatives.every((i) => i.montantAnnee === null)).toBe(true)
+    for (const o of r.valeur.options) {
+      expect(['non_chiffre', undefined]).toContain(o.lignes['budget']?.code)
+      expect(o.lignes['portefeuille']).toBeUndefined()
+      expect(o.lignes['equipe']).toBeUndefined()
+    }
+  })
+  it('extension Budget active mais aucun exercice ouvert : toujours aucun montant', async () => {
+    const r = await lireGesteDecision(await prepare(['decideur'], true))({ id: ADR })
+    expect(r.ok, JSON.stringify(r)).toBe(true)
+    expect(r.ok && r.valeur.aSavoir.initiatives.every((i) => i.montantAnnee === null)).toBe(true)
+  })
+  it('une initiative que le lecteur ne voit pas n\'est ni nommée, ni calculée, ni servie en empreinte', async () => {
+    const m = monde(['decideur'], 'u.lecteur')
+    await m.poser(
+      objets.adr({ statut: 'soumise', corps: 'x', liens, options, compteurOptions: 2, arbitrage: { nature: 'dependance_non_tenue', ecartJours: 45, options: [] } }),
+      objets.revue({ statut: 'ordre_du_jour_valide', animateur: 'u.lecteur' }),
+      objets.initiative({ demarrage: '2027-T1', dureeTrimestres: 2 }),
+    )
+    const r = await lireGesteDecision(m.deps)({ id: ADR })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur.aSavoir.initiatives.map((i) => i.initiative)).toEqual(['INI-001'])
+    expect(Object.keys(r.valeur.empreintes).sort()).toEqual([ADR, 'INI-001'])
+    expect(JSON.stringify(r.valeur)).not.toContain('INI-002"')
   })
 })
 

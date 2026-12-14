@@ -159,6 +159,7 @@
     "ouvrir": "Ouvrir le dossier",
     "inscrire": "Inscrire à une séance",
     "attente": "en attente depuis {n} jour | en attente depuis {n} jours",
+    "tranche": "Tranche : {qui}",
     "sans_seance": "aucune séance prévue",
     "erreur": "Les décisions en attente n'ont pas pu être lues.",
     "avancement": "{rendus} décision(s) rendue(s) sur {total}",
