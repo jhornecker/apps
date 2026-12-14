@@ -185,6 +185,22 @@ describe('chercher : porte bloquée, sans initiative active, statut budget (reje
   })
 })
 
+describe('appeler_operation : réponse longue paginée, jamais coupée (rejeu du 14 décembre)', () => {
+  it('une liste trop longue sort en pages avec le reste ; limite et décalage donnent la suite ; une réponse courte est intacte', async () => {
+    for (let i = 0; i < 40; i++) await serveur.inject({ ...enRequete('creerInitiative', { titre: `Initiative de masse ${String(i)} ${'x'.repeat(60)}`, categorie: 'evolution' }), headers: { authorization: 'Bearer arch' } })
+    const p1 = JSON.parse((await outil('mcp-arch', 'appeler_operation', { operation: 'get_objects', parametres: { type: 'initiative' } })).texte) as { pagination: { total: number; retournes: number; reste: number; suivant: number | null }; donnees: { id: string }[] }
+    expect(p1.pagination.total).toBe(42)
+    expect(p1.pagination.retournes).toBe(p1.donnees.length)
+    expect(p1.pagination.reste).toBe(42 - p1.pagination.retournes)
+    const p2 = JSON.parse((await outil('mcp-arch', 'appeler_operation', { operation: 'get_objects', parametres: { type: 'initiative' }, decalage: p1.pagination.suivant ?? 0, limite: 5 })).texte) as { pagination: { decalage: number; retournes: number }; donnees: { id: string }[] }
+    expect(p2.pagination).toMatchObject({ decalage: p1.pagination.retournes, retournes: 5 })
+    expect(p2.donnees[0]?.id).not.toBe(p1.donnees[0]?.id)
+    const court = JSON.parse((await outil('mcp-arch', 'appeler_operation', { operation: 'get_objects', parametres: { type: 'enjeu' } })).texte) as unknown
+    expect(court).toEqual([])
+    expect((await outil('mcp-arch', 'appeler_operation', { operation: 'get_objects', limite: 0 })).rpc?.code).toBe(-32602)
+  })
+})
+
 describe('définition des agrégats', () => {
   it('chaque partie d’agrégat est une lecture GET du catalogue, et l’identifiant dit l’agrégat', () => {
     const lectures = new Set(catalogueDe(serveur).filter((e) => e.methode === 'GET').map((e) => e.chemin))

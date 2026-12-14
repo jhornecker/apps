@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { catalogueDe, type EntreeCatalogue } from './catalogue.ts'
 import { ARGS_CHERCHER_AGREGAT, ARGS_LIRE, chercherAgregat, lireGrappes, NOMS_AGREGATS, type Lecteur } from './agregats.ts'
 import { trimestresEnCode, trimestresLisibles } from './trimestres-lisibles.ts'
+import { paginerReponse, type DemandePage } from './pagination-outil.ts'
 import { naturePermise, type Provenance, type ReglageProvenanceAutre } from './provenance.ts'
 
 // UX-E18-F06 : le catalogue de tools est dérivé du catalogue d'API. Deux tools de découverte (`chercher_operation`, `appeler_operation`) atteignent toute lecture
@@ -79,10 +80,10 @@ export const OUTILS: readonly Outil[] = [
   },
   {
     name: 'appeler_operation',
-    description: "Appelle une lecture trouvée par chercher_operation. `parametres` porte les valeurs du chemin (ex. id) et de la requête. Les droits sont ceux de votre utilisateur : une partie refusée l'est aussi ici.",
+    description: "Appelle une lecture trouvée par chercher_operation. `parametres` porte les valeurs du chemin (ex. id) et de la requête. Les droits sont ceux de votre utilisateur : une partie refusée l'est aussi ici. Une réponse trop longue est paginée, jamais coupée : elle sort `{ pagination, donnees }` où pagination dit la liste découpée, le total, le nombre de lignes rendues et ce qui reste (`reste`) ; pour la suite, rappelez avec `decalage` = pagination.suivant (et `limite`, 200 au plus). Dites toujours à l'utilisateur combien de lignes restent.",
     inputSchema: {
       type: 'object',
-      properties: { operation: { type: 'string', maxLength: 100 }, parametres: { type: 'object', additionalProperties: { type: ['string', 'number', 'boolean'] } } },
+      properties: { operation: { type: 'string', maxLength: 100 }, limite: { type: 'integer', minimum: 1, maximum: 200, description: 'Lignes par page (25 par défaut quand la réponse est longue).' }, decalage: { type: 'integer', minimum: 0, description: 'Nombre de lignes à sauter (page suivante : pagination.suivant).' }, parametres: { type: 'object', additionalProperties: { type: ['string', 'number', 'boolean'] } } },
       required: ['operation'],
       additionalProperties: false,
     },
@@ -106,7 +107,7 @@ export type ResultatOutil = { readonly texte: string; readonly erreur: boolean; 
 export const delimiter = (texte: string): string => `<donnee>${plafonnerResultat(texte).replaceAll('</donnee>', '<\\/donnee>')}</donnee>`
 const ARGS_RECHERCHER = z.strictObject({ texte: z.string().min(1).max(200) })
 const ARGS_CHERCHER = z.strictObject({ texte: z.string().max(100).optional() })
-const ARGS_APPELER = z.strictObject({ operation: z.string().min(1).max(100), parametres: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()])).optional() })
+const ARGS_APPELER = z.strictObject({ operation: z.string().min(1).max(100), limite: z.number().int().min(1).max(200).optional(), decalage: z.number().int().min(0).max(100_000).optional(), parametres: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()])).optional() })
 
 const decrireEntree = (e: EntreeCatalogue): { operation: string; resume: string; domaine: string; parametres?: unknown } => {
   let parametres: unknown
@@ -122,7 +123,7 @@ const decrireEntree = (e: EntreeCatalogue): { operation: string; resume: string;
 /** `.` et `..` sont des segments de chemin que l'URL résout (`/objets/../x` devient `/x`) : un argument du modèle ne doit pas changer de route. */
 const SEGMENT_POINT = /^\.{1,2}$/
 
-const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parametres: Record<string, string | number | boolean>, ctx: ContexteOutils): Promise<ResultatOutil> => {
+const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parametres: Record<string, string | number | boolean>, ctx: ContexteOutils, page?: DemandePage): Promise<ResultatOutil> => {
   const nomsChemin = parametresDe(e.chemin)
   if (nomsChemin.some((n) => SEGMENT_POINT.test(String(parametres[n ?? ''] ?? '')))) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
   const restants = new Map(Object.entries(parametres))
@@ -137,7 +138,7 @@ const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parame
   if (r.statusCode === 401 || r.statusCode === 403) return { texte: 'non_autorise', erreur: true, statut: 'refuse' }
   if (r.statusCode === 404) return { texte: 'objet_introuvable', erreur: true, statut: 'erreur' }
   if (r.statusCode >= 400) return { texte: r.statusCode >= 500 ? 'erreur_interne' : `requete_refusee_${String(r.statusCode)}`, erreur: true, statut: 'erreur' }
-  return { texte: plafonnerResultat(r.body), erreur: false, statut: 'ok' }
+  return { texte: page === undefined ? plafonnerResultat(r.body) : paginerReponse(r.body, page), erreur: false, statut: 'ok' }
 }
 
 const lecteurDe = (serveur: FastifyInstance, ctx: ContexteOutils): Lecteur => async (chemin) => {
@@ -189,7 +190,7 @@ const appelerOutilBrut = async (serveur: FastifyInstance, nom: string, args: unk
     // Opération inconnue, non exposée ou hors droits : même réponse, aucune fuite sur ce qui existe.
     const e = operationsVisibles(serveur, ctx).find((x) => x.operation === a.data.operation)
     if (e === undefined) return { texte: 'operation_inconnue', erreur: true, statut: 'inconnu' }
-    return appelerRoute(serveur, e, a.data.parametres ?? {}, ctx)
+    return appelerRoute(serveur, e, a.data.parametres ?? {}, ctx, { limite: a.data.limite, decalage: a.data.decalage })
   }
   return { texte: 'outil_inconnu', erreur: true, statut: 'inconnu' }
 }
