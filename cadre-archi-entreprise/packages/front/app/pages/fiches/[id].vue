@@ -129,7 +129,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       <FicheBandeau
         :fiche="fiche"
         :figee="edition"
-        :avec-titre="fiche.type === 'initiative' || fichePorte"
+        :avec-titre="fiche.type === 'initiative' || fichePorte || fiche.type === 'technologie'"
         @change="charger"
       />
       <ActionsFiche

@@ -134,6 +134,7 @@
     "confiance": "Confiance",
     "accompagnementPct": "Accompagnement (%)",
     "produitEndoflife": "Produit endoflife.date",
+    "versions": "Version utilisée",
     "calendrier": "Calendrier"
   },
   "section": {
@@ -342,6 +343,12 @@
     },
     "renvoi": "{libelle} → {onglet}",
     "titre_application": "Ce que touche l'application"
+  },
+  "versions": {
+    "titre": "Versions",
+    "cycle": "Version",
+    "fin": "Fin de support",
+    "position": "Position"
   },
   "touche_lien": {
     "pastille": "{titre} ({n})",
