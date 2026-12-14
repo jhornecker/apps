@@ -12,7 +12,7 @@ Pas d'ADR projet : les choix sont notés ici et dans `backlog/ux/UX-E29-geste-de
 - **Rendre la décision** : une commande nouvelle `rendreDecision` (option retenue, motif facultatif sauf « assumer », suites). Dans la même écriture : la décision acceptée, les effets appliqués aux initiatives, les tâches « à la main ». Utilisable sur la fiche **et sur place dans la séance**.
 - **Séance** : durée par point (existe déjà dans le lien `inscrit_a`, il manque la commande), « Démarrer la séance » (commande nouvelle), dossier complet ou incomplet (calculé), avancement (calculé).
 - **À savoir avant de trancher** : le montant touché, l'alerte de dépassement du portefeuille et la **décision comparable** la plus proche (jurisprudence étendue aux arbitrages).
-- **Hors périmètre** : le filtre par profil du Flash (passe droits plus tard). Le Flash garde ce qu'il sert aujourd'hui.
+- **Hors périmètre** : le filtre par profil du Flash (passe droits plus tard) et le point d'information sans décision (Q4). Le Flash garde ce qu'il sert aujourd'hui.
 - **Conversion** : les arbitrages existants passent de `arbitrage.options` à `options` structurées (script idempotent, jeu et seeds réécrits).
 - **Découpage** : 6 étapes (§ 7), la dernière branche le front et retire le simulé.
 
@@ -203,4 +203,6 @@ La lecture d'une phrase d'action (« avant le 15/01 », « sous 2 semaines », u
 - **Q1 — Dossier complet d'un arbitrage.** **Tranchée (14 décembre)** : décideur désigné, au moins deux options, une recommandée, effets calculables ; aucun document ni avis exigé.
 - **Q2 — L'animateur peut-il rendre la décision ?** **Tranchée (14 décembre) : oui, en séance seulement.** Instance gagne `animateur` (personne désignée, par défaut celui qui a planifié la séance, omis quand nul) ; il rend au nom du décideur, tracé « rendue par X pour Y » (`EvenementDecision` gagne `pour: PersonneDesignee | null`). Hors séance, seul le rôle décideur rend.
 - **Q3 — Décaler une initiative, et ses lots ?** **Tranchée (14 décembre)** : les lots non commencés glissent avec elle ; un lot commencé ou livré ne bouge pas (signalé).
-- **Q4 — Point d'information (sans décision) dans la séance.** Il est sur le PNG mais pas dans la liste demandée. Proposé : hors de ce lot, noté pour plus tard.
+- **Q4 — Point d'information (sans décision) dans la séance.** **Tranchée (14 décembre) : plus tard**, hors de ce lot. La séance ne liste que les décisions à rendre.
+
+**Toutes les questions sont tranchées : LLD close, prête pour le développement (D1 à D6) sur feu vert du coordinateur.**
