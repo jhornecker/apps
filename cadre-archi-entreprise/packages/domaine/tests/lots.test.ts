@@ -66,6 +66,10 @@ describe('alerte RG-REV-27 (remplace RG-LOT-03, jamais bloquante)', () => {
     expect(alertesLot({ statut: 'en_cours' }, { horsPerimetre: false })).toEqual([])
     expect(alertesLot({ statut: 'planifie' }, { horsPerimetre: true })).toEqual([])
   })
+  it('lot en cours d\'une initiative suspendue : alerte orange à part', () => {
+    expect(alertesLot({ statut: 'en_cours' }, { horsPerimetre: false, suspendue: true })).toEqual(['lot_en_cours_suspendue'])
+    expect(alertesLot({ statut: 'planifie' }, { horsPerimetre: false, suspendue: true })).toEqual([])
+  })
 })
 
 describe('cohérence des lots', () => {

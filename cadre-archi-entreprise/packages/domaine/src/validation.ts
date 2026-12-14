@@ -1,13 +1,10 @@
 import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
-import { compareDatesIso, indexDe, type DateIso } from './temps.ts'
-import { trimestreDeDate } from './consolidation.ts'
-import type { Initiative } from './objets/initiative.ts'
+import type { DateIso } from './temps.ts'
 import type { CodePorte, IssueDePorte, ParametrageValidation } from './parametrage-validation.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { niveauValeur, type Wsjf } from './priorisation.ts'
-import { lotEstCouvert, lotsCouverts, porteAtteinteRevues, porteNonPassee, revueDuType, revueFranchie } from './revues-lecture.ts'
 
 /**
  * Cycle de validation de l'initiative (spec-roadmap › Validation des initiatives : portes A et B), distinct de son état d'exécution
@@ -35,9 +32,6 @@ export const champsValidation = {
   complexiteValidePar: z.string().trim().min(1).nullable().default(null),
 } as const
 
-/** Ce que ces lectures voient de l'initiative : son cycle et ses revues. */
-type SurValidation = Pick<Initiative, 'validation' | 'revues'>
-
 // --- Étapes d'instruction du MVP → cycle de validation (migration et lecture tolérante) ---
 
 const VALIDATION_DEPUIS_STATUT: Readonly<Record<string, ValidationInitiative>> = {
@@ -59,9 +53,6 @@ export const validationDepuisStatut = (statut: string): ValidationInitiative => 
 
 // --- Porte tranchée : effet de l'issue d'une porte ---
 
-/** La porte `a` ou `b` est franchie quand une de ses revues l'est (go, go avec réserves, validé en partie). */
-export const porteFranchie = (i: Pick<Initiative, 'revues'>, porte: CodePorte): boolean => i.revues.some((r) => r.type === porte && revueFranchie(r))
-
 /**
  * Cycle de validation après l'issue d'une porte. Un go fait avancer sans jamais faire reculer (une porte A acceptée sur une
  * initiative déjà en réalisation n'y change rien : l'ordre non respecté est une alerte, jamais un refus) ; un ajournement ou un
@@ -82,30 +73,10 @@ export const issuePermise = (parametrage: ParametrageValidation, porte: CodePort
 export const verifierLivraison = (initiative: { readonly id: string; readonly validation: ValidationInitiative }): Result<'livree', ErreurMetier> =>
   initiative.validation === 'en_realisation' ? ok('livree') : err({ code: 'etat_incompatible', id: initiative.id, statut: initiative.validation })
 
-/**
- * La porte B est-elle **atteinte** ? Franchie par une revue, ou « non passée » (projet lancé sans revue B : on n'invente ni alerte ni incohérence pour un projet déjà
- * lancé, B5, LLD § 2.6).
- */
-export const porteBAtteinte = (i: SurValidation): boolean => porteAtteinteRevues(i, 'b')
-
 // --- État d'une porte ---
 
 export const ETATS_PORTE = ['franchie', 'ajournee', 'refusee', 'prevue', 'a_preparer', 'non_passee'] as const
 export type EtatPorte = (typeof ETATS_PORTE)[number]
-
-/**
- * État d'une porte A ou B lu sur sa revue : franchie ; « non passée » (projet lancé sans revue franchie, J4) ; « à préparer » quand aucune revue n'existe ou que la revue n'a
- * pas de séance (rien n'est imposé, D17) ; « prévue » quand une séance est choisie ; ajournée ou refusée selon l'issue.
- */
-export const etatPorte = (i: SurValidation, porte: CodePorte): EtatPorte => {
-  const revue = revueDuType(i.revues, porte)
-  if (revue !== null && revueFranchie(revue)) return 'franchie'
-  if (porteNonPassee(i, porte)) return 'non_passee'
-  if (revue === null) return 'a_preparer'
-  if (revue.issue === 'ajourne') return 'ajournee'
-  if (revue.issue === 'no_go') return 'refusee'
-  return revue.seance === null ? 'a_preparer' : 'prevue'
-}
 
 /** Donnée fournie, partiellement renseignée ou absente. */
 const statutDonnee = (fournie: boolean, partielle: boolean): StatutAttendu => {
@@ -138,12 +109,13 @@ export const refusFranchissement = (initiative: { readonly wsjf: Wsjf | null }, 
 
 /**
  * Rouge : porte B sans avis. Orange : les autres. `attendus_incomplets_proche` est calculée par la lecture de validation (elle lit la séance de la revue et son score) ;
- * `lot_hors_perimetre` remplace `lot_avant_porte_b` (RG-REV-27) ; `porte_non_tracee` est retirée (une porte non passée n'est pas une anomalie, § 2.6).
+ * `lot_hors_perimetre` remplace `lot_avant_porte_b` (RG-REV-27) ; `lot_en_cours_suspendue` : lot en cours d'une initiative suspendue (§ 2.4) ; `porte_non_tracee` est retirée (une porte non passée n'est pas une anomalie, § 2.6).
  */
 export const ALERTES_VALIDATION = [
   'porte_b_sans_avis',
   'chiffrage_non_ferme',
   'lot_hors_perimetre',
+  'lot_en_cours_suspendue',
   'attendus_incomplets_proche',
   'complexite_a_valider',
 ] as const
@@ -154,6 +126,7 @@ export const NIVEAU_ALERTE_VALIDATION: Readonly<Record<AlerteValidation, NiveauA
   porte_b_sans_avis: 'rouge',
   chiffrage_non_ferme: 'orange',
   lot_hors_perimetre: 'orange',
+  lot_en_cours_suspendue: 'orange',
   attendus_incomplets_proche: 'orange',
   complexite_a_valider: 'orange',
 }
@@ -163,62 +136,6 @@ export const joursEntre = (a: DateIso, b: DateIso): number => Math.round((Date.U
 
 /** « À moins d'un mois » de la séance : 30 jours, séance dépassée comprise (revue non tranchée). */
 export const SEUIL_ATTENDUS_JOURS = 30
-
-type InitiativeAlertable = Pick<Initiative, 'validation' | 'revues' | 'lots' | 'sousEnveloppes' | 'complexite' | 'complexiteProposee'>
-
-export type ContexteAlertesValidation = {
-  readonly aujourdhui: DateIso
-  readonly parametrage: ParametrageValidation
-}
-
-/** Nombre de trimestres qui suivent la porte B pendant lesquels un budget non donné lève l'alerte (RG-GAT-03). */
-export const TRIMESTRES_CHIFFRAGE_APRES_PORTE_B = 2
-
-const dateIsoValide = (d: string): boolean => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false
-  const t = new Date(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))))
-  return t.toISOString().slice(0, 10) === d
-}
-
-/**
- * Chiffrage non fermé (RG-GAT-03) : la porte B fige un budget. Le chiffrage est fermé quand la porte B est franchie et que le budget
- * (sous-enveloppes saisies) est donné. L'alerte vaut de la date de la décision de la revue B (`trancheeLe`) jusqu'à la fin du 2e trimestre qui suit
- * le trimestre où elle a été tranchée. Date tranchée ou date du jour absente ou invalide : pas d'alerte (rien ne bloque).
- */
-export const chiffrageNonFerme = (i: Pick<Initiative, 'revues' | 'sousEnveloppes'>, aujourdhui: DateIso): boolean => {
-  const b = revueDuType(i.revues, 'b')
-  if (b === null || !revueFranchie(b) || b.trancheeLe === null || i.sousEnveloppes.some((s) => s.montant > 0)) return false
-  if (!dateIsoValide(b.trancheeLe) || !dateIsoValide(aujourdhui) || compareDatesIso(aujourdhui, b.trancheeLe) < 0) return false
-  return indexDe(trimestreDeDate(aujourdhui)) <= indexDe(trimestreDeDate(b.trancheeLe)) + TRIMESTRES_CHIFFRAGE_APRES_PORTE_B
-}
-
-/**
- * Alertes de validation d'une initiative (RG-GAT-01 à 03), calculées à la lecture, jamais stockées, jamais bloquantes :
- * - rouge : porte B préparée (séance choisie, décision ouverte) ou franchie sans avis d'architecture rattaché (RG-GAT-02) ;
- * - orange : budget non donné dans les 2 trimestres qui suivent la porte B franchie ; lot en cours hors des lots couverts (RG-REV-27) ; complexité proposée non validée.
- */
-export const alertesValidation = (initiative: InitiativeAlertable, contexte: ContexteAlertesValidation): readonly AlerteValidation[] => {
-  const alertes = new Set<AlerteValidation>()
-  if (porteBSansAvis(initiative, contexte)) alertes.add('porte_b_sans_avis')
-  if (chiffrageNonFerme(initiative, contexte.aujourdhui)) alertes.add('chiffrage_non_ferme')
-  if (lotHorsPerimetre(initiative)) alertes.add('lot_hors_perimetre')
-  if (initiative.complexiteProposee !== null && initiative.complexite === null) alertes.add('complexite_a_valider')
-  return ALERTES_VALIDATION.filter((x) => alertes.has(x))
-}
-
-/** Porte B concernée (séance choisie, décision ouverte ou franchie) sans l'avis d'architecture que le paramétrage exige. Une porte B non passée n'alerte pas (§ 2.6). */
-const porteBSansAvis = (initiative: InitiativeAlertable, contexte: ContexteAlertesValidation): boolean => {
-  const b = revueDuType(initiative.revues, 'b')
-  if (b === null) return false
-  const concernee = b.seance !== null || b.decision !== null || revueFranchie(b)
-  return concernee && contexte.parametrage.portes.b.prerequis === 'avis_architecture' && b.avisArchi === null
-}
-
-/** Lot en cours hors des lots couverts par la porte B et les revues intermédiaires (RG-REV-27). */
-const lotHorsPerimetre = (initiative: InitiativeAlertable): boolean => {
-  const couverts = lotsCouverts(initiative)
-  return initiative.lots.some((l) => l.statut === 'en_cours' && !lotEstCouvert(couverts, l.id))
-}
 
 // --- Maturité du chiffrage ---
 

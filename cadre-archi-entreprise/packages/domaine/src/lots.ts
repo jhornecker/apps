@@ -165,18 +165,19 @@ export const erreursLots = (initiative: PorteuseDeLots): readonly ErreurMetier[]
 
 // --- Alertes de lot (jamais bloquantes) ---
 
-export const ALERTES_LOT = ['lot_hors_perimetre', 'lot_avant_demarrage'] as const
+export const ALERTES_LOT = ['lot_hors_perimetre', 'lot_en_cours_suspendue', 'lot_avant_demarrage'] as const
 export type AlerteLot = (typeof ALERTES_LOT)[number]
 
 /**
  * RG-REV-27 (remplace RG-LOT-03 `lot_en_cours_avant_porte_b`) : un lot passe `en_cours` hors des lots couverts par la porte B et les revues intermédiaires
  * (`horsPerimetre` vient de `lotsCouverts`, UX-E21 ; `null` : non évalué, l'alerte est inactive) ; UX-E12-F02 : un lot daté démarre avant son initiative
- * (`avantDemarrage`, `lotsAvantDemarrage`). Jamais bloquantes : aucune commande ne les consulte.
+ * (`avantDemarrage`, `lotsAvantDemarrage`) ; LLD § 2.4 : un lot en cours d'une initiative suspendue (`lot_en_cours_suspendue`, orange). Jamais bloquantes : aucune commande ne les consulte.
  */
 export const alertesLot = (
   lot: Pick<LotInitiative, 'statut'>,
-  contexte: { readonly horsPerimetre: boolean | null; readonly avantDemarrage?: boolean },
+  contexte: { readonly horsPerimetre: boolean | null; readonly suspendue?: boolean; readonly avantDemarrage?: boolean },
 ): readonly AlerteLot[] => [
   ...(lot.statut === 'en_cours' && contexte.horsPerimetre === true ? (['lot_hors_perimetre'] as const) : []),
+  ...(lot.statut === 'en_cours' && contexte.suspendue === true ? (['lot_en_cours_suspendue'] as const) : []),
   ...(contexte.avantDemarrage === true ? (['lot_avant_demarrage'] as const) : []),
 ]

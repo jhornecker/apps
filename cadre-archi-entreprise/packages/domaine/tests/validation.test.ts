@@ -154,6 +154,15 @@ describe('alertes de validation : jamais bloquantes', () => {
     })
   })
 
+  describe('lot en cours d\'une initiative suspendue (§ 2.4)', () => {
+    const lots = (statut: string) => ({ lots: [{ id: 'INI-009-L1', titre: 'x', statut }], compteurLots: 1 })
+    it('alerte orange seulement si l\'initiative est suspendue et qu\'un lot est en cours', () => {
+      expect(alertes({ ...lots('en_cours'), validation: 'suspendue' })).toContain('lot_en_cours_suspendue')
+      expect(alertes({ ...lots('planifie'), validation: 'suspendue' })).not.toContain('lot_en_cours_suspendue')
+      expect(alertes({ ...lots('en_cours'), validation: 'en_realisation' })).not.toContain('lot_en_cours_suspendue')
+    })
+  })
+
   describe('lot hors périmètre (RG-REV-27) : remplace « lot en cours avant la porte B »', () => {
     const lots = (statut: string) => ({ lots: [{ id: 'INI-009-L1', titre: 'x', statut }], compteurLots: 1 })
     it('lot en cours sans porte B franchie : alerte ; lot qui ne démarre pas : aucune', () => {
