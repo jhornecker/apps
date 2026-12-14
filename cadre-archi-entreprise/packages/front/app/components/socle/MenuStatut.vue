@@ -13,7 +13,7 @@ import PastilleEditable from './PastilleEditable.vue'
  * (`statutsAtteignables`) ; en choisir un appelle `changerStatut`. Sans statut atteignable (rôle, état final, flux décidé
  * ailleurs), c'est une simple pastille. Un seul composant pour tous les types, partout où un statut s'affiche.
  */
-const props = defineProps<{ id: string; type: TypeObjet; statut: string; atteignables?: readonly string[] | undefined; empreinte?: string | null }>()
+const props = defineProps<{ id: string; type: TypeObjet; statut: string; atteignables?: readonly string[] | undefined; empreinte?: string | null; /** Catégorie rappelée devant la valeur (« Cycle de vie : actuelle »), pour une étiquette qui parle d'elle-même. */ prefixe?: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { libelleStatut } = useI18nStatut()
@@ -41,6 +41,7 @@ const ecrire = async (vers: string): Promise<boolean> => {
   <PastilleEditable
     :type="type"
     :code="statut"
+    :libelle="prefixe === undefined ? undefined : `${prefixe} : ${libelleStatut(type, statut)}`"
     :options="(atteignables ?? []).map((s) => ({ valeur: s, type, code: s }))"
     :etiquette="`${t('socle.statut.changer')} : ${libelleStatut(type, statut)}`"
     :menu="t('socle.statut.menu')"
