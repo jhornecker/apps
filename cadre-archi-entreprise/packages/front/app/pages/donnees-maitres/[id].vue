@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { computed, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
+import GrapheCirculation from '~/components/donnees-maitres/GrapheCirculation.vue'
+import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
+import { applicationsDe, comptesRoles, etatMaitre, maitresDe, trouverDonnee } from '~/utils/donnees-maitres-simule'
+
+/** Fiche d'une donnée maître (UX-E23-F02, PNG 02 et 02b) : description, domaine, systèmes maîtres, graphe de circulation. Données SIMULÉES. */
+const { t } = useI18n()
+const route = useRoute()
+const donnee = computed(() => trouverDonnee(String(route.params['id'])))
+watchEffect(() => {
+  definirEcran({
+    titre: donnee.value?.nom ?? t('donnees_maitres.titre'),
+    fil: [{ libelle: t('donnees_maitres.titre'), to: '/donnees-maitres' }],
+  })
+})
+const etat = computed(() => (donnee.value === undefined ? 'aucun' : etatMaitre(donnee.value)))
+const maitres = computed(() => (donnee.value === undefined ? [] : maitresDe(donnee.value)))
+const comptes = computed(() => (donnee.value === undefined ? { cree: 0, modifie: 0, lit: 0 } : comptesRoles(donnee.value)))
+const phrase = computed(() => (etat.value === 'plusieurs' ? t('donnees_maitres.maitre.phrase_plusieurs', { n: maitres.value.length }) : t(`donnees_maitres.maitre.phrase_${etat.value}`)))
+const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicationsDe(donnee.value)))
+</script>
+
+<template>
+  <div
+    v-if="donnee"
+    class="fiche"
+  >
+    <div class="titre">
+      <Pill
+        couleur="nuance"
+        :libelle="t('donnees_maitres.agregat')"
+      />
+      <span class="resume">{{ t('donnees_maitres.fiche.resume', { applications: t('donnees_maitres.applications', { n: nbApplications }, nbApplications), ...comptes }) }}</span>
+    </div>
+    <Carte>
+      <div class="bandeau">
+        <section>
+          <h2>{{ t('donnees_maitres.fiche.description') }}</h2>
+          <p>{{ donnee.description }}</p>
+        </section>
+        <section>
+          <h2>{{ t('donnees_maitres.fiche.domaine') }}</h2>
+          <Pill
+            couleur="brouillon"
+            :libelle="donnee.domaine"
+          />
+        </section>
+        <section>
+          <h2>{{ t('donnees_maitres.fiche.maitres') }}</h2>
+          <ul class="maitres">
+            <li
+              v-for="m in maitres"
+              :key="m.application"
+            >
+              <i :class="['point', etat]" />
+              <IdLink
+                :id="m.application"
+                :titre="m.nom"
+              />
+            </li>
+          </ul>
+          <PastilleMaitre
+            :etat="etat"
+            :nombre="maitres.length"
+          />
+          <span class="phrase">{{ phrase }}</span>
+        </section>
+      </div>
+    </Carte>
+    <Carte :titre="t('donnees_maitres.fiche.graphe')">
+      <p
+        v-if="etat === 'plusieurs'"
+        class="alerte"
+        role="note"
+      >
+        {{ t('donnees_maitres.fiche.alerte_plusieurs', { n: maitres.length, nom: donnee.nom }) }}
+      </p>
+      <GrapheCirculation :donnee="donnee" />
+    </Carte>
+    <p class="simulee">
+      {{ t('donnees_maitres.simulee') }}
+    </p>
+  </div>
+  <Carte v-else>
+    <p>{{ t('donnees_maitres.fiche.introuvable') }}</p>
+    <NuxtLink to="/donnees-maitres">
+      {{ t('donnees_maitres.fiche.retour') }}
+    </NuxtLink>
+  </Carte>
+</template>
+
+<style scoped>
+.fiche { display: grid; gap: 1rem; }
+.titre { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.resume { color: var(--texte-secondaire); font-size: 0.9375rem; }
+.bandeau { display: grid; grid-template-columns: 1.4fr 0.7fr 1fr; gap: 1.5rem; }
+.bandeau h2 { margin: 0 0 0.4rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); }
+.bandeau p { margin: 0; }
+.maitres { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; gap: 0.3rem; }
+.phrase { display: block; margin-top: 0.3rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+.point { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.45rem; vertical-align: -1px; background: var(--statut-brouillon); }
+.point.unique { background: var(--statut-conforme); }
+.point.plusieurs { background: var(--statut-attente); }
+.alerte { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
+.simulee { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); font-style: italic; }
+@media (max-width: 760px) { .bandeau { grid-template-columns: 1fr; } }
+</style>

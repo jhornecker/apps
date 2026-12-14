@@ -25,6 +25,16 @@ const props = defineProps<{
   titre: string
   systeme: string
   lectureSeule: boolean
+  /**
+   * Habillage facultatif (graphe de circulation d'une donnée maître, UX-E23) : étiquette d'une boîte (`marques`, par clé), classe de chaque flux
+   * dans l'ordre des relations (`flux` : `role-cree`, `role-modifie`, `role-lit`) et libellé de type à la place de `[type]` (`types`, par clé).
+   * Absent : rendu inchangé.
+   */
+  habillage?: {
+    marques?: Readonly<Record<string, { ton: 'ok' | 'attente'; libelle: string }>>
+    flux?: readonly string[]
+    types?: Readonly<Record<string, string>>
+  }
 }>()
 const emit = defineEmits<{
   choisir: [s: Selection]
@@ -112,6 +122,8 @@ const teinte = (el: ElementEdite): { ton: string; code: string } | null => {
 }
 const badgeCode = (el: ElementEdite): string => teinte(el)?.code ?? ''
 const detail = (el: ElementEdite): string => el.technologies || el.description
+const marque = (el: ElementEdite): { ton: 'ok' | 'attente'; libelle: string } | undefined => props.habillage?.marques?.[el.cle]
+const typeAffiche = (el: ElementEdite): string => props.habillage?.types?.[el.cle] ?? t(`schemas.type.${el.type}`)
 defineExpose({ svg })
 </script>
 
@@ -245,7 +257,7 @@ defineExpose({ svg })
     <g
       v-for="f in flux"
       :key="`${f.r.de}-${f.r.vers}-${String(f.index)}`"
-      :class="['relation', { choisi: fluxChoisi(f.index) }]"
+      :class="['relation', habillage?.flux?.[f.index] ?? '', { choisi: fluxChoisi(f.index) }]"
       @pointerdown.stop="emit('choisir', { genre: 'flux', index: f.index })"
     >
       <line
@@ -296,7 +308,7 @@ defineExpose({ svg })
       @keydown="touche($event, el)"
     >
       <rect
-        :class="['corps', teinte(el)?.ton ? `ton-${teinte(el)?.ton}` : '', { ajoute: ajoutes.has(el.cle) }]"
+        :class="['corps', teinte(el)?.ton ? `ton-${teinte(el)?.ton}` : '', marque(el) ? `marque-${marque(el)?.ton}` : '', { ajoute: ajoutes.has(el.cle) }]"
         :x="el.x"
         :y="el.y"
         :width="LARGEUR"
@@ -321,9 +333,26 @@ defineExpose({ svg })
         :x="el.x + LARGEUR / 2"
         :y="el.y + 72"
         text-anchor="middle"
-      >[{{ t(`schemas.type.${el.type}`) }}]{{ el.application ? ` · ${el.application}` : '' }}</text>
+      >[{{ typeAffiche(el) }}]{{ el.application ? ` · ${el.application}` : '' }}</text>
       <g
-        v-if="teinte(el) && teinte(el)?.ton !== 'libre' && badgeCode(el) !== ''"
+        v-if="marque(el)"
+        :class="['badge', `ton-${marque(el)?.ton}`]"
+      >
+        <rect
+          :x="el.x + LARGEUR - 100"
+          :y="el.y - 11"
+          width="92"
+          height="22"
+          rx="11"
+        />
+        <text
+          :x="el.x + LARGEUR - 54"
+          :y="el.y + 4"
+          text-anchor="middle"
+        >{{ marque(el)?.libelle }}</text>
+      </g>
+      <g
+        v-else-if="teinte(el) && teinte(el)?.ton !== 'libre' && badgeCode(el) !== ''"
         :class="['badge', `ton-${teinte(el)?.ton}`]"
       >
         <rect
@@ -447,6 +476,14 @@ defineExpose({ svg })
 .element .badge.ton-ok rect { fill: var(--statut-conforme); }
 .element .badge.ton-attente rect { fill: var(--statut-attente); }
 .element .badge.ton-ecart rect { fill: var(--statut-ecart); }
+.element .corps.marque-ok { stroke: var(--statut-conforme); stroke-width: 4; }
+.element .corps.marque-attente { stroke: var(--statut-attente); stroke-width: 4; }
+.relation.role-cree line:not(.large) { stroke: var(--statut-nuance); stroke-width: 2.2; }
+.relation.role-modifie line:not(.large) { stroke: var(--statut-attente); stroke-width: 2.2; stroke-dasharray: 8 4; }
+.relation.role-lit line:not(.large) { stroke: var(--couleur-accent); stroke-width: 2.2; }
+.relation.role-cree .etiquette { stroke: var(--statut-nuance); }
+.relation.role-modifie .etiquette { stroke: var(--statut-attente); }
+.relation.role-lit .etiquette { stroke: var(--couleur-accent); }
 .poignee { fill: var(--surface); stroke: var(--couleur-accent); stroke-width: 2; }
 .plus { cursor: crosshair; }
 .plus circle { fill: var(--couleur-accent); }
