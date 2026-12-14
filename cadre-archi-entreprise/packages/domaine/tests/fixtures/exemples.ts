@@ -101,7 +101,6 @@ export const INITIATIVE = {
   classementEcheance: null,
   sponsor: 'Direction commerciale',
   porteur: 'c.leroy',
-  echeance: '2027-T3',
   qualification: {
     enjeu: { reponse: '...', source: 'edb', valide: true },
     sponsor: { reponse: '...', source: 'edb', valide: true },

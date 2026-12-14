@@ -8,7 +8,7 @@ const eq = (code: string, libelle: string, portefeuille: string | null, personne
 const EQUIPES = [eq('data', 'Équipe Data', 'data', 6), eq('portail', 'Équipe Portail', 'digital', 4), eq('securite', 'Sécurité', null, 2), eq('ancienne', 'Ancienne', 'digital', 3, false)]
 const T: Trimestre[] = ['2027-T1', '2027-T2', '2027-T3', '2027-T4']
 const ini = (surcharge: Partial<InitiativeACharger> = {}): InitiativeACharger => ({
-  id: IniId.parse('INI-001'), statut: 'en_instruction', demarrage: '2027-T1' as Trimestre, dureeTrimestres: 2, equipe: null, chargeJh: null, lots: [], ...surcharge,
+  id: IniId.parse('INI-001'), statut: 'en_instruction', demarrage: '2027-T1' as Trimestre, dureeTrimestres: 2, equipe: null, lots: [], ...surcharge,
 })
 const lot = (n: number, s: Record<string, unknown> = {}) => ({ id: `INI-001-L${String(n)}` as LotIniId, statut: 'planifie', dureeTrimestres: 1, demarrage: null, equipe: null, chargeJh: null, ...s })
 

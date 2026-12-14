@@ -102,5 +102,9 @@ export type ErreurMetier =
   /** Annuaire des personnes (UX-E15-F07) : demande refusée par une règle (domaine, dernier architecte…) ou annuaire absent, indisponible. */
   | { readonly code: 'personne_refusee'; readonly raison: 'domaine_non_autorise' | 'adresse_invalide' | 'nom_invalide' | 'role_invalide' | 'dernier_architecte' | 'propre_role' | 'deja_present' | 'personne_inconnue' }
   | { readonly code: 'annuaire_indisponible' }
+  /** Calendrier de l'initiative (UX-E20-F06, RG-CAL-04) : rien pour retrouver le début ; `manque` dit quoi saisir. */
+  | { readonly code: 'calendrier_incomplet'; readonly manque: 'duree' | 'cout_build' | 'cout_equipe' }
+  /** Calendrier de l'initiative (RG-CAL-05) : durée hors de 1 à 40 trimestres. */
+  | { readonly code: 'duree_hors_bornes'; readonly duree: number }
 
 export type CodeErreur = ErreurMetier['code']
