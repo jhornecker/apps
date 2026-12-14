@@ -248,9 +248,10 @@ export const rendreDecisionRevue =
         trace: [...decision.trace, evenementDecision(decision, { date: aujourdhui, auteur: decideur }, { nature: 'issue', vers: 'acceptee', issue: 'accepte', revue: e.seance ?? null, motif: note })],
       }, decideur)
       if (!decide.ok) return decide
-      const ecrit = await ecrireObjet(deps, decide.valeur, decideur)
-      if (!ecrit.ok) return ecrit
+      // LLD § 8.5 : l'initiative d'abord (le budget et la revue), puis la décision.
       const ecritIni = await ecrireObjet(deps, initiative.valeur, decideur, noteAction('accepterDecision', { motif: noteDeRevue(revue) }))
-      return ecritIni.ok ? ok(ecrit.valeur as Decision) : ecritIni
+      if (!ecritIni.ok) return ecritIni
+      const ecrit = await ecrireObjet(deps, decide.valeur, decideur)
+      return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
     })
   }
