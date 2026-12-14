@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 197 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 207 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Un geste est le dernier segment du chemin, à l'infinitif. Les anciens chemins `/commandes/<nom>` restent en alias déprécié pendant la migration.
 
 ## `/adherences` (3)
@@ -110,10 +110,12 @@ Un geste est le dernier segment du chemin, à l'infinitif. Les anciens chemins `
 | Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/confirmer-modification` | `POST /commandes/confirmerModification` | confirmerModification |
 | Geste | POST `/chat/conversations/{conversation}/propositions/{proposition}/reprendre` | `POST /commandes/reprendreMasse` | reprendreMasse |
 
-## `/decisions` (9)
+## `/decisions` (12)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
+| Modifier | PATCH `/decisions/committee/{decision}/document` | `POST /commandes/definirDocumentDecision` | definirDocumentDecision |
+| Modifier | PATCH `/decisions/committee/{decision}/options` | `POST /commandes/definirOptionsDecision` | definirOptionsDecision |
 | Geste | POST `/decisions/{adr}/desinscrire` | `POST /commandes/desinscrireAdr` | desinscrireAdr |
 | Geste | POST `/decisions/{id}/decider` | `POST /commandes/deciderAdr` | deciderAdr |
 | Geste | POST `/decisions/{id}/generer-pack-revue` | `POST /commandes/genererPackRevue` | genererPackRevue |
@@ -121,6 +123,7 @@ Un geste est le dernier segment du chemin, à l'infinitif. Les anciens chemins `
 | Geste | POST `/decisions/{id}/inscrire-a-revue` | `POST /commandes/inscrireAdrARevue` | inscrireAdrARevue |
 | Geste | POST `/decisions/{id}/remplacer` | `POST /commandes/remplacerAdr` | remplacerAdr |
 | Geste | POST `/decisions/{id}/soumettre` | `POST /commandes/soumettreDecision` | soumettreDecision |
+| Geste | POST `/decisions/committee/{decision}/render` | `POST /commandes/rendreDecisionRevue` | rendreDecisionRevue |
 | Geste | POST `/decisions/proposer-arbitrage` | `POST /commandes/proposerArbitrage` | proposerArbitrage |
 | Geste | POST `/decisions/rediger-brouillon` | `POST /commandes/redigerBrouillonDecision` | redigerBrouillonDecision |
 
@@ -179,17 +182,24 @@ Un geste est le dernier segment du chemin, à l'infinitif. Les anciens chemins `
 | --- | --- | --- | --- |
 | Geste | POST `/index/reconstruire` | `POST /commandes/reindexer` | reindexer |
 
-## `/initiatives` (32)
+## `/initiatives` (39)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/initiatives` | `POST /commandes/creerInitiative` | creerInitiative |
 | Créer | POST `/initiatives/{id}/evaluations-regles` | `POST /commandes/evaluerRegle` | evaluerRegle |
+| Créer | POST `/initiatives/{id}/reviews` | `POST /commandes/preparerRevue` | preparerRevue |
+| Créer | POST `/initiatives/{id}/reviews/{revue}/expectations/{code}/force` | `POST /commandes/forcerAttendu` | forcerAttendu |
+| Créer | POST `/initiatives/{id}/reviews/{revue}/propose-decision` | `POST /commandes/proposerDecisionRevue` | proposerDecisionRevue |
+| Créer | POST `/initiatives/{id}/reviews/{revue}/request-opinion` | `POST /commandes/demanderAvisArchitectureRevue` | demanderAvisArchitectureRevue |
+| Créer | POST `/initiatives/{id}/reviews/{revue}/withdraw` | `POST /commandes/retirerRevue` | retirerRevue |
 | Créer | POST `/initiatives/{initiative}/documents-gouvernance` | `POST /commandes/definirDocumentGouvernance` | definirDocumentGouvernance |
 | Créer | POST `/initiatives/{initiative}/lots` | `POST /commandes/ajouterLot` | ajouterLot |
 | Créer | POST `/initiatives/{source}/dependances` | `POST /commandes/declarerDependance` | declarerDependance |
 | Modifier | PATCH `/initiatives/{id}/calendrier` | `POST /commandes/definirCalendrier` | definirCalendrier |
 | Modifier | PATCH `/initiatives/{id}/priorite` | `POST /commandes/definirPriorite` | definirPriorite |
+| Modifier | PATCH `/initiatives/{id}/reviews/{revue}` | `POST /commandes/modifierRevue` | modifierRevue |
+| Modifier | PATCH `/initiatives/{id}/reviews/{revue}/expectations/{code}` | `POST /commandes/renseignerAttenduRevue` | renseignerAttenduRevue |
 | Modifier | PATCH `/initiatives/{id}/valeur` | `POST /commandes/noterValeur` | noterValeur |
 | Modifier | PATCH `/initiatives/{id}/wsjf` | `POST /commandes/noterWsjf` | noterWsjf |
 | Retirer | DELETE `/initiatives/{source}/dependances/{cible}` | `POST /commandes/retirerDependance` | retirerDependance |

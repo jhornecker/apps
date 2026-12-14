@@ -252,6 +252,18 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   confirmerProposition: P('/chat/conversations/:conversation/propositions/:proposition/confirmer'),
   modifierProposition: M('/chat/conversations/:conversation/propositions/:proposition'),
   retirerFichierChat: D('/chat/conversations/:conversation/fichiers/:fichier'),
+
+  // Revues d'engagement (UX-E21-R4) : chemins en anglais, gestes à l'infinitif en dernier segment
+  preparerRevue: P('/initiatives/:id/reviews'),
+  modifierRevue: M('/initiatives/:id/reviews/:revue'),
+  retirerRevue: P('/initiatives/:id/reviews/:revue/withdraw'),
+  renseignerAttenduRevue: M('/initiatives/:id/reviews/:revue/expectations/:code'),
+  forcerAttendu: P('/initiatives/:id/reviews/:revue/expectations/:code/force'),
+  demanderAvisArchitectureRevue: P('/initiatives/:id/reviews/:revue/request-opinion'),
+  proposerDecisionRevue: P('/initiatives/:id/reviews/:revue/propose-decision'),
+  definirOptionsDecision: M('/decisions/committee/:decision/options'),
+  definirDocumentDecision: M('/decisions/committee/:decision/document'),
+  rendreDecisionRevue: P('/decisions/committee/:decision/render'),
 }
 
 /** Ancien chemin d'une commande. */

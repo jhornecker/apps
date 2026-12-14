@@ -142,6 +142,10 @@
 | POST | `/decisions/:id/inscrire-a-revue` | commande | inscrireAdrARevue | architecte |
 | POST | `/decisions/:id/remplacer` | commande | remplacerAdr | architecte |
 | POST | `/decisions/:id/soumettre` | commande | soumettreDecision | architecte |
+| PATCH | `/decisions/committee/:decision/document` | commande | definirDocumentDecision | architecte, porteur |
+| PATCH | `/decisions/committee/:decision/options` | commande | definirOptionsDecision | architecte, porteur |
+| POST | `/decisions/committee/:decision/render` | commande | rendreDecisionRevue | decideur |
+| GET | `/decisions/committee/:decision/review` | lecture | lireDecisionRevue | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/proposer-arbitrage` | commande | proposerArbitrage | architecte |
 | POST | `/decisions/rediger-brouillon` | commande | redigerBrouillonDecision | architecte |
 | GET | `/dependances/non-tenues` | lecture | lireDependancesNonTenues | architecte, decideur, porteur, lecteur, responsable_production |
@@ -207,6 +211,14 @@
 | POST | `/initiatives/:id/rattacher-portefeuille` | commande | rattacherInitiative | architecte, porteur |
 | POST | `/initiatives/:id/renseigner-valeur` | commande | renseignerValeur | architecte, porteur |
 | POST | `/initiatives/:id/repondre-qualification` | commande | repondreQualification | architecte, porteur |
+| GET | `/initiatives/:id/reviews` | lecture | lireRevues | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/initiatives/:id/reviews` | commande | preparerRevue | architecte, porteur |
+| PATCH | `/initiatives/:id/reviews/:revue` | commande | modifierRevue | architecte, porteur |
+| PATCH | `/initiatives/:id/reviews/:revue/expectations/:code` | commande | renseignerAttenduRevue | architecte, porteur |
+| POST | `/initiatives/:id/reviews/:revue/expectations/:code/force` | commande | forcerAttendu | architecte |
+| POST | `/initiatives/:id/reviews/:revue/propose-decision` | commande | proposerDecisionRevue | architecte |
+| POST | `/initiatives/:id/reviews/:revue/request-opinion` | commande | demanderAvisArchitectureRevue | architecte, porteur |
+| POST | `/initiatives/:id/reviews/:revue/withdraw` | commande | retirerRevue | architecte, porteur |
 | PATCH | `/initiatives/:id/valeur` | commande | noterValeur | architecte, porteur |
 | POST | `/initiatives/:id/valider-complexite` | commande | validerComplexite | architecte, porteur |
 | PATCH | `/initiatives/:id/wsjf` | commande | noterWsjf | architecte, porteur |

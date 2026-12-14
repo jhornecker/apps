@@ -30883,6 +30883,1691 @@
         "deprecated": true
       }
     },
+    "/decisions/committee/{decision}/document": {
+      "patch": {
+        "operationId": "definirDocumentDecision",
+        "summary": "Definir document decision",
+        "tags": [
+          "decisions-revue"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "definirDocumentDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "document": {
+                    "$ref": "#/components/schemas/S_adf2df587f61ab65"
+                  }
+                },
+                "required": [
+                  "document"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/definirDocumentDecision": {
+      "post": {
+        "operationId": "definirDocumentDecision_ancien_chemin",
+        "summary": "Definir document decision (ancien chemin : utiliser PATCH /decisions/committee/{decision}/document)",
+        "tags": [
+          "decisions-revue"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "definirDocumentDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+                  },
+                  "document": {
+                    "$ref": "#/components/schemas/S_adf2df587f61ab65"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "document"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/decisions/committee/{decision}/options": {
+      "patch": {
+        "operationId": "definirOptionsDecision",
+        "summary": "Definir options decision",
+        "tags": [
+          "decisions-revue"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "definirOptionsDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "options": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_60fc10400231"
+                    }
+                  }
+                },
+                "required": [
+                  "options"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/definirOptionsDecision": {
+      "post": {
+        "operationId": "definirOptionsDecision_ancien_chemin",
+        "summary": "Definir options decision (ancien chemin : utiliser PATCH /decisions/committee/{decision}/options)",
+        "tags": [
+          "decisions-revue"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "definirOptionsDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+                  },
+                  "options": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_60fc10400231"
+                    }
+                  }
+                },
+                "required": [
+                  "decision",
+                  "options"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/decisions/committee/{decision}/render": {
+      "post": {
+        "operationId": "rendreDecisionRevue",
+        "summary": "Rendre decision revue",
+        "tags": [
+          "decisions-revue"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "rendreDecisionRevue",
+        "x-cadre-roles": [
+          "decideur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "optionRetenue": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^O[1-9]\\d{0,3}$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "aucune"
+                      }
+                    ]
+                  },
+                  "choix": {
+                    "type": "string",
+                    "enum": [
+                      "valide",
+                      "valide_en_partie",
+                      "refuse",
+                      "suspendu",
+                      "arrete",
+                      "ajourne"
+                    ]
+                  },
+                  "avecReserves": {
+                    "type": "boolean"
+                  },
+                  "montantAccorde": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "dureeAccordee": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "seance": {
+                    "type": "string",
+                    "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+                  }
+                },
+                "required": [
+                  "optionRetenue",
+                  "choix"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/rendreDecisionRevue": {
+      "post": {
+        "operationId": "rendreDecisionRevue_ancien_chemin",
+        "summary": "Rendre decision revue (ancien chemin : utiliser POST /decisions/committee/{decision}/render)",
+        "tags": [
+          "decisions-revue"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "rendreDecisionRevue",
+        "x-cadre-roles": [
+          "decideur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+                  },
+                  "optionRetenue": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^O[1-9]\\d{0,3}$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "aucune"
+                      }
+                    ]
+                  },
+                  "choix": {
+                    "type": "string",
+                    "enum": [
+                      "valide",
+                      "valide_en_partie",
+                      "refuse",
+                      "suspendu",
+                      "arrete",
+                      "ajourne"
+                    ]
+                  },
+                  "avecReserves": {
+                    "type": "boolean"
+                  },
+                  "montantAccorde": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "dureeAccordee": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "seance": {
+                    "type": "string",
+                    "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "optionRetenue",
+                  "choix"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/decisions/committee/{decision}/review": {
+      "get": {
+        "operationId": "get_decisions_committee_decision_review",
+        "summary": "Lire decision revue",
+        "tags": [
+          "decisions-revue"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireDecisionRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/S_bd5653df07a8"
+                        },
+                        "statut": {
+                          "$ref": "#/components/schemas/S_57c3a1b0f521"
+                        },
+                        "titre": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "statut",
+                        "titre"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "initiative": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^INI-\\d{3,}$"
+                        },
+                        "titre": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "titre"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "revue": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "a",
+                            "b",
+                            "intermediaire"
+                          ]
+                        },
+                        "libelle": {
+                          "type": "string"
+                        },
+                        "etat": {
+                          "type": "string",
+                          "enum": [
+                            "franchie",
+                            "ajournee",
+                            "refusee",
+                            "confirmee",
+                            "reduite",
+                            "refusee_demande",
+                            "suspendue",
+                            "arretee",
+                            "prevue",
+                            "a_planifier",
+                            "non_passee"
+                          ]
+                        },
+                        "perimetre": {
+                          "$ref": "#/components/schemas/S_a34eb51586d5"
+                        },
+                        "motif": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "budget",
+                                "perimetre",
+                                "calendrier",
+                                "arbitrage",
+                                "autre"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "precision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nature": {
+                          "$ref": "#/components/schemas/S_0976683a5b7f"
+                        },
+                        "instance": {
+                          "$ref": "#/components/schemas/S_c6ae3402c7e1"
+                        },
+                        "seance": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "regularisation": {
+                          "type": "boolean"
+                        },
+                        "seancesPossibles": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                          }
+                        },
+                        "attendus": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "statut": {
+                                "$ref": "#/components/schemas/S_8085e4f712fb"
+                              },
+                              "auto": {
+                                "type": "boolean"
+                              },
+                              "force": {
+                                "type": "boolean"
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "indication": {
+                                "anyOf": [
+                                  {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "code": {
+                                            "type": "string",
+                                            "const": "maturite"
+                                          },
+                                          "maturite": {
+                                            "type": "string",
+                                            "enum": [
+                                              "indicative",
+                                              "macro",
+                                              "fermee"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "code",
+                                          "maturite"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "code": {
+                                            "type": "string",
+                                            "const": "avis"
+                                          },
+                                          "avis": {
+                                            "anyOf": [
+                                              {
+                                                "$ref": "#/components/schemas/S_4c10a97760f2"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "seance": {
+                                            "anyOf": [
+                                              {
+                                                "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "code",
+                                          "avis",
+                                          "seance"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "code": {
+                                            "type": "string",
+                                            "const": "ecart"
+                                          },
+                                          "montant": {
+                                            "type": [
+                                              "number",
+                                              "null"
+                                            ]
+                                          },
+                                          "dureeTrimestres": {
+                                            "type": [
+                                              "number",
+                                              "null"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "code",
+                                          "montant",
+                                          "dureeTrimestres"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "code": {
+                                            "type": "string",
+                                            "const": "inchange"
+                                          }
+                                        },
+                                        "required": [
+                                          "code"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "forcer": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/S_025983c95392"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "statut",
+                              "auto",
+                              "force",
+                              "note",
+                              "indication",
+                              "forcer"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "score": {
+                          "type": "object",
+                          "properties": {
+                            "fournis": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "pourcent": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "fournis",
+                            "total",
+                            "pourcent"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "budgetPropose": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "avantVu": {
+                                  "type": "object",
+                                  "properties": {
+                                    "montant": {
+                                      "default": null,
+                                      "anyOf": [
+                                        {
+                                          "$ref": "#/components/schemas/S_caa7697b51d2"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "dureeTrimestres": {
+                                      "default": null,
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "montant",
+                                    "dureeTrimestres"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "ecart": {
+                                  "$ref": "#/components/schemas/S_8d355f0b922e"
+                                },
+                                "budgetChangeDepuis": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "avantVu",
+                                "ecart",
+                                "budgetChangeDepuis"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "voletBudget": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_3b90958dbe58"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "horsDemande": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/S_0e87ae477f96"
+                          }
+                        },
+                        "instantane": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "figeLe": {
+                                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                                },
+                                "attendus": {
+                                  "maxItems": 50,
+                                  "type": "array",
+                                  "items": {
+                                    "$ref": "#/components/schemas/S_f1c8386103f4"
+                                  }
+                                },
+                                "volet": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/S_3b90958dbe58"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "perimetre": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "portee": {
+                                          "type": "string",
+                                          "const": "initiative"
+                                        }
+                                      },
+                                      "required": [
+                                        "portee"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "portee": {
+                                          "type": "string",
+                                          "const": "lots"
+                                        },
+                                        "lots": {
+                                          "minItems": 1,
+                                          "maxItems": 20,
+                                          "type": "array",
+                                          "items": {
+                                            "$ref": "#/components/schemas/S_0cc91f176c9f"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "portee",
+                                        "lots"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "maturite": {
+                                  "type": "string",
+                                  "enum": [
+                                    "indicative",
+                                    "macro",
+                                    "fermee"
+                                  ]
+                                },
+                                "avis": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "decision": {
+                                          "$ref": "#/components/schemas/S_bd5653df07a8"
+                                        },
+                                        "avis": {
+                                          "$ref": "#/components/schemas/S_4c10a97760f2"
+                                        }
+                                      },
+                                      "required": [
+                                        "decision",
+                                        "avis"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "decision": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/S_bd5653df07a8"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "decideur": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/S_8acea7ade916"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "optionRetenue": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "pattern": "^O[1-9]\\d{0,3}$"
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "aucune"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "nature": {
+                                  "$ref": "#/components/schemas/S_0976683a5b7f"
+                                }
+                              },
+                              "required": [
+                                "figeLe",
+                                "attendus",
+                                "volet",
+                                "perimetre",
+                                "maturite",
+                                "avis",
+                                "decision",
+                                "decideur",
+                                "optionRetenue",
+                                "nature"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "issue": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_66f3bd9e9c9a"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "trancheeLe": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_80543b2a5e88"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "decision": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "$ref": "#/components/schemas/S_bd5653df07a8"
+                                },
+                                "statut": {
+                                  "$ref": "#/components/schemas/S_57c3a1b0f521"
+                                },
+                                "titre": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "statut",
+                                "titre"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "avisPrealable": {
+                          "$ref": "#/components/schemas/S_7413d370f5c3b8a8"
+                        },
+                        "alertes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "revue_b_avant_a",
+                              "avis_apres_revue",
+                              "lot_hors_perimetre"
+                            ]
+                          }
+                        },
+                        "gestes": {
+                          "$ref": "#/components/schemas/S_747f3bdff49c6a5b"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "type",
+                        "libelle",
+                        "etat",
+                        "perimetre",
+                        "motif",
+                        "precision",
+                        "nature",
+                        "instance",
+                        "seance",
+                        "regularisation",
+                        "seancesPossibles",
+                        "attendus",
+                        "score",
+                        "budgetPropose",
+                        "voletBudget",
+                        "horsDemande",
+                        "instantane",
+                        "issue",
+                        "trancheeLe",
+                        "decision",
+                        "avisPrealable",
+                        "alertes",
+                        "gestes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "seance": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "decideur": {
+                      "$ref": "#/components/schemas/S_8acea7ade916"
+                    },
+                    "noms": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "nom": {
+                            "type": "string"
+                          },
+                          "direction": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "nom",
+                          "direction"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "demande": {
+                      "$ref": "#/components/schemas/S_5d0d9b90e145"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "resume": {
+                            "type": "string"
+                          },
+                          "recommandee": {
+                            "type": "boolean"
+                          },
+                          "etat": {
+                            "type": "string",
+                            "enum": [
+                              "proposee",
+                              "retenue",
+                              "ecartee"
+                            ]
+                          },
+                          "demande": {
+                            "$ref": "#/components/schemas/S_5d0d9b90e145"
+                          },
+                          "volet": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_3b90958dbe58"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "horsDemande": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_0e87ae477f96"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "resume",
+                          "recommandee",
+                          "etat",
+                          "demande",
+                          "volet",
+                          "horsDemande"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "optionRetenue": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "recommandationDifferente": {
+                      "type": "boolean"
+                    },
+                    "document": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "nature": {
+                                  "type": "string",
+                                  "const": "lien"
+                                },
+                                "url": {
+                                  "type": "string"
+                                },
+                                "libelle": {
+                                  "type": "string"
+                                },
+                                "par": {
+                                  "type": "string"
+                                },
+                                "le": {
+                                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                                },
+                                "format": {
+                                  "type": "string",
+                                  "enum": [
+                                    "DOCX",
+                                    "PPTX",
+                                    "PDF",
+                                    "XLSX",
+                                    "LIEN"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "nature",
+                                "url",
+                                "libelle",
+                                "par",
+                                "le",
+                                "format"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "nature": {
+                                  "type": "string",
+                                  "const": "fichier"
+                                },
+                                "chemin": {
+                                  "type": "string"
+                                },
+                                "par": {
+                                  "type": "string"
+                                },
+                                "le": {
+                                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                                },
+                                "format": {
+                                  "type": "string",
+                                  "enum": [
+                                    "DOCX",
+                                    "PPTX",
+                                    "PDF",
+                                    "XLSX",
+                                    "LIEN"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "nature",
+                                "chemin",
+                                "par",
+                                "le",
+                                "format"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "volet": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_3b90958dbe58"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "voletParOption": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/S_3b90958dbe58"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "prerempli": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "optionRetenue": {
+                              "type": "string"
+                            },
+                            "choix": {
+                              "type": "string",
+                              "enum": [
+                                "valide",
+                                "valide_en_partie",
+                                "refuse",
+                                "suspendu",
+                                "arrete",
+                                "ajourne"
+                              ]
+                            },
+                            "montantAccorde": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "dureeAccordee": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "optionRetenue",
+                            "choix",
+                            "montantAccorde",
+                            "dureeAccordee"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "choix": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "choix": {
+                            "type": "string",
+                            "enum": [
+                              "valide",
+                              "valide_en_partie",
+                              "refuse",
+                              "suspendu",
+                              "arrete",
+                              "ajourne"
+                            ]
+                          },
+                          "issue": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_66f3bd9e9c9a"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "geste": {
+                            "$ref": "#/components/schemas/S_025983c95392"
+                          }
+                        },
+                        "required": [
+                          "choix",
+                          "issue",
+                          "geste"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "aSavoirAvantDeTrancher": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "const": "avis_manquant"
+                              }
+                            },
+                            "required": [
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "const": "avis_apres_revue"
+                              },
+                              "seance": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "seance"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "avis_reserves",
+                                  "avis_defavorable",
+                                  "budget_a_change",
+                                  "recommandation_differente"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "const": "attendus_incomplets"
+                              },
+                              "fournis": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "fournis",
+                              "total"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "gestes": {
+                      "type": "object",
+                      "properties": {
+                        "rendre": {
+                          "$ref": "#/components/schemas/S_025983c95392"
+                        },
+                        "modifierOptions": {
+                          "$ref": "#/components/schemas/S_025983c95392"
+                        },
+                        "definirDocument": {
+                          "$ref": "#/components/schemas/S_025983c95392"
+                        }
+                      },
+                      "required": [
+                        "rendre",
+                        "modifierOptions",
+                        "definirDocument"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "decision",
+                    "initiative",
+                    "revue",
+                    "seance",
+                    "decideur",
+                    "noms",
+                    "demande",
+                    "options",
+                    "optionRetenue",
+                    "recommandationDifferente",
+                    "document",
+                    "volet",
+                    "voletParOption",
+                    "prerempli",
+                    "choix",
+                    "aSavoirAvantDeTrancher",
+                    "gestes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/decisions/proposer-arbitrage": {
       "post": {
         "operationId": "proposerArbitrage",
@@ -42263,6 +43948,2723 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/initiatives/{id}/reviews": {
+      "get": {
+        "operationId": "get_initiatives_id_reviews",
+        "summary": "Lire revues",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireRevues",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "initiative": {
+                      "type": "string",
+                      "pattern": "^INI-\\d{3,}$"
+                    },
+                    "revues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/components/schemas/S_57c6bd30e21d"
+                          },
+                          "type": {
+                            "$ref": "#/components/schemas/S_8d3c8cc62583"
+                          },
+                          "libelle": {
+                            "type": "string"
+                          },
+                          "etat": {
+                            "type": "string",
+                            "enum": [
+                              "franchie",
+                              "ajournee",
+                              "refusee",
+                              "confirmee",
+                              "reduite",
+                              "refusee_demande",
+                              "suspendue",
+                              "arretee",
+                              "prevue",
+                              "a_planifier",
+                              "non_passee"
+                            ]
+                          },
+                          "perimetre": {
+                            "type": "object",
+                            "properties": {
+                              "portee": {
+                                "type": "string",
+                                "enum": [
+                                  "initiative",
+                                  "lots"
+                                ]
+                              },
+                              "lots": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/components/schemas/S_0e87ae477f96"
+                                }
+                              }
+                            },
+                            "required": [
+                              "portee",
+                              "lots"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "motif": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "budget",
+                                  "perimetre",
+                                  "calendrier",
+                                  "arbitrage",
+                                  "autre"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "precision": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "nature": {
+                            "$ref": "#/components/schemas/S_0976683a5b7f"
+                          },
+                          "instance": {
+                            "$ref": "#/components/schemas/S_c6ae3402c7e1"
+                          },
+                          "seance": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "regularisation": {
+                            "type": "boolean"
+                          },
+                          "seancesPossibles": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                            }
+                          },
+                          "attendus": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "statut": {
+                                  "$ref": "#/components/schemas/S_8085e4f712fb"
+                                },
+                                "auto": {
+                                  "type": "boolean"
+                                },
+                                "force": {
+                                  "type": "boolean"
+                                },
+                                "note": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "indication": {
+                                  "anyOf": [
+                                    {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "code": {
+                                              "type": "string",
+                                              "const": "maturite"
+                                            },
+                                            "maturite": {
+                                              "$ref": "#/components/schemas/S_7a132440110a"
+                                            }
+                                          },
+                                          "required": [
+                                            "code",
+                                            "maturite"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "code": {
+                                              "type": "string",
+                                              "const": "avis"
+                                            },
+                                            "avis": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/S_4c10a97760f2"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "seance": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "code",
+                                            "avis",
+                                            "seance"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "code": {
+                                              "type": "string",
+                                              "const": "ecart"
+                                            },
+                                            "montant": {
+                                              "type": [
+                                                "number",
+                                                "null"
+                                              ]
+                                            },
+                                            "dureeTrimestres": {
+                                              "type": [
+                                                "number",
+                                                "null"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "code",
+                                            "montant",
+                                            "dureeTrimestres"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "code": {
+                                              "type": "string",
+                                              "const": "inchange"
+                                            }
+                                          },
+                                          "required": [
+                                            "code"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "forcer": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/S_025983c95392"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "statut",
+                                "auto",
+                                "force",
+                                "note",
+                                "indication",
+                                "forcer"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "score": {
+                            "type": "object",
+                            "properties": {
+                              "fournis": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "pourcent": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "fournis",
+                              "total",
+                              "pourcent"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "budgetPropose": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "avantVu": {
+                                    "type": "object",
+                                    "properties": {
+                                      "montant": {
+                                        "default": null,
+                                        "anyOf": [
+                                          {
+                                            "$ref": "#/components/schemas/S_caa7697b51d2"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "dureeTrimestres": {
+                                        "default": null,
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "montant",
+                                      "dureeTrimestres"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "ecart": {
+                                    "type": "object",
+                                    "properties": {
+                                      "montant": {
+                                        "default": null,
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "dureeTrimestres": {
+                                        "default": null,
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "montant",
+                                      "dureeTrimestres"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "budgetChangeDepuis": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "avantVu",
+                                  "ecart",
+                                  "budgetChangeDepuis"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "voletBudget": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_3b90958dbe58"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "horsDemande": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_0e87ae477f96"
+                            }
+                          },
+                          "instantane": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "figeLe": {
+                                    "$ref": "#/components/schemas/S_80543b2a5e88"
+                                  },
+                                  "attendus": {
+                                    "maxItems": 50,
+                                    "type": "array",
+                                    "items": {
+                                      "$ref": "#/components/schemas/S_f1c8386103f4"
+                                    }
+                                  },
+                                  "volet": {
+                                    "anyOf": [
+                                      {
+                                        "$ref": "#/components/schemas/S_3b90958dbe58"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "perimetre": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "portee": {
+                                            "type": "string",
+                                            "const": "initiative"
+                                          }
+                                        },
+                                        "required": [
+                                          "portee"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "portee": {
+                                            "type": "string",
+                                            "const": "lots"
+                                          },
+                                          "lots": {
+                                            "minItems": 1,
+                                            "maxItems": 20,
+                                            "type": "array",
+                                            "items": {
+                                              "$ref": "#/components/schemas/S_0cc91f176c9f"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "portee",
+                                          "lots"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  "maturite": {
+                                    "type": "string",
+                                    "enum": [
+                                      "indicative",
+                                      "macro",
+                                      "fermee"
+                                    ]
+                                  },
+                                  "avis": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "decision": {
+                                            "$ref": "#/components/schemas/S_bd5653df07a8"
+                                          },
+                                          "avis": {
+                                            "$ref": "#/components/schemas/S_4c10a97760f2"
+                                          }
+                                        },
+                                        "required": [
+                                          "decision",
+                                          "avis"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "decision": {
+                                    "anyOf": [
+                                      {
+                                        "$ref": "#/components/schemas/S_bd5653df07a8"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "decideur": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "annuaire": {
+                                                "type": "string",
+                                                "maxLength": 128,
+                                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                                              }
+                                            },
+                                            "required": [
+                                              "annuaire"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "optionRetenue": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "pattern": "^O[1-9]\\d{0,3}$"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "aucune"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "nature": {
+                                    "$ref": "#/components/schemas/S_0976683a5b7f"
+                                  }
+                                },
+                                "required": [
+                                  "figeLe",
+                                  "attendus",
+                                  "volet",
+                                  "perimetre",
+                                  "maturite",
+                                  "avis",
+                                  "decision",
+                                  "decideur",
+                                  "optionRetenue",
+                                  "nature"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "issue": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_66f3bd9e9c9a"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "trancheeLe": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_80543b2a5e88"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "decision": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "$ref": "#/components/schemas/S_bd5653df07a8"
+                                  },
+                                  "statut": {
+                                    "type": "string",
+                                    "enum": [
+                                      "brouillon",
+                                      "soumise",
+                                      "acceptee",
+                                      "rejetee",
+                                      "remplacee",
+                                      "depreciee"
+                                    ]
+                                  },
+                                  "titre": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "statut",
+                                  "titre"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "avisPrealable": {
+                            "$ref": "#/components/schemas/S_7413d370f5c3b8a8"
+                          },
+                          "alertes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "revue_b_avant_a",
+                                "avis_apres_revue",
+                                "lot_hors_perimetre"
+                              ]
+                            }
+                          },
+                          "gestes": {
+                            "$ref": "#/components/schemas/S_747f3bdff49c6a5b"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "libelle",
+                          "etat",
+                          "perimetre",
+                          "motif",
+                          "precision",
+                          "nature",
+                          "instance",
+                          "seance",
+                          "regularisation",
+                          "seancesPossibles",
+                          "attendus",
+                          "score",
+                          "budgetPropose",
+                          "voletBudget",
+                          "horsDemande",
+                          "instantane",
+                          "issue",
+                          "trancheeLe",
+                          "decision",
+                          "avisPrealable",
+                          "alertes",
+                          "gestes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "lotsCouverts": {
+                      "type": "object",
+                      "properties": {
+                        "tous": {
+                          "type": "boolean"
+                        },
+                        "lots": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/S_0e87ae477f96"
+                          }
+                        }
+                      },
+                      "required": [
+                        "tous",
+                        "lots"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maturite": {
+                      "$ref": "#/components/schemas/S_7a132440110a"
+                    },
+                    "situation": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "idee",
+                            "avant_projet",
+                            "en_realisation",
+                            "livree",
+                            "ajournee",
+                            "abandonnee",
+                            "suspendue"
+                          ]
+                        },
+                        "revueEnCours": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_57c6bd30e21d"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "nombreRevues": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "derniereRevue": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "$ref": "#/components/schemas/S_57c6bd30e21d"
+                                },
+                                "type": {
+                                  "$ref": "#/components/schemas/S_8d3c8cc62583"
+                                },
+                                "issue": {
+                                  "$ref": "#/components/schemas/S_66f3bd9e9c9a"
+                                },
+                                "trancheeLe": {
+                                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "type",
+                                "issue",
+                                "trancheeLe"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "revueEnCours",
+                        "nombreRevues",
+                        "derniereRevue"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "prochaineAction": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "planifier_seance",
+                                "proposer_decision",
+                                "soumettre_decision",
+                                "rendre_decision"
+                              ]
+                            },
+                            "revue": {
+                              "$ref": "#/components/schemas/S_57c6bd30e21d"
+                            },
+                            "decision": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_bd5653df07a8"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "revue",
+                            "decision"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparer": {
+                      "$ref": "#/components/schemas/S_025983c95392"
+                    }
+                  },
+                  "required": [
+                    "initiative",
+                    "revues",
+                    "lotsCouverts",
+                    "maturite",
+                    "situation",
+                    "prochaineAction",
+                    "preparer"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      },
+      "post": {
+        "operationId": "preparerRevue",
+        "summary": "Preparer revue",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "preparerRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b",
+                      "intermediaire"
+                    ]
+                  },
+                  "perimetre": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "initiative"
+                          }
+                        },
+                        "required": [
+                          "portee"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "lots"
+                          },
+                          "lots": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_0cc91f176c9f"
+                            }
+                          }
+                        },
+                        "required": [
+                          "portee",
+                          "lots"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "motif": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "budget",
+                          "perimetre",
+                          "calendrier",
+                          "arbitrage",
+                          "autre"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "precision": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "seance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nature": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "initiale",
+                          "supplementaire"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "budgetPropose": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ecart": {
+                            "$ref": "#/components/schemas/S_16e44d978483"
+                          },
+                          "total": {
+                            "$ref": "#/components/schemas/S_16e44d978483"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_1806c7f1b0837980"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/preparerRevue": {
+      "post": {
+        "operationId": "preparerRevue_ancien_chemin",
+        "summary": "Preparer revue (ancien chemin : utiliser POST /initiatives/{id}/reviews)",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "preparerRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}$"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b",
+                      "intermediaire"
+                    ]
+                  },
+                  "perimetre": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "initiative"
+                          }
+                        },
+                        "required": [
+                          "portee"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "lots"
+                          },
+                          "lots": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_0cc91f176c9f"
+                            }
+                          }
+                        },
+                        "required": [
+                          "portee",
+                          "lots"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "motif": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "budget",
+                          "perimetre",
+                          "calendrier",
+                          "arbitrage",
+                          "autre"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "precision": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "seance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nature": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "initiale",
+                          "supplementaire"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "budgetPropose": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ecart": {
+                            "$ref": "#/components/schemas/S_16e44d978483"
+                          },
+                          "total": {
+                            "$ref": "#/components/schemas/S_16e44d978483"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_1806c7f1b0837980"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/initiatives/{id}/reviews/{revue}": {
+      "patch": {
+        "operationId": "modifierRevue",
+        "summary": "Modifier revue",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "modifierRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "seance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "perimetre": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "initiative"
+                          }
+                        },
+                        "required": [
+                          "portee"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "lots"
+                          },
+                          "lots": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_0cc91f176c9f"
+                            }
+                          }
+                        },
+                        "required": [
+                          "portee",
+                          "lots"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "motif": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "budget",
+                          "perimetre",
+                          "calendrier",
+                          "arbitrage",
+                          "autre"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "precision": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nature": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "initiale",
+                          "supplementaire"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "budgetPropose": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ecart": {
+                            "$ref": "#/components/schemas/S_16e44d978483"
+                          },
+                          "total": {
+                            "$ref": "#/components/schemas/S_16e44d978483"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "revue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_1806c7f1b0837980"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/modifierRevue": {
+      "post": {
+        "operationId": "modifierRevue_ancien_chemin",
+        "summary": "Modifier revue (ancien chemin : utiliser PATCH /initiatives/{id}/reviews/{revue})",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "modifierRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}$"
+                  },
+                  "revue": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                  },
+                  "seance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "perimetre": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "initiative"
+                          }
+                        },
+                        "required": [
+                          "portee"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "lots"
+                          },
+                          "lots": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_0cc91f176c9f"
+                            }
+                          }
+                        },
+                        "required": [
+                          "portee",
+                          "lots"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "motif": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "budget",
+                          "perimetre",
+                          "calendrier",
+                          "arbitrage",
+                          "autre"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "precision": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nature": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "initiale",
+                          "supplementaire"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "budgetPropose": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ecart": {
+                            "$ref": "#/components/schemas/S_16e44d978483"
+                          },
+                          "total": {
+                            "$ref": "#/components/schemas/S_16e44d978483"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "revue"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_1806c7f1b0837980"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/initiatives/{id}/reviews/{revue}/expectations/{code}": {
+      "patch": {
+        "operationId": "renseignerAttenduRevue",
+        "summary": "Renseigner attendu revue",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "renseignerAttenduRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "statut": {
+                    "type": "string",
+                    "enum": [
+                      "fourni",
+                      "partiel",
+                      "non_demarre"
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "statut"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "revue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "revue": {
+                      "type": "string",
+                      "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "revue",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/renseignerAttenduRevue": {
+      "post": {
+        "operationId": "renseignerAttenduRevue_ancien_chemin",
+        "summary": "Renseigner attendu revue (ancien chemin : utiliser PATCH /initiatives/{id}/reviews/{revue}/expectations/{code})",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "renseignerAttenduRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}$"
+                  },
+                  "revue": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                  },
+                  "statut": {
+                    "type": "string",
+                    "enum": [
+                      "fourni",
+                      "partiel",
+                      "non_demarre"
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "revue",
+                  "code",
+                  "statut"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "revue": {
+                      "type": "string",
+                      "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "revue",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/initiatives/{id}/reviews/{revue}/expectations/{code}/force": {
+      "post": {
+        "operationId": "forcerAttendu",
+        "summary": "Forcer attendu",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "forcerAttendu",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "motif"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "revue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "revue": {
+                      "type": "string",
+                      "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "revue",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/forcerAttendu": {
+      "post": {
+        "operationId": "forcerAttendu_ancien_chemin",
+        "summary": "Forcer attendu (ancien chemin : utiliser POST /initiatives/{id}/reviews/{revue}/expectations/{code}/force)",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "forcerAttendu",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}$"
+                  },
+                  "revue": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                  },
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "revue",
+                  "code",
+                  "motif"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "revue": {
+                      "type": "string",
+                      "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "revue",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/initiatives/{id}/reviews/{revue}/propose-decision": {
+      "post": {
+        "operationId": "proposerDecisionRevue",
+        "summary": "Proposer decision revue",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "proposerDecisionRevue",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "issue": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "go",
+                          "go_reserves",
+                          "go_partiel",
+                          "ajourne",
+                          "no_go",
+                          "confirme",
+                          "reduit",
+                          "refuse",
+                          "suspendu",
+                          "arrete"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "montant": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "dureeTrimestres": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "decideur": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "annuaire": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                          }
+                        },
+                        "required": [
+                          "annuaire"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "revue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/proposerDecisionRevue": {
+      "post": {
+        "operationId": "proposerDecisionRevue_ancien_chemin",
+        "summary": "Proposer decision revue (ancien chemin : utiliser POST /initiatives/{id}/reviews/{revue}/propose-decision)",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "proposerDecisionRevue",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}$"
+                  },
+                  "revue": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                  },
+                  "issue": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "go",
+                          "go_reserves",
+                          "go_partiel",
+                          "ajourne",
+                          "no_go",
+                          "confirme",
+                          "reduit",
+                          "refuse",
+                          "suspendu",
+                          "arrete"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "montant": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "dureeTrimestres": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "decideur": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "annuaire": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                          }
+                        },
+                        "required": [
+                          "annuaire"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "revue"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/initiatives/{id}/reviews/{revue}/request-opinion": {
+      "post": {
+        "operationId": "demanderAvisArchitectureRevue",
+        "summary": "Demander avis architecture revue",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "demanderAvisArchitectureRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "decideur": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "revue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/demanderAvisArchitectureRevue": {
+      "post": {
+        "operationId": "demanderAvisArchitectureRevue_ancien_chemin",
+        "summary": "Demander avis architecture revue (ancien chemin : utiliser POST /initiatives/{id}/reviews/{revue}/request-opinion)",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "demanderAvisArchitectureRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}$"
+                  },
+                  "revue": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                  },
+                  "decideur": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "revue"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_967218fb319e6071"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/initiatives/{id}/reviews/{revue}/withdraw": {
+      "post": {
+        "operationId": "retirerRevue",
+        "summary": "Retirer revue",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "retirerRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "motif"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "revue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "revue": {
+                      "type": "string",
+                      "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                    }
+                  },
+                  "required": [
+                    "revue"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/commandes/retirerRevue": {
+      "post": {
+        "operationId": "retirerRevue_ancien_chemin",
+        "summary": "Retirer revue (ancien chemin : utiliser POST /initiatives/{id}/reviews/{revue}/withdraw)",
+        "tags": [
+          "revues"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "retirerRevue",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}$"
+                  },
+                  "revue": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                  },
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "revue",
+                  "motif"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "revue": {
+                      "type": "string",
+                      "pattern": "^INI-\\d{3,}-E[1-9]\\d{0,3}$"
+                    }
+                  },
+                  "required": [
+                    "revue"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -68852,6 +73254,25 @@
       "S_021e9c5c8933": {
         "$ref": "#/components/schemas/S_57c6bd30e21d"
       },
+      "S_025983c95392": {
+        "type": "object",
+        "properties": {
+          "permis": {
+            "type": "boolean"
+          },
+          "raison": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "permis",
+          "raison"
+        ],
+        "additionalProperties": false
+      },
       "S_032c56a4d163f402": {
         "id": {
           "$ref": "#/components/schemas/S_661bc83fad32"
@@ -69844,6 +74265,50 @@
           }
         ]
       },
+      "S_06fb42b4cd8b": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+          },
+          "typeInstance": {
+            "$ref": "#/components/schemas/S_c6ae3402c7e1"
+          },
+          "date": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "planifiee",
+              "ordre_du_jour_valide",
+              "tenue",
+              "close"
+            ]
+          },
+          "jours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "typeInstance",
+          "date",
+          "statut",
+          "jours"
+        ],
+        "additionalProperties": false
+      },
       "S_0729637699a3": {
         "type": "object",
         "properties": {
@@ -70130,6 +74595,22 @@
         ],
         "additionalProperties": false
       },
+      "S_0e87ae477f96": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/S_0cc91f176c9f"
+          },
+          "titre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titre"
+        ],
+        "additionalProperties": false
+      },
       "S_0f8040c1f3a9c245": {
         "statut": {
           "type": "string",
@@ -70345,6 +74826,68 @@
             {
               "type": "null"
             }
+          ]
+        }
+      },
+      "S_1040823dff6b95f4": {
+        "avant": {
+          "$ref": "#/components/schemas/S_3d907ff064e2"
+        },
+        "demande": {
+          "type": "object",
+          "properties": {
+            "ecart": {
+              "$ref": "#/components/schemas/S_3d907ff064e2"
+            },
+            "nature": {
+              "$ref": "#/components/schemas/S_0976683a5b7f"
+            }
+          },
+          "required": [
+            "ecart",
+            "nature"
+          ],
+          "additionalProperties": false
+        },
+        "accorde": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "ecart": {
+                  "$ref": "#/components/schemas/S_3d907ff064e2"
+                },
+                "enTotalite": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ecart",
+                "enTotalite"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "apres": {
+          "$ref": "#/components/schemas/S_3d907ff064e2"
+        },
+        "inchange": {
+          "type": "boolean"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "en_attente",
+            "valide",
+            "valide_en_partie",
+            "reporte",
+            "refuse",
+            "arrete",
+            "suspendu"
           ]
         }
       },
@@ -71152,6 +75695,32 @@
         ],
         "additionalProperties": false
       },
+      "S_16e44d978483": {
+        "type": "object",
+        "properties": {
+          "montant": {
+            "default": null,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "dureeTrimestres": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "S_17233259815c": {
         "default": [],
         "maxItems": 6,
@@ -71422,6 +75991,18 @@
           "comptes",
           "plafonnee",
           "criteresAuPlusBas"
+        ],
+        "additionalProperties": false
+      },
+      "S_1806c7f1b0837980": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_4168590419e11561"
+        },
+        "required": [
+          "revue",
+          "regularisation"
         ],
         "additionalProperties": false
       },
@@ -71827,6 +76408,45 @@
           "parametres"
         ],
         "additionalProperties": false
+      },
+      "S_1d9a973ef42d8856": {
+        "modifier": {
+          "$ref": "#/components/schemas/S_025983c95392"
+        },
+        "changerSeance": {
+          "$ref": "#/components/schemas/S_025983c95392"
+        },
+        "retirer": {
+          "$ref": "#/components/schemas/S_025983c95392"
+        },
+        "demanderAvis": {
+          "$ref": "#/components/schemas/S_025983c95392"
+        },
+        "preparerDossier": {
+          "$ref": "#/components/schemas/S_025983c95392"
+        },
+        "proposerDecision": {
+          "$ref": "#/components/schemas/S_025983c95392"
+        },
+        "issuesProposables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "issue": {
+                "$ref": "#/components/schemas/S_66f3bd9e9c9a"
+              },
+              "geste": {
+                "$ref": "#/components/schemas/S_025983c95392"
+              }
+            },
+            "required": [
+              "issue",
+              "geste"
+            ],
+            "additionalProperties": false
+          }
+        }
       },
       "S_1ddc28123a3b": {
         "default": "propose",
@@ -75702,6 +80322,21 @@
         ],
         "additionalProperties": false
       },
+      "S_3b90958dbe58": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_1040823dff6b95f4"
+        },
+        "required": [
+          "avant",
+          "demande",
+          "accorde",
+          "apres",
+          "inchange",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
       "S_3bb0f5095834": {
         "default": [],
         "maxItems": 50,
@@ -76203,6 +80838,14 @@
           "active"
         ],
         "additionalProperties": false
+      },
+      "S_4168590419e11561": {
+        "revue": {
+          "$ref": "#/components/schemas/S_d0c139d6e962739e"
+        },
+        "regularisation": {
+          "type": "boolean"
+        }
       },
       "S_41988be4ab1d": {
         "type": "object",
@@ -77882,6 +82525,24 @@
           "qualitatif"
         ]
       },
+      "S_5184d93092c7": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "comite_portefeuille",
+              "comite_dsi",
+              "revue_architecture",
+              "comite_mep",
+              "comite_investissement"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_52598e7446d1": {
         "type": "string",
         "enum": [
@@ -78310,6 +82971,52 @@
       "S_56a9e079d9b4": {
         "default": false,
         "type": "boolean"
+      },
+      "S_57430819e7609d1d": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "nature": {
+                "type": "string",
+                "const": "lien"
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https:\\/\\/[^\\s\\p{Cc}/?#@:\\\\]+(?::\\d{1,5})?(?:[/?#][^\\s\\p{Cc}]*)?$"
+              },
+              "libelle": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "nature",
+              "url",
+              "libelle"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "nature": {
+                "type": "string",
+                "const": "fichier"
+              },
+              "chemin": {
+                "type": "string",
+                "pattern": "^documents\\/[^\\\\\\0]+$"
+              }
+            },
+            "required": [
+              "nature",
+              "chemin"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "S_576db1158993": {
         "anyOf": [
@@ -79186,6 +83893,26 @@
         ],
         "additionalProperties": false
       },
+      "S_5d0d9b90e145": {
+        "type": "object",
+        "properties": {
+          "perimetre": {
+            "$ref": "#/components/schemas/S_a34eb51586d5"
+          },
+          "ecart": {
+            "$ref": "#/components/schemas/S_8d355f0b922e"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/S_0976683a5b7f"
+          }
+        },
+        "required": [
+          "perimetre",
+          "ecart",
+          "nature"
+        ],
+        "additionalProperties": false
+      },
       "S_5d3a0f0ff32a": {
         "type": "object",
         "properties": {
@@ -79278,85 +84005,7 @@
                 }
               },
               "volet": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "avant": {
-                        "$ref": "#/components/schemas/S_3d907ff064e2"
-                      },
-                      "demande": {
-                        "type": "object",
-                        "properties": {
-                          "ecart": {
-                            "$ref": "#/components/schemas/S_3d907ff064e2"
-                          },
-                          "nature": {
-                            "$ref": "#/components/schemas/S_0976683a5b7f"
-                          }
-                        },
-                        "required": [
-                          "ecart",
-                          "nature"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "accorde": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "ecart": {
-                                "$ref": "#/components/schemas/S_3d907ff064e2"
-                              },
-                              "enTotalite": {
-                                "type": "boolean"
-                              }
-                            },
-                            "required": [
-                              "ecart",
-                              "enTotalite"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "apres": {
-                        "$ref": "#/components/schemas/S_3d907ff064e2"
-                      },
-                      "inchange": {
-                        "type": "boolean"
-                      },
-                      "decision": {
-                        "type": "string",
-                        "enum": [
-                          "en_attente",
-                          "valide",
-                          "valide_en_partie",
-                          "reporte",
-                          "refuse",
-                          "arrete",
-                          "suspendu"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "avant",
-                      "demande",
-                      "accorde",
-                      "apres",
-                      "inchange",
-                      "decision"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "$ref": "#/components/schemas/S_b7cb0b3886f138ae"
               },
               "perimetre": {
                 "$ref": "#/components/schemas/S_ca4e9444e26e"
@@ -79620,6 +84269,112 @@
             "additionalProperties": false
           }
         }
+      },
+      "S_60fc10400231": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^O[1-9]\\d{0,3}$"
+          },
+          "titre": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "resume": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "recommandee": {
+            "type": "boolean"
+          },
+          "demande": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "perimetre": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "initiative"
+                          }
+                        },
+                        "required": [
+                          "portee"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "portee": {
+                            "type": "string",
+                            "const": "lots"
+                          },
+                          "lots": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_0cc91f176c9f"
+                            }
+                          }
+                        },
+                        "required": [
+                          "portee",
+                          "lots"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "ecart": {
+                    "type": "object",
+                    "properties": {
+                      "montant": {
+                        "default": null,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "dureeTrimestres": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "perimetre",
+                  "ecart"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "titre"
+        ],
+        "additionalProperties": false
       },
       "S_61092ba2d905": {
         "type": "object",
@@ -80295,6 +85050,140 @@
           "piece"
         ],
         "additionalProperties": false
+      },
+      "S_67fdd9183b58": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "figeLe": {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              },
+              "attendus": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S_2e042a9cfed8"
+                }
+              },
+              "volet": {
+                "$ref": "#/components/schemas/S_b7cb0b3886f138ae"
+              },
+              "perimetre": {
+                "$ref": "#/components/schemas/S_ca4e9444e26e"
+              },
+              "maturite": {
+                "type": "string",
+                "enum": [
+                  "indicative",
+                  "macro",
+                  "fermee"
+                ]
+              },
+              "avis": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "decision": {
+                        "$ref": "#/components/schemas/S_bd5653df07a8"
+                      },
+                      "avis": {
+                        "$ref": "#/components/schemas/S_4c10a97760f2"
+                      }
+                    },
+                    "required": [
+                      "decision",
+                      "avis"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decision": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/S_bd5653df07a8"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decideur": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "annuaire": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                          }
+                        },
+                        "required": [
+                          "annuaire"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "optionRetenue": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^O[1-9]\\d{0,3}$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "aucune"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nature": {
+                "$ref": "#/components/schemas/S_0976683a5b7f"
+              }
+            },
+            "required": [
+              "figeLe",
+              "attendus",
+              "volet",
+              "perimetre",
+              "maturite",
+              "avis",
+              "decision",
+              "decideur",
+              "optionRetenue",
+              "nature"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "S_68e961c59d136906": {
         "type": "object",
@@ -80981,6 +85870,62 @@
           }
         ]
       },
+      "S_7413d370f5c3b8a8": {
+        "type": "object",
+        "properties": {
+          "seance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_06fb42b4cd8b"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "a_demander",
+              "demande",
+              "favorable",
+              "reserves",
+              "defavorable"
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "avant",
+                  "apres"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_bd5653df07a8"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seance",
+          "etat",
+          "position",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
       "S_743d472118b37100": {
         "type": "object",
         "properties": {
@@ -81042,6 +85987,22 @@
           "question",
           "explication",
           "preuve"
+        ],
+        "additionalProperties": false
+      },
+      "S_747f3bdff49c6a5b": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_1d9a973ef42d8856"
+        },
+        "required": [
+          "modifier",
+          "changerSeance",
+          "retirer",
+          "demanderAvis",
+          "preparerDossier",
+          "proposerDecision",
+          "issuesProposables"
         ],
         "additionalProperties": false
       },
@@ -81514,6 +86475,14 @@
         "corps": {
           "$ref": "#/components/schemas/S_3050a3ff1123"
         }
+      },
+      "S_7a132440110a": {
+        "type": "string",
+        "enum": [
+          "indicative",
+          "macro",
+          "fermee"
+        ]
       },
       "S_7a7bffd65851dc8a": {
         "type": {
@@ -82938,6 +87907,21 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 300
+      },
+      "S_86eec9f7f947c57f": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_1040823dff6b95f4"
+        },
+        "required": [
+          "avant",
+          "demande",
+          "accorde",
+          "apres",
+          "inchange",
+          "decision"
+        ],
+        "additionalProperties": false
       },
       "S_87f0c3394f95d3c7": {
         "default": null,
@@ -86147,6 +91131,29 @@
         ],
         "additionalProperties": false
       },
+      "S_a34eb51586d5": {
+        "type": "object",
+        "properties": {
+          "portee": {
+            "type": "string",
+            "enum": [
+              "initiative",
+              "lots"
+            ]
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_0e87ae477f96"
+            }
+          }
+        },
+        "required": [
+          "portee",
+          "lots"
+        ],
+        "additionalProperties": false
+      },
       "S_a358fbb4f65756f9": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -87303,6 +92310,16 @@
         ],
         "additionalProperties": false
       },
+      "S_adf2df587f61ab65": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_57430819e7609d1d"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_adfcae9a7552": {
         "default": null,
         "anyOf": [
@@ -87980,6 +92997,88 @@
           {
             "type": "string",
             "pattern": "^IDE-\\d{3,}$"
+          }
+        ]
+      },
+      "S_b30db0645fbf": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "avantVu": {
+                "type": "object",
+                "properties": {
+                  "montant": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/S_caa7697b51d2"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dureeTrimestres": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "montant",
+                  "dureeTrimestres"
+                ],
+                "additionalProperties": false
+              },
+              "ecart": {
+                "type": "object",
+                "properties": {
+                  "montant": {
+                    "default": null,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "dureeTrimestres": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "montant",
+                  "dureeTrimestres"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "avantVu",
+              "ecart"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
           }
         ]
       },
@@ -89009,6 +94108,16 @@
             }
           ]
         }
+      },
+      "S_b7cb0b3886f138ae": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_86eec9f7f947c57f"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "S_b7f864d735f5ee3b": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -92772,6 +97881,33 @@
             "type": "null"
           }
         ]
+      },
+      "S_d0c139d6e962739e": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_fddfeb01489948a0"
+        },
+        "required": [
+          "id",
+          "type",
+          "perimetre",
+          "motif",
+          "precision",
+          "seance",
+          "instance",
+          "nature",
+          "budgetPropose",
+          "attendus",
+          "instantane",
+          "avisArchi",
+          "avis",
+          "decision",
+          "issue",
+          "trancheeLe",
+          "creeLe",
+          "creePar"
+        ],
+        "additionalProperties": false
       },
       "S_d12c56d04121": {
         "type": "object",
@@ -96901,6 +102037,31 @@
         ],
         "additionalProperties": false
       },
+      "S_f1c8386103f4": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/S_8085e4f712fb"
+          },
+          "auto": {
+            "type": "boolean"
+          },
+          "force": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "statut",
+          "auto",
+          "force"
+        ],
+        "additionalProperties": false
+      },
       "S_f1d6038b1c60659a": {
         "type": "object",
         "properties": {
@@ -97790,6 +102951,18 @@
         ],
         "additionalProperties": false
       },
+      "S_faa42d402833": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_fabc3a6ad3624e94": {
         "type": "object",
         "properties": {
@@ -98485,6 +103658,62 @@
           "confiance"
         ],
         "additionalProperties": false
+      },
+      "S_fddfeb01489948a0": {
+        "id": {
+          "$ref": "#/components/schemas/S_57c6bd30e21d"
+        },
+        "type": {
+          "$ref": "#/components/schemas/S_8d3c8cc62583"
+        },
+        "perimetre": {
+          "$ref": "#/components/schemas/S_ae437b326209"
+        },
+        "motif": {
+          "$ref": "#/components/schemas/S_b8ed921fa2d1"
+        },
+        "precision": {
+          "$ref": "#/components/schemas/S_4e609ec6f4c2"
+        },
+        "seance": {
+          "$ref": "#/components/schemas/S_faa42d402833"
+        },
+        "instance": {
+          "$ref": "#/components/schemas/S_5184d93092c7"
+        },
+        "nature": {
+          "$ref": "#/components/schemas/S_dcbabb13f462"
+        },
+        "budgetPropose": {
+          "$ref": "#/components/schemas/S_b30db0645fbf"
+        },
+        "attendus": {
+          "$ref": "#/components/schemas/S_3bb0f5095834"
+        },
+        "instantane": {
+          "$ref": "#/components/schemas/S_67fdd9183b58"
+        },
+        "avisArchi": {
+          "$ref": "#/components/schemas/S_c8d762c6a19f"
+        },
+        "avis": {
+          "$ref": "#/components/schemas/S_f3dd546f6296"
+        },
+        "decision": {
+          "$ref": "#/components/schemas/S_c8d762c6a19f"
+        },
+        "issue": {
+          "$ref": "#/components/schemas/S_26b4bf9bed09"
+        },
+        "trancheeLe": {
+          "$ref": "#/components/schemas/S_eec8a78f55a9"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        }
       },
       "S_fe039edbb30edca4": {
         "qualification": {
