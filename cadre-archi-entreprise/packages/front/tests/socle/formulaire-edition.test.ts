@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import ActionsFiche from '~/components/fiches/ActionsFiche.vue'
+import EditeurDescription from '~/components/socle/EditeurDescription.vue'
 import FormulaireEdition from '~/components/fiches/FormulaireEdition.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
@@ -126,7 +127,7 @@ describe('FormulaireEdition', () => {
 
   it('la description peut être vidée (envoyée comme texte vide, jamais null)', async () => {
     const w = monter(fiche({}, ['titre', 'corps']))
-    await w.find('#e-corps').setValue('')
+    w.findComponent(EditeurDescription).vm.$emit('update:modelValue', '')
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { corps: '' }, empreinte: 'emp-1' })

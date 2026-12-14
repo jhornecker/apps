@@ -12,6 +12,7 @@ import CalendrierSaisie from '~/components/fiches/CalendrierSaisie.vue'
 import { rubriquesInitiative } from '~/utils/edition-rubriques'
 import type { SaisieCalendrierApi } from '~/api/objets.types'
 import { nomAffiche } from '~/utils/personnes'
+import EditeurDescription from '~/components/socle/EditeurDescription.vue'
 import ChampTags from '~/components/socle/ChampTags.vue'
 
 /**
@@ -247,6 +248,13 @@ const enregistrer = async (forcer = false): Promise<void> => {
           />
           <ChampTags
             v-else-if="c.kind === 'liste' && c.cle === 'tags'"
+            :id="id(c)"
+            :model-value="saisie[c.cle] ?? ''"
+            :decrit="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+            @update:model-value="(v: string) => (saisie[c.cle] = v)"
+          />
+          <EditeurDescription
+            v-else-if="c.kind === 'long' && c.cle === 'corps'"
             :id="id(c)"
             :model-value="saisie[c.cle] ?? ''"
             :decrit="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
