@@ -21,7 +21,8 @@ const sansVideGeste = (o: Record<string, unknown>, objet: Objet): Record<string,
   if (objet.type === 'decision') {
     const options = objet.options.map((opt) => sans(opt, (k, v) => (k === 'effet' && v === null) || (k === 'accepte' && v === '') || (k === 'origine' && v === 'personne')))
     const trace = objet.trace.map((e) => sans(e, (k, v) => k === 'pour' && v === null))
-    return { ...sans(o, (k, v) => k === 'application' && v === null), options, trace }
+    const arbitrage = objet.arbitrage === null ? null : sans(objet.arbitrage, (k, v) => k === 'options' && Array.isArray(v) && v.length === 0)
+    return { ...sans(o, (k, v) => k === 'application' && v === null), options, trace, arbitrage }
   }
   if (objet.type === 'instance') return sans(o, (k, v) => (k === 'demarreeLe' || k === 'animateur') && v === null)
   if (objet.type === 'initiative') {

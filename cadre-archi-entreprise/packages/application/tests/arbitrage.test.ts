@@ -28,7 +28,9 @@ describe('proposerArbitrage (L4-E07-F02)', () => {
       liens: [{ type: 'decide_pour', cible: A, bloquant: false }, { type: 'decide_pour', cible: B, bloquant: false }],
       arbitrage: { nature: 'dependance_non_tenue', ecartJours: 30 },
     })
-    expect(d?.arbitrage?.options).toEqual(expect.arrayContaining([{ code: 'decaler', initiative: A, jours: 30 }, { code: 'avancer', initiative: B, jours: 30 }, { code: 'decouper', initiative: A, jours: null }, { code: 'assumer', initiative: null, jours: null }]))
+    expect(d?.options.map((o) => o.effet)).toEqual(expect.arrayContaining([{ code: 'decaler', initiative: A, jours: 30, trimestres: null }, { code: 'avancer', initiative: B, jours: 30, trimestres: null }, { code: 'decouper', initiative: A, jours: null, trimestres: null }, { code: 'assumer', initiative: null, jours: null, trimestres: null }]))
+    expect(d?.options.every((o) => o.origine === 'calcul')).toBe(true)
+    expect(d?.arbitrage?.options).toEqual([])
     expect(d?.corps).toBe('## Contexte\nC\n\n## Analyse des options\nA\n\n## Proposition\nP\n')
     expect(d?.trace).toEqual([])
     expect(traces.traces[0]).toMatchObject({ usage: 'rediger_arbitrage', statut: 'ok' })
@@ -42,7 +44,7 @@ describe('proposerArbitrage (L4-E07-F02)', () => {
       const r = await proposerArbitrage(deps)(entree)
       expect(r.ok && r.valeur.corps).toBe('vide')
       expect(r.ok && r.valeur.decision).toMatchObject({ statut: 'brouillon', corps: '', generePar: null })
-      expect(r.ok && r.valeur.decision.arbitrage?.options.length).toBeGreaterThan(0)
+      expect(r.ok && r.valeur.decision.options.length).toBeGreaterThan(0)
     }
   })
 
@@ -50,9 +52,9 @@ describe('proposerArbitrage (L4-E07-F02)', () => {
     const { m, deps } = avec(undefined)
     await poser(m, { statut: 'cloturee' })
     const r = await proposerArbitrage(deps)({ ...entree, ecartJours: null })
-    const options = r.ok ? (r.valeur.decision.arbitrage?.options ?? []) : []
-    expect(options.some((o) => o.initiative === B && ['avancer', 'abandonner', 'decaler'].includes(o.code))).toBe(false)
-    expect(options.every((o) => o.jours === null)).toBe(true)
+    const options = r.ok ? r.valeur.decision.options.map((o) => o.effet) : []
+    expect(options.some((o) => o?.initiative === B && ['avancer', 'abandonner', 'decaler'].includes(o.code))).toBe(false)
+    expect(options.every((o) => o?.jours === null)).toBe(true)
   })
 
   it('refus : mêmes initiatives, initiative inconnue, rôle insuffisant ; rien n\'est écrit', async () => {

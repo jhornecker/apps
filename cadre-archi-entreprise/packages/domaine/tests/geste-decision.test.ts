@@ -113,7 +113,7 @@ describe('dossier et lecture d’action', () => {
     const a = definirOptions(dec, [{ titre: 'Décaler', effet: effet({ code: 'decaler', initiative: A }) }])
     expect(a.ok).toBe(true)
     if (!a.ok) return
-    const b = definirOptions({ ...dec, ...a.valeur }, [{ id: 'O1' as OptionId, titre: 'Décaler plus' }])
+    const b = definirOptions({ ...dec, options: [...a.valeur.options], compteurOptions: a.valeur.compteurOptions }, [{ id: 'O1' as OptionId, titre: 'Décaler plus' }])
     expect(b.ok && b.valeur.options[0]?.effet?.code).toBe('decaler')
     expect(definirOptions(dec, [{ titre: 'x', effet: effet({ code: 'decaler' }) }]).ok).toBe(false)
   })

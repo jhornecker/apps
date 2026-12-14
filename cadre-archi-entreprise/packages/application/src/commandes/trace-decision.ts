@@ -16,7 +16,7 @@ export const motifValide = (motif: string | undefined): Result<string, ErreurCom
 export const evenementDecision = (
   adr: Pick<Decision, 'statut'>,
   contexte: { date: DateIso; auteur: string },
-  detail: { nature: EvenementDecision['nature']; vers: Decision['statut']; motif: string; issue?: IssueDecision | null; revue?: InstanceId | null },
+  detail: { nature: EvenementDecision['nature']; vers: Decision['statut']; motif: string; issue?: IssueDecision | null; revue?: InstanceId | null; pour?: PersonneDesignee | null },
 ): EvenementDecision => ({
   date: contexte.date,
   auteur: contexte.auteur,
@@ -26,6 +26,7 @@ export const evenementDecision = (
   vers: detail.vers,
   revue: detail.revue ?? null,
   motif: detail.motif,
+  pour: detail.pour ?? null,
 })
 
 export type NouvelleTache = { libelle: string; responsable: PersonneDesignee; echeance: DateIso }

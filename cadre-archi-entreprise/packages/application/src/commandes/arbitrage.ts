@@ -28,6 +28,10 @@ const SortieArbitrage = z.object({
 })
 
 /** Corps d'un arbitrage rédigé : trois sections de titres fixes (écrits par le code, jamais par le modèle). */
+const VERBES: Readonly<Record<string, string>> = { decaler: 'Décaler', avancer: 'Avancer', decouper: 'Découper', abandonner: 'Abandonner' }
+/** Titre d'une option calculée, posé par le code (verbe et initiative) ; l'assistant ou l'architecte peut le reformuler. */
+export const titreOptionCalculee = (code: string, initiative: string | null): string => (code === 'assumer' ? 'Assumer l\'écart' : `${VERBES[code] ?? code} ${initiative ?? ''}`.trim())
+
 const corps = (s: z.infer<typeof SortieArbitrage>): string => `## Contexte\n${s.contexte}\n\n## Analyse des options\n${s.analyse}\n\n## Proposition\n${s.proposition}\n`
 
 /**
@@ -71,7 +75,12 @@ export const creerArbitrage = async (
     ],
     ecartJours,
   )
-  const arbitrage: ContexteArbitrage = { nature: entree.nature, ecartJours, options: [...options] }
+  // UX-E29 : les options calculées sont rangées dans `options` de la décision (effet structuré, origine `calcul`) ; `arbitrage.options` ne sert plus qu'à relire l'ancien format.
+  const arbitrage: ContexteArbitrage = { nature: entree.nature, ecartJours, options: [] }
+  const optionsStructurees = options.map((o, k) => ({
+    id: `O${String(k + 1)}`, titre: titreOptionCalculee(o.code, o.initiative), resume: o.jours === null ? '' : `${String(o.jours)} jours à absorber`, recommandee: false, demande: null,
+    effet: { code: o.code, initiative: o.initiative, jours: o.jours, trimestres: null }, accepte: '', origine: 'calcul' as const,
+  }))
 
   // Faits posés par le code ; titres d'initiatives et corps sont des données non fiables, délimitées par l'adaptateur.
   let texte = ''
@@ -102,7 +111,7 @@ export const creerArbitrage = async (
     'decision',
     (id) => ({
       id, type: 'decision', typeDecision: 'arbitrage', statut: 'brouillon', titre: `Arbitrage ${a} / ${b}`,
-      decideur: entree.decideur?.trim() || 'Comité de portefeuille', portefeuille: entree.portefeuille ?? null, corps: texte, arbitrage,
+      decideur: entree.decideur?.trim() || 'Comité de portefeuille', portefeuille: entree.portefeuille ?? null, corps: texte, arbitrage, options: optionsStructurees, compteurOptions: optionsStructurees.length,
       liens: [...[a, b].map((cible) => ({ type: 'decide_pour', cible, bloquant: false, requisAvant: null })), ...inscription],
       generePar: redige ? 'assistant' : null, creeLe: deps.horloge.aujourdhui(), creePar: auteur,
     }),
