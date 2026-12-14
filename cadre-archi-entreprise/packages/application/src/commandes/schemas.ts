@@ -108,7 +108,13 @@ export const genererSchema =
       niveau: niveau.data, titre: titreDe(niveau.data, initiative.valeur), origine, genereLe, ...(contenu ?? squelette(niveau.data, faits)),
       face: 'actuel', genese: avant.source?.genese ?? { origine, le: genereLe }, revision: avant.revision + 1,
     }
-    const pieces = await rendreEtJoindre(deps, entree.initiative, source, { pptx: true, source: true }, acces.valeur.id)
+    // Sous verrou, la révision lue ci-dessus doit être encore la courante : sinon un enregistrement concurrent porterait le même numéro.
+    const verifier: Verification = async (objet) => {
+      if (objet.type !== 'initiative') return ok(null)
+      const courante = await etatFace(deps, objet, niveau.data, 'actuel')
+      return courante.revision === avant.revision ? ok(null) : err({ code: 'conflit_version', revision: courante.revision, par: courante.par })
+    }
+    const pieces = await rendreEtJoindre(deps, entree.initiative, source, { pptx: true, source: true }, acces.valeur.id, verifier)
     return pieces.ok ? ok({ degrade: contenu === undefined, source, pieces: pieces.valeur }) : pieces
   }
 
@@ -153,7 +159,7 @@ type EcritureFace = {
   readonly niveau: SourceSchema['niveau']
   readonly face: SourceSchema['face']
   readonly contenu: ContenuSchema
-  /** Révision attendue ; `undefined` : aucun contrôle de version (route dépréciée). */
+  /** Révision attendue ; `undefined` (route dépréciée) : pas de contrôle face au client, seulement face à une écriture concurrente. */
   readonly revision: number | undefined
   readonly auteur: string
   readonly garderPositions: boolean
@@ -183,8 +189,10 @@ const ecrireFace = async (deps: DepsSchemas, e: EcritureFace): Promise<Result<{ 
     return err(validation('face', 'schema_absent'))
   }
   const avant = await etatFace(deps, e.initiative, e.niveau, e.face)
+  // Sans révision attendue (route dépréciée), la révision lue ici sert de référence sous verrou : deux écritures ne portent jamais le même numéro.
+  const attendue = e.revision ?? avant.revision
   const conflit = (courante: { revision: number; par: string }): Result<null, ErreurCommande> =>
-    e.revision === undefined || courante.revision === e.revision ? ok(null) : err({ code: 'conflit_version', revision: courante.revision, par: courante.par })
+    courante.revision === attendue ? ok(null) : err({ code: 'conflit_version', revision: courante.revision, par: courante.par })
   const refus = conflit(avant)
   if (!refus.ok) return refus
 

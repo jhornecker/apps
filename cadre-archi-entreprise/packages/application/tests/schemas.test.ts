@@ -373,6 +373,31 @@ describe('regenererSchema avec contenu (déprécié) et génération', () => {
     expect((await pieces(m)).map((p) => p.nom)).toContain('schema-c2-INI-001.cible.source.md')
   })
 
+  it('une écriture concurrente pendant le rendu : le chemin déprécié et la génération refusent sous verrou (jamais deux fois la même révision)', async () => {
+    for (const ecrire of ['deprecie', 'generer'] as const) {
+      const { m, deps } = avec(undefined)
+      await poserBase(m)
+      const contenu = (nom: string) => ({ elements: [el('portail', 'systeme', { nom })], relations: [] }) as never
+      await enregistrerSchema(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: contenu('Portail') })
+      // Pendant le rendu (hors verrou), un autre architecte enregistre la révision 1 → 2.
+      let concurrent = false
+      const dessiner = m.rendu.schema.bind(m.rendu)
+      m.rendu.schema = async (d) => {
+        if (!concurrent) {
+          concurrent = true
+          expect((await enregistrerSchema(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 1, contenu: contenu('Autre') })).ok).toBe(true)
+        }
+        return dessiner(d)
+      }
+      const r = ecrire === 'deprecie'
+        ? await regenererSchema(deps)({ initiative: INI, niveau: 'c1', contenu: contenu('Ancien') })
+        : await genererSchema(deps)({ initiative: INI, niveau: 'c1' })
+      expect(r, ecrire).toEqual({ ok: false, erreur: { code: 'conflit_version', revision: 2, par: 'a.durand' } })
+      const vue = await lireSchema(deps)({ initiative: INI, niveau: 'c1' })
+      expect(vue.ok && vue.valeur?.source).toMatchObject({ revision: 2, elements: [{ nom: 'Autre' }] })
+    }
+  })
+
   it('la stack d\'une boîte liée est jointe par « · » et coupée à 80', async () => {
     const sortie = JSON.stringify({ elements: [el('a', 'systeme'), el('g', 'externe', { application: 'APP-001' })], relations: [] })
     const { m, deps } = avec(new AssistantFactice([sortie]))

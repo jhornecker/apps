@@ -4,7 +4,7 @@ import {
 import { z } from 'zod'
 import type { DonneeAssistant } from '../ports/assistant.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { actif, appeler, enErreurCommande, ouvreDegrade } from './appel-assistant.ts'
+import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { charger, validation, type ErreurCommande } from './commun.ts'
 import type { DepsSchemas } from './schemas.ts'
 
@@ -81,10 +81,65 @@ const miseEnPageClassique = (contenu: ContenuSchema, precedente: readonly Positi
   return memeQuePrecedente ? versPositions(miseEnPage(contenu, 1)) : zero
 }
 
+export type EntreeMiseEnPage = {
+  /** Utilisateur qui demande (trace de l'appel). */
+  auteur: string
+  /** Objet nommé dans la trace de l'appel (initiative, donnée maître…) ; choisi par la commande appelante. */
+  objet: string
+  contenu: ContenuSchema
+  /** Niveau C1/C2 : ses règles s'appliquent au contenu ; absent (schéma hors initiative), seules la structure et les flux sont vérifiés. */
+  niveau?: z.infer<typeof NiveauSchema> | undefined
+  consigne?: string | undefined
+  precedente?: readonly PositionSchema[] | undefined
+}
+
+/** Contrôle structurel sans niveau : clés uniques et flux entre clés connues (les garde-fous de la sortie en dépendent). */
+const erreursStructure = (contenu: ContenuSchema): readonly string[] => {
+  const cles = new Set(contenu.elements.map((x) => x.cle))
+  if (cles.size !== contenu.elements.length) return ['cle_dupliquee']
+  return contenu.relations.some((r) => !cles.has(r.de) || !cles.has(r.vers)) ? ['relation_inconnue'] : []
+}
+
 /**
- * Propose des positions pour les boîtes d'un schéma non enregistré (état de l'éditeur). Le modèle ne reçoit que la structure
- * (clé, type, nom, départ et arrivée des flux) et les consignes ; sa sortie est vérifiée par le code et refusée en entier au moindre
- * écart. Sans assistant (indisponible ou quota) : mise en page classique du domaine, `degrade: true`. N'écrit rien.
+ * Cœur réutilisable, sans initiative ni contrôle de droit (à faire par la commande appelante) : propose des positions pour les
+ * boîtes d'un schéma non enregistré. Le modèle ne reçoit que la structure (clé, type, nom, départ et arrivée des flux) et les
+ * consignes ; sa sortie est vérifiée par le code et refusée en entier au moindre écart. Sans assistant (indisponible ou quota) :
+ * mise en page classique du domaine, `degrade: true`. N'écrit rien ; l'appel est tracé sous `auteur` et `objet`.
+ */
+export const proposerMiseEnPage = async (
+  deps: Pick<DepsAssistant, 'assistant' | 'traces' | 'diagnostic' | 'horloge'>, entree: EntreeMiseEnPage,
+): Promise<Result<ResultatMiseEnPage, ErreurCommande>> => {
+  let niveau: z.infer<typeof NiveauSchema> | undefined
+  if (entree.niveau !== undefined) {
+    const lu = NiveauSchema.safeParse(entree.niveau)
+    if (!lu.success) return err(validation('niveau', 'niveau_inconnu'))
+    niveau = lu.data
+  }
+  const consigne = z.string().max(CONSIGNE_MAX).optional().safeParse(entree.consigne)
+  if (!consigne.success) return err(validation('consigne', 'consigne_trop_longue'))
+  const precedente = z.array(Position).max(POSITIONS_MAX).optional().safeParse(entree.precedente)
+  if (!precedente.success) return err(validation('precedente', 'positions_invalides'))
+  const contenu = ContenuSchema.safeParse(entree.contenu)
+  if (!contenu.success) return err(validation('contenu', 'source_invalide'))
+  const erreurs = niveau === undefined ? erreursStructure(contenu.data) : erreursSchema(niveau, contenu.data)
+  if (erreurs.length > 0) return err(validation('contenu', erreurs[0] ?? 'source_invalide'))
+
+  const degrade = (): Result<ResultatMiseEnPage, ErreurCommande> =>
+    ok({ degrade: true, positions: miseEnPageClassique(contenu.data, precedente.data), explication: '' })
+  if (!actif(deps)) return degrade()
+  const r = await appeler(
+    deps, entree.auteur,
+    { usage: 'schema_mise_en_page', objet: entree.objet, donnees: donneesDe({ contenu: contenu.data, consigne: consigne.data, precedente: precedente.data }) },
+    SortieMiseEnPage,
+  )
+  if (!r.ok) return ouvreDegrade(r.erreur) ? degrade() : err(enErreurCommande(r.erreur))
+  const positions = verifier(contenu.data, r.valeur.sortie)
+  return positions.ok ? ok({ degrade: false, positions: positions.valeur, explication: r.valeur.sortie.explication }) : positions
+}
+
+/**
+ * Mise en page proposée pour un schéma d'initiative (architecte) : contrôle le droit, le niveau et l'initiative, puis appelle le
+ * cœur `proposerMiseEnPage` avec l'initiative comme objet tracé. N'écrit rien.
  */
 export const proposerMiseEnPageSchema =
   (deps: DepsSchemas) =>
@@ -93,25 +148,9 @@ export const proposerMiseEnPageSchema =
     if (!acces.ok) return acces
     const niveau = NiveauSchema.safeParse(entree.niveau)
     if (!niveau.success) return err(validation('niveau', 'niveau_inconnu'))
-    if ((entree.consigne?.length ?? 0) > CONSIGNE_MAX) return err(validation('consigne', 'consigne_trop_longue'))
-    const precedente = z.array(Position).max(POSITIONS_MAX).optional().safeParse(entree.precedente)
-    if (!precedente.success) return err(validation('precedente', 'positions_invalides'))
-    const contenu = ContenuSchema.safeParse(entree.contenu)
-    if (!contenu.success) return err(validation('contenu', 'source_invalide'))
-    const erreurs = erreursSchema(niveau.data, contenu.data)
-    if (erreurs.length > 0) return err(validation('contenu', erreurs[0] ?? 'source_invalide'))
     const initiative = await charger(deps.depot, entree.initiative, 'initiative')
     if (!initiative.ok) return initiative
-
-    const degrade = (): Result<ResultatMiseEnPage, ErreurCommande> =>
-      ok({ degrade: true, positions: miseEnPageClassique(contenu.data, precedente.data), explication: '' })
-    if (!actif(deps)) return degrade()
-    const r = await appeler(
-      deps, acces.valeur.id,
-      { usage: 'schema_mise_en_page', objet: entree.initiative, donnees: donneesDe({ contenu: contenu.data, consigne: entree.consigne, precedente: precedente.data }) },
-      SortieMiseEnPage,
-    )
-    if (!r.ok) return ouvreDegrade(r.erreur) ? degrade() : err(enErreurCommande(r.erreur))
-    const positions = verifier(contenu.data, r.valeur.sortie)
-    return positions.ok ? ok({ degrade: false, positions: positions.valeur, explication: r.valeur.sortie.explication }) : positions
+    return proposerMiseEnPage(deps, {
+      auteur: acces.valeur.id, objet: initiative.valeur.id, niveau: niveau.data, contenu: entree.contenu, consigne: entree.consigne, precedente: entree.precedente,
+    })
   }

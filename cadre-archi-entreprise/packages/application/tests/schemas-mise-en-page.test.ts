@@ -1,6 +1,6 @@
 import type { IniId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { AssistantFactice, JournalIaMemoire, proposerMiseEnPageSchema } from '../src/index.ts'
+import { AssistantFactice, JournalIaMemoire, proposerMiseEnPage, proposerMiseEnPageSchema } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
@@ -90,5 +90,21 @@ describe('proposerMiseEnPageSchema', () => {
     expect(await propose(d, { niveau: 'c3' })).toMatchObject({ ok: false, erreur: { detail: 'niveau_inconnu' } })
     expect(await propose(d, { contenu: { elements: [el('a', 'systeme'), el('b', 'systeme')], relations: [] } })).toMatchObject({ ok: false, erreur: { detail: 'systeme_unique' } })
     expect(await proposerMiseEnPageSchema(d)({ initiative: 'INI-099' as IniId, niveau: 'c1', contenu: contenu as never })).toMatchObject({ ok: false })
+  })
+
+  it('cœur sans initiative : objet tracé choisi par l\'appelant, structure vérifiée sans niveau, même garde-fous', async () => {
+    const a = new AssistantFactice([sortie(BONNE)])
+    const { deps, traces } = await avec(a)
+    const r = await proposerMiseEnPage(deps, { auteur: 'a.durand', objet: 'APP-001', contenu: contenu as never })
+    expect(r).toMatchObject({ ok: true, valeur: { degrade: false, positions: BONNE } })
+    expect(traces.traces).toEqual([expect.objectContaining({ usage: 'schema_mise_en_page', objet: 'APP-001', utilisateur: 'a.durand', statut: 'ok' })])
+    // Sans niveau : deux systèmes sont permis, mais pas une clé répétée ni un flux vers une clé inconnue.
+    const deux = { elements: [el('a', 'systeme'), el('b', 'systeme')], relations: [] }
+    expect(await proposerMiseEnPage({ ...deps, assistant: undefined }, { auteur: 'a.durand', objet: 'APP-001', contenu: deux as never })).toMatchObject({ ok: true, valeur: { degrade: true } })
+    const repetee = { elements: [el('a', 'systeme'), el('a', 'externe')], relations: [] }
+    expect(await proposerMiseEnPage(deps, { auteur: 'a.durand', objet: 'APP-001', contenu: repetee as never })).toMatchObject({ ok: false, erreur: { detail: 'cle_dupliquee' } })
+    const inconnue = { elements: [el('a', 'systeme')], relations: [{ de: 'a', vers: 'zz', libelle: 'x', technologie: '', mode: null }] }
+    expect(await proposerMiseEnPage(deps, { auteur: 'a.durand', objet: 'APP-001', contenu: inconnue as never })).toMatchObject({ ok: false, erreur: { detail: 'relation_inconnue' } })
+    expect(await proposerMiseEnPage(deps, { auteur: 'a.durand', objet: 'APP-001', contenu: contenu as never, consigne: 'x'.repeat(501) })).toMatchObject({ ok: false, erreur: { detail: 'consigne_trop_longue' } })
   })
 })
