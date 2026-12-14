@@ -2,9 +2,7 @@
 export type NomsApi = Readonly<Record<string, { readonly nom: string; readonly direction: string | null }>>
 
 /** Nom à afficher d'une personne : celui de l'annuaire, sinon son identifiant tel quel (jamais d'erreur). */
-/** Identifiant lisible (`p.morel`) : deux mots minuscules séparés par `.`, `_` ou `-` ; même règle que le serveur. */
-const lisible = (id: string): string => (/^(?!u[._-])[a-z]+(?:[._-][a-z]{2,})+$/.test(id) ? id.split(/[._-]/).map((m) => (m.length === 1 ? `${m.toUpperCase()}.` : `${m.charAt(0).toUpperCase()}${m.slice(1)}`)).join(' ') : id)
-export const nomAffiche = (noms: NomsApi | undefined, id: string | null | undefined): string => noms?.[id ?? '']?.nom ?? lisible(id ?? '')
+export const nomAffiche = (noms: NomsApi | undefined, id: string | null | undefined): string => noms?.[id ?? '']?.nom ?? id ?? ''
 
 /** Initiales d'un identifiant de personne (`a.durand` → `AD`, `Anne Durand` → `AD`) ; `?` si rien d'exploitable. */
 export const initiales = (identifiant: string | null | undefined): string => {
@@ -31,7 +29,7 @@ const PREFIXE_ANNUAIRE = '\uE000'
 export const estAnnuaire = (p: unknown): p is { readonly annuaire: string } => typeof p === 'object' && p !== null && typeof (p as { annuaire?: unknown }).annuaire === 'string'
 
 /** Valeur de formulaire d'une personne désignée : le texte, ou le préfixe suivi de l'identifiant d'annuaire ; vide si nulle. */
-export const encoderPersonne = (p: unknown): string => (estAnnuaire(p) ? `${PREFIXE_ANNUAIRE}${p.annuaire}` : typeof p === 'string' ? nomAffiche(noms, p) : '')
+export const encoderPersonne = (p: unknown): string => (estAnnuaire(p) ? `${PREFIXE_ANNUAIRE}${p.annuaire}` : typeof p === 'string' ? p : '')
 /** Identifiant d'annuaire d'une valeur de formulaire, ou `null` pour un texte libre. */
 export const idAnnuaireSaisi = (saisie: string): string | null => (saisie.startsWith(PREFIXE_ANNUAIRE) ? saisie.slice(PREFIXE_ANNUAIRE.length) : null)
 /** Valeur à envoyer au serveur pour une saisie : `{ annuaire }` ou le texte rogné. */
@@ -54,7 +52,12 @@ export const decoderPersonnes = (saisie: string): PersonneApi[] => {
 export const encoderPersonnes = (liste: unknown): string => (Array.isArray(liste) ? joindrePersonnes(liste.map(encoderPersonne).filter((s) => s !== '')) : '')
 
 /** Nom affiché d'une personne désignée : le texte, ou le nom d'annuaire (repli sur l'identifiant). */
-export const libellePersonne = (p: unknown, noms: NomsApi | undefined): string => (estAnnuaire(p) ? nomAffiche(noms, p.annuaire) : typeof p === 'string' ? p : '')
+/** Identifiant lisible (`p.morel`) : deux mots minuscules séparés par `.`, `_` ou `-`, le premier hors `u-` ; même règle que le serveur (`nomDepuisIdentifiant`). */
+const IDENTIFIANT_NOMINATIF = /^(?!u[._-])[a-z]+(?:[._-][a-z]{2,})+$/
+const lisible = (id: string): string => (IDENTIFIANT_NOMINATIF.test(id) ? id.split(/[._-]/).map((m) => (m.length === 1 ? `${m.toUpperCase()}.` : `${m.charAt(0).toUpperCase()}${m.slice(1)}`)).join(' ') : id)
+
+/** Personne désignée en clair : le nom de l'annuaire ou du jeu, sinon un texte en forme d'identifiant se lit `P. Morel` ; un texte ordinaire reste tel quel. */
+export const libellePersonne = (p: unknown, noms: NomsApi | undefined): string => (estAnnuaire(p) ? nomAffiche(noms, p.annuaire) : typeof p === 'string' ? (noms?.[p]?.nom ?? lisible(p)) : '')
 
 /** Temporisation de la recherche d'une personne dans l'annuaire (anti-rebond de la frappe). */
 export const PERSONNES_DELAI_MS = 250
