@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_DONNEES_MAITRES, type DonneeMaitre, type ObjetId } from '@cadre/domaine'
+import { MAX_DONNEES_MAITRES, Objet, type DonneeMaitre, type ObjetId } from '@cadre/domaine'
 import {
   AssistantFactice, creerDonneeMaitre, enregistrerCirculation, IdentiteMemoire, JournalIaMemoire, modifierDonneeMaitre, proposerMiseEnPageCirculation, restaurerDonneeMaitre,
-  retirerCibleCirculation, retirerDonneeMaitre,
+  retirerCibleCirculation, retirerDonneeMaitre, listerDonneesMaitres, lireDonneeMaitre,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
@@ -259,5 +259,126 @@ describe('proposerMiseEnPageCirculation', () => {
     expect(await proposerMiseEnPageCirculation(m.deps)({ id: 'DM-09', contenu: graphe() as never })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
     expect(await proposerMiseEnPageCirculation(lecteur(m))({ id: 'DM-01', contenu: graphe() as never })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
     expect(await proposerMiseEnPageCirculation({ ...m.deps, extensions: [] })({ id: 'DM-01', contenu: graphe() as never })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+  })
+})
+
+// --- Lectures (M3) ---
+
+const Q = (m: Monde) => listerDonneesMaitres(m.deps)
+
+/** Un monde avec deux applications, une donnée « Client » (deux maîtres cochés, dont deux boîtes pour une même application) et un flux de chaque rôle. */
+const mondeRempli = async () => {
+  const m = monde()
+  await m.poser(objets.application(), objets.application({ id: 'APP-002', titre: 'Portail' }))
+  await creer(m, 'Client', { domaine: 'Distribution', resume: 'Identité' })
+  const contenu = {
+    elements: [
+      boite('donnee', 'systeme', { nom: 'Client' }), boite('crm', 'application', { nom: 'CRM', application: 'APP-001' }), boite('crm2', 'application', { nom: 'CRM bis', application: 'APP-001' }),
+      boite('portail', 'application', { nom: 'Portail', application: 'APP-002' }), boite('ext', 'externe'),
+    ],
+    relations: [flux('crm', 'donnee', 'Crée'), flux('portail', 'donnee', 'modifie'), flux('donnee', 'portail', 'Lit'), flux('donnee', 'ext', 'Exporte')],
+  }
+  await enregistrer(m, { contenu, maitres: ['crm', 'crm2', 'portail'] })
+  return m
+}
+
+describe('listerDonneesMaitres', () => {
+  it('lignes calculées par le serveur : état, maîtres (application comptée une fois), nombre d\'applications, gestes', async () => {
+    const m = await mondeRempli()
+    await creer(m, 'Commande', { domaine: 'Vente' })
+    const r = await Q(m)({})
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur).toMatchObject({ total: 2, max: 10, domaines: ['Distribution', 'Vente'], gestes: { creer: { permis: true, raison: null } } })
+    expect(r.valeur.lignes[0]).toEqual({
+      id: 'DM-01', titre: 'Client', resume: 'Identité', domaine: 'Distribution', statut: 'active', etat: 'plusieurs', applications: 2,
+      maitres: [{ application: 'APP-001', titre: 'Gestion des contrats' }, { application: 'APP-002', titre: 'Portail' }],
+    })
+    expect(r.valeur.lignes[1]).toMatchObject({ id: 'DM-02', etat: 'aucun', maitres: [], applications: 0 })
+  })
+
+  it('recherche sans casse ni accents sur le titre et le domaine ; statut active par défaut, retiree, toutes', async () => {
+    const m = await mondeRempli()
+    await creer(m, 'Prestataire', { domaine: 'Sinistres Évaluation' })
+    await retirerDonneeMaitre(m.deps)({ id: 'DM-02' })
+    const ids = async (e: object) => { const r = await Q(m)(e); return r.ok ? r.valeur.lignes.map((l) => l.id) : r }
+    expect(await ids({})).toEqual(['DM-01'])
+    expect(await ids({ statut: 'retiree' })).toEqual(['DM-02'])
+    expect(await ids({ statut: 'toutes' })).toEqual(['DM-01', 'DM-02'])
+    expect(await ids({ statut: 'toutes', q: 'EVALUATION' })).toEqual(['DM-02'])
+    expect(await ids({ statut: 'toutes', q: ' distri' })).toEqual(['DM-01'])
+    expect(await ids({ q: 'zzz' })).toEqual([])
+    expect(await Q(m)({ q: 'x'.repeat(81) })).toMatchObject({ ok: false, erreur: { chemin: 'q' } })
+    expect(await Q(m)({ statut: 'autre' as never })).toMatchObject({ ok: false, erreur: { chemin: 'statut' } })
+  })
+
+  it('une application supprimée ou illisible garde son ID et le titre null, jamais une erreur', async () => {
+    const m = await mondeRempli()
+    const fiche = await m.depot.lire('DM-01' as ObjetId)
+    if (!fiche.ok || fiche.valeur.type !== 'donnee_maitre') throw new Error('absente')
+    const contenu = { ...fiche.valeur.circulation, elements: fiche.valeur.circulation.elements.map((e) => (e.cle === 'portail' ? { ...e, application: 'APP-077' } : e)) }
+    const ecrit = Objet.parse({ ...fiche.valeur, circulation: contenu })
+    await m.depot.ecrire(ecrit, 'x')
+    await m.index.indexer(ecrit)
+    const r = await Q(m)({})
+    expect(r.ok && r.valeur.lignes[0]?.maitres).toEqual([{ application: 'APP-001', titre: 'Gestion des contrats' }, { application: 'APP-077', titre: null }])
+  })
+
+  it('geste de création : refusé pour un lecteur (rôle) et au plafond ; refus d\'extension inactive', async () => {
+    const m = monde()
+    for (let i = 1; i <= MAX_DONNEES_MAITRES; i++) await creer(m, `Donnée ${String(i)}`)
+    expect(await Q(m)({})).toMatchObject({ ok: true, valeur: { total: 10, gestes: { creer: { permis: false, raison: 'plafond' } } } })
+    expect(await listerDonneesMaitres(lecteur(m))({})).toMatchObject({ ok: true, valeur: { gestes: { creer: { permis: false, raison: 'role' } } } })
+    expect(await listerDonneesMaitres({ ...m.deps, extensions: ['budget'] })({})).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'architecture' } })
+    await retirerDonneeMaitre(m.deps)({ id: 'DM-04' })
+    expect(await Q(m)({})).toMatchObject({ ok: true, valeur: { total: 9, gestes: { creer: { permis: true } } } })
+  })
+})
+
+describe('lireDonneeMaitre', () => {
+  it('fiche : état, maîtres, comptes, rôles des flux, disposition, cases cochées, dernière version, gestes', async () => {
+    const m = await mondeRempli()
+    const r = await lireDonneeMaitre(m.deps)({ id: 'DM-01' })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const f = r.valeur
+    expect(f).toMatchObject({
+      id: 'DM-01', titre: 'Client', domaine: 'Distribution', statut: 'active', etat: 'plusieurs', applications: 2, comptes: { cree: 1, modifie: 1, lit: 1 },
+      cible: null, ecart: null, derniereVersion: { par: 'a.durand' },
+    })
+    expect(f.maitres).toHaveLength(2)
+    expect(f.circulation).toMatchObject({ revision: 1, maitres: ['crm', 'crm2', 'portail'], roles: ['cree', 'modifie', 'lit', null] })
+    expect(f.circulation.disposition.noeuds.map((n) => n.cle).sort()).toEqual(['crm', 'crm2', 'donnee', 'ext', 'portail'])
+    expect(f.gestes).toEqual({
+      modifier: { permis: true, raison: null }, enregistrer: { permis: true, raison: null }, proposerMiseEnPage: { permis: true, raison: null },
+      retirer: { permis: true, raison: null }, restaurer: { permis: false, raison: 'active' },
+    })
+  })
+
+  it('la cible et l\'écart actuel → cible sont rendus ; une donnée retirée reste lisible, geste restaurer ouvert', async () => {
+    const m = await mondeRempli()
+    const contenu = { elements: [boite('donnee', 'systeme', { nom: 'Client' }), boite('crm', 'application', { nom: 'CRM', application: 'APP-001' })], relations: [flux('crm', 'donnee', 'Crée')] }
+    await enregistrer(m, { face: 'cible', contenu, maitres: ['crm'] })
+    await retirerDonneeMaitre(m.deps)({ id: 'DM-01' })
+    const r = await lireDonneeMaitre(m.deps)({ id: 'DM-01' })
+    expect(r).toMatchObject({ ok: true, valeur: { statut: 'retiree', cible: { revision: 1, maitres: ['crm'], roles: ['cree'] }, gestes: { modifier: { permis: false, raison: 'retiree' }, restaurer: { permis: true, raison: null } } } })
+    if (r.ok) expect(r.valeur.ecart?.boitesRetirees.map((b) => b.cle).sort()).toEqual(['crm2', 'ext', 'portail'])
+  })
+
+  it('un lecteur lit mais n\'a aucun geste d\'écriture ; id invalide, introuvable, extension inactive', async () => {
+    const m = await mondeRempli()
+    const r = await lireDonneeMaitre(lecteur(m))({ id: 'DM-01' })
+    expect(r).toMatchObject({ ok: true, valeur: { gestes: { modifier: { permis: false, raison: 'role' }, retirer: { permis: false, raison: 'role' }, restaurer: { permis: false, raison: 'role' } } } })
+    expect(await lireDonneeMaitre(m.deps)({ id: '../x' })).toMatchObject({ ok: false, erreur: { chemin: 'id' } })
+    expect(await lireDonneeMaitre(m.deps)({ id: 'DM-99' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await lireDonneeMaitre({ ...m.deps, extensions: [] })({ id: 'DM-01' })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+  })
+
+  it('restauration refusée au plafond dans les gestes de la fiche', async () => {
+    const m = monde()
+    for (let i = 1; i <= MAX_DONNEES_MAITRES; i++) await creer(m, `Donnée ${String(i)}`)
+    await retirerDonneeMaitre(m.deps)({ id: 'DM-01' })
+    await creer(m, 'Autre')
+    expect(await lireDonneeMaitre(m.deps)({ id: 'DM-01' })).toMatchObject({ ok: true, valeur: { gestes: { restaurer: { permis: false, raison: 'plafond' } } } })
   })
 })

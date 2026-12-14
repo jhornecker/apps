@@ -25,6 +25,7 @@ import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesLots } from './routes-lots.ts'
 import { enregistrerRoutesMep } from './routes-mep.ts'
 import { enregistrerRoutesIdees } from './routes-idees.ts'
+import { enregistrerRoutesDonneesMaitres } from './routes-donnees-maitres.ts'
 import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
 import { enregistrerRoutesFicheInitiative } from './routes-fiche-initiative.ts'
 import { enregistrerRoutesDecisionsRevue, enregistrerRoutesRevues } from './routes-revues.ts'
@@ -45,6 +46,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   enDomaine(serveur, 'lots', () => enregistrerRoutesLots(serveur, deps))
   enDomaine(serveur, 'mep', () => enregistrerRoutesMep(serveur, deps))
   enDomaine(serveur, 'idees', () => enregistrerRoutesIdees(serveur, deps))
+  // Données maîtres et leur circulation (UX-E23)
+  enDomaine(serveur, 'donnees-maitres', () => enregistrerRoutesDonneesMaitres(serveur, deps))
 
   enDomaine(serveur, 'dependances-validation', () => enregistrerRoutesDependancesValidation(serveur, deps))
   enDomaine(serveur, 'adherences', () => enregistrerRoutesAdherences(serveur, deps))

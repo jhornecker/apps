@@ -304,6 +304,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireEcranSeuils: async (i, j) => application.lireEcranSeuils(await base(i, j))(),
   apercuSeuilsNotation: async (i, j) => application.apercuSeuilsNotation(await base(i, j))({ delaiRevueMois: '18' }),
   // Données maîtres (UX-E23)
+  listerDonneesMaitres: async (i, j) => application.listerDonneesMaitres(await avec(i, j, DM_TEST()))({}),
+  lireDonneeMaitre: async (i, j) => application.lireDonneeMaitre(await avec(i, j, DM_TEST()))({ id: 'DM-01' }),
   creerDonneeMaitre: async (i, j) => application.creerDonneeMaitre(await base(i, j))({ titre: 'Client', domaine: 'Distribution' }),
   modifierDonneeMaitre: async (i, j) => application.modifierDonneeMaitre(await avec(i, j, DM_TEST()))({ id: 'DM-01', domaine: 'Vente' }),
   enregistrerCirculation: async (i, j) => application.enregistrerCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', face: 'actuel', revision: 0, contenu: GRAPHE_DM, maitres: [] }),

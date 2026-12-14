@@ -209,6 +209,7 @@ export * from './commandes/retirer-version.ts'
 export * from './commandes/synchroniser-technologies.ts'
 export * from './requetes/catalogue-technologies.ts'
 export * from './requetes/lire-technologie.ts'
+export * from './requetes/donnees-maitres.ts'
 export * from './requetes/correspondances-stack.ts'
 export * from './requetes/synchronisation-technologies.ts'
 // Note d'architecture et évaluation datée (UX-E10-L3)

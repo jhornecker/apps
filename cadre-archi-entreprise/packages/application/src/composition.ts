@@ -177,6 +177,7 @@ import { modifierDonneeMaitre } from './commandes/modifier-donnee-maitre.ts'
 import { enregistrerCirculation, retirerCibleCirculation } from './commandes/enregistrer-circulation.ts'
 import { proposerMiseEnPageCirculation } from './commandes/proposer-mise-en-page-circulation.ts'
 import { restaurerDonneeMaitre, retirerDonneeMaitre } from './commandes/retirer-donnee-maitre.ts'
+import { listerDonneesMaitres, lireDonneeMaitre } from './requetes/donnees-maitres.ts'
 import { modifierTechnologie } from './commandes/modifier-technologie.ts'
 import { rattacherTechnologie } from './commandes/rattacher-technologie.ts'
 import { rechercherProduitsEndoflife } from './requetes/rechercher-produits.ts'
@@ -574,6 +575,8 @@ const composerBase = (deps: DepsApplication) => {
     rejeterObjetImporte: rejeterObjetImporte(deps),
     fusionnerObjetImporte: fusionnerObjetImporte(deps),
     // Données maîtres (UX-E23)
+    listerDonneesMaitres: listerDonneesMaitres(deps),
+    lireDonneeMaitre: lireDonneeMaitre(deps),
     creerDonneeMaitre: creerDonneeMaitre(deps),
     modifierDonneeMaitre: modifierDonneeMaitre(deps),
     enregistrerCirculation: enregistrerCirculation(deps),
