@@ -78,11 +78,11 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   const flux = (de: string, vers: string, libelle: string, technologie: string, mode: string | null = null) => ({ de, vers, libelle, technologie, mode })
   const boitesActuel = [
     boite('distributeur', 'Distributeur', 'personne', 'Passe ses commandes', null, '', 40, 100),
-    boite('portail_web', 'Portail web', 'application', 'Interface distributeurs', 'APP-002', '', 410, 40),
-    boite('api_commandes', 'API Commandes', 'composant', 'Règles de commande', null, '', 410, 300),
-    boite('base_portail', 'Base portail', 'base', 'Base du portail', null, 'PostgreSQL', 410, 520),
-    boite('erp', 'ERP Lumenor', 'externe', 'Facturation, stocks', 'APP-003', '', 990, 150),
-    boite('referentiel_client', 'Référentiel client', 'externe', 'Fiches distributeurs', 'APP-001', '', 990, 410),
+    boite('portail_web', 'Portail web', 'application', 'Interface distributeurs', 'APP-002', '', 330, 40),
+    boite('api_commandes', 'API Commandes', 'composant', 'Règles de commande', null, '', 330, 300),
+    boite('base_portail', 'Base portail', 'base', 'Base du portail', null, 'PostgreSQL', 330, 520),
+    boite('erp', 'ERP Lumenor', 'externe', 'Facturation, stocks', 'APP-003', '', 790, 150),
+    boite('referentiel_client', 'Référentiel client', 'externe', 'Fiches distributeurs', 'APP-001', '', 790, 410),
   ]
   const fluxActuel = [
     flux('distributeur', 'portail_web', 'Commande', 'HTTPS'),
@@ -94,7 +94,7 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await enregistrer('actuel', 1, { elements: boitesActuel, relations: fluxActuel })
   // Cible : le référentiel client disparaît, un cache des commandes arrive, l'écriture en base devient une réplique
   await enregistrer('cible', 0, {
-    elements: [...boitesActuel.filter((x) => x.cle !== 'referentiel_client'), boite('cache_commandes', 'Cache des commandes', 'base', 'Lectures fréquentes', null, 'Redis', 410, 680)],
+    elements: [...boitesActuel.filter((x) => x.cle !== 'referentiel_client'), boite('cache_commandes', 'Cache commandes', 'base', 'Lectures fréquentes', null, 'Redis', 330, 680)],
     relations: [...fluxActuel.filter((x) => x.libelle !== 'Lit les fiches client' && x.libelle !== 'Lit et écrit'), flux('api_commandes', 'base_portail', 'Lit et écrit (réplique)', 'JDBC', 'batch'), flux('api_commandes', 'cache_commandes', 'Met en cache', 'Redis')],
   })
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale et ADV' } })

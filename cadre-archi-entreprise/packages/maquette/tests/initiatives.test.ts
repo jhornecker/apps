@@ -46,7 +46,7 @@ describe('faux serveur : écrans Initiatives et Lots', () => {
     expect(schema.source.relations.some((r) => r.mode === 'evenement')).toBe(true)
     expect(schema.derniereVersion).toMatchObject({ genese: { origine: 'assistant' }, origine: 'manuel', par: 'a.durand' })
     expect(schema.cible?.revision).toBe(1)
-    expect(schema.ecart.boitesAjoutees.map((b) => b.nom)).toEqual(['Cache des commandes'])
+    expect(schema.ecart.boitesAjoutees.map((b) => b.nom)).toEqual(['Cache commandes'])
     expect(schema.ecart.boitesRetirees.map((b) => b.nom)).toEqual(['Référentiel client'])
     expect(schema.ecart.fluxModifies).toHaveLength(1)
     expect(schema.ecart.fluxRetires).toHaveLength(1)
