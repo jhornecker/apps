@@ -84,7 +84,7 @@ const fait = (resultat?: unknown): void => {
 
 <template>
   <div
-    v-if="visibles.length > 0 || peutModifier || (estInitiative && prochaine !== undefined) || ouverteDecision"
+    v-if="!enEdition || peutModifier"
     class="actions"
     role="group"
     :aria-label="t('action.actions')"
@@ -126,7 +126,7 @@ const fait = (resultat?: unknown): void => {
       {{ t('edition.bouton') }}
     </button>
     <div
-      v-if="groupee && visibles.filter((x) => x !== actionDecider).length > 0"
+      v-if="groupee && !enEdition"
       class="autres"
     >
       <button
@@ -152,6 +152,18 @@ const fait = (resultat?: unknown): void => {
           >
             {{ t(`action.titre.${a.cle}`) }}
           </button>
+        </li>
+        <li
+          v-if="$slots['autres']"
+          class="autres-slot"
+        >
+          <slot name="autres" />
+        </li>
+        <li
+          v-if="visibles.filter((x) => x !== actionDecider).length === 0 && !$slots['autres']"
+          class="aucune"
+        >
+          {{ t('action.aucune_autre') }}
         </li>
       </ul>
     </div>
@@ -191,8 +203,10 @@ const fait = (resultat?: unknown): void => {
 .autres { position: relative; }
 .decision-rendre { background: var(--geste-decision); border-color: var(--geste-decision); color: var(--couleur-sur-statut); }
 .decision-rendre:hover { background: var(--geste-decision); color: var(--couleur-sur-statut); opacity: 0.9; }
-.menu { position: absolute; z-index: 5; top: 100%; left: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 14rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }
+.menu { position: absolute; z-index: 5; top: 100%; right: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 14rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }
 .menu button { width: 100%; text-align: left; border: 0; }
+.aucune { padding: 0.35rem 0.9rem; color: var(--texte-secondaire); }
+.autres-slot { padding: 0.25rem; }
 .retour { flex-basis: 100%; margin: 0; color: var(--texte-secondaire); }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }

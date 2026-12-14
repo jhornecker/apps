@@ -5,6 +5,7 @@ import { useApiInstances } from '~/api/instances'
 import { useApiObjets } from '~/api/objets'
 import Pill from '~/components/socle/Pill.vue'
 import IdLink from '~/components/socle/IdLink.vue'
+import { datesIsoEnTexte } from '~/utils/dates'
 import { lienFiche } from '~/utils/ids'
 import { nomDecideur } from '~/utils/geste-decision'
 
@@ -12,7 +13,7 @@ import { nomDecideur } from '~/utils/geste-decision'
  * Le geste de décision dans le Flash (UX-E29-F04, PNG `proposition` § 3) : « Mes décisions à rendre » (vue du décideur) ou « À faire trancher » (vue de l'architecte), en tête, en ambre.
  * Les décisions en attente viennent de `GET /decisions-en-attente` (existant) ; le titre, qui tranche et la séance de la fiche. Rien n'est calculé ici. Le bloc est omis pour les autres profils.
  */
-type Ligne = { id: string; type: string; titre: string; qui: string; seance: string | undefined; jours: number }
+type Ligne = { id: string; type: string; titre: string; qui: string; seance: string | undefined; seanceTitre: string | undefined; jours: number }
 const MAX = 5
 const { t } = useI18n()
 const instances = useApiInstances()
@@ -34,8 +35,13 @@ onMounted(async () => {
       const noms = fiche.noms
       const liens = Array.isArray(o['liens']) ? (o['liens'] as { type?: string; cible?: string }[]) : []
       const d = o['decideur']
+      const seance = liens.find((l) => l.type === 'inscrit_a')?.cible
+      let seanceTitre: string | undefined
+      if (seance !== undefined) {
+        try { seanceTitre = datesIsoEnTexte(String((await objets.lireFiche({ id: seance })).objet['titre'] ?? seance)) } catch { seanceTitre = undefined }
+      }
       lus.push({
-        id: a.adr, type: String(o['typeDecision'] ?? ''), titre: String(o['titre'] ?? a.adr), jours: a.attenteJours, seance: liens.find((l) => l.type === 'inscrit_a')?.cible,
+        id: a.adr, type: String(o['typeDecision'] ?? ''), titre: String(o['titre'] ?? a.adr), jours: a.attenteJours, seance, seanceTitre,
         qui: nomDecideur(d, noms),
       })
     }
@@ -80,7 +86,7 @@ onMounted(async () => {
         <div class="texte">
           <b>{{ l.titre }}</b> <IdLink :id="l.id" />
           <span class="aide">
-            <template v-if="l.type">{{ t(`code.type_decision.${l.type}`) }} · </template><template v-if="vue === 'architecte' && l.qui">{{ t('geste_decision.flash.tranche', { qui: l.qui }) }} · </template>{{ l.seance ? l.seance : t('geste_decision.flash.sans_seance') }} · {{ t('geste_decision.flash.attente', { n: l.jours }, l.jours) }}
+            <template v-if="l.type">{{ t(`code.type_decision.${l.type}`) }} · </template><template v-if="vue === 'architecte' && l.qui">{{ t('geste_decision.flash.tranche', { qui: l.qui }) }} · </template>{{ l.seance ? (l.seanceTitre ?? l.seance) : t('geste_decision.flash.sans_seance') }} · {{ t('geste_decision.flash.attente', { n: l.jours }, l.jours) }}
           </span>
         </div>
         <NuxtLink
