@@ -36,7 +36,12 @@ describe('éditeur de circulation : refaire depuis un fichier', () => {
       ecrire, flux: async () => new Response(), oublier: () => undefined,
     }))
   })
-  const monter = () => mount(EditeurCirculation, { global: { plugins: [createI18n({ legacy: false, locale: 'fr', messages })] }, props: { fiche: fiche() } })
+  /** L'éditeur s'ouvre en consultation : « Modifier le graphe » passe en édition (comme les schémas C1/C2). */
+  const monter = () => {
+    const w = mount(EditeurCirculation, { global: { plugins: [createI18n({ legacy: false, locale: 'fr', messages })] }, props: { fiche: fiche() } })
+    void w.findAll('button').find((b) => b.text().includes('Modifier le graphe'))?.trigger('click')
+    return w
+  }
   const interne = (w: ReturnType<typeof monter>): Interne => w.vm as unknown as Interne
   const bouton = (w: ReturnType<typeof monter>, texte: string) => w.findAll('button').find((b) => b.text().includes(texte))
   const proposer = async (w: ReturnType<typeof monter>) => {
