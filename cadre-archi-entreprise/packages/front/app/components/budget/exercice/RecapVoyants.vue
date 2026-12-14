@@ -5,7 +5,7 @@ import IconeExport from '~/components/socle/IconeExport.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Accordeon from '~/components/socle/Accordeon.vue'
-import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import EnteteBudget from '~/components/budget/EnteteBudget.vue'
 import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -60,7 +60,7 @@ const lancerExport = async (demander: () => Promise<FichierExporteApi>): Promise
 }
 // Résumé de l'accordéon replié : lu sur la synthèse budgétaire du serveur (la même que le bandeau de l'arbitrage), rien n'est recalculé ici.
 const resume = computed(() => {
-  const n = lignes.value.length
+  const n = syntheses.value?.portefeuilles.length ?? 0
   // Suivi (A6) : le titre lit l'ATTERRISSAGE, comme les lignes du tableau : un portefeuille dont l'atterrissage dépasse son enveloppe est en dépassement.
   if (props.mode === 'suivi') {
     const s = syntheses.value
@@ -72,18 +72,15 @@ const resume = computed(() => {
   const b = syntheses.value?.budget
   const depassements = b?.portefeuillesEnDepassement ?? 0
   if (b?.ecart.etat === 'depasse') return t('budget.recap.resume_depassement_global', { n, depassements, montant: formaterK(b.ecart.depassement) }, n)
+  // A6 : même en Arbitrage, un atterrissage de l'exercice au-dessus du disponible (le « +41 » du bandeau) interdit de dire « aucun dépassement ».
+  const att = syntheses.value?.atterrissage?.ecart ?? null
+  if (att !== null && att > 0) {
+    const enDepassementAtt = (syntheses.value?.portefeuilles ?? []).filter((p) => p.enveloppe !== null && (p.ecartAtterrissage ?? 0) > 0).length
+    return t('budget.recap.resume_depassement_global', { n, depassements: Math.max(depassements, enDepassementAtt), montant: formaterK(att) }, n)
+  }
   return t(depassements === 0 ? 'budget.recap.resume_sans_depassement' : 'budget.recap.resume', { n, depassements }, n)
 })
 watch(() => props.exercice, () => void charger())
-const colonnes = computed<Colonne[]>(() => [
-  { cle: 'portefeuille', libelle: t('budget.param.portefeuille'), tri: false, filtre: false, entete: true },
-  { cle: 'valeur', libelle: t(`budget.recap.${props.mode}`), tri: false, filtre: false, aligne: 'droite' },
-  { cle: 'enveloppe', libelle: t('budget.param.enveloppe'), tri: false, filtre: false, aligne: 'droite' },
-  { cle: 'voyant', libelle: t('budget.exercice_budgetaire.colonne.voyant'), tri: false, filtre: false },
-])
-// Arbitrage : « retenu + projeté » par portefeuille, tel que la synthèse budgétaire du serveur le donne (le même chiffre que le bandeau et le Flash).
-const arbitres = computed(() => new Map((syntheses.value?.budget.portefeuilles ?? []).map((c) => [c.portefeuille, c.arbitre])))
-const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => ({ portefeuille: p.portefeuille, valeur: props.mode === 'arbitrage' ? (arbitres.value.get(p.portefeuille) ?? null) : p.atterrissage, enveloppe: p.enveloppe })))
 </script>
 
 <template>
@@ -129,35 +126,29 @@ const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => 
         role="alert"
       > {{ erreur }}</span>
     </p>
-    <Tableau
-      :colonnes="colonnes"
-      :lignes="lignes"
-      cle-ligne="portefeuille"
-      dense
+    <div
+      class="lignes-recap"
       data-testid="recap-voyants"
     >
-      <template #cell-portefeuille="{ ligne }">
-        {{ libelle(ligne['portefeuille'] as string) }}
-      </template>
-      <template #cell-valeur="{ ligne }">
-        {{ ligne['valeur'] === null ? t('socle.cellule.vide') : formaterK(ligne['valeur'] as number) }}
-      </template>
-      <template #cell-enveloppe="{ ligne }">
-        {{ ligne['enveloppe'] === null ? t('socle.cellule.vide') : formaterK(ligne['enveloppe'] as number) }}
-      </template>
-      <template #cell-voyant="{ ligne }">
+      <EnteteBudget
+        v-for="c in (syntheses.budget?.portefeuilles ?? [])"
+        :key="c.portefeuille"
+        :entete="c.entete"
+        :nom="libelle(c.portefeuille)"
+        data-testid="recap-ligne"
+      >
         <PastilleEcartEquipes
           annuel
-          :ligne="ecarts.get(ligne['portefeuille'] as string)"
+          :ligne="ecarts.get(c.portefeuille)"
           :trimestre="trimestre"
         />
-      </template>
-    </Tableau>
+      </EnteteBudget>
+    </div>
   </Accordeon>
 </template>
 
 <style scoped>
 .recap { flex: none; }
 .export { margin: 0.6rem 1rem; font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.recap :deep(table) { margin: 0 1rem 0.8rem; width: calc(100% - 2rem); }
+.lignes-recap { margin: 0 1rem 0.8rem; }
 </style>

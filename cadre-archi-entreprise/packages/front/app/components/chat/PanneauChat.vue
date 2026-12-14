@@ -165,6 +165,7 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
     :aria-expanded="chat.ouvert.value"
     aria-controls="panneau-chat"
     :aria-label="chat.ouvert.value ? t('chat.reduire') : t('chat.ouvrir')"
+    :title="`${t('chat.barre')} ${t('chat.raccourci')}${nonConfigure ? ` · ${t('chat.degrade_titre')}` : ''}`"
     @click="basculer"
   >
     <svg
@@ -207,10 +208,12 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
 .pied { padding: 0.7rem 0.9rem 0.9rem; background: var(--surface); border-top: 1px solid var(--bordure); }
 /* Bouton flottant (panneau réduit) : en bas à droite, jamais sur le contenu au point de le masquer (la page garde son défilement). */
 .barre {
-  position: fixed; right: 1rem; bottom: 1rem; z-index: 30; display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; max-width: calc(100vw - 2rem); padding: 0 0.9rem;
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 30; display: flex; align-items: center; gap: 0.6rem; width: 2.75rem; height: 2.75rem; justify-content: center; padding: 0;
   font: inherit; color: var(--texte-secondaire); text-align: left; background: var(--surface); border: 1px solid var(--bordure); border-radius: 999px; box-shadow: var(--ombre-panneau); cursor: pointer;
 }
 .barre.ouvert { display: none; }
+/* Bouton discret : l'assistant s'ouvre par-dessus la page à la demande (décision T3), le libellé et le raccourci sont dans l'infobulle. */
+.barre .libelle, .barre .pastille-degrade, .barre .raccourci { display: none; }
 .barre:hover { color: var(--texte); border-color: var(--couleur-accent); }
 .barre:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .icone { color: var(--couleur-accent); flex: none; }

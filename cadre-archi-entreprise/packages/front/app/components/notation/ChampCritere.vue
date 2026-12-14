@@ -4,12 +4,14 @@ import { useI18n } from 'vue-i18n'
 import ChoixNiveau from '~/components/notation/ChoixNiveau.vue'
 import LigneChamp from '~/components/notation/LigneChamp.vue'
 import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
+import { useFormat } from '~/composables/useFormat'
 import { NIVEAUX_CRITERE, type CritereSaisi, type Trace } from '~/utils/notation'
 
 /** Un critère de la notation : « — non renseigné » puis ses trois crans, la provenance de la valeur enregistrée ; le slot reçoit la proposition de l'assistant. */
 const props = defineProps<{ critere: CritereSaisi; modelValue: string; trace: (Trace & { valeur: string }) | null; modifiable: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [valeur: string] }>()
 const { t, te } = useI18n()
+const { date } = useFormat()
 const options = computed(() => [
   { valeur: '', titre: t('notation.tiret'), aide: t('notation.non_renseigne') },
   ...NIVEAUX_CRITERE[props.critere].map((n) => {
@@ -42,11 +44,16 @@ const trace = computed(() => (props.trace !== null && props.trace.valeur === pro
         :par="trace.par"
         :le="trace.le"
       />
+      <small
+        v-if="trace.par || trace.le"
+        class="auteur"
+      >{{ [trace.par, trace.le ? date(trace.le) : null].filter(Boolean).join(' · ') }}</small>
     </span>
     <slot />
   </LigneChamp>
 </template>
 
 <style scoped>
-.trace { display: flex; }
+.trace { display: flex; align-items: center; gap: 0.5rem; }
+.auteur { color: var(--texte-secondaire); font-size: 0.8rem; }
 </style>

@@ -190,10 +190,16 @@ describe('EtapeCloturer : campagne annuelle', () => {
     const { w } = await monter(apercuClotureAnnuelle())
     const bilan = w.get('[data-testid="cloture-bilan-exercice"]')
     expect(net(bilan.text())).toContain('provisoire')
+    const entetes = bilan.findAll('[data-testid="entete-budget"]').map((e) => e.findAll(':scope > strong, :scope > span:not(.extra), :scope > b').map((x) => net(x.text())).join(' '))
+    expect(entetes).toEqual([
+      'Digital 4 initiatives enveloppe 900 engagé 800 projeté 240 atterrissage 1 040 dépassement 140',
+      'Data 2 initiatives enveloppe 600 engagé 400 projeté 185 atterrissage 585 reste 15',
+      'Réserve non affectée enveloppe 705 engagé 0 projeté 0 atterrissage 705 reste 0',
+      'Exercice 6 initiatives enveloppe 2 205 engagé 1 200 projeté 425 atterrissage 2 330 dépassement 125',
+    ])
     const lignes = bilan.findAll('tbody tr').map(cellules)
-    expect(lignes.slice(0, 4)).toEqual(['Digital 900 800 1 040 +140', 'Data 600 400 585 −15', 'Réserve non affectée 705 0 705 0', 'Exercice 2 205 1 200 2 330 +125'])
-    expect(lignes[4]).toBe('Campagne T1 2027 Digital, Data en cours à définir à définir')
-    expect(bilan.findAll('table').at(1)?.findAll('th button').map((b) => net(b.text()))).toEqual(['Campagne de période', 'Portée', 'État', 'Projection tracée à sa clôture', 'Atterrissage alors'])
+    expect(lignes[0]).toBe('Campagne T1 2027 Digital, Data en cours à définir à définir')
+    expect(bilan.findAll('table').at(0)?.findAll('th button').map((b) => net(b.text()))).toEqual(['Campagne de période', 'Portée', 'État', 'Projection tracée à sa clôture', 'Atterrissage alors'])
     expect(net(w.get('[data-testid="cloture-restent"]').text())).toBe('Se clôture en fin d\'exercice : 1 campagne de période à clôturer d\'abord (T1).')
     expect(net(w.get('[data-testid="cloture-jamais"]').text())).toContain('Jamais ouvertes (T2, T3, T4)')
     expect(w.get('[data-testid="cloturer"]').text()).toBe('Clôturer l\'exercice 2027')

@@ -67,6 +67,11 @@ export const apercuClotureAnnuelle = (): ApercuClotureApi => ({
       // M1 : la part sans portefeuille (400 k€) est dans la réserve comptée, max(705, 400) = 705 ; pas de ligne à part (1 040 + 585 + 705 = 2 330).
       reserve: { enveloppe: 705 * K, atterrissage: 705 * K, ecart: 0 },
       total: { disponible: 2_205 * K, retenu: 1_200 * K, atterrissage: 2_330 * K, ecart: 125 * K },
+      entetes: [
+        { portefeuille: 'digital', entete: { initiatives: 4, enveloppe: 900 * K, engage: 800 * K, projete: 240 * K, atterrissage: 1_040 * K, ecart: 140 * K } },
+        { portefeuille: 'data', entete: { initiatives: 2, enveloppe: 600 * K, engage: 400 * K, projete: 185 * K, atterrissage: 585 * K, ecart: -15 * K } },
+      ],
+      entete: { initiatives: 6, enveloppe: 2_205 * K, engage: 1_200 * K, projete: 425 * K, atterrissage: 2_330 * K, ecart: 125 * K },
     },
   },
   atterrissage: { ...campagnes.atterrissage },

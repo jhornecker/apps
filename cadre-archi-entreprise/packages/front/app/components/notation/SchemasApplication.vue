@@ -86,6 +86,7 @@ const exporter = async (): Promise<void> => {
     <EtatVide
       v-else
       :titre="t('adequation.schemas.vide')"
+      :texte="t('adequation.schemas.vide_texte')"
     />
     <div class="etat">
       <Pill

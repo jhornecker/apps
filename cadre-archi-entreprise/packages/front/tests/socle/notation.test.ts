@@ -109,7 +109,7 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     }
     const brouillon = ref(brouillonAdequationDe({ ...technique, conformite }, 'technique'))
     brouillon.value.globale = { note: '4', motif: '' }
-    const w = mount(ConformiteArchitecture, { props: { conformite, modifiable: true, brouillon: brouillon.value, 'onUpdate:brouillon': (v: typeof brouillon.value) => { brouillon.value = v } }, global: global() })
+    const w = mount(ConformiteArchitecture, { props: { conformite, modifiable: true, application: 'APP-002', propositions: null, gestePropositions: { permis: true, raison: null }, brouillon: brouillon.value, 'onUpdate:brouillon': (v: typeof brouillon.value) => { brouillon.value = v } }, global: global() })
     expect(w.find('.compte').text()).toContain('1')
     expect(w.find('.compte').text()).not.toContain('2')
     expect(w.findAll('[role="row"]').every((r) => r.findAll(':scope > *').every((c) => ['cell', 'columnheader'].includes(c.attributes('role') ?? '')))).toBe(true)

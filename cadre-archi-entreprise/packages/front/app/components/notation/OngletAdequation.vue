@@ -82,6 +82,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
     <div class="grille">
       <div class="colonne">
         <BandeauAssistant
+          :discret="(notation.propositions?.enAttente ?? 0) === 0"
           :application="lu.application.id"
           :propositions="notation.propositions"
           :demander="notation.gestes.assistant"
@@ -120,12 +121,17 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
             v-model:brouillon="brouillon"
             :conformite="vueTechnique.conformite"
             :modifiable="modifiable"
-          />
-          <OuvrirNcVerdicts
-            :id="lu.application.id"
-            :gestes="(lu as AdequationTechniqueApi).gestes"
+            :application="lu.application.id"
+            :propositions="(lu as AdequationTechniqueApi).propositionsVerdicts"
+            :geste-propositions="(lu as AdequationTechniqueApi).gestes.propositions"
             @change="relire"
-          />
+          >
+            <OuvrirNcVerdicts
+              :id="lu.application.id"
+              :gestes="(lu as AdequationTechniqueApi).gestes"
+              @change="relire"
+            />
+          </ConformiteArchitecture>
           <SchemasApplication
             :id="lu.application.id"
             :graphe="(lu as AdequationTechniqueApi).graphe"
@@ -193,7 +199,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
 .grille { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .colonne { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .lecture { margin: 0; color: var(--texte-secondaire); font-size: 0.88rem; }
-.pied { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.7rem 1.1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau); }
+.pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.7rem 1.1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 .ok { color: color-mix(in srgb, var(--statut-conforme) 60%, var(--texte)); font-size: 0.85rem; font-weight: 600; }
 @media (max-width: 62.5rem) { .grille { grid-template-columns: minmax(0, 1fr); } }

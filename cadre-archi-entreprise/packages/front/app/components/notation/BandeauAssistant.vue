@@ -12,7 +12,7 @@ import type { Geste, PropositionsNotationApi, ResultatDemandeNotationApi } from 
  * Bandeau de l'assistant dans l'onglet Notation (UX-E10-F12, maquette 06) : nombre de propositions en attente et leurs sources,
  * « Demander à l'assistant » (à la demande seulement) et « Tout retenir (n) ». Mode dégradé : le geste est désactivé avec sa raison.
  */
-const props = defineProps<{ application: string; propositions: PropositionsNotationApi | null; demander: Geste; retenir: Geste }>()
+const props = defineProps<{ application: string; propositions: PropositionsNotationApi | null; demander: Geste; retenir: Geste; /** Sans proposition en attente : seul le bouton « Demander à l'assistant », sans encadré (maquette v2). */ discret?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -47,9 +47,14 @@ const toutRetenir = async (): Promise<void> => {
 </script>
 
 <template>
-  <section class="assistant">
-    <span class="titre">{{ t('assistant.bandeau.titre', enAttente) }}</span>
-    <small>{{ sousTitre }}</small>
+  <section
+    class="assistant"
+    :class="{ discret }"
+  >
+    <template v-if="!discret">
+      <span class="titre">{{ t('assistant.bandeau.titre', enAttente) }}</span>
+      <small>{{ sousTitre }}</small>
+    </template>
     <span class="espace" />
     <BoutonGeste
       :geste="demander"
@@ -78,6 +83,7 @@ const toutRetenir = async (): Promise<void> => {
 
 <style scoped>
 .assistant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; padding: 0.8rem 1.1rem; background: var(--provenance-assistant-fond); border: 1px solid color-mix(in srgb, var(--provenance-assistant-texte) 25%, var(--surface)); border-radius: var(--rayon); }
+.assistant.discret { padding: 0; background: none; border: 0; justify-content: flex-end; }
 .titre { font-weight: 700; }
 small { color: var(--texte-secondaire); font-size: 0.85rem; }
 .espace { flex: 1; }
