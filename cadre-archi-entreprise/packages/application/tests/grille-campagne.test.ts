@@ -116,6 +116,14 @@ describe('lireGrilleCampagne', () => {
     expect(g.blocs[0]?.ligneBase).toEqual({ avant: null, reste: 10_000 * K - (g.blocs[0]?.retenu ?? 0) })
   })
 
+  it('annuelle : le reste de la ligne de base est celui du bandeau (même information, un seul calcul, arrondi au millier)', async () => {
+    const m = await monter()
+    const g = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-A' }))
+    const b = ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-A' })).bandeau.ventilation?.reste
+    expect(b?.total).not.toBeNull()
+    expect(g.blocs[0]?.ligneBase?.reste).toBe(b?.etat === 'depasse' ? -(b.total ?? 0) : b?.total)
+  })
+
   it('annuelle : le serveur sert les statuts de la pastille (TECH-E02-F08) ; une période n’en sert aucun', async () => {
     const m = await monter()
     const g = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-A' }))

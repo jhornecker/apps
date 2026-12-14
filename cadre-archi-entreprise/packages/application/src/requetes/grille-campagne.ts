@@ -12,7 +12,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { arrondi, chargerCampagne, r, type CampagneChargee, type DepsCampagne } from './campagne.ts'
 import { gestesDeLigne } from './grille-arbitrage.ts'
-import { chargerPeriode } from './synthese-campagnes.ts'
+import { chargerPeriode, ventilationDeLAnnuelle } from './synthese-campagnes.ts'
 
 // Grille d'une campagne (UX-E04-F17, LLD `docs/lld/UX-E04-F17.md`) : l'étape « 1 · Arbitrer ». Groupes, poids de période, cumul, ligne de base, tri et droits
 // sont calculés ici (domaine `grilleCampagne`) ; le front range et met en forme.
@@ -216,6 +216,9 @@ export const lireGrilleCampagne =
       }]
     }
     const a = atterrissageExercice(cadre, lignesPeriode)
+    // Le « reste » de la ligne de base de l'annuelle est celui du bandeau (une même information, un seul calcul) : différence des valeurs arrondies au millier.
+    const resteBandeau = periode === 'annuelle' ? ventilationDeLAnnuelle(charge.valeur, cadre, lignesPeriode).reste : null
+    const resteAnnuel = resteBandeau === null || resteBandeau.total === null ? null : resteBandeau.etat === 'depasse' ? -resteBandeau.total : resteBandeau.total
     return ok({
       campagne: id, exercice: exercice.id, periode, nature: naturePeriode(periode), etat: c.etat, trimestres: trimestresPeriode(exercice, periode), criteres,
       blocs: blocs.map((b) => ({
@@ -224,7 +227,7 @@ export const lireGrilleCampagne =
           : periode === 'annuelle' ? ventilationBlocAnnuelle(cadre, lignesPeriode, b.portefeuille, exercice.ventilation)
             : ventilationPeriode(cadre, lignesPeriode, periode, exercice.ventilation, b.portefeuille),
         groupes: b.groupes.map((g) => ({ groupe: g.groupe, lignes: g.lignes.flatMap((x) => ligne(g.groupe, x)) })),
-        ligneBase: b.ligneBase === null ? null : { avant: b.ligneBase.avant, reste: arrondi(b.ligneBase.reste) },
+        ligneBase: b.ligneBase === null ? null : { avant: b.ligneBase.avant, reste: b.portefeuille === null && resteAnnuel !== null && b.ligneBase.reste !== null ? resteAnnuel : arrondi(b.ligneBase.reste) },
       })),
       sansBudget: sansBudget(retenues, periode === 'annuelle' ? null : c.portefeuilles),
       atterrissage: { disponible: arrondi(a.disponible), total: arrondi(a.total), ecart: arrondi(a.ecart) },
