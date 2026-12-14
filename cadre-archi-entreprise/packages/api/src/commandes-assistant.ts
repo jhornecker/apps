@@ -10,7 +10,7 @@ export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   'joindreDocument', 'importerDocuments', 'extraireDepuisDocuments', 'deposerFichierChat', 'retirerFichierChat', 'importerTranscription', 'importerCommentaires',
   'chargerJeuDonnees', 'analyserJeuDonnees', 'reindexer',
   // Accès et rôles : la gestion des droits n'est pas une affaire de l'assistant.
-  'inviterPersonne', 'retirerAccesPersonne', 'changerRolePersonne', 'definirPerimetre',
+  'inviterPersonne', 'retirerAccesPersonne', 'changerRolePersonne', 'definirPerimetre', 'definirCalendrier',
 ]
 
 /**

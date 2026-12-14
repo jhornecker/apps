@@ -14,12 +14,12 @@ import type { AxeValeur, InitiativeValeur } from '~/utils/valeur'
  * carte « Calculé » rendue par l'aperçu serveur. Brouillon local ; « Enregistrer » envoie la seule commande `noterValeur`, puis la fiche se relit, même en cas
  * d'échec (le message reste). Hors droit d'écrire (annoncé par l'aperçu) : lecture seule, aucun bouton d'écriture. Ni horizon ni coût ici (F03 Q2).
  */
-const props = defineProps<{ id: string; titre: string; portefeuille: string | null; initiative: InitiativeValeur; integre?: boolean }>()
+const props = defineProps<{ id: string; titre: string; portefeuille: string | null; initiative: InitiativeValeur; integre?: boolean; qualifiees?: number; qualifieesAvant?: number }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { libelle, charger } = useParametrage()
 void charger()
-const { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler, envoi, erreur } = useValeurBrouillon(toRef(props, 'id'), toRef(props, 'initiative'))
+const { brouillon, apercu, apercuLu, nbChangements, apercuAJour, modifie, erreurApercu, enregistrer, annuler, envoi, erreur } = useValeurBrouillon(toRef(props, 'id'), toRef(props, 'initiative'))
 const modifiable = computed(() => apercu.value?.modifiable === true)
 const enregistre = ref(false)
 const noter = (axe: AxeValeur, note: number | null): void => {
@@ -35,7 +35,7 @@ const valider = async (): Promise<void> => {
   emit('change')
 }
 /** Dans l'onglet « Qualification et valeur », un seul bouton Enregistrer pour tout l'onglet : il pilote ce composant par ces membres. */
-defineExpose({ valider, annuler, modifie, envoi, apercuAJour, modifiable })
+defineExpose({ valider, annuler, modifie, envoi, apercuAJour, modifiable, nbChangements })
 </script>
 
 <template>
@@ -44,6 +44,9 @@ defineExpose({ valider, annuler, modifie, envoi, apercuAJour, modifiable })
     class="valeur-integre"
   >
     <Carte :titre="t('valeur.integre.titre')">
+      <template #action>
+        <small class="indice">{{ modifiable ? t('valeur.integre.indice_modif') : '' }}</small>
+      </template>
       <RemplirValeurAssistant
         v-if="apercu?.remplirAssistant"
         :geste="apercu.remplirAssistant"
@@ -65,12 +68,15 @@ defineExpose({ valider, annuler, modifie, envoi, apercuAJour, modifiable })
     </Carte>
     <Carte
       class="calcule"
-      :titre="t('valeur.integre.calcule')"
+      :titre="modifie ? t('valeur.integre.calcule_direct') : t('valeur.integre.calcule')"
     >
       <CalculValeur
         v-if="apercu"
         compact
         :apercu="apercu"
+        :avant="modifie ? apercuLu : null"
+        :qualifiees="qualifiees"
+        :qualifiees-avant="qualifieesAvant"
         :taille="brouillon.taille"
       />
       <Chargement v-else-if="!erreurApercu" />
@@ -161,7 +167,10 @@ defineExpose({ valider, annuler, modifie, envoi, apercuAJour, modifiable })
 
 <style scoped>
 .valeur { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
-.valeur-integre { display: grid; gap: 1rem; min-width: 0; }
+.valeur-integre { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; align-items: start; min-width: 0; }
+.valeur-integre > :deep(.erreur), .valeur-integre > :deep([role='alert']) { grid-column: 1 / -1; }
+.indice { color: var(--texte-secondaire); font-size: 0.84rem; }
+@media (max-width: 52rem) { .valeur-integre { grid-template-columns: minmax(0, 1fr); } }
 .valeur-integre :deep(.puces) { margin-bottom: 0.8rem; }
 .calcule { background: var(--surface-douce); }
 .droite { display: grid; gap: 1rem; min-width: 0; }
