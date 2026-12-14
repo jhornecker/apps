@@ -34,16 +34,18 @@ a_change() { # a_change <regex> : vrai si un fichier touché correspond
 }
 
 # Un changement de config globale invalide le ciblage : on repasse sur tout le code.
+CODE_FORCE=false
 WORKFLOW_TOUCHE=false
 git -C "$RACINE_DEPOT" diff --name-only "$BASE" HEAD -- .github/workflows/cadre-ci.yml | grep -q . && WORKFLOW_TOUCHE=true
 if [ "$WORKFLOW_TOUCHE" = true ] || a_change '^(eslint\.config\.js|vitest\.config\.ts|tsconfig\.base\.json|\.dependency-cruiser\.cjs|pnpm-workspace\.yaml|outillage/anciens-chemins-tests\.ts)'; then
   echo "Configuration globale ou workflow touché : lint, types et tests complets." >&2
   emettre mode complet-code
+  CODE_FORCE=true
 else
   emettre mode cible
 fi
 
-a_change '^(packages/|outillage/|eslint\.config\.js|vitest\.config\.ts|tsconfig\.base\.json|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.dependency-cruiser\.cjs)' && emettre code true || emettre code false
+if [ "$CODE_FORCE" = true ]; then emettre code true; else a_change '^(packages/|outillage/|eslint\.config\.js|vitest\.config\.ts|tsconfig\.base\.json|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.dependency-cruiser\.cjs)' && emettre code true || emettre code false; fi
 a_change '^services/rendu-python/'                          && emettre python true || emettre python false
 a_change '^infrastructure/'                                  && emettre infra true  || emettre infra false
 a_change '^(docker-compose.*\.yml|\.dockerignore|packages/[^/]+/Dockerfile|services/[^/]+/Dockerfile|infrastructure/construire\.sh)' && emettre images true || emettre images false
