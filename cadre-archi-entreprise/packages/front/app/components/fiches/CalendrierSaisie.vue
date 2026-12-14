@@ -41,8 +41,8 @@ const saisie = computed<SaisieCalendrierApi | null>(() => {
     if (debut.value === debutInitial && String(dureeLue.value) === dureeInitiale) return null
     return { mode: 'debut', debut: debut.value, duree: dureeLue.value }
   }
-  if (fin.value.trim() === '') return null
-  return { mode: 'fin', fin: fin.value.trim().toUpperCase(), duree: dureeLue.value }
+  if (fin.value === '') return null
+  return { mode: 'fin', fin: fin.value, duree: dureeLue.value }
 })
 watch(saisie, (s) => emit('update:saisie', s), { immediate: true, deep: true })
 
@@ -58,7 +58,7 @@ const trim = (code: string): string => (code === '' ? '—' : libelleTrimestre(c
     data-testid="calendrier-saisie"
   >
     <p class="aide">
-      {{ t('edition.calendrier_aide') }}
+      {{ t(mode === 'fin' ? 'edition.calendrier_aide_fin' : 'edition.calendrier_aide') }}
     </p>
     <div
       class="mode"
@@ -107,14 +107,23 @@ const trim = (code: string): string => (code === '' ? '—' : libelleTrimestre(c
         class="champ"
       >
         <label for="e-fin-souhaitee">{{ t('edition.fin_souhaitee') }}</label>
-        <input
+        <select
           id="e-fin-souhaitee"
           v-model="fin"
-          type="text"
-          :placeholder="t('edition.exemple_fin')"
           aria-describedby="e-calendrier-calcule"
           :aria-invalid="refus !== '' ? 'true' : undefined"
         >
+          <option value="">
+            {{ t('edition.choisir') }}
+          </option>
+          <option
+            v-for="q in trimestres"
+            :key="q"
+            :value="q"
+          >
+            {{ libelleTrimestre(q) }}
+          </option>
+        </select>
       </div>
       <div class="champ">
         <label for="e-duree">{{ t('edition.champ.dureeTrimestres') }}</label>

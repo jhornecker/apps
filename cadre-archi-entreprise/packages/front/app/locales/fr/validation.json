@@ -144,6 +144,14 @@
       "titre": "Lot en construction avant la porte B",
       "detail": "Un lot est en cours ou placé avant la porte B."
     },
+    "lot_hors_perimetre": {
+      "titre": "Lot en cours hors du périmètre validé",
+      "detail": "Un lot a démarré alors qu'aucune porte validée ne le couvre."
+    },
+    "lot_en_cours_suspendue": {
+      "titre": "Lot en cours sur une initiative suspendue",
+      "detail": "L'initiative est suspendue alors qu'un de ses lots est en cours."
+    },
     "attendus_incomplets_proche": {
       "titre": "Attendus incomplets",
       "detail": "Une séance est prévue dans moins d'un mois et des attendus manquent."

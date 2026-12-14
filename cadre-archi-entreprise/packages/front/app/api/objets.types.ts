@@ -19,7 +19,7 @@ export type ObjetCreeApi = { id: string }
 /** Lien à ajouter ou à retirer : type et cible, plus les attributs propres au type de lien. */
 export type LienEcritApi = { type: string; cible: string } & Record<string, unknown>
 /** Un résultat de la recherche globale (`GET /recherche`). */
-export type ResultatRecherche = { id: string; type: 'regle' | 'enjeu' | 'capacite' | 'gap' | 'application' | 'initiative' | 'decision' | 'instance' | 'nc'; titre: string; statut: string }
+export type ResultatRecherche = { id: string; type: 'regle' | 'enjeu' | 'capacite' | 'gap' | 'application' | 'initiative' | 'decision' | 'instance' | 'nc'; titre: string; statut: string; /** Code hiérarchique d'un enjeu (S1, O1.1), calculé par le serveur. */ code?: string }
 
 /** Saisie du calendrier d'une initiative : par le début, par la fin avec une durée, ou par la fin seule (durée tirée du budget). */
 export type SaisieCalendrierApi =

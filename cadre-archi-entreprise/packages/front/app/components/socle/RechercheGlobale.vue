@@ -109,7 +109,7 @@ const sortie = (e: FocusEvent): void => {
             tabindex="-1"
             @click="ouvert = false; vider()"
           >
-            <span class="id">{{ r.id }}</span>
+            <span class="id">{{ r.code ?? r.id }}</span>
             <span class="titre">{{ r.titre }}</span>
             <Pill
               :type="r.type"

@@ -38,7 +38,10 @@ watch(
 const estInitiative = computed(() => props.objet.type === 'initiative')
 /** Décision de porte (UX-E21) : même en-tête que l'initiative, bouton principal « Rendre la décision » tant qu'elle n'est pas tranchée. */
 const decisionPorte = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'porte')
-const groupee = computed(() => estInitiative.value || decisionPorte.value)
+/** Décision d'arbitrage : même en-tête que la porte ; « Rendre la décision » ouvre l'action de décision existante. */
+const decisionArbitrage = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'arbitrage')
+const actionDecider = computed(() => (decisionArbitrage.value && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') ? visibles.value.find((a) => a.commande === 'deciderAdr') : undefined))
+const groupee = computed(() => estInitiative.value || decisionPorte.value || decisionArbitrage.value)
 const ouverteDecision = computed(() => decisionPorte.value && props.rendreGeste !== undefined && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 const prochaine = ref<'a' | 'b' | undefined>(undefined)
 const chargerProchaine = async (): Promise<void> => {
@@ -103,6 +106,15 @@ const fait = (resultat?: unknown): void => {
       @clic="emit('rendre')"
     />
     <button
+      v-if="actionDecider && !enEdition"
+      type="button"
+      class="principal"
+      data-testid="action-principale"
+      @click="ouvrir(actionDecider)"
+    >
+      {{ t('revue.decision.rendre') }}
+    </button>
+    <button
       v-if="peutModifier"
       ref="boutonModifier"
       type="button"
@@ -112,7 +124,7 @@ const fait = (resultat?: unknown): void => {
       {{ t('edition.bouton') }}
     </button>
     <div
-      v-if="groupee && visibles.length > 0"
+      v-if="groupee && visibles.filter((x) => x !== actionDecider).length > 0"
       class="autres"
     >
       <button
@@ -129,7 +141,7 @@ const fait = (resultat?: unknown): void => {
         class="menu"
       >
         <li
-          v-for="a in visibles"
+          v-for="a in visibles.filter((x) => x !== actionDecider)"
           :key="a.cle"
         >
           <button

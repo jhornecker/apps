@@ -225,7 +225,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
           @change="charger"
         />
         <OngletDocuments
-          v-if="fiche.type === 'decision' && fiche.brut['typeDecision'] === 'porte'"
+          v-if="fiche.type === 'decision' && (fiche.brut['typeDecision'] === 'porte' || fiche.brut['typeDecision'] === 'arbitrage')"
           :id="fiche.id"
           :pieces="fiche.piecesJointes"
           :noms="fiche.noms"
