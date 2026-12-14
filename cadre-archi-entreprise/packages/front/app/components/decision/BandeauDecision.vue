@@ -1,23 +1,32 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Pill from '~/components/socle/Pill.vue'
 import Bandeau from '~/components/socle/Bandeau.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import type { FicheVue } from '~/utils/fiches/types'
-import { libellePersonne } from '~/utils/personnes'
+import { nomDecideur } from '~/utils/geste-decision'
 
 /**
  * Bandeau ambre d'une décision à rendre (UX-E29-F02, PNG `fiche-decision`) : la question, qui tranche, quand, ce que ça touche. Tout vient de la fiche ;
  * la teinte ambre est celle de « une décision à rendre ». Une fois rendue, le bandeau se fige et dit ce qui a été décidé (`retenue`).
  */
-const props = defineProps<{ fiche: FicheVue; /** Phrase de l'option retenue, quand la décision est rendue. */ retenue?: string | undefined }>()
+const props = defineProps<{
+  fiche: FicheVue
+  /** Phrase de l'option retenue, quand la décision est rendue. */ retenue?: string | undefined
+  /** Titre court d'un objet cité (initiative, séance) ; l'identifiant tant qu'il n'est pas lu. */ titre?: ((id: string) => string) | undefined
+  /** Date de la séance liée (ISO), quand elle est lue. */ dateSeance?: string | undefined
+}>()
 const { t } = useI18n()
 const { date: formaterDate } = useFormat()
 const liens = computed(() => (Array.isArray(props.fiche.brut['liens']) ? (props.fiche.brut['liens'] as { type?: string; cible?: string }[]) : []))
 const cibles = (type: string): string[] => liens.value.filter((l) => l.type === type && typeof l.cible === 'string').map((l) => l.cible as string)
 const initiatives = computed(() => cibles('decide_pour'))
 const seance = computed(() => cibles('inscrit_a')[0])
-const decideur = computed(() => libellePersonne(props.fiche.brut['decideur'], props.fiche.noms) || t('geste_decision.bandeau.decideur_inconnu'))
+const decideur = computed(() => nomDecideur(props.fiche.brut['decideur'], props.fiche.noms) || t('geste_decision.bandeau.decideur_inconnu'))
+const nom = (id: string): string => props.titre?.(id) ?? id
+/** Jours entre aujourd'hui et la séance (négatif : passée). SIMULÉ côté maquette : la date du jour est celle du navigateur. */
+const jours = computed(() => (props.dateSeance === undefined ? undefined : Math.round((Date.parse(props.dateSeance) - Date.now()) / 86_400_000)))
 const rendue = computed(() => props.fiche.statut === 'acceptee' || props.fiche.statut === 'rejetee')
 const derniere = computed(() => {
   const trace = Array.isArray(props.fiche.brut['trace']) ? (props.fiche.brut['trace'] as { date?: string; nature?: string }[]) : []
@@ -41,6 +50,11 @@ const derniere = computed(() => {
     </p>
     <p class="question">
       {{ fiche.titre }}
+      <Pill
+        v-if="!rendue && jours !== undefined && jours >= 0"
+        couleur="attente"
+        :libelle="t('geste_decision.bandeau.a_rendre_dans', { n: jours }, jours)"
+      />
     </p>
     <div class="trois">
       <div class="case">
@@ -52,7 +66,12 @@ const derniere = computed(() => {
         <span class="v"><IdLink
           v-if="seance"
           :id="seance"
+          :titre="titre !== undefined && nom(seance) !== seance ? nom(seance) : undefined"
         /><template v-else>{{ t('geste_decision.bandeau.pas_de_seance') }}</template></span>
+        <span
+          v-if="seance && dateSeance"
+          class="d"
+        >{{ formaterDate(dateSeance) }}<template v-if="jours !== undefined && jours >= 0"> · {{ t('geste_decision.bandeau.dans_jours', { n: jours }, jours) }}</template></span>
       </div>
       <div class="case">
         <span class="t">{{ t('geste_decision.bandeau.touche') }}</span>
@@ -60,7 +79,10 @@ const derniere = computed(() => {
         <span class="d"><template
           v-for="(i, k) in initiatives"
           :key="i"
-        ><template v-if="k > 0"> · </template><IdLink :id="i" /></template></span>
+        ><template v-if="k > 0"> · </template><IdLink
+          :id="i"
+          :titre="titre !== undefined && nom(i) !== i ? nom(i) : undefined"
+        /></template></span>
       </div>
     </div>
   </Bandeau>

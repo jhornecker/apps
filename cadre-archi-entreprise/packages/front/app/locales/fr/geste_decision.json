@@ -8,7 +8,9 @@
     "touche_valeur": "{n} initiative | {n} initiatives",
     "decideur_inconnu": "À désigner",
     "rendue": "Décision rendue le {date} par {qui} : {option}",
-    "a_rendre": "à rendre"
+    "a_rendre": "à rendre",
+    "dans_jours": "dans {n} jour | dans {n} jours",
+    "a_rendre_dans": "à rendre dans {n} jour | à rendre dans {n} jours"
   },
   "options": {
     "titre": "Les options, côte à côte",
@@ -54,6 +56,7 @@
     "document": "Document de la décision"
   },
   "rendre": {
+    "bouton": "Rendre la décision",
     "titre": "Rendre la décision",
     "reserve": "réservé au décideur et à l'animateur de la séance",
     "option": "Option retenue",
@@ -127,6 +130,8 @@
     "retirer_option": "Retirer l'option {n}"
   },
   "seance": {
+    "fait_symbole": "✓",
+    "deja_tranche": "Déjà tranchée",
     "tranche": "Tranche : {qui}",
     "options": "{n} option | {n} options",
     "recommandee": "recommandée : {option}",
@@ -135,6 +140,10 @@
     "rendre": "Rendre la décision",
     "ajourner": "Ajourner",
     "retirer": "Retirer de la séance"
+  },
+  "savoir": {
+    "titre": "À savoir avant de trancher",
+    "ecart": "L'écart est de {n} jour. | L'écart est de {n} jours."
   },
   "flash": {
     "titre_rendre": "Mes décisions à rendre",

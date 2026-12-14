@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
-import { actionsProposees, ajouterJours, comprendreAction, comprendrePhrase, optionsDeLArbitrage, proposerOptions, type ArbitrageBrut } from '~/utils/geste-decision'
+import { nomDecideur, actionsProposees, ajouterJours, comprendreAction, comprendrePhrase, optionsDeLArbitrage, proposerOptions, type ArbitrageBrut } from '~/utils/geste-decision'
 import { messages } from '~/i18n/messages'
 import type { FicheVue } from '~/utils/fiches/types'
 
@@ -20,6 +20,14 @@ const fiche = (statut = 'soumise'): FicheVue => ({
   brut: { id: 'DEC-012', type: 'decision', typeDecision: 'arbitrage', statut, decideur: { annuaire: 'c.bernard' }, arbitrage: ARBITRAGE, liens: [{ type: 'decide_pour', cible: 'INI-001' }, { type: 'decide_pour', cible: 'INI-002' }, { type: 'inscrit_a', cible: 'INS-03' }], trace: [] },
   modifiable: [], empreinte: null, hierarchie: null, noms: { 'c.bernard': { nom: 'Claire Bernard', direction: null } },
 } as unknown as FicheVue)
+
+describe('nom du décideur', () => {
+  it('un identifiant lisible devient un nom, l\'annuaire l\'emporte', () => {
+    expect(nomDecideur('c.bernard', undefined)).toBe('C. Bernard')
+    expect(nomDecideur({ annuaire: 'c.bernard' }, { 'c.bernard': { nom: 'Claire Bernard' } })).toBe('Claire Bernard')
+    expect(nomDecideur(undefined, undefined)).toBe('')
+  })
+})
 
 describe('utils/geste-decision', () => {
   it('range les abandons à part et recommande « décaler »', () => {
