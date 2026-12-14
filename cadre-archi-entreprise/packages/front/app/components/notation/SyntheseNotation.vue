@@ -126,8 +126,8 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
         <span class="valeur">{{ c.note ?? t('adequation.symbole.tiret') }}<small>{{ t('adequation.symbole.sur_cinq') }}</small></span>
         <Pill
           v-if="c.note !== null"
-          :libelle="t(c.mode === 'forcee' ? 'adequation.synthese.forcee' : 'adequation.synthese.proposee')"
-          :couleur="c.mode === 'forcee' ? 'attente' : 'brouillon'"
+          :libelle="t(`adequation.synthese.${c.mode ?? 'proposee'}`)"
+          :couleur="c.mode === 'forcee' ? 'attente' : c.mode === 'manuelle' ? 'conforme' : 'brouillon'"
         />
         <span
           v-else

@@ -606,13 +606,8 @@
     "dependances": "Dépendances non tenues",
     "stylo": "Modifier cette initiative seulement, sans passer toute la page en édition",
     "ouvrir_nouvel_onglet": "(ouvrir la fiche de l'initiative dans un nouvel onglet)",
-    "situation": {
-      "retenue": "retenue",
-      "projetee": "projetée",
-      "ni_ni": "ni retenue ni projetée"
-    },
-    "retenue_periode": "Retenue dans la campagne de période",
-    "projetee_annuelle": "Projetée dans l'annuelle",
+    "retenue_periode": "Planifiée dans la campagne de période",
+    "projetee_annuelle": "Retenue dans l'annuelle",
     "dont_anterieures": "dont années précédentes (K€)",
     "dont_suivantes": "dont années suivantes, report (K€)",
     "dont_exercice": "dont {annee} (build)",
@@ -683,7 +678,7 @@
       "glyphe_annotation": "✎",
       "deplacer_clavier": "flèches gauche et droite pour décaler d'un trimestre",
       "etat_a_placer": " · à placer",
-      "etat_projetee": " · projetée"
+      "etat_projetee": " · retenue"
     },
     "trimestre_court": "T{n} {an}",
     "etp": "{valeur} ETP",
@@ -784,7 +779,7 @@
       "accompagnement": "dont accompagnement de l'externe (inclus)",
       "pool": "{code}",
       "dont_projete": "dont projeté (campagne annuelle)",
-      "projetee": "projetée"
+      "projetee": "retenue"
     },
     "accordeon": {
       "titre": "⚠ Pas de compensation entre portefeuilles",

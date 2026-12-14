@@ -1,0 +1,8 @@
+{
+  "situation": {
+    "retenue": "planifiée",
+    "projetee": "retenue",
+    "non_retenue": "non retenue",
+    "ni_ni": "ni retenue ni planifiée"
+  }
+}

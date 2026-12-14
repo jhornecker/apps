@@ -9,6 +9,8 @@ import VoletBudgetRevue from './VoletBudgetRevue.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import { useApiInstances } from '~/api/instances'
 import { useApiMep } from '~/api/mep'
+import { useApiBudget } from '~/api/budget'
+import { lireCoutTotalDemande } from '~/utils/budget'
 import { apresAujourdhui, porteIgnoree } from '~/utils/gouvernance-onglet'
 import type { ValidationApi } from '~/utils/validation'
 import { nomAffiche } from '~/utils/personnes'
@@ -36,6 +38,7 @@ const indisponible = ref(false)
 const generation = useGenerationDossier(() => props.id)
 const apiInstances = useApiInstances()
 const apiMep = useApiMep()
+const apiBudget = useApiBudget()
 const { date: formaterDate } = useFormat()
 const agendas = ref<{ typeInstance: string; seances: readonly { id: string; titre: string; date: string; statut: string }[] }[]>([])
 const documents = ref<{ hld?: boolean; securite?: boolean; conformite?: boolean }>({})
@@ -46,10 +49,9 @@ const dateA = computed(() => { const d = donnees.value?.portes.find((p) => p.cod
 const chargerBudget = async (): Promise<void> => {
   try {
     const o = (await api.lireFiche({ id: props.id })).objet
-    const valeur = o['valeur'] as { cout?: { build?: number } } | undefined
-    const build = valeur?.cout?.build
+    const build = await lireCoutTotalDemande(apiBudget, props.id)
     const lots = Array.isArray(o['lots']) ? (o['lots'] as { id: string }[]).map((l) => l.id) : []
-    budget.value = typeof build === 'number' && build > 0 ? { build, lots, debut: typeof o['dateSouhaitee'] === 'string' ? o['dateSouhaitee'] : '' } : null
+    budget.value = build !== null && build > 0 ? { build, lots, debut: typeof o['dateSouhaitee'] === 'string' ? o['dateSouhaitee'] : '' } : null
   } catch {
     budget.value = null
   }
