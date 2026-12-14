@@ -87,52 +87,12 @@ describe('CalendrierSaisie : aperçu du serveur', () => {
 
 describe('FormulaireEdition : calendrier, calculé par Cadre, coût', () => {
   const monter = (f: FicheApi) => mount(FormulaireEdition, { props: { fiche: construireFiche(f) }, global, attachTo: document.body })
-  it('le calendrier s\'écrit par definirCalendrier (PATCH), pas par modifierObjet ; aucune saisie de coût, de devise ni d\'échéance', async () => {
-    avec({ 'initiatives/INI-001/calendrier/apercu?mode=debut&debut=2027-T3&duree=4': sortie({ duree: 4, fin: '2028-T2' }) })
+  it('le calendrier ne se saisit plus dans le formulaire : un lien mène à Planning et budget, le formulaire ne l\'écrit pas', async () => {
+    avec({})
     const w = monter(ficheApi())
-    for (const id of ['#e-valeur_cout_build', '#e-valeur_cout_runAnnuel', '#e-valeur_cout_devise', '#e-echeance', '#e-confiance']) expect(w.find(id).exists()).toBe(false)
-    await w.get('#e-duree').setValue('4')
-    await vi.advanceTimersByTimeAsync(400)
-    await flushPromises()
-    await w.get('form').trigger('submit')
-    await flushPromises()
-    const ecriture = transport.appels.find((a) => a.methode !== 'GET')
-    expect(ecriture).toEqual({ methode: 'POST', chemin: 'commandes/definirCalendrier', corps: { id: 'INI-001', saisie: { mode: 'debut', debut: '2027-T3', duree: 4 }, empreinte: 'emp-1' } })
-    expect(transport.appels.filter((a) => a.chemin === 'commandes/modifierObjet')).toEqual([])
-    expect(w.emitted('enregistre')).toHaveLength(1)
-    w.unmount()
-  })
-
-  it('refus du serveur à l\'enregistrement : message affiché, formulaire conservé', async () => {
-    avec({
-      'initiatives/INI-001/calendrier/apercu?mode=fin&fin=2027-T4': sortie({ debut: '2027-T2', duree: 3 }, 'budget'),
-      'commandes/definirCalendrier': () => { throw { statusCode: 422, data: { erreur: { code: 'calendrier_incomplet', manque: 'cout_equipe' } } } },
-    })
-    const w = monter(ficheApi())
-    await w.get('[data-testid="mode-fin"]').setValue()
-    await w.get('#e-duree').setValue('')
-    await w.get('#e-fin-souhaitee').setValue('2027-T4')
-    await vi.advanceTimersByTimeAsync(400)
-    await flushPromises()
-    await w.get('form').trigger('submit')
-    await flushPromises()
-    expect(w.text()).toContain('Le coût trimestriel de l\'équipe n\'est pas renseigné')
-    expect(w.emitted('enregistre')).toBeUndefined()
-    w.unmount()
-  })
-
-  it('calendrier refusé par l\'aperçu : rien n\'est écrit, pas même les autres champs modifiés', async () => {
-    avec({ 'initiatives/INI-001/calendrier/apercu?mode=debut&debut=2027-T3&duree=1': () => { throw { statusCode: 400, data: { erreur: { code: 'validation', chemin: 'duree', detail: 'inferieure_aux_lots' } } } } })
-    const w = monter(ficheApi())
-    await w.get('#e-titre').setValue('Portail distributeurs')
-    await w.get('#e-duree').setValue('1')
-    await vi.advanceTimersByTimeAsync(400)
-    await flushPromises()
-    await w.get('form').trigger('submit')
-    await flushPromises()
-    expect(transport.appels.filter((a) => a.methode !== 'GET')).toEqual([])
-    expect(w.get('[role="alert"]').text()).toContain('plus courte que la somme des durées des lots')
-    expect(w.emitted('enregistre')).toBeUndefined()
+    expect(w.find('#e-duree').exists()).toBe(false)
+    await w.get('.lien-calendrier').trigger('click')
+    expect(w.emitted('calendrier')).toHaveLength(1)
     w.unmount()
   })
 

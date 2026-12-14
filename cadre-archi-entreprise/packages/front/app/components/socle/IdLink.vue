@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiEnjeux } from '~/api/enjeux'
 import { chargerCodesEnjeux, codeEnjeuAffiche, titreEnjeuNonRattache } from '~/composables/useCodesEnjeux'
+import { datesIsoEnTexte } from '~/utils/dates'
 import { estId, lienFiche } from '~/utils/ids'
 
 /**
@@ -23,7 +24,7 @@ const estEnjeu = computed(() => props.id.startsWith('ENJ-'))
 const nonRattache = computed(() => estEnjeu.value && codeEnjeuAffiche(props.id) === undefined && titreEnjeuNonRattache(props.id) !== undefined)
 const affiche = computed(() => (nonRattache.value ? t('enjeux.a_rattacher_court') : estEnjeu.value ? (codeEnjeuAffiche(props.id) ?? props.id) : props.id))
 /** Un enjeu non rattaché se montre par son titre suivi de « à rattacher », jamais par ENJ-xx. */
-const libelle = computed(() => props.titre ?? (nonRattache.value ? titreEnjeuNonRattache(props.id) : undefined))
+const libelle = computed(() => { const l = props.titre ?? (nonRattache.value ? titreEnjeuNonRattache(props.id) : undefined); return l === undefined ? undefined : datesIsoEnTexte(l) })
 const bulle = computed(() => (affiche.value !== props.id ? `${props.titre === undefined ? '' : `${props.titre} · `}${t('enjeux.identifiant_technique', { id: props.id })}` : undefined))
 onMounted(() => { if (estEnjeu.value) if (apiEnjeux !== undefined) void chargerCodesEnjeux(() => apiEnjeux.lireArbreEnjeux()) })
 </script>

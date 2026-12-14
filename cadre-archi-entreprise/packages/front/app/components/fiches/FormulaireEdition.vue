@@ -8,9 +8,7 @@ import type { FicheVue } from '~/utils/fiches/types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
 import ChoixPersonnes from '~/components/socle/ChoixPersonnes.vue'
-import CalendrierSaisie from '~/components/fiches/CalendrierSaisie.vue'
 import { rubriquesInitiative } from '~/utils/edition-rubriques'
-import type { SaisieCalendrierApi } from '~/api/objets.types'
 import { nomAffiche } from '~/utils/personnes'
 import EditeurDescription from '~/components/socle/EditeurDescription.vue'
 import ChampTags from '~/components/socle/ChampTags.vue'
@@ -21,7 +19,7 @@ import ChampTags from '~/components/socle/ChampTags.vue'
  * changé est envoyé. La validation qui fait foi est celle du serveur.
  */
 const props = defineProps<{ fiche: FicheVue }>()
-const emit = defineEmits<{ enregistre: []; annule: [] }>()
+const emit = defineEmits<{ enregistre: []; annule: []; calendrier: [] }>()
 const { t, te } = useI18n()
 const { date, nombre } = useFormat()
 const api = useApiObjets()
@@ -32,8 +30,6 @@ const rubriques = computed(() => (props.fiche.type === 'initiative' ? rubriquesI
 /** Valeurs que Cadre calcule (taille, charge interne, accompagnement) : lues dans la fiche, jamais saisies ni recalculées ici. */
 const CALCULES = ['taille', 'chargeInterneJh', 'accompagnementPct'] as const
 const calcules = computed(() => (props.fiche.type === 'initiative' ? CALCULES.filter((c) => props.fiche.calcules?.[c] !== undefined).map((c) => ({ cle: c, valeur: c === 'taille' ? String(props.fiche.calcules?.[c]) : nombre(Number(props.fiche.calcules?.[c])) })) : []))
-/** Calendrier à enregistrer (rubrique `CalendrierSaisie`) : `null` si rien n'a changé. L'écriture passe par `definirCalendrier`, pas par `modifierObjet`. */
-const saisieCalendrier = ref<SaisieCalendrierApi | null>(null)
 const { parametrage, charger: chargerParametrage } = useParametrage()
 /** Options d'un choix : figées (`options`) ou paramétrées ; la valeur actuelle reste proposée même si elle n'est plus au paramétrage (code inconnu). */
 const optionsDe = (c: ChampEdition): readonly string[] | undefined => {
@@ -102,8 +98,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
     racine.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
-  const calendrierAEcrire = props.fiche.type === 'initiative' ? saisieCalendrier.value : null
-  if (vide && calendrierAEcrire === null && !statutChange.value) {
+  if (vide && !statutChange.value) {
     message.value = t('edition.aucune_modification')
     return
   }
@@ -118,12 +113,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
         return
       }
     }
-    // Le calendrier est d'abord vérifié par l'aperçu (même calcul, rien n'est écrit) : un refus (durée manquante, sous les lots, exercice clos) arrête
-    // tout avant la première écriture, au lieu d'enregistrer les autres champs et de laisser le calendrier en échec.
-    if (calendrierAEcrire !== null) await api.apercuCalendrier({ id: props.fiche.id, saisie: calendrierAEcrire })
     if (!vide) await api.executerCommande(commandeEdition(props.fiche.type).commande, corps)
-    // Le calendrier s'écrit par sa commande (le serveur calcule et refuse) ; l'empreinte ne vaut plus après une première écriture.
-    if (calendrierAEcrire !== null) await api.definirCalendrier({ id: props.fiche.id, saisie: calendrierAEcrire, ...(vide && !forcer && props.fiche.empreinte !== null ? { empreinte: props.fiche.empreinte } : {}) })
     if (statutChange.value) await api.changerStatut({ id: props.fiche.id, vers: statutSaisi.value })
     emit('enregistre')
   } catch (e) {
@@ -194,12 +184,19 @@ const enregistrer = async (forcer = false): Promise<void> => {
         <legend v-if="r.cle !== ''">
           {{ t(`edition.rubrique.${r.cle}`) }}
         </legend>
-        <CalendrierSaisie
+        <p
           v-if="r.cle === 'calendrier'"
-          :id="fiche.id"
-          :calendrier="fiche.calendrier ?? null"
-          @update:saisie="saisieCalendrier = $event"
-        />
+          class="calendrier-ailleurs"
+        >
+          {{ t('edition.calendrier_ailleurs') }}
+          <button
+            type="button"
+            class="lien-calendrier"
+            @click="emit('calendrier')"
+          >
+            {{ t('edition.calendrier_ouvrir') }}
+          </button>
+        </p>
         <div
           v-for="c in r.champs"
           :key="c.cle"
@@ -385,4 +382,6 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
+.calendrier-ailleurs { margin: 0; color: var(--texte-secondaire); }
+.lien-calendrier { font: inherit; background: none; border: 0; padding: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; }
 </style>

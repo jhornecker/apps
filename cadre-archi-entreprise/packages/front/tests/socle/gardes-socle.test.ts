@@ -32,6 +32,8 @@ const TABLEAUX_NATIFS_ADMIS = [
   // Tableaux à mise en page propre, chacun pour une raison précise :
   // - HistoriqueExercice : lignes repliables par snapshot (ligne de synthèse avec bouton Déplier, lignes de détail, repères en cellule pleine largeur) et colonnes avant/après alignées à droite ;
   'components/budget/HistoriqueExercice.vue',
+  // - OptionsCoteACote : comparaison d'options (UX-E27) dont les en-têtes de colonne sont des boutons de choix et les colonnes « recommandée » et « choisie » sont teintées d'un bloc ;
+  'components/decision/OptionsCoteACote.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
   'components/fiches/CeQueToucheApplication.vue',

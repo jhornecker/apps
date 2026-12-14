@@ -45,6 +45,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
           "fin": "2027-T3",
           "horsFenetre": false,
           "situation": "projetee",
+          "montantExercice": 450000,
           "dependances": null,
           "lots": []
         },
@@ -59,6 +60,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
           "fin": "2028-T2",
           "horsFenetre": false,
           "situation": "retenue",
+          "montantExercice": 300000,
           "dependances": {
             "nombre": 1,
             "niveau": "rouge"
@@ -122,6 +124,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
           "fin": "2028-T2",
           "horsFenetre": false,
           "situation": "projetee",
+          "montantExercice": 180000,
           "dependances": null,
           "lots": [
             {
@@ -753,6 +756,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
           "fin": "2027-T3",
           "horsFenetre": false,
           "situation": "projetee",
+          "montantExercice": 450000,
           "dependances": null,
           "lots": []
         },
@@ -767,6 +771,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
           "fin": "2028-T2",
           "horsFenetre": false,
           "situation": "retenue",
+          "montantExercice": 300000,
           "dependances": {
             "nombre": 1,
             "niveau": "rouge"
@@ -830,6 +835,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
           "fin": "2027-T4",
           "horsFenetre": false,
           "situation": "non_retenue",
+          "montantExercice": 120000,
           "dependances": null,
           "lots": []
         },
@@ -844,6 +850,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
           "fin": "2028-T2",
           "horsFenetre": false,
           "situation": "projetee",
+          "montantExercice": 180000,
           "dependances": null,
           "lots": [
             {
@@ -878,6 +885,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
           "fin": "2027-T4",
           "horsFenetre": false,
           "situation": "non_retenue",
+          "montantExercice": 0,
           "dependances": null,
           "lots": []
         }
@@ -1521,6 +1529,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
           "fin": "2028-T2",
           "horsFenetre": false,
           "situation": null,
+          "montantExercice": null,
           "dependances": null,
           "lots": [
             {
@@ -1549,6 +1558,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
           "fin": "2028-T2",
           "horsFenetre": false,
           "situation": null,
+          "montantExercice": null,
           "dependances": {
             "nombre": 1,
             "niveau": "rouge"
@@ -1612,6 +1622,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
           "fin": "2027-T3",
           "horsFenetre": false,
           "situation": null,
+          "montantExercice": null,
           "dependances": null,
           "lots": []
         }
@@ -1632,6 +1643,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
           "fin": "2027-T4",
           "horsFenetre": false,
           "situation": null,
+          "montantExercice": null,
           "dependances": null,
           "lots": []
         },
@@ -1646,6 +1658,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
           "fin": "2027-T4",
           "horsFenetre": false,
           "situation": null,
+          "montantExercice": null,
           "dependances": null,
           "lots": []
         }
@@ -2293,6 +2306,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
           "fin": "2027-T3",
           "horsFenetre": false,
           "situation": "projetee",
+          "montantExercice": 450000,
           "dependances": null,
           "lots": []
         },
@@ -2307,6 +2321,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
           "fin": "2028-T2",
           "horsFenetre": false,
           "situation": "retenue",
+          "montantExercice": 300000,
           "dependances": {
             "nombre": 1,
             "niveau": "rouge"
@@ -2370,6 +2385,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
           "fin": "2028-T2",
           "horsFenetre": false,
           "situation": "projetee",
+          "montantExercice": 180000,
           "dependances": null,
           "lots": [
             {

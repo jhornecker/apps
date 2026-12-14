@@ -244,6 +244,7 @@
 | GET | `/master-data/:id` | lecture | lireDonneeMaitre | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/master-data/:id` | commande | modifierDonneeMaitre | architecte |
 | PATCH | `/master-data/:id/circulation` | commande | enregistrerCirculation | architecte |
+| POST | `/master-data/:id/circulation/import` | commande | reconstruireCirculationDepuisFichier | architecte |
 | POST | `/master-data/:id/circulation/propose-layout` | commande | proposerMiseEnPageCirculation | architecte |
 | DELETE | `/master-data/:id/circulation/target` | commande | retirerCibleCirculation | architecte |
 | POST | `/master-data/:id/restore` | commande | restaurerDonneeMaitre | architecte |

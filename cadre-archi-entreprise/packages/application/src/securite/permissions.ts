@@ -519,6 +519,8 @@ export const PERMISSIONS = {
   enregistrerCirculation: ARCHITECTE,
   retirerCibleCirculation: ARCHITECTE,
   proposerMiseEnPageCirculation: ARCHITECTE,
+  // Refaire la circulation depuis une image ou une diapositive : propose un graphe, n'écrit rien
+  reconstruireCirculationDepuisFichier: ARCHITECTE,
   retirerDonneeMaitre: ARCHITECTE,
   restaurerDonneeMaitre: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>

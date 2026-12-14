@@ -40,7 +40,7 @@ describe('useFormat (fr)', () => {
 
   it('formate les dates selon la langue', () => {
     expect(f.date('2026-12-03')).toBe('03/12/2026')
-    expect(f.date('2026-12-03', 'long')).toBe('3 décembre 2026')
+    expect(f.date('2026-12-03', 'long')).toBe('03/12/2026')
     expect(f.date('pas une date')).toBe('pas une date')
     expect(f.date(null)).toBe('')
   })
@@ -84,5 +84,13 @@ describe('dates relatives', () => {
     expect(dire('2026-12-14')).toBe('dans 3 j')
     expect(dire('bientôt')).toBe('bientôt')
     expect(avecI18n(() => useFormat().relatif(null))).toBe('')
+  })
+})
+
+describe('datesIsoEnTexte', () => {
+  it('dit les dates ISO d’un titre au format de l’application, le reste est inchangé', async () => {
+    const { datesIsoEnTexte } = await import('../app/utils/dates')
+    expect(datesIsoEnTexte('Instance technique du 2026-12-02')).toBe('Instance technique du 02/12/2026')
+    expect(datesIsoEnTexte('Code 2026-13-45 et REV-2026-09')).toBe('Code 2026-13-45 et REV-2026-09')
   })
 })

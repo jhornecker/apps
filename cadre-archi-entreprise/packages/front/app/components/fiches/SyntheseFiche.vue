@@ -4,6 +4,7 @@ import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
 import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
+import GesteDecision from '~/components/decision/GesteDecision.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
 import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
@@ -64,6 +65,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :fiche="fiche"
       @annule="emit('annule')"
       @enregistre="emit('enregistre')"
+      @calendrier="emit('annule'); emit('ouvrir', budget ? 'planning-budget' : 'planning')"
     />
     <FriseOuOnEnEst
       v-if="!edition && fiche.type === 'initiative'"
@@ -105,8 +107,13 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :id="fiche.id"
       :empreinte="fiche.empreinte ?? undefined"
     />
+    <GesteDecision
+      v-if="!edition && decisionArbitrage && fiche.brut['arbitrage']"
+      :fiche="fiche"
+      @change="emit('change')"
+    />
     <BlocArbitrage
-      v-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
+      v-else-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
       :arbitrage="fiche.brut['arbitrage'] as never"
     />
     <VersionsTechnologie
@@ -228,7 +235,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @change="emit('change')"
     />
     <p
-      v-if="!edition && (fiche.type === 'initiative' || decisionRefondue)"
+      v-if="!edition"
       class="lien-historique"
     >
       <NuxtLink :to="{ query: { onglet: 'historique' } }">

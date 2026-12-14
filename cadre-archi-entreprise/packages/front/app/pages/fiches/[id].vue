@@ -144,7 +144,21 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"
         @rendre="rendre++"
-      />
+      >
+        <template
+          v-if="parentCapacite"
+          #autres
+        >
+          <GestesCapacite
+            v-if="parentCapacite"
+            :capacite="parentCapacite"
+            :orpheline="orpheline"
+            :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
+            @change="charger"
+            @supprimee="navigateTo('/capacites')"
+          />
+        </template>
+      </ActionsFiche>
     </div>
     <TuilesDecisionPorte
       v-if="fichePorte && decisionRevue.vue.value && !edition"
@@ -156,14 +170,6 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :libelle="t('export.slide_instance')"
       :corps="{ revue: fiche.id }"
       testid="exporter-slide-instance"
-    />
-    <GestesCapacite
-      v-if="!edition && parentCapacite"
-      :capacite="parentCapacite"
-      :orpheline="orpheline"
-      :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
-      @change="charger"
-      @supprimee="navigateTo('/capacites')"
     />
     <EnteteBudgetInitiative
       v-if="!edition && fiche.type === 'initiative' && extensionActive('budget')"
@@ -220,38 +226,34 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :id="fiche.id"
         @change="charger"
       />
-      <template v-else-if="onglet === 'commentaires'">
-        <OngletCommentaires
-          :id="fiche.id"
-          :commentaires="fiche.commentaires"
-          :noms="fiche.noms"
-          @change="charger"
-        />
-        <OngletDocuments
-          v-if="fiche.type === 'decision' && (fiche.brut['typeDecision'] === 'porte' || fiche.brut['typeDecision'] === 'arbitrage')"
-          :id="fiche.id"
-          :pieces="fiche.piecesJointes"
-          :noms="fiche.noms"
-          @change="charger"
-        />
-      </template>
-      <OngletDocuments
-        v-else-if="onglet === 'documents'"
-        :id="fiche.id"
-        :pieces="fiche.piecesJointes"
-        :noms="fiche.noms"
+      <!-- Échanges : même présentation que l'initiative (commentaires et documents côte à côte), UX-E27. -->
+      <OngletsInitiative
+        v-else-if="onglet === 'commentaires'"
+        :fiche="fiche"
+        onglet="echanges"
+        :budget="false"
         @change="charger"
       />
-      <OngletHistorique
-        v-else
-        :id="fiche.id"
-      />
+      <template v-else>
+        <p>
+          <button
+            type="button"
+            class="retour"
+            @click="onglet = 'synthese'"
+          >
+            {{ t('fiche.historique_retour') }}
+          </button>
+        </p>
+        <OngletHistorique :id="fiche.id" />
+      </template>
     </Onglets>
   </div>
 </template>
 
 <style scoped>
 .onglets--edition :deep([role='tablist']) { display: none; }
+.retour::before { content: '← '; }
+.retour { font: inherit; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; padding: 0; }
 .entete-ini > :first-child { flex: 1 1 24rem; min-width: 0; }
 .entete-ini > :last-child { flex: none; }
 .entete-ini { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
