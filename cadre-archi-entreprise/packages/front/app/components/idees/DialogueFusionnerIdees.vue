@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { IdeePossible } from '~/utils/rapprochement-simule'
 
-/** Fusion de deux idées (SIMULÉE) : on choisit celle qui reste, les soutiens s'additionnent (une personne ne compte qu'une fois : au plus la somme ici). */
-const props = defineProps<{ a: IdeePossible; b: IdeePossible }>()
+/** Une idée de la comparaison, avec ce que la fusion regroupe. */
+export type IdeeComparee = IdeePossible & { corps: string; enjeuxNoms: readonly string[]; commentaires: number; portefeuille: string | null; demandeurNom: string }
+/** Fusion de deux idées (SIMULÉE) : on choisit celle qui reste, soutiens et commentaires s'additionnent (une personne ne compte qu'une fois : au plus la somme ici). */
+const props = defineProps<{ idees: readonly IdeeComparee[] }>()
 const emit = defineEmits<{ ferme: []; fusionne: [gardee: string] }>()
 const { t } = useI18n()
-const gardee = ref(props.a.id)
+const gardee = ref(props.idees[0]?.id ?? '')
+const [a, b] = [computed(() => props.idees[0]), computed(() => props.idees[1])]
+const noms = computed(() => [...new Set(props.idees.map((i) => i.demandeurNom))].join(` ${t('rapprochement.fusion.et')} `))
 </script>
 
 <template>
@@ -26,7 +30,7 @@ const gardee = ref(props.a.id)
       :aria-label="t('rapprochement.fusion.titre')"
     >
       <label
-        v-for="i in [a, b]"
+        v-for="i in idees"
         :key="i.id"
         class="choix"
         :class="{ retenu: gardee === i.id }"
@@ -39,16 +43,20 @@ const gardee = ref(props.a.id)
         >
         <strong>{{ gardee === i.id ? t('rapprochement.fusion.reste', { id: i.id }) : t('rapprochement.fusion.archivee', { id: i.id }) }}</strong>
         <span>{{ i.titre }}</span>
+        <span
+          v-if="i.statut !== 'a_l_etude'"
+          class="note"
+        >{{ t(`ideation.statut.${i.statut}`) }}</span>
       </label>
     </div>
     <h4>{{ t('rapprochement.fusion.regroupe') }}</h4>
-    <ul>
+    <ul v-if="a && b">
       <li>{{ t('rapprochement.fusion.soutiens', { a: a.votes, b: b.votes, total: a.votes + b.votes }) }}</li>
-      <li>{{ t('rapprochement.fusion.commentaires') }}</li>
+      <li>{{ t('rapprochement.fusion.commentaires', { a: a.commentaires, b: b.commentaires }) }}</li>
       <li>{{ t('rapprochement.fusion.documents') }}</li>
     </ul>
     <p class="note">
-      {{ t('rapprochement.fusion.prevenus') }} {{ t('rapprochement.fusion.annulable') }}
+      {{ t('rapprochement.fusion.prevenus', { noms }) }} {{ t('rapprochement.fusion.annulable') }}
     </p>
     <template #pied>
       <button

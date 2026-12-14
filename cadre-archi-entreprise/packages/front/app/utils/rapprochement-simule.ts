@@ -41,12 +41,28 @@ export const idesProches = (texte: string, enjeux: readonly string[], autres: re
   return resultat.sort((a, b) => b.motsCommuns.length - a.motsCommuns.length || b.votes - a.votes).slice(0, limite)
 }
 
-/** Couples d'initiatives qui semblent être la même : EXEMPLES FIXES de la maquette, avec leurs raisons. */
+/** Segment d'un texte, surligné quand le mot fait partie des mots communs. */
+export type SegmentTexte = { texte: string; surligne: boolean }
+/** Découpe un texte en segments pour surligner les mots communs (comparés par racine, sans accent ni pluriel). */
+export const surligner = (texte: string, mots: readonly string[]): SegmentTexte[] => {
+  const racines = new Set(mots.map((m) => racine(sansAccent(m))))
+  const segments: SegmentTexte[] = []
+  for (const morceau of texte.split(/(\p{L}+)/u)) {
+    if (morceau === '') continue
+    const mot = /^\p{L}+$/u.test(morceau)
+    const surligne = mot && racines.has(racine(sansAccent(morceau)))
+    const dernier = segments.at(-1)
+    if (dernier !== undefined && dernier.surligne === surligne) dernier.texte += morceau
+    else segments.push({ texte: morceau, surligne })
+  }
+  return segments
+}
+
+/** Couples d'initiatives qui semblent être la même : EXEMPLES de la maquette (deux paires créées par le scénario de démo), avec leurs raisons simulées. */
 export type CoupleInitiatives = { cle: string; a: string; b: string; proximite: Proximite; raisons: readonly string[] }
 export const COUPLES_INITIATIVES: readonly CoupleInitiatives[] = [
-  { cle: 'INI-001|INI-006', a: 'INI-001', b: 'INI-006', proximite: 'tres', raisons: ['même portefeuille (Digital)', 'même sponsor (Direction commerciale)', 'mots communs : « client », « distributeurs »'] },
-  { cle: 'INI-004|INI-007', a: 'INI-004', b: 'INI-007', proximite: 'peu', raisons: ['même portefeuille (Finance)', 'même sponsor (Direction financière)', 'mêmes applications concernées'] },
-  { cle: 'INI-008|INI-010', a: 'INI-008', b: 'INI-010', proximite: 'peu', raisons: ['même sponsor (équipes terrain et support)', 'mots communs : « application », « assistant »'] },
+  { cle: 'INI-020|INI-021', a: 'INI-020', b: 'INI-021', proximite: 'tres', raisons: ['mêmes applications (Portail distributeurs, CRM ventes)', 'même enjeu', 'même portefeuille et même sponsor', 'mots proches : « commande », « achat », « parcours », « tunnel »'] },
+  { cle: 'INI-022|INI-023', a: 'INI-022', b: 'INI-023', proximite: 'peu', raisons: ['application commune (GED documentaire)', 'même enjeu', 'mots proches : « réponse », « connaissances »'] },
 ]
 
 export const cleCouple = (a: string, b: string): string => [a, b].sort().join('|')

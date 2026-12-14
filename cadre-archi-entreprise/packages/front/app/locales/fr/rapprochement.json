@@ -1,6 +1,9 @@
 {
   "simule": "Suggestion calculée par Cadre (mots et enjeux communs). Rien n'est modifié sans votre clic.",
-  "proximite": { "tres": "Très proche", "peu": "Un peu proche" },
+  "proximite": {
+    "tres": "Très proche",
+    "peu": "Un peu proche"
+  },
   "depot": {
     "titre": "Votre idée est proche de…",
     "intro": "Avant de déposer, regardez si quelqu'un l'a déjà eue. Ça évite les doublons et ça renforce les soutiens.",
@@ -9,17 +12,23 @@
     "soutenir": "+1 C'est la même, je la soutiens",
     "voir": "Voir",
     "soutenue": "Votre soutien est ajouté à {id}.",
-    "statut_ecartee": "Écartée : on ne peut plus la soutenir"
+    "continuer": "Non, mon idée est différente → continuer",
+    "reperes": "Mots repérés :",
+    "choisir_avant": "Des idées proches existent : soutenez l'une d'elles ou choisissez « Non, mon idée est différente » pour déposer la vôtre."
   },
   "idee": {
-    "bandeau_un": "1 idée proche détectée",
     "bandeau_plusieurs": "{n} idées proches détectées",
-    "bandeau_detail": "Ces idées semblent parler de la même chose.",
+    "bandeau_detail": "« {titre} » ({id}) semble parler de la même chose.",
     "comparer": "Comparer",
     "liste": "Idées proches",
     "deja_liees": "Déjà liées",
     "soutiens": "{n} soutiens",
-    "fusionnee": "Fusionnée avec {id}"
+    "fusionnee": "Fusionnée avec {id}",
+    "bandeau_un_tres": "1 idée très proche détectée",
+    "bandeau_un_peu": "1 idée un peu proche détectée",
+    "comparer_les_deux": "Comparer les deux",
+    "lien_pose": "Lien posé par {par} le {date}",
+    "qui_traite": "Seuls l'architecte, la gouvernance et le porteur du portefeuille voient et traitent les rapprochements. Le déposant est prévenu du résultat."
   },
   "comparer": {
     "titre": "Ces deux idées parlent-elles de la même chose ?",
@@ -33,7 +42,10 @@
     "fusionner_aide": "Une seule idée : soutiens et commentaires regroupés",
     "deposee_par": "Déposée par {nom}",
     "decide_pas_la_meme": "Noté : ces deux idées ne sont plus rapprochées.",
-    "decide_liees": "Les deux idées sont liées."
+    "decide_liees": "Les deux idées sont liées.",
+    "points_mots": "mots {mots}",
+    "meme_portefeuille": "même portefeuille ({portefeuille})",
+    "commentaires": "aucun commentaire | {n} commentaire | {n} commentaires"
   },
   "fusion": {
     "titre": "Fusionner ces deux idées ?",
@@ -42,12 +54,13 @@
     "archivee": "○ {id} archivée « fusionnée »",
     "regroupe": "Ce qui est regroupé",
     "soutiens": "Soutiens : {a} + {b} = {total} (une personne ne compte qu'une fois)",
-    "commentaires": "Commentaires : regroupés, avec l'idée d'origine indiquée",
+    "commentaires": "Commentaires : {a} + {b}, avec l'idée d'origine indiquée",
     "documents": "Documents et enjeux visés : réunis",
-    "prevenus": "Les deux déposants sont prévenus : « votre idée a été regroupée avec … ».",
+    "prevenus": "Les deux déposants sont prévenus ({noms}) : « votre idée a été regroupée avec … ».",
     "annulable": "Annulable pendant 30 jours depuis la fiche archivée.",
     "annuler": "Annuler",
-    "valider": "Fusionner"
+    "valider": "Fusionner",
+    "et": "et"
   },
   "initiatives": {
     "bandeau_titre": "{n} couples d'initiatives semblent être la même",
@@ -72,6 +85,16 @@
     "plus_tard": "Plus tard : la paire revient demain. Les paires décidées ne reviennent pas.",
     "termine": "Tous les couples sont examinés.",
     "fermer": "Fermer",
+    "budget": "Budget : {montant}",
+    "applications": "Applications : {liste}",
+    "enjeux": "Enjeux : {liste}",
+    "date": "Date souhaitée : {date}",
+    "aucune": "aucune",
+    "choisir_valeurs": "Quelles valeurs garder ? Le budget et les dates ne sont jamais additionnés tout seuls.",
+    "valeur_budget": "Budget",
+    "valeur_date": "Date souhaitée",
+    "de": "{valeur} (de {id})",
+    "non_renseigne": "non renseigné",
     "sponsor": "Sponsor : {sponsor}"
   }
 }

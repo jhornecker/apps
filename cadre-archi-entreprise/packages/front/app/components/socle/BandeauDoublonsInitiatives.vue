@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
-import DialogueExaminerDoublons, { type InitiativeResumee } from '~/components/socle/DialogueExaminerDoublons.vue'
+import DialogueExaminerDoublons from '~/components/socle/DialogueExaminerDoublons.vue'
 import { useRapprochement } from '~/composables/useRapprochement'
 import { useSession } from '~/composables/useSession'
 import { COUPLES_INITIATIVES } from '~/utils/rapprochement-simule'
@@ -15,17 +15,15 @@ const { t } = useI18n()
 const api = useApiObjets()
 const { aRole } = useSession()
 const { decisions } = useRapprochement()
-const initiatives = ref<Record<string, InitiativeResumee>>({})
-const texte = (v: unknown): string => (typeof v === 'string' ? v : '')
+const existantes = ref<ReadonlySet<string>>(new Set())
 onMounted(async () => {
   try {
-    const lignes = await api.listerObjets({ type: 'initiative' })
-    initiatives.value = Object.fromEntries(lignes.map((l) => [texte(l['id']), { id: texte(l['id']), titre: texte(l['titre']), statut: texte(l['statut']), portefeuille: texte(l['portefeuille']), sponsor: texte(l['sponsor']) }]))
+    existantes.value = new Set((await api.listerObjets<{ id: string }>({ type: 'initiative' })).map((l) => l.id))
   } catch {
-    initiatives.value = {}
+    existantes.value = new Set()
   }
 })
-const aExaminer = computed(() => COUPLES_INITIATIVES.filter((c) => decisions.value[c.cle] === undefined && initiatives.value[c.a] !== undefined && initiatives.value[c.b] !== undefined))
+const aExaminer = computed(() => COUPLES_INITIATIVES.filter((c) => decisions.value[c.cle] === undefined && existantes.value.has(c.a) && existantes.value.has(c.b)))
 const ouverte = ref(false)
 const LIEN = '🔗'
 </script>
@@ -51,7 +49,6 @@ const LIEN = '🔗'
     <DialogueExaminerDoublons
       v-if="ouverte"
       :couples="aExaminer"
-      :initiatives="initiatives"
       @ferme="ouverte = false"
     />
   </div>
