@@ -13,6 +13,8 @@
   "donnees_maitres": "Données maîtres",
   "applications": "Applications",
   "extensions": "Extensions",
+  "menu_matrice_gaps": "Écarts aux enjeux",
+  "menu_adherences": "Dépendances",
   "pilotage": "Pilotage",
   "decisions_enjeux": "Décisions & enjeux",
   "architecture": "Architecture",

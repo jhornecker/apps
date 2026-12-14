@@ -7,7 +7,9 @@ import { initialeRubrique } from '~/utils/menu-lateral'
  * Menu latéral : rubriques et badges de la spec ; en pied, l'état du LLM et de l'index (tirets tant qu'aucune route ne les expose).
  * Épinglé, il est ouvert en permanence ; sinon c'est une barre d'icônes (initiales) qui s'ouvre par-dessus le contenu au survol ou au focus.
  */
-const { t } = useI18n()
+const { t, te } = useI18n()
+/** Libellé du menu : `navigation.menu_<cle>` s'il existe (le titre de page, lui, reste `navigation.<cle>`). */
+const libelleMenu = (r: Rubrique): string => (te(`navigation.menu_${r.cle}`) ? t(`navigation.menu_${r.cle}`) : t(`navigation.${r.cle}`))
 const { badges } = useBadges()
 const { actives } = useExtensions()
 const route = useRoute()
@@ -109,11 +111,11 @@ watch(() => route.path, fermer)
             :to="r.route"
             class="entree"
             :class="{ actif: actif(r) }"
-            :data-initiale="initialeRubrique(t(`navigation.${r.cle}`))"
-            :title="t(`navigation.${r.cle}`)"
+            :data-initiale="initialeRubrique(libelleMenu(r))"
+            :title="libelleMenu(r)"
             :aria-current="actif(r) ? 'page' : undefined"
           >
-            <span class="libelle">{{ t(`navigation.${r.cle}`) }}</span>
+            <span class="libelle">{{ libelleMenu(r) }}</span>
             <span
               v-if="badgeDe(r)"
               class="badge"
