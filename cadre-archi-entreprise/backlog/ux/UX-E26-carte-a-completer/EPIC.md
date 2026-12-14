@@ -1,4 +1,4 @@
-# UX-E25 · Carte « À compléter » et états de champ
+# UX-E26 · Carte « À compléter » et états de champ
 
 > **Demandé par le porteur le 14 décembre 2026** (évaluation d'usabilité). PNG validé : `usabilite/a-completer/proposition.png`. Étape : maquette front.
 
@@ -8,9 +8,9 @@
 
 | Feature | Titre | Couche |
 | --- | --- | --- |
-| [UX-E25-F01](UX-E25-F01-carte-a-completer.md) | Carte « À compléter » sur la Synthèse de l'initiative | front |
-| [UX-E25-F02](UX-E25-F02-proposer-avec-assistant.md) | « Proposer avec l'assistant » : valider, corriger, écarter | front (IA simulée) |
-| [UX-E25-F03](UX-E25-F03-etats-de-champ-et-libelles.md) | Trois états de champ et deux libellés d'assistant | front |
+| [UX-E26-F01](UX-E26-F01-carte-a-completer.md) | Carte « À compléter » sur la Synthèse de l'initiative | front |
+| [UX-E26-F02](UX-E26-F02-proposer-avec-assistant.md) | « Proposer avec l'assistant » : valider, corriger, écarter | front (IA simulée) |
+| [UX-E26-F03](UX-E26-F03-etats-de-champ-et-libelles.md) | Trois états de champ et deux libellés d'assistant | front |
 
 ## Simulé dans la maquette, à écrire côté serveur
 

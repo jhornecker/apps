@@ -1,4 +1,4 @@
-# UX-E25-F02 · « Proposer avec l'assistant »
+# UX-E26-F02 · « Proposer avec l'assistant »
 
 **En tant que** porteur, **je veux** que l'assistant propose les réponses manquantes, **afin de** n'avoir qu'à les valider.
 
