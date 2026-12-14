@@ -226,5 +226,5 @@
   },
   "transformation_interrompue": "La transformation de tags a été interrompue par une panne : les initiatives déjà modifiées ont été rétablies (vérifiez-les).",
   "accepte_hors_adr": "Seul un ADR peut accepter une non-conformité.",
-  "conflit_version": "Ce schéma a été modifié par quelqu'un d'autre depuis l'ouverture de l'éditeur : rien n'a été enregistré. Rechargez la dernière version pour reprendre vos changements dessus."
+  "conflit_version": "Ce schéma a été modifié par quelqu'un d'autre depuis l'ouverture de l'éditeur : rien n'a été enregistré. Recharger la dernière version abandonne vos changements non enregistrés ; exportez-les en image avant si vous voulez les reprendre."
 }

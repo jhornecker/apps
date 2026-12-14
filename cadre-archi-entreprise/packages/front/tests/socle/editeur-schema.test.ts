@@ -118,6 +118,15 @@ describe('mise en page classique et aperçu d\'écart', () => {
     doublon.relations.push({ ...at(doublon.relations) })
     expect(ecartApercu(doublon, etat()).fluxRetires).toHaveLength(1)
   })
+  it('un flux gardé dont la technologie ou le mode change est modifié, comme au serveur', () => {
+    const c = etat()
+    at(c.relations, 1).mode = 'evenement'
+    const e = ecartApercu(etat(), c)
+    expect(e.fluxModifies).toHaveLength(1)
+    expect(at(e.fluxModifies).apres).toMatchObject({ de: 'web', vers: 'api', mode: 'evenement' })
+    expect(e.fluxAjoutes).toHaveLength(0)
+    expect(e.fluxRetires).toHaveLength(0)
+  })
   it('calque : ton selon la valeur, rien pour une boîte non liée', () => {
     expect(teinteDe('time', { time: 'invest', criticite: null, fin: null })?.ton).toBe('ok')
     expect(teinteDe('fin_support', { time: null, criticite: null, fin: 'hors_support' })?.ton).toBe('ecart')

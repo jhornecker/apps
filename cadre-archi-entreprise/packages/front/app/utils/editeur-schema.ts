@@ -167,7 +167,8 @@ export const miseEnPage = (niveau: Niveau, e: EtatSchema, variante: 0 | 1 = 0, a
  * APERÇU de l'écart avant enregistrement. L'écart d'une version enregistrée est celui que le serveur sert (`ecart`) ; ce calcul local
  * ne sert qu'à montrer, tant que des modifications ne sont pas enregistrées, l'écart de ce que l'architecte est en train d'éditer.
  * Mêmes règles que le serveur : boîte reconnue par sa clé, flux par (départ, arrivée, libellé normalisé) en multiensemble, un flux ajouté
- * et un flux retiré de mêmes extrémités forment un flux modifié ; les positions ne comptent jamais.
+ * et un flux retiré de mêmes extrémités forment un flux modifié, comme un flux gardé dont la technologie ou le mode change ; les positions
+ * ne comptent jamais (`ecartSchemas` du domaine, à garder alignés).
  */
 export const ecartApercu = (actuel: EtatSchema, cible: EtatSchema): EcartApi => {
   const parCle = (e: EtatSchema): Map<string, ElementEdite> => new Map(e.elements.map((x) => [x.cle, x]))
@@ -177,18 +178,25 @@ export const ecartApercu = (actuel: EtatSchema, cible: EtatSchema): EcartApi => 
   const nomme = (e: EtatSchema, r: RelationEditee): FluxNommeApi => ({ ...r, deNom: nomDe(e, r.de), versNom: nomDe(e, r.vers) })
   const normal = (l: string): string => l.trim().toLowerCase().replaceAll(/\s+/g, ' ')
   const cleFlux = (r: RelationEditee): string => `${r.de}>${r.vers}>${normal(r.libelle)}`
-  const restants = (liste: readonly RelationEditee[], contre: readonly RelationEditee[]): RelationEditee[] => {
-    const compte = new Map<string, number>()
-    for (const r of contre) compte.set(cleFlux(r), (compte.get(cleFlux(r)) ?? 0) + 1)
-    return liste.filter((r) => {
-      const n = compte.get(cleFlux(r)) ?? 0
-      if (n > 0) { compte.set(cleFlux(r), n - 1); return false }
-      return true
+  const parCleFlux = (liste: readonly RelationEditee[]): Map<string, RelationEditee[]> => {
+    const m = new Map<string, RelationEditee[]>()
+    for (const r of liste) m.set(cleFlux(r), [...(m.get(cleFlux(r)) ?? []), r])
+    return m
+  }
+  const fluxActuel = parCleFlux(actuel.relations)
+  const fluxCible = parCleFlux(cible.relations)
+  const modifies: EcartApi['fluxModifies'] = []
+  const nouveaux: RelationEditee[] = []
+  // Flux de même clé appariés dans l'ordre ; un flux gardé dont la technologie ou le mode change est modifié.
+  for (const [k, apres] of fluxCible) {
+    const avant = fluxActuel.get(k) ?? []
+    apres.forEach((r, i) => {
+      const x = avant[i]
+      if (x === undefined) nouveaux.push(r)
+      else if (x.technologie !== r.technologie || x.mode !== r.mode) modifies.push({ avant: nomme(actuel, x), apres: nomme(cible, r) })
     })
   }
-  const nouveaux = restants(cible.relations, actuel.relations)
-  const anciens = restants(actuel.relations, cible.relations)
-  const modifies: EcartApi['fluxModifies'] = []
+  const anciens = [...fluxActuel].flatMap(([k, avant]) => avant.slice((fluxCible.get(k) ?? []).length))
   const ajoutes: FluxNommeApi[] = []
   const pris = new Set<RelationEditee>()
   for (const apres of nouveaux) {
@@ -201,10 +209,10 @@ export const ecartApercu = (actuel: EtatSchema, cible: EtatSchema): EcartApi => 
   return {
     boitesAjoutees: cible.elements.filter((x) => !a.has(x.cle)).map((x) => ({ cle: x.cle, nom: x.nom })),
     boitesRetirees: actuel.elements.filter((x) => !c.has(x.cle)).map((x) => ({ cle: x.cle, nom: x.nom })),
-    boitesModifiees: actuel.elements.flatMap((x) => {
-      const y = c.get(x.cle)
-      const diff = y === undefined ? [] : champs(x, y)
-      return y === undefined || diff.length === 0 ? [] : [{ cle: x.cle, nom: y.nom, champs: diff }]
+    boitesModifiees: cible.elements.flatMap((y) => {
+      const x = a.get(y.cle)
+      const diff = x === undefined ? [] : champs(x, y)
+      return diff.length === 0 ? [] : [{ cle: y.cle, nom: y.nom, champs: diff }]
     }),
     fluxAjoutes: ajoutes,
     fluxRetires: anciens.filter((r) => !pris.has(r)).map((r) => nomme(actuel, r)),

@@ -127,7 +127,7 @@
     "supprimer_flux": "Supprimer le flux",
     "ecart": {
       "titre": "Écart actuel → cible",
-      "aide": "Cible comparée à l'actuel, sans rien enregistrer.",
+      "aide": "Cible comparée à l'actuel. La cible s'enregistre à part : l'actuel n'est pas touché.",
       "ajoutes": "boîte ajoutée : {noms} | boîtes ajoutées : {noms}",
       "retires": "boîte retirée : {noms} | boîtes retirées : {noms}",
       "flux_ajoute": "flux ajouté : {flux}",
