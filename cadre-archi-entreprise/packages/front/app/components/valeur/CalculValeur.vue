@@ -21,7 +21,43 @@ const notes = computed(() => (props.apercu.niveau.comptees === props.apercu.nive
 
 <template>
   <div>
-    <dl class="calcul">
+    <ul
+      v-if="compact"
+      class="lignes"
+    >
+      <li>
+        <span class="libelle"><b>{{ t('valeur.calcul.valeur_court') }}</b><small>{{ t('valeur.calcul.moyenne_de_notes', { n: apercu.niveau.comptees }, apercu.niveau.comptees) }}</small></span>
+        <span class="chiffre">{{ valeur }}<small
+          v-if="etaitValeur"
+          class="etait"
+        >{{ t('valeur.calcul.etait', { x: etaitValeur }) }}</small></span>
+      </li>
+      <li>
+        <span class="libelle"><b>{{ t('valeur.calcul.cout_retard_titre') }}</b><small>{{ t('valeur.calcul.cout_retard_formule') }}</small></span>
+        <span class="chiffre">{{ nombre(apercu.coutDuRetard) }}<small
+          v-if="etait(apercu.coutDuRetard, avant?.coutDuRetard)"
+          class="etait"
+        >{{ t('valeur.calcul.etait', { x: etait(apercu.coutDuRetard, avant?.coutDuRetard) }) }}</small></span>
+      </li>
+      <li>
+        <span class="libelle"><b>{{ t('valeur.calcul.score_titre') }}</b><small>{{ t('valeur.calcul.score_formule') }}</small></span>
+        <span class="chiffre">{{ nombre(apercu.score) }}<small
+          v-if="etait(apercu.score, avant?.score)"
+          class="etait"
+        >{{ t('valeur.calcul.etait', { x: etait(apercu.score, avant?.score) }) }}</small></span>
+      </li>
+      <li v-if="qualifiees !== undefined">
+        <span class="libelle"><b>{{ t('valeur.calcul.qualification_titre') }}</b><small>{{ t('valeur.calcul.qualification_formule') }}</small></span>
+        <span class="chiffre">{{ t('valeur.calcul.sur_dix', { n: qualifiees }) }}<small
+          v-if="qualifieesAvant !== undefined && qualifieesAvant !== qualifiees"
+          class="etait"
+        >{{ t('valeur.calcul.etait', { x: t('valeur.calcul.sur_dix', { n: qualifieesAvant }) }) }}</small></span>
+      </li>
+    </ul>
+    <dl
+      v-else
+      class="calcul"
+    >
       <dt>{{ compact ? t('valeur.calcul.moyenne_de', { n: apercu.niveau.comptees }, apercu.niveau.comptees) : t('valeur.calcul.valeur') }}</dt>
       <dd class="fort">
         {{ valeur }}<small
@@ -78,6 +114,14 @@ const notes = computed(() => (props.apercu.niveau.comptees === props.apercu.nive
 .calcul { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.8rem; margin: 0; font-size: 0.9rem; }
 dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fort { font-weight: 700; }
+.lignes { list-style: none; margin: 0; padding: 0; display: grid; }
+.lignes li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.7rem 0; border-top: 1px solid var(--bordure); }
+.lignes li:first-child { border-top: 0; padding-top: 0; }
+.libelle { display: grid; gap: 0.1rem; }
+.libelle b { font-size: 0.95rem; }
+.libelle small { color: var(--texte-secondaire); font-size: 0.78rem; }
+.chiffre { display: grid; justify-items: end; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chiffre .etait { margin: 0; }
 .etait { margin-left: 0.4rem; font-size: 0.75rem; font-weight: 600; color: var(--statut-attente, #9a6700); }
 .notes { margin: 0.5rem 0 0; color: var(--texte-secondaire); font-size: 0.84rem; }
 .renvoi { margin: 0.4rem 0 0; color: var(--texte-secondaire); font-size: 0.8rem; }
