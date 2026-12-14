@@ -25,7 +25,7 @@ export type OptionsServeur = {
   readonly authentifier?: (jeton: string) => Promise<Utilisateur | undefined>
   readonly debit?: { readonly max: number; readonly fenetreMs: number }
   readonly hsts?: boolean
-  /** Adaptateurs des use cases : sans eux, seules `/sante` et `/moi` existent. */
+  /** Adaptateurs des use cases : sans eux, seules `/sante` et `/me` existent. */
   readonly application?: DepsRoutes
   /** Observabilité (L5-E02) : une mesure et une ligne de journal par requête, sans URL, en-tête, corps ni utilisateur. Absente : rien n'est mesuré. */
   readonly telemetrie?: Telemetrie
@@ -56,7 +56,7 @@ const AUCUNE_IDENTITE: Identite = { utilisateur: () => undefined }
 
 export { limiteStricte } from './limite.ts'
 
-/** Motif de la route (`/objets/:id`), jamais l'URL réelle : `inconnue` hors route déclarée. */
+/** Motif de la route (`/objects/:id`), jamais l'URL réelle : `inconnue` hors route déclarée. */
 const corpsPlafondDepasse = (url: string) => {
   if (url.startsWith('/commandes/importerDocuments') || url.startsWith('/commandes/extraireDepuisDocuments') || url.startsWith('/commandes/deposerFichierChat') || url.startsWith('/commandes/importerTranscription')) return { code: 'import_refuse', raison: 'taille' }
   if (url.startsWith('/commandes/analyserJeuDonnees') || url.startsWith('/commandes/chargerJeuDonnees')) return { code: 'chargement_refuse', raison: 'trop_gros' }
@@ -178,7 +178,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   // (un appelant non authentifié reçoit son 401) ; les écritures en file sur le verrou ne s'exécutent donc pas sur un référentiel qu'elles n'ont pas lu.
   serveur.addHook('onRequest', async (req, reponse) => {
     const chemin = req.url.split('?')[0] ?? ''
-    if (ROUTES_PUBLIQUES.has(chemin) || (options.swagger === true && estRouteSwagger(chemin)) || (req.method === 'GET' && chemin === '/moi')) return
+    if (ROUTES_PUBLIQUES.has(chemin) || (options.swagger === true && estRouteSwagger(chemin)) || (req.method === 'GET' && chemin === '/me')) return
     if (chargementEnCours()) return reponse.code(503).send({ erreur: { code: 'referentiel_en_chargement' } })
   })
 
@@ -208,7 +208,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
 
   const telemetrie = options.telemetrie
   if (telemetrie !== undefined) {
-    // Une mesure par requête (hors sonde de santé) : route normalisée (`/objets/:id`), statut, durée. Une erreur serveur laisse en plus une erreur de code neutre.
+    // Une mesure par requête (hors sonde de santé) : route normalisée (`/objects/:id`), statut, durée. Une erreur serveur laisse en plus une erreur de code neutre.
     serveur.addHook('onResponse', async (req, reponse) => {
       const chemin = req.url.split('?')[0] ?? ''
       const methode = METHODES_HTTP.find((m) => m === req.method)
@@ -253,8 +253,8 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   decrire(serveur, { methode: 'GET', chemin: '/sante', nature: 'lecture' })
   serveur.get('/sante', async () => ({ statut: 'ok' as const }))
   /** Identité et rôles de l'appelant, pour que le front masque ce qui ne lui est pas permis (le contrôle reste dans les use cases). */
-  decrire(serveur, { methode: 'GET', chemin: '/moi', nature: 'lecture' })
-  serveur.get('/moi', async (req) => {
+  decrire(serveur, { methode: 'GET', chemin: '/me', nature: 'lecture' })
+  serveur.get('/me', async (req) => {
     const u = req.identite.utilisateur()
     return { id: u?.id ?? null, roles: u?.roles ?? [] }
   })

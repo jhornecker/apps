@@ -14,11 +14,11 @@ export const enregistrerRoutesDependancesValidation = (serveur: FastifyInstance,
     ...dependance, nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)), livrableAttendu: nul(z.string().max(500)), aConfirmer: optionnel(z.boolean()),
   }), SortieResultatDependance, (c, e) => c.declarerDependance(e))
   commande(serveur, deps, 'retirerDependance', strict(dependance), SortieResultatDependance, (c, e) => c.retirerDependance(e))
-  lecture(serveur, deps, '/objets/:id/dependances', z.object({ id: IniId }), SortieDependancesInitiative, (c, e) => c.lireDependancesInitiative(e))
-  lecture(serveur, deps, '/dependances/non-tenues', z.object({ portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre) }), SortieDependancesNonTenues, (c, e) => c.lireDependancesNonTenues(e))
+  lecture(serveur, deps, '/objects/:id/dependencies', z.object({ id: IniId }), SortieDependancesInitiative, (c, e) => c.lireDependancesInitiative(e))
+  lecture(serveur, deps, '/dependencies/unmet', z.object({ portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre) }), SortieDependancesNonTenues, (c, e) => c.lireDependancesNonTenues(e))
 
   // Validation (L4-E10) : portes A et B, attendus, avis d'architecture, complexité ; rien ne bloque, les alertes sont calculées à la lecture
-  lecture(serveur, deps, '/objets/:id/validation', z.object({ id: IniId }), SortieValidation, (c, e) => c.lireValidation(e))
+  lecture(serveur, deps, '/objects/:id/validation', z.object({ id: IniId }), SortieValidation, (c, e) => c.lireValidation(e))
   commande(serveur, deps, 'planifierPorte', strict({ id: IniId, porte: CodePorte, prevue: nul(DateIso), instance: nul(TypeInstance) }), sortieObjet, (c, e) => c.planifierPorte(e))
   commande(serveur, deps, 'renseignerAttendu', strict({ id: IniId, porte: CodePorte, code: CodeParametre, statut: StatutAttendu, note: nul(z.string().max(500)) }), sortieObjet, (c, e) => c.renseignerAttendu(e))
   commande(serveur, deps, 'proposerComplexite', strict({ id: IniId }), z.object({ propose: CodeParametre.nullable(), justification: z.string().nullable(), mode: z.enum(['propose', 'indisponible']) }), (c, e) => c.proposerComplexite(e), { bodyLimit: 16 * 1024 })

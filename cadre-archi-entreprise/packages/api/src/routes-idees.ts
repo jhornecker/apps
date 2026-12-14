@@ -69,17 +69,17 @@ export const enregistrerRoutesIdees = (serveur: FastifyInstance, deps: DepsRoute
   const tailleMax = deps.tailleMaxDocument ?? 20 * 1024 * 1024
   const corpsFichier = { bodyLimit: Math.ceil(tailleMax * 1.4) + 4096 }
 
-  // Lectures : les routes statiques (`/idees/enjeux`, `/idees/matcher`, `/idees/mes-matchs`) passent avant `/idees/:id`.
-  lecture(serveur, deps, '/idees', z.object({
+  // Lectures : les routes statiques (`/ideas/stakes`, `/ideas/matcher`, `/ideas/my-matches`) passent avant `/ideas/:id`.
+  lecture(serveur, deps, '/ideas', z.object({
     statut: StatutIdee.optional(), tri: z.enum(['votes', 'recentes', 'commentaires']).optional(), enjeu: EnjId.optional(), portefeuille: CodeParametre.optional(),
     demandeur: z.string().max(128).optional(), recherche: z.string().max(100).optional(),
   }), SortieListe, (c, e) => c.listerIdees(e))
-  lecture(serveur, deps, '/idees/enjeux', z.object({}), z.array(Enjeu), (c) => c.enjeuxPourIdees())
-  lecture(serveur, deps, '/idees/matcher', z.object({ nombre: z.coerce.number().int().min(1).max(20).optional() }), SortiePioche, (c, e) => c.piocherIdees(e))
-  lecture(serveur, deps, '/idees/mes-matchs', z.object({}), SortieMatchs, (c) => c.mesMatchs())
-  lecture(serveur, deps, '/idees/:id', z.object({ id: IdeId }), SortieFiche, (c, e) => c.lireIdee(e))
-  decrire(serveur, { methode: 'GET', chemin: '/idees/:id/documents', operation: 'lireDocumentIdee', action: 'lireDocumentIdee', nature: 'lecture', sortie: 'fichier' })
-  serveur.get('/idees/:id/documents', async (req, reponse) => {
+  lecture(serveur, deps, '/ideas/stakes', z.object({}), z.array(Enjeu), (c) => c.enjeuxPourIdees())
+  lecture(serveur, deps, '/ideas/matcher', z.object({ nombre: z.coerce.number().int().min(1).max(20).optional() }), SortiePioche, (c, e) => c.piocherIdees(e))
+  lecture(serveur, deps, '/ideas/my-matches', z.object({}), SortieMatchs, (c) => c.mesMatchs())
+  lecture(serveur, deps, '/ideas/:id', z.object({ id: IdeId }), SortieFiche, (c, e) => c.lireIdee(e))
+  decrire(serveur, { methode: 'GET', chemin: '/ideas/:id/documents', operation: 'lireDocumentIdee', action: 'lireDocumentIdee', nature: 'lecture', sortie: 'fichier' })
+  serveur.get('/ideas/:id/documents', async (req, reponse) => {
     const requete = z.object({ id: IdeId }).safeParse(req.params)
     const chemin = z.object({ chemin: z.string().min(1).max(512) }).safeParse(req.query)
     if (!requete.success || !chemin.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'requete', detail: 'invalide' } })
@@ -117,7 +117,7 @@ export const enregistrerRoutesIdees = (serveur: FastifyInstance, deps: DepsRoute
   commande(serveur, deps, 'restaurerIdee', strict({ id: IdeId }), z.object({ id: IdeId, statut: StatutIdee }), (c, e) => c.restaurerIdee(e))
   commande(serveur, deps, 'supprimerIdee', strict({ id: IdeId, motif: z.string().max(500) }), z.object({ id: IdeId }), (c, e) => c.supprimerIdee(e))
   const Reglages = z.object({ dureeVieJours: z.number().int(), rappelJours: z.number().int() })
-  lecture(serveur, deps, '/parametrage/idees', z.object({}), z.object({
+  lecture(serveur, deps, '/settings/ideas', z.object({}), z.object({
     reglages: Reglages, erreur: z.string().nullable(), source: z.enum(['fichier', 'defaut']),
     bornes: z.object({ dureeMin: z.number(), dureeMax: z.number(), rappelMin: z.number(), rappelMax: z.number() }),
   }), (c) => c.lireParametrageIdees())

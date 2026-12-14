@@ -79,7 +79,7 @@ describe('OngletSchemas', () => {
     await flushPromises()
     expect(w.findAll('svg.schema')).toHaveLength(1)
     const liens = w.findAll('a').map((a) => a.attributes('href'))
-    expect(liens).toContain('/api/objets/INI-001/documents?chemin=documents%2FINI-001%2F0001.pptx')
+    expect(liens).toContain('/api/objects/INI-001/documents?chemin=documents%2FINI-001%2F0001.pptx')
     expect(w.text()).toContain('Aucun schéma pour l\'instant')
     expect(w.text()).toContain('Régénérer avec l\'assistant')
     expect(w.text()).toContain('Générer')

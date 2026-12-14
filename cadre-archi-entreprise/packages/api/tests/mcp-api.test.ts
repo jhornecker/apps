@@ -117,7 +117,7 @@ describe('MCP unique dans l’API (UX-E18-F06)', () => {
 
   it('les listes « jamais exposés » sont figées', () => {
     expect(DOMAINES_JAMAIS_EXPOSES).toEqual(['chat', 'administration', 'perimetres'])
-    expect(CHEMINS_JAMAIS_EXPOSES).toEqual(['/parametrage/', '/moi', '/sante'])
+    expect(CHEMINS_JAMAIS_EXPOSES).toEqual(['/settings/', '/me', '/sante'])
   })
 
   it('aucune opération visible n’est une commande, un fichier ou une route fermée, pour aucun rôle', async () => {

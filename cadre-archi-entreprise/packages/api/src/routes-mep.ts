@@ -26,8 +26,8 @@ const SortieMisesEnProduction = z.object({
 const SortieSeanceMep = z.object({ seance, releases: z.array(release), inscriptibles: z.array(release), gestes: z.object({ inscrire: z.boolean(), decider: z.boolean() }) })
 
 export const enregistrerRoutesMep = (serveur: FastifyInstance, deps: DepsRoutes): void => {
-  lecture(serveur, deps, '/objets/:initiative/mises-en-production', strict({ initiative: IniId }), SortieMisesEnProduction, (c, e) => c.lireMisesEnProduction(e))
-  lecture(serveur, deps, '/instances/:seance/mises-en-production', strict({ seance: InstanceId }), SortieSeanceMep, (c, e) => c.lireComiteMep(e))
+  lecture(serveur, deps, '/objects/:initiative/production-releases', strict({ initiative: IniId }), SortieMisesEnProduction, (c, e) => c.lireMisesEnProduction(e))
+  lecture(serveur, deps, '/instances/:seance/production-releases', strict({ seance: InstanceId }), SortieSeanceMep, (c, e) => c.lireComiteMep(e))
 
   commande(serveur, deps, 'definirDocumentGouvernance', strict({ initiative: IniId, type: TypeDocumentGouvernance, url: z.string().max(2000).nullable(), libelle: nul(z.string().max(200)) }), Objet, (c, e) => c.definirDocumentGouvernance(e))
   const champs = { lot: nul(z.string().max(40)), prevue: nul(z.string().max(10)), reelle: nul(z.string().max(10)), commentaire: z.string().max(500).optional() }

@@ -1,4 +1,4 @@
-import { CHEMINS_COMMANDES } from './genere/chemins-commandes'
+import { CHEMINS_ANCIENS, CHEMINS_COMMANDES } from './genere/chemins-commandes'
 import type { MethodeEcriture } from './transport'
 
 /**
@@ -26,4 +26,30 @@ export const resoudreCommande = (chemin: string, methode: MethodeEcriture, corps
   // Une valeur de chemin absente ne se devine pas : l'ancien chemin rend la même erreur de validation que le serveur.
   if (manque) return { chemin, methode, corps }
   return { chemin: url, methode: cible[0], corps: cible[0] === 'DELETE' ? undefined : Object.fromEntries(Object.entries(entree).filter(([k]) => !utilises.has(k))) }
+}
+
+const COMPILES = Object.entries(CHEMINS_ANCIENS)
+  .map(([ancien, nouveau]) => ({
+    nouveau,
+    motif: new RegExp(`^${ancien.split('/').map((s) => (s.startsWith(':') ? '([^/]+)' : s.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('/')}$`),
+    parametres: ancien.split('/').filter((s) => s.startsWith(':')).length,
+    longueur: ancien.length,
+  }))
+  // Une route statique l'emporte sur une route paramétrée (`idees/enjeux` avant `idees/:id`).
+  .sort((a, b) => a.parametres - b.parametres || b.longueur - a.longueur)
+
+/**
+ * Chemin anglais d'une lecture (ou d'une écriture écrite à la main) que les clients nomment encore à l'ancienne (`objets/INI-001/lots`) : la table vient du
+ * catalogue (`pnpm catalogue:api`). Un chemin déjà neuf ou inconnu est rendu tel quel.
+ */
+export const resoudreLecture = (url: string): string => {
+  const [chemin = '', ...reste] = url.split('?')
+  const requete = reste.length === 0 ? '' : `?${reste.join('?')}`
+  for (const c of COMPILES) {
+    const m = c.motif.exec(chemin)
+    if (m === null) continue
+    let i = 0
+    return c.nouveau.split('/').map((seg) => (seg.startsWith(':') ? (m[++i] ?? seg) : seg)).join('/') + requete
+  }
+  return url
 }

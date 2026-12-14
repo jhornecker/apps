@@ -29,7 +29,7 @@ const etats = ref<Record<Niveau, Etat>>({
   c1: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false, source: '' },
   c2: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false, source: '' },
 })
-const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
+const lien = (chemin: string): string => `/api/objects/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
 
 const charger = async (n: Niveau): Promise<void> => {

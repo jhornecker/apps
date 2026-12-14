@@ -204,6 +204,8 @@ Principes :
 
 **Transition par alias (retirée le 14 décembre 2026)**
 
+> Les lectures `GET` et les routes écrites à la main sont aussi passées en anglais le 14 décembre (table ancien → nouveau dans `docs/api/chemins.md`) ; `/sante` reste. Les clients du front et les tests écrivent encore l'ancien nom, traduit avant l'envoi.
+
 > Les alias `/commandes/<nom>` des commandes migrées sont retirés : chaque commande n'a plus que son chemin par ressource. Restent sur `POST /commandes/<nom>` les commandes de fichiers et de gros volumes (plafonds de corps par chemin). Une suppression n'a pas de corps : `supprimerIdee`, qui exige un motif, est donc le geste `POST /ideas/{id}/delete`.
 
 

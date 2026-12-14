@@ -44,10 +44,10 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   await commande('definirRunInitiative', { id: 'INI-002', exercice: EXERCICE, run: { annuel: -150000, debut: 'livraison', nature: 'licences' } })
 
   // Enveloppe fixée par portefeuille pour la campagne, que l'écart avec le coût des équipes compare ; Data et Socle n'en fixent pas
-  const lu = (await routeur.appeler('GET', `/budget/exercices/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string } | undefined
+  const lu = (await routeur.appeler('GET', `/budget/fiscal-years/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string } | undefined
   if (lu === undefined) throw new Error('scenario_maquette_budget: exercice introuvable')
   await commande('definirParametresPortefeuilleExercice', { id: EXERCICE, portefeuille: 'digital', empreinte: lu.empreinte, enveloppe: 700000 })
-  const lu2 = (await routeur.appeler('GET', `/budget/exercices/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string }
+  const lu2 = (await routeur.appeler('GET', `/budget/fiscal-years/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string }
   await commande('definirParametresPortefeuilleExercice', { id: EXERCICE, portefeuille: 'finance', empreinte: lu2.empreinte, enveloppe: 600000 })
 
   // Budget ventilé en CAPEX et OPEX (UX-E04-F21) : l'option est activée sur l'exercice ouvert, l'enveloppe globale et celles de Digital et de Finance se saisissent
