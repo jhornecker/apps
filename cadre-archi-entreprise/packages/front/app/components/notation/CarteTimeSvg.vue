@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { axes, bulle, nomCourt, notesPlacement, graduations, quadrants, seuils, VUE } from '~/utils/carte-time'
+import { axes, bulle, ecarterBulles, nomCourt, notesPlacement, graduations, quadrants, seuils, VUE } from '~/utils/carte-time'
 import { lienNotation, type PointCarte } from '~/utils/notation'
 
 /**
@@ -36,7 +36,11 @@ const posees = computed(() => {
     return { p, plac: { ...p, ...notes, rang: p.ecart ? rang : p.rang } }
   })
 })
-const placees = computed(() => posees.value.map(({ p, plac }) => ({ p, b: bulle(plac, posees.value.map((v) => v.plac)) })))
+const placees = computed(() => {
+  const brutes = posees.value.map(({ plac }) => bulle(plac, posees.value.map((v) => v.plac)))
+  const ecartees = ecarterBulles(brutes)
+  return posees.value.flatMap(({ p }, i) => { const b = ecartees[i]; return b === undefined ? [] : [{ p, b }] })
+})
 const teinte = (p: PointCarte): string => (props.mode === 'criticite' ? `t-${p.criticite}` : `t-${p.tranche}`)
 const marques = (p: PointCarte): string => [...(p.marques.placeeALaMain ? [t('notation.carte.marque_main_info')] : []), ...(p.marques.forcee ? [t('notation.carte.marque_forcee')] : [])].join(t('notation.symbole.point'))
 const detail = (p: PointCarte): string => t('notation.carte.bulle_detail', {

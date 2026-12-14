@@ -159,6 +159,7 @@
     "sans_seance": "aucune séance prévue",
     "tranche": "Tranche : {qui}",
     "vide": "Aucune décision à rendre.",
+    "chargement": "Chargement…",
     "erreur": "Les décisions en attente n'ont pas pu être lues."
   },
   "symbole": {

@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import type { ElementFil } from '~/utils/menu'
 
 /** Barre haute : fil d'Ariane et titre, recherche globale, thème, utilisateur et rôle. */
-defineProps<{ titre: string; fil?: readonly ElementFil[]; sousTitre?: string | undefined }>()
+const props = defineProps<{ titre: string; fil?: readonly ElementFil[]; sousTitre?: string | undefined }>()
+/** Le fil ne répète pas le titre de la page : on retire son dernier maillon s'il le redit. */
+const filAffiche = computed(() => (props.fil ?? []).filter((e, i, tous) => !(i === tous.length - 1 && !e.to && e.libelle === props.titre)))
 const { t } = useI18n()
 const { etat, deconnecter } = useSession()
 const { basculer: pleinEcran } = usePleinEcran()
@@ -65,12 +67,12 @@ const roleLibelle = computed(() => {
   <header class="barre">
     <div class="titres">
       <nav
-        v-if="fil && fil.length > 0"
+        v-if="filAffiche.length > 0"
         :aria-label="t('socle.fil')"
         class="fil"
       >
         <template
-          v-for="e in fil"
+          v-for="e in filAffiche"
           :key="e.libelle"
         >
           <NuxtLink

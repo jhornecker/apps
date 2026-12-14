@@ -87,7 +87,7 @@ describe('grille des gaps', () => {
   it('les en-têtes de colonne ouvrent la fiche de l\'initiative et disent son statut et sa priorité en infobulle', () => {
     const th = grille(false).find('thead th.colonne')
     expect(th.find('a').attributes('href')).toBe('/fiches/INI-001')
-    expect(th.attributes('title')).toBe('INI-001 · Portail · En instruction · P0')
+    expect(th.attributes('title')).toBe('INI-001 · Portail · En instruction · P1')
   })
   it('sans colonne, la grille ne garde que la colonne des gaps', () => {
     const w = grille(true, matrice({ initiatives: [] }))

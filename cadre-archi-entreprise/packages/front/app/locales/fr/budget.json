@@ -1307,6 +1307,7 @@
     "annuelle": {
       "bilan_titre": "Bilan de l'exercice {annee}",
       "provisoire": "provisoire, l'exercice n'est pas fini · en k€",
+      "pret": "toutes les périodes sont closes, l'exercice peut être clôturé · en k€",
       "definitif": "définitif · en k€",
       "reserve": "Réserve non affectée",
       "exercice": "Exercice",

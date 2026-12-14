@@ -14,6 +14,9 @@ import type { FicheVue } from '~/utils/fiches/types'
  * Le geste de décision sur la fiche d'un arbitrage (UX-E29-F02 et F03, PNG `fiche-decision`) : bandeau ambre, options côte à côte, calendrier de l'option choisie, avis et
  * document, puis « Rendre la décision » avec ses suites. Les options viennent du serveur (`arbitrage.options`) ; leurs effets sont SIMULÉS (`utils/geste-decision.ts`).
  */
+declare const __MAQUETTE__: boolean | undefined
+/** Mention « simulé » : seulement dans la maquette (`false` à la construction de production ; `undefined` sous test). */
+const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
@@ -136,7 +139,10 @@ const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (
       @rendue="emit('change')"
       @retiree="emit('change')"
     />
-    <p class="simule">
+    <p
+      v-if="enMaquette"
+      class="simule"
+    >
       {{ t('geste_decision.simule') }}
     </p>
   </div>

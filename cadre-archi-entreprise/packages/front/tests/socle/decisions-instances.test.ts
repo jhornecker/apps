@@ -175,7 +175,7 @@ describe('AppMenu : l\'extension Architecture', () => {
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('useRoute', () => ({ path: '/flash' }))
     vi.stubGlobal('useBadges', () => ({ badges: ref({}) }))
-    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => actives), charger: async () => undefined }))
+    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => actives), chargees: computed(() => true), charger: async () => undefined }))
     return mount(AppMenu, { global })
   }
   afterEach(() => vi.unstubAllGlobals())
