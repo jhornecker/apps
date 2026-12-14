@@ -30,7 +30,9 @@ import { type ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { chargerRoadmap, type Chargee, type DepsRoadmap } from './roadmap-campagne.ts'
-import { tous } from './commun.ts'
+import { objetVisible as visibleDomaine } from '@cadre/domaine'
+import { extensionsActives } from '../extensions.ts'
+import { tous, tousVisibles } from './commun.ts'
 
 // --- Sorties (UX-E29, LLD geste-decision-serveur § 3) : rien n'est écrit, tout est calculé par le code ---
 
@@ -175,19 +177,22 @@ const comparable = (d: Decision, autres: readonly Decision[]): GesteDecisionVue[
 }
 
 /** Le geste d'une décision : options avec leurs effets calculés, dossier, « à savoir », comparable, droit de rendre. */
+/** Visible selon les extensions actives (une décision ADR ou une séance de revue n'existe pas sans l'extension Architecture). */
+const objetVisible = (o: object, deps: DepsRoadmap): boolean => visibleDomaine(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))
+
 export const lireGesteDecision =
   (deps: DepsRoadmap) =>
   async (entree: { id: DecisionId }): Promise<Result<GesteDecisionVue, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireGesteDecision', entree.id)
     if (!acces.ok) return acces
     const d = await deps.index.lire(entree.id)
-    if (d?.type !== 'decision') return err({ code: 'objet_introuvable', id: entree.id })
+    if (d?.type !== 'decision' || !objetVisible(d, deps)) return err({ code: 'objet_introuvable', id: entree.id })
     const ctx = await contexteDeCalcul(deps)
     const effets = effetsOptions(d, { initiatives: ctx.initiatives, budget: ctx.budget, charge: ctx.charge })
     const seanceId = d.liens.find((l): l is Extract<Decision['liens'][number], { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue === null)?.cible
     const seanceLue = seanceId === undefined ? null : await deps.index.lire(seanceId)
-    const seance = seanceLue?.type === 'instance' ? seanceLue : null
-    const autres = await tous(deps.index, 'decision')
+    const seance = seanceLue?.type === 'instance' && objetVisible(seanceLue, deps) ? seanceLue : null
+    const autres = await tousVisibles(deps, 'decision')
     const liees = initiativesDeLaDecision(d)
     return ok({
       id: d.id, titre: d.titre, statut: d.statut, decideur: d.decideur, nature: d.arbitrage?.nature ?? null, ecartJours: d.arbitrage?.ecartJours ?? null, optionRetenue: d.optionRetenue,
@@ -211,9 +216,9 @@ export const lireSeanceGeste =
     const acces = autoriser(deps, 'lireSeanceGeste', entree.id)
     if (!acces.ok) return acces
     const s = await deps.index.lire(entree.id)
-    if (s?.type !== 'instance') return err({ code: 'objet_introuvable', id: entree.id })
+    if (s?.type !== 'instance' || !objetVisible(s, deps)) return err({ code: 'objet_introuvable', id: entree.id })
     const ctx = await contexteDeCalcul(deps)
-    const decisions = (await tous(deps.index, 'decision')).filter((d) => d.liens.some((l) => l.type === 'inscrit_a' && l.cible === s.id))
+    const decisions = (await tousVisibles(deps, 'decision')).filter((d) => d.liens.some((l) => l.type === 'inscrit_a' && l.cible === s.id))
     const lien = (d: Decision) => d.liens.find((l): l is Extract<Decision['liens'][number], { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.cible === s.id)
     const tries = [...decisions].sort((a, b) => (lien(a)?.ordre ?? 9999) - (lien(b)?.ordre ?? 9999) || a.id.localeCompare(b.id))
     const points = tries.map((d, k) => {

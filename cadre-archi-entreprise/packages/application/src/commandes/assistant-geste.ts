@@ -144,6 +144,6 @@ export const proposerSuitesDecision =
     const faits = JSON.stringify({ decision: JSON.parse(faitsDecision(d)) as unknown, option: { id: option.id, titre: option.titre, effet: option.effet, accepte: option.accepte }, responsablesPossibles: [...connus.keys()] })
     const r = await appeler(deps, base.valeur.utilisateur, { usage: 'geste_suites', objet: d.id, donnees: [{ nom: 'option', contenu: faits }] }, SortieSuites)
     if (!r.ok) return ouvreDegrade(r.erreur) ? ok({ actions: [], degrade: true }) : err(validation('assistant', 'sortie_assistant_invalide'))
-    const actions = r.valeur.sortie.actions.slice(0, 5).map((a) => ({ libelle: a.libelle, responsable: a.responsable === null ? null : (connus.has(a.responsable.toLowerCase()) ? a.responsable : null), delaiJours: a.delaiJours }))
+    const actions = r.valeur.sortie.actions.slice(0, 5).map((a) => ({ libelle: a.libelle, responsable: a.responsable === null ? null : (connus.get(a.responsable.toLowerCase()) ?? null), delaiJours: a.delaiJours }))
     return ok({ actions, degrade: false })
   }

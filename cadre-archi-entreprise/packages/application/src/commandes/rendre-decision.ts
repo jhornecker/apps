@@ -132,7 +132,9 @@ export const rendreDecision =
       const effetsOption = option === null || option === undefined ? undefined : calcul.options.find((o) => o.id === option.id)
       const automatiques = effetsOption?.ignore != null ? [] : automatiquesDe(option?.effet ?? null, { budget: false, dependanceTenue: (effetsOption?.automatiques ?? []).includes('dependance_tenue') })
       const retirees = new Set(e.retirees ?? [])
-      for (const cle of retirees) if (!automatiques.includes(cle)) return err(validation('retirees', 'ligne_inconnue'))
+      // Lignes budget : annoncées à la lecture (extension Budget), informatives ici (le report suit le calendrier) ; décochées, elles ne bloquent pas.
+      const LIGNES_BUDGET: readonly string[] = ['reporte_budget', 'libere_budget']
+      for (const cle of retirees) if (!automatiques.includes(cle) && !LIGNES_BUDGET.includes(cle)) return err(validation('retirees', 'ligne_inconnue'))
       const application = option === null || option === undefined
         ? { ecritures: [], lignes: [], taches: [], signaux: [] }
         : appliquerOption(option, geste, automatiques, retirees, decision.id)
