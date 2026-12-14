@@ -175,6 +175,10 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 .centre { display: flex; flex-direction: column; min-width: 0; }
 .zone { display: flex; flex: 1; min-width: 0; }
 .contenu { flex: 1; min-width: 0; padding: 1.75rem 2rem 5rem; }
+/* Le bouton flottant de l'assistant (2,75 rem, à 1 rem du bord) vit dans une gouttière à droite du contenu : il ne recouvre plus aucune case. */
+@media (min-width: 901px) {
+  .coque:not(.chat-ouvert) .contenu { padding-right: 4.75rem; }
+}
 .saut { position: absolute; left: -999px; }
 .saut:focus { left: 0.5rem; top: 0.5rem; z-index: 20; background: var(--surface); padding: 0.4rem 0.8rem; }
 @media (max-width: 900px) {
