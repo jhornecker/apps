@@ -22,7 +22,7 @@ describe('demandeDepuisChiffrage', () => {
   })
   it('porte B sur toute l\'initiative : coût demandé, taille, écart = total − déjà validé (0)', () => {
     const i = chiffree()
-    expect(demandeDepuisChiffrage(i, b, CTX, syntheseCourante(i, CTX))).toEqual({ total: { montant: 400_000, dureeTrimestres: 3 }, ecart: { montant: 400_000, dureeTrimestres: 3 }, mention: null })
+    expect(demandeDepuisChiffrage(i, b, CTX, syntheseCourante(i, CTX))).toEqual({ total: { montant: 400_000, dureeTrimestres: 3 }, ecart: { montant: 400_000, dureeTrimestres: 0 }, mention: null })
   })
   it('porte B sur des lots : le chiffrage de toute l\'initiative, signalé à ajuster', () => {
     const i = chiffree()
@@ -48,5 +48,13 @@ describe('TraceSaisie', () => {
   it('refuse une clé inconnue et pose l\'origine « personne » par défaut', () => {
     expect(TraceSaisie.parse({ par: 'a.durand', le: '2027-01-05' }).origine).toBe('personne')
     expect(TraceSaisie.safeParse({ par: 'a.durand', le: '2027-01-05', autre: 1 }).success).toBe(false)
+  })
+})
+
+describe('initiative déjà lancée sans coût alloué écrit (relecture UX-E32)', () => {
+  it('« déjà validé » retombe sur le coût demandé, jamais 0 ; une initiative non lancée vaut 0', () => {
+    const lancee = chiffree({ validation: 'en_realisation' })
+    expect(syntheseCourante(lancee, CTX).montant).toBe(400_000)
+    expect(syntheseCourante(chiffree(), CTX).montant).toBe(0)
   })
 })

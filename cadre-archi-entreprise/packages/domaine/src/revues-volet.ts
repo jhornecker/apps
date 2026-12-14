@@ -145,10 +145,10 @@ export const demandeDepuisChiffrage = (i: Initiative, revue: Pick<RevueEngagemen
   const dejaMontant = valide.montant ?? 0
   if (revue.type === 'intermediaire' && montant <= dejaMontant) return null
   const duree = i.dureeTrimestres
-  const dejaDuree = dejaMontant > 0 ? (valide.dureeTrimestres ?? 0) : 0
   return {
     total: { montant, dureeTrimestres: duree },
-    ecart: { montant: montant - dejaMontant, dureeTrimestres: duree === null ? null : Math.max(0, duree - dejaDuree) },
+    // La durée de l'initiative est déjà celle du chiffrage : l'écart de durée est nul (la base de `construireBudget` et de l'effet est `i.dureeTrimestres`).
+    ecart: { montant: montant - dejaMontant, dureeTrimestres: duree === null ? null : 0 },
     mention: revue.perimetre.portee === 'lots' ? 'chiffrage_lots' : null,
   }
 }

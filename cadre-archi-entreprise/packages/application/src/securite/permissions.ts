@@ -425,6 +425,7 @@ export const PERMISSIONS = {
   // Issues et actions proposées par l'assistant : l'architecte propose et valide, le décideur applique les issues (deciderAdr)
   proposerIssuesDepuisTranscription: ARCHITECTE,
   validerPropositionsRevue: ARCHITECTE,
+  retenirCompteRendu: ARCHITECTE,
   appliquerIssuesRetenues: DECIDEUR,
   lirePropositionsRevue: ARCHITECTE_DECIDEUR,
   // Passages de la transcription importés en commentaires des objets de la revue (L2-E05-F03)

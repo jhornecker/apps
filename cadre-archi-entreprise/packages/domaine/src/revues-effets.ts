@@ -1,6 +1,6 @@
 import type { DecisionId, OptionId, RevueIniId } from './id.ts'
 import { ajustementAEcrire, controlerAjustement } from './budget-arbitrage-gestes.ts'
-import { type ContexteMontants } from './budget-montants.ts'
+import { coutTotalDemande, type ContexteMontants } from './budget-montants.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { PersonneDesignee } from './objets/commun.ts'
 import type { Initiative } from './objets/initiative.ts'
@@ -67,7 +67,7 @@ export const validationApresRevue = (courante: ValidationInitiative, type: Revue
  */
 export const refusBudgetRevue = (i: Initiative, contexte: ContexteMontants | null, revue: string, ecartMontant: number | null): ErreurMetier | null => {
   if (contexte === null || ecartMontant === null) return null
-  const refus = controlerAjustement(i, contexte, (i.coutTotalAlloue ?? 0) + ecartMontant)
+  const refus = controlerAjustement(i, contexte, (syntheseCourante(i, contexte).montant ?? 0) + ecartMontant)
   return refus === null || refus === 'aucun_changement' ? null : impossible(revue, refus)
 }
 
@@ -76,9 +76,13 @@ export const refusBudgetRevue = (i: Initiative, contexte: ContexteMontants | nul
  * UX-E32 Q2 : avant, « déjà validé » retombait sur le coût demandé, et une demande reprise du chiffrage s'affichait « + 0 ».
  */
 export const syntheseCourante = (i: Initiative, contexte: ContexteMontants | null): SyntheseRevue => ({
-  montant: contexte === null ? null : (i.coutTotalAlloue ?? 0),
+  montant: contexte === null ? null : (i.coutTotalAlloue ?? dejaLanceeSansAlloue(i, contexte)),
   dureeTrimestres: i.dureeTrimestres,
 })
+
+/** Initiative déjà lancée avant que le budget alloué soit écrit (porte B passée sans écart) : on retombe sur le coût demandé, jamais 0 ; une initiative non lancée vaut 0 (Q2). */
+const dejaLanceeSansAlloue = (i: Initiative, contexte: ContexteMontants): number =>
+  i.validation === 'en_realisation' || i.validation === 'suspendue' || i.validation === 'livree' ? Math.round(coutTotalDemande(i, contexte.accompagnementExternePct)) : 0
 
 /** Instantané figé d'une revue tranchée (D20) : tous les attendus (dérivés compris), le volet, le périmètre, la maturité après effet, l'avis, la décision. */
 export const instantane = (avant: Initiative, apres: Initiative, revue: RevueEngagement, effet: EffetRevue, contexte: ContexteEffetRevue, synthese: SyntheseRevue): InstantaneRevue => {

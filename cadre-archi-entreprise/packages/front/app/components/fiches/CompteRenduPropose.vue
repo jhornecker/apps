@@ -13,7 +13,7 @@ import { compteRenduSimule, type CompteRenduSimule } from '~/utils/assistant-d-a
 /**
  * Compte rendu de séance proposé depuis la transcription (UX-E32-F05) : un seul geste « Proposer avec l'assistant » propose le compte rendu, les issues et les actions,
  * chacun avec le passage cité. Valider écrit le compte rendu (vraie commande `redigerCompteRendu`), un compte rendu déjà saisi n'est jamais écrasé sans geste.
- * SIMULÉ en maquette : la transcription importée, le texte proposé, les issues et les actions (non écrites : seul le compte rendu l'est). Voir `utils/assistant-d-abord.ts`.
+ * Le serveur propose le compte rendu (markdown composé par le code) ; SIMULÉ seulement en repli, quand il ne propose rien (assistant indisponible, séance de démonstration sans transcription). Voir `utils/assistant-d-abord.ts`.
  */
 const props = defineProps<{ revue: string; titre: string; corps: string | null | undefined; sujets: readonly { id: string; titre: string }[]; peutGerer: boolean }>()
 const emit = defineEmits<{ change: []; main: [] }>()
@@ -24,14 +24,39 @@ const propose = ref<CompteRenduSimule | null>(null)
 const texte = ref('')
 const correction = ref(false)
 const dejaSaisi = computed(() => (props.corps ?? '').trim() !== '')
-const proposer = (): void => {
+const reel = ref(false)
+const proposer = async (): Promise<void> => {
+  correction.value = false
+  reel.value = false
+  // Vrai serveur d'abord ; sans proposition de compte rendu (assistant indisponible, démonstration sans transcription analysable), exemple simulé.
+  try {
+    const r = await api.proposerIssuesDepuisTranscription({ revue: props.revue })
+    const p = r.propositions
+    if (p?.compteRendu != null) {
+      propose.value = {
+        markdown: p.compteRendu,
+        issues: p.issues.map((i) => ({ sujet: i.adr, issue: i.issue, segment: i.citation.segment })),
+        actions: p.actions.map((a) => ({ libelle: a.libelle, responsable: a.responsable, segment: a.citation.segment })),
+      }
+      reel.value = true
+      texte.value = p.compteRendu
+      return
+    }
+  } catch {
+    // Repli simulé ci-dessous.
+  }
   propose.value = compteRenduSimule(props.titre, props.sujets)
   texte.value = propose.value.markdown
-  correction.value = false
 }
 const ecarter = (): void => { propose.value = null; correction.value = false }
 const valider = async (): Promise<void> => {
-  if (await executer(() => api.redigerCompteRendu({ revue: props.revue, compteRendu: texte.value }))) {
+  // Texte du serveur gardé tel quel : « retenir » (le serveur l'écrit) ; corrigé à la main : écriture du texte de la personne. Un exemple simulé n'est jamais écrit.
+  if (!reel.value) return
+  const telQuel = propose.value !== null && texte.value === propose.value.markdown
+  const envoyer = telQuel
+    ? () => api.retenirCompteRendu({ revue: props.revue, remplacer: dejaSaisi.value })
+    : () => api.redigerCompteRendu({ revue: props.revue, compteRendu: texte.value })
+  if (await executer(envoyer)) {
     propose.value = null
     emit('change')
   }
@@ -43,11 +68,14 @@ const valider = async (): Promise<void> => {
     :titre="t('assistant_d_abord.seance.titre')"
     data-testid="compte-rendu-propose"
   >
-    <p class="aide simule">
+    <p
+      v-if="propose !== null && !reel"
+      class="aide simule"
+    >
       {{ t('assistant_d_abord.simule') }}
     </p>
     <p class="etape">
-      {{ t('assistant_d_abord.seance.etape_transcription') }} · <small>{{ t('assistant_d_abord.seance.transcription_importee', { nom: 'Transcription Teams', duree: 47 }) }}</small>
+      {{ t('assistant_d_abord.seance.etape_transcription') }} · <small v-if="!reel">{{ t('assistant_d_abord.seance.transcription_importee', { nom: 'Transcription Teams', duree: 47 }) }}</small>
     </p>
     <template v-if="!propose">
       <p class="aide">
@@ -115,7 +143,7 @@ const valider = async (): Promise<void> => {
         <button
           type="button"
           class="bouton principal"
-          :disabled="envoi || texte.trim() === ''"
+          :disabled="envoi || !reel || texte.trim() === ''"
           @click="valider"
         >
           {{ t('assistant_d_abord.seance.valider') }}

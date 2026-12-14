@@ -134,7 +134,7 @@ import { reconstruireSchemaDepuisFichier } from './commandes/schemas-import.ts'
 import { enregistrerSchema, genererSchema, regenererSchema, retirerCibleSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
 import { importerTranscription } from './commandes/transcription.ts'
-import { appliquerIssuesRetenues, proposerIssuesDepuisTranscription, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
+import { appliquerIssuesRetenues, proposerIssuesDepuisTranscription, retenirCompteRendu, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
 import { importerCommentaires } from './commandes/commentaires-importes.ts'
 import { lirePropositionsRevue } from './requetes/propositions.ts'
 import { lireFournisseursTranscription, lireTranscriptionRevue } from './requetes/transcription.ts'
@@ -638,6 +638,7 @@ const composerBase = (deps: DepsApplication) => {
     lireFournisseursTranscription: lireFournisseursTranscription(deps),
     proposerIssuesDepuisTranscription: proposerIssuesDepuisTranscription(deps),
     validerPropositionsRevue: validerPropositionsRevue(deps),
+    retenirCompteRendu: retenirCompteRendu(deps),
     appliquerIssuesRetenues: appliquerIssuesRetenues(deps),
     lirePropositionsRevue: lirePropositionsRevue(deps),
     importerCommentaires: importerCommentaires(deps),

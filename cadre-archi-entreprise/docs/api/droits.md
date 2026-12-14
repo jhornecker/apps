@@ -305,6 +305,7 @@
 | POST | `/reviews/:revue/draft-minutes` | commande | redigerCompteRendu | architecte |
 | POST | `/reviews/:revue/propose-agenda` | commande | proposerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/propose-issues` | commande | proposerIssuesDepuisTranscription | architecte |
+| POST | `/reviews/:revue/retain-minutes` | commande | retenirCompteRendu | architecte |
 | POST | `/reviews/:revue/validate-agenda` | commande | validerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/validate-proposals` | commande | validerPropositionsRevue | architecte |
 | POST | `/roadmap/export` | lecture | exporterRoadmap | architecte, decideur, porteur, lecteur, responsable_production |

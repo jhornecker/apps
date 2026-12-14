@@ -39603,7 +39603,7 @@
                           "type": "object",
                           "properties": {
                             "propositions": {
-                              "$ref": "#/components/schemas/S_b896654094ca348f"
+                              "$ref": "#/components/schemas/S_72d1dcaa661d3fa5"
                             },
                             "piece": {
                               "type": "object",
@@ -50773,7 +50773,7 @@
                     "propositions": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/S_b896654094ca348f"
+                          "$ref": "#/components/schemas/S_72d1dcaa661d3fa5"
                         },
                         {
                           "type": "null"
@@ -50786,6 +50786,92 @@
                     "propositions"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/reviews/{revue}/retain-minutes": {
+      "post": {
+        "operationId": "retenirCompteRendu",
+        "summary": "Retenir compte rendu",
+        "tags": [
+          "transcription"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "retenirCompteRendu",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "remplacer": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "revue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": {}
                 }
               }
             }
@@ -51006,7 +51092,7 @@
                   "type": "object",
                   "properties": {
                     "propositions": {
-                      "$ref": "#/components/schemas/S_b896654094ca348f"
+                      "$ref": "#/components/schemas/S_72d1dcaa661d3fa5"
                     },
                     "actionsAjoutees": {
                       "type": "integer",
@@ -73617,6 +73703,60 @@
           }
         ]
       },
+      "S_6b94cc31448d7443": {
+        "revue": {
+          "type": "string",
+          "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+        },
+        "origine": {
+          "type": "string",
+          "const": "assistant"
+        },
+        "genereLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "generePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modele": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "versionPrompt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "transcription": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "issues": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_9355ada0365b"
+          }
+        },
+        "actions": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_22ab4183f599"
+          }
+        },
+        "compteRendu": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 20000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
       "S_6c82af9ad53d": {
         "type": "object",
         "properties": {
@@ -73926,6 +74066,25 @@
         "bilan": {
           "$ref": "#/components/schemas/S_848d9cc1caaca3dc"
         }
+      },
+      "S_72d1dcaa661d3fa5": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_6b94cc31448d7443"
+        },
+        "required": [
+          "revue",
+          "origine",
+          "genereLe",
+          "generePar",
+          "modele",
+          "versionPrompt",
+          "transcription",
+          "issues",
+          "actions",
+          "compteRendu"
+        ],
+        "additionalProperties": false
       },
       "S_73298a1ad9af": {
         "default": null,
@@ -75106,48 +75265,6 @@
           "cible"
         ],
         "additionalProperties": false
-      },
-      "S_778c0b738f64e242": {
-        "revue": {
-          "type": "string",
-          "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
-        },
-        "origine": {
-          "type": "string",
-          "const": "assistant"
-        },
-        "genereLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "generePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modele": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "versionPrompt": {
-          "type": "string",
-          "maxLength": 40
-        },
-        "transcription": {
-          "type": "string",
-          "maxLength": 64
-        },
-        "issues": {
-          "maxItems": 100,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_9355ada0365b"
-          }
-        },
-        "actions": {
-          "maxItems": 100,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_22ab4183f599"
-          }
-        }
       },
       "S_77c848816d85": {
         "default": null,
@@ -81734,24 +81851,6 @@
             "type": "null"
           }
         ]
-      },
-      "S_b896654094ca348f": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_778c0b738f64e242"
-        },
-        "required": [
-          "revue",
-          "origine",
-          "genereLe",
-          "generePar",
-          "modele",
-          "versionPrompt",
-          "transcription",
-          "issues",
-          "actions"
-        ],
-        "additionalProperties": false
       },
       "S_b8cca4bec132cbb4": {
         "type": "object",
