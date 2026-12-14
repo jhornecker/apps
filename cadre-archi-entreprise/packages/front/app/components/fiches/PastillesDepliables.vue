@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
  * déplie la liste sous les pastilles, sans quitter la fiche ; une seule liste dépliée à la fois. Une pastille en pointillé renvoie vers
  * l'onglet où le détail existe déjà. Composant d'affichage : le contenu des listes (colonnes, lignes, actions) vient du parent par le slot `liste`.
  */
-export type PastilleDepliable = { cle: string; libelle: string; /** Renvoi vers un onglet de la fiche au lieu d'une liste dépliable. */ renvoi?: { onglet: string; vers: string } }
+export type PastilleDepliable = { cle: string; libelle: string; /** Liste vide et rien à y ajouter : pastille grisée, elle ne s'ouvre pas. */ vide?: boolean; /** Renvoi vers un onglet de la fiche au lieu d'une liste dépliable. */ renvoi?: { onglet: string; vers: string } }
 defineProps<{ titre: string; pastilles: readonly PastilleDepliable[] }>()
 const emit = defineEmits<{ ouvrir: [onglet: string]; deplie: [cle: string | undefined] }>()
 const { t } = useI18n()
@@ -35,7 +35,8 @@ defineExpose({ replier: (): void => { ouverte.value = undefined } })
           v-if="p.renvoi === undefined"
           type="button"
           class="pastille"
-          :class="{ active: ouverte === p.cle }"
+          :class="{ active: ouverte === p.cle, vide: p.vide === true }"
+          :disabled="p.vide === true"
           :aria-expanded="ouverte === p.cle"
           :aria-controls="`touche-${p.cle}`"
           :data-testid="`pastille-${p.cle}`"
@@ -81,6 +82,7 @@ h2 { margin: 0; font-size: 1.0625rem; }
 .pastille { font: inherit; padding: 0.3rem 0.85rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--texte); cursor: pointer; }
 .pastille:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }
 .pastille.active { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.pastille.vide, .pastille.vide:hover { color: var(--texte-secondaire); border-color: var(--bordure); background: var(--surface-douce); cursor: default; opacity: 0.7; }
 .pastille.renvoi { border-style: dashed; color: var(--texte-secondaire); }
 .chevron { margin-left: 0.2rem; }
 .liste { padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--couleur-accent) 35%, var(--bordure)); border-radius: var(--rayon); background: color-mix(in srgb, var(--couleur-accent) 4%, var(--surface)); }
