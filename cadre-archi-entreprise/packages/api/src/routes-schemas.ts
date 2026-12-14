@@ -25,6 +25,20 @@ export const enregistrerRoutesSchemas = (serveur: FastifyInstance, deps: DepsRou
     (c, e) => c.regenererSchema({ initiative: e.initiative, niveau: e.niveau, ...(e.contenu === undefined ? {} : { contenu: e.contenu }) }),
     { bodyLimit: 256 * 1024, config: limiteStricte(20, 60_000) },
   )
+  // Éditeur de graphe (UX-E22) : enregistrer la face actuelle ou cible avec contrôle de version, retirer la cible
+  commande(
+    serveur, deps, 'enregistrerSchema',
+    strict({ initiative: IniId, niveau: NiveauSchema, face: SourceSchema.shape.face, revision: z.number().int().min(0), contenu: ContenuSchema }),
+    z.object({ source: SourceSchema, pieces: z.array(PieceJointe), revision: z.number().int() }),
+    (c, e) => c.enregistrerSchema(e),
+    { bodyLimit: 256 * 1024, config: limiteStricte(20, 60_000) },
+  )
+  commande(
+    serveur, deps, 'retirerCibleSchema',
+    strict({ initiative: IniId, niveau: NiveauSchema }),
+    z.object({ ok: z.literal(true) }),
+    (c, e) => c.retirerCibleSchema(e),
+  )
   lecture(
     serveur, deps, '/schemas/:initiative/:niveau', strict({ initiative: IniId, niveau: NiveauSchema }),
     z.object({ schema: z.object({ source: SourceSchema, disposition: Disposition, pptx: PieceJointe.nullable(), fichierSource: PieceJointe }).nullable() }),

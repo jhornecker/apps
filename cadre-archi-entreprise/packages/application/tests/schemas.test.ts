@@ -1,6 +1,6 @@
 import type { IniId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { AssistantFactice, genererSchema, JournalIaMemoire, lireSchema, regenererSchema, sourceDepuisMarkdown, sourceVersMarkdown, versOctets, versTexte } from '../src/index.ts'
+import { AssistantFactice, enregistrerSchema, genererSchema, JournalIaMemoire, lireSchema, regenererSchema, retirerCibleSchema, sourceDepuisMarkdown, sourceVersMarkdown, versOctets, versTexte } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
@@ -208,5 +208,161 @@ describe('source en markdown', () => {
   })
   it('décode sans lever une séquence invalide', () => {
     expect(versTexte(Uint8Array.from([0x61, 0xff, 0xc3, 0x62]))).toBe('a��b')
+  })
+})
+
+describe('enregistrerSchema', () => {
+  const contenuC1 = (extra: object = {}, relations: object[] = []) => ({
+    elements: [
+      el('portail', 'systeme', { nom: 'Portail', x: 100, y: 120, technologies: 'Vue · Node', ...extra }),
+      el('crm', 'externe', { nom: 'CRM', x: 500, y: 120 }),
+    ],
+    relations: [{ de: 'portail', vers: 'crm', libelle: 'Lit', technologie: 'REST', mode: 'api_synchrone' }, ...relations],
+  })
+  const cas = (deps: ReturnType<typeof avec>['deps']) => enregistrerSchema(deps)
+  const nomsPieces = async (m: ReturnType<typeof monde>) => (await pieces(m)).map((p) => p.nom).sort()
+
+  it('première écriture : source manuel, genèse posée, révision 1, positions, technologies et modes relus', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    const r = await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: contenuC1() as never })
+    expect(r).toMatchObject({ ok: true, valeur: { revision: 1, source: { origine: 'manuel', face: 'actuel', genese: { origine: 'manuel', le: '2026-11-29' }, titre: 'C1 · Portail distributeur' } } })
+    expect(await nomsPieces(m)).toEqual(['schema-c1-INI-001.pptx', 'schema-c1-INI-001.source.md'])
+    const vue = await lireSchema(deps)({ initiative: INI, niveau: 'c1' })
+    expect(vue.ok && vue.valeur?.source.elements[0]).toMatchObject({ x: 100, y: 120, technologies: 'Vue · Node' })
+    expect(vue.ok && vue.valeur?.source.relations[0]?.mode).toBe('api_synchrone')
+    // le pptx est dessiné aux positions enregistrées (boîtes de l'éditeur)
+    expect(m.rendu.schemas.at(-1)?.disposition.noeuds[0]).toMatchObject({ x: 100, y: 120, l: 190, h: 88, technologies: 'Vue · Node' })
+  })
+
+  it('deux enregistrements sur la même révision : le second est refusé avec la révision et l\'auteur courants', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    expect((await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: contenuC1() as never })).ok).toBe(true)
+    const second = await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: contenuC1({ nom: 'Autre' }) as never })
+    expect(second).toEqual({ ok: false, erreur: { code: 'conflit_version', revision: 1, par: 'a.durand' } })
+    const suite = await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 1, contenu: contenuC1({ nom: 'Autre' }) as never })
+    expect(suite).toMatchObject({ ok: true, valeur: { revision: 2, source: { genese: { origine: 'manuel', le: '2026-11-29' } } } })
+  })
+
+  it('la genèse d\'une source générée est recopiée', async () => {
+    const { m, deps } = avec(new AssistantFactice([SORTIE_C1]))
+    await poserBase(m)
+    await genererSchema(deps)({ initiative: INI, niveau: 'c1' })
+    const r = await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 1, contenu: contenuC1() as never })
+    expect(r).toMatchObject({ ok: true, valeur: { revision: 2, source: { origine: 'manuel', genese: { origine: 'assistant', le: '2026-11-29' } } } })
+  })
+
+  it('la cible exige un actuel (schema_absent), s\'écrit à part, sans pptx, et ne touche pas l\'actuel', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    expect(await cas(deps)({ initiative: INI, niveau: 'c1', face: 'cible', revision: 0, contenu: contenuC1() as never })).toMatchObject({ ok: false, erreur: { detail: 'schema_absent' } })
+    await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: contenuC1() as never })
+    const dessins = m.rendu.schemas.length
+    const r = await cas(deps)({ initiative: INI, niveau: 'c1', face: 'cible', revision: 0, contenu: contenuC1({ nom: 'Portail v2' }) as never })
+    expect(r).toMatchObject({ ok: true, valeur: { revision: 1, source: { face: 'cible' } } })
+    expect(m.rendu.schemas).toHaveLength(dessins) // aucun pptx pour la cible
+    expect(await nomsPieces(m)).toEqual(['schema-c1-INI-001.cible.source.md', 'schema-c1-INI-001.pptx', 'schema-c1-INI-001.source.md'])
+    const actuel = await lireSchema(deps)({ initiative: INI, niveau: 'c1' })
+    expect(actuel.ok && actuel.valeur?.source.elements[0]?.nom).toBe('Portail')
+  })
+
+  it('refuse un contenu incohérent, une application inconnue, sans rien écrire', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    const c = cas(deps)
+    expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: { elements: [el('a', 'systeme'), el('b', 'systeme')], relations: [] } as never })).toMatchObject({ ok: false, erreur: { detail: 'systeme_unique' } })
+    expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: { elements: [el('a', 'systeme', { application: 'APP-999' })], relations: [] } as never })).toMatchObject({ ok: false, erreur: { detail: 'application_inconnue' } })
+    expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: { elements: [el('a', 'systeme', { x: -1, y: 0 })], relations: [] } as never })).toMatchObject({ ok: false, erreur: { detail: 'source_invalide' } })
+    const doublon = contenuC1({}, [{ de: 'portail', vers: 'crm', libelle: '  LIT ', technologie: '', mode: null }])
+    expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: doublon as never })).toMatchObject({ ok: false, erreur: { detail: 'relation_dupliquee' } })
+    expect(await c({ initiative: INI, niveau: 'c3' as 'c1', face: 'actuel', revision: 0, contenu: contenuC1() as never })).toMatchObject({ ok: false, erreur: { detail: 'niveau_inconnu' } })
+    expect(await c({ initiative: INI, niveau: 'c1', face: 'autre' as 'actuel', revision: 0, contenu: contenuC1() as never })).toMatchObject({ ok: false, erreur: { detail: 'face_inconnue' } })
+    expect(await pieces(m)).toEqual([])
+  })
+
+  it('accepte une application liée existante en gardant le nom saisi', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    const r = await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: { elements: [el('a', 'systeme', { nom: 'Portail web', application: 'APP-001' })], relations: [] } as never })
+    expect(r).toMatchObject({ ok: true, valeur: { source: { elements: [{ nom: 'Portail web', application: 'APP-001' }] } } })
+  })
+
+  it('rendu en erreur : rien n\'est écrit, la révision ne bouge pas', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    m.rendu.erreur = { code: 'rendu_indisponible' }
+    expect(await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: contenuC1() as never })).toEqual({ ok: false, erreur: { code: 'rendu_indisponible' } })
+    expect(await pieces(m)).toEqual([])
+  })
+
+  it('réservé à l\'architecte', async () => {
+    for (const role of ['decideur', 'porteur', 'lecteur'] as const) {
+      const x = avec(undefined, [role])
+      await poserBase(x.m)
+      expect(await cas(x.deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: contenuC1() as never })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'enregistrerSchema' } })
+    }
+  })
+})
+
+describe('retirerCibleSchema', () => {
+  it('retire la cible et son fichier, garde l\'actuel ; sans cible : succès sans effet ; architecte seulement', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    const contenu = { elements: [el('portail', 'systeme', { nom: 'Portail' })], relations: [] } as never
+    await enregistrerSchema(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu })
+    expect(await retirerCibleSchema(deps)({ initiative: INI, niveau: 'c1' })).toEqual({ ok: true, valeur: { ok: true } })
+    await enregistrerSchema(deps)({ initiative: INI, niveau: 'c1', face: 'cible', revision: 0, contenu })
+    const cible = (await pieces(m)).find((p) => p.nom.endsWith('.cible.source.md'))
+    expect(cible).toBeDefined()
+    expect(await retirerCibleSchema(deps)({ initiative: INI, niveau: 'c1' })).toEqual({ ok: true, valeur: { ok: true } })
+    expect((await pieces(m)).map((p) => p.nom).sort()).toEqual(['schema-c1-INI-001.pptx', 'schema-c1-INI-001.source.md'])
+    expect(await m.documents.lire(cible?.chemin ?? '')).toBeUndefined()
+    const lecteur = avec(undefined, ['porteur'])
+    await poserBase(lecteur.m)
+    expect(await retirerCibleSchema(lecteur.deps)({ initiative: INI, niveau: 'c1' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'retirerCibleSchema' } })
+    expect(await retirerCibleSchema(deps)({ initiative: INI, niveau: 'c3' as 'c1' })).toMatchObject({ ok: false })
+  })
+})
+
+describe('regenererSchema avec contenu (déprécié) et génération', () => {
+  it('garde les positions enregistrées des boîtes qui n\'en portent pas, sans contrôle de version, révision + 1', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    const contenu = { elements: [el('portail', 'systeme', { nom: 'Portail', x: 100, y: 120 })], relations: [] } as never
+    await enregistrerSchema(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu })
+    const ancien = { elements: [el('portail', 'systeme', { nom: 'Portail v2' })], relations: [] }
+    const r = await regenererSchema(deps)({ initiative: INI, niveau: 'c1', contenu: ancien as never })
+    expect(r).toMatchObject({ ok: true, valeur: { source: { revision: 2, elements: [{ nom: 'Portail v2', x: 100, y: 120 }] } } })
+  })
+
+  it('générer efface les positions, fait avancer la révision, garde la cible et pose la stack des applications liées', async () => {
+    const m = monde(['architecte'])
+    const deps = { ...m.deps, assistant: undefined, traces: new JournalIaMemoire() }
+    await m.poser(objets.application({ stack: ['Java', 'Oracle', 'Kafka'] }), objets.gap(), objets.initiative({ liens: [{ type: 'touche', cible: 'APP-001', nature: 'modifie' }] }))
+    await enregistrerSchema(deps)({ initiative: INI, niveau: 'c2', face: 'actuel', revision: 0, contenu: { elements: [el('w', 'application', { x: 10, y: 10 })], relations: [] } as never })
+    await enregistrerSchema(deps)({ initiative: INI, niveau: 'c2', face: 'cible', revision: 0, contenu: { elements: [el('w', 'application')], relations: [] } as never })
+    const r = await genererSchema(deps)({ initiative: INI, niveau: 'c2' })
+    expect(r).toMatchObject({ ok: true, valeur: { source: { revision: 2, genese: { origine: 'manuel' }, face: 'actuel' } } })
+    const app = r.ok ? r.valeur.source.elements.find((e) => e.application === 'APP-001') : undefined
+    expect(app).toMatchObject({ technologies: 'Java · Oracle · Kafka', x: null, y: null })
+    expect((await pieces(m)).map((p) => p.nom)).toContain('schema-c2-INI-001.cible.source.md')
+  })
+
+  it('la stack d\'une boîte liée est jointe par « · » et coupée à 80', async () => {
+    const sortie = JSON.stringify({ elements: [el('a', 'systeme'), el('g', 'externe', { application: 'APP-001' })], relations: [] })
+    const { m, deps } = avec(new AssistantFactice([sortie]))
+    await m.poser(objets.application({ stack: ['x'.repeat(50), 'y'.repeat(50)] }), objets.gap(), objets.initiative({ liens: [{ type: 'touche', cible: 'APP-001', nature: 'modifie' }] }))
+    const r = await genererSchema(deps)({ initiative: INI, niveau: 'c1' })
+    const g = r.ok ? r.valeur.source.elements.find((e) => e.cle === 'g') : undefined
+    expect(g?.technologies).toHaveLength(80)
+    expect(g?.technologies.startsWith('x'.repeat(50))).toBe(true)
+  })
+
+  it('une ancienne source (sans les champs de l\'éditeur) se relit avec les défauts et sa genèse déduite', () => {
+    const ancienne = { niveau: 'c1', titre: 'C1', origine: 'assistant', genereLe: '2026-10-01', elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null }], relations: [] }
+    const md = versOctets(`# C1\n\n\`\`\`json\n${JSON.stringify(ancienne)}\n\`\`\`\n`)
+    expect(sourceDepuisMarkdown(md, 'c1')).toMatchObject({ ok: true, valeur: { face: 'actuel', revision: 0, genese: { origine: 'assistant', le: '2026-10-01' }, elements: [{ technologies: '', x: null, y: null }] } })
+    expect(sourceDepuisMarkdown(md, 'c1', 'cible').ok).toBe(false)
   })
 })

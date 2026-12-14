@@ -222,6 +222,8 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   // Schémas et dossiers
   genererSchema: P('/initiatives/:initiative/schemas/:niveau/generate'),
   regenererSchema: P('/initiatives/:initiative/schemas/:niveau/regenerate'),
+  enregistrerSchema: M('/initiatives/:initiative/schemas/:niveau'),
+  retirerCibleSchema: D('/initiatives/:initiative/schemas/:niveau/target'),
   genererDossier: P('/initiatives/:initiative/generate-file'),
 
   // Slides et exports en lecture (corps = paramètres)

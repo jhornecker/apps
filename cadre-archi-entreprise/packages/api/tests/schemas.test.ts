@@ -67,6 +67,36 @@ describe('schémas C1 et C2 (API)', () => {
   })
 })
 
+describe('éditeur de graphe : enregistrer et retirer la cible (API)', () => {
+  const contenu = { elements: [{ ...el('s', 'systeme'), technologies: 'Java', x: 100, y: 80 }], relations: [] }
+  it('PATCH enregistre, 409 sur révision périmée avec la révision et l\'auteur, cible à part, DELETE la retire', async () => {
+    const { post, get } = await demarrer()
+    const ok = await post('enregistrerSchema', { initiative: 'INI-001', niveau: 'c1', face: 'actuel', revision: 0, contenu })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ revision: 1, source: { origine: 'manuel', face: 'actuel' } })
+    const perime = await post('enregistrerSchema', { initiative: 'INI-001', niveau: 'c1', face: 'actuel', revision: 0, contenu })
+    expect(perime.statusCode).toBe(409)
+    expect(perime.json()).toMatchObject({ erreur: { code: 'conflit_version', revision: 1, par: 'a.durand' } })
+    const cible = await post('enregistrerSchema', { initiative: 'INI-001', niveau: 'c1', face: 'cible', revision: 0, contenu })
+    expect(cible.json()).toMatchObject({ revision: 1, source: { face: 'cible' }, pieces: [{ nom: 'schema-c1-INI-001.cible.source.md' }] })
+    expect((await get('/schemas/INI-001/c1')).json().schema.source.elements[0]).toMatchObject({ x: 100, y: 80, technologies: 'Java' })
+    expect((await post('retirerCibleSchema', { initiative: 'INI-001', niveau: 'c1' })).json()).toEqual({ ok: true })
+  })
+
+  it('403 hors architecte, 400 entrée invalide (face, révision, champ inconnu, position hors borne), cible sans actuel refusée', async () => {
+    const { post } = await demarrer()
+    const base = { initiative: 'INI-001', niveau: 'c1', face: 'actuel', revision: 0, contenu }
+    for (const qui of ['porteur', 'lecteur']) {
+      expect((await post('enregistrerSchema', base, qui)).statusCode).toBe(403)
+      expect((await post('retirerCibleSchema', { initiative: 'INI-001', niveau: 'c1' }, qui)).statusCode).toBe(403)
+    }
+    for (const corps of [{ ...base, face: 'autre' }, { ...base, revision: -1 }, { ...base, extra: 1 }, { ...base, contenu: { elements: [{ ...el('s', 'systeme'), x: 30_000, y: 0 }], relations: [] } }]) {
+      expect((await post('enregistrerSchema', corps)).statusCode, JSON.stringify(corps)).toBe(400)
+    }
+    expect((await post('enregistrerSchema', { ...base, face: 'cible' })).statusCode).toBe(400)
+  })
+})
+
 describe('dossier d\'architecture (API)', () => {
   it('génère une photographie versionnée, dégradée sans assistant ; 400, 403, 404, 503', async () => {
     const { post, rendu } = await demarrer()

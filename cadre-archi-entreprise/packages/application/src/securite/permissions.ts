@@ -251,6 +251,9 @@ export const PERMISSIONS = {
   // Schémas C1 et C2 (L2-E04) : l'assistant propose la structure, l'architecte génère et régénère ; la lecture est ouverte
   genererSchema: ARCHITECTE,
   regenererSchema: ARCHITECTE,
+  // Éditeur de graphe C1/C2 (UX-E22) : enregistrer la face actuelle ou cible, retirer la cible
+  enregistrerSchema: ARCHITECTE,
+  retirerCibleSchema: ARCHITECTE,
   lireSchema: TOUS,
   // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
   genererDossier: ARCHITECTE,

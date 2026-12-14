@@ -22,6 +22,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'etat_incompatible':
     case 'capacite_referencee':
     case 'conflit_modification':
+    case 'conflit_version':
     case 'snapshot_sans_budget':
     case 'annuelle_existante':
     case 'campagne_existante':
