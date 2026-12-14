@@ -2,6 +2,7 @@ import { chiffresBudget, err, ExerciceId, ok, type Result } from '@cadre/domaine
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { exigerBudget } from '../extensions.ts'
+import { libelleEtatEnveloppe } from './libelles-sortie.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { arrondi, chargerCampagne, r, type DepsCampagne } from './campagne.ts'
 import { chargerPeriode, sortieChiffresBudget } from './synthese-campagnes.ts'
@@ -40,6 +41,8 @@ export type SyntheseTotalExercice = {
   readonly projete: number
   /** `sans_enveloppe` : pas de disponible, rien à comparer. */
   readonly etat: 'dedans' | 'depasse' | 'sans_enveloppe'
+  /** L'état en clair (« dans l'enveloppe », « au-dessus de l'enveloppe », « sans enveloppe »). */
+  readonly etatLibelle: string
   readonly resteAAffecter: number | null
   readonly depassement: number
   readonly sommeRestesPortefeuilles: number | null
@@ -62,6 +65,7 @@ export const lireSyntheseExercice =
     const { cadre, lignes } = chargerPeriode(charge.valeur)
     const c = sortieChiffresBudget(chiffresBudget(cadre, lignes))
     const detail = charge.valeur.synthese.detail
+    const etat = c.ecart.etat === 'sans_reference' ? 'sans_enveloppe' : c.ecart.etat
     const avecEnveloppe = c.portefeuilles.filter((p) => p.enveloppe !== null)
     return ok({
       exercice: { id: charge.valeur.exercice.id, titre: charge.valeur.exercice.titre },
@@ -69,7 +73,7 @@ export const lireSyntheseExercice =
       enveloppeGlobale: arrondi(detail.enveloppe), fraisStructure: r(detail.fraisStructure), runExistant: r(detail.runExistant), reliquatsEngages: r(detail.reliquatsEngages),
       disponible: c.disponible, enveloppesPortefeuilles: c.enveloppes, reserveNonAffectee: arrondi(cadre.reserve),
       arbitre: c.arbitre, engage: c.retenu, projete: c.projete,
-      etat: c.ecart.etat === 'sans_reference' ? 'sans_enveloppe' : c.ecart.etat, resteAAffecter: c.ecart.reste, depassement: c.ecart.depassement,
+      etat, etatLibelle: libelleEtatEnveloppe(etat) ?? '', resteAAffecter: c.ecart.reste, depassement: c.ecart.depassement,
       sommeRestesPortefeuilles: avecEnveloppe.length === 0 ? null : avecEnveloppe.reduce((s, p) => s + (p.ecart.reste ?? 0), 0),
       portefeuillesEnDepassement: c.portefeuillesEnDepassement,
       definitions: DEFINITIONS_EXERCICE,

@@ -93,9 +93,10 @@ export const SortieSynthesePortefeuille = z.strictObject({
   projete: z.number().nullable(),
   atterrissage: z.number().nullable(),
   etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']).nullable(),
+  etatLibelle: z.string().nullable(),
   reste: z.number().nullable(),
   depassement: z.number().nullable(),
-  equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable() }).nullable(),
+  equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable(), trimestre: z.string(), ecartTrimestre: z.number().nullable() }).nullable(),
   initiatives: z.array(z.strictObject({ statut: z.string(), libelle: z.string(), nombre: z.number().int() })),
 })
 export const SortieSynthesesPortefeuilles = z.array(SortieSynthesePortefeuille)
@@ -213,7 +214,7 @@ const Montant = z.number().nullable()
 export const SortieSyntheseExercice = z.strictObject({
   exercice: z.strictObject({ id: ExerciceId, titre: z.string() }), unite: z.literal('EUR'),
   enveloppeGlobale: Montant, fraisStructure: z.number(), runExistant: z.number(), reliquatsEngages: z.number(), disponible: Montant, enveloppesPortefeuilles: Montant, reserveNonAffectee: Montant,
-  arbitre: z.number(), engage: z.number(), projete: z.number(), etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']), resteAAffecter: Montant, depassement: z.number(),
+  arbitre: z.number(), engage: z.number(), projete: z.number(), etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']), etatLibelle: z.string(), resteAAffecter: Montant, depassement: z.number(),
   sommeRestesPortefeuilles: Montant, portefeuillesEnDepassement: z.number().int(), definitions: z.record(z.string(), z.string()),
 }) satisfies z.ZodType<SyntheseTotalExercice>
 export const SortieSyntheseCampagnePeriode = z.strictObject({

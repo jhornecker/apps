@@ -144,7 +144,7 @@ const evaluer = (o: Objet, entree: EntreeListerObjets, aujourdhui: DateIso, tech
     if (entree.finSupportAvant !== undefined && (fin === null || !(fin.atteinte || (fin.le !== null && fin.le <= entree.finSupportAvant)))) return null
     return {
       signaux: hors ? [{ code: 'hors_support' }] : [],
-      finSupport: finSupport ?? { le: null, atteinte: false, niveau: null, technologie: null },
+      finSupport: finSupport ?? { le: null, atteinte: false, niveau: null, niveauLibelle: null, technologie: null },
     }
   }
   if (entree.signal !== 'en_retard') return { signaux: [] }

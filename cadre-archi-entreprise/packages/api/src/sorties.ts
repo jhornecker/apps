@@ -26,7 +26,7 @@ export const SortieReferences = z.array(
 const ResumeCapacite = z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite, statut: StatutCapacite })
 
 /** Fin de support d'une application (liste et fiche) : calculée par le serveur à la date du jour, depuis la version de technologie. */
-const SortieFinSupport = z.object({ le: DateIso.nullable(), atteinte: z.boolean(), niveau: NiveauFinDeSupport.nullable(), technologie: z.object({ id: z.string(), titre: z.string() }).nullable() })
+const SortieFinSupport = z.object({ le: DateIso.nullable(), atteinte: z.boolean(), niveau: NiveauFinDeSupport.nullable(), niveauLibelle: z.string().nullable(), technologie: z.object({ id: z.string(), titre: z.string() }).nullable() })
 
 export const SortieFiche = z.object({
   objet: Objet,

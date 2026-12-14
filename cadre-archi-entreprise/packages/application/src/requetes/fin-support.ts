@@ -1,3 +1,4 @@
+import { libelleNiveauFinSupport } from './libelles-sortie.ts'
 import { critereFinDeSupport, finDeSupportApplication, type DateIso, type NiveauFinDeSupport, type Technologie } from '@cadre/domaine'
 import type { Objet } from '@cadre/domaine'
 
@@ -11,6 +12,8 @@ export type FinSupportLigne = {
   readonly atteinte: boolean
   /** Niveau à la date du jour : `supportee`, `moins_de_2_ans` ou `hors_support` (RG-CRI-03). */
   readonly niveau: NiveauFinDeSupport | null
+  /** Le niveau en clair (« hors support », « fin de support dans moins de 2 ans ») : à citer à la place du code. */
+  readonly niveauLibelle: string | null
   /** Technologie dont une version fixe la fin ; nulle pour le repli sur l'année saisie. */
   readonly technologie: { readonly id: string; readonly titre: string } | null
 }
@@ -22,5 +25,5 @@ export const finSupportDe = (app: Application, technologies: readonly Technologi
   const niveau = critereFinDeSupport(fin, aujourdhui)
   const idTechnologie = fin.ref?.split(':')[0]
   const technologie = technologies.find((t) => t.id === idTechnologie)
-  return { le: fin.le, atteinte: niveau === 'hors_support', niveau, technologie: technologie === undefined ? null : { id: technologie.id, titre: technologie.titre } }
+  return { le: fin.le, atteinte: niveau === 'hors_support', niveau, niveauLibelle: libelleNiveauFinSupport(niveau), technologie: technologie === undefined ? null : { id: technologie.id, titre: technologie.titre } }
 }

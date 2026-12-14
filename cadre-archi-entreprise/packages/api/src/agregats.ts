@@ -129,7 +129,7 @@ export const ARGS_CHERCHER_AGREGAT = z.strictObject({
 type Ligne = { id: string; type: string; titre: string; statut: string; extrait?: Record<string, string | number | null>; tags?: string[]; signaux?: unknown[]; finSupport?: unknown }
 const norme = (s: string): string => s.normalize('NFD').replaceAll(/[̀-ͯ]/g, '').toLowerCase()
 
-const COLONNES_PORTEFEUILLE = ['enveloppe', 'arbitre', 'engage', 'projete', 'atterrissage', 'reste', 'depassement', 'budget'] as const
+const COLONNES_PORTEFEUILLE = ['enveloppe', 'arbitre', 'engage', 'projete', 'atterrissage', 'reste', 'depassement', 'etatLibelle', 'budget'] as const
 /** Les synthèses de portefeuille en lignes de liste : titre = libellé, statut = état de l'enveloppe, colonnes = les chiffres calculés par Cadre. */
 const lignesPortefeuilles = (lu: unknown[], statut: string | undefined): Ligne[] =>
   (lu as Record<string, string | number | null>[])
