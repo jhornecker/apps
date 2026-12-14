@@ -5,12 +5,13 @@ import { useI18n } from 'vue-i18n'
 import PropositionsSynthese from '~/components/notation/PropositionsSynthese.vue'
 import { useFormat } from '~/composables/useFormat'
 import { useSignalRevue } from '~/composables/useSignalRevue'
-import { etatAdequation, type Volet } from '~/utils/fiches/adequation-simulee'
+import type { SyntheseAdequationApi } from '~/api/adequation.types'
+import type { Volet } from '~/composables/useAdequationBrouillon'
 import { COULEUR_PRIORITE, type AxeNotation, type SyntheseNotationApi } from '~/utils/notation'
 
 /**
  * Synthèse de l'adéquation dans l'onglet Synthèse de la fiche application (UX-E19, maquette 01) : trois cartes de même hauteur, Poids et état, Adéquation fonctionnelle, Adéquation technique,
- * chacune des deux dernières avec son bouton « Noter » vers le bon onglet. Lecture seule. SIMULÉ en maquette : l'avis général et la date de mise à jour par onglet.
+ * chacune des deux dernières avec son bouton « Noter » vers le bon onglet. Lecture seule : note, avis, mise à jour et poids viennent de la synthèse d'adéquation du serveur ; la liste des critères et les propositions de l'assistant, de la lecture de la notation.
  */
 const props = defineProps<{ id: string; version?: string | null; criticite?: string | null }>()
 const emit = defineEmits<{ noter: [volet: Volet] }>()
@@ -19,10 +20,13 @@ const { date } = useFormat()
 const { texteSignal } = useSignalRevue()
 const api = useApiNotation()
 const lue = ref<SyntheseNotationApi | null>(null)
+const syn = ref<SyntheseAdequationApi | null>(null)
 const erreur = ref(false)
 const charger = async (): Promise<void> => {
   try {
-    lue.value = await api.lireSyntheseNotation({ id: props.id })
+    const [notation, adequation] = await Promise.all([api.lireSyntheseNotation({ id: props.id }), api.lireSyntheseAdequation({ id: props.id })])
+    lue.value = notation
+    syn.value = adequation
     erreur.value = false
   } catch {
     erreur.value = true
@@ -33,14 +37,12 @@ watch(() => [props.id, props.version], () => void charger())
 
 const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((volet) => {
   const axe: AxeNotation | undefined = lue.value?.notation[volet === 'technique' ? 'sante' : 'adequation']
-  const sim = etatAdequation(props.id)
-  const maj = sim.maj[volet]
-  const mois = lue.value?.notation.seuils.delaiRevueMois ?? 12
-  const prochaine = (le: string): string => { const d = new Date(`${le}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + mois); return d.toISOString().slice(0, 10) }
+  const serveur = syn.value?.[volet]
   const criteres = axe?.proposition.comptes.map((c) => t(`notation.critere.${c.critere}`)).join(', ') ?? ''
-  const segments = [1, 2, 3, 4, 5].map((i) => i <= (axe?.retenue ?? 0))
-  const total = volet === 'technique' ? 3 : 3
-  return { volet, axe, avis: sim.avis[volet], maj, prochaine: maj ? prochaine(maj.le) : null, criteres, segments, comptes: axe?.proposition.comptes.length ?? 0, total }
+  const note = serveur?.note ?? null
+  const segments = [1, 2, 3, 4, 5].map((i) => i <= (note ?? 0))
+  const total = 3
+  return { volet, note, mode: serveur?.mode ?? null, avis: serveur?.avis ?? null, revue: serveur?.revue ?? null, criteres, segments, comptes: axe?.proposition.comptes.length ?? 0, total }
 }))
 </script>
 
@@ -50,7 +52,7 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
     @reessayer="charger"
   />
   <div
-    v-else-if="lue"
+    v-else-if="lue && syn"
     class="synthese-notation"
   >
     <Carte :titre="t('adequation.synthese.poids')">
@@ -66,7 +68,7 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
         </dd>
         <dt>{{ t('adequation.synthese.utilisateurs') }}</dt>
         <dd>
-          <b v-if="lue.notation.nombreUtilisateurs">{{ n(lue.notation.nombreUtilisateurs.valeur, 'entier') }}</b>
+          <b v-if="syn.poids.utilisateurs !== null">{{ n(syn.poids.utilisateurs, 'entier') }}</b>
           <span
             v-else
             class="discret"
@@ -75,19 +77,19 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
         <dt>{{ t('adequation.synthese.priorite') }}</dt>
         <dd>
           <Pill
-            v-if="lue.notation.prioriteRefonte"
-            :libelle="t(`notation.priorite.${lue.notation.prioriteRefonte}`)"
-            :couleur="COULEUR_PRIORITE[lue.notation.prioriteRefonte]"
+            v-if="syn.poids.prioriteRefonte"
+            :libelle="t(`notation.priorite.${syn.poids.prioriteRefonte}`)"
+            :couleur="COULEUR_PRIORITE[syn.poids.prioriteRefonte as keyof typeof COULEUR_PRIORITE]"
           />
           <Pill
             v-else
-            :libelle="t('notation.priorite.aucune')"
+            :libelle="t('adequation.synthese.priorite_aucune')"
             couleur="brouillon"
           />
         </dd>
       </dl>
       <p
-        v-for="s in lue.notation.revue.aRevoir ? lue.signaux : []"
+        v-for="s in syn.fonctionnelle.revue.aRevoir || syn.technique.revue.aRevoir ? syn.poids.signaux : []"
         :key="`${s.motif}-${s.ref}`"
         class="revoir"
       >
@@ -121,11 +123,11 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
         </button>
       </template>
       <div class="note">
-        <span class="valeur">{{ c.axe?.retenue ?? t('adequation.symbole.tiret') }}<small>{{ t('adequation.symbole.sur_cinq') }}</small></span>
+        <span class="valeur">{{ c.note ?? t('adequation.symbole.tiret') }}<small>{{ t('adequation.symbole.sur_cinq') }}</small></span>
         <Pill
-          v-if="c.axe?.retenue != null"
-          :libelle="t(c.axe.mode === 'forcee' ? 'adequation.synthese.forcee' : 'adequation.synthese.proposee')"
-          :couleur="c.axe.mode === 'forcee' ? 'attente' : 'brouillon'"
+          v-if="c.note !== null"
+          :libelle="t(c.mode === 'forcee' ? 'adequation.synthese.forcee' : 'adequation.synthese.proposee')"
+          :couleur="c.mode === 'forcee' ? 'attente' : 'brouillon'"
         />
         <span
           v-else
@@ -152,16 +154,16 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
       <blockquote
         v-if="c.avis"
         class="avis"
-        :title="c.avis"
+        :title="c.avis.texte"
         tabindex="0"
       >
         <b>{{ t('adequation.synthese.avis') }}</b>
-        <span class="texte">{{ c.avis }}</span>
+        <span class="texte">{{ c.avis.texte }}</span>
       </blockquote>
       <p
         class="pied discret"
       >
-        {{ c.maj ? `${t('adequation.synthese.maj', { le: date(c.maj.le), par: c.maj.par })} · ${t('adequation.synthese.prochaine', { le: date(c.prochaine ?? c.maj.le) })}` : t('adequation.synthese.jamais_mise_a_jour') }}
+        {{ c.revue?.revueLe ? `${c.avis ? t('adequation.synthese.maj', { le: date(c.revue.revueLe), par: c.avis.par }) : t('adequation.synthese.maj_sans_auteur', { le: date(c.revue.revueLe) })} · ${t('adequation.synthese.prochaine', { le: date(c.revue.prochaineRevue ?? c.revue.revueLe) })}` : t('adequation.synthese.jamais_mise_a_jour') }}
       </p>
     </Carte>
   </div>

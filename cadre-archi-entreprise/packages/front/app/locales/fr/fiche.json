@@ -22,8 +22,6 @@
     "gouvernance": "Gouvernance",
     "mep": "Mises en production",
     "budget": "Budget",
-    "notation": "Notation",
-    "evaluations": "Évaluations",
     "qualification_valeur": "Qualification et valeur",
     "planning_budget": "Planning et budget",
     "realisation": "Réalisation",
@@ -42,7 +40,6 @@
     "capacite": "Capacité métier",
     "lot": "Lot",
     "technologie": "Technologie",
-    "evaluation": "Évaluation d'architecture",
     "portefeuille": "Portefeuille"
   },
   "type_pluriel": {
@@ -56,8 +53,7 @@
     "nc": "Non-conformités",
     "capacite": "Capacités métier",
     "lot": "Lots",
-    "technologie": "Technologies",
-    "evaluation": "Évaluations d'architecture"
+    "technologie": "Technologies"
   },
   "champ": {
     "categorie": "Catégorie",

@@ -71,7 +71,7 @@ describe('CampagneSimplifiee (F18)', () => {
     expect(entete).toContain('enveloppe 6 000')
     expect(entete).toContain('engagé 1 050')
     expect(entete).toContain('projeté 300')
-    expect(entete).toContain('atterrissage 6 200 (+200)')
+    expect(entete).toContain('atterrissage 6 200 · dépassement 200')
     expect(w.findAll('.trimestre.evidence').map((q) => q.text())).toEqual(['T1'])
   })
 

@@ -66,6 +66,13 @@ const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
   if (ok) emit('modifie')
   await charger()
 }
+
+/** Décision porteur (13 déc.) : dépassement et reste à consommer s'affichent toujours en positif, nommés. */
+const libelleAtterrissage = (atterrissage: number, ecart: number | null): string => {
+  const base = f.formaterK(atterrissage)
+  if (ecart === null) return base
+  return t(ecart > 0 ? 'budget.roadmap.entete.atterrissage_depassement' : 'budget.roadmap.entete.atterrissage_reste', { atterrissage: base, montant: f.formaterK(Math.abs(ecart)) })
+}
 </script>
 
 <template>
@@ -117,7 +124,7 @@ const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
                 <span>{{ t('budget.roadmap.entete.enveloppe') }} <b>{{ bandeDe(index).entete?.enveloppe == null ? t('budget.roadmap.indefini') : f.formaterK(bandeDe(index).entete?.enveloppe ?? 0) }}</b></span>
                 <span :title="t('budget.roadmap.entete.engage_aide')">{{ t('budget.roadmap.entete.engage') }} <b>{{ f.formaterK(bandeDe(index).entete?.engage ?? 0) }}</b></span>
                 <span>{{ t('budget.roadmap.entete.projete') }} <b>{{ f.formaterK(bandeDe(index).entete?.projete ?? 0) }}</b></span>
-                <span>{{ t('budget.roadmap.entete.atterrissage') }} <b :class="{ depasse: (bandeDe(index).entete?.ecart ?? 0) > 0 }">{{ t('budget.roadmap.entete.atterrissage_ecart', { atterrissage: f.formaterK(bandeDe(index).entete?.atterrissage ?? 0), ecart: f.ecartK(bandeDe(index).entete?.ecart ?? null) }) }}</b></span>
+                <span>{{ t('budget.roadmap.entete.atterrissage') }} <b :class="{ depasse: (bandeDe(index).entete?.ecart ?? 0) > 0 }">{{ libelleAtterrissage(bandeDe(index).entete?.atterrissage ?? 0, bandeDe(index).entete?.ecart ?? null) }}</b></span>
               </template>
             </p>
             <BlocCampagne

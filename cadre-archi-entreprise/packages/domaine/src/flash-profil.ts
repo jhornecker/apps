@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { estSeanceATenir } from './decisions.ts'
 import { CRITERES_SAISIS } from './notation-champs.ts'
 import type { Role } from './role.ts'
 import { ajouterJours, type DateIso } from './temps.ts'
@@ -30,7 +31,8 @@ export type ProfilFlash = z.infer<typeof ProfilFlash>
 export const CouleurFlash = z.enum(['conforme', 'attente', 'ecart', 'nuance', 'brouillon', 'accent'])
 export type CouleurFlash = z.infer<typeof CouleurFlash>
 
-export const PastilleFlash = z.object({ code: z.string(), n: z.number().optional(), couleur: CouleurFlash })
+/** `periode` : la période du chiffre (trimestre `2027-T2`), écrite à côté du montant pour qu'un « disponible » ne se lise jamais sans son unité de temps. */
+export const PastilleFlash = z.object({ code: z.string(), n: z.number().optional(), periode: z.string().optional(), couleur: CouleurFlash })
 export type PastilleFlash = z.infer<typeof PastilleFlash>
 
 export const LienFlash = z.object({ cle: z.string(), chemin: z.string() })
@@ -177,9 +179,16 @@ export const etatQualificationInitiative = (statut: string): EtatQualification |
 /** Nombre de critères de notation saisis (`CRITERES_SAISIS`) : un critère nul ou absent ne compte pas. */
 export const nombreCriteresSaisis = (criteres: Readonly<Record<string, unknown>>): number => CRITERES_SAISIS.filter((k) => criteres[k] !== undefined && criteres[k] !== null).length
 
-/** RG-FLP-05 : aucun des cinq critères saisis, à qualifier ; de 1 à 4, en cours ; les cinq, qualifiée. */
-export const etatQualificationApplication = (criteresSaisis: number): EtatQualification =>
-  criteresSaisis <= 0 ? 'a_qualifier' : criteresSaisis < CRITERES_SAISIS.length ? 'en_cours' : 'qualifiee'
+/**
+ * RG-FLP-05 (B1, définition de la fiche d'adéquation, la même que la carte TIME) : une application est qualifiée quand ses DEUX notes sont retenues
+ * (adéquation fonctionnelle et santé technique : proposées puis retenues ou forcées, sur la fiche) ; en cours dès qu'un critère est saisi ou qu'une
+ * des deux notes est retenue ; à qualifier sinon. Une note retenue vaut avec ou sans critères : la notation reste libre.
+ */
+export const etatQualificationApplication = (a: { readonly criteresSaisis: number; readonly adequationFonctionnelle: number | null; readonly santeTechnique: number | null }): EtatQualification => {
+  const notes = (a.adequationFonctionnelle === null ? 0 : 1) + (a.santeTechnique === null ? 0 : 1)
+  if (notes === 2) return 'qualifiee'
+  return notes > 0 || a.criteresSaisis > 0 ? 'en_cours' : 'a_qualifier'
+}
 
 // --- Composition ----------------------------------------------------------------------------------------------------------------------------
 
@@ -190,7 +199,7 @@ export type LecturesFlashProfil = {
   readonly simule: readonly string[]
   readonly seances: readonly { date: DateIso; titre: string; typeInstance: string; statut: string; decisions: readonly { statut: string }[] }[]
   readonly initiatives: readonly { id: string; titre: string; statut: string; completude: number; echeance: string | null }[]
-  readonly applications: readonly { id: string; titre: string; criteresSaisis: number }[]
+  readonly applications: readonly { id: string; titre: string; criteresSaisis: number; adequationFonctionnelle: number | null; santeTechnique: number | null }[]
   readonly aArbitrer: readonly { adr: string; titre: string; attenteJours: number; initiative: string | null }[]
   readonly decisionsAArbitrer: { readonly total: number; readonly plusDe30Jours: number }
   readonly couvertureGaps: { readonly couverts: number; readonly total: number }
@@ -202,6 +211,8 @@ export type LecturesFlashProfil = {
   /** Chiffres du budget de l'exercice, lus tels que le serveur les synthétise (`chiffresBudget`) ; absents sans exercice. Utilisés par les profils sans périmètre de portefeuille. */
   readonly budgetExercice?: { readonly disponible: number | null; readonly arbitre: number; readonly depassement: number } | undefined
   readonly ecarts: readonly { libelle: string; ecart: number | null }[]
+  /** Trimestre auquel se rapportent les écarts d'équipes (`2027-T2`). */
+  readonly trimestreEcarts?: string | undefined
   readonly decisionsRecentes: readonly { id: string; titre: string; statut: string; dateDecision: string | null }[]
   /** Enjeux opérationnels servis par une initiative du périmètre (progression : la plus basse de leurs résultats clés). */
   readonly enjeuxServis: readonly { id: string; code: string; titre: string; progression: number | null }[]
@@ -225,14 +236,14 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const actives = l.initiatives.filter((i) => etatQualificationInitiative(i.statut) !== null)
   const iniAQualifier = actives.filter((i) => etatQualificationInitiative(i.statut) === 'a_qualifier')
   const iniEnCours = actives.filter((i) => etatQualificationInitiative(i.statut) === 'en_cours')
-  const appsAQualifier = l.applications.filter((a) => etatQualificationApplication(a.criteresSaisis) === 'a_qualifier')
-  const appsEnCours = l.applications.filter((a) => etatQualificationApplication(a.criteresSaisis) === 'en_cours')
+  const appsAQualifier = l.applications.filter((a) => etatQualificationApplication(a) === 'a_qualifier')
+  const appsEnCours = l.applications.filter((a) => etatQualificationApplication(a) === 'en_cours')
   const appsQualifiees = l.applications.length - appsAQualifier.length - appsEnCours.length
 
   // Échéances de gouvernance : séances planifiées dans l'horizon
   const limite = ajouterJours(l.aujourdhui, HORIZON_FLASH_ECHEANCES_JOURS)
   const demain = ajouterJours(l.aujourdhui, 1)
-  const seances = l.seances.filter((s) => s.statut === 'planifiee' && s.date >= l.aujourdhui && s.date <= limite)
+  const seances = l.seances.filter((s) => estSeanceATenir(s.statut) && s.date >= l.aujourdhui && s.date <= limite)
   const echeances: LigneEcheanceFlash[] = seances.map((s) => {
     const nb = s.decisions.filter((d) => d.statut === 'soumise').length
     return {
@@ -295,8 +306,8 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
       p.ecart === null
         ? { code: 'cout_non_renseigne', couleur: 'attente' }
         : p.ecart < 0
-          ? { code: 'depassement', n: Math.round(-p.ecart / 1000), couleur: 'ecart' }
-          : { code: 'disponible', n: Math.round(p.ecart / 1000), couleur: 'conforme' },
+          ? { code: 'depassement', n: Math.round(-p.ecart / 1000), ...(l.trimestreEcarts === undefined ? {} : { periode: l.trimestreEcarts }), couleur: 'ecart' }
+          : { code: 'disponible', n: Math.round(p.ecart / 1000), ...(l.trimestreEcarts === undefined ? {} : { periode: l.trimestreEcarts }), couleur: 'conforme' },
     indication: null,
     lien: lien(action('equipes'), '/parametrage'),
   }))

@@ -15,7 +15,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 const neutre = { ...F.apercuSeuils, apercu: F.apercuSeuils.actuel }
-const monter = async (ecran = F.ecranSeuils, apercu = (c: string) => (c.includes('delaiRevueMois=6') ? F.apercuSeuils : c.includes('utilisateursMoyenne=5000') ? F.apercuSeuilsRefus : neutre)) => {
+const monter = async (ecran = F.ecranSeuils, apercu = (c: string) => (c.includes('delaiRevueMois=6') ? F.apercuSeuils : c.includes('adequationMax=9') ? F.apercuSeuilsRefus : neutre)) => {
   const lire = api(async (c) => (c.startsWith('parametrage/notation/ecran') ? ecran : apercu(c)))
   const w = mount(SeuilsNotation, { global: global() })
   await flushPromises()
@@ -44,13 +44,13 @@ describe('seuils de la notation', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/modifierSeuilsNotation', 'POST', { seuils: { delaiRevueMois: 6 }, motif: 'Revue semestrielle' })
     expect(lire.mock.calls.filter(([c]) => c === 'parametrage/notation/ecran')).toHaveLength(2)
   })
-  it('seuils incohérents : l’aperçu dit pourquoi et l’enregistrement reste fermé', async () => {
+  it('seuil invalide : l’aperçu dit pourquoi et l’enregistrement reste fermé', async () => {
     const { w } = await monter()
-    await w.find('[data-cle="utilisateursMoyenne"]').setValue('5000')
+    await w.find('[data-cle="adequationMax"]').setValue('9')
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
-    expect(w.text()).toContain('Le seuil de priorité moyenne doit rester sous celui de priorité haute.')
-    expect(w.find('[data-cle="utilisateursMoyenne"]').attributes('aria-invalid')).toBe('true')
+    expect(w.text()).toContain('Cette valeur ne correspond pas au champ choisi.')
+    expect(w.find('[data-cle="adequationMax"]').attributes('aria-invalid')).toBe('true')
     expect(enregistrer(w)?.attributes('disabled')).toBeDefined()
   })
   it('refus du serveur à l’écriture : message affiché', async () => {

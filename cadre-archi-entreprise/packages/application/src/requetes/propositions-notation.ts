@@ -1,11 +1,11 @@
 import {
   avecPropositions, axeDuCritere, AxeNotation, CritereProposable, DateIso, noteProposee, NoteSurCinq, propositionDejaEnPlace, SourceProposition,
-  type Application, type Evaluation, type Technologie,
+  type Application, type Regle, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { Utilisateur } from '../ports/identite.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
-import { entreesProposition, evaluationRetenueDe } from './notation.ts'
+import { entreesProposition } from './notation.ts'
 
 // Propositions de l'assistant à l'écran (UX-E10-F12, LLD N12-6, N12-10, N12-12) : état, effet sur la note proposée, note qui résulterait
 // des propositions en attente d'un axe. Tout est calculé ici ; le front affiche.
@@ -39,10 +39,10 @@ export type PropositionsEcran = z.infer<typeof PropositionsEcran>
 export const AssistantAxe = z.strictObject({ note: NoteSurCinq.nullable(), propositions: z.number().int() })
 export type AssistantAxe = z.infer<typeof AssistantAxe>
 
-type Lu = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; aujourdhui: string }
+type Lu = { technologies: readonly Technologie[]; aujourdhui: string; regles?: readonly Pick<Regle, 'id' | 'famille'>[] | undefined }
 
 const proposee = (app: Application, axe: AxeNotation, lu: Lu) =>
-  noteProposee(axe, entreesProposition(app, lu.technologies, lu.aujourdhui, evaluationRetenueDe(app, lu.evaluations)))
+  noteProposee(axe, entreesProposition(app, lu.technologies, lu.aujourdhui, lu.regles))
 
 /** Propositions en attente qui changeraient quelque chose (ni retenues, ni rejetées, ni déjà en place). */
 const enAttente = (app: Application) => (app.propositionsNotation?.propositions ?? []).filter((p) => p.statut === 'propose' && !propositionDejaEnPlace(app, p))

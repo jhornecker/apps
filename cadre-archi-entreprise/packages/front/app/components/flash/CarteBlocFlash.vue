@@ -14,7 +14,7 @@ const { libelleStatut } = useI18nStatut()
 
 const pastille = (p: PastilleFlash): string => {
   if (p.code.startsWith('statut:')) return libelleStatut('initiative', p.code.slice('statut:'.length))
-  return t(`flash.pastille.${p.code}`, { n: nombre(p.n ?? 0) })
+  return t(`flash.pastille.${p.code}${p.periode === undefined ? '' : '_periode'}`, { n: nombre(p.n ?? 0), periode: (p.periode ?? '').split('-').toReversed().join(' ') })
 }
 const texteLien = (l: LienFlash): string => t(`flash.lien.${l.cle}`)
 const colonnes = computed<Colonne[]>(() => [

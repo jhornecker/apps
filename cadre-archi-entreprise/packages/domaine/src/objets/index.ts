@@ -10,7 +10,6 @@ import { Regle } from './regle.ts'
 import { Instance } from './instance.ts'
 import { Exercice } from './exercice.ts'
 import { Technologie } from './technologie.ts'
-import { Evaluation } from './evaluation.ts'
 import { Idee } from './idee.ts'
 import type { TypeObjet } from '../id.ts'
 
@@ -26,11 +25,11 @@ export * from './instance.ts'
 export * from './nc.ts'
 export * from './exercice.ts'
 export * from './technologie.ts'
-export * from './evaluation.ts'
+export * from './graphe-architecture.ts'
 export * from './idee.ts'
 
 /** Un objet du référentiel, discriminé sur `type`. */
-export const Objet = z.discriminatedUnion('type', [Regle, Enjeu, Capacite, Gap, Application, Initiative, Decision, Instance, Nc, Exercice, Technologie, Evaluation, Idee])
+export const Objet = z.discriminatedUnion('type', [Regle, Enjeu, Capacite, Gap, Application, Initiative, Decision, Instance, Nc, Exercice, Technologie, Idee])
 export type Objet = z.infer<typeof Objet>
 
 export const SCHEMA_PAR_TYPE = {
@@ -45,7 +44,6 @@ export const SCHEMA_PAR_TYPE = {
   nc: Nc,
   exercice: Exercice,
   technologie: Technologie,
-  evaluation: Evaluation,
   idee: Idee,
 } as const satisfies Record<TypeObjet, z.ZodType>
 

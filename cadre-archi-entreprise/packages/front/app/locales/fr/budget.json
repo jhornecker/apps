@@ -38,7 +38,9 @@
   "format": {
     "montant_m": "{valeur} M€",
     "montant_k": "{valeur} k€",
-    "montant_e": "{valeur} €"
+    "montant_e": "{valeur} €",
+    "depassement": "dépassement {valeur}",
+    "reste": "reste {valeur}"
   },
   "unite": {
     "k_euros": "k€",
@@ -795,7 +797,8 @@
       "engage_aide": "build et run nouveau de l'exercice des initiatives retenues",
       "projete": "projeté",
       "atterrissage": "atterrissage",
-      "atterrissage_ecart": "{atterrissage} ({ecart})"
+      "atterrissage_depassement": "{atterrissage} · dépassement {montant}",
+      "atterrissage_reste": "{atterrissage} · reste {montant}"
     },
     "tableau": {
       "enveloppe": "Enveloppe (K€)",

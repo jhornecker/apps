@@ -6,13 +6,14 @@ import AjoutTechnologie from '~/components/notation/AjoutTechnologie.vue'
 import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
-import type { ApercuNotation, Geste, OngletNotationApi, TechnologieUtilisee } from '~/utils/notation'
+import type { AdequationTechniqueApi } from '~/api/adequation.types'
+import type { Geste, OngletNotationApi, TechnologieUtilisee } from '~/utils/notation'
 
 /**
  * Technologies utilisées par l'application (lien `utilise`, maquette 06) et le critère « fin de support » qui s'en déduit, calculé par le serveur.
  * Chaque puce mène à la fiche de la technologie. Ajouter et retirer écrivent tout de suite (`gererLien`), hors du brouillon : la fiche se relit ensuite.
  */
-const props = defineProps<{ application: string; technologies: readonly TechnologieUtilisee[]; ajoutables: OngletNotationApi['ajoutables']; apercu: ApercuNotation; geste: Geste }>()
+const props = defineProps<{ application: string; technologies: readonly TechnologieUtilisee[]; ajoutables: OngletNotationApi['ajoutables']; apercu: AdequationTechniqueApi['apercu']; finDeSupport: AdequationTechniqueApi['finDeSupport']; geste: Geste }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -31,10 +32,10 @@ const alerte = (tec: TechnologieUtilisee): boolean => tec.niveau === 'hors_suppo
 
 /** Fin retenue, nommée par le serveur (« Node.js 22 ») : le front ne découpe aucune référence. */
 const fin = computed(() => {
-  const f = props.apercu.finDeSupport
+  const f = props.finDeSupport
   if (f === null) return null
   const ref = f.objet ?? t('notation.revue.signal.objet_application')
-  const note = props.apercu.sante.proposition.comptes.find((c) => c.critere === 'fin_support')?.valeur ?? null
+  const note = props.apercu.proposition.comptes.find((c) => c.critere === 'fin_support')?.valeur ?? null
   const niveau = t(`notation.niveau.fin_support.${f.niveau}`)
   return f.le === null ? t('notation.fin.calcul_sans_date', { niveau, ref }) : t('notation.fin.calcul', { niveau, ref, le: date(f.le, 'mois'), note: note ?? '' })
 })

@@ -5,7 +5,7 @@ import { creerI18n } from '~/i18n/options'
 
 const i18n = creerI18n()
 const lire = vi.fn(async (url: string) => {
-  if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, atterrissage: 700_000 }], budget: { portefeuillesEnDepassement: 0, ecart: { etat: 'dedans', depassement: 0 }, portefeuilles: [{ portefeuille: 'digital', arbitre: 800_000 }] } } as never
+  if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, atterrissage: 700_000 }], budget: { portefeuillesEnDepassement: 0, nonRetenues: 0, ecart: { etat: 'dedans', depassement: 0 }, portefeuilles: [{ portefeuille: 'digital', arbitre: 800_000, entete: { initiatives: 3, enveloppe: 900_000, engage: 500_000, projete: 300_000, atterrissage: 800_000, ecart: -100_000 } }] } } as never
   if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
   return { complements: { portefeuilles: { digital: { demande: 800_000 } } } }
 })
@@ -70,9 +70,33 @@ describe('récapitulatif en accordéon', () => {
 
   it('le résumé vient de la synthèse budgétaire du serveur : un budget dépassé ne se dit jamais « aucun dépassement »', async () => {
     lire.mockImplementation((async (url: string) => {
-      if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, atterrissage: 700_000 }], budget: { portefeuillesEnDepassement: 0, ecart: { etat: 'depasse', depassement: 318_000 }, portefeuilles: [{ portefeuille: 'digital', arbitre: 800_000 }] } } as never
+      if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, atterrissage: 700_000 }], budget: { portefeuillesEnDepassement: 0, nonRetenues: 0, ecart: { etat: 'depasse', depassement: 318_000 }, portefeuilles: [{ portefeuille: 'digital', arbitre: 800_000, entete: { initiatives: 3, enveloppe: 900_000, engage: 500_000, projete: 300_000, atterrissage: 800_000, ecart: -100_000 } }] } } as never
       if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
       return {}
+    }) as never)
+    const w = monter('arbitrage')
+    await flushPromises()
+    expect(w.text()).not.toContain('aucun dépassement')
+    expect(w.text()).toContain('budget dépassé de')
+  })
+
+  it('A6 : au Suivi, le titre lit l\'atterrissage (un dépassement d\'atterrissage n\'est jamais « aucun dépassement »)', async () => {
+    lire.mockImplementation((async (url: string) => {
+      if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_150_000, atterrissage: 1_191_000, ecartAtterrissage: 41_000 }], atterrissage: { ecart: 41_000 }, budget: { portefeuillesEnDepassement: 0, nonRetenues: 0, ecart: { etat: 'dedans', depassement: 0 }, portefeuilles: [] } } as never
+      if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
+      return { complements: { portefeuilles: {} } }
+    }) as never)
+    const w = monter('suivi')
+    await flushPromises()
+    expect(w.text()).toContain('1 en dépassement')
+    expect(w.text()).not.toContain('aucun dépassement')
+  })
+
+  it('A6 : en Arbitrage aussi, un atterrissage au-dessus du disponible n\'est jamais « aucun dépassement »', async () => {
+    lire.mockImplementation((async (url: string) => {
+      if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_150_000, atterrissage: 1_191_000, ecartAtterrissage: 41_000 }], atterrissage: { ecart: 41_000 }, budget: { portefeuillesEnDepassement: 0, nonRetenues: 0, ecart: { etat: 'dedans', depassement: 0 }, portefeuilles: [] } } as never
+      if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
+      return { complements: { portefeuilles: {} } }
     }) as never)
     const w = monter('arbitrage')
     await flushPromises()

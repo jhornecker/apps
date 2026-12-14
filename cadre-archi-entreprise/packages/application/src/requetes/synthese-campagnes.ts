@@ -1,5 +1,5 @@
 import {
-  atterrissageExercice, bilansFiges, chiffresBudget, ecartMontantBudget, type ChiffresBudget, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
+  atterrissageExercice, bilansFiges, chiffresBudget, ecartMontantBudget, enteteDePortee, type ChiffresBudget, type EnteteBudget, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
   synthesesDeCampagnes, type AtterrissageExercice, type LecturePortefeuille, type PeriodeAOuvrirLue, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -80,7 +80,8 @@ export type BandeauPeriode = {
   /** UX-E04-F21, V5 : base, retenu et écart d'une campagne de période ventilés ; nul pour l'annuelle et une période clôturée. */
   readonly ventilationPeriode: VentilationPeriode | null
 }
-export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice; readonly bandeau: BandeauPeriode }
+/** `entete` : la ligne de pilotage de la portée de la campagne (l'exercice pour l'annuelle), lue dans la synthèse budgétaire unique. */
+export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice; readonly bandeau: BandeauPeriode; readonly entete: EnteteBudget }
 
 const part = (n: number): number => Math.round(n * 10_000) / 10_000
 /** RG-VAR-03 : les compléments du bandeau d'une campagne. */
@@ -112,9 +113,11 @@ const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeriode, li
     return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]
   })
   const autres = new Set(perimetreAnnuelle(charge.exercice, retenues).autres.map((l) => l.initiative))
-  return ventilationAnnuelle(
+  const v = ventilationAnnuelle(
     cadre, charge.exercice, reliquatsParNature(charge.lignes.map((l) => l.montants)), lignes, lignes.filter((l) => autres.has(l.initiative)), sansBudget(retenues, null).length,
   )
+  // A15 : le nombre est LE compteur de la synthèse unique (non retenues, sans budget comprises), pas le seul groupe chiffré de la grille.
+  return { ...v, nonRetenues: { ...v.nonRetenues, nombre: lignes.filter((l) => l.nonRetenue).length } }
 }
 
 const EntreeExercice = z.strictObject({ exercice: ExerciceId })
@@ -162,9 +165,11 @@ export const lireSyntheseCampagne =
     const { cadre, lignes } = chargerPeriode(charge.valeur)
     const s = syntheseDeCampagne(cadre, lignes, periode)
     if (s === undefined) return err({ code: 'objet_introuvable', id: lu.data.campagne })
+    const chiffres = sortieChiffresBudget(chiffresBudget(cadre, lignes))
     const bandeau = bandeauPeriode(s, lignes, cadre.exercice.campagnes.some((c) => c.periode !== 'annuelle' && c.etat === 'en_cours'))
     return ok({
       synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
+      entete: periode === 'annuelle' ? chiffres.entete : enteteDePortee(chiffres, s.portefeuilles.map((p) => p.portefeuille)),
       bandeau: periode === 'annuelle'
         ? { ...bandeau, ventilation: ventilationDeLAnnuelle(charge.valeur, cadre, lignes) }
         : { ...bandeau, ventilationPeriode: ventilationPeriode(cadre, lignes, periode, charge.valeur.exercice.ventilation) },

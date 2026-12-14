@@ -74,23 +74,24 @@ describe('routes des écrans de la notation (UX-E10-L4)', () => {
     const carte = await get('/notation/carte-time?criticite=haute')
     expect(carte.json()).toMatchObject({ points: [{ application: 'APP-001', sante: 5, adequation: 3, propose: 'invest' }] })
     expect((await get('/applications/APP-001/notation/onglet')).json()).toMatchObject({ choix: { sante: 'proposee' }, gestes: { noter: { permis: true } } })
-    const apercu = await get('/applications/APP-001/notation/apercu?dette=forte&sante=proposee&familles=securite:conforme')
+    const apercu = await get('/applications/APP-001/notation/apercu?dette=forte&sante=proposee')
     expect(apercu.statusCode).toBe(200)
-    expect(apercu.json()).toMatchObject({ sante: { proposition: { note: 2, plafonnee: true }, choix: { mode: 'proposee', note: 2 } }, architecture: { note: 5, niveau: 'familles' } })
+    expect(apercu.json()).toMatchObject({ sante: { proposition: { note: 1, plafonnee: false }, choix: { mode: 'proposee', note: 1 } } })
     expect((await get('/applications/APP-001/notation/apercu?dette=enorme')).statusCode).toBe(400)
     expect((await get('/applications/APP-001/notation/synthese', 'lecteur')).json()).toMatchObject({ decisionTime: null, noter: { permis: false, raison: 'role' } })
   })
 
-  it('noterApplication : toute la saisie de l\'onglet en une écriture ; entrée stricte ; architecte', async () => {
+  it('noterApplication : toute la saisie de l\'onglet en une écriture ; entrée stricte', async () => {
     await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })
     const r = await post('noterApplication', {
-      id: 'APP-001', criticite: 'moyenne', nombreUtilisateurs: 900, criteres: { dette: 'forte' }, architecte: 3, familles: [{ cible: 'securite', avis: 'conforme' }],
+      id: 'APP-001', criticite: 'moyenne', nombreUtilisateurs: 900, criteres: { dette: 'forte' },
       sante: { choix: 'proposee', motif: null }, adequation: { choix: null },
     })
     expect(r.statusCode).toBe(200)
-    expect(r.json()).toMatchObject({ criticite: 'moyenne', santeTechnique: 2, retenueSante: { mode: 'proposee' } })
+    expect(r.json()).toMatchObject({ criticite: 'moyenne', santeTechnique: 1, retenueSante: { mode: 'proposee' } })
     expect((await post('noterApplication', { id: 'APP-001', sante: { choix: '9' } })).statusCode).toBe(400)
     expect((await post('noterApplication', { id: 'APP-001', autre: 1 })).statusCode).toBe(400)
+    expect((await post('noterApplication', { id: 'APP-001', architecte: 3 })).statusCode).toBe(400)
     expect((await post('noterApplication', { id: 'APP-001', criticite: 'basse' }, 'lecteur')).statusCode).toBe(403)
   })
 
@@ -118,5 +119,25 @@ describe('routes des écrans de la notation (UX-E10-L4)', () => {
     expect((await get('/applications/APP-001/adequation/technique')).json()).toMatchObject({ conformite: { note: 5, etat: 'calculee' }, graphe: { valide: false } })
     expect((await get('/applications/APP-404/adequation/technique')).statusCode).toBe(404)
     expect((await get('/applications/bidon/adequation/synthese')).statusCode).toBe(400)
+  })
+
+  it('graphe, schéma en slide et NC de la fiche (UX-E19-F03)', async () => {
+    await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })
+    const graphe = {
+      elements: [{ cle: 'util', type: 'acteur', nom: 'Distributeur' }, { cle: 'web', type: 'conteneur', nom: 'Portail' }],
+      echanges: [{ cle: 'e1', de: 'util', vers: 'web', mode: 'utilisation', libelle: 'Consulte' }],
+      contradictions: [],
+    }
+    expect((await post('modifierGrapheApplication', { id: 'APP-001', graphe })).statusCode).toBe(200)
+    expect((await post('modifierGrapheApplication', { id: 'APP-001', graphe: { ...graphe, valideLe: '2026-12-13' } })).statusCode).toBe(400)
+    expect((await post('validerGrapheApplication', { id: 'APP-001' })).json()).toMatchObject({ conformite: { graphe: { valideLe: expect.any(String) } } })
+    const t = await get('/applications/APP-001/adequation/technique')
+    expect(t.json()).toMatchObject({ graphe: { valide: true, schemas: { c1: expect.anything(), c2: expect.anything() } }, gestes: { graphe: { permis: true }, exporter: { permis: true } } })
+    const pptx = await post('exporterSchemaApplication', { id: 'APP-001', niveau: 'c2' })
+    expect(pptx.statusCode).toBe(200)
+    expect(pptx.json()).toMatchObject({ nom: 'APP-001-C2.pptx' })
+    expect((await post('exporterSchemaApplication', { id: 'APP-001', niveau: 'c9' })).statusCode).toBe(400)
+    expect((await post('ouvrirNcDepuisVerdict', { id: 'APP-001', gravite: 'majeure' })).statusCode).toBe(400)
+    expect((await post('validerGrapheApplication', { id: 'APP-001' }, 'lecteur')).statusCode).toBe(403)
   })
 })

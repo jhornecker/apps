@@ -54,9 +54,8 @@ const monter = async () => {
     objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
     initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2', campagneRetenue: 'EXE-2027-A', resteAFaire: { exercice: EXE, arrete: '2026-T4', passe: [] } }),
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
-    objets.application(), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
+    objets.application({ conformite: { graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } } }), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
     Objet.parse({ id: 'IDE-001', type: 'idee', statut: 'a_l_etude', titre: 'Une idée', creeLe: '2026-11-20', creePar: 'x.autre', modifieLe: '2026-11-20', modifiePar: 'x.autre' }),
-    objets.evaluation({ graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } }),
   )
   const actives = { ...m.deps, extensions: TOUTES, portefeuilles: PTF }
   m.horloge.avancer(60)
@@ -75,7 +74,7 @@ type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$)/
+const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$)/
 const ECRITURE = /^(creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer)/
 
 /**
@@ -106,6 +105,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireSyntheseNotation: (c) => c.lireSyntheseNotation({ id: objets.application().id }),
   lireSyntheseAdequation: (c) => c.lireSyntheseAdequation({ id: objets.application().id }),
   lireAdequationFonctionnelle: (c) => c.lireAdequationFonctionnelle({ id: objets.application().id }),
+  apercuAdequationFonctionnelle: (c) => c.apercuAdequationFonctionnelle({ id: objets.application().id }),
+  apercuAdequationTechnique: (c) => c.apercuAdequationTechnique({ id: objets.application().id }),
   lireAdequationTechnique: (c) => c.lireAdequationTechnique({ id: objets.application().id }),
   lireCatalogueTechnologies: (c) => c.lireCatalogueTechnologies(),
   lireTechnologie: (c) => c.lireTechnologie({ id: 'TEC-001' }),
@@ -115,11 +116,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   rechercherProduitsEndoflife: (c) => c.rechercherProduitsEndoflife({ nom: 'Node.js', q: 'nod' }),
   lireEcranSeuils: (c) => c.lireEcranSeuils(),
   apercuSeuilsNotation: (c) => c.apercuSeuilsNotation({}),
-  lireNoteArchitecture: (c) => c.lireNoteArchitecture({ id: objets.application().id }),
-  lireEvaluation: (c) => c.lireEvaluation({ id: 'EVA-001' }),
-  listerEvaluations: (c) => c.listerEvaluations({ application: objets.application().id }),
-  lireOngletEvaluations: (c) => c.lireOngletEvaluations({ id: objets.application().id }),
-  telechargerSchemaEvaluation: (c) => c.telechargerSchemaEvaluation({ id: 'EVA-001', niveau: 'c2' }),
+  exporterSchemaApplication: (c) => c.exporterSchemaApplication({ id: objets.application().id, niveau: 'c1' }),
   decisionsEnAttente: (c) => c.decisionsEnAttente({ groupe: 'instance' }),
   lireEquipes: (c) => c.lireEquipes(),
   lireEcartEquipes: (c) => c.lireEcartEquipes({ trimestre: '2027-T1' }),
@@ -233,7 +230,9 @@ const HOMONYMES: Readonly<Record<string, readonly string[]>> = {
   // `demarrage` du lot = date souhaitée de l'initiative (planification), pas le trimestre de démarrage arbitré du budget.
   lireLotsInitiative: ['demarrage'],
   // `confiance` d'un élément ou d'un échange du graphe d'évaluation (UX-E10-F07) : confiance dans la source, pas celle du chiffrage.
-  lireEvaluation: ['confiance'],
+  // Même graphe, porté par l'application (UX-E19) : confiance dans la source, pas celle du chiffrage.
+  lireAdequationTechnique: ['confiance'],
+  apercuAdequationTechnique: ['confiance'],
 }
 
 /** Parcourt une valeur JSON et relève chaque clé d'extension et chaque objet de type réservé. */

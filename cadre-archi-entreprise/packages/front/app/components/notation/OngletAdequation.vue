@@ -1,0 +1,206 @@
+<script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { AdequationFonctionnelleApi, AdequationTechniqueApi } from '~/api/adequation.types'
+import AvisGeneral from '~/components/notation/AvisGeneral.vue'
+import BandeauAssistant from '~/components/notation/BandeauAssistant.vue'
+import BlocAdequation from '~/components/notation/BlocAdequation.vue'
+import BlocARevoir from '~/components/notation/BlocARevoir.vue'
+import BlocCriticite from '~/components/notation/BlocCriticite.vue'
+import BlocSante from '~/components/notation/BlocSante.vue'
+import ConformiteArchitecture from '~/components/notation/ConformiteArchitecture.vue'
+import OuvrirNcVerdicts from '~/components/notation/OuvrirNcVerdicts.vue'
+import PanneauResultat from '~/components/notation/PanneauResultat.vue'
+import SchemasApplication from '~/components/notation/SchemasApplication.vue'
+import { useAdequationBrouillon, type Volet } from '~/composables/useAdequationBrouillon'
+import type { OngletNotationApi } from '~/utils/notation'
+
+/**
+ * Onglets « Adéquation fonctionnelle » et « Adéquation technique » d'une application (UX-E19) : la saisie est un brouillon local, l'aperçu du serveur se relance
+ * à chaque changement ; « Enregistrer » envoie une seule commande (`noterAdequationFonctionnelle` ou `noterAdequationTechnique`), avis général obligatoire, puis la fiche se relit.
+ * Le front n'affiche que ce que le serveur rend. Les technologies, les propositions de l'assistant et la provenance des critères viennent de la lecture de la notation.
+ */
+const props = defineProps<{ id: string; volet: Volet }>()
+const emit = defineEmits<{ change: [] }>()
+const { t } = useI18n()
+const api = useApiNotation()
+const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+const lu = ref<AdequationFonctionnelleApi | AdequationTechniqueApi | null>(null)
+const notation = ref<OngletNotationApi | null>(null)
+const { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler, envoi, erreur } = useAdequationBrouillon(toRef(props, 'id'), toRef(props, 'volet'), lu)
+const enregistre = ref(false)
+const technique = computed(() => props.volet === 'technique')
+/** Ce qui s'affiche : l'aperçu du brouillon (le serveur calcule), sinon la lecture. */
+const vue = computed(() => apercu.value ?? lu.value)
+const vueTechnique = computed(() => (technique.value ? (vue.value as AdequationTechniqueApi) : null))
+
+const charger = async (): Promise<void> => {
+  try {
+    const [adequation, legacy] = await Promise.all([
+      technique.value ? api.lireAdequationTechnique({ id: props.id }) : api.lireAdequationFonctionnelle({ id: props.id }),
+      api.lireOngletNotation({ id: props.id }),
+    ])
+    lu.value = adequation
+    notation.value = legacy
+    etat.value = 'pret'
+  } catch {
+    etat.value = 'erreur'
+  }
+}
+onMounted(charger)
+watch(() => props.id, () => {
+  etat.value = 'chargement'
+  void charger()
+})
+const relire = async (): Promise<void> => {
+  await charger()
+  emit('change')
+}
+const valider = async (): Promise<void> => {
+  enregistre.value = false
+  // Écrit ou refusé, la fiche se relit : ce qui s'affiche est l'état du serveur (le message d'erreur reste).
+  const ok = await enregistrer()
+  enregistre.value = ok
+  if (ok) await relire()
+}
+const modifiable = computed(() => lu.value?.gestes.noter.permis === true)
+const peutEnregistrer = computed(() => !envoi.value && modifie.value && apercuAJour.value && brouillon.avis.trim() !== '')
+const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
+</script>
+
+<template>
+  <Chargement v-if="etat === 'chargement'" />
+  <Erreur
+    v-else-if="etat === 'erreur' || !lu || !vue || !notation"
+    @reessayer="charger"
+  />
+  <div
+    v-else
+    class="notation"
+  >
+    <div class="grille">
+      <div class="colonne">
+        <BandeauAssistant
+          :discret="(notation.propositions?.enAttente ?? 0) === 0"
+          :application="lu.application.id"
+          :propositions="notation.propositions"
+          :demander="notation.gestes.assistant"
+          :retenir="notation.gestes.propositions"
+          @change="relire"
+        />
+        <p
+          v-if="!modifiable"
+          class="lecture"
+        >
+          {{ t('notation.onglet.lecture_seule') }}
+        </p>
+        <template v-if="!vueTechnique">
+          <BlocAdequation
+            v-model:brouillon="brouillon"
+            :lu="notation"
+            :modifiable="modifiable"
+            @change="relire"
+          />
+          <BlocCriticite
+            v-model:criticite="brouillon.criticite"
+            v-model:utilisateurs="brouillon.utilisateurs"
+            :modifiable="modifiable"
+            :trace-utilisateurs="notation.notation.nombreUtilisateurs"
+          />
+        </template>
+        <template v-else>
+          <BlocSante
+            v-model:brouillon="brouillon"
+            :lu="notation"
+            :vue="vueTechnique"
+            :modifiable="modifiable"
+            @change="relire"
+          />
+          <ConformiteArchitecture
+            v-model:brouillon="brouillon"
+            :conformite="vueTechnique.conformite"
+            :modifiable="modifiable"
+            :application="lu.application.id"
+            :propositions="(lu as AdequationTechniqueApi).propositionsVerdicts"
+            :geste-propositions="(lu as AdequationTechniqueApi).gestes.propositions"
+            @change="relire"
+          >
+            <OuvrirNcVerdicts
+              :id="lu.application.id"
+              :gestes="(lu as AdequationTechniqueApi).gestes"
+              @change="relire"
+            />
+          </ConformiteArchitecture>
+          <SchemasApplication
+            :id="lu.application.id"
+            :graphe="(lu as AdequationTechniqueApi).graphe"
+            :gestes="(lu as AdequationTechniqueApi).gestes"
+            @change="relire"
+          />
+        </template>
+        <AvisGeneral
+          v-model="brouillon.avis"
+          :modifiable="modifiable"
+          :aide="t(technique ? 'adequation.avis.aide_technique' : 'adequation.avis.aide_fonctionnelle')"
+        />
+        <div
+          v-if="modifiable"
+          class="pied"
+        >
+          <button
+            type="button"
+            class="bouton principal"
+            :disabled="!peutEnregistrer"
+            @click="valider"
+          >
+            {{ t('adequation.pied.enregistrer') }}
+          </button>
+          <button
+            type="button"
+            class="bouton"
+            :disabled="envoi || !modifie"
+            @click="annuler"
+          >
+            {{ t('adequation.pied.annuler') }}
+          </button>
+          <span
+            v-if="enregistre && !modifie"
+            role="status"
+            class="ok"
+          >{{ t('adequation.maj.enregistre') }}</span>
+          <span class="espace" />
+          <span class="discret">{{ t('adequation.pied.aide') }}</span>
+          <MessageErreur :message="erreur" />
+        </div>
+      </div>
+      <div class="colonne">
+        <PanneauResultat
+          v-model:retenue="brouillon.retenue"
+          v-model:motif="brouillon.motifRetenue"
+          :apercu="vue.apercu"
+          :modifiable="modifiable"
+          :axe="axe"
+          :titre="t(technique ? 'adequation.note.titre_technique' : 'adequation.note.titre_fonctionnelle')"
+        />
+        <MessageErreur :message="erreurApercu ? t('notation.onglet.apercu_erreur', { erreur: erreurApercu }) : ''" />
+        <BlocARevoir
+          :revue="lu.revue"
+          :avis="lu.avis"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.notation { display: grid; gap: 1rem; }
+.espace { flex: 1; }
+.grille { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
+.colonne { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.lecture { margin: 0; color: var(--texte-secondaire); font-size: 0.88rem; }
+.pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.7rem 1.1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.discret { color: var(--texte-secondaire); font-size: 0.82rem; }
+.ok { color: color-mix(in srgb, var(--statut-conforme) 60%, var(--texte)); font-size: 0.85rem; font-weight: 600; }
+@media (max-width: 62.5rem) { .grille { grid-template-columns: minmax(0, 1fr); } }
+</style>

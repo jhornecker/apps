@@ -1,9 +1,10 @@
 import { AdequationFonctionnelle, AdequationTechnique, SyntheseAdequation, ApercuNotation, ApercuSeuils, CarteTime, EcranSeuils, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
-import { ok, AppId, AvisFamilleArchitecture, AxeNotation, FamilleRegle, NiveauConformite, RegId, CibleAvis, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
+import { GrapheEvaluation, GraviteNc, IssueContradiction, NiveauSchema, TAILLE_MAX_GRAPHE_MARKDOWN, CleElement, ok, AppId, AxeNotation, FamilleRegle, NiveauConformite, RegId, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+import { SortieExportRoadmap } from './sorties.ts'
 
 // Notation des applications (UX-E10-L1) : une route par use case, aucune règle ici (rôles, modes, seuils : dans les use cases).
 
@@ -11,6 +12,7 @@ const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
 const strict = z.strictObject
 const saisieNote = strict({ mode: ModeNote, note: z.number().int().optional(), motif: nul(z.string().max(2000)) })
 const entier = z.number().int()
+const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 
 export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   const criteres = strict({ dette: nul(NiveauDette), stabilite: nul(NiveauStabilite), completude: nul(NiveauCompletude), satisfaction: nul(NiveauSatisfaction), contournements: nul(NiveauContournements) })
@@ -27,34 +29,51 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     criticite: Criticite.optional(),
     nombreUtilisateurs: nul(entier),
     criteres: criteres.optional(),
-    architecte: nul(entier),
-    familles: z.array(strict({ cible: CibleAvis, avis: AvisFamilleArchitecture.nullable() })).max(50).optional(),
     sante: choixAxe.optional(),
     adequation: choixAxe.optional(),
   }), Objet, (c, e) => c.noterApplication(e), { bodyLimit: 16_384 })
   // Onglets d'adéquation de la fiche (UX-E19-F02) : un onglet, une écriture, avis général obligatoire.
   const texte = (max: number) => nul(z.string().max(max))
-  commande(serveur, deps, 'noterAdequationFonctionnelle', strict({
-    id: AppId,
-    avis: z.string().max(4000),
+  const saisieFonctionnelle = {
     criticite: Criticite.optional(),
     nombreUtilisateurs: nul(entier),
     criteres: strict({ completude: nul(NiveauCompletude), satisfaction: nul(NiveauSatisfaction), contournements: nul(NiveauContournements) }).optional(),
-    retenue: choixAxe.optional(),
-  }), Objet, (c, e) => c.noterAdequationFonctionnelle(e), { bodyLimit: 16_384 })
-  commande(serveur, deps, 'noterAdequationTechnique', strict({
-    id: AppId,
-    avis: z.string().max(4000),
+  }
+  const saisieTechnique = {
     criteres: strict({ dette: nul(NiveauDette), stabilite: nul(NiveauStabilite) }).optional(),
     verdicts: z.array(strict({ regle: RegId, niveau: NiveauConformite.nullable(), raison: texte(500), explication: texte(2000) })).max(300).optional(),
     familles: z.array(strict({ famille: FamilleRegle, niveau: NiveauConformite.nullable(), motif: texte(500) })).max(FamilleRegle.options.length).optional(),
     globale: strict({ note: z.number().int().nullable(), motif: texte(1000) }).optional(),
-    retenue: choixAxe.optional(),
-  }), Objet, (c, e) => c.noterAdequationTechnique(e), { bodyLimit: 128 * 1024 })
+  }
+  commande(serveur, deps, 'noterAdequationFonctionnelle', strict({ id: AppId, avis: z.string().max(4000), ...saisieFonctionnelle, retenue: choixAxe.optional() }), Objet,
+    (c, e) => c.noterAdequationFonctionnelle(e), { bodyLimit: 16_384 })
+  commande(serveur, deps, 'noterAdequationTechnique', strict({ id: AppId, avis: z.string().max(4000), ...saisieTechnique, retenue: choixAxe.optional() }), Objet,
+    (c, e) => c.noterAdequationTechnique(e), { bodyLimit: 128 * 1024 })
+  // Aperçus du brouillon (lecture seule, en POST car la saisie est volumineuse) : les mêmes contrôles et la même cascade que l'enregistrement.
+  commande(serveur, deps, 'apercuAdequationFonctionnelle', strict({ id: AppId, ...saisieFonctionnelle }), AdequationFonctionnelle, (c, e) => c.apercuAdequationFonctionnelle(e), { bodyLimit: 16_384 })
+  commande(serveur, deps, 'apercuAdequationTechnique', strict({ id: AppId, ...saisieTechnique }), AdequationTechnique, (c, e) => c.apercuAdequationTechnique(e), { bodyLimit: 128 * 1024 })
+  // Graphe, schémas et NC de la fiche (UX-E19-F03)
+  commande(serveur, deps, 'modifierGrapheApplication', strict({ id: AppId, graphe: GrapheEvaluation }), Objet, (c, e) => c.modifierGrapheApplication(e), { bodyLimit: 256 * 1024 })
+  commande(serveur, deps, 'importerGrapheMarkdownApplication', strict({ id: AppId, markdown: z.string().max(TAILLE_MAX_GRAPHE_MARKDOWN) }), Objet, (c, e) => c.importerGrapheMarkdownApplication(e), { bodyLimit: 1024 * 1024 })
+  commande(serveur, deps, 'trancherContradictionApplication', strict({
+    id: AppId, cle: CleElement, issue: IssueContradiction.nullable(), retenue: nul(z.number().int().min(0).max(4)), question: texte(1000),
+  }), Objet, (c, e) => c.trancherContradictionApplication(e))
+  commande(serveur, deps, 'validerGrapheApplication', strict({ id: AppId }), Objet, (c, e) => c.validerGrapheApplication(e))
+  commande(serveur, deps, 'ouvrirNcDepuisVerdict', strict({ id: AppId, gravite: GraviteNc, regles: z.array(RegId).max(300).optional() }),
+    z.object({ application: Objet, nc: z.array(Objet) }), (c, e) => c.ouvrirNcDepuisVerdict(e))
+  commande(serveur, deps, 'proposerVerdictsApplication', strict({ id: AppId }), z.object({ degrade: z.boolean(), propositions: z.number().int(), sansPreuve: z.number().int() }),
+    (c, e) => c.proposerVerdictsApplication(e), { bodyLimit: 1024, config: limiteStricte(5, 60_000) })
+  commande(serveur, deps, 'retenirVerdictsProposesApplication', strict({ id: AppId, regles: z.array(RegId).min(1).max(300).optional() }),
+    z.object({ application: Objet, retenues: z.array(z.string()), ignorees: z.array(z.string()) }), (c, e) => c.retenirVerdictsProposesApplication(e), { bodyLimit: 16 * 1024 })
+  commande(serveur, deps, 'ecarterVerdictProposeApplication', strict({ id: AppId, regle: RegId }), Objet, (c, e) => c.ecarterVerdictProposeApplication(e))
+  commande(serveur, deps, 'exporterSchemaApplication', strict({ id: AppId, niveau: NiveauSchema }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSchemaApplication(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  })
   commande(serveur, deps, 'marquerNotationRevue', strict({ id: AppId }), Objet, (c, e) => c.marquerNotationRevue(e))
   commande(serveur, deps, 'modifierSeuilsNotation', strict({
     seuils: strict({
-      prioriteRefonte: strict({ adequationMax: entier.optional(), utilisateursHaute: entier.optional(), utilisateursMoyenne: entier.optional() }).optional(),
+      prioriteRefonte: strict({ adequationMax: entier.optional() }).optional(),
       delaiRevueMois: entier.optional(),
       horizonFinSupportMois: entier.optional(),
       synchronisationAuto: z.boolean().optional(),
@@ -101,12 +120,12 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
   lecture(serveur, deps, '/applications/:id/notation/synthese', z.object({ id: AppId }), SyntheseNotation, (c, e) => c.lireSyntheseNotation(e))
   lecture(serveur, deps, '/applications/:id/notation/apercu', z.object({
     id: AppId, dette: court(20), stabilite: court(20), completude: court(20), satisfaction: court(20), contournements: court(20),
-    utilisateurs: court(12), architecte: court(1), familles: court(2000), sante: court(10), adequation: court(10),
+    utilisateurs: court(12), sante: court(10), adequation: court(10),
   }), ApercuNotation, (c, e) => c.apercuNotation(e))
   lecture(serveur, deps, '/parametrage/notation', z.object({}), EtatSeuilsNotation, (c) => c.lireSeuilsNotation())
   // Écran des seuils (maquette 08) et aperçu de l'effet sur le parc avant d'enregistrer.
   lecture(serveur, deps, '/parametrage/notation/ecran', z.object({}), EcranSeuils, (c) => c.lireEcranSeuils())
   lecture(serveur, deps, '/parametrage/notation/apercu', z.object({
-    adequationMax: court(4), utilisateursHaute: court(12), utilisateursMoyenne: court(12), delaiRevueMois: court(4), horizonFinSupportMois: court(4),
+    adequationMax: court(4), delaiRevueMois: court(4), horizonFinSupportMois: court(4),
   }), ApercuSeuils, (c, e) => c.apercuSeuilsNotation(e))
 }

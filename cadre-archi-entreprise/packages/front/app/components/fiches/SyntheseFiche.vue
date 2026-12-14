@@ -50,6 +50,8 @@ const attributsInitiative = computed(() => {
   const tous = calendrier.value === '' ? lignes : [...lignes.slice(0, i + 1), aMettre, ...lignes.slice(i + 1)]
   return tous.map((l) => (l.nom !== null && l.annuaire ? { ...l, texte: l.nom } : l))
 })
+/** Le titre de la carte dit déjà « Description » : un titre identique en tête du texte n'est pas répété. */
+const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')
 </script>
 
 <template>
@@ -107,7 +109,7 @@ const attributsInitiative = computed(() => {
       <Carte :titre="t('fiche.synthese.corps')">
         <Markdown
           v-if="fiche.corps"
-          :source="fiche.corps"
+          :source="sansTitreRedondant(fiche.corps)"
         />
         <CarteTags
           :fiche="fiche"
@@ -138,7 +140,7 @@ const attributsInitiative = computed(() => {
       v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && fiche.corps"
       :titre="t('fiche.synthese.corps')"
     >
-      <Markdown :source="fiche.corps" />
+      <Markdown :source="sansTitreRedondant(fiche.corps)" />
     </Carte>
     <div
       v-if="fiche.type !== 'initiative' && !decisionPorte"

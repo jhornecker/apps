@@ -78,10 +78,13 @@ export const HORIZON_ECHEANCES_JOURS = 30
  * Échéances des instances : les séances encore à tenir (planifiée ou ordre du jour validé), datées d'aujourd'hui jusqu'à `horizonJours` jours plus tard
  * (bornes comprises), dans l'ordre chronologique puis par ID.
  */
+/** LA règle d'une séance « encore à tenir » : planifiée ou ordre du jour validé. Instances et Flash la lisent, pour compter les mêmes séances. */
+export const estSeanceATenir = (statut: string): boolean => statut === 'planifiee' || statut === 'ordre_du_jour_valide'
+
 export const echeancesInstances = <T extends SeanceAgenda>(seances: readonly T[], aujourdhui: DateIso, horizonJours: number = HORIZON_ECHEANCES_JOURS): readonly T[] => {
   const limite = ajouterJours(aujourdhui, horizonJours)
   return seances
-    .filter((s) => (s.statut === 'planifiee' || s.statut === 'ordre_du_jour_valide') && compareDatesIso(s.date, aujourdhui) >= 0 && compareDatesIso(s.date, limite) <= 0)
+    .filter((s) => estSeanceATenir(s.statut) && compareDatesIso(s.date, aujourdhui) >= 0 && compareDatesIso(s.date, limite) <= 0)
     .toSorted((a, b) => compareDatesIso(a.date, b.date) || Number(a.id > b.id) - Number(a.id < b.id))
 }
 

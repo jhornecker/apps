@@ -49,44 +49,6 @@ describe('UX-E10-L1 : fichiers de l\'application et de l\'initiative', () => {
   })
 })
 
-describe('UX-E10-L3 : note d\'architecture et évaluation', () => {
-  it('application : clé architecture omise tant que vide, aller-retour sinon (commentaire nul omis)', () => {
-    expect(serialiser(application())).not.toContain('architecture')
-    const app = application({
-      architecture: {
-        noteArchitecte: { note: 3, commentaire: null, provenance: 'saisi', par: 'a.durand', le: '2026-12-04' },
-        avisFamilles: [{ cible: 'integration', avis: 'ecart_majeur', par: 'a.durand', le: '2026-12-04' }],
-      },
-    })
-    const texte = serialiser(app)
-    expect(texte).toContain('architecture:\n  note_architecte:\n    note: 3')
-    expect(texte).toContain('avis_familles:')
-    expect(texte).not.toMatch(/\bcommentaire:/)
-    expect(analyser(texte)).toEqual({ ok: true, valeur: app })
-  })
-
-  it('évaluation : aller-retour, clés snake_case, clés nulles omises', () => {
-    const brouillon = Objet.parse({ ...communs, id: 'EVA-001', type: 'evaluation', statut: 'brouillon', liens: [{ type: 'porte_sur', cible: 'APP-002' }] })
-    const vide = serialiser(brouillon)
-    for (const cle of ['graphe_valide_le', 'graphe_valide_par', 'validee_le', 'validee_par', 'null']) expect(vide).not.toContain(cle)
-    expect(analyser(vide)).toEqual({ ok: true, valeur: brouillon })
-    const validee = Objet.parse({
-      ...brouillon, statut: 'validee', grapheValideLe: '2026-12-03', grapheValidePar: 'a.durand', valideeLe: '2026-12-04', valideePar: 'a.durand',
-      graphe: {
-        elements: [{ cle: 'front', type: 'conteneur', nom: 'Front' }, { cle: 'crm', type: 'systeme_externe', nom: 'CRM', application: 'APP-001', confiance: 'haute' }],
-        echanges: [{ cle: 'e1', de: 'front', vers: 'crm', mode: 'batch', libelle: 'Export', preuve: { source: 'Dossier', repere: 'diapositive 4' } }],
-        contradictions: [{ cle: 'k1', sujet: 'Mode', porteSur: 'e1', versions: [{ source: 'Dossier' }, { source: 'Entretien' }], issue: 'retenue', retenue: 0 }],
-      },
-      verdicts: [{ regle: 'REG-INT-01', statut: 'ecart', gravite: 'majeure', appui: 'e1', nc: 'NC-011', par: 'a.durand', le: '2026-12-04' }],
-    })
-    const texte = serialiser(validee)
-    expect(texte).toContain('graphe_valide_le: 2026-12-03')
-    expect(texte).toContain('porte_sur: e1')
-    expect(texte).not.toContain('null')
-    expect(analyser(texte)).toEqual({ ok: true, valeur: validee })
-  })
-})
-
 describe('ParametrageNotationFichiers', () => {
   const fichier = () => join(racine, 'parametrage', 'notation.yaml')
 
@@ -96,9 +58,9 @@ describe('ParametrageNotationFichiers', () => {
 
   it('seuil manquant : défaut ; clés snake_case', async () => {
     await mkdir(join(racine, 'parametrage'))
-    await writeFile(fichier(), 'priorite_refonte:\n  utilisateurs_haute: 2000\ndelai_revue_mois: 6\n')
+    await writeFile(fichier(), 'priorite_refonte:\n  adequation_max: 4\ndelai_revue_mois: 6\n')
     const lu = await new ParametrageNotationFichiers(racine).lire()
-    expect(lu).toMatchObject({ source: 'fichier', erreur: null, seuils: { delaiRevueMois: 6, horizonFinSupportMois: 6, prioriteRefonte: { adequationMax: 3, utilisateursHaute: 2000, utilisateursMoyenne: 300 } } })
+    expect(lu).toMatchObject({ source: 'fichier', erreur: null, seuils: { delaiRevueMois: 6, horizonFinSupportMois: 6, prioriteRefonte: { adequationMax: 4 } } })
   })
 
   it('fichier invalide (YAML, valeur, incohérence) : défauts et erreur, jamais d\'exception', async () => {
@@ -134,7 +96,7 @@ describe('ParametrageNotationFichiers', () => {
     const [a, b] = await Promise.all([p.ecrire({ delaiRevueMois: 6 }, trace), p.ecrire({ horizonFinSupportMois: 3 }, trace)])
     expect(a.ok && b.ok).toBe(true)
     expect((await p.lire()).seuils).toMatchObject({ delaiRevueMois: 6, horizonFinSupportMois: 3 })
-    expect(await p.ecrire({ prioriteRefonte: { utilisateursMoyenne: 1000 } }, trace)).toMatchObject({ ok: false, erreur: { detail: 'seuils_incoherents' } })
+    expect(await p.ecrire({ prioriteRefonte: { adequationMax: 9 } }, trace)).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
   })
 
   it('fichier existant invalide : écriture refusée (yaml_invalide), fichier jamais écrasé', async () => {

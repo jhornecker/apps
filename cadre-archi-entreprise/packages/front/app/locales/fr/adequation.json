@@ -9,6 +9,10 @@
     "moyen_court": "Moyennement",
     "non_conforme": "Non conforme",
     "na": "N/A",
+    "moyennement_conforme": "Moyennement conforme",
+    "moyennement_conforme_court": "Moyennement",
+    "non_applicable": "N/A",
+    "raison_na": "Raison (obligatoire)",
     "non_renseigne": "non renseigné"
   },
   "avis": {
@@ -36,6 +40,13 @@
     "enregistre": "Notation enregistrée : la date de mise à jour est tracée.",
     "a_revoir": "À revoir"
   },
+  "nc": {
+    "gravite": "Gravité des non-conformités à ouvrir",
+    "mineure": "Mineure",
+    "moyenne": "Moyenne",
+    "majeure": "Majeure",
+    "ouvrir": "Ouvrir les non-conformités ({n})"
+  },
   "synthese": {
     "poids": "Poids et état",
     "criticite": "Criticité",
@@ -50,6 +61,8 @@
     "criteres": "{n} critères sur {total} renseignés",
     "aucune_note": "Pas encore notée",
     "maj": "Mise à jour le {le} par {par}",
+    "maj_sans_auteur": "Mise à jour le {le}",
+    "priorite_aucune": "Aucune",
     "prochaine": "prochaine {le}",
     "jamais_mise_a_jour": "Jamais mise à jour",
     "avis": "Avis général",
@@ -85,7 +98,9 @@
     "apres_validation": "Après validation, la ligne affiche le niveau forcé avec la pastille « forcé » et le motif au survol. « Suivre le calcul » retire le forçage.",
     "comment": "Comment ça se calcule : les règles notées donnent le niveau de leur famille ; les familles donnent la note globale sur 5 (conforme 5, moyennement 3, non conforme 1 ; N/A ne compte pas). Ici : familles {familles} → {note}. Un niveau forcé ou saisi à la main est marqué et l'emporte sur le calcul.",
     "comment_vide": "Aucune règle ni famille notée : pas encore de note globale.",
-    "regle_niveau": "Verdict de {regle}"
+    "regle_niveau": "Verdict de {regle}",
+    "retiree": "(règle retirée)",
+    "modifier": "Modifier"
   },
   "sante": {
     "titre": "Santé technique",
@@ -95,6 +110,17 @@
     "architecture": "Conformité à l'architecture",
     "architecture_aide": "Détail dans le bloc ci-dessous.",
     "calcule_globale": "note globale d'architecture → {note}"
+  },
+  "proposition_verdict": {
+    "propose": "propose {niveau} : {explication}",
+    "propose_sans_texte": "propose {niveau}",
+    "a_confirmer": "ne tranche pas : {question}",
+    "preuve": "Preuve",
+    "preuve_titre": "Citation relevée par l'assistant",
+    "retenir": "Retenir",
+    "ecarter": "Écarter",
+    "retenir_aria": "Retenir la proposition de l'assistant pour {regle}",
+    "ecarter_aria": "Écarter la proposition de l'assistant pour {regle}"
   },
   "schemas": {
     "titre": "Schémas techniques",
@@ -106,7 +132,11 @@
     "c1": "C1 · Contexte",
     "c2": "C2 · Conteneurs",
     "etiquette": "Niveau du schéma",
-    "export_maquette": "Export non simulé en maquette.",
+    "exporte": "Schéma exporté : {nom}.",
+    "vide": "Pas encore de schéma",
+    "vide_texte": "Le graphe de l'application est vide.",
+    "retenir": "Retenir : {source}",
+    "ignorer": "Ignorer",
     "etat_brouillon": "Brouillon",
     "etat_valide": "Validé le {le}",
     "contradictions": "Contradictions à trancher",

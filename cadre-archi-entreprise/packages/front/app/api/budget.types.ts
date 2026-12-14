@@ -345,11 +345,11 @@ export type LecturePortefeuilleApi = {
   ecartAtterrissage: number | null
 }
 export type EcartMontantBudgetApi = { etat: 'sans_reference' | 'dedans' | 'depasse'; depassement: number; reste: number | null }
-export type ChiffresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi }
+export type ChiffresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi; entete: EnteteBandeApi }
 /** Synthèse budgétaire unique du serveur : tous les écrans la lisent, aucun ne recalcule. */
 export type ChiffresBudgetApi = {
   disponible: number | null; enveloppes: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi
-  portefeuilles: readonly ChiffresPortefeuilleApi[]; portefeuillesEnDepassement: number
+  portefeuilles: readonly ChiffresPortefeuilleApi[]; portefeuillesEnDepassement: number; nonRetenues: number; entete: EnteteBandeApi
 }
 export type SynthesesCampagnesApi = {
   budget: ChiffresBudgetApi
@@ -468,6 +468,8 @@ export type SyntheseCampagnePeriodeApi = {
   synthese: SynthesePeriodeApi
   atterrissage: AtterrissageApi & { portefeuilles: readonly { portefeuille: string | null; ecart: number | null }[] }
   bandeau: BandeauPeriodeApi
+  /** La ligne de pilotage de la portée de la campagne, issue de la synthèse unique. */
+  entete: EnteteBandeApi
 }
 
 // --- Types déplacés de `utils/roadmap-campagne.ts` ---
@@ -729,6 +731,9 @@ export type BilanExerciceApi = {
   portefeuilles: readonly { portefeuille: string; enveloppe: number | null; retenu: number; atterrissage: number; ecart: number | null }[]
   reserve: { enveloppe: number; atterrissage: number | null; ecart: number | null } | null
   total: { disponible: number | null; retenu: number; atterrissage: number | null; ecart: number | null }
+  /** La ligne de pilotage par portefeuille et pour l'exercice, issues de la synthèse unique. */
+  entetes: readonly { portefeuille: string; entete: EnteteBandeApi }[]
+  entete: EnteteBandeApi
 }
 export type ClotureAnnuelleApi = {
   enCours: readonly string[]

@@ -23,8 +23,6 @@ describe('noterApplication', () => {
       nombreUtilisateurs: 1500,
       // Dette forte : la santé proposée tombe à 2 (plafond) ; « = proposée » la retient dans la même écriture.
       criteres: { dette: 'forte' },
-      architecte: 4,
-      familles: [{ cible: 'integration', avis: 'conforme' }],
       sante: { choix: 'proposee' },
       adequation: { choix: 'proposee' },
     })
@@ -36,8 +34,6 @@ describe('noterApplication', () => {
     expect(app).toMatchObject({ criticite: 'moyenne', santeTechnique: 2, retenueSante: { mode: 'proposee', proposee: 2, motif: null }, revueNotationLe: '2026-12-06' })
     expect(app.nombreUtilisateurs?.valeur).toBe(1500)
     expect(app.criteres.dette?.valeur).toBe('forte')
-    expect(app.architecture.noteArchitecte?.note).toBe(4)
-    expect(app.architecture.avisFamilles.map((a) => `${a.cible}:${a.avis}`)).toEqual(['integration:conforme'])
   })
 
   it('forcer garde le motif ; rien de changé : rien d\'écrit', async () => {
@@ -56,14 +52,13 @@ describe('noterApplication', () => {
     const avant = await lire(m)
     const n = (await versions(m)).length
     const refus = [
-      await noterApplication(m.deps)({ id: 'APP-002', criticite: 'moyenne', criteres: { dette: 'forte' }, sante: { choix: 'proposee' }, familles: [{ cible: 'inconnue', avis: 'conforme' }] }),
-      await noterApplication(m.deps)({ id: 'APP-002', criticite: 'moyenne', architecte: 9 }),
+      await noterApplication(m.deps)({ id: 'APP-002', criticite: 'moyenne', criteres: { dette: 'forte' }, sante: { choix: '9' } }),
       await noterApplication(m.deps)({ id: 'APP-002', nombreUtilisateurs: -4, criteres: { stabilite: 'mauvaise' } }),
       await noterApplication(m.deps)({ id: 'APP-002', criticite: 'extreme' }),
       // Pas de note proposée en adéquation pour APP-010 : « = proposée » est refusé, les critères envoyés avec ne sont pas écrits.
       await noterApplication(m.deps)({ id: 'APP-010', criteres: { dette: 'faible' }, adequation: { choix: 'proposee' } }),
     ]
-    expect(refus.map((r) => r.ok)).toEqual([false, false, false, false, false])
+    expect(refus.map((r) => r.ok)).toEqual([false, false, false, false])
     expect((await versions(m)).length).toBe(n)
     expect(await lire(m)).toEqual(avant)
     expect((await lire(m, 'APP-010')).criteres.dette).toBeNull()
