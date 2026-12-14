@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiInstances } from '~/api/instances'
 import { useApiObjets } from '~/api/objets'
+import Pill from '~/components/socle/Pill.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { actionsProposees, ajouterJours, comprendreAction, nomLisible, type OptionGeste } from '~/utils/geste-decision'
@@ -166,10 +167,11 @@ const retirerSeance = async (): Promise<void> => {
       </div>
       <div class="cs gris">
         <span class="t">{{ t('geste_decision.rendre.main_titre') }}
-          <span
+          <Pill
             v-if="actions.some((a) => a.proposee)"
-            class="ia"
-          >{{ t('geste_decision.rendre.propose_n', { n: actions.filter((a) => a.proposee).length }, actions.filter((a) => a.proposee).length) }}</span></span>
+            couleur="nuance"
+            :libelle="t('geste_decision.rendre.propose_n', { n: actions.filter((a) => a.proposee).length }, actions.filter((a) => a.proposee).length)"
+          /></span>
         <ul class="actions">
           <li
             v-for="a in aLaMain"
@@ -258,7 +260,6 @@ h3 { margin: 0.3rem 0 0; font-size: 0.9375rem; }
 .t { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; color: var(--texte-secondaire); }
 .coche { display: flex; gap: 0.4rem; align-items: center; }
 .ia { color: var(--statut-nuance); }
-span.ia { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left: 0.4rem; background: color-mix(in srgb, var(--statut-nuance) 12%, var(--surface)); border-radius: 999px; padding: 0 0.5rem; }
 .actions { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
 .actions li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.6rem; align-items: baseline; padding: 0.2rem 0; border-bottom: 1px dashed var(--bordure); }
 .actions li.ia .qui { color: var(--statut-nuance); }

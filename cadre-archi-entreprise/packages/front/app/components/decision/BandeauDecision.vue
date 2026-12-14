@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Bandeau from '~/components/socle/Bandeau.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import type { FicheVue } from '~/utils/fiches/types'
 import { libellePersonne } from '~/utils/personnes'
@@ -25,7 +26,9 @@ const derniere = computed(() => {
 </script>
 
 <template>
-  <section
+  <Bandeau
+    ton="attente"
+    :fige="rendue"
     class="bandeau"
     :class="{ 'bandeau--rendue': rendue }"
     data-testid="bandeau-decision"
@@ -60,12 +63,10 @@ const derniere = computed(() => {
         ><template v-if="k > 0"> · </template><IdLink :id="i" /></template></span>
       </div>
     </div>
-  </section>
+  </Bandeau>
 </template>
 
 <style scoped>
-.bandeau { padding: 0.9rem 1.1rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-attente) 9%, var(--surface)); }
-.bandeau--rendue { border-color: var(--bordure); background: var(--surface); }
 .question { margin: 0 0 0.7rem; font-size: 1.05rem; font-weight: 700; }
 .rendue { margin: 0 0 0.5rem; font-weight: 600; color: var(--statut-conforme); }
 .trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.7rem; }

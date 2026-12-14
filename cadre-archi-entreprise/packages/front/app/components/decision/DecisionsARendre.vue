@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiInstances } from '~/api/instances'
 import { useApiObjets } from '~/api/objets'
+import Pill from '~/components/socle/Pill.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import { lienFiche } from '~/utils/ids'
 import { nomLisible } from '~/utils/geste-decision'
@@ -52,7 +53,10 @@ onMounted(async () => {
   >
     <header>
       <h2>{{ vue === 'decideur' ? t('geste_decision.flash.titre_rendre') : t('geste_decision.flash.titre_trancher') }}</h2>
-      <span class="compte">{{ lignes.length }}</span>
+      <Pill
+        couleur="attente"
+        :libelle="String(lignes.length)"
+      />
       <span class="aide">{{ vue === 'decideur' ? t('geste_decision.flash.vue_decideur') : t('geste_decision.flash.vue_architecte') }}</span>
     </header>
     <p
@@ -94,7 +98,6 @@ onMounted(async () => {
 .decisions { padding: 0.8rem 1rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-attente) 7%, var(--surface)); }
 header { display: flex; gap: 0.7rem; align-items: baseline; margin-bottom: 0.5rem; }
 h2 { margin: 0; font-size: 1rem; }
-.compte { background: var(--statut-attente); color: var(--couleur-sur-statut); border-radius: 999px; padding: 0 0.55rem; font-size: 0.8125rem; font-weight: 700; }
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }

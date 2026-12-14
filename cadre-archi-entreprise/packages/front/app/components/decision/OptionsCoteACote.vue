@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import Pill from '~/components/socle/Pill.vue'
 import TexteAvecIds from '~/components/socle/TexteAvecIds.vue'
 import { LIGNES_EFFET, type OptionGeste } from '~/utils/geste-decision'
 
@@ -60,10 +61,11 @@ const choisir = (o: OptionGeste): void => { if (!props.figee) emit('choisir', o.
                   aria-hidden="true"
                 />
                 <span class="phrase-tete"><TexteAvecIds :texte="o.phrase" /></span>
-                <span
+                <Pill
                   v-if="o.recommandee"
-                  class="pastille reco-p"
-                >{{ t('geste_decision.options.recommandee') }}</span>
+                  couleur="conforme"
+                  :libelle="t('geste_decision.options.recommandee')"
+                />
               </button>
             </th>
           </tr>
@@ -126,8 +128,6 @@ tbody tr:last-child .o.choisie { border-bottom: 2px solid var(--statut-attente);
 .choix:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .rond { flex: none; width: 0.9rem; height: 0.9rem; margin-top: 0.2rem; border: 2px solid var(--texte-secondaire); border-radius: 50%; }
 .rond.plein { border-color: var(--statut-attente); background: radial-gradient(var(--statut-attente) 45%, transparent 50%); }
-.pastille { font-size: 0.75rem; padding: 0.05rem 0.55rem; border-radius: 999px; white-space: nowrap; }
-.reco-p { background: color-mix(in srgb, var(--statut-conforme) 16%, var(--surface)); color: var(--statut-conforme); }
 .calcule { display: block; font-size: 0.8125rem; color: var(--texte-secondaire); background: color-mix(in srgb, var(--texte-secondaire) 9%, var(--surface)); border-radius: 4px; padding: 0 0.3rem; margin-top: 0.15rem; width: fit-content; }
 .ton-bien { color: var(--statut-conforme); }
 .ton-mal { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
