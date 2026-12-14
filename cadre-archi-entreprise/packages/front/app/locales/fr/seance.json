@@ -30,6 +30,7 @@
   "ajouter_sujet": "Ajouter un sujet à l'ordre du jour (ADR ou initiative)",
   "action_modifier": "Modifier",
   "action_supprimer": "Supprimer",
+  "retirer_de_la_seance": "Retirer de la séance",
   "action_modifier_libelle": "Modifier l'action {libelle}",
   "action_supprimer_libelle": "Supprimer l'action {libelle}",
   "action_ajouter": "Ajouter",

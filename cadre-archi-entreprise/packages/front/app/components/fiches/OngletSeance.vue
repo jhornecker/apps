@@ -13,6 +13,7 @@ import { libellePersonne } from '~/utils/personnes'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
+import PointsSeance from '~/components/decision/PointsSeance.vue'
 import PropositionsTranscription from '~/components/fiches/PropositionsTranscription.vue'
 import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
@@ -206,6 +207,13 @@ const decider = async (adr: string): Promise<void> => {
     <MessageErreur
       :message="message"
     />
+    <PointsSeance
+      v-if="!cloturee"
+      :ids="inscrits.filter((l) => l.type === 'decision').map((l) => l.id)"
+      :retrait="peutGerer && fiche.statut !== 'tenue'"
+      :occupe="occupe"
+      @retirer="retirerInscrit"
+    />
     <ListeGeree
       :titre="t('seance.odj')"
       :colonnes="colonnesInscrits"
@@ -269,7 +277,7 @@ const decider = async (adr: string): Promise<void> => {
           :disabled="occupe"
           @click="retirerInscrit(String(ligne['id']))"
         >
-          {{ t('seance.action_supprimer') }}
+          {{ t('seance.retirer_de_la_seance') }}
         </button>
       </template>
       <template v-if="peutGerer && !cloturee">

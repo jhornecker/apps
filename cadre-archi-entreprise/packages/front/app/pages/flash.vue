@@ -3,6 +3,7 @@ import { useApiFlash } from '~/api/flash'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TuileFlash from '~/components/flash/TuileFlash.vue'
+import DecisionsARendre from '~/components/decision/DecisionsARendre.vue'
 import CarteBlocFlash from '~/components/flash/CarteBlocFlash.vue'
 import type { FlashProfil } from '~/utils/flash-profil'
 import { largeurBloc } from '~/utils/flash-profil'
@@ -57,6 +58,7 @@ onMounted(charger)
         {{ sousTitre }}
       </p>
     </header>
+    <DecisionsARendre />
     <div class="tuiles">
       <TuileFlash
         v-for="tuile in flash.tuiles"

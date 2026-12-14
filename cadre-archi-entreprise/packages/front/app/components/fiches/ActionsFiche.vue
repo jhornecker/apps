@@ -40,7 +40,7 @@ const estInitiative = computed(() => props.objet.type === 'initiative')
 const decisionPorte = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'porte')
 /** Décision d'arbitrage : même en-tête que la porte ; « Rendre la décision » ouvre l'action de décision existante. */
 const decisionArbitrage = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'arbitrage')
-const actionDecider = computed(() => (decisionArbitrage.value && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') ? visibles.value.find((a) => a.commande === 'deciderAdr') : undefined))
+const actionDecider = computed(() => (decisionArbitrage.value && props.objet['arbitrage'] == null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') ? visibles.value.find((a) => a.commande === 'deciderAdr') : undefined))
 const groupee = computed(() => estInitiative.value || decisionPorte.value || decisionArbitrage.value)
 const ouverteDecision = computed(() => decisionPorte.value && props.rendreGeste !== undefined && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 const prochaine = ref<'a' | 'b' | undefined>(undefined)
