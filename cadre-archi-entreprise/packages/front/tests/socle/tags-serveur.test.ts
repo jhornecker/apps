@@ -94,7 +94,7 @@ describe('liste des initiatives : export produit par le serveur', () => {
     const ecrire = vi.fn(async () => ({ nom: 'initiatives-2026-12-10.csv', type: 'text/csv; charset=utf-8', contenuBase64: btoa('a;b'), taille: 3, lignes: 2 }))
     vi.stubGlobal('useApi', () => ({ lire: vi.fn(async (c: string) => (c.startsWith('enjeux-servis') ? { lignes: [] } : LISTE)), ecrire }))
     const ListeObjets = { template: '<div><slot name="outils" /></div>', emits: ['affichage'] }
-    const w = mount(ListeInitiatives, { global: { plugins: [i18n], stubs: { ListeObjets } } })
+    const w = mount(ListeInitiatives, { global: { plugins: [i18n], stubs: { ListeObjets, BandeauDoublonsInitiatives: true } } })
     await flushPromises()
     w.findComponent(ListeObjets).vm.$emit('affichage', {
       colonnes: [{ cle: 'id', libelle: 'ID' }, { cle: 'titre', libelle: 'Titre' }, { cle: 'tag_0', libelle: 'Impact' }, { cle: 'statutTexte', libelle: 'Statut' }],

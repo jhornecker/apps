@@ -1,4 +1,3 @@
-import { useState } from '#imports'
 
 /**
  * Décisions de rapprochement SIMULÉES (maquette) : gardées en mémoire de la session de navigation, rien n'est écrit sur le serveur.
