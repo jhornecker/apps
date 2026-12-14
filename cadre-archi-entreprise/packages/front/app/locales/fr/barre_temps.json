@@ -1,0 +1,7 @@
+{
+  "etat": {
+    "planifiee": "planifiée",
+    "retenue": "retenue",
+    "non_retenue": "non retenue"
+  }
+}
