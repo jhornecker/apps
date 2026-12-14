@@ -134,10 +134,13 @@ describe('schéma propre à une application', () => {
     expect((await app(m)).piecesJointes).toEqual([])
   })
 
-  it('un dépôt à la main sous le nom d\'une source de schéma est refusé (il contournerait le droit et la révision)', async () => {
+  it('un dépôt à la main sous le nom d\'une source de schéma est refusé, sur une application comme sur une initiative (il contournerait le droit et la révision)', async () => {
     const m = await preparer(['porteur', 'architecte'])
     for (const nom of ['schema-c2-APP-001.source.md', 'SCHEMA-c1-INI-001.cible.source.md'])
       expect(await joindreDocument(m.deps)({ id: 'APP-001' as ObjetId, nom, contenu: new Uint8Array([35]) })).toEqual({ ok: false, erreur: { code: 'piece_jointe_refusee', raison: 'nom' } })
     expect((await joindreDocument(m.deps)({ id: 'APP-001' as ObjetId, nom: 'schema-notes.md', contenu: new Uint8Array([35]) })).ok).toBe(true)
+    // Même règle sur une initiative (porteur, 14 décembre) : son schéma ne s'écrit que par enregistrerSchema.
+    for (const nom of ['schema-c2-INI-001.source.md', 'schema-c1-INI-001.cible.source.md'])
+      expect(await joindreDocument(m.deps)({ id: 'INI-001' as ObjetId, nom, contenu: new Uint8Array([35]) })).toEqual({ ok: false, erreur: { code: 'piece_jointe_refusee', raison: 'nom' } })
   })
 })

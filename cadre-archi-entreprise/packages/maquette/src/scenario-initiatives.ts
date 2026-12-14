@@ -47,8 +47,13 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
       { de: 'portail', vers: 'facturation', libelle: 'Récupère les factures', technologie: 'API' },
     ],
   }
-  await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c1-INI-001.source.md', contenuBase64: base64(`# ${sourceC1.titre}\n\nSource du schéma C1 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC1, null, 2)}\n\`\`\`\n`) })
-  // Schéma C2 de la même initiative, pour l'éditeur de schéma. Première version (assistant, sans position) déposée comme source, puis enregistrée à la main
+  // Les sources de schéma ne se déposent plus en pièce jointe (nom réservé, droit d'architecte) : la vraie commande `enregistrerSchema` les écrit.
+  const ecrireSchema = async (niveau: 'c1' | 'c2', face: 'actuel' | 'cible', revision: number, contenu: unknown): Promise<void> => {
+    const r = await routeur.appeler('PATCH', `/initiatives/INI-001/schemas/${niveau}`, { face, revision, contenu }, architecte)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_initiatives: enregistrerSchema ${niveau} ${face} -> ${JSON.stringify(r?.corps)}`)
+  }
+  await ecrireSchema('c1', 'actuel', 0, { elements: sourceC1.elements.map((x) => ({ ...x, technologies: '', x: null, y: null })), relations: sourceC1.relations.map((x) => ({ ...x, mode: null })) })
+  // Schéma C2 de la même initiative, pour l'éditeur de schéma. Première version (sans position) écrite par la vraie commande, puis enregistrée à la main
   // par la vraie commande `enregistrerSchema` : positions, technologies et modes d'échange, puis une cible enregistrée à part (écart actuel → cible, images 1 et 4).
   const sourceC2 = {
     niveau: 'c2', titre: 'C2 · Portail self-service distributeurs', origine: 'assistant', genereLe: '2026-11-09', face: 'actuel', genese: { origine: 'assistant', le: '2026-11-09' }, revision: 1,
@@ -68,12 +73,9 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
       { de: 'api_commandes', vers: 'referentiel_client', libelle: 'Lit les fiches client', technologie: 'REST / JSON' },
     ],
   }
-  await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c2-INI-001.source.md', contenuBase64: base64(`# ${sourceC2.titre}\n\nSource du schéma C2 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC2, null, 2)}\n\`\`\`\n`) })
+  await ecrireSchema('c2', 'actuel', 0, { elements: sourceC2.elements.map((x) => ({ ...x, technologies: '', x: null, y: null })), relations: sourceC2.relations.map((x) => ({ ...x, mode: null })) })
   jour('2026-11-18')
-  const enregistrer = async (face: 'actuel' | 'cible', revision: number, contenu: unknown): Promise<void> => {
-    const r = await routeur.appeler('PATCH', '/initiatives/INI-001/schemas/c2', { face, revision, contenu }, architecte)
-    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_initiatives: enregistrerSchema ${face} -> ${JSON.stringify(r?.corps)}`)
-  }
+  const enregistrer = (face: 'actuel' | 'cible', revision: number, contenu: unknown): Promise<void> => ecrireSchema('c2', face, revision, contenu)
   const boite = (cle: string, nom: string, type: string, description: string, application: string | null, technologies: string, x: number, y: number) => ({ cle, nom, type, description, application, technologies, x, y })
   const flux = (de: string, vers: string, libelle: string, technologie: string, mode: string | null = null) => ({ de, vers, libelle, technologie, mode })
   const boitesActuel = [
