@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiBudget } from '~/api/budget'
 import { useApiObjets } from '~/api/objets'
 import EnjeuxGroupes from '~/components/idees/EnjeuxGroupes.vue'
 import TroisGestes, { type Geste } from '~/components/idees/TroisGestes.vue'
 import { useFormat } from '~/composables/useFormat'
 import { useParametrage } from '~/composables/useParametrage'
 import { useRapprochement } from '~/composables/useRapprochement'
+import { lireCoutTotalDemande } from '~/utils/budget'
 import type { FicheApi } from '~/utils/fiches/types'
 import type { CoupleInitiatives } from '~/utils/rapprochement-simule'
 
@@ -20,6 +22,7 @@ const emit = defineEmits<{ ferme: [] }>()
 const { t } = useI18n()
 const { nombre, echeance } = useFormat()
 const api = useApiObjets()
+const apiBudget = useApiBudget()
 const { charger: chargerParametrage, libelle: libellePortefeuille } = useParametrage()
 const { decider } = useRapprochement()
 /** Les couples à examiner à l'ouverture : la liste ne se raccourcit pas pendant l'examen. */
@@ -31,10 +34,11 @@ const texte = (v: unknown): string => (typeof v === 'string' ? v : '')
 const lireCarte = async (id: string): Promise<Carte> => {
   const f: FicheApi = await api.lireFiche({ id })
   const o = f.objet
-  const valeur = o['valeur'] as { cout?: { build?: number | null } } | undefined
+  // Le coût vient du budget (synthèse budgétaire), jamais de `valeur.cout`
+  const budget = await lireCoutTotalDemande(apiBudget, id).catch(() => null)
   return {
     id, titre: o.titre, statut: o.statut, portefeuille: libellePortefeuille(texte(o['portefeuille'])), sponsor: texte(o['sponsor']),
-    budget: valeur?.cout?.build ?? null,
+    budget,
     applications: f.sortants.filter((s) => s.lien.type === 'touche').map((s) => s.cible?.titre ?? ''),
     enjeux: f.sortants.filter((s) => s.lien.type === 'sert').map((s) => s.cible?.id ?? ''),
     date: texte(o['dateSouhaitee']) || null,
