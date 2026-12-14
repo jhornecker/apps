@@ -220,7 +220,7 @@ describe('RenduDocumentsHttp.lireDiapositive', () => {
   const service = {
     largeur: 12_192_000, hauteur: 6_858_000, nombre_diapositives: 2,
     formes: [{ id: 2, texte: 'Portail', forme: 'rectangle', x: 10, y: 20, l: 300, h: 100 }],
-    connecteurs: [{ depart: 2, arrivee: null, texte: '' }],
+    connecteurs: [{ depart: 2, arrivee: null, texte: '', sens: 'deux', liaison_depart: 'accroche', liaison_arrivee: 'aucune', texte_voisin: 'Lit' }],
     images: [{ type: 'image/png', octets_base64: Buffer.from([1, 2, 3]).toString('base64'), x: 0, y: 0, l: 5, h: 5 }],
   }
 
@@ -232,6 +232,7 @@ describe('RenduDocumentsHttp.lireDiapositive', () => {
     expect(vu?.corps).toEqual({ pptx_base64: Buffer.from(zip).toString('base64'), diapositive: 2 })
     expect(r.ok && r.valeur.nombreDiapositives).toBe(2)
     expect(r.ok && r.valeur.formes[0]).toEqual({ id: 2, texte: 'Portail', forme: 'rectangle', x: 10, y: 20, l: 300, h: 100 })
+    expect(r.ok && r.valeur.connecteurs[0]).toEqual({ depart: 2, arrivee: null, texte: '', sens: 'deux', liaisonDepart: 'accroche', liaisonArrivee: 'aucune', texteVoisin: 'Lit' })
     expect(r.ok && Array.from(r.valeur.images[0]?.octets ?? [])).toEqual([1, 2, 3])
   })
 
@@ -240,6 +241,7 @@ describe('RenduDocumentsHttp.lireDiapositive', () => {
     expect(await via(422, { erreur: 'diapositive_inconnue' })).toEqual({ ok: false, erreur: { code: 'rendu_refuse', raison: 'diapositive_inconnue' } })
     expect(await via(422, { erreur: 'autre' })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
     expect(await via(200, { ...service, formes: [{ id: 'x' }] })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+    expect(await via(200, { ...service, connecteurs: [{ ...service.connecteurs[0], sens: 'arriere' }] })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
     expect(await via(503, {})).toEqual({ ok: false, erreur: { code: 'rendu_indisponible' } })
   })
 })
