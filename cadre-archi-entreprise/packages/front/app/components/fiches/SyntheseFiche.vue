@@ -198,6 +198,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
     <CeQueToucheLiens
       v-if="!edition && fiche.type !== 'initiative' && fiche.type !== 'application' && !decisionRefondue && afficheEnArbre(fiche.type, fiche.sections.length)"
       :fiche="fiche"
+      @change="emit('change')"
     />
     <SectionLiens
       v-for="s in fiche.type === 'initiative' || fiche.type === 'application' || fiche.type === 'capacite' || decisionRefondue || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"

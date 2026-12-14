@@ -345,7 +345,6 @@
   },
   "touche_lien": {
     "pastille": "{titre} ({n})",
-    "enfants": "Sous-capacités",
     "titre": {
       "capacite": "Ce que touche la capacité",
       "gap": "Ce que touche le gap",

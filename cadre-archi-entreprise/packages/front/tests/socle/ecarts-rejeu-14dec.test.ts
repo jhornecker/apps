@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import CeQueToucheArbitrage from '~/components/fiches/CeQueToucheArbitrage.vue'
 import { creerI18n } from '~/i18n/options'
 import { ongletsFiche } from '~/utils/fiches/onglets'
@@ -34,14 +34,12 @@ describe('calendrier : mode « fin »', () => {
 })
 
 describe('fiche capacité : « Ce que touche la capacité »', () => {
-  it('compte applications, enjeux, gaps et sous-capacités', async () => {
-    vi.stubGlobal('useFormatChamp', () => () => '')
+  it('une pastille par liste de liens, avec son nombre', async () => {
     const { default: CeQueToucheLiens } = await import('~/components/fiches/CeQueToucheLiens.vue')
     const ligne = (id: string) => ({ id, titre: id, type: 'application', statut: 'active', champs: [] })
-    const fiche = { id: 'CAP-03', type: 'capacite', sections: [{ cle: 'entrant_sert_application', lignes: [ligne('APP-001'), ligne('APP-002')], colonnes: [] }, { cle: 'entrant_vise_enjeu', lignes: [], colonnes: [] }], hierarchie: { ancetres: [], enfants: [{ id: 'CAP-04', titre: 'Prendre un rendez-vous' }] } } as unknown as FicheVue
-    const w = mount(CeQueToucheLiens, { props: { fiche }, global: { plugins: [i18n], stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' } } } })
+    const fiche = { id: 'CAP-03', type: 'capacite', sections: [{ cle: 'entrant_sert_application', sens: 'entrant', lignes: [ligne('APP-001'), ligne('APP-002')], colonnes: [] }, { cle: 'entrant_vise_enjeu', sens: 'entrant', lignes: [], colonnes: [] }] } as unknown as FicheVue
+    const w = mount(CeQueToucheLiens, { props: { fiche }, global: { plugins: [i18n], stubs: { SectionLiens: true } } })
     expect(w.text()).toContain('(2)')
     expect(w.text()).toContain('(0)')
-    expect(w.text()).toContain('Sous-capacités (1)')
   })
 })
