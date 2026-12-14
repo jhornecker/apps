@@ -3,7 +3,6 @@ import { useApiIdees } from '~/api/idees'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SortieListeIdees } from '~/utils/ideation'
-import DialogueDeposerIdee from '~/components/idees/DialogueDeposerIdee.vue'
 import ListeIdees from '~/components/idees/ListeIdees.vue'
 import MatcherIdees from '~/components/idees/MatcherIdees.vue'
 import MesMatchsIdees from '~/components/idees/MesMatchsIdees.vue'
@@ -18,7 +17,6 @@ const VUES = ['matcher', 'mes_matchs', 'toutes'] as const
 const vue = ref<string>(VUES.find((v) => v === route.query['vue']) ?? 'toutes')
 watch(vue, (v) => { void router.replace({ query: { vue: v } }) })
 const resume = ref<SortieListeIdees | null>(null)
-const depot = ref(false)
 const cle = ref(0)
 const rafraichir = async (): Promise<void> => {
   try {
@@ -34,23 +32,18 @@ const onglets = computed(() => [
   { cle: 'mes_matchs', libelle: t('ideation.onglets.mes_matchs'), ...(resume.value === null ? {} : { compteur: resume.value.matchs }) },
   { cle: 'toutes', libelle: t('ideation.onglets.toutes'), ...(total.value === undefined ? {} : { compteur: total.value }) },
 ])
-const depose = async (id: string): Promise<void> => {
-  depot.value = false
-  await router.push(`/idees/${id}`)
-}
 </script>
 
 <template>
   <div class="idees">
     <div class="entete">
-      <button
+      <NuxtLink
         v-if="resume === null || resume.peutDeposer"
-        type="button"
+        to="/idees/deposer"
         class="bouton principal"
-        @click="depot = true"
       >
         {{ t('ideation.deposer') }}
-      </button>
+      </NuxtLink>
     </div>
     <Onglets
       v-model="vue"
@@ -73,11 +66,6 @@ const depose = async (id: string): Promise<void> => {
         @change="rafraichir"
       />
     </Onglets>
-    <DialogueDeposerIdee
-      v-if="depot"
-      @ferme="depot = false"
-      @depose="depose"
-    />
   </div>
 </template>
 
