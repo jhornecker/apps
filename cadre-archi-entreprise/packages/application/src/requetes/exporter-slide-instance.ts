@@ -1,4 +1,4 @@
-import { err, InstanceId, ok, type Result } from '@cadre/domaine'
+import { err, InstanceId, nomPersonneDesignee, ok, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { DonneesSlideObjet, RenduDocuments } from '../ports/rendu-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -32,7 +32,7 @@ export const exporterSlideInstance =
       return lien?.type === 'inscrit_a' ? [{ adr: d, ordre: lien.ordre ?? 0, duree: lien.dureeMin }] : []
     }).toSorted((a, b) => a.ordre - b.ordre || a.adr.id.localeCompare(b.adr.id))
     const sujets: Record<string, unknown>[] = inscrits.map((i) => ({
-      sujet: COURT(`${i.adr.id} · ${i.adr.titre}`), type: 'decision', duree_min: i.duree ?? null, porteur: COURT(i.adr.decideur), etat: i.adr.statut,
+      sujet: COURT(`${i.adr.id} · ${i.adr.titre}`), type: 'decision', duree_min: i.duree ?? null, porteur: COURT(nomPersonneDesignee(i.adr.decideur) ?? ''), etat: i.adr.statut,
     }))
     for (const l of lu.liens) {
       if (l.type !== 'traite') continue

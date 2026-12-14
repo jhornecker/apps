@@ -13,6 +13,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'validation':
     case 'nc_obligatoire_au_rejet':
     case 'url_invalide':
+    case 'option_titre_double':
+    case 'piece_inconnue':
     case 'chemin_hors_racine':
     case 'piece_jointe_refusee':
       return erreur.code === 'piece_jointe_refusee' && erreur.raison === 'taille' ? 413 : 400
@@ -34,6 +36,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'snapshot_deja_acte':
     case 'nc_bloquante_ouverte':
     case 'version_deja_utilisee':
+    case 'decision_figee':
     case 'maximum_strategiques_atteint':
     case 'strategique_avec_operationnels':
       return 409

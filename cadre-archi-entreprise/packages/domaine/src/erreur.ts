@@ -39,6 +39,12 @@ export type ErreurMetier =
   | { readonly code: 'nc_obligatoire_au_rejet' }
   | { readonly code: 'version_deja_utilisee'; readonly initiative: IniId }
   | { readonly code: 'url_invalide' }
+  /** UX-E21 : options et document d'une décision rendue (acceptée ou rejetée) ne se modifient plus (RG-REV-36, RG-REV-38). */
+  | { readonly code: 'decision_figee'; readonly id: string }
+  /** UX-E21 : deux options d'une même décision portent le même titre (RG-REV-32). */
+  | { readonly code: 'option_titre_double'; readonly titre: string }
+  /** UX-E21 : le document désigne une pièce qui n'est pas jointe à la décision (RG-REV-37). */
+  | { readonly code: 'piece_inconnue'; readonly chemin: string }
   | { readonly code: 'nc_acceptee_sans_adr'; readonly nc: NcId }
   /** Seul un ADR (décision de type `adr`) porte le lien `accepte` vers une NC. */
   | { readonly code: 'accepte_hors_adr'; readonly decision: DecisionId }

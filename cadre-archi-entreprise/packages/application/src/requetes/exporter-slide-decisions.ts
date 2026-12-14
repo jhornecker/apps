@@ -1,4 +1,4 @@
-import { ok, type Result } from '@cadre/domaine'
+import { nomPersonneDesignee, ok, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { DonneesSlideObjet, RenduDocuments } from '../ports/rendu-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -47,7 +47,7 @@ export const exporterSlideDecisions =
         cartes: attente.flatMap((a) => {
           const d = decisions.get(a.adr)
           return d === undefined ? [] : [{
-            titre: COURT(a.titre), statut: d.statut, texte: resumeCorps(d.corps), decideur: COURT(d.decideur), reference: d.id,
+            titre: COURT(a.titre), statut: d.statut, texte: resumeCorps(d.corps), decideur: COURT(nomPersonneDesignee(d.decideur) ?? ''), reference: d.id,
             bloque: a.bloquant ? a.initiative : null, attente_jours: a.attenteJours,
           }]
         }),

@@ -3,7 +3,7 @@ import { InstanceId, LotIniId, NcId, RelIniId, type IniId } from './id.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { DateIso } from './temps.ts'
-import { Personne } from './objets/commun.ts'
+import { Personne, UrlHttps } from './objets/commun.ts'
 
 // Mises en production et comité de mise en production (UX-E16, LLD `docs/lld/mises-en-production.md`) : le serveur calcule l'état des
 // releases, le blocage et les gestes permis ; le front affiche tel quel. Aucune règle n'est écrite côté front.
@@ -14,15 +14,8 @@ export const TYPES_DOCUMENT_GOUVERNANCE = ['hld', 'securite', 'conformite'] as c
 export const TypeDocumentGouvernance = z.enum(TYPES_DOCUMENT_GOUVERNANCE)
 export type TypeDocumentGouvernance = z.infer<typeof TypeDocumentGouvernance>
 
-/**
- * Lien externe : https seulement, hôte non vide, sans identifiants, espace, caractère de contrôle ni barre oblique inverse dans l'hôte, 2 000 caractères
- * au plus (RG-MEP-014). Cadre ne le télécharge jamais.
- */
-export const UrlHttps = z
-  .string()
-  .max(2000)
-  .regex(/^https:\/\/[^\s\p{Cc}/?#@:\\]+(?::\d{1,5})?(?:[/?#][^\s\p{Cc}]*)?$/u, { message: 'url_invalide' })
-export type UrlHttps = z.infer<typeof UrlHttps>
+// `UrlHttps` vit dans `objets/commun.ts` (réutilisé par le document d'une décision, UX-E21) ; ré-export pour ne rien casser.
+export { UrlHttps } from './objets/commun.ts'
 
 export const DocumentLie = z.strictObject({
   url: UrlHttps,

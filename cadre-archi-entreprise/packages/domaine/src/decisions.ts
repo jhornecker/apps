@@ -20,7 +20,7 @@ export const TYPES_INSTANCE_ARCHITECTURE: readonly TypeInstance[] = ['revue_arch
 export const TYPES_DECISION_BUDGET: readonly TypeDecision[] = ['arbitrage_budgetaire']
 
 const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['arbitrage', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire']
-const TOUS_TYPES_INSTANCE: readonly TypeInstance[] = ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep']
+const TOUS_TYPES_INSTANCE: readonly TypeInstance[] = ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement']
 
 export const typesDecisionDisponibles = (extensions: readonly Extension[]): readonly TypeDecision[] =>
   TOUS_TYPES_DECISION.filter((t) =>
@@ -49,7 +49,7 @@ export const instanceParDefaut = (type: TypeDecision): TypeInstance => {
     case 'arbitrage_budgetaire':
       return 'comite_portefeuille'
     case 'porte':
-      return 'comite_dsi'
+      return 'comite_investissement'
     case 'avis_architecture':
     case 'adr':
       return 'revue_architecture'

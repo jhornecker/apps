@@ -1,4 +1,4 @@
-import { ok, type Decision, type DecisionId, type Objet, type PieceJointe, type Result, type Instance, type InstanceId } from '@cadre/domaine'
+import { nomPersonneDesignee, ok, type Decision, type DecisionId, type Objet, type PieceJointe, type Result, type Instance, type InstanceId } from '@cadre/domaine'
 import { charger, enEcriture, enregistrer, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { TYPES_AUTORISES } from '../documents/pieces-jointes.ts'
 import type { DonneesAdr, DonneesPackRevue, RenduDocuments } from '../ports/rendu-documents.ts'
@@ -48,7 +48,7 @@ const donneesAdr = async (deps: DepsEcriture, adr: Decision): Promise<DonneesAdr
   }
   const s = sections(adr.corps)
   return {
-    id: adr.id, titre: adr.titre, statut: adr.statut, decideur: adr.decideur, initiative,
+    id: adr.id, titre: adr.titre, statut: adr.statut, decideur: nomPersonneDesignee(adr.decideur) ?? '', initiative,
     contexte: s.get('contexte') ?? '', options: s.get('options') ?? '', decision: s.get('decision') ?? '', consequences: s.get('consequences') ?? '',
     reglesEnEcart: regles,
   }
@@ -112,7 +112,7 @@ export const genererPackRevue =
 
     // Rang continu : les ADR dans leur ordre inscrit, puis les initiatives traitées.
     const sujets: DonneesPackRevue['sujets'][number][] = inscrits.map((i, n) => ({
-      ordre: n + 1, id: i.adr.id, type: 'decision', titre: i.adr.titre, dureeMin: i.dureeMin ?? undefined, decideur: i.adr.decideur, statut: i.adr.statut,
+      ordre: n + 1, id: i.adr.id, type: 'decision', titre: i.adr.titre, dureeMin: i.dureeMin ?? undefined, decideur: nomPersonneDesignee(i.adr.decideur) ?? '', statut: i.adr.statut,
     }))
     for (const l of r.liens) {
       if (l.type !== 'traite') continue

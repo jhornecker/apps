@@ -80,7 +80,7 @@ export const rassemblerFaits = async (
     applications: applications.map(({ app, effet }) => ({ id: app.id, titre: app.titre, nature: app.nature, hebergement: app.hebergement, time: app.time, effet })),
     regles: regles.map(({ regle, evaluation }) => ({ id: regle.id, titre: regle.titre, force: regle.force, evaluation })),
     nonConformites: ncs.map((n) => ({ id: n.id, titre: n.titre, gravite: n.gravite, statut: n.statut })),
-    adrs: adrs.map((a) => ({ id: a.id, titre: a.titre, statut: a.statut, decideur: a.decideur })),
+    adrs: adrs.map((a) => ({ id: a.id, titre: a.titre, statut: a.statut, decideur: nomPersonneDesignee(a.decideur) ?? '' })),
     schemas,
   }
 }

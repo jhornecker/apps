@@ -53,7 +53,7 @@ describe('extension Architecture : actions, créations, filtres', () => {
   it('inactive : ni ADR ni revue d\'architecture à la création ; les autres types restent', () => {
     const decision = creationVisible('decision', ['architecte'], [])
     expect(decision?.champs.find((c) => c.cle === 'typeDecision')?.options).toEqual(['arbitrage', 'porte', 'avis_architecture'])
-    expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'typeInstance')?.options).toEqual(['comite_portefeuille', 'comite_dsi', 'comite_mep'])
+    expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'typeInstance')?.options).toEqual(['comite_portefeuille', 'comite_dsi', 'comite_mep', 'comite_investissement'])
     // La configuration d'origine n'est pas modifiée.
     expect(CREATIONS['decision']?.champs.find((c) => c.cle === 'typeDecision')?.options).toContain('adr')
   })

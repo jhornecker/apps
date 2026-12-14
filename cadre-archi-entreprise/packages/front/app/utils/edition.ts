@@ -44,7 +44,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     sous('valeur.valeurAttendue', long('valeur.valeurAttendue')), sous('valeur.horizonMois', nombre('valeur.horizonMois')),
     CORPS,
   ],
-  decision: [texte('titre', true), texte('decideur', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture'], false), parametre('portefeuille', 'portefeuilles'), TAGS, CORPS],
+  decision: [texte('titre', true), texte('decideur', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_investissement'], false), parametre('portefeuille', 'portefeuilles'), TAGS, CORPS],
   gap: [texte('titre', true), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), long('etatActuel', true), long('etatCible', true), TAGS, CORPS],
   enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), personne('porteur'), nombre('horizon'), TAGS, CORPS],
   capacite: [
@@ -56,7 +56,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     personne('responsable'), date('echeance'), TAGS, CORPS,
   ],
   instance: [
-    texte('titre', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep']), choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false),
+    texte('titre', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement']), choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false),
     parametre('portefeuille', 'portefeuilles'), date('date', true),
     nombre('dureeMin', true), liste('membres'), TAGS, CORPS,
   ],

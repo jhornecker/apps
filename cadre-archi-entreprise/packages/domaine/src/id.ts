@@ -35,6 +35,10 @@ export const CampagneId = z.string().regex(/^EXE-\d{4}-(?:A|T[1-4]|S[12])$/).bra
 export type CampagneId = z.infer<typeof CampagneId>
 
 /** Lot d'initiative (`INI-009-L1`) : adressable, rangé dans le fichier de l'initiative, jamais un type d'objet. Distinct du `LotId` d'un lot d'import. */
+/** Option d'une décision (`O1`, `O2`…), numérotée dans la décision et jamais réutilisée (UX-E21, RG-REV-32). */
+export const OptionId = z.string().regex(/^O[1-9]\d{0,3}$/).brand<'OPT'>()
+export type OptionId = z.infer<typeof OptionId>
+
 export const LotIniId = z.string().regex(/^INI-\d{3,}-L[1-9]\d{0,3}$/).brand<'LOT'>()
 export type LotIniId = z.infer<typeof LotIniId>
 
