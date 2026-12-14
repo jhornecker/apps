@@ -40,6 +40,8 @@ const { charger: chargerParametrage, libelle } = useParametrage()
 const { edition, mode } = useModeEdition()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
+/** Extension inactive : la page part vers le Flash, elle n'affiche rien. */
+const redirige = ref(false)
 const exercices = ref<readonly ResumeExerciceApi[]>([])
 /** Annoncé par le serveur (rôle architecte ou décideur) : le front ne connaît aucun rôle ; `creerExercice` revalide. */
 const peutCreer = ref(false)
@@ -107,12 +109,13 @@ const chargerSnapshots = async (): Promise<void> => {
 
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
-  await chargerExtensions()
+  // Extensions et paramétrage partent ensemble (pas de cascade) ; la page affiche « Chargement » tout ce temps, jamais un écran blanc.
+  await Promise.all([chargerExtensions(), chargerParametrage()])
   if (!active('budget')) {
+    redirige.value = true
     await navigateTo('/flash')
     return
   }
-  await chargerParametrage()
   try {
     const liste = await api.listerExercices()
     exercices.value = liste.exercices
@@ -204,7 +207,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
 
 <template>
   <div
-    v-if="active('budget')"
+    v-if="active('budget') || (etat === 'chargement' && !redirige)"
     class="budget"
   >
     <Chargement v-if="etat === 'chargement'" />
