@@ -29,7 +29,7 @@ describe('proposerDecisionRevue', () => {
     await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: DUREE })
     const r = await proposerDecisionRevue(m.deps)({ revue: E1, issue: 'go' })
     expect(r.ok && r.valeur).toMatchObject({
-      typeDecision: 'porte', statut: 'brouillon', titre: 'Porte B · Lancement · Portail distributeur', options: [{ id: 'O1', recommandee: true, demande: null }], compteurOptions: 1, decideur: 'a_designer',
+      typeDecision: 'porte', statut: 'brouillon', titre: 'Porte B · Lancement · Portail distributeur', options: [{ id: 'O1', recommandee: true, demande: null }], compteurOptions: 1, decideur: null,
     })
     expect(r.ok && r.valeur.liens).toMatchObject([{ type: 'franchit', cible: 'INI-001', revue: 'INI-001-E1', issue: 'go' }, { type: 'inscrit_a', cible: SEANCE, issue: null }])
   })

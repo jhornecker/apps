@@ -43,10 +43,10 @@ describe('lireRevues', () => {
     expect(revue?.seancesPossibles.map((s) => s.id)).toEqual(['INS-01', 'INS-02'])
     expect(revue?.attendus.find((a) => a.code === 'cadrage')).toMatchObject({ auto: false, statut: 'non_demarre', forcer: null })
     expect(revue?.attendus.find((a) => a.code === 'lots')).toMatchObject({ auto: true, statut: 'fourni' })
-    // Le lecteur ne peut rien faire ; l'architecte peut tout, sauf le dossier (livré par R5).
+    // Le lecteur ne peut rien faire ; l'architecte peut tout, dossier compris.
     expect(revue?.gestes.modifier).toEqual({ permis: false, raison: 'role' })
     const gestes = (await lire(m, ['architecte'], 'a.durand')).revues[0]?.gestes
-    expect(gestes).toMatchObject({ modifier: { permis: true }, retirer: { permis: true }, demanderAvis: { permis: true }, proposerDecision: { permis: true }, preparerDossier: { permis: false, raison: 'a_venir' } })
+    expect(gestes).toMatchObject({ modifier: { permis: true }, retirer: { permis: true }, demanderAvis: { permis: true }, proposerDecision: { permis: true }, preparerDossier: { permis: true } })
     expect(gestes?.issuesProposables.find((g) => g.issue === 'go')?.geste.permis).toBe(true)
     expect(gestes?.issuesProposables.map((g) => g.issue)).toEqual(['go', 'go_reserves', 'go_partiel', 'ajourne', 'no_go'])
     // Le porteur de l'initiative modifie, mais ne propose pas la décision (architecte seulement).

@@ -18,7 +18,6 @@ import {
   type Regle,
   type Result,
   type AvisArchitecture,
-  type IssuePorte,
   type Initiative,
   type Objet,
 } from '@cadre/domaine'
@@ -177,8 +176,6 @@ export type EntreeDeciderAdr = {
   dateRevue?: DateIso | undefined
   /** Tâches d'instruction complémentaire : **au moins une** quand la décision est reportée ou qu'un complément est demandé. */
   taches?: readonly NouvelleTache[] | undefined
-  /** Décision de porte acceptée : issue tranchée par l'instance (go, go avec réserves, ajourné, no-go) ; absente : l'issue proposée dans le lien. */
-  issuePorte?: IssuePorte | undefined
   /** Avis d'architecture accepté : teneur de l'avis ; absente : l'avis proposé dans le lien. */
   avis?: AvisArchitecture | undefined
 }
@@ -256,13 +253,12 @@ const reglesEvoluees = async (deps: DepsEcriture, adr: Decision, issue: IssueDec
 }
 
 /**
- * L4-E10 : accepter une décision de porte fait avancer le cycle de validation de l'initiative ; accepter un avis d'architecture
- * remplit le prérequis de la porte B. Lu et validé avant la première écriture ; une cible disparue n'empêche pas la décision
+ * Accepter un avis d'architecture le rattache à la revue visée (prérequis de la porte B) ; la décision d'une revue se rend par `rendreDecisionRevue`. Lu et validé avant la première écriture ; une cible disparue n'empêche pas la décision
  * (alerte `porte_sans_effet` à la lecture).
  */
 const effetSurInitiative = async (deps: DepsEcriture, adr: Decision, issue: IssueDecision, entree: EntreeDeciderAdr, liens: Lien[], decideur: string): Promise<Result<{ initiative: Initiative | null; liens: Lien[] }, ErreurCommande>> => {
   if (issue !== 'accepte' || adr.statut !== 'soumise') return ok({ initiative: null, liens })
-  const effet = await effetValidation(deps, adr, { issuePorte: entree.issuePorte, avis: entree.avis })
+  const effet = await effetValidation(deps, adr, { avis: entree.avis })
   if (!effet.ok) return effet
   if (effet.valeur === null) return ok({ initiative: null, liens })
   const { lien, initiative } = effet.valeur

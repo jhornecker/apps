@@ -127,7 +127,7 @@ export const proposerDecisionRevue =
         deps, idDecision,
         {
           id: idDecision, type: 'decision', typeDecision: 'porte', statut: 'brouillon', titre: `${libelle} · ${i.titre}`.slice(0, 200),
-          decideur: e.decideur ?? 'a_designer', typeInstance: revue.instance ?? (revue.type === 'intermediaire' ? c.param.revues.intermediaire.instance : c.param.portes[revue.type].instance),
+          decideur: e.decideur ?? null, typeInstance: revue.instance ?? (revue.type === 'intermediaire' ? c.param.revues.intermediaire.instance : c.param.portes[revue.type].instance),
           portefeuille: i.portefeuille, corps: corpsRevue(i, revue, libelle, issue, score),
           options: [{ id: 'O1', titre: 'Demande du projet', resume: '', recommandee: true, demande: null }], compteurOptions: 1,
           liens: [franchit, ...(inscrite && revue.seance !== null ? [{ type: 'inscrit_a' as const, cible: revue.seance, ordre: null, dureeMin: null, issue: null }] : [])],

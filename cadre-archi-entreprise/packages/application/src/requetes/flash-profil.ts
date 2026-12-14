@@ -74,8 +74,26 @@ const progressionMinimale = (resultatsCles: readonly { readonly progression: num
   return progressions.length === 0 ? null : Math.min(...progressions)
 }
 
-const seancesDuPerimetre = (agenda: Sources['agenda'], dansPortefeuille: (code: string | null) => boolean): LecturesFlashProfil['seances'] =>
-  (agenda?.seances ?? []).filter((x) => dansPortefeuille(x.portefeuille)).map((x) => ({ date: x.date, titre: x.titre, typeInstance: x.typeInstance, statut: x.statut, decisions: x.decisions.map((d) => ({ statut: d.statut })) }))
+/**
+ * Revues d'engagement ouvertes (UX-E21) inscrites à chaque séance, sans décision soumise à l'ordre du jour : la séance a quelque chose à préparer même quand aucune décision
+ * n'est encore prête (LLD § 2.9). Les revues sont celles des initiatives que la personne peut lire.
+ */
+const revuesSansDecisionSoumise = (initiatives: Sources['initiatives'], decisions: Sources['decisions']): ReadonlyMap<string, number> => {
+  const soumises = new Set(decisions.filter((d) => d.statut === 'soumise').flatMap((d) => d.liens.flatMap((l) => (l.type === 'franchit' ? [l.revue as string] : []))))
+  const parSeance = new Map<string, number>()
+  for (const i of initiatives) {
+    for (const r of i.revues) {
+      if (r.issue !== null || r.seance === null || soumises.has(r.id)) continue
+      parSeance.set(r.seance, (parSeance.get(r.seance) ?? 0) + 1)
+    }
+  }
+  return parSeance
+}
+
+const seancesDuPerimetre = (agenda: Sources['agenda'], dansPortefeuille: (code: string | null) => boolean, revues: ReadonlyMap<string, number>): LecturesFlashProfil['seances'] =>
+  (agenda?.seances ?? []).filter((x) => dansPortefeuille(x.portefeuille)).map((x) => ({
+    date: x.date, titre: x.titre, typeInstance: x.typeInstance, statut: x.statut, decisions: x.decisions.map((d) => ({ statut: d.statut })), revuesSansDecision: revues.get(x.id) ?? 0,
+  }))
 
 const aArbitrerDuPerimetre = (vue: Sources['vue'], restreint: boolean, idsPerimetre: ReadonlySet<string>): LecturesFlashProfil['aArbitrer'] =>
   (vue?.aArbitrer ?? []).filter((a) => !restreint || (a.initiative !== null && idsPerimetre.has(a.initiative))).map((a) => ({ adr: a.adr, titre: a.titre, attenteJours: a.attenteJours, initiative: a.initiative }))
@@ -108,7 +126,7 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
     aujourdhui,
     derniereVisite: derniereVisiteLue,
     simule: [],
-    seances: seancesDuPerimetre(s.agenda, dansPortefeuille),
+    seances: seancesDuPerimetre(s.agenda, dansPortefeuille, revuesSansDecisionSoumise(s.initiatives, s.decisions)),
     initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: finCalendrier(i) })),
     applications: (restreint ? s.applications.filter((a) => touchees.has(a.id)) : s.applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres), adequationFonctionnelle: a.adequationFonctionnelle, santeTechnique: a.santeTechnique })),
     aArbitrer: aArbitrerDuPerimetre(s.vue, restreint, idsPerimetre),

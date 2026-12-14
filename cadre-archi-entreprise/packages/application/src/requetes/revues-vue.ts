@@ -63,7 +63,7 @@ export type GestesRevue = {
   readonly changerSeance: GesteRevue
   readonly retirer: GesteRevue
   readonly demanderAvis: GesteRevue
-  /** Livré par R5 (dossier de revue) : désactivé « à venir ». */
+  /** « Préparer le dossier » (R5) : revue non tranchée, architecte ou porteur de l'initiative. */
   readonly preparerDossier: GesteRevue
   readonly proposerDecision: GesteRevue
   /** Une entrée par issue du type : proposable, ou refusée avec sa raison (valeur non déclarée, chiffre manquant…). */
@@ -245,7 +245,7 @@ const gestesDe = (d: Donnees, revue: RevueEngagement, decisions: readonly Decisi
     changerSeance: sauf(role('modifierRevue'), tranchee ? 'revue_tranchee' : null),
     retirer: sauf(role('retirerRevue'), tranchee ? 'revue_tranchee' : ouverte === undefined ? null : 'decision_ouverte'),
     demanderAvis: sauf(role('demanderAvisArchitectureRevue'), avisDe(d, revue.id).some((x) => x.statut === 'brouillon' || x.statut === 'soumise') ? 'avis_deja_demande' : null),
-    preparerDossier: sauf(role('preparerRevue'), 'a_venir'),
+    preparerDossier: sauf(role('preparerDossierRevue'), tranchee ? 'revue_tranchee' : null),
     proposerDecision: proposer,
     issuesProposables: issues.map((issue) => {
       const r = refusFranchissementRevue(d.ini, revue, issue, { budgetActif: d.visible, budgetIssue: { montant: null, dureeTrimestres: null } })

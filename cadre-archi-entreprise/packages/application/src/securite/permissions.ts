@@ -239,15 +239,11 @@ export const PERMISSIONS = {
   rendreDecisionRevue: DECIDEUR,
   lireRevues: TOUS,
   lireDecisionRevue: TOUS,
-  planifierPorte: ARCHITECTE_PORTEUR,
-  renseignerAttendu: ARCHITECTE_PORTEUR,
   proposerComplexite: ARCHITECTE_PORTEUR,
   validerComplexite: ARCHITECTE_PORTEUR,
-  demanderAvisArchitecture: ARCHITECTE_PORTEUR,
-  proposerPorte: ARCHITECTE,
   marquerInitiativeLivree: ARCHITECTE,
-  // Dossier de porte (L4-E10-F03) : pptx rédigé par l'assistant en brouillon ; l'architecte et le porteur (sur ses initiatives)
-  preparerDossierPorte: ARCHITECTE_PORTEUR,
+  // Dossier d'une revue d'engagement (UX-E21-R5) : pptx d'une porte A, deck de la porte B ou dossier d'une revue intermédiaire ; l'architecte et le porteur (sur ses initiatives)
+  preparerDossierRevue: ARCHITECTE_PORTEUR,
   // ADR
   redigerBrouillonDecision: ARCHITECTE,
   soumettreDecision: ARCHITECTE,

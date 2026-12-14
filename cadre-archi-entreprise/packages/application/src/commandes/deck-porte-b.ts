@@ -3,7 +3,8 @@ import { assemblerFaitsPorteB } from '../dossier/assembler-faits-porte-b.ts'
 import { indexerFaitsPorteB, type FaitsPorteB } from '../dossier/faits-porte-b.ts'
 import { PLAFOND_SLIDES_LIBRES, resoudreDeckPorteB, SortieDeckPorteB } from '../dossier/sortie-deck-porte-b.ts'
 import type { DonneesDeckPorteB } from '../ports/rendu-documents.ts'
-import type { PorteVue, ValidationVue } from '../requetes/validation.ts'
+import type { ValidationVue } from '../requetes/validation.ts'
+import type { CarteRevue } from '../dossier/carte-revue.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import type { ErreurCommande } from './commun.ts'
 import type { DepsPortefeuilles } from '../requetes/portefeuilles.ts'
@@ -36,7 +37,7 @@ export const redigerDeckPorteB = async (
   utilisateur: string,
   initiative: Initiative,
   vue: ValidationVue,
-  carte: PorteVue,
+  carte: CarteRevue,
   photographie: { date: string; version: number },
 ): Promise<Result<ResultatDeckPorteB, ErreurCommande>> => {
   const faits = await assemblerFaitsPorteB(deps, initiative, vue, carte, photographie)

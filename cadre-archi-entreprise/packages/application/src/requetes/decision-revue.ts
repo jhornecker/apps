@@ -53,7 +53,8 @@ export type DecisionRevueVue = {
   readonly initiative: { readonly id: Initiative['id']; readonly titre: string }
   readonly revue: RevueVue
   readonly seance: SeanceVue | null
-  readonly decideur: PersonneDesignee
+  /** Nul : « décideur à désigner » (LLD § 8.8). */
+  readonly decideur: PersonneDesignee | null
   readonly noms: NomsAffiches
   readonly demande: DemandeVue
   readonly options: readonly OptionVue[]

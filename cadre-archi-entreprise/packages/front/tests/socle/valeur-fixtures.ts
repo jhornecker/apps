@@ -1,6 +1,5 @@
 // Généré par packages/application/tests/valeur-fixtures.test.ts (sorties des requêtes sur le portefeuille fictif) : ne pas modifier à la main.
 import type { ObjetApi } from '~/utils/fiches/types'
-import type { PorteApi } from '~/utils/validation'
 import type { ApercuValeurApi, ValeurDeclareeApi } from '~/utils/valeur'
 
 export const initiative: ObjetApi = {
@@ -107,98 +106,305 @@ export const valeurDeclareeVide: ValeurDeclareeApi = {
   "decrite": false
 }
 
-export const porteB: PorteApi = {
-  "code": "b",
-  "libelle": "Lancement",
-  "etat": "a_preparer",
-  "issue": null,
-  "issuesPermises": [
-    "go",
-    "go_reserves",
-    "ajourne",
-    "no_go"
-  ],
-  "proposer": {
-    "permis": true,
-    "raison": null
+export const revueB = {
+  "id": "INI-001-E1",
+  "type": "b",
+  "libelle": "Porte B · Lancement",
+  "etat": "a_planifier",
+  "perimetre": {
+    "portee": "initiative",
+    "lots": []
   },
-  "issuesProposables": [
-    {
-      "issue": "go",
-      "geste": {
-        "permis": true,
-        "raison": null
-      }
-    },
-    {
-      "issue": "go_reserves",
-      "geste": {
-        "permis": true,
-        "raison": null
-      }
-    },
-    {
-      "issue": "ajourne",
-      "geste": {
-        "permis": true,
-        "raison": null
-      }
-    },
-    {
-      "issue": "no_go",
-      "geste": {
-        "permis": true,
-        "raison": null
-      }
-    }
-  ],
-  "prevue": null,
-  "franchieLe": null,
+  "motif": null,
+  "precision": null,
+  "nature": "initiale",
   "instance": "comite_investissement",
-  "decision": null,
-  "decisionOuverte": null,
+  "seance": null,
+  "regularisation": false,
+  "seancesPossibles": [],
   "attendus": [
     {
       "code": "cadrage",
       "statut": "non_demarre",
-      "calcule": false,
-      "note": null
+      "auto": false,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
     },
     {
       "code": "chiffrage_ferme",
       "statut": "non_demarre",
-      "calcule": false,
-      "note": null
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "maturite",
+        "maturite": "macro"
+      },
+      "forcer": null
     },
     {
       "code": "valeur_declaree",
       "statut": "fourni",
-      "calcule": true,
-      "note": null
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
     },
     {
       "code": "hld",
       "statut": "non_demarre",
-      "calcule": false,
-      "note": null
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "avis",
+        "avis": null,
+        "seance": null
+      },
+      "forcer": {
+        "permis": false,
+        "raison": "forcage_sans_cause"
+      }
     },
     {
       "code": "analyse_secu",
       "statut": "non_demarre",
-      "calcule": false,
-      "note": null
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "avis",
+        "avis": null,
+        "seance": null
+      },
+      "forcer": {
+        "permis": false,
+        "raison": "forcage_sans_cause"
+      }
     },
     {
       "code": "lots",
       "statut": "non_demarre",
-      "calcule": true,
-      "note": null
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
     },
     {
       "code": "charge_transverse",
+      "statut": "fourni",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    }
+  ],
+  "score": {
+    "fournis": 2,
+    "total": 7,
+    "pourcent": 29
+  },
+  "budgetPropose": null,
+  "voletBudget": {
+    "avant": {
+      "montant": 3100000,
+      "dureeTrimestres": 4
+    },
+    "demande": {
+      "ecart": {
+        "montant": null,
+        "dureeTrimestres": null
+      },
+      "nature": "initiale"
+    },
+    "inchange": true,
+    "decision": "en_attente",
+    "accorde": null,
+    "apres": {
+      "montant": 3100000,
+      "dureeTrimestres": 4
+    }
+  },
+  "horsDemande": [],
+  "instantane": null,
+  "issue": null,
+  "trancheeLe": null,
+  "decision": null,
+  "avisPrealable": {
+    "seance": null,
+    "etat": "a_demander",
+    "position": null,
+    "decision": null
+  },
+  "alertes": [
+    "revue_b_avant_a"
+  ],
+  "gestes": {
+    "modifier": {
+      "permis": true,
+      "raison": null
+    },
+    "changerSeance": {
+      "permis": true,
+      "raison": null
+    },
+    "retirer": {
+      "permis": true,
+      "raison": null
+    },
+    "demanderAvis": {
+      "permis": true,
+      "raison": null
+    },
+    "preparerDossier": {
+      "permis": true,
+      "raison": null
+    },
+    "proposerDecision": {
+      "permis": true,
+      "raison": null
+    },
+    "issuesProposables": [
+      {
+        "issue": "go",
+        "geste": {
+          "permis": false,
+          "raison": "chiffre_manquant"
+        }
+      },
+      {
+        "issue": "go_reserves",
+        "geste": {
+          "permis": false,
+          "raison": "chiffre_manquant"
+        }
+      },
+      {
+        "issue": "go_partiel",
+        "geste": {
+          "permis": false,
+          "raison": "chiffre_manquant"
+        }
+      },
+      {
+        "issue": "ajourne",
+        "geste": {
+          "permis": true,
+          "raison": null
+        }
+      },
+      {
+        "issue": "no_go",
+        "geste": {
+          "permis": true,
+          "raison": null
+        }
+      }
+    ]
+  }
+}
+
+export const revueBSansValeur = {
+  "id": "INI-024-E1",
+  "type": "b",
+  "libelle": "Porte B · Lancement",
+  "etat": "a_planifier",
+  "perimetre": {
+    "portee": "initiative",
+    "lots": []
+  },
+  "motif": null,
+  "precision": null,
+  "nature": "initiale",
+  "instance": "comite_investissement",
+  "seance": null,
+  "regularisation": false,
+  "seancesPossibles": [],
+  "attendus": [
+    {
+      "code": "cadrage",
       "statut": "non_demarre",
-      "calcule": false,
-      "note": null
+      "auto": false,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "chiffrage_ferme",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "maturite",
+        "maturite": "macro"
+      },
+      "forcer": null
+    },
+    {
+      "code": "valeur_declaree",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "hld",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "avis",
+        "avis": null,
+        "seance": null
+      },
+      "forcer": {
+        "permis": false,
+        "raison": "forcage_sans_cause"
+      }
+    },
+    {
+      "code": "analyse_secu",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "avis",
+        "avis": null,
+        "seance": null
+      },
+      "forcer": {
+        "permis": false,
+        "raison": "forcage_sans_cause"
+      }
+    },
+    {
+      "code": "lots",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "charge_transverse",
+      "statut": "fourni",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
     }
   ],
   "score": {
@@ -206,119 +412,102 @@ export const porteB: PorteApi = {
     "total": 7,
     "pourcent": 14
   },
-  "avis": {
-    "requis": true,
-    "decision": null,
-    "avis": null,
-    "demande": null,
-    "prochaineSeance": null
-  }
-}
-
-export const porteBSansValeur: PorteApi = {
-  "code": "b",
-  "libelle": "Lancement",
-  "etat": "a_preparer",
+  "budgetPropose": null,
+  "voletBudget": {
+    "avant": {
+      "montant": 210000,
+      "dureeTrimestres": 2
+    },
+    "demande": {
+      "ecart": {
+        "montant": null,
+        "dureeTrimestres": null
+      },
+      "nature": "initiale"
+    },
+    "inchange": true,
+    "decision": "en_attente",
+    "accorde": null,
+    "apres": {
+      "montant": 210000,
+      "dureeTrimestres": 2
+    }
+  },
+  "horsDemande": [],
+  "instantane": null,
   "issue": null,
-  "issuesPermises": [
-    "go",
-    "go_reserves",
-    "ajourne",
-    "no_go"
-  ],
-  "proposer": {
-    "permis": true,
-    "raison": null
-  },
-  "issuesProposables": [
-    {
-      "issue": "go",
-      "geste": {
-        "permis": false,
-        "raison": "valeur_non_declaree"
-      }
-    },
-    {
-      "issue": "go_reserves",
-      "geste": {
-        "permis": false,
-        "raison": "valeur_non_declaree"
-      }
-    },
-    {
-      "issue": "ajourne",
-      "geste": {
-        "permis": true,
-        "raison": null
-      }
-    },
-    {
-      "issue": "no_go",
-      "geste": {
-        "permis": true,
-        "raison": null
-      }
-    }
-  ],
-  "prevue": null,
-  "franchieLe": null,
-  "instance": "comite_investissement",
+  "trancheeLe": null,
   "decision": null,
-  "decisionOuverte": null,
-  "attendus": [
-    {
-      "code": "cadrage",
-      "statut": "non_demarre",
-      "calcule": false,
-      "note": null
-    },
-    {
-      "code": "chiffrage_ferme",
-      "statut": "non_demarre",
-      "calcule": false,
-      "note": null
-    },
-    {
-      "code": "valeur_declaree",
-      "statut": "non_demarre",
-      "calcule": true,
-      "note": null
-    },
-    {
-      "code": "hld",
-      "statut": "non_demarre",
-      "calcule": false,
-      "note": null
-    },
-    {
-      "code": "analyse_secu",
-      "statut": "non_demarre",
-      "calcule": false,
-      "note": null
-    },
-    {
-      "code": "lots",
-      "statut": "non_demarre",
-      "calcule": true,
-      "note": null
-    },
-    {
-      "code": "charge_transverse",
-      "statut": "non_demarre",
-      "calcule": false,
-      "note": null
-    }
-  ],
-  "score": {
-    "fournis": 0,
-    "total": 7,
-    "pourcent": 0
+  "avisPrealable": {
+    "seance": null,
+    "etat": "a_demander",
+    "position": null,
+    "decision": null
   },
-  "avis": {
-    "requis": true,
-    "decision": null,
-    "avis": null,
-    "demande": null,
-    "prochaineSeance": null
+  "alertes": [
+    "revue_b_avant_a"
+  ],
+  "gestes": {
+    "modifier": {
+      "permis": true,
+      "raison": null
+    },
+    "changerSeance": {
+      "permis": true,
+      "raison": null
+    },
+    "retirer": {
+      "permis": true,
+      "raison": null
+    },
+    "demanderAvis": {
+      "permis": true,
+      "raison": null
+    },
+    "preparerDossier": {
+      "permis": true,
+      "raison": null
+    },
+    "proposerDecision": {
+      "permis": true,
+      "raison": null
+    },
+    "issuesProposables": [
+      {
+        "issue": "go",
+        "geste": {
+          "permis": false,
+          "raison": "valeur_non_declaree"
+        }
+      },
+      {
+        "issue": "go_reserves",
+        "geste": {
+          "permis": false,
+          "raison": "valeur_non_declaree"
+        }
+      },
+      {
+        "issue": "go_partiel",
+        "geste": {
+          "permis": false,
+          "raison": "valeur_non_declaree"
+        }
+      },
+      {
+        "issue": "ajourne",
+        "geste": {
+          "permis": true,
+          "raison": null
+        }
+      },
+      {
+        "issue": "no_go",
+        "geste": {
+          "permis": true,
+          "raison": null
+        }
+      }
+    ]
   }
 }
