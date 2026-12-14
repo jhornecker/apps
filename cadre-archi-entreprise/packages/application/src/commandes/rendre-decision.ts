@@ -58,10 +58,7 @@ const versGeste = (i: Initiative): InitiativeDuGeste => ({
 /** Marque assumées les dépendances de `i` vers l'une des `autres` initiatives (initiative et lots). */
 const assumerDependances = (i: Initiative, autres: ReadonlySet<string>, decision: Decision['id'], le: DateIso): Initiative => {
   const marque = <L extends { readonly type: string }>(liens: readonly L[]): L[] =>
-    liens.map((l) => {
-      const d = l as unknown as { type: string; cible: string; assumee: unknown }
-      return d.type === 'depend_de' && d.assumee === null && cibleUneDesInitiatives(d.cible, autres) ? ({ ...l, assumee: { decision, le } } as L) : l
-    })
+    liens.map((l) => (l.type === 'depend_de' && 'cible' in l && typeof l.cible === 'string' && 'assumee' in l && l.assumee === null && cibleUneDesInitiatives(l.cible, autres) ? { ...l, assumee: { decision, le } } : l))
   return { ...i, liens: marque(i.liens), lots: i.lots.map((l) => ({ ...l, liens: marque(l.liens ?? []) })) }
 }
 

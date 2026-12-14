@@ -25853,6 +25853,422 @@
         }
       }
     },
+    "/decisions/{id}/assistant/propose-follow-ups": {
+      "post": {
+        "operationId": "proposerSuitesDecision",
+        "summary": "Proposer suites decision",
+        "tags": [
+          "decisions"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "proposerSuitesDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "option": {
+                    "type": "string",
+                    "pattern": "^O[1-9]\\d{0,3}$"
+                  }
+                },
+                "required": [
+                  "option"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "libelle": {
+                            "type": "string"
+                          },
+                          "responsable": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "delaiJours": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "libelle",
+                          "responsable",
+                          "delaiJours"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "degrade": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "actions",
+                    "degrade"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/decisions/{id}/assistant/propose-options": {
+      "post": {
+        "operationId": "proposerOptionsDecision",
+        "summary": "Proposer options decision",
+        "tags": [
+          "decisions"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "proposerOptionsDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "titre": {
+                            "type": "string"
+                          },
+                          "resume": {
+                            "type": "string"
+                          },
+                          "accepte": {
+                            "type": "string"
+                          },
+                          "effet": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "initiative": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "jours": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "trimestres": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "initiative",
+                              "jours",
+                              "trimestres"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "origine": {
+                            "type": "string",
+                            "enum": [
+                              "assistant",
+                              "calcul"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "titre",
+                          "resume",
+                          "accepte",
+                          "effet",
+                          "origine"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "degrade": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "options",
+                    "degrade"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/decisions/{id}/assistant/understand-option": {
+      "post": {
+        "operationId": "comprendreOptionDecision",
+        "summary": "Comprendre option decision",
+        "tags": [
+          "decisions"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "comprendreOptionDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "phrase": {
+                    "type": "string",
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "phrase"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "titre": {
+                      "type": "string"
+                    },
+                    "effet": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "initiative": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "jours": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "trimestres": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "initiative",
+                            "jours",
+                            "trimestres"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "accepte": {
+                      "type": "string"
+                    },
+                    "origine": {
+                      "type": "string",
+                      "enum": [
+                        "assistant",
+                        "personne"
+                      ]
+                    },
+                    "degrade": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "titre",
+                    "effet",
+                    "accepte",
+                    "origine",
+                    "degrade"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/decisions/{id}/geste": {
       "get": {
         "operationId": "get_decisions_id_geste",

@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 230 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 233 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -116,10 +116,13 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/chat/conversations/{conversation}/files/{fichier}` | `POST /commandes/retirerFichierChat` | retirerFichierChat |
 | Retirer | DELETE `/chat/conversations/{id}` | `POST /commandes/supprimerConversation` | supprimerConversation |
 
-## `/decisions` (13)
+## `/decisions` (16)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
+| Créer | POST `/decisions/{id}/assistant/propose-follow-ups` | `POST /commandes/proposerSuitesDecision` | proposerSuitesDecision |
+| Créer | POST `/decisions/{id}/assistant/propose-options` | `POST /commandes/proposerOptionsDecision` | proposerOptionsDecision |
+| Créer | POST `/decisions/{id}/assistant/understand-option` | `POST /commandes/comprendreOptionDecision` | comprendreOptionDecision |
 | Créer | POST `/decisions/adr/{id}/decide` | `POST /commandes/deciderAdr` | deciderAdr |
 | Créer | POST `/decisions/adr/{id}/generate-review-pack` | `POST /commandes/genererPackRevue` | genererPackRevue |
 | Créer | POST `/decisions/adr/{id}/generate-slide` | `POST /commandes/genererSlideDecision` | genererSlideDecision |

@@ -255,6 +255,9 @@ export const PERMISSIONS = {
   deciderAdr: DECIDEUR,
   // UX-E29 : le décideur rend ; l'animateur de la séance (architecte) rend au nom du décideur, en séance seulement (contrôlé dans le use case).
   rendreDecision: ARCHITECTE_DECIDEUR,
+  comprendreOptionDecision: ARCHITECTE_DECIDEUR,
+  proposerOptionsDecision: ARCHITECTE_DECIDEUR,
+  proposerSuitesDecision: ARCHITECTE_DECIDEUR,
   demarrerSeance: ARCHITECTE,
   reglerPointSeance: ARCHITECTE,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle

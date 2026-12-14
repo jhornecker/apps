@@ -1,3 +1,6 @@
+import type {
+  InstanceId,
+  DecisionId} from '@cadre/domaine';
 import {
   deplacer,
   dossierDecision,
@@ -8,8 +11,6 @@ import {
   initiativesDeLaDecision,
   ok,
   seriesCharge,
-  InstanceId,
-  DecisionId,
   PersonneDesignee,
   type CalculCharge,
   type CalculsBudget,

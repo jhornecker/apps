@@ -5,6 +5,7 @@ import {
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
 import { demarrerSeance, reglerPointSeance } from './commandes/seances.ts'
 import { rendreDecision } from './commandes/rendre-decision.ts'
+import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision } from './commandes/assistant-geste.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
 import { accepterNcParAdr, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { rattacherCapacite } from './commandes/rattacher-capacite.ts'
@@ -643,6 +644,9 @@ const composerBase = (deps: DepsApplication) => {
     demarrerSeance: demarrerSeance(deps),
     reglerPointSeance: reglerPointSeance(deps),
     rendreDecision: rendreDecision(deps),
+    comprendreOptionDecision: comprendreOptionDecision(deps),
+    proposerOptionsDecision: proposerOptionsDecision(deps),
+    proposerSuitesDecision: proposerSuitesDecision(deps),
     gererActionRevue: gererActionRevue(deps),
     redigerCompteRendu: redigerCompteRendu(deps),
     // Transcription des revues
