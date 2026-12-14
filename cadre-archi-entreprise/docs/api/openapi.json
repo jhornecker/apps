@@ -1531,6 +1531,28 @@
                         "additionalProperties": false
                       }
                     },
+                    "arbitragesOuverts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "decision": {
+                            "type": "string"
+                          },
+                          "initiatives": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_661bc83fad32"
+                            }
+                          }
+                        },
+                        "required": [
+                          "decision",
+                          "initiatives"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "bandeau": {
                       "type": "object",
                       "properties": {
@@ -1596,6 +1618,7 @@
                     "adherences",
                     "dependances",
                     "conflitsPriorite",
+                    "arbitragesOuverts",
                     "bandeau"
                   ],
                   "additionalProperties": false

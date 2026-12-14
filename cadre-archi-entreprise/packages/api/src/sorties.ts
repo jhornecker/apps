@@ -296,6 +296,7 @@ export const SortieMatriceAdherences = z.object({
     etat: z.enum(ETATS_DEPENDANCE), nonTenue: z.boolean(), conflitPriorite: z.boolean(),
   })),
   conflitsPriorite: z.array(z.object({ source: IniId, cible: IniId, prioriteSource: Priorite, prioriteCible: Priorite })),
+  arbitragesOuverts: z.array(z.object({ decision: z.string(), initiatives: z.array(IniId) })),
   bandeau: z.object({
     nonQualifiees: z.number().int(), dependancesNonTenues: z.number().int(), conflitsOuverts: z.number().int(),
     plusAdherentes: z.array(z.object({ id: IniId, titre: z.string(), score: z.number().int() })),
