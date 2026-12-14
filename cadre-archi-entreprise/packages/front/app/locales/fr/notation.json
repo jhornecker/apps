@@ -391,6 +391,8 @@
     "marque_main_info": "placée à la main (TIME décidé sans note retenue)",
     "marque_forcee": "note forcée ✎",
     "legende": {
+      "taille_bulle": "taille de la bulle = nombre d'utilisateurs",
+      "plus": "Dans la carte : tailles, contour, forcé, à revoir",
       "taille": "{n} utilisateurs",
       "inconnus": "utilisateurs sans objet ou inconnus",
       "ecart": "TIME forcé (décidé ≠ calculé)",

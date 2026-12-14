@@ -6,7 +6,7 @@ import { lienNotation, type PointCarte } from '~/utils/notation'
 
 /**
  * Carte TIME en bulles (maquette 02) : santé en abscisse, adéquation en ordonnée, notes retenues ; taille = utilisateurs (rayon du serveur),
- * contour pointillé si inconnus ; anneau et « décidé : X » si le TIME décidé diffère ; point « à revoir ». Couleur : criticité ou tranche de
+ * contour pointillé si inconnus. Couleur : criticité ou tranche de
  * fin de support. SVG sans `style` en ligne ; un clic mène à l'onglet Notation de l'application. Le tableau équivalent est à côté.
  */
 const props = defineProps<{ points: readonly PointCarte[]; mode: 'criticite' | 'fin'; description?: string }>()
@@ -24,7 +24,8 @@ onMounted(() => {
 onBeforeUnmount(() => observateur?.disconnect())
 const { t, n } = useI18n()
 const idTitre = useId()
-// La case décidée fait foi : un TIME forcé place la bulle dans sa case décidée, signalée par l'anneau pointillé.
+const idDegrade = `degrade-${useId()}`
+// La case décidée fait foi : un TIME forcé place la bulle dans sa case décidée.
 const posees = computed(() => {
   const vus = new Map<string, number>()
   return props.points.map((p) => {
@@ -63,6 +64,25 @@ const ouvrir = (e: MouseEvent, id: string): void => {
       :aria-labelledby="idTitre"
     >
       <title :id="idTitre">{{ description ?? t('notation.carte.svg') }}</title>
+      <defs>
+        <linearGradient
+          :id="idDegrade"
+          gradientUnits="userSpaceOnUse"
+          :x1="seuils().x0"
+          :y1="seuils().y1"
+          :x2="seuils().x1"
+          :y2="seuils().y0"
+        >
+          <stop
+            offset="0"
+            class="coin-debut"
+          />
+          <stop
+            offset="1"
+            class="coin-vise"
+          />
+        </linearGradient>
+      </defs>
       <g aria-hidden="true">
         <rect
           v-for="q in quadrants()"
@@ -72,6 +92,7 @@ const ouvrir = (e: MouseEvent, id: string): void => {
           :width="q.largeur"
           :height="q.hauteur"
           rx="8"
+          :fill="`url(#${idDegrade})`"
           :class="`q q-${q.code}`"
         />
         <line
@@ -151,21 +172,6 @@ const ouvrir = (e: MouseEvent, id: string): void => {
           class="bulle"
           :class="[teinte(p), { inconnu: b.inconnu }]"
         />
-        <circle
-          v-if="p.aRevoir"
-          :cx="b.revoir.x"
-          :cy="b.revoir.y"
-          r="5"
-          class="revoir"
-        />
-        <template v-if="p.ecart && p.decide">
-          <circle
-            :cx="b.cx"
-            :cy="b.cy"
-            :r="b.anneau"
-            class="anneau"
-          />
-        </template>
         <text
           :x="b.etiquette.x"
           :y="b.etiquette.y"
@@ -184,23 +190,20 @@ const ouvrir = (e: MouseEvent, id: string): void => {
 @media (max-width: 40rem) { .defilement .carte-time { min-width: 640px; } }
 .carte-time { display: block; width: 100%; height: auto; }
 .q { stroke: none; }
-.q-migrate { fill: var(--carte-time-migrate); }
-.q-invest { fill: var(--carte-time-invest); }
-.q-eliminate { fill: var(--carte-time-eliminate); }
-.q-tolerate { fill: var(--carte-time-tolerate); }
-.seuil { stroke: var(--surface); stroke-width: 6; }
+/* Un seul dégradé continu sur les quatre cases (charte des visualisations) : du sable en bas à gauche au bleu pâle en haut à droite. */
+.coin-debut { stop-color: var(--matrice-coin-debut); }
+.coin-vise { stop-color: var(--matrice-coin-vise); }
+.seuil { stroke: var(--matrice-filet); stroke-width: 6; }
 .qt { font-size: 15px; font-weight: 700; fill: var(--texte); }
 .qs, .axe { font-size: 12px; fill: var(--texte-secondaire); }
 .bulle { stroke: var(--surface); stroke-width: 2; fill-opacity: 0.85; }
-.t-haute, .t-proche { fill: var(--statut-ecart); stroke: var(--statut-ecart); }
-.t-moyenne { fill: var(--statut-attente); stroke: var(--statut-attente); }
-.t-basse { fill: var(--carte-time-basse); stroke: var(--carte-time-basse); }
-.t-lointaine { fill: var(--statut-conforme); stroke: var(--statut-conforme); }
+/* Niveau : une seule teinte bleue, du clair au foncé ; plus de rouge pour « criticité haute ». */
+.t-haute, .t-proche { fill: var(--niveau-3); stroke: var(--niveau-3); }
+.t-moyenne { fill: var(--niveau-2); stroke: var(--niveau-2); }
+.t-basse, .t-lointaine { fill: var(--niveau-1); stroke: var(--niveau-1); }
 .t-sans_objet { fill: var(--carte-time-sans-objet); stroke: var(--carte-time-sans-objet); }
 .bulle:not(.inconnu) { stroke: var(--surface); }
 .bulle.inconnu { fill: var(--surface); fill-opacity: 1; stroke-dasharray: 4 3; stroke-width: 2; }
-.revoir { fill: var(--statut-attente); stroke: var(--surface); stroke-width: 2; }
-.anneau { fill: none; stroke: var(--statut-ecart); stroke-width: 2; stroke-dasharray: 5 3; }
 .lib { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .lib { font-size: 12.5px; font-weight: 500; fill: var(--texte); }
 .app-lien { cursor: pointer; }
