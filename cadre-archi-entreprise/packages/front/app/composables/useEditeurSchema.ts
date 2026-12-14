@@ -23,6 +23,8 @@ export const useEditeurSchema = (vue: VueSchemaApi, niveau: Niveau) => {
   /** Mise en page proposée par l'assistant : état d'avant (pour refuser) et variante courante. */
   const proposition = ref<{ avant: EtatSchema; variante: 0 | 1; refusee: string | null } | null>(null)
   const modifie = ref(false)
+  /** Refus affiché dès le relâcher d'un flux (vers soi, ou déjà tracé dans ce sens) : le formulaire ne s'ouvre pas. */
+  const refusDepose = ref<{ code: string; de: string; vers: string } | null>(null)
 
   const courant = computed<EtatSchema>({
     get: () => (face.value === 'cible' && cible.value !== null ? cible.value : actuel.value),
@@ -50,6 +52,7 @@ export const useEditeurSchema = (vue: VueSchemaApi, niveau: Niveau) => {
   }
 
   const basculer = (f: Face): void => {
+    refusDepose.value = null
     if (f === 'cible' && cible.value === null) cible.value = copie(actuel.value)
     face.value = f
     selection.value = null
@@ -85,7 +88,11 @@ export const useEditeurSchema = (vue: VueSchemaApi, niveau: Niveau) => {
     } else if (s.genre === 'flux') courant.value.relations.splice(s.index, 1)
     selection.value = null
   }
-  const proposerFlux = (de: string, vers: string): void => { selection.value = { genre: 'nouveau_flux', de, vers } }
+  const proposerFlux = (de: string, vers: string): void => {
+    const code = de === vers ? 'relation_vers_soi' : courant.value.relations.some((r) => r.de === de && r.vers === vers) ? 'flux_existe' : null
+    refusDepose.value = code === null ? null : { code, de, vers }
+    selection.value = code === null ? { genre: 'nouveau_flux', de, vers } : null
+  }
   /** Ajoute le flux si le contrôle immédiat le permet ; sinon rend le code de refus (rien n'est ajouté). */
   const ajouterFlux = (r: RelationApi, mode: string): string | null => {
     const refus = erreurNouveauFlux(courant.value, r)
@@ -104,7 +111,7 @@ export const useEditeurSchema = (vue: VueSchemaApi, niveau: Niveau) => {
 
   const proposerMiseEnPage = (variante: 0 | 1 = 0): void => {
     const avant = proposition.value?.avant ?? copie(courant.value)
-    const propose = miseEnPage(niveau, avant, variante)
+    const propose = miseEnPage(niveau, avant, variante, true)
     // Garde-fou : seules les positions changent (mêmes boîtes, mêmes flux).
     if (!memesObjets(avant, propose)) { proposition.value = { avant, variante, refusee: 'objets_modifies' }; return }
     if (proposition.value === null) marquer()
@@ -127,7 +134,7 @@ export const useEditeurSchema = (vue: VueSchemaApi, niveau: Niveau) => {
   const contenu = (): ReturnType<typeof contenuDe> => contenuDe(actuel.value)
 
   return {
-    actuel, cible, face, courant, selection, proposition, modifie, erreurs, ecart, cadre, typesPermis, contenu,
+    actuel, cible, face, courant, selection, proposition, refusDepose, modifie, erreurs, ecart, cadre, typesPermis, contenu,
     peutAnnuler: computed(() => passe.value.length > 0), peutRetablir: computed(() => futur.value.length > 0),
     basculer, annuler, retablir, marquer, ajouterBoite, majBoite, deplacer, supprimerSelection, proposerFlux, ajouterFlux, majFlux,
     proposerMiseEnPage, appliquerProposition, refuserProposition, miseEnPageClassique,

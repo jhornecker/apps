@@ -64,12 +64,14 @@ describe('mise en page et écart', () => {
     c.elements.push(el('nouv', 'base'))
     c.elements = c.elements.filter((x) => x.cle !== 'erp')
     c.relations.pop()
-    expect(ecartDe(a, c)).toEqual({ ajoutes: ['nouv'], retires: ['erp'], flux: 1 })
+    expect(ecartDe(a, c)).toMatchObject({ ajoutes: ['nouv'], retires: ['erp'], flux: 1 })
+    expect(ecartDe(a, c).fluxRetires).toHaveLength(1)
   })
   it('calque : ton selon la valeur, rien pour une boîte non liée', () => {
     expect(teinteDe('time', { time: 'invest', criticite: null, fin: null })?.ton).toBe('ok')
     expect(teinteDe('fin_support', { time: null, criticite: null, fin: 'hors_support' })?.ton).toBe('ecart')
-    expect(teinteDe('time', undefined)).toBeNull()
+    expect(teinteDe('time', undefined)?.ton).toBe('libre')
+    expect(teinteDe('time', { time: null, criticite: null, fin: null })?.ton).toBe('libre')
     expect(teinteDe('aucun', { time: 'invest', criticite: null, fin: null })).toBeNull()
   })
 })
@@ -106,6 +108,30 @@ describe('état de l\'éditeur (composable)', () => {
     expect(e.cible.value?.elements).toHaveLength(5)
     expect(e.ecart.value?.ajoutes).toEqual(['nouvelle'])
   })
+  it('un flux déjà tracé dans ce sens est refusé dès le relâcher, sans ouvrir le formulaire', () => {
+    const e = nouveau()
+    e.proposerFlux('p', 'web')
+    expect(e.refusDepose.value?.code).toBe('flux_existe')
+    expect(e.selection.value).toBeNull()
+    e.proposerFlux('p', 'erp')
+    expect(e.refusDepose.value).toBeNull()
+    expect(e.selection.value).toEqual({ genre: 'nouveau_flux', de: 'p', vers: 'erp' })
+  })
+  it('l\'écart nomme les flux modifiés quand libellé ou technologie change', () => {
+    const a = etat()
+    const c = etat()
+    at(c.relations).technologie = 'AMQP'
+    expect(ecartDe(a, c).fluxModifies).toHaveLength(1)
+    expect(ecartDe(a, c).fluxAjoutes).toHaveLength(0)
+  })
+  it('la proposition de l\'assistant déplace les boîtes par rapport à la mise en page automatique', () => {
+    const e = nouveau()
+    e.miseEnPageClassique()
+    const classique = JSON.stringify(e.actuel.value.elements.map((x) => [x.x, x.y]))
+    e.proposerMiseEnPage(0)
+    expect(JSON.stringify(e.actuel.value.elements.map((x) => [x.x, x.y]))).not.toBe(classique)
+    expect(memesObjets(e.proposition.value?.avant ?? etat(), e.actuel.value)).toBe(true)
+  })
   it('mise en page par l\'assistant : aperçu, autre proposition, refus rend l\'état d\'avant', () => {
     const e = nouveau()
     const avant = JSON.stringify(e.actuel.value)
@@ -122,7 +148,7 @@ describe('EditeurSchema (composant)', () => {
   it('enregistre le contenu sans position, désactivé tant que rien ne change', async () => {
     vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
     const { default: EditeurSchema } = await import('~/components/schemas/EditeurSchema.vue')
-    const w = mount(EditeurSchema, { props: { vue: vue(), niveau: 'c2', occupe: false, erreur: '', meta: '' }, global: { plugins: [creerI18n()], stubs: { ReferenceRecherche: true } } })
+    const w = mount(EditeurSchema, { props: { vue: vue(), niveau: 'c2', occupe: false, erreur: '', meta: '', initiative: 'INI-001', titreInitiative: 'Portail', niveauxDispo: { c1: true, c2: true } }, global: { plugins: [creerI18n()], stubs: { RechercheApplication: true } } })
     const bouton = (): ReturnType<typeof w.get> => w.findAll('button').filter((b) => b.text() === 'Enregistrer')[0] ?? w.get('nope')
     expect(bouton().attributes('disabled')).toBeDefined()
     // Une boîte sans nom bloque l'enregistrement et le dit.
@@ -141,5 +167,16 @@ describe('EditeurSchema (composant)', () => {
     const [contenu] = w.emitted('enregistrer')?.[0] as [{ elements: Record<string, unknown>[] }]
     expect(contenu.elements).toHaveLength(4)
     expect(Object.keys(at(contenu.elements))).not.toContain('x')
+  })
+  it('en Cible, « Enregistrer » reste inactif et l\'en-tête dit quel schéma on modifie', async () => {
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
+    const { default: EditeurSchema } = await import('~/components/schemas/EditeurSchema.vue')
+    const w = mount(EditeurSchema, { props: { vue: vue(), niveau: 'c2', occupe: false, erreur: '', meta: '', initiative: 'INI-001', titreInitiative: 'Portail', niveauxDispo: { c1: true, c2: true } }, global: { plugins: [creerI18n()], stubs: { RechercheApplication: true } } })
+    expect(w.get('header').text()).toContain('INI-001 · Portail')
+    expect(w.findAll('[role=tab]').map((b) => b.text())).toEqual(['C1 · Contexte', 'C2 · Conteneurs'])
+    await w.findAll('button').filter((b) => b.text() === 'Cible')[0]?.trigger('click')
+    await at(w.findAll('g.element')).trigger('keydown', { key: 'ArrowRight' })
+    await nextTick()
+    expect(w.findAll('button').filter((b) => b.text() === 'Enregistrer')[0]?.attributes('disabled')).toBeDefined()
   })
 })

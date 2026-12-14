@@ -2,6 +2,7 @@
 import IconeExport from '~/components/socle/IconeExport.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { useApiSchemas } from '~/api/schemas'
 import EditeurSchema from '~/components/schemas/EditeurSchema.vue'
 import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
@@ -22,6 +23,7 @@ const { aRole } = useSession()
 const api = useApiSchemas()
 const { traduire } = useEnvoi()
 const niveauActif = ref<Niveau>('c1')
+const titreInitiative = ref('')
 const enGrand = ref(false)
 const peutGenerer = computed(() => aRole('architecte'))
 
@@ -44,7 +46,17 @@ const charger = async (n: Niveau): Promise<void> => {
     e.chargement = false
   }
 }
-onMounted(() => NIVEAUX_SCHEMA.forEach((n) => void charger(n)))
+onMounted(() => {
+  NIVEAUX_SCHEMA.forEach((n) => void charger(n))
+  void useApiObjets().lireFiche({ id: props.id }).then((f) => { titreInitiative.value = f.objet.titre }).catch(() => undefined)
+})
+const disponibles = computed<Record<Niveau, boolean>>(() => ({ c1: etats.value.c1.vue !== null, c2: etats.value.c2.vue !== null }))
+/** Onglets C1 / C2 de l'éditeur : on ferme l'éditeur d'un niveau pour ouvrir celui de l'autre (le bouton est inactif tant que des changements restent à enregistrer). */
+const changerNiveau = (de: Niveau, vers: Niveau): void => {
+  etats.value[de].edition = false
+  niveauActif.value = vers
+  etats.value[vers].edition = true
+}
 
 const lancer = async (n: Niveau, appel: () => Promise<ResultatSchemaApi>): Promise<void> => {
   const e = etats.value[n]
@@ -132,11 +144,16 @@ const metaDe = (n: Niveau): string => {
           @keydown.esc="etats[n].edition = false"
         >
           <EditeurSchema
+            :key="n"
             :vue="etats[n].vue"
             :niveau="n"
             :occupe="etats[n].occupe"
             :erreur="etats[n].erreur"
             :meta="metaDe(n)"
+            :initiative="id"
+            :titre-initiative="titreInitiative"
+            :niveaux-dispo="disponibles"
+            @niveau="changerNiveau(n, $event)"
             @enregistrer="enregistrerContenu(n, $event)"
             @fermer="etats[n].edition = false"
           />

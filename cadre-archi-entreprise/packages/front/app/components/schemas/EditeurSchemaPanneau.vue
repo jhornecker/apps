@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import type { EditeurSchemaEtat } from '~/composables/useEditeurSchema'
-import { MODES_ECHANGE } from '~/utils/editeur-schema'
+import RechercheApplication from '~/components/schemas/RechercheApplication.vue'
+import { MODES_ECHANGE, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
 import type { Reference } from '~/utils/references'
 import type { Niveau } from '~/utils/schemas'
 
 /** Panneau de droite de l'éditeur : propriétés de la boîte ou du flux choisi, nouveau flux, proposition de mise en page de l'assistant. */
-const props = defineProps<{ editeur: EditeurSchemaEtat; niveau: Niveau; meta: string; consigne: string }>()
+const props = defineProps<{ editeur: EditeurSchemaEtat; niveau: Niveau; meta: string; consigne: string; calque: Calque; details: Readonly<Record<string, DonneesCalque>> }>()
 const emit = defineEmits<{ 'update:consigne': [v: string] }>()
 const { t } = useI18n()
 const e = props.editeur
@@ -28,11 +28,17 @@ const ajouter = (): void => {
 }
 const lie = (r: Reference): void => {
   if (boite.value === null) return
-  e.majBoite(boite.value.cle, { application: r.id, ...(boite.value.nom.trim() === '' ? { nom: r.titre } : {}) })
+  e.majBoite(boite.value.cle, { application: r.id, nom: r.titre })
 }
 const delier = (): void => { if (boite.value !== null) e.majBoite(boite.value.cle, { application: null }) }
+const libre = (v: string): void => { if (boite.value !== null) e.majBoite(boite.value.cle, { nom: v, application: null }) }
+const nomsDe = (cles: readonly string[], etat: { elements: readonly { cle: string; nom: string }[] }): string =>
+  cles.map((c) => etat.elements.find((x) => x.cle === c)?.nom ?? c).join(', ')
+const ecritFlux = (r: { de: string; vers: string }, etat: { elements: readonly { cle: string; nom: string }[] }): string =>
+  t('schemas.editeur.de_vers', { de: nomsDe([r.de], etat), vers: nomsDe([r.vers], etat) })
 const typesChoix = computed(() => e.typesPermis.filter((x) => x !== 'systeme' || boite.value?.type === 'systeme'))
 const peutLier = computed(() => boite.value !== null && boite.value.type !== 'personne')
+const titreLie = computed(() => (boite.value?.application ? (props.details[boite.value.application]?.titre ?? boite.value.nom) : ''))
 </script>
 
 <template>
@@ -47,13 +53,13 @@ const peutLier = computed(() => boite.value !== null && boite.value.type !== 'pe
       </p>
       <label>
         <span>{{ t('schemas.editeur.ia.consigne') }}</span>
-        <input
+        <textarea
           :value="consigne"
-          type="text"
+          rows="2"
           maxlength="200"
           :placeholder="t('schemas.editeur.ia.consigne_exemple')"
-          @input="emit('update:consigne', ($event.target as HTMLInputElement).value)"
-        >
+          @input="emit('update:consigne', ($event.target as HTMLTextAreaElement).value)"
+        />
       </label>
       <p
         v-if="e.proposition.value.refusee"
@@ -64,7 +70,10 @@ const peutLier = computed(() => boite.value !== null && boite.value.type !== 'pe
       </p>
       <template v-else>
         <h4>{{ t('schemas.editeur.ia.fait') }}</h4>
-        <p>{{ t(`schemas.editeur.ia.fait_${String(e.proposition.value.variante)}`) }}</p>
+        <p>
+          <span class="etiq-assistant">{{ t('schemas.editeur.ia.assistant') }}</span>
+          {{ t(`schemas.editeur.ia.fait_${String(e.proposition.value.variante)}`) }}
+        </p>
         <h4>{{ t('schemas.editeur.ia.intact') }}</h4>
         <p>{{ t('schemas.editeur.ia.intact_texte') }}</p>
       </template>
@@ -125,6 +134,8 @@ const peutLier = computed(() => boite.value !== null && boite.value.type !== 'pe
       <p class="aide">
         {{ t('schemas.editeur.mode_aide') }}
       </p>
+      <h4>{{ t('schemas.editeur.libelle_complet') }}</h4>
+      <p>{{ t('schemas.editeur.libelle_complet_aide') }}</p>
       <p
         v-if="refus"
         role="alert"
@@ -155,12 +166,17 @@ const peutLier = computed(() => boite.value !== null && boite.value.type !== 'pe
       <p class="aide">
         {{ t('schemas.editeur.boite_type', { type: t(`schemas.type.${boite.type}`) }) }}
       </p>
-      <label><span>{{ t('schemas.editeur.nom') }}</span><input
-        :value="boite.nom"
-        type="text"
-        maxlength="80"
-        @change="e.majBoite(boite.cle, { nom: ($event.target as HTMLInputElement).value.trim() })"
-      ></label>
+      <label :for="`nom-${boite.cle}`"><span>{{ t('schemas.editeur.nom') }}</span></label>
+      <RechercheApplication
+        :id="`nom-${boite.cle}`"
+        :model-value="boite.nom"
+        :libre="peutLier"
+        :details="details"
+        :etiquette="t('schemas.editeur.nom')"
+        @texte="(v: string) => e.majBoite(boite!.cle, { nom: v.trim() })"
+        @choisi="lie"
+        @libre="libre"
+      />
       <label><span>{{ t('schemas.editeur.description') }}</span><input
         :value="boite.description"
         type="text"
@@ -181,16 +197,46 @@ const peutLier = computed(() => boite.value !== null && boite.value.type !== 'pe
         </select>
       </label>
       <template v-if="peutLier">
-        <label :for="`ref-${boite.cle}`">{{ t('schemas.editeur.application') }}</label>
-        <ReferenceRecherche
-          :id="`ref-${boite.cle}`"
-          :model-value="boite.application ?? ''"
-          :types="['application']"
-          @selectionne="lie"
-          @update:model-value="(v: string) => { if (v === '') delier() }"
-        />
-        <p class="aide">
-          {{ boite.application ? t('schemas.editeur.lie', { id: boite.application }) : t('schemas.editeur.libre') }}
+        <h4>{{ t('schemas.editeur.application') }}</h4>
+        <p
+          v-if="boite.application"
+          class="carte-lien"
+        >
+          <span>{{ boite.application }} · {{ titreLie }}</span>
+          <span class="puce">{{ t('schemas.editeur.lie_puce') }}</span>
+        </p>
+        <p
+          v-else
+          class="aide"
+        >
+          {{ t('schemas.editeur.libre') }}
+        </p>
+        <label>
+          <span>{{ t('schemas.editeur.technologies') }}</span>
+          <input
+            :value="boite.technologies ?? ''"
+            type="text"
+            maxlength="80"
+            @change="e.majBoite(boite.cle, { technologies: ($event.target as HTMLInputElement).value.trim() })"
+          >
+        </label>
+        <p
+          v-if="boite.application"
+          class="aide"
+        >
+          {{ t('schemas.editeur.lie_aide') }}
+          <a
+            :href="`/fiches/${boite.application}`"
+            target="_blank"
+            rel="noopener"
+          >{{ t('schemas.editeur.ouvrir_fiche') }}</a>
+          <button
+            type="button"
+            class="delier"
+            @click="delier"
+          >
+            {{ t('schemas.editeur.delier') }}
+          </button>
         </p>
       </template>
       <p class="boutons">
@@ -252,19 +298,77 @@ const peutLier = computed(() => boite.value !== null && boite.value.type !== 'pe
           {{ t('schemas.editeur.ecart.aide') }}
         </p>
         <ul class="ecart">
-          <li>{{ t('schemas.editeur.ecart.ajoutes', { n: e.ecart.value.ajoutes.length }) }}</li>
-          <li>{{ t('schemas.editeur.ecart.retires', { n: e.ecart.value.retires.length }) }}</li>
-          <li>{{ t('schemas.editeur.ecart.flux', { n: e.ecart.value.flux }) }}</li>
+          <li v-if="e.ecart.value.ajoutes.length > 0">
+            <span class="puce ok">{{ t('schemas.editeur.ecart.plus', { n: e.ecart.value.ajoutes.length }) }}</span>
+            {{ t('schemas.editeur.ecart.ajoutes', { noms: nomsDe(e.ecart.value.ajoutes, e.courant.value) }, e.ecart.value.ajoutes.length) }}
+          </li>
+          <li v-if="e.ecart.value.retires.length > 0">
+            <span class="puce ko">{{ t('schemas.editeur.ecart.moins', { n: e.ecart.value.retires.length }) }}</span>
+            {{ t('schemas.editeur.ecart.retires', { noms: nomsDe(e.ecart.value.retires, e.actuel.value) }, e.ecart.value.retires.length) }}
+          </li>
+          <li
+            v-for="(r, i) in e.ecart.value.fluxAjoutes"
+            :key="`fa${String(i)}`"
+          >
+            <span class="puce ok">{{ t('schemas.editeur.ecart.plus', { n: 1 }) }}</span>
+            {{ t('schemas.editeur.ecart.flux_ajoute', { flux: ecritFlux(r, e.courant.value) }) }}
+          </li>
+          <li
+            v-for="(r, i) in e.ecart.value.fluxRetires"
+            :key="`fr${String(i)}`"
+          >
+            <span class="puce ko">{{ t('schemas.editeur.ecart.moins', { n: 1 }) }}</span>
+            {{ t('schemas.editeur.ecart.flux_retire', { flux: ecritFlux(r, e.actuel.value) }) }}
+          </li>
+          <li
+            v-for="(m, i) in e.ecart.value.fluxModifies"
+            :key="`fm${String(i)}`"
+          >
+            <span class="puce">{{ t('schemas.editeur.ecart.modifie', { n: 1 }) }}</span>
+            {{ t('schemas.editeur.ecart.flux_modifie', { flux: ecritFlux(m.apres, e.courant.value) }) }}
+          </li>
+          <li v-if="e.ecart.value.ajoutes.length + e.ecart.value.retires.length + e.ecart.value.flux === 0">
+            {{ t('schemas.editeur.ecart.aucun') }}
+          </li>
         </ul>
+        <template v-if="calque !== 'aucun'">
+          <h4>{{ t('schemas.editeur.ecart.calque', { calque: t(`schemas.editeur.calques.${calque}`) }) }}</h4>
+          <p>{{ t(`schemas.editeur.ecart.calque_${calque}`) }}</p>
+        </template>
+        <h4>{{ t('schemas.editeur.ecart.autres') }}</h4>
+        <p>{{ t('schemas.editeur.ecart.autres_texte') }}</p>
         <p class="aide">
           {{ t('schemas.editeur.ecart.simule') }}
         </p>
       </template>
       <template v-else>
-        <h3>{{ t('schemas.editeur.rien') }}</h3>
+        <template v-if="e.refusDepose.value">
+          <h3>{{ t('schemas.editeur.flux_refuse') }}</h3>
+          <p class="aide">
+            {{ t('schemas.editeur.de_vers', { de: nom(e.refusDepose.value.de), vers: nom(e.refusDepose.value.vers) }) }}
+          </p>
+          <p
+            role="alert"
+            class="refus"
+          >
+            {{ t(`schemas.editeur.erreur.${e.refusDepose.value.code}`) }}
+          </p>
+        </template>
+        <h3 v-else>
+          {{ t('schemas.editeur.rien') }}
+        </h3>
         <p class="aide">
           {{ t('schemas.editeur.rien_aide') }}
         </p>
+        <h4>{{ t('schemas.editeur.fait_editeur') }}</h4>
+        <ul class="liste-fait">
+          <li
+            v-for="i in [0, 1, 2]"
+            :key="i"
+          >
+            {{ t(`schemas.editeur.fait_liste.${String(i)}`) }}
+          </li>
+        </ul>
         <h4>{{ t('schemas.editeur.version') }}</h4>
         <p>{{ meta }}</p>
       </template>
@@ -281,6 +385,14 @@ p { margin: 0; }
 label { display: grid; gap: 0.25rem; font-weight: 600; }
 input, select { font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
-.refus { color: var(--statut-ecart); font-weight: 600; }
-.ecart { margin: 0; padding-inline-start: 1.1rem; }
+.refus { color: var(--texte-ecart); font-weight: 600; }
+.liste-fait { margin: 0; padding-inline-start: 1rem; display: grid; gap: 0.25rem; }
+.ecart { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+textarea { font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; }
+.puce { display: inline-block; padding: 0 0.4rem; border-radius: 999px; background: var(--surface-douce); color: var(--texte-secondaire); font-size: 0.75rem; }
+.puce.ok { background: color-mix(in srgb, var(--statut-conforme) 20%, var(--surface)); color: var(--texte); }
+.puce.ko { background: color-mix(in srgb, var(--statut-ecart) 20%, var(--surface)); color: var(--texte); }
+.etiq-assistant { display: inline-block; padding: 0 0.4rem; border-radius: 999px; background: var(--surface-douce); color: var(--texte-secondaire); font-size: 0.75rem; }
+.carte-lien { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; padding: 0.4rem 0.55rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); }
+.delier { font: inherit; font-size: 0.8125rem; background: none; border: 0; padding: 0; cursor: pointer; color: var(--couleur-accent); text-decoration: underline; }
 </style>

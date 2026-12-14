@@ -23,6 +23,7 @@ const props = defineProps<{
   ajoutes: ReadonlySet<string>
   zoom: number
   titre: string
+  systeme: string
   lectureSeule: boolean
 }>()
 const emit = defineEmits<{
@@ -51,7 +52,7 @@ const fantomes = computed(() => props.fluxRetires.map((r) => {
   return de === undefined || vers === undefined ? null : { r, ...traitDe(de, vers) }
 }).filter((x) => x !== null))
 
-const largeurLibelle = (r: { libelle: string; technologie: string }): number => Math.max(r.libelle.length, r.technologie.length + 2) * 6.6 + 20
+const largeurLibelle = (r: { libelle: string; technologie: string }): number => Math.max(r.libelle.length, r.technologie.length + 2) * 7.4 + 22
 
 const point = (e: PointerEvent): { x: number; y: number } => {
   const b = svg.value?.getBoundingClientRect()
@@ -102,7 +103,14 @@ const touche = (e: KeyboardEvent, el: ElementEdite): void => {
 const cibleTrace = computed(() => (trace.value?.vers == null ? null : parCle.value.get(trace.value.vers) ?? null))
 const choisi = (cle: string): boolean => props.selection?.genre === 'boite' && props.selection.cle === cle
 const fluxChoisi = (i: number): boolean => props.selection?.genre === 'flux' && props.selection.index === i
-const teinte = (el: ElementEdite): { ton: string; code: string } | null => (el.application === null ? null : teinteDe(props.calque, props.donnees[el.application]))
+/** Ton d'une boîte : un calque grise les boîtes libres, « Nouveau » colore une boîte ajoutée sans valeur de calque. */
+const teinte = (el: ElementEdite): { ton: string; code: string } | null => {
+  if (props.calque === 'aucun') return null
+  const t0 = el.application === null ? { ton: 'libre', code: '' } : teinteDe(props.calque, props.donnees[el.application])
+  return t0 !== null && t0.ton === 'libre' && props.ajoutes.has(el.cle) ? { ton: 'ok', code: '' } : t0
+}
+const badgeCode = (el: ElementEdite): string => teinte(el)?.code ?? ''
+const detail = (el: ElementEdite): string => el.technologies || el.description
 defineExpose({ svg })
 </script>
 
@@ -150,7 +158,7 @@ defineExpose({ svg })
       <text
         :x="cadre.x + 14"
         :y="cadre.y + 22"
-      >{{ t('schemas.perimetre') }}</text>
+      >{{ systeme === '' ? t('schemas.perimetre') : `${t('schemas.perimetre')} · ${couper(systeme, 22)}` }}</text>
     </g>
 
     <g
@@ -165,6 +173,26 @@ defineExpose({ svg })
         :y2="f.y2"
         :marker-end="`url(#${fleche})`"
       />
+      <rect
+        class="etiquette"
+        :x="f.lx - largeurLibelle(f.r) / 2"
+        :y="f.ly - 17"
+        :width="largeurLibelle(f.r)"
+        height="34"
+        rx="6"
+      />
+      <text
+        class="libelle"
+        :x="f.lx"
+        :y="f.ly - 3"
+        text-anchor="middle"
+      >{{ f.r.libelle }}</text>
+      <text
+        class="techno"
+        :x="f.lx"
+        :y="f.ly + 11"
+        text-anchor="middle"
+      >{{ f.r.technologie === '' ? '' : `[${f.r.technologie}]` }}</text>
     </g>
     <g
       v-for="el in retires"
@@ -181,15 +209,36 @@ defineExpose({ svg })
       <text
         class="nom"
         :x="el.x + LARGEUR / 2"
-        :y="el.y + 34"
+        :y="el.y + 30"
         text-anchor="middle"
-      >{{ couper(el.nom, 24) }}</text>
+      >{{ couper(el.nom, 22) }}</text>
       <text
-        class="badge-texte"
+        v-if="detail(el)"
+        class="detail"
         :x="el.x + LARGEUR / 2"
-        :y="el.y + 58"
+        :y="el.y + 50"
         text-anchor="middle"
-      >{{ t('schemas.editeur.retire') }}</text>
+      >{{ couper(detail(el), 28) }}</text>
+      <text
+        class="detail"
+        :x="el.x + LARGEUR / 2"
+        :y="el.y + 70"
+        text-anchor="middle"
+      >[{{ t(`schemas.type.${el.type}`) }}]{{ el.application ? ` · ${el.application}` : '' }}</text>
+      <g class="badge ton-ecart">
+        <rect
+          :x="el.x + LARGEUR - 84"
+          :y="el.y - 11"
+          width="76"
+          height="22"
+          rx="11"
+        />
+        <text
+          :x="el.x + LARGEUR - 46"
+          :y="el.y + 4"
+          text-anchor="middle"
+        >{{ t('schemas.editeur.retire') }}</text>
+      </g>
     </g>
 
     <g
@@ -260,20 +309,20 @@ defineExpose({ svg })
         text-anchor="middle"
       >{{ el.nom === '' ? t('schemas.editeur.sans_nom') : couper(el.nom, 24) }}</text>
       <text
-        v-if="el.description"
+        v-if="detail(el)"
         class="detail"
         :x="el.x + LARGEUR / 2"
         :y="el.y + 49"
         text-anchor="middle"
-      >{{ couper(el.description, 30) }}</text>
+      >{{ couper(detail(el), 28) }}</text>
       <text
         class="detail"
         :x="el.x + LARGEUR / 2"
-        :y="el.y + 69"
+        :y="el.y + 72"
         text-anchor="middle"
       >[{{ t(`schemas.type.${el.type}`) }}]{{ el.application ? ` · ${el.application}` : '' }}</text>
       <g
-        v-if="teinte(el)"
+        v-if="teinte(el) && teinte(el)?.ton !== 'libre' && badgeCode(el) !== ''"
         :class="['badge', `ton-${teinte(el)?.ton}`]"
       >
         <rect
@@ -348,12 +397,21 @@ defineExpose({ svg })
         :y2="trace.y"
         :marker-end="`url(#${fleche})`"
       />
-      <text
-        v-if="cibleTrace"
-        :x="cibleTrace.x + LARGEUR / 2"
-        :y="cibleTrace.y - 14"
-        text-anchor="middle"
-      >{{ t('schemas.editeur.relacher', { nom: cibleTrace.nom }) }}</text>
+      <g v-if="cibleTrace">
+        <rect
+          class="bulle"
+          :x="cibleTrace.x + LARGEUR / 2 - 90"
+          :y="cibleTrace.y - 36"
+          width="180"
+          height="24"
+          rx="6"
+        />
+        <text
+          :x="cibleTrace.x + LARGEUR / 2"
+          :y="cibleTrace.y - 20"
+          text-anchor="middle"
+        >{{ t('schemas.editeur.relacher', { nom: couper(cibleTrace.nom, 18) }) }}</text>
+      </g>
     </g>
   </svg>
 </template>
@@ -366,8 +424,8 @@ defineExpose({ svg })
 .element:active { cursor: grabbing; }
 .element .corps { stroke: var(--texte-secondaire); stroke-width: 1.2; fill: var(--surface-douce); }
 .element text { fill: var(--texte); pointer-events: none; }
-.element .nom { font-size: 15px; font-weight: 700; }
-.element .detail { font-size: 12px; }
+.element .nom { font-size: 17px; font-weight: 700; }
+.element .detail { font-size: 13px; }
 .element--systeme .corps, .element--application .corps { fill: var(--couleur-accent); stroke: var(--couleur-accent); }
 .element--composant .corps { fill: color-mix(in srgb, var(--couleur-accent) 70%, var(--surface)); stroke: var(--couleur-accent); }
 .element--systeme text, .element--application text, .element--composant text { fill: var(--couleur-sur-accent); }
@@ -376,12 +434,14 @@ defineExpose({ svg })
 .element .corps.ton-ok { fill: color-mix(in srgb, var(--statut-conforme) 18%, var(--surface)); stroke: var(--statut-conforme); }
 .element .corps.ton-attente { fill: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); stroke: var(--statut-attente); }
 .element .corps.ton-ecart { fill: color-mix(in srgb, var(--statut-ecart) 16%, var(--surface)); stroke: var(--statut-ecart); }
-.element .corps.ton-ok ~ text, .element .corps.ton-attente ~ text, .element .corps.ton-ecart ~ text { fill: var(--texte); }
+.element .corps.ton-libre { fill: color-mix(in srgb, var(--texte-secondaire) 16%, var(--surface)); stroke: var(--texte-secondaire); }
+.element .corps.ton-libre ~ text, .element .corps.ton-ok ~ text, .element .corps.ton-attente ~ text, .element .corps.ton-ecart ~ text { fill: var(--texte); }
 .element .corps.ajoute { stroke: var(--statut-conforme); stroke-width: 2.5; }
 .element.choisi .corps, .element:focus-visible .corps { stroke: var(--couleur-accent); stroke-width: 3; }
 .element.cible .corps { stroke: var(--couleur-accent); stroke-width: 3; stroke-dasharray: 6 4; }
 .element.retire rect { fill: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); stroke: var(--statut-ecart); stroke-width: 1.5; stroke-dasharray: 7 5; }
 .element.retire text { fill: var(--statut-ecart); }
+.element.retire .badge text { fill: var(--couleur-sur-accent); }
 .element .badge text { fill: var(--couleur-sur-accent); font-size: 12px; font-weight: 700; }
 .element .badge.ton-ok rect { fill: var(--statut-conforme); }
 .element .badge.ton-attente rect { fill: var(--statut-attente); }
@@ -396,10 +456,13 @@ defineExpose({ svg })
 .relation.choisi line:not(.large) { stroke: var(--couleur-accent); stroke-width: 3; }
 .relation .etiquette { fill: var(--surface); stroke: var(--bordure); }
 .relation.choisi .etiquette { stroke: var(--couleur-accent); }
-.relation .libelle { fill: var(--texte); font-size: 12px; font-weight: 600; }
-.relation .techno { fill: var(--texte-secondaire); font-size: 11px; }
+.relation .libelle { fill: var(--texte); font-size: 13px; font-weight: 600; }
+.relation .techno { fill: var(--texte-secondaire); font-size: 12px; }
+.relation.retire .etiquette { stroke: var(--statut-ecart); }
+.relation.retire .libelle, .relation.retire .techno { fill: var(--statut-ecart); }
 .relation.retire line { stroke: var(--statut-ecart); stroke-dasharray: 6 5; }
 .fleche { fill: var(--texte); }
 .trace line { stroke: var(--couleur-accent); stroke-width: 2.5; stroke-dasharray: 3 5; }
-.trace text { fill: var(--texte); font-size: 12px; }
+.trace .bulle { fill: var(--texte); }
+.trace text { fill: var(--surface); font-size: 13px; font-weight: 600; }
 </style>
