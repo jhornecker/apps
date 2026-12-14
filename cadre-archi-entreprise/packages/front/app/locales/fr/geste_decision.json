@@ -10,6 +10,8 @@
     "rendue": "Décision rendue le {date} par {qui} : {option}",
     "a_rendre": "à rendre",
     "dans_jours": "dans {n} jour | dans {n} jours",
+    "il_y_a_jours": "il y a {n} jour | il y a {n} jours",
+    "en_retard": "à rendre depuis {n} jour | à rendre depuis {n} jours",
     "a_rendre_dans": "à rendre dans {n} jour | à rendre dans {n} jours"
   },
   "options": {
@@ -20,8 +22,8 @@
     "choisie": "choisie",
     "phrase": "En une phrase",
     "ligne": {
-      "calendrier_a": "Initiative décalable",
-      "calendrier_b": "Prérequis",
+      "calendrier_a": "Calendrier de l'initiative",
+      "calendrier_b": "Calendrier du prérequis",
       "budget": "Budget de l'année",
       "portefeuille": "Portefeuille",
       "equipe": "Charge de l'équipe",
