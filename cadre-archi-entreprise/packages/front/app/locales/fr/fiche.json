@@ -341,7 +341,19 @@
       "via_gap": "Via un gap"
     },
     "renvoi": "{libelle} → {onglet}",
-    "titre_application": "Ce que touche l'application"
+    "titre_application": "Ce que touche l'application",
+    "titre_capacite": "Ce que touche la capacité"
+  },
+  "touche_cap": {
+    "applications": "{n} application | {n} applications",
+    "enjeux": "{n} enjeu | {n} enjeux",
+    "gaps": "{n} gap | {n} gaps",
+    "enfants": "{n} sous-capacité | {n} sous-capacités",
+    "colonne": {
+      "entrant_sert_application": "Application",
+      "entrant_vise_enjeu": "Enjeu",
+      "entrant_porte_sur_gap": "Gap"
+    }
   },
   "annuaire": "annuaire",
   "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",

@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import CeQueToucheArbitrage from '~/components/fiches/CeQueToucheArbitrage.vue'
 import { creerI18n } from '~/i18n/options'
 import { ongletsFiche } from '~/utils/fiches/onglets'
@@ -30,5 +30,18 @@ describe('écarts du rejeu du 14 décembre', () => {
 describe('calendrier : mode « fin »', () => {
   it('l\'aide suit le mode et la fin est un sélecteur', () => {
     expect(t('edition.calendrier_aide_fin')).toContain('le début se calcule')
+  })
+})
+
+describe('fiche capacité : « Ce que touche la capacité »', () => {
+  it('compte applications, enjeux, gaps et sous-capacités', async () => {
+    vi.stubGlobal('useFormatChamp', () => () => '')
+    const { default: CeQueToucheCapacite } = await import('~/components/fiches/CeQueToucheCapacite.vue')
+    const ligne = (id: string) => ({ id, titre: id, type: 'application', statut: 'active', champs: [] })
+    const fiche = { id: 'CAP-03', type: 'capacite', sections: [{ cle: 'entrant_sert_application', lignes: [ligne('APP-001'), ligne('APP-002')], colonnes: [] }, { cle: 'entrant_vise_enjeu', lignes: [], colonnes: [] }], hierarchie: { ancetres: [], enfants: [{ id: 'CAP-04', titre: 'Prendre un rendez-vous' }] } } as unknown as FicheVue
+    const w = mount(CeQueToucheCapacite, { props: { fiche }, global: { plugins: [i18n], stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' } } } })
+    expect(w.text()).toContain('2 applications')
+    expect(w.text()).toContain('0 enjeu')
+    expect(w.text()).toContain('1 sous-capacité')
   })
 })

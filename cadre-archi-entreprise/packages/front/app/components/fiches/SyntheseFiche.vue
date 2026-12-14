@@ -196,14 +196,18 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @change="emit('change')"
       @ouvrir="emit('ouvrir', $event)"
     />
+    <CeQueToucheCapacite
+      v-if="!edition && fiche.type === 'capacite'"
+      :fiche="fiche"
+    />
     <ArbreLiens
-      v-if="!edition && fiche.type !== 'initiative' && fiche.type !== 'application' && !decisionRefondue && afficheEnArbre(fiche.type, fiche.sections.length)"
+      v-if="!edition && fiche.type !== 'initiative' && fiche.type !== 'application' && fiche.type !== 'capacite' && !decisionRefondue && afficheEnArbre(fiche.type, fiche.sections.length)"
       :fiche="fiche"
       @change="emit('change')"
       @ouvrir="emit('ouvrir', $event)"
     />
     <SectionLiens
-      v-for="s in fiche.type === 'initiative' || fiche.type === 'application' || decisionRefondue || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
+      v-for="s in fiche.type === 'initiative' || fiche.type === 'application' || fiche.type === 'capacite' || decisionRefondue || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
       :key="s.cle"
       :section="s"
       :id-objet="fiche.id"
