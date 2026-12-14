@@ -318,6 +318,7 @@ Deck de revue intermédiaire (le dossier, lui, entre au § 8.7) ; revue d'engage
 - D28 (images figées) : « Validé en partie » est une décision du comité (§ 8.4) ; le décideur est une **personne**, nommée par l'annuaire (§ 8.8).
 - D29 (23 h 32, LLD fiche initiative Q1) : l'onglet Gouvernance de la fiche initiative se fait avec la revue d'engagement.
 - D30 (23 h 33, LLD fiche initiative Q2) : le budget fait foi comme coût de build.
+- D32 (14 décembre, 7 h 36, Q13) : la nature de la demande (initiale ou supplémentaire) est **choisie par l'utilisateur** ; saisie en total ou en supplément maintenue.
 - D31 (14 décembre, 7 h 34, Q12) : la porte A peut valider un **budget d'études** facultatif (montant seul) ; le chiffrage reste macro.
 
 ## 7. Questions ouvertes au porteur (une à la fois)
@@ -398,7 +399,7 @@ Une seule fonction de domaine, `voletBudget(revue, synthese, choix?)`, rend le v
 | Case | Avant la séance | Après la séance (figé) |
 | --- | --- | --- |
 | 1 | **Déjà validé** : budget validé à ce jour (coût total alloué lu dans la synthèse unique), avec sa provenance calculée : la dernière revue qui l'a écrit (« Porte A du 15/10/2026 », « Porte A + Porte B ») ou « repris de la fiche » | **Budget avant** (instantané) |
-| 2 | **Demande** : écart demandé, avec sa nature (`initiale` / `supplementaire`, § 8.12 Q13), le périmètre, la durée et la période « T2 2027 → T4 2027 · fin recalculée par Cadre » | **Demande initiale / supplémentaire** (instantané) |
+| 2 | **Demande** : écart demandé, avec sa nature (`initiale` / `supplementaire`, choisie, D32), le périmètre, la durée et la période « T2 2027 → T4 2027 · fin recalculée par Cadre » | **Demande initiale / supplémentaire** (instantané) |
 | 3 | **Budget après** = déjà validé + demande, « si la demande est accordée » | **Accordé** : montant accordé, « en totalité » ou « en partie », et par qui (nom du décideur) |
 | 4 | **Décision du comité** : « à rendre en séance », avec les issues permises du type | **Budget du projet** = budget avant + accordé, avec la décision (« Validé », « Validé en partie »…) et la maturité (« chiffrage ferme sur L1 et L2 ») |
 
@@ -527,6 +528,7 @@ Fichiers propres à ce lot (la fiche initiative ne les touche pas) : `domaine/sr
 - **Q12 — La porte A valide-t-elle un budget ?** Les images et la maquette montrent « Déjà validé 120 k€ · Porte A » (et 80 k€ pour INI-004), alors que ce document dit qu'à la porte A rien n'est écrit (macro). Recommandé : oui, la porte A peut valider un **budget d'études** facultatif (montant seul, sans durée), écrit comme les autres revues ; le chiffrage reste « macro ». Autre choix : la porte A n'écrit rien, et « Déjà validé » montre le budget saisi sur la fiche avec la mention « repris de la fiche ».
   *Tranchée par le porteur (14 décembre 2026, 7 h 34) : oui, budget d'études facultatif (D31).* Conséquences : `budgetPropose` de la revue A = écart de montant seul (durée nulle), facultatif ; s'il est validé, il est écrit par la règle d'ajustement comme pour les autres revues ; la porte A a donc un volet budget (sans durée) ; « Validé en partie » est permis à la porte A quand un montant est demandé (`go_partiel`) ; les options d'une décision de porte A peuvent porter un écart de montant ; le chiffrage reste « macro » (RG-REV-29 inchangée). Remplace « A : nul » au § 2.2 et « aucun budget écrit » au § 2.4 pour la porte A.
 - **Q13 — Demande initiale ou supplémentaire : calculée ou choisie ?** Recommandé : calculée, « initiale » pour la porte B, « supplémentaire » pour une revue intermédiaire ; la saisie se fait toujours en écart (le budget après donne le total). Cela remplace la « saisie en total ou en supplément » de D21.
+  *Tranchée par le porteur (14 décembre 2026, 7 h 36) : choisie par l'utilisateur (D32).* Conséquences : la revue (et chaque option chiffrée) porte un champ `nature: 'initiale' | 'supplementaire'`, saisi, prérempli par le type (initiale pour A et B, supplémentaire pour l'intermédiaire), modifiable jusqu'à ce que la décision soit soumise, figé dans l'instantané ; le montant se saisit au choix en total ou en supplément et reste rangé en écart (D21 maintenue). La nature est un libellé : elle ne change aucun calcul (budget après = déjà validé + écart).
 - **Q14 — L'option recommandée est-elle toujours la demande du projet ?** Recommandé : oui (option 1) ; pour recommander autre chose, le projet change sa demande et garde l'ancienne comme option.
 - **Q15 — « Avec réserves » et « Ajourner »** absents du panneau de l'image. Recommandé : une case « avec réserves » sous « Validé » (motif requis) et « Ajourner » dans « Autres actions ».
 
