@@ -68,3 +68,7 @@ Fichiers partagés avec d'autres fils (`chemins.ts`, `serveur.ts`, `commandes-as
 ## 4. Question au porteur
 
 Aucune bloquante : la demande « partout » tranche l'élargissement de la famille B, et le sponsor reste une direction (§ 2.2).
+
+## 5. Contrôle N4 (14 déc.)
+
+Nouveau parcours de la maquette (23 écrans, 74 fiches et leurs onglets) : **aucun identifiant de personne affiché**. Reliquats corrigés au contrôle : décideur posé par le code pour une clôture ou un snapshot acté (`designeeAuteur`, forme annuaire), décideur d'une porte proposée accepté en forme annuaire, responsables d'application du scénario, phrase « suivi par <identifiant> » retirée du corps des enjeux générés. Restent en texte : `Portefeuille.proprietaire`, `Initiative.sponsor` (direction), les créations par l'import et l'assistant. Captures : fichiers projet `annuaire-partout/`.

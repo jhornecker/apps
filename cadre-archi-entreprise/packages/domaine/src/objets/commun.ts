@@ -25,6 +25,12 @@ export const idAnnuaireDesigne = (p: PersonneDesignee | null | undefined): strin
 export const nomPersonneDesignee = (p: PersonneDesignee | null | undefined, noms: Readonly<Record<string, { readonly nom: string }>> = {}): string | null =>
   p === null || p === undefined ? null : typeof p === 'string' ? p : (noms[p.annuaire]?.nom ?? p.annuaire)
 
+/**
+ * Personne désignée posée par le code pour l'utilisateur qui fait le geste (décideur d'une clôture ou d'un snapshot acté) : forme annuaire quand son
+ * identifiant suit le motif d'`IdAnnuaire` (le nom se retrouve par la correspondance sub → oid), sinon texte libre.
+ */
+export const designeeAuteur = (id: string): PersonneDesignee => (IdAnnuaire.safeParse(id).success ? { annuaire: id } : id)
+
 /** Texte ou identifiant d'annuaire, sans résolution du nom : pour les usages qui comparent à un identifiant (destinataires de notification). */
 export const referencePersonneDesignee = (p: PersonneDesignee | null | undefined): string | null =>
   p === null || p === undefined ? null : typeof p === 'string' ? p : p.annuaire

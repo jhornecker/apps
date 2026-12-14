@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { DecisionId, DateIso, IniId, PieceJointe, Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, LotIniId, TypeInstance, CodePorte, IssuePorte, StatutAttendu } from '@cadre/domaine'
+import { DecisionId, DateIso, IniId, PieceJointe, Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, LotIniId, TypeInstance, CodePorte, IssuePorte, StatutAttendu, IdAnnuaire } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieValidation } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -23,7 +23,7 @@ export const enregistrerRoutesDependancesValidation = (serveur: FastifyInstance,
   commande(serveur, deps, 'renseignerAttendu', strict({ id: IniId, porte: CodePorte, code: CodeParametre, statut: StatutAttendu, note: nul(z.string().max(500)) }), sortieObjet, (c, e) => c.renseignerAttendu(e))
   commande(serveur, deps, 'proposerComplexite', strict({ id: IniId }), z.object({ propose: CodeParametre.nullable(), justification: z.string().nullable(), mode: z.enum(['propose', 'indisponible']) }), (c, e) => c.proposerComplexite(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'validerComplexite', strict({ id: IniId, complexite: CodeParametre }), sortieObjet, (c, e) => c.validerComplexite(e))
-  commande(serveur, deps, 'proposerPorte', strict({ id: IniId, porte: CodePorte, issue: nul(IssuePorte), decideur: optionnel(z.string().max(200)) }), sortieObjet, (c, e) => c.proposerPorte(e))
+  commande(serveur, deps, 'proposerPorte', strict({ id: IniId, porte: CodePorte, issue: nul(IssuePorte), decideur: optionnel(z.union([z.string().max(200), z.strictObject({ annuaire: IdAnnuaire })])) }), sortieObjet, (c, e) => c.proposerPorte(e))
   commande(serveur, deps, 'demanderAvisArchitecture', strict({ id: IniId, decideur: optionnel(z.string().max(200)) }), sortieObjet, (c, e) => c.demanderAvisArchitecture(e))
   commande(serveur, deps, 'preparerDossierPorte', strict({ initiative: IniId, porte: CodePorte }), z.object({ degrade: z.boolean(), version: z.number().int(), piece: PieceJointe }), (c, e) => c.preparerDossierPorte(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'marquerInitiativeLivree', strict({ id: IniId }), sortieObjet, (c, e) => c.marquerInitiativeLivree(e))

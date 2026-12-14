@@ -1,6 +1,7 @@
 import {
   arbitrageBudgetaire, ClicheId, err, estActable, ExerciceId, InstanceId, ok, referenceActe,
   type Cliche, type ClicheBudget, type Decision, type Exercice, type Result,
+  designeeAuteur,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
@@ -101,7 +102,7 @@ export const acterSnapshot =
       const ecrit = await creerAvecId(
         deps, id,
         {
-          id, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.data.titre, corps: lu.data.corps ?? '', decideur: auteur,
+          id, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.data.titre, corps: lu.data.corps ?? '', decideur: designeeAuteur(auteur),
           typeInstance: seance.valeur.typeInstance, portefeuille: seance.valeur.portefeuille, dateDecision: aujourdhui, arbitrageBudgetaire: arbitrage,
           liens: [{ type: 'inscrit_a', cible: seance.valeur.id, ordre: null, dureeMin: null, issue: 'accepte' }],
           trace: [evenementDecision({ statut: 'brouillon' }, { date: aujourdhui, auteur }, { nature: 'issue', vers: 'acceptee', motif: '', issue: 'accepte', revue: seance.valeur.id })],

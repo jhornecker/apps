@@ -130,7 +130,7 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
   await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Modèle et restitution', livrables: 'Modèle de données, premiers tableaux de bord', dureeTrimestres: 2, demarrage: null })
   await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Bascule des usages', livrables: 'Migration des usages, arrêt de l\'ancien entrepôt', dureeTrimestres: 2, demarrage: null })
   await jouer('planifierPorte', { id: 'INI-007', porte: 'b', prevue: '2027-01-21', instance: 'comite_dsi' })
-  const proposee = await jouer('proposerPorte', { id: 'INI-007', porte: 'b', issue: null, decideur: 'c.bernard' }) as { id?: string; decision?: string } | undefined
+  const proposee = await jouer('proposerPorte', { id: 'INI-007', porte: 'b', issue: null, decideur: { annuaire: 'c.bernard' } }) as { id?: string; decision?: string } | undefined
   const idDecision = proposee?.decision ?? proposee?.id
   if (idDecision?.startsWith('DEC-')) await jouer('modifierObjet', { id: idDecision, champs: { titre: 'Porte B · Lancement · Entrepôt de données cloud' } })
 }

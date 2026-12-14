@@ -2,6 +2,7 @@ import {
   appliquerAvisAccepte, appliquerIssuePorte, attendusDerives, AvisArchitecture, CodePorte, DateIso, err, IssuePorte, issuePermise, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, refusFranchissement, scoreAttendus,
   TypeInstance, verifierLivraison, type CodeParametre, type Decision, type IniId, type Initiative, type ParametrageValidation, type Result, type AttenduPorte, type StatutAttendu,
   type PorteInitiative, type ValidationInitiative,
+  type PersonneDesignee,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
@@ -218,7 +219,10 @@ const corpsPorte = (ini: Initiative, porte: CodePorte, param: ParametrageValidat
   ].join('\n')
 }
 
-export type EntreeProposerPorte = { id: IniId; porte: CodePorte; issue?: IssuePorte | null | undefined; decideur?: string | undefined }
+export type EntreeProposerPorte = { id: IniId; porte: CodePorte; issue?: IssuePorte | null | undefined; decideur?: string | { annuaire: string } | undefined }
+
+/** Décideur saisi (texte ou forme annuaire), sinon le défaut (instance de la porte). */
+const decideurOuDefaut = (d: string | { annuaire: string } | undefined, defaut: string): PersonneDesignee => (typeof d === 'object' ? d : d?.trim() || defaut)
 
 /**
  * Propose de trancher une porte : crée une décision `porte` en **brouillon**, reliée à l'initiative (lien `franchit`, porte et issue
@@ -255,7 +259,7 @@ export const proposerPorte =
         {
           id: idDecision,
           type: 'decision', typeDecision: 'porte', statut: 'brouillon', titre: `${libellePorte(porte.data, param)} · ${lue.valeur.id}`,
-          decideur: entree.decideur?.trim() || param.portes[porte.data].instance, typeInstance: param.portes[porte.data].instance,
+          decideur: decideurOuDefaut(entree.decideur, param.portes[porte.data].instance), typeInstance: param.portes[porte.data].instance,
           portefeuille: lue.valeur.portefeuille, corps: corpsPorte(lue.valeur, porte.data, param, proposee),
           liens: [{ type: 'franchit', cible: entree.id, porte: porte.data, issue: proposee }], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
         },

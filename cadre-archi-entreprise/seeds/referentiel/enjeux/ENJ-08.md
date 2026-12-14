@@ -38,7 +38,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Se conformer à la facturation électronique. Enjeu repris du schéma directeur et suivi par l.petit.
+Se conformer à la facturation électronique. Enjeu repris du schéma directeur.
 
 ## Indicateur
 
