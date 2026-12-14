@@ -1,41 +1,57 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiDonneesMaitres } from '~/api/donnees-maitres'
+import type { FicheDonneeMaitreApi, VueCirculationApi } from '~/api/donnees-maitres.types'
 import { useApiNotation } from '~/api/notation'
 import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import { useEditeurSchema, type Selection } from '~/composables/useEditeurSchema'
-import type { Calque, DonneesCalque, EtatSchema } from '~/utils/editeur-schema'
-import { CLE_CENTRE, circulationDe, enregistrerCirculation, habillageEtat, maitresDuGraphe, type DonneeMaitre, type Maitre, type RoleFlux } from '~/utils/donnees-maitres-simule'
+import { lireErreurApi } from '~/utils/actions'
+import { CLE_CENTRE, habillageEtat, maitresDuGraphe, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
+import { contenuDe, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
 import { exporterSvg } from '~/utils/exporter-svg'
-import type { VueSchemaApi } from '~/utils/schemas'
+import type { SourceApi, VueSchemaApi } from '~/utils/schemas'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Graphe de circulation d'une donnée maître (UX-E23-F02, PNG 02 et 02b) : l'éditeur C1/C2 (même toile, même état, même panneau),
- * habillé (rôle des flux, marque des maîtres, boîtes claires). Le maître se coche à la main sur la boîte choisie (porteur, 14 décembre). SIMULÉ : l'enregistrement est gardé dans la session du navigateur,
- * rien ne part au serveur (F03). Le schéma cible reste en mémoire, comme dans l'éditeur des initiatives.
+ * habillé (rôle des flux, marque des maîtres, boîtes claires). Il part de la circulation servie (actuel, cible, cases « maître ») ;
+ * « Enregistrer » appelle `enregistrerCirculation` pour chaque face modifiée (avec sa révision) puis demande à la fiche de se relire.
+ * Le maître se coche à la main sur la boîte choisie (porteur, 14 décembre). Le serveur revalide et refuse `conflit_version` si la donnée a changé.
  */
-const props = defineProps<{ donnee: DonneeMaitre }>()
-const emit = defineEmits<{ maitres: [Maitre[]] }>()
+const props = defineProps<{ fiche: FicheDonneeMaitreApi; enregistre?: boolean }>()
+const emit = defineEmits<{ maitres: [Maitre[]]; enregistre: []; recharger: [] }>()
 const { t } = useI18n()
 const notation = useApiNotation()
+const api = useApiDonneesMaitres()
+const { traduire } = useEnvoi()
 const role = (r: RoleFlux): string => t(`donnees_maitres.role.${r}`)
 
-/** L'état de départ (enregistré pendant la session, sinon calculé) passe par la forme d'une vue de schéma, seule entrée de l'éditeur. */
-const circulation = circulationDe(props.donnee, role, t('donnees_maitres.fiche.centre'))
-const depart: EtatSchema = circulation.etat
-const maitres = ref<string[]>([...circulation.maitres])
-const vue: VueSchemaApi = {
-  source: { niveau: 'c2', titre: props.donnee.nom, origine: 'manuel', genereLe: '', face: 'actuel', genese: null, revision: 0, elements: depart.elements.map((x) => ({ ...x })), relations: depart.relations.map((r) => ({ ...r })) },
-  disposition: { largeur: 0, hauteur: 0, perimetre: null, liens: [], noeuds: [] },
-  pptx: null,
-  fichierSource: { nom: '', chemin: '', ajoutePar: '', date: '' },
-  revision: 0,
-  derniereVersion: { genese: { origine: 'manuel', le: '' }, le: '', origine: 'manuel', par: '' },
-  cible: null,
-  ecart: null,
+const source = (v: VueCirculationApi, face: 'actuel' | 'cible'): SourceApi => ({
+  niveau: 'c2', titre: props.fiche.titre, origine: 'manuel', genereLe: '', face, genese: null, revision: v.revision,
+  elements: v.elements.map((x) => ({ ...x })), relations: v.relations.map((r) => ({ ...r })),
+})
+/** La circulation servie passe par la forme d'une vue de schéma, seule entrée de l'éditeur. */
+const vueDe = (f: FicheDonneeMaitreApi): VueSchemaApi => {
+  const c = f.circulation
+  return {
+    source: source(c, 'actuel'),
+    disposition: c.disposition,
+    pptx: null,
+    fichierSource: { nom: '', chemin: '', ajoutePar: '', date: '' },
+    revision: c.revision,
+    derniereVersion: { genese: { origine: 'manuel', le: c.genese?.le ?? '' }, le: f.derniereVersion.le, origine: 'manuel', par: f.derniereVersion.par },
+    cible: f.cible === null ? null : {
+      source: source(f.cible, 'cible'), disposition: f.cible.disposition, fichier: { nom: '', chemin: '', ajoutePar: '', date: '' }, revision: f.cible.revision,
+      derniereVersion: { genese: { origine: 'manuel', le: f.cible.genese?.le ?? '' }, le: f.derniereVersion.le, origine: 'manuel', par: f.derniereVersion.par },
+    },
+    ecart: f.ecart,
+  }
 }
-const e = useEditeurSchema(vue, 'c2')
+const e = useEditeurSchema(vueDe(props.fiche), 'c2')
+const maitres = ref<string[]>([...props.fiche.circulation.maitres])
+const peutEcrire = computed(() => props.fiche.gestes.enregistrer.permis)
 
 const habillage = computed(() => habillageEtat(e.courant.value, maitres.value, {
   role, maitre: t('donnees_maitres.maitre.etiquette'), applications: (n) => t('donnees_maitres.fiche.nb_applications', { n }, n),
@@ -53,11 +69,13 @@ const chargerCalque = async (c: Calque): Promise<void> => {
   }
 }
 const consigne = ref('')
-const enregistre = ref(false)
 const choisir = (s: Selection): void => { e.selection.value = s }
 /** Cases « maître » cochées depuis le dernier enregistrement : une modification comme une autre (le composable ne les connaît pas). */
-const maitresEnregistres = ref(JSON.stringify(maitres.value))
-const modifie = computed(() => e.modifieActuel.value || JSON.stringify(maitres.value) !== maitresEnregistres.value)
+const maitresServis = JSON.stringify(maitres.value)
+const maitresModifies = computed(() => JSON.stringify(maitres.value) !== maitresServis)
+const modifie = computed(() => e.modifie.value || maitresModifies.value)
+/** Le contrôle « au moins un conteneur » est celui du C2 ordinaire : une donnée n'a que sa boîte centrale au départ, le serveur fait foi. */
+const messages = computed(() => e.erreurs.value.filter((c) => c !== 'aucun_conteneur').map((c) => t(`schemas.editeur.erreur.${c}`)))
 const choisie = computed(() => {
   const s = e.selection.value
   return s?.genre === 'boite' && s.cle !== CLE_CENTRE && e.face.value === 'actuel' ? e.actuel.value.elements.find((x) => x.cle === s.cle) ?? null : null
@@ -66,15 +84,47 @@ const basculerMaitre = (cle: string): void => {
   maitres.value = maitres.value.includes(cle) ? maitres.value.filter((k) => k !== cle) : [...maitres.value, cle]
 }
 watch(() => maitresDuGraphe(e.actuel.value, maitres.value), (m) => emit('maitres', m), { immediate: true })
-const enregistrer = (): void => {
-  enregistrerCirculation(props.donnee.id, { etat: e.actuel.value, maitres: maitres.value })
-  e.placerParDefaut(e.actuel.value)
-  maitresEnregistres.value = JSON.stringify(maitres.value)
-  enregistre.value = true
+
+const occupe = ref(false)
+const erreur = ref('')
+const conflit = ref(false)
+const peutEnregistrer = computed(() => peutEcrire.value && !occupe.value && modifie.value && messages.value.length === 0)
+/** Enregistre les faces modifiées, l'actuel d'abord, chacune avec la révision lue ; une case cochée seule enregistre aussi l'actuel. */
+const enregistrer = async (): Promise<void> => {
+  if (!peutEnregistrer.value) return
+  const faces = e.aEnregistrer()
+  if (maitresModifies.value && !faces.some((f) => f.face === 'actuel')) faces.unshift({ face: 'actuel', revision: props.fiche.circulation.revision, contenu: contenuDe(e.actuel.value) })
+  occupe.value = true
+  erreur.value = ''
+  conflit.value = false
+  try {
+    for (const f of faces) {
+      await api.enregistrerCirculation({ id: props.fiche.id, face: f.face, revision: f.revision, contenu: f.contenu, maitres: f.face === 'actuel' ? maitres.value : props.fiche.cible?.maitres ?? [] })
+    }
+    emit('enregistre')
+  } catch (echec) {
+    conflit.value = lireErreurApi(echec).code === 'conflit_version'
+    erreur.value = conflit.value ? t('donnees_maitres.fiche.conflit') : traduire(echec)
+  } finally {
+    occupe.value = false
+  }
+}
+const retirerCible = async (): Promise<void> => {
+  if (!peutEcrire.value || occupe.value) return
+  occupe.value = true
+  erreur.value = ''
+  try {
+    await api.retirerCibleCirculation({ id: props.fiche.id })
+    emit('enregistre')
+  } catch (echec) {
+    erreur.value = traduire(echec)
+  } finally {
+    occupe.value = false
+  }
 }
 const toile = ref<InstanceType<typeof EditeurSchemaToile> | null>(null)
 const exporter = (): void => {
-  if (toile.value?.svg) exporterSvg(toile.value.svg, props.donnee.nom)
+  if (toile.value?.svg) exporterSvg(toile.value.svg, props.fiche.titre)
 }
 // Sur la face cible, l'écart dit quoi dessiner en « Retiré » et « Nouveau » (comme l'éditeur des initiatives).
 const surCible = computed(() => (e.face.value === 'cible' ? e.ecart.value : null))
@@ -130,6 +180,15 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
       </div>
       <span class="espace" />
       <button
+        v-if="e.face.value === 'cible' && fiche.cible !== null && peutEcrire"
+        type="button"
+        class="bouton petit"
+        :disabled="occupe"
+        @click="retirerCible"
+      >
+        {{ t('donnees_maitres.fiche.retirer_cible') }}
+      </button>
+      <button
         type="button"
         class="bouton petit"
         @click="e.miseEnPageClassique()"
@@ -146,13 +205,40 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
       <button
         type="button"
         class="bouton petit principal"
-        :title="t('donnees_maitres.fiche.enregistrer_aide')"
-        :disabled="e.face.value === 'cible' || !modifie"
+        :disabled="!peutEnregistrer"
+        :aria-busy="occupe"
         @click="enregistrer"
       >
-        {{ t('schemas.editeur.enregistrer') }}
+        {{ occupe ? t('action.envoi') : t('schemas.editeur.enregistrer') }}
       </button>
     </div>
+    <ul
+      v-if="messages.length > 0 && modifie"
+      class="erreurs"
+      role="alert"
+    >
+      <li
+        v-for="m in messages"
+        :key="m"
+      >
+        {{ m }}
+      </li>
+    </ul>
+    <p
+      v-if="erreur"
+      role="alert"
+      class="erreurs"
+    >
+      {{ erreur }}
+      <button
+        v-if="conflit"
+        type="button"
+        class="bouton petit"
+        @click="emit('recharger')"
+      >
+        {{ t('schemas.editeur.conflit_recharger') }}
+      </button>
+    </p>
     <p
       v-if="enregistre && !modifie"
       class="note"
@@ -168,6 +254,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
           :key="x"
           type="button"
           class="entree"
+          :disabled="!peutEcrire"
           @click="e.ajouterBoite(x)"
         >
           {{ t(`schemas.type.${x}`) }}
@@ -182,6 +269,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
           <input
             type="checkbox"
             :checked="maitres.includes(choisie.cle)"
+            :disabled="!peutEcrire"
             @change="basculerMaitre(choisie.cle)"
           >
           {{ t('donnees_maitres.fiche.case_maitre', { nom: choisie.nom }) }}
@@ -213,9 +301,9 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
           :flux-retires="fluxRetires"
           :ajoutes="ajoutes"
           :zoom="1"
-          :titre="donnee.nom"
+          :titre="fiche.titre"
           systeme=""
-          :lecture-seule="false"
+          :lecture-seule="!peutEcrire"
           :habillage="habillage"
           @choisir="choisir"
           @commencer="e.marquer()"
@@ -247,6 +335,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
 .segments { display: inline-flex; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); overflow: hidden; }
 .segments button { font: inherit; font-size: 0.875rem; padding: 0.25rem 0.7rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .segments button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.erreurs { margin: 0; padding: 0.4rem 0.75rem; list-style: none; font-size: 0.875rem; color: var(--texte); border-bottom: 1px solid var(--bordure); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
 .note { margin: 0; padding: 0.4rem 0.75rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); }
 .corps.avec-panneau { grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; }

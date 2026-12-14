@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { EtatMaitre } from '~/utils/donnees-maitres-simule'
+import type { EtatMaitre } from '~/utils/donnees-maitres'
 
 /**
  * État du système maître d'une donnée (UX-E23, D5) : vert pour un seul maître, orange pour plusieurs, avec son point de couleur (PNG 01).
