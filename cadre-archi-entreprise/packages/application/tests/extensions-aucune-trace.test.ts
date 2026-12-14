@@ -56,6 +56,10 @@ const monter = async () => {
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
     objets.application({ conformite: { graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } } }), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
     Objet.parse({ id: 'IDE-001', type: 'idee', statut: 'a_l_etude', titre: 'Une idée', creeLe: '2026-11-20', creePar: 'x.autre', modifieLe: '2026-11-20', modifiePar: 'x.autre' }),
+    Objet.parse({
+      id: 'DM-01', type: 'donnee_maitre', statut: 'active', titre: 'Client', domaine: 'Ventes', creeLe: '2026-11-20', creePar: 'x.autre', modifieLe: '2026-11-20', modifiePar: 'x.autre',
+      circulation: { elements: [{ cle: 'donnee', nom: 'Client', type: 'systeme' }], relations: [] },
+    }),
   )
   const actives = { ...m.deps, extensions: TOUTES, portefeuilles: PTF }
   m.horloge.avancer(60)
@@ -164,6 +168,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   // Idéation (UX-E17) : une idée et ses réactions ; aucune de ces lectures ne montre d'extension.
   listerIdees: (c) => c.listerIdees(),
   lireIdee: (c) => c.lireIdee({ id: 'IDE-001' as never }),
+  listerDonneesMaitres: (c) => c.listerDonneesMaitres({}),
+  lireDonneeMaitre: (c) => c.lireDonneeMaitre({ id: 'DM-01' as never }),
   lireDocumentIdee: 'non appelé : la lecture d\'un document passe par le stockage, sans lien avec les extensions',
   enjeuxPourIdees: (c) => c.enjeuxPourIdees(),
   piocherIdees: (c) => c.piocherIdees(),
