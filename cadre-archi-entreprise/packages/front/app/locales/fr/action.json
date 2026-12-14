@@ -224,5 +224,6 @@
     "creer": "Créer : {objet}"
   },
   "preparer_porte": "Préparer la porte {porte}",
-  "autres": "Autres actions ▾"
+  "autres": "Autres actions ▾",
+  "aucune_autre": "Aucune autre action pour le moment"
 }

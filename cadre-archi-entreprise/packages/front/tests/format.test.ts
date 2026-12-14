@@ -86,3 +86,11 @@ describe('dates relatives', () => {
     expect(avecI18n(() => useFormat().relatif(null))).toBe('')
   })
 })
+
+describe('datesIsoEnTexte', () => {
+  it('dit les dates ISO d’un titre au format de l’application, le reste est inchangé', async () => {
+    const { datesIsoEnTexte } = await import('../app/utils/dates')
+    expect(datesIsoEnTexte('Instance technique du 2026-12-02')).toBe('Instance technique du 02/12/2026')
+    expect(datesIsoEnTexte('Code 2026-13-45 et REV-2026-09')).toBe('Code 2026-13-45 et REV-2026-09')
+  })
+})

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
 import Bandeau from '~/components/socle/Bandeau.vue'
-import IdLink from '~/components/socle/IdLink.vue'
+import { lienFiche } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
 import { nomDecideur } from '~/utils/geste-decision'
 
@@ -48,14 +48,17 @@ const derniere = computed(() => {
     >
       {{ t('geste_decision.bandeau.rendue', { date: derniere?.date ? formaterDate(derniere.date) : '', qui: decideur, option: retenue ?? '' }) }}
     </p>
-    <p class="question">
-      {{ fiche.titre }}
-      <Pill
-        v-if="!rendue && jours !== undefined && jours >= 0"
-        couleur="attente"
-        :libelle="t('geste_decision.bandeau.a_rendre_dans', { n: jours }, jours)"
-      />
-    </p>
+    <div class="entete">
+      <p class="question">
+        {{ fiche.titre }}
+        <Pill
+          v-if="!rendue && jours !== undefined"
+          :couleur="jours >= 0 ? 'attente' : 'ecart'"
+          :libelle="jours >= 0 ? t('geste_decision.bandeau.a_rendre_dans', { n: jours }, jours) : t('geste_decision.bandeau.en_retard', { n: -jours }, -jours)"
+        />
+      </p>
+      <slot name="action" />
+    </div>
     <div class="trois">
       <div class="case">
         <span class="t">{{ t('geste_decision.bandeau.qui') }}</span>
@@ -63,33 +66,41 @@ const derniere = computed(() => {
       </div>
       <div class="case">
         <span class="t">{{ t('geste_decision.bandeau.quand') }}</span>
-        <span class="v"><IdLink
+        <span class="v"><NuxtLink
           v-if="seance"
-          :id="seance"
-          :titre="titre !== undefined && nom(seance) !== seance ? nom(seance) : undefined"
-        /><template v-else>{{ t('geste_decision.bandeau.pas_de_seance') }}</template></span>
+          :to="lienFiche(seance)"
+          :title="seance"
+        >{{ nom(seance) }}</NuxtLink><template v-else>{{ t('geste_decision.bandeau.pas_de_seance') }}</template></span>
         <span
           v-if="seance && dateSeance"
           class="d"
-        >{{ formaterDate(dateSeance) }}<template v-if="jours !== undefined && jours >= 0"> · {{ t('geste_decision.bandeau.dans_jours', { n: jours }, jours) }}</template></span>
+        >{{ formaterDate(dateSeance) }}{{ jours === undefined ? '' : ` ${t(jours >= 0 ? 'geste_decision.bandeau.dans_jours' : 'geste_decision.bandeau.il_y_a_jours', { n: Math.abs(jours) }, Math.abs(jours))}` }}</span>
       </div>
       <div class="case">
         <span class="t">{{ t('geste_decision.bandeau.touche') }}</span>
         <span class="v">{{ t('geste_decision.bandeau.touche_valeur', { n: initiatives.length }, initiatives.length) }}</span>
-        <span class="d"><template
-          v-for="(i, k) in initiatives"
-          :key="i"
-        ><template v-if="k > 0"> · </template><IdLink
-          :id="i"
-          :titre="titre !== undefined && nom(i) !== i ? nom(i) : undefined"
-        /></template></span>
+        <ul class="liste">
+          <li
+            v-for="i in initiatives"
+            :key="i"
+          >
+            <NuxtLink
+              :to="lienFiche(i)"
+              :title="i"
+            >
+              {{ nom(i) }}
+            </NuxtLink>
+          </li>
+        </ul>
       </div>
     </div>
   </Bandeau>
 </template>
 
 <style scoped>
-.question { margin: 0 0 0.7rem; font-size: 1.05rem; font-weight: 700; }
+.entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 0 0.7rem; }
+.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; font-size: 0.875rem; }
+.question { margin: 0; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 1.05rem; font-weight: 700; }
 .rendue { margin: 0 0 0.5rem; font-weight: 600; color: var(--statut-conforme); }
 .trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.7rem; }
 .case { display: grid; gap: 0.15rem; padding: 0.55rem 0.8rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
