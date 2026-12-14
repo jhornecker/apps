@@ -12,10 +12,6 @@ export type AlertesRattachementApi = { alertes: string[] }
 export type MoiApi = { roles: readonly string[] }
 /** `genererDossier` : dossier d'architecture complet d'une initiative. */
 export type ResultatDossierApi = { degrade: boolean; version: number; piece: { nom: string } }
-/** `preparerDossierPorte` : dossier de porte préparé. */
-export type ResultatDossierPorteApi = { degrade: boolean; piece: { nom: string } }
-/** `proposerPorte` : la décision ouverte, si elle l'est. */
-export type ResultatProposerPorteApi = { id?: string }
 /** `proposerComplexite` : niveau proposé, justification et mode de l'assistant. */
 export type ComplexiteProposeeApi = { propose: string | null; justification: string | null; mode: string }
 /** Création rapide d'un objet (gap, application) : son identifiant. */

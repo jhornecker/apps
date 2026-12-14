@@ -1,63 +1,59 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useApiMep } from '~/api/mep'
 import { useApiObjets } from '~/api/objets'
-import { attendusAffiches, compteAttendus, type DocumentsInitiative } from '~/utils/gouvernance-onglet'
+import { useApiRevues } from '~/api/revues'
+import type { RevuesApi } from '~/api/revues.types'
 import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import type { ValidationApi } from '~/utils/validation'
 
 /**
  * Frise « Vous êtes ici » en haut de la synthèse d'une initiative (UX-E20, décision G1) : l'étape en cours, la prochaine échéance
- * de gouvernance et l'avancement des attendus tiennent en une phrase au-dessus du parcours. Tout vient de la lecture de validation
- * (serveur) ; une panne laisse la frise absente sans toucher au reste de la synthèse.
+ * de gouvernance et l'avancement des attendus tiennent en une phrase au-dessus du parcours. Tout vient des lectures du serveur (validation et revues d'engagement) ;
+ * une panne laisse la frise absente sans toucher au reste de la synthèse.
  */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ ouvrir: [onglet: string] }>()
 const { t, te, d } = useI18n()
 const api = useApiObjets()
-const apiMep = useApiMep()
+const apiRevues = useApiRevues()
 const validation = ref<ValidationApi | undefined>(undefined)
-/** Documents de gouvernance fournis : même source que l'onglet Gouvernance, pour compter les attendus de la même façon. */
-const documents = ref<DocumentsInitiative>({})
+const revues = ref<RevuesApi | undefined>(undefined)
 const charger = async (): Promise<void> => {
   try {
-    validation.value = await api.lireValidation({ id: props.id })
+    const [v, r] = await Promise.all([api.lireValidation({ id: props.id }), apiRevues.lireRevues({ id: props.id })])
+    validation.value = v
+    revues.value = r
   } catch {
     validation.value = undefined
-  }
-  try {
-    const v = await apiMep.lireMisesEnProduction({ id: props.id })
-    documents.value = Object.fromEntries((Array.isArray(v.documents) ? v.documents : []).map((d) => [d.type, d.lien !== null]))
-  } catch {
-    documents.value = {}
+    revues.value = undefined
   }
 }
 onMounted(charger)
-watch(() => props.id, () => { validation.value = undefined; void charger() })
+watch(() => props.id, () => { validation.value = undefined; revues.value = undefined; void charger() })
 
 /** Les « étapes » comptées par la phrase sont les phases (idée, avant-projet, construction, livrée) ; les portes sont des jalons entre elles. */
 const phases = computed(() => (validation.value?.parcours ?? []).filter((e) => e.code !== 'porte_a' && e.code !== 'porte_b'))
 const courante = computed(() => phases.value.findIndex((e) => e.etat === 'courant'))
-const porteProchaine = computed(() => {
-  const p = validation.value?.gouvernance.prochaine
-  return p === null || p === undefined ? undefined : validation.value?.portes.find((x) => x.code === p.porte)
+/** Revue visée par la prochaine action annoncée par le serveur. */
+const prochaine = computed(() => {
+  const a = revues.value?.prochaineAction
+  return a === null || a === undefined ? undefined : revues.value?.revues.find((r) => r.id === a.revue)
 })
 const date = (iso: string): string => d(new Date(`${iso}T00:00:00`), 'court')
 const phrase = computed(() => {
-  const v = validation.value
-  if (v === undefined || courante.value < 0) return ''
+  if (validation.value === undefined || courante.value < 0) return ''
   const etape = phases.value[courante.value]
   if (etape === undefined) return ''
   const base = t('fiche.frise.etape', { n: courante.value + 1, total: phases.value.length, etape: t(`validation.parcours.${etape.code}`) })
-  const p = porteProchaine.value
-  if (p === undefined) return base
-  const jours = v.gouvernance.prochaine?.jours
-  const quand = p.prevue === null ? t('fiche.frise.sans_date') : t('fiche.frise.au', { instance: t(`validation.porte.instance.${p.instance}`), date: date(p.prevue), jours: jours === undefined ? '' : t('fiche.frise.dans', { n: jours }) })
-  return `${base} ${t('fiche.frise.echeance', { porte: p.code.toUpperCase(), quand, fournis: attendus.value?.fournis ?? p.score.fournis, total: attendus.value?.total ?? p.score.total })}`
+  const r = prochaine.value
+  if (r === undefined) return base
+  const jours = r.seance?.jours ?? undefined
+  const quand = r.seance === null ? t('fiche.frise.sans_date') : t('fiche.frise.au', { instance: t(`validation.porte.instance.${r.instance}`), date: date(r.seance.date), jours: jours === undefined ? '' : t('fiche.frise.dans', { n: jours }) })
+  return `${base} ${t('fiche.frise.echeance', { revue: t(`revue.nom_court.${r.type}`), quand, fournis: r.score.fournis, total: r.score.total })}`
 })
-/** Avancement des attendus de la prochaine porte : la barre accompagne la phrase. */
-const attendus = computed(() => (porteProchaine.value === undefined ? undefined : compteAttendus(attendusAffiches(porteProchaine.value, documents.value))))
+/** Avancement des attendus de la prochaine revue : la barre accompagne la phrase. */
+const attendus = computed(() => prochaine.value?.score)
 /** Alertes du parcours en une ligne (UX-E20) : le nombre par couleur, les causes, un renvoi vers l'onglet Gouvernance. */
 const rouges = computed(() => (validation.value?.alertes ?? []).filter((a) => a.niveau === 'rouge'))
 const oranges = computed(() => (validation.value?.alertes ?? []).filter((a) => a.niveau === 'orange'))
@@ -73,7 +69,7 @@ const causes = computed(() => (validation.value?.alertes ?? []).map((a) => minus
 
 <template>
   <div
-    v-if="validation !== undefined"
+    v-if="validation !== undefined && revues !== undefined"
     class="bloc"
   >
     <section
@@ -96,7 +92,7 @@ const causes = computed(() => (validation.value?.alertes ?? []).map((a) => minus
       </p>
       <ParcoursValidation
         :parcours="validation.parcours"
-        :portes="validation.portes"
+        :revues="revues"
         :maturite="validation.maturiteChiffrage"
         marquer-ici
         sans-confiance

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useApiObjets } from '~/api/objets'
+import { useApiRevues } from '~/api/revues'
 import Carte from '~/components/socle/Carte.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import type { PorteApi } from '~/utils/validation'
+import type { RevueApi } from '~/api/revues.types'
 
 /**
  * Avis de la Design Authority d'une initiative (UX-E20), réutilisable (onglets Architecture et Gouvernance) : une ligne d'état lue sur la validation
@@ -17,40 +17,40 @@ const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { date } = useFormat()
-const api = useApiObjets()
+const api = useApiRevues()
 const { erreur, executer, envoi: occupe } = useEnvoi({ generique: 'validation.erreur' })
-const porte = ref<PorteApi | undefined>(undefined)
-const modifiable = ref(false)
+const revue = ref<RevueApi | undefined>(undefined)
 const message = ref('')
 const charger = async (): Promise<void> => {
   try {
-    const v = await api.lireValidation({ id: props.id })
-    porte.value = v.portes.find((p) => p.avis !== null)
-    modifiable.value = v.modifiable
+    const v = await api.lireRevues({ id: props.id })
+    const portes = v.revues.filter((r) => r.type !== 'intermediaire')
+    revue.value = portes.find((r) => r.type === 'b' && r.issue === null) ?? portes.find((r) => r.type === 'b')
   } catch {
-    porte.value = undefined
+    revue.value = undefined
   }
 }
 onMounted(charger)
 watch(() => props.id, () => { void charger() })
-const avis = computed(() => porte.value?.avis ?? null)
-const libelleAvis = (code: string | null): string => (code !== null && te(`validation.avis.${code}`) ? t(`validation.avis.${code}`) : '')
+const avis = computed(() => revue.value?.avisPrealable ?? null)
+const libelleAvis = (code: string): string => (te(`validation.avis.${code}`) ? t(`validation.avis.${code}`) : '')
 const etat = computed(() => {
   const a = avis.value
   if (a === null) return undefined
-  if (a.decision !== null) return { libelle: libelleAvis(a.avis), id: a.decision, ton: 'rendu' as const }
-  if (a.demande !== null) return { libelle: t('fiche_archi.avis.demande'), id: a.demande.id, ton: 'demande' as const }
+  if (a.etat === 'favorable' || a.etat === 'reserves' || a.etat === 'defavorable') return { libelle: libelleAvis(a.etat === 'reserves' ? 'avec_reserves' : a.etat), id: a.decision ?? undefined, ton: 'rendu' as const }
+  if (a.etat === 'demande') return { libelle: t('fiche_archi.avis.demande'), id: a.decision ?? undefined, ton: 'demande' as const }
   return { libelle: t('fiche_archi.avis.non_demande'), id: undefined, ton: 'non' as const }
 })
 /** Seule une séance à venir (aujourd'hui compris) est affichée : une date passée n'est plus « la prochaine ». */
 const aujourdhui = (): string => new Date().toISOString().slice(0, 10)
 const seance = computed(() => {
-  const s = avis.value?.prochaineSeance ?? null
+  const s = avis.value?.seance ?? null
   return s !== null && s.date >= aujourdhui() ? s : null
 })
-const peutDemander = computed(() => modifiable.value && avis.value !== null && avis.value.decision === null && avis.value.demande === null)
+const peutDemander = computed(() => revue.value?.gestes.demanderAvis.permis === true && avis.value?.etat === 'a_demander')
 const demander = async (): Promise<void> => { await executer(async () => {
-  await api.demanderAvisArchitecture({ id: props.id })
+  if (revue.value === undefined) return
+  await api.demanderAvisArchitecture({ id: props.id, revue: revue.value.id })
   message.value = t('fiche_archi.avis.demande_ok')
   await charger()
   emit('change')

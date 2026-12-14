@@ -1,100 +1,72 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
+import type { DecisionRevueApi, LotRevueApi } from '~/api/revues.types'
 import PastillesDepliables, { type PastilleDepliable } from './PastillesDepliables.vue'
+import OptionsDecision from './OptionsDecision.vue'
+import PanneauRendreDecision from './PanneauRendreDecision.vue'
 import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
+import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import IdLink from '~/components/socle/IdLink.vue'
-import { codeLot, kEuros } from '~/utils/revue-engagement-simulee'
-import { useDecisionPorte } from '~/composables/useDecisionPorte'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { FicheVue } from '~/utils/fiches/types'
+import { libellePersonne } from '~/utils/personnes'
+import { codesLots, estTranchee, listeDe } from '~/utils/revues-engagement'
 
 /**
- * Fiche d'une décision de porte dans le nouveau modèle (UX-E21, R1) : un titre qui dit sur quoi elle porte, quatre cases (porte sur, séance, décideur,
- * dossier), ce qui est demandé, les options présentées et le document de la décision, le volet « Validation budgétaire », le panneau « Rendre la
- * décision » sur place, puis « Ce que touche la décision ». SIMULÉ : les options, le document unique, le panneau et les montants ne sont pas dans le
- * serveur (la LLD n'a ni options ni document lié) ; rien n'est écrit, la décision rendue ne vit que dans l'écran.
+ * Fiche d'une décision de revue dans le nouveau modèle (UX-E21, R1 puis R6) : ce qui est demandé, les options et le document, le volet « Validation budgétaire » en lecture,
+ * le panneau « Rendre la décision » sur place, puis « Ce que touche la décision » et « À savoir avant de trancher ». Tout vient de `lireDecisionRevue` (`vue`) ; les écritures
+ * passent par `definirOptionsDecision`, `definirDocumentDecision` et `rendreDecisionRevue`. Le front ne calcule ni chiffre, ni droit, ni préremplissage.
  */
-const props = defineProps<{ fiche: FicheVue; /** Compteur incrémenté par le bouton « Rendre la décision » de l'en-tête : ouvre le panneau. */ rendre?: number }>()
-const { t } = useI18n()
-const api = useApiObjets()
+const props = defineProps<{ fiche: FicheVue; vue: DecisionRevueApi; /** Compteur incrémenté par le bouton « Rendre la décision » de l'en-tête : ouvre le panneau. */ rendre?: number }>()
+const emit = defineEmits<{ change: [] }>()
+const { t, locale } = useI18n()
 const { date: formaterDate } = useFormat()
-const ficheRef = toRef(props, 'fiche')
-const { idInitiative, porteCode, tranchee, build, lots, debut, titreInitiative, porte, decideur, seance, optionsChiffrees } = useDecisionPorte(ficheRef)
+const { formaterMontantK } = useFormatBudget()
+const api = useApiObjets()
 
-/** Options présentées (SIMULÉ : le serveur n'a pas d'options) : deux options chiffrées depuis les lots, la première recommandée. */
-const extras = ref<{ titre: string; detail: string }[]>([])
-const options = computed(() => {
-  const [o1, o2] = optionsChiffrees.value
-  if (o1 === undefined || o2 === undefined || build.value === 0) return []
-  const d1 = o1.horsDemande.length > 0
-    ? t('revue.decision.option1_detail', { montant: kEuros(o1.montant), duree: t('revue.budget.trimestres', { n: o1.duree }, o1.duree), reste: o1.horsDemande.join(', ') })
-    : t('revue.decision.option1_detail_seul', { montant: kEuros(o1.montant), duree: t('revue.budget.trimestres', { n: o1.duree }, o1.duree) })
-  const base = [{ titre: t('revue.decision.option1_titre', { lots: o1.libelleLots }), detail: d1, chiffres: o1 }]
-  if (o1.horsDemande.length > 0) base.push({ titre: t('revue.decision.option2_titre'), detail: t('revue.decision.option2_detail', { montant: kEuros(o2.montant), duree: t('revue.budget.trimestres', { n: o2.duree }, o2.duree) }), chiffres: o2 })
-  return [...base, ...extras.value.map((x) => ({ ...x, chiffres: o1 }))]
-})
-const ajout = ref(false)
-const nouvelle = ref('')
-const ajouterOption = (): void => {
-  if (nouvelle.value.trim() === '') return
-  extras.value.push({ titre: nouvelle.value.trim(), detail: '' })
-  nouvelle.value = ''
-  ajout.value = false
-}
-const document = computed(() => props.fiche.piecesJointes.at(0) ?? null)
-
-/** Panneau « Rendre la décision » (SIMULÉ) : montant et durée préremplis depuis l'option retenue. */
-const panneau = ref(false)
-const retenue = ref<number | null>(0)
-const issue = ref<'valide' | 'partie' | 'refuse'>('valide')
-const montant = ref('')
-const duree = ref('3')
-const motif = ref('')
-const rendue = ref<{ issue: string; option: number | null } | null>(null)
-const prerempli = (): void => {
-  const o = retenue.value === null ? undefined : options.value[retenue.value]
-  montant.value = o === undefined ? '0' : String(o.chiffres.montant)
-  duree.value = o === undefined ? '0' : String(o.chiffres.duree)
-}
-const choisirOption = (i: number | null): void => { retenue.value = i; prerempli() }
-const ouvrirPanneau = (): void => { prerempli(); panneau.value = true }
-watch(() => props.rendre, (n, avant) => { if (n !== undefined && n !== avant) ouvrirPanneau() })
-const enregistrer = (): void => { rendue.value = { issue: issue.value, option: retenue.value }; panneau.value = false }
-const accordeSimule = computed<'total' | 'partie' | 'refuse' | undefined>(() => (rendue.value === null ? undefined : rendue.value.issue === 'partie' ? 'partie' : rendue.value.issue === 'refuse' ? 'refuse' : 'total'))
-const estTranchee = computed(() => tranchee.value || rendue.value !== null)
-const issueFigee = computed<'total' | 'partie' | 'refuse'>(() => accordeSimule.value ?? (props.fiche.statut === 'rejetee' ? 'refuse' : 'total'))
-/** Option affichée par le volet : la retenue après la décision, sinon la recommandée. */
-const optionVolet = computed(() => options.value[rendue.value?.option ?? 0] ?? options.value[0])
-const lectureVolet = computed(() => (optionVolet.value === undefined ? undefined : { option: (rendue.value?.option ?? 0) + 1, montant: optionVolet.value.chiffres.montant, duree: optionVolet.value.chiffres.duree, lots: optionVolet.value.chiffres.libelleLots, horsDemande: optionVolet.value.chiffres.horsDemande }))
-
-/** Décision comparable (SIMULÉ) : une autre décision de porte déjà rendue. */
-const comparable = ref<{ id: string; titre: string; date: string } | null>(null)
-onMounted(async () => {
-  for (const id of ['DEC-016', 'DEC-014']) {
-    if (id === props.fiche.id) continue
-    try {
-      const o = (await api.lireFiche({ id })).objet
-      comparable.value = { id, titre: o.titre, date: typeof o['dateDecision'] === 'string' ? formaterDate(o['dateDecision']) : '' }
-      return
-    } catch { /* suivante */ }
+const revue = computed(() => props.vue.revue)
+const rendue = computed(() => props.vue.decision.statut === 'acceptee' || props.vue.decision.statut === 'rejetee')
+const lots = ref<readonly LotRevueApi[]>([])
+const charger = async (): Promise<void> => {
+  try {
+    const o = (await api.lireFiche({ id: props.vue.initiative.id })).objet
+    lots.value = Array.isArray(o['lots']) ? (o['lots'] as { id: string; titre: string; statut?: string }[]).filter((l) => l.statut !== 'abandonne').map((l) => ({ id: l.id, titre: l.titre })) : []
+  } catch {
+    lots.value = []
   }
-})
+}
+onMounted(charger)
+watch(() => props.vue.initiative.id, charger)
 
-const avis = computed(() => porte.value?.avis ?? null)
+const panneau = ref(false)
+watch(() => props.rendre, (n, avant) => { if (n !== undefined && n !== avant && props.vue.gestes.rendre.permis) panneau.value = true })
+const rendue_ = (): void => { panneau.value = false; emit('change') }
+
+/** Option dont le volet suit les chiffres : la retenue après la décision, sinon la recommandée. */
+const optionVolet = computed(() => props.vue.options.find((o) => o.etat === 'retenue') ?? props.vue.options.find((o) => o.recommandee) ?? props.vue.options[0])
+const demande = computed(() => optionVolet.value?.demande ?? props.vue.demande)
+const texteDemande = computed(() => {
+  const d = demande.value
+  const lotsTxt = d.perimetre.portee === 'initiative' ? t('revue.decision.lots_toute') : t(d.perimetre.lots.length === 1 ? 'revue.decision.lots_du' : 'revue.decision.lots_des', { liste: listeDe(codesLots(d.perimetre.lots), locale.value) })
+  const base = t(`revue.decision.demande.${revue.value.type}`, { lots: lotsTxt, initiative: props.vue.initiative.titre })
+  const m = d.ecart.montant === null ? '' : formaterMontantK(d.ecart.montant)
+  const duree = d.ecart.dureeTrimestres === null ? '' : t('revue.budget.trimestres', { n: d.ecart.dureeTrimestres }, d.ecart.dureeTrimestres)
+  if (m !== '' && duree !== '') return `${base} ${t('revue.decision.demande.montant_duree', { montant: m, duree })}`
+  if (m !== '') return `${base} ${t('revue.decision.demande.montant', { montant: m })}`
+  return duree === '' ? base : `${base} ${t('revue.decision.demande.duree', { duree })}`
+})
+const decideur = computed(() => libellePersonne(props.vue.decideur, props.vue.noms))
+const issues = computed(() => props.vue.choix.filter((c) => c.geste.permis && c.issue !== null).map((c) => c.issue as string))
 const pastilles = computed<readonly PastilleDepliable[]>(() => [
   { cle: 'initiative', libelle: t('revue.decision.initiative_un') },
-  { cle: 'lots', libelle: t('revue.decision.lots_n', { n: lots.value.length }, lots.value.length) },
-  { cle: 'seance', libelle: t('revue.decision.seance_un') },
+  ...(revue.value.perimetre.portee === 'lots' ? [{ cle: 'lots', libelle: t('revue.decision.lots_n', { n: revue.value.perimetre.lots.length }, revue.value.perimetre.lots.length) }] : []),
+  { cle: 'seance', libelle: t('revue.decision.seance_un'), vide: props.vue.seance === null },
   { cle: 'avis', libelle: t('revue.decision.avis_un') },
-  { cle: 'regle', libelle: t('revue.decision.regle_zero'), vide: true },
-  { cle: 'nc', libelle: t('revue.decision.nc_zero'), vide: true },
 ])
-const texteDemande = computed(() => {
-  const o = optionVolet.value
-  if (o === undefined) return ''
-  return t('revue.decision.demande_texte', { lots: t(o.chiffres.lots.length === 1 ? 'revue.decision.lots_du' : 'revue.decision.lots_des', { liste: o.chiffres.libelleLots }), initiative: titreInitiative.value, montant: kEuros(o.chiffres.montant), duree: t('revue.budget.trimestres', { n: o.chiffres.duree }, o.chiffres.duree) })
-})
+const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): string =>
+  t(`revue.savoir.${s.code}`, s.code === 'attendus_incomplets' ? { fournis: s.fournis, total: s.total } : s.code === 'avis_apres_revue' && s.seance ? { date: formaterDate(s.seance.date) } : {})
 </script>
 
 <template>
@@ -107,170 +79,32 @@ const texteDemande = computed(() => {
       <p>{{ texteDemande }}</p>
     </section>
 
-    <section class="bloc">
-      <h2>
-        {{ t('revue.decision.options_titre') }}
-        <span class="aide">· {{ t('revue.decision.options_aide') }}</span>
-      </h2>
-      <ul class="options">
-        <li
-          v-for="(o, i) in options"
-          :key="o.titre"
-          class="option"
-          :class="{ 'option--reco': i === 0 && !estTranchee, 'option--retenue': estTranchee && rendue?.option === i, 'option--ecartee': estTranchee && rendue !== null && rendue.option !== i }"
-        >
-          <strong>{{ t('revue.decision.option', { n: i + 1, titre: o.titre }) }}</strong>
-          <span
-            v-if="i === 0 && !estTranchee"
-            class="pastille-bleue"
-          >{{ t('revue.decision.recommandee') }}</span>
-          <span
-            v-if="estTranchee && rendue?.option === i"
-            class="pastille-verte"
-          >{{ t('revue.decision.retenue') }}</span>
-          <span
-            v-if="estTranchee && rendue !== null && rendue.option !== i"
-            class="pastille-grise"
-          >{{ t('revue.decision.ecartee') }}</span>
-          <br>
-          <span class="detail">{{ o.detail }}</span>
-        </li>
-      </ul>
-      <p
-        v-if="!estTranchee"
-        class="ajout"
-      >
-        <button
-          v-if="!ajout"
-          type="button"
-          @click="ajout = true"
-        >
-          {{ t('revue.decision.ajouter_option') }}
-        </button>
-        <template v-else>
-          <input
-            v-model="nouvelle"
-            type="text"
-            :placeholder="t('revue.decision.nom_option')"
-            :aria-label="t('revue.decision.nom_option')"
-            @keydown.enter.prevent="ajouterOption"
-          >
-          <button
-            type="button"
-            @click="ajouterOption"
-          >
-            {{ t('revue.decision.valider_option') }}
-          </button>
-        </template>
-        <span class="detail">{{ t('revue.decision.ajouter_aide') }}</span>
-      </p>
-      <p class="document">
-        <span class="detail">{{ t('revue.decision.document') }}</span>
-        <template v-if="document">
-          <a
-            :href="document.chemin"
-            class="doc-lien"
-          ><span class="pastille-bleue">{{ (document.nom.split('.').at(-1) ?? '').toUpperCase() }}</span> {{ document.nom }}</a>
-          <span class="detail">{{ t('revue.decision.document_aide') }} · {{ t('revue.decision.remplacer') }}</span>
-        </template>
-        <span
-          v-else
-          class="detail"
-        >{{ t('revue.decision.aucun_document') }} · {{ t('revue.decision.document_aide') }}</span>
-      </p>
-    </section>
-
-    <VoletBudgetRevue
-      v-if="build > 0 && lectureVolet"
-      :key="`${estTranchee}-${rendue?.option}`"
-      variante="porte"
-      :porte-a="porteCode === 'a'"
-      :figee="estTranchee"
-      :accorde="issueFigee"
-      :decideur="decideur"
-      :build="build"
+    <OptionsDecision
+      :vue="vue"
       :lots="lots"
-      :debut="debut"
-      :lecture="lectureVolet"
+      :pieces="fiche.piecesJointes"
+      @change="emit('change')"
     />
 
-    <section
-      v-if="panneau && !estTranchee"
-      class="panneau"
-      data-testid="panneau-decision"
-    >
-      <h2>
-        {{ t('revue.decision.rendre') }}
-        <span class="aide">· {{ t('revue.decision.panneau_aide') }}</span>
-      </h2>
-      <p class="rang">
-        <span class="detail">{{ t('revue.decision.option_retenue') }}</span>
-        <button
-          v-for="(o, i) in options"
-          :key="o.titre"
-          type="button"
-          :class="{ actif: retenue === i }"
-          :aria-pressed="retenue === i"
-          @click="choisirOption(i)"
-        >
-          {{ t('revue.decision.option', { n: i + 1, titre: o.titre }) }}
-        </button>
-        <button
-          type="button"
-          :class="{ actif: retenue === null }"
-          :aria-pressed="retenue === null"
-          @click="choisirOption(null)"
-        >
-          {{ t('revue.decision.aucune') }}
-        </button>
-      </p>
-      <p class="rang">
-        <span class="detail">{{ t('revue.decision.decision') }}</span>
-        <button
-          v-for="c in ['valide', 'partie', 'refuse']"
-          :key="c"
-          type="button"
-          :class="{ actif: issue === c }"
-          :aria-pressed="issue === c"
-          @click="issue = c as typeof issue"
-        >
-          {{ t(c === 'valide' ? 'revue.decision.valide' : c === 'partie' ? 'revue.decision.valide_partie' : 'revue.decision.refuse') }}
-        </button>
-      </p>
-      <p class="rang">
-        <label>{{ t('revue.decision.montant_accorde') }} <input
-          v-model="montant"
-          type="text"
-          class="court"
-        > {{ t('revue.decision.euro') }}</label>
-        <label>{{ t('revue.decision.duree_engagee') }} <input
-          v-model="duree"
-          type="text"
-          class="court"
-        > {{ t('revue.budget.trimestres', { n: Number(duree) || 0 }, Number(duree) || 0).replace(/^\d+\s*/, '') }}</label>
-        <label class="motif">{{ t('revue.decision.motif') }} <input
-          v-model="motif"
-          type="text"
-          :placeholder="t('revue.decision.motif_ph')"
-        ></label>
-        <button
-          type="button"
-          class="principal"
-          data-testid="enregistrer-decision"
-          @click="enregistrer"
-        >
-          {{ t('revue.decision.enregistrer') }}
-        </button>
-      </p>
-    </section>
+    <VoletBudgetRevue
+      v-if="(rendue ? revue.instantane?.volet : vue.volet)"
+      :volet="(rendue ? revue.instantane?.volet : vue.volet)!"
+      :perimetre="demande.perimetre"
+      :hors-demande="optionVolet?.horsDemande"
+      :issues="issues"
+      :figee="rendue"
+      :maturite="revue.instantane?.maturite"
+      :decideur="decideur"
+      :option="optionVolet ? t('revue.decision.option_courte', { n: optionVolet.id.slice(1) }) : undefined"
+      lecture
+    />
 
-    <p
-      v-if="rendue"
-      class="rendue"
-      role="status"
-    >
-      {{ t('revue.decision.rendue', { issue: t(rendue.issue === 'valide' ? 'revue.decision.valide' : rendue.issue === 'partie' ? 'revue.decision.valide_partie' : 'revue.decision.refuse'), option: rendue.option === null ? t('revue.decision.aucune') : t('revue.decision.option', { n: rendue.option + 1, titre: options[rendue.option]?.titre ?? '' }) }) }}
-    </p>
+    <PanneauRendreDecision
+      v-if="panneau && !rendue && vue.gestes.rendre.permis"
+      :vue="vue"
+      @rendue="rendue_"
+      @ferme="panneau = false"
+    />
 
     <div class="deux">
       <PastillesDepliables
@@ -279,47 +113,51 @@ const texteDemande = computed(() => {
       >
         <template #liste="{ cle }">
           <p v-if="cle === 'initiative'">
-            <IdLink :id="idInitiative" /> {{ titreInitiative }}
+            <IdLink
+              :id="vue.initiative.id"
+              :titre="vue.initiative.titre"
+            />
           </p>
           <ul v-else-if="cle === 'lots'">
             <li
-              v-for="l in lots"
-              :key="l"
+              v-for="l in revue.perimetre.lots"
+              :key="l.id"
             >
-              <IdLink :id="l" /> {{ codeLot(l) }}
+              <IdLink
+                :id="l.id"
+                :titre="l.titre"
+              />
             </li>
           </ul>
           <p v-else-if="cle === 'seance'">
-            {{ seance ? formaterDate(seance) : t('revue.decision.pas_de_seance') }}
-          </p>
-          <p v-else-if="cle === 'regle' || cle === 'nc'">
-            {{ t('revue.decision.aucun_element') }}
+            {{ vue.seance ? formaterDate(vue.seance.date) : t('revue.decision.pas_de_seance') }}
           </p>
           <p v-else>
-            {{ avis?.decision ? t('revue.decision.avis_rendu') : avis?.demande ? t('revue.decision.avis_demande') : t('revue.decision.avis_non_demande') }}
+            {{ t(`revue.avis.tuile.${revue.avisPrealable.etat}`) }}<template v-if="revue.avisPrealable.decision">
+              · <IdLink :id="revue.avisPrealable.decision" />
+            </template>
           </p>
         </template>
       </PastillesDepliables>
       <section class="bloc">
         <h2>{{ t('revue.decision.savoir') }}</h2>
         <p
-          v-if="avis && avis.requis && !avis.decision"
+          v-for="s in vue.aSavoirAvantDeTrancher"
+          :key="s.code"
           class="alerte"
         >
-          {{ t('revue.decision.avis_pas_rendu') }}
+          {{ libelleSavoir(s) }}
         </p>
         <p
-          v-else
+          v-if="vue.aSavoirAvantDeTrancher.length === 0 || estTranchee(revue)"
           class="detail"
         >
           {{ t('revue.decision.aucune_alerte') }}
         </p>
-        <p
-          v-if="comparable"
-          class="detail comparable"
-        >
-          {{ t('revue.decision.decision_comparable', { id: comparable.id, titre: comparable.titre, date: comparable.date }) }}
-        </p>
+        <BlocJurisprudence
+          :id="vue.initiative.id"
+          compact
+        />
       </section>
     </div>
   </div>
@@ -327,36 +165,11 @@ const texteDemande = computed(() => {
 
 <style scoped>
 .decision { display: grid; gap: 1rem; }
-.simule-note { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
-.actions-haut { display: flex; justify-content: flex-end; }
-.quatre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
-.carte-info, .bloc, .panneau { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
-.panneau { border-color: var(--couleur-accent); display: grid; gap: 0.6rem; }
-.carte-info p, .bloc p { margin: 0; }
-.etiquette { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texte-secondaire); }
-.gras { font-weight: 700; }
-.detail, .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
+.bloc { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.bloc p { margin: 0; }
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }
-.options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.6rem; }
-.option { padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.option--reco, .option--retenue { border-color: var(--couleur-accent); }
-.option--ecartee { opacity: 0.65; }
-.pastille-bleue, .pastille-verte, .pastille-grise { font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 999px; margin-left: 0.4rem; }
-.pastille-bleue { background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); color: var(--couleur-accent); }
-.pastille-verte { background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); color: var(--statut-conforme); }
-.pastille-grise { background: color-mix(in srgb, var(--texte-secondaire) 12%, var(--surface)); color: var(--texte-secondaire); }
-.ajout, .document, .rang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-.document { margin-top: 0.5rem !important; }
-.doc-lien { text-decoration: none; }
-button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
-button.actif { background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); border-color: var(--statut-conforme); color: var(--statut-conforme); font-weight: 600; }
-button.principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
-input[type='text'] { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-input.court { width: 7rem; }
-.motif { flex: 1; min-width: 14rem; display: flex; gap: 0.5rem; align-items: center; }
-.motif input { flex: 1; }
-.alerte { padding: 0.5rem 0.7rem; border-left: 4px solid var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
-.rendue { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
+.detail { color: var(--texte-secondaire); font-size: 0.875rem; }
+.alerte { padding: 0.5rem 0.7rem; margin-bottom: 0.4rem !important; border-left: 4px solid var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
 .deux { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0.75rem; align-items: start; }
-@media (max-width: 900px) { .quatre, .deux { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .deux { grid-template-columns: 1fr; } }
 </style>

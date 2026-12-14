@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import IdLink from '~/components/socle/IdLink.vue'
+import type { IssueRevueApi, RevueApi } from '~/api/revues.types'
+import { eurosDepuisK } from '~/utils/revues-engagement'
+
+/**
+ * « Proposer la décision ▾ » d'une revue : un seul bouton qui ouvre la liste des issues du type (ou « À fixer par l'instance »). Les issues, leurs gestes et leurs raisons
+ * sont annoncés par le serveur (`gestes.issuesProposables`) ; une décision déjà ouverte se remplace par « Ouvrir DEC-xxx ». Pour « réduit » et « suspendu », le serveur exige le
+ * budget de l'issue : un petit formulaire le demande avant d'envoyer. Aucune règle ici.
+ */
+const props = defineProps<{ revue: RevueApi; occupe: boolean; avecMontant: boolean }>()
+const emit = defineEmits<{ proposer: [issue: IssueRevueApi | null, montant: number | null, duree: number | null] }>()
+const { t } = useI18n()
+const ouvert = ref(false)
+const attente = ref<IssueRevueApi | null>(null)
+const montantK = ref('')
+const duree = ref('')
+const BUDGET_REQUIS: readonly IssueRevueApi[] = ['reduit', 'suspendu']
+const decisionOuverte = computed(() => (props.revue.decision !== null && (props.revue.decision.statut === 'brouillon' || props.revue.decision.statut === 'soumise') ? props.revue.decision : null))
+
+const choisir = (issue: IssueRevueApi | null): void => {
+  ouvert.value = false
+  if (issue !== null && BUDGET_REQUIS.includes(issue)) {
+    attente.value = issue
+    return
+  }
+  emit('proposer', issue, null, null)
+}
+const envoyer = (): void => {
+  const n = Number(duree.value)
+  emit('proposer', attente.value, props.avecMontant ? eurosDepuisK(montantK.value) : null, Number.isInteger(n) && n > 0 ? n : null)
+  attente.value = null
+}
+const echap = (e: KeyboardEvent): void => {
+  if (e.key === 'Escape') { ouvert.value = false; attente.value = null }
+}
+</script>
+
+<template>
+  <p
+    v-if="decisionOuverte"
+    class="ouverte"
+    data-testid="decision-ouverte"
+  >
+    {{ t('revue.proposer.ouvrir') }} <IdLink :id="decisionOuverte.id" />
+  </p>
+  <div
+    v-else
+    class="proposer"
+    @keydown="echap"
+  >
+    <BoutonGeste
+      v-if="!revue.gestes.proposerDecision.permis"
+      :geste="revue.gestes.proposerDecision"
+      :libelle="t('validation.onglet.proposer_decision')"
+      :occupe="occupe"
+    />
+    <template v-else>
+      <button
+        type="button"
+        class="bouton"
+        aria-haspopup="menu"
+        :aria-expanded="ouvert"
+        :disabled="occupe"
+        @click="ouvert = !ouvert"
+      >
+        {{ t('validation.onglet.proposer_decision') }}
+      </button>
+      <ul
+        v-if="ouvert"
+        class="menu"
+        role="menu"
+        :aria-label="t('validation.porte.issue_proposee')"
+      >
+        <li role="none">
+          <button
+            type="button"
+            role="menuitem"
+            @click="choisir(null)"
+          >
+            {{ t('validation.porte.issue_aucune') }}
+          </button>
+        </li>
+        <li
+          v-for="i in revue.gestes.issuesProposables"
+          :key="i.issue"
+          role="none"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            :aria-disabled="!i.geste.permis"
+            :data-raison="i.geste.permis ? undefined : (i.geste.raison ?? 'role')"
+            @click="i.geste.permis && choisir(i.issue)"
+          >
+            {{ t(`revue.issue.${i.issue}`) }}
+            <small v-if="!i.geste.permis">{{ t(`notation.geste.raison.${i.geste.raison ?? 'role'}`) }}</small>
+          </button>
+        </li>
+      </ul>
+      <form
+        v-if="attente !== null"
+        class="budget"
+        @submit.prevent="envoyer"
+      >
+        <label v-if="avecMontant">{{ t(attente === 'suspendu' ? 'revue.proposer.montant_suspendu' : 'revue.proposer.montant_reduit') }}
+          <input
+            v-model="montantK"
+            type="text"
+            inputmode="numeric"
+          > {{ t('revue.budget.unite') }}
+        </label>
+        <label>{{ t('revue.budget.duree') }}
+          <input
+            v-model="duree"
+            type="text"
+            inputmode="numeric"
+          >
+        </label>
+        <button
+          type="submit"
+          class="bouton"
+          :disabled="occupe"
+        >
+          {{ t('revue.proposer.valider', { issue: t(`revue.issue.${attente}`) }) }}
+        </button>
+      </form>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.proposer { position: relative; display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+.ouverte { margin: 0; align-self: center; }
+.menu { position: absolute; z-index: 5; top: 100%; left: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 12rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }
+.menu button { display: block; width: 100%; text-align: left; font: inherit; padding: 0.35rem 0.6rem; border: 0; background: transparent; color: var(--texte); cursor: pointer; border-radius: var(--rayon-petit); }
+.menu button:hover:not([aria-disabled='true']) { background: var(--surface-douce); }
+.menu button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.menu small { display: block; color: var(--texte-secondaire); }
+.budget { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: end; }
+.budget label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+.budget input { font: inherit; width: 7ch; padding: 0.2rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.bouton { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
+</style>
