@@ -219,6 +219,38 @@ Aujourd'hui la fiche application (onglet d'adéquation technique, `SchemasApplic
   grand ») restent autour du composant.
 - Les schémas de l'application restent **en consultation** : pas d'édition ni de positions enregistrées pour eux dans ce chantier.
 
+### 2.9 Refaire le graphe depuis une image ou une diapositive (demande du porteur, 14 décembre)
+
+« Je charge un schéma d'un pptx et hop, ça me refait le C1, le C2 ou le flux au propre. » Même principe que la mise en page : **l'IA propose,
+l'architecte valide dans l'éditeur, le code écrit** (par `enregistrerSchema`, rien d'autre).
+
+- **Entrée** : une image (png, jpg ; 5 Mo au plus) ou un pptx (20 Mo au plus) avec le numéro de diapositive (1 par défaut). Le fichier n'est
+  **jamais stocké** : il est lu, envoyé, puis oublié. Consigne libre facultative (500 caractères).
+- **Diapositive pptx** : le service de rendu Python gagne une lecture `lireDiapositive` (python-pptx) qui rend, sans rien dessiner, les formes de la
+  diapositive (texte, boîte englobante, forme), les connecteurs (forme de départ, forme d'arrivée, texte) et les images incrustées. Si la diapositive
+  a des formes reliées, le modèle reçoit cette **description structurée** (plus fiable qu'une photo, et les positions sont reprises à l'échelle de
+  l'éditeur) ; si elle ne contient qu'une image, on traite l'image.
+- **Image** : le port `Assistant` gagne une donnée image (`DonneeAssistant` = texte **ou** `{ nom, image: { type, octets } }`), portée par les
+  adaptateurs compatibles OpenAI et Anthropic (blocs image), refusée par l'adaptateur « aucun ». Nouvel usage `schema_depuis_image`, niveau
+  `analyse` (lecture visuelle), prompt versionné.
+- **Sortie du modèle** (zod) : boîtes (clé, nom, type, description, technologies, position), flux (départ, arrivée, libellé, technologie, mode),
+  et, si l'appelant les demande, des **marques** (`marques: ['maitre']` → `{ maitre: cle[] }` : boîtes indiquées comme maîtres sur l'image, pour le
+  fil des données maîtres). Le modèle ne donne **jamais** d'identifiant d'application.
+- **Code** : contenu revalidé (`ContenuSchema`, règles du niveau s'il y en a un), positions bornées et arrondies (sans position lisible : mise en
+  page classique) ; rapprochement des boîtes avec le référentiel **par le code** (titre normalisé égal à celui d'une application que
+  l'utilisateur peut lire, un seul candidat ; sinon boîte libre) ; sortie invalide refusée entière. Sans assistant : refus `assistant_inactif`
+  (pas de mode dégradé utile : il n'y a rien à reconstruire sans lecture).
+- **Résultat** : `{ contenu, marques, rapprochees: cle[], explication }`, affiché dans l'éditeur comme une proposition (aperçu, Appliquer qui
+  **remplace** la face courante, Refuser, « Annuler » le défait) ; rien n'est écrit.
+- **Cœur réutilisable** : la lecture du fichier, l'appel et les contrôles sont une fonction d'application sans initiative
+  (`reconstruireSchema(deps, { auteur, objet, fichier, niveau?, consigne?, marques? })`), comme le cœur de la mise en page
+  (`proposerMiseEnPage(deps, { auteur, objet, contenu, consigne?, precedente? })`) : la commande de l'initiative ne fait que contrôler le droit
+  et nommer l'objet tracé ; le fil des données maîtres appelle le même cœur depuis sa propre commande.
+- **Route** : `POST /initiatives/:initiative/schemas/:niveau/rebuild-from-file` (`reconstruireSchemaDepuisFichier`), architecte, limite 5 par
+  minute, fichier en base64 dans le corps (plafond de corps propre à la route, 30 Mo ; à vérifier aussi côté BFF). Si le plafond exige
+  `serveur.ts`, la ligne est demandée au fil « Refonte API ».
+- **Éditeur** : bouton « Importer une image ou une diapo » dans la barre (dessin à faire valider avant le code : un PNG d'abord).
+
 ### 2.7 Sécurité
 
 Droits appliqués par le serveur (action ajoutée à `PERMISSIONS` et à `application/tests/controle-acces.test.ts` pour chaque nouvelle opération).
@@ -242,6 +274,7 @@ modes et une cible (pour montrer l'écart des images 04). Seeds de démo : incha
 | G4 IA | `proposerMiseEnPageSchema` (port `Assistant`, garde-fous, mode dégradé) | `application/src/commandes/schemas-mise-en-page.ts` (nouveau), `routes-schemas.ts`, `chemins.ts` | tests avec assistant en mémoire : sortie valide, clé en trop, chevauchement, indisponible |
 | G5 Front | Client `api/schemas.ts`, éditeur branché (positions, cible enregistrée, écart lu, mode et technologies, IA, dernière version, conflit), mentions « simulé » retirées, scénario maquette | `front/app/api/schemas.ts`, `components/schemas/*`, `composables/useEditeurSchema.ts`, `utils/editeur-schema.ts`, `locales/fr/schemas.json`, `maquette/src/scenario-initiatives.ts` | tests socle de l'éditeur, test de concordance maquette / vrai serveur (`maquette/tests/`), build maquette, captures comparées aux 5 PNG |
 | G6 Fiche application | § 2.8 : `NoeudDispose.application`, `schemasEvaluation` (mode, technologies), `adequation.ts` sur `dispositionDe` ; mode lecture de la toile, `VueSchema`, branché dans la consultation de l'initiative et dans `SchemasApplication.vue` | `domaine/src/schemas.ts`, `adequation.ts` (domaine et requête), `rendu-python/rendu/modeles.py`, `front/app/components/schemas/`, `components/notation/SchemasApplication.vue`, `components/fiches/OngletSchemas.vue` | tests de la requête d'adéquation, tests socle des composants, captures des deux fiches |
+| G8 Import (après validation du PNG) | § 2.9 : port `Assistant` (image), adaptateurs, `lireDiapositive` (Python), `reconstruireSchema`, route, bouton et aperçu de l'éditeur | `application/src/ports/assistant.ts`, `adaptateurs/assistant/`, `services/rendu-python/`, `application/src/commandes/schemas-import.ts`, `routes-schemas.ts`, `chemins.ts`, front éditeur | tests avec assistant factice (image, diapo à connecteurs, diapo image seule, sortie invalide, rapprochement), pytest de la lecture de diapo |
 | G7 Relecture | Relecture Opus (droits, garde-fous IA, conflit, accessibilité), `pnpm catalogue:api` | — | — |
 
 Fichiers réservés à la refonte d'API que ce lot ne touche pas : `serveur.ts`, `commandes-assistant.ts`, `catalogue.ts`, `routes-aide.ts`,

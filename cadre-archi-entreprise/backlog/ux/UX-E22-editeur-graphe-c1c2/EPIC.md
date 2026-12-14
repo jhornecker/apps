@@ -19,8 +19,9 @@ calcul local et la « dernière version » est reconstituée par le front.
 | UX-E22-F04 | Mise en page proposée par l'IA | G4 |
 | UX-E22-F05 | Éditeur branché sur le serveur | G5 |
 | UX-E22-F06 | Schémas C1/C2 de la fiche application avec le même composant | G6 |
+| UX-E22-F07 | Refaire le graphe depuis une image ou une diapositive pptx (IA) | G8 |
 
-Lots : L1 = F01 + F02, L2 = F03 + F04, L3 = F05, L4 = F06, puis relecture Opus (G7).
+Lots : L1 = F01 + F02, L2 = F03 + F04, L3 = F05, L4 = F06, puis relecture Opus (G7) ; L5 = F07 (import), après validation de son PNG.
 
 ## Décisions
 
@@ -33,6 +34,7 @@ Lots : L1 = F01 + F02, L2 = F03 + F04, L3 = F05, L4 = F06, puis relecture Opus (
 | D5 | Dernière version | Genèse (origine, date) gardée ; auteur = celui de la pièce source. |
 | D7 | Schéma libre | Q1 tranchée le 14 décembre : aucun refus de flux vers soi ni de flux en double. |
 | D8 | Fiche application | Même composant de consultation que l'éditeur (mode lecture), même forme de disposition (demande du 14 décembre). |
+| D9 | Import | Image ou diapo pptx → l'IA propose un graphe (et des marques demandées, ex. maîtres) ; le code rapproche du référentiel ; rien n'est écrit avant « Enregistrer » (demande du 14 décembre). |
 | D6 | Conflit | Révision par face ; une révision périmée est refusée (`conflit_version`). |
 
 ## Questions au porteur (LLD § 6)
