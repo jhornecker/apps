@@ -1,5 +1,4 @@
 {
-  "simule": "Suggestion calculée par Cadre (mots et enjeux communs). Rien n'est modifié sans votre clic.",
   "proximite": {
     "tres": "Très proche",
     "peu": "Un peu proche"
@@ -23,13 +22,13 @@
     "liste": "Idées proches",
     "deja_liees": "Déjà liées",
     "soutiens": "{n} soutiens",
-    "fusionnee": "Fusionnée avec {id}",
     "bandeau_un_tres": "1 idée très proche détectée",
     "bandeau_un_peu": "1 idée un peu proche détectée",
     "comparer_les_deux": "Comparer les deux",
     "lien_pose": "Lien posé par {par} le {date}",
     "qui_traite": "Seuls l'architecte, la gouvernance et le porteur du portefeuille voient et traitent les rapprochements. Le déposant est prévenu du résultat.",
-    "bandeau_detail_plusieurs": "{liste} semblent parler de la même chose."
+    "bandeau_detail_plusieurs": "{liste} semblent parler de la même chose.",
+    "fusionnee_le": "Fusionnée dans cette idée le {date}"
   },
   "comparer": {
     "titre": "Ces deux idées parlent-elles de la même chose ?",
@@ -55,14 +54,15 @@
     "reste": "{id} reste",
     "archivee": "{id} archivée « fusionnée »",
     "regroupe": "Ce qui est regroupé",
-    "soutiens": "Soutiens : {a} + {b} = {total} (une personne ne compte qu'une fois)",
+    "soutiens": "Soutiens : {a} + {b} (une personne ne compte qu'une fois)",
     "commentaires": "Commentaires : {a} + {b}, avec l'idée d'origine indiquée",
     "documents": "Documents et enjeux visés : réunis",
     "prevenus": "Les deux déposants sont prévenus ({noms}) : « votre idée a été regroupée avec … ».",
     "annulable": "Annulable pendant 30 jours depuis la fiche archivée.",
     "annuler": "Annuler",
     "valider": "Fusionner",
-    "et": "et"
+    "et": "et",
+    "fait": "Idées fusionnées : {id} reste, avec {votes} soutiens."
   },
   "initiatives": {
     "bandeau_titre": "{n} couples d'initiatives semblent être la même",
@@ -73,7 +73,6 @@
     "position": "{i} / {n}",
     "question": "Sont-elles la même initiative ?",
     "proches_parce_que": "Proches parce que : {raisons}.",
-    "aujourdhui": "Aujourd'hui seule une adhérence les relie.",
     "pas_la_meme": "Pas la même",
     "pas_la_meme_aide": "Mémorisé, la paire n'est plus proposée",
     "liees": "Liées, mais distinctes",
@@ -97,7 +96,27 @@
     "valeur_date": "Date souhaitée",
     "de": "{valeur} (de {id})",
     "non_renseigne": "non renseigné",
-    "sponsor": "Sponsor : {sponsor}"
+    "sponsor": "Sponsor : {sponsor}",
+    "fait": "Fusion faite : {id} reste.",
+    "lots_non_repris": "Lots non repris (ils restent sur {id}, archivée) :",
+    "dependances": "Dépendances qui visaient l'initiative absorbée :",
+    "dependance": "{source} dépend de {cible}",
+    "continuer": "Continuer"
   },
-  "sans_strategique": "Sans enjeu stratégique"
+  "sans_strategique": "Sans enjeu stratégique",
+  "fiche": {
+    "fusionnee_dans": "Idée fusionnée dans",
+    "fusionnee_par": "le {date} par {par}",
+    "annulable_jusquau": "annulable jusqu'au {date}",
+    "annuler_fusion": "Annuler la fusion",
+    "origine": "venu de"
+  },
+  "raisons": {
+    "memes_applications": "application commune ({liste}) | mêmes applications ({liste})",
+    "meme_enjeu": "même enjeu ({liste}) | mêmes enjeux ({liste})",
+    "meme_gap": "même gap ({liste}) | mêmes gaps ({liste})",
+    "meme_portefeuille": "même portefeuille ({liste})",
+    "meme_sponsor": "même sponsor ({liste})",
+    "mots_proches": "mots « {liste} »"
+  }
 }

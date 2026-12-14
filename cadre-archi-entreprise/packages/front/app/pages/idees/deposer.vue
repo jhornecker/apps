@@ -12,7 +12,7 @@ import type { EnjeuIdee } from '~/utils/ideation'
 
 /**
  * Page de dépôt d'une idée (remplace l'ancienne fenêtre) : le formulaire à gauche, « Votre idée est proche de… » à droite. Tout est facultatif sauf le titre.
- * Quand des idées proches existent, le dépôt attend que la personne choisisse : soutenir l'idée proche ou « Non, mon idée est différente → continuer » (rapprochement simulé).
+ * Quand des idées proches existent, le dépôt attend que la personne choisisse : soutenir l'idée proche ou « Non, mon idée est différente → continuer ».
  */
 const { t } = useI18n()
 const api = useApiIdees()

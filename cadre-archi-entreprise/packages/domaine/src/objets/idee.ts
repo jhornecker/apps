@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import { IdeId, IniId } from '../id.ts'
+import { EnjId, IdeId, IniId } from '../id.ts'
 import { DateIso } from '../temps.ts'
 import { CodeParametre } from '../codes.ts'
+import { IdUtilisateurPerimetre } from '../perimetres.ts'
 import { UrlHttps } from '../mises-en-production.ts'
 import { champsCommuns, CheminPieceJointe, Personne } from './commun.ts'
 
@@ -72,7 +73,19 @@ export const Idee = z
       .default(null),
     /** Ménage (I5) : posé par `archiverIdees` ou par l'expiration ; vidé par `restaurerIdee`. Omis du fichier tant que nul. */
     archive: z
-      .strictObject({ motif: z.enum(['manuel', 'expiration']), statutAvant: StatutIdee.exclude(['archivee']), par: Personne, le: DateIso })
+      .strictObject({ motif: z.enum(['manuel', 'expiration', 'fusion']), statutAvant: StatutIdee.exclude(['archivee']), par: Personne, le: DateIso })
+      .nullable()
+      .default(null),
+    /** Fusion (UX-E24) : posé sur l'idée absorbée par `fusionnerIdees` ; vidé par `annulerFusionIdee`. Omis du fichier tant que nul. */
+    fusion: z
+      .strictObject({
+        dans: IdeId,
+        par: Personne,
+        le: DateIso,
+        /** Soutiens ajoutés à l'idée qui reste (pas ceux qui y étaient déjà). Jamais renvoyés par l'API. */
+        soutiensAjoutes: z.array(IdUtilisateurPerimetre).max(10000),
+        enjeuxAjoutes: z.array(EnjId).max(BORNES_IDEE.enjeux),
+      })
       .nullable()
       .default(null),
     /** Reprise (I5) : jour où une idée restaurée repart pour une durée de vie neuve ; l'échéance compte depuis elle plutôt que depuis le dépôt. Omis tant que nul. */
@@ -85,5 +98,7 @@ export const Idee = z
     const enjeux = idee.liens.filter((l) => l.type === 'sert')
     if (enjeux.length > BORNES_IDEE.enjeux) ctx.addIssue({ code: 'custom', path: ['liens'], message: 'trop_d_enjeux' })
     if (idee.liens.length !== enjeux.length) ctx.addIssue({ code: 'custom', path: ['liens'], message: 'lien_interdit' })
+    const parFusion = idee.statut === 'archivee' && idee.archive?.motif === 'fusion'
+    if ((idee.fusion !== null) !== parFusion) ctx.addIssue({ code: 'custom', path: ['fusion'], message: 'fusion_incoherente' })
   })
 export type Idee = z.infer<typeof Idee>

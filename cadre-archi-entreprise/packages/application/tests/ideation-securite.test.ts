@@ -6,7 +6,7 @@ import { monde, objets } from './outils.ts'
 // LLD ideation § 3.2 : l'idéation s'ouvre à toute personne authentifiée, même sans rôle ; rien d'autre ne s'ouvre.
 
 const ACTIONS_IDEES: readonly Action[] = [
-  'listerIdees', 'lireIdee', 'lireDocumentIdee', 'enjeuxPourIdees', 'piocherIdees', 'mesMatchs', 'deposerIdee', 'modifierIdee', 'joindreDocumentIdee', 'soutenirIdee', 'passerIdee', 'commenterIdee',
+  'listerIdees', 'lireIdee', 'lireDocumentIdee', 'enjeuxPourIdees', 'piocherIdees', 'mesMatchs', 'deposerIdee', 'modifierIdee', 'joindreDocumentIdee', 'soutenirIdee', 'passerIdee', 'commenterIdee', 'ideesProchesDuTexte', 'rapprochementIdee',
 ]
 
 describe('accès sans rôle limité à l’idéation', () => {

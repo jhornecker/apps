@@ -3,8 +3,8 @@ import type { HorlogeMaquette } from './horloge.ts'
 
 /**
  * Rapprochement des doublons : deux paires d'initiatives qui semblent être la même (données fictives), créées par les VRAIES commandes du back
- * (création, applications touchées, enjeu servi, chiffrage par les sous-enveloppes du budget). Jouées après tous les autres scénarios pour ne pas décaler les identifiants existants.
- * Le calcul de proximité et les décisions (pas la même, liées, fusion) sont simulés côté front ; ici seulement les données.
+ * (création, applications touchées, enjeu servi, chiffrage par les sous-enveloppes du budget), puis une paire d'idées liée par la vraie commande `lierIdees`.
+ * Jouées après tous les autres scénarios pour ne pas décaler les identifiants existants. La proximité et les décisions sont celles du serveur.
  */
 type Routeur = ReturnType<typeof creerRouteur>
 
@@ -33,4 +33,7 @@ export const jouerScenarioRapprochement = async (routeur: Routeur, horloge: Horl
   await initiative('Assistant de réponse aux demandes du support', 'Direction du support', 'socle', 150_000, '2027-T1', ['APP-010'], 'ENJ-04')
   horloge.regler('2026-11-28T11:00:00.000Z')
   await initiative('Base de connaissances augmentée par IA', 'Direction du digital', 'digital', 210_000, '2027-T2', ['APP-010', 'APP-003'], 'ENJ-04')
+  // Paire d'idées déjà liée : IDE-007 (prévision IA des ruptures) et IDE-009 (tableau de bord des livraisons) sont à l'étude et partagent les données de livraison
+  horloge.regler('2026-11-29T08:00:00.000Z')
+  await appeler('lierIdees', { a: 'IDE-007', b: 'IDE-009' })
 }

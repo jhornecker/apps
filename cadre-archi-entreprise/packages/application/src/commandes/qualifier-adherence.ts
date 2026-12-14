@@ -16,7 +16,7 @@ import { roleSurObjet } from './modifier-objet.ts'
 
 export type DepsAdherences = DepsAssistant & Pick<DepsPortefeuilles, 'portefeuilles'>
 
-type Paire = { readonly a: Initiative; readonly b: Initiative; readonly petite: Initiative; readonly grande: Initiative }
+export type Paire = { readonly a: Initiative; readonly b: Initiative; readonly petite: Initiative; readonly grande: Initiative }
 
 /**
  * Garde commune : action de la matrice, deux ID valides et distincts, deux initiatives lisibles, puis le rôle sur la paire : l'architecte,
@@ -43,7 +43,7 @@ const ouvrirPaire = async (deps: DepsAdherences, action: Action, entree: { a: st
 }
 
 /** Signaux et score de la paire **calculés par le code**, quel que soit son état ; sans signal : liste vide et score nul (rien ne bloque). */
-const evaluer = async (deps: DepsAdherences, p: Paire): Promise<Result<{ signaux: readonly SignalDetecte[]; score: number }, ErreurCommande>> => {
+export const evaluerPaireAdherence = async (deps: DepsAdherences, p: Paire): Promise<Result<{ signaux: readonly SignalDetecte[]; score: number }, ErreurCommande>> => {
   const donnees = await chargerAdherences(deps, { parmi: p.petite.id })
   if (!donnees.ok) return donnees
   const e = evaluerPaireInitiatives(donnees.valeur.initiatives, p.petite.id, p.grande.id, donnees.valeur.contexte)
@@ -53,6 +53,38 @@ const evaluer = async (deps: DepsAdherences, p: Paire): Promise<Result<{ signaux
 export const SENS_DEPENDANCE = ['a_depend_de_b', 'b_depend_de_a'] as const
 export type SensDependance = (typeof SENS_DEPENDANCE)[number]
 const Sens = z.enum(SENS_DEPENDANCE)
+
+export type LienAdherence = Extract<Lien, { type: 'adherence' }>
+
+/**
+ * Lien `adherence` de la paire, rangé dans l'initiative de plus petit ID : les signaux et le score viennent de `evaluerPaireAdherence` (calculés par le code), jamais de l'appelant.
+ * Partagé par `qualifierAdherence` et par `lierInitiatives` (UX-E24).
+ */
+export const lienAdherencePose = (
+  paire: Paire, qualification: QualificationAdherence, evaluation: { readonly signaux: readonly SignalDetecte[]; readonly score: number },
+  auteur: string, jour: string, decision: Decision['id'] | null,
+): LienAdherence => ({
+  type: 'adherence', cible: paire.grande.id, qualification, signaux: [...new Set(evaluation.signaux.map((s) => s.code))], score: evaluation.score,
+  qualifiePar: auteur, date: jour, decision,
+})
+
+/** L'initiative de plus petit ID avec ce lien (un lien d'adhérence vers la même cible est remplacé). */
+export const avecLienAdherence = (initiative: Initiative, lien: LienAdherence): Initiative => ({
+  ...initiative, liens: [...initiative.liens.filter((l) => !(l.type === 'adherence' && l.cible === lien.cible)), lien],
+})
+
+/**
+ * Écrit le lien d'adhérence sur la version **actuelle** de l'initiative de plus petit ID (relue : une écriture précédente a pu la réécrire), validé avant l'écriture.
+ * Sans verrou : l'appelant tient `enEcriture`.
+ */
+export const ecrireLienAdherence = async (deps: DepsAdherences, auteur: string, petite: Initiative['id'], lien: LienAdherence): Promise<Result<Initiative, ErreurCommande>> => {
+  const frais = await charger(deps.depot, petite, 'initiative')
+  if (!frais.ok) return frais
+  const prepare = await preparer(deps, avecLienAdherence(frais.valeur, lien), auteur)
+  if (!prepare.ok) return prepare
+  const ecrit = await ecrireObjet(deps, prepare.valeur, auteur)
+  return ecrit.ok ? ok(ecrit.valeur as Initiative) : ecrit
+}
 
 export type EntreeQualifierAdherence = {
   a: string
@@ -66,8 +98,6 @@ export type EntreeQualifierAdherence = {
   /** `dependance` posée par l'assistant : à confirmer par les porteurs. */
   aConfirmer?: boolean | undefined
 }
-
-export type LienAdherence = Extract<Lien, { type: 'adherence' }>
 
 export type ResultatQualificationAdherence = {
   /** Lien `adherence` posé, dans l'initiative de plus petit ID. */
@@ -134,19 +164,11 @@ export const qualifierAdherence =
     const sensLu = lireSens(qualification.data, entree.sens)
     if (!sensLu.ok) return sensLu
     const sens = sensLu.valeur
-    const evaluation = await evaluer(deps, paire)
+    const evaluation = await evaluerPaireAdherence(deps, paire)
     if (!evaluation.ok) return evaluation
-    const signaux = [...new Set(evaluation.valeur.signaux.map((s) => s.code))]
-
-    const lienPour = (decision: Decision['id'] | null): LienAdherence => ({
-      type: 'adherence', cible: paire.grande.id, qualification: qualification.data, signaux, score: evaluation.valeur.score,
-      qualifiePar: utilisateur.id, date: deps.horloge.aujourdhui(), decision,
-    })
-    const avecLien = (initiative: Initiative, decision: Decision['id'] | null): Initiative => ({
-      ...initiative, liens: [...initiative.liens.filter((l) => !(l.type === 'adherence' && l.cible === paire.grande.id)), lienPour(decision)],
-    })
+    const lienPour = (decision: Decision['id'] | null): LienAdherence => lienAdherencePose(paire, qualification.data, evaluation.valeur, utilisateur.id, deps.horloge.aujourdhui(), decision)
     // Lien validé (schéma, sens, cohérence) avant toute écriture, sur la version actuelle de l'initiative qui le porte.
-    const essai = await preparer(deps, avecLien(paire.petite, null), utilisateur.id)
+    const essai = await preparer(deps, avecLienAdherence(paire.petite, lienPour(null)), utilisateur.id)
     if (!essai.ok) return essai
 
     // L'effet qui peut être refusé (la dépendance : rôle sur la source, cible) passe avant tout le reste.
@@ -154,16 +176,10 @@ export const qualifierAdherence =
     if (!effets.ok) return effets
     const { dependance, decision, source, cible } = effets.valeur
 
-    const ecrit = await enEcriture(async () => {
-      // Relue : la déclaration d'une dépendance a pu réécrire ce même fichier.
-      const frais = await charger(deps.depot, paire.petite.id, 'initiative')
-      if (!frais.ok) return frais
-      const prepare = await preparer(deps, avecLien(frais.valeur, decision?.id ?? null), utilisateur.id)
-      if (!prepare.ok) return prepare
-      return ecrireObjet(deps, prepare.valeur, utilisateur.id)
-    })
+    // Relue : la déclaration d'une dépendance a pu réécrire ce même fichier.
+    const ecrit = await enEcriture(() => ecrireLienAdherence(deps, utilisateur.id, paire.petite.id, lienPour(decision?.id ?? null)))
     if (!ecrit.ok) return ecrit
-    const initiative = ecrit.valeur as Initiative
+    const initiative = ecrit.valeur
     const lien = initiative.liens.find((l): l is LienAdherence => l.type === 'adherence' && l.cible === paire.grande.id)
     if (lien === undefined) return err(validation('lien', 'lien_absent'))
 
@@ -292,7 +308,7 @@ export const proposerQualificationAdherence =
     if (!actif(deps)) return ok({ proposition: null, raison: 'assistant_inactif' })
     const exclues = clesExclues(exclusions.data)
     if (CANDIDATES.every((c) => exclues.has(c))) return ok({ proposition: null, raison: 'aucune_autre' })
-    const evaluation = await evaluer(deps, paire)
+    const evaluation = await evaluerPaireAdherence(deps, paire)
     if (!evaluation.ok) return evaluation
     const signaux = evaluation.valeur.signaux.map((s) => `  ${s.code} (poids ${String(s.poids)}) : ${s.elements.join(', ')}`).join('\n')
     const faits = [`Score : ${String(evaluation.valeur.score)}`, 'Signaux calculés :', signaux === '' ? '  aucun' : signaux].join('\n')

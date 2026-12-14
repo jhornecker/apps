@@ -12,14 +12,16 @@ const INVALIDE = { code: 'validation', chemin: '', detail: 'reactions_invalide' 
 type Schema<T> = { safeParse(brut: unknown): { success: true; data: T } | { success: false; error: { issues: readonly { message: string }[] } } }
 
 /** Un fichier JSON à écriture atomique (temporaire puis `rename`), lecture relue à chaque appel, fichier invalide jamais écrasé. */
-class FichierJson<T> {
+export class FichierJson<T> {
   readonly #racine: string
   readonly #dossier: string
   readonly #nom: string
   readonly #schema: Schema<T>
   readonly #vide: T
+  readonly #invalide: ErreurMetier
 
-  constructor(racine: string, dossier: string, nom: string, schema: Schema<T>, vide: T) {
+  constructor(racine: string, dossier: string, nom: string, schema: Schema<T>, vide: T, invalide: ErreurMetier = INVALIDE) {
+    this.#invalide = invalide
     this.#racine = racine
     this.#dossier = dossier
     this.#nom = nom
@@ -37,20 +39,20 @@ class FichierJson<T> {
     let texte: string
     try {
       const chemin = this.#chemin()
-      if ((await stat(chemin)).size > TAILLE_MAX) return err(INVALIDE)
+      if ((await stat(chemin)).size > TAILLE_MAX) return err(this.#invalide)
       texte = await readFile(chemin, 'utf8')
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === 'ENOENT') return ok(this.#vide)
-      return err(INVALIDE)
+      return err(this.#invalide)
     }
     let brut: unknown
     try {
       brut = JSON.parse(texte)
     } catch {
-      return err(INVALIDE)
+      return err(this.#invalide)
     }
     const lu = this.#schema.safeParse(brut)
-    return lu.success ? ok(lu.data) : err(INVALIDE)
+    return lu.success ? ok(lu.data) : err(this.#invalide)
   }
 
   async ecrire(valeur: T): Promise<Result<void, ErreurMetier>> {
@@ -100,6 +102,31 @@ export class DepotReactionsIdeesFichiers implements DepotReactionsIdees {
       const suivant = basculerSoutien(Object.hasOwn(courant.valeur, idee) ? (courant.valeur[idee]?.votes ?? []) : [], personne)
       const ecrit = await this.#soutiens.ecrire({ ...courant.valeur, [idee]: { votes: [...suivant.votes] } })
       return ecrit.ok ? ok({ votes: suivant.votes.length, aVote: suivant.aVote }) : ecrit
+    })
+  }
+
+  ajouterSoutiens(idee: IdeId, personnes: readonly string[]): Promise<Result<readonly string[], ErreurMetier>> {
+    if (personnes.some((p) => !IdUtilisateurPerimetre.safeParse(p).success)) return Promise.resolve(err({ code: 'validation', chemin: 'utilisateur', detail: 'invalide' }))
+    return this.#serie(async () => {
+      const courant = await this.#soutiens.lire()
+      if (!courant.ok) return courant
+      const actuels = Object.hasOwn(courant.valeur, idee) ? (courant.valeur[idee]?.votes ?? []) : []
+      const ajoutes = [...new Set(personnes)].filter((p) => !actuels.includes(p))
+      if (ajoutes.length === 0) return ok(ajoutes)
+      const ecrit = await this.#soutiens.ecrire({ ...courant.valeur, [idee]: { votes: [...actuels, ...ajoutes] } })
+      return ecrit.ok ? ok(ajoutes) : ecrit
+    })
+  }
+
+  retirerSoutiens(idee: IdeId, personnes: readonly string[]): Promise<Result<void, ErreurMetier>> {
+    return this.#serie(async () => {
+      const courant = await this.#soutiens.lire()
+      if (!courant.ok) return courant
+      if (!Object.hasOwn(courant.valeur, idee)) return ok(undefined)
+      const actuels = courant.valeur[idee]?.votes ?? []
+      const restants = actuels.filter((v) => !personnes.includes(v))
+      if (restants.length === actuels.length) return ok(undefined)
+      return this.#soutiens.ecrire({ ...courant.valeur, [idee]: { votes: restants } })
     })
   }
 

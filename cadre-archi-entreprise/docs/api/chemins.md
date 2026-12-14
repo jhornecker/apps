@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 206 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 214 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -135,16 +135,20 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/gaps` | `POST /commandes/creerGap` | creerGap |
 
-## `/ideas` (10)
+## `/ideas` (14)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
+| Créer | POST `/ideas/{a}/similar/{b}/link` | `POST /commandes/lierIdees` | lierIdees |
+| Créer | POST `/ideas/{a}/similar/{b}/mark-distinct` | `POST /commandes/separerIdees` | separerIdees |
+| Créer | POST `/ideas/{gardee}/merge` | `POST /commandes/fusionnerIdees` | fusionnerIdees |
 | Créer | POST `/ideas/{id}/comment` | `POST /commandes/commenterIdee` | commenterIdee |
 | Créer | POST `/ideas/{id}/dismiss` | `POST /commandes/ecarterIdee` | ecarterIdee |
 | Créer | POST `/ideas/{id}/incorporate` | `POST /commandes/incorporerIdee` | incorporerIdee |
 | Créer | POST `/ideas/{id}/pass` | `POST /commandes/passerIdee` | passerIdee |
 | Créer | POST `/ideas/{id}/return-to-study` | `POST /commandes/remettreALEtude` | remettreALEtude |
 | Créer | POST `/ideas/{id}/support` | `POST /commandes/soutenirIdee` | soutenirIdee |
+| Créer | POST `/ideas/{id}/unmerge` | `POST /commandes/annulerFusionIdee` | annulerFusionIdee |
 | Créer | POST `/ideas/archive` | `POST /commandes/archiverIdees` | archiverIdees |
 | Modifier | PATCH `/ideas/settings` | `POST /commandes/modifierParametrageIdees` | modifierParametrageIdees |
 | Geste | POST `/ideas/{id}/delete` | `POST /commandes/supprimerIdee` | supprimerIdee |
@@ -167,11 +171,14 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/index/rebuild` | `POST /commandes/reindexer` | reindexer |
 
-## `/initiatives` (38)
+## `/initiatives` (42)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/initiatives` | `POST /commandes/creerInitiative` | creerInitiative |
+| Créer | POST `/initiatives/{a}/similar/{b}/link` | `POST /commandes/lierInitiatives` | lierInitiatives |
+| Créer | POST `/initiatives/{a}/similar/{b}/mark-distinct` | `POST /commandes/separerInitiatives` | separerInitiatives |
+| Créer | POST `/initiatives/{gardee}/merge` | `POST /commandes/fusionnerInitiatives` | fusionnerInitiatives |
 | Créer | POST `/initiatives/{id}/attach-portfolio` | `POST /commandes/rattacherInitiative` | rattacherInitiative |
 | Créer | POST `/initiatives/{id}/change-stage` | `POST /commandes/changerEtapeInitiative` | changerEtapeInitiative |
 | Créer | POST `/initiatives/{id}/classify` | `POST /commandes/classerInitiative` | classerInitiative |
@@ -185,6 +192,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/initiatives/{id}/reviews/{revue}/request-opinion` | `POST /commandes/demanderAvisArchitectureRevue` | demanderAvisArchitectureRevue |
 | Créer | POST `/initiatives/{id}/reviews/{revue}/withdraw` | `POST /commandes/retirerRevue` | retirerRevue |
 | Créer | POST `/initiatives/{id}/rule-evaluations` | `POST /commandes/evaluerRegle` | evaluerRegle |
+| Créer | POST `/initiatives/{id}/unmerge` | `POST /commandes/annulerFusionInitiative` | annulerFusionInitiative |
 | Créer | POST `/initiatives/{id}/validate-complexity` | `POST /commandes/validerComplexite` | validerComplexite |
 | Créer | POST `/initiatives/{initiative}/abandon` | `POST /commandes/abandonnerInitiative` | abandonnerInitiative |
 | Créer | POST `/initiatives/{initiative}/assign-team` | `POST /commandes/affecterEquipeInitiative` | affecterEquipeInitiative |

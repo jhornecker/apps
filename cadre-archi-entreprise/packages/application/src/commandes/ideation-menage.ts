@@ -57,7 +57,8 @@ export const restaurerIdee =
       const lue = await charger(deps.depot, entree.id, 'idee')
       if (!lue.ok) return lue
       const idee = lue.valeur
-      if (idee.statut !== 'archivee' || idee.archive === null) return err(validation('statut', 'statut_invalide'))
+      // Une idée archivée par fusion ne se restaure pas : on annule la fusion (UX-E24).
+      if (idee.statut !== 'archivee' || idee.archive === null || idee.archive.motif === 'fusion') return err(validation('statut', 'statut_invalide'))
       const statut = idee.archive.statutAvant
       const ecrit = await enregistrer(deps, { ...idee, statut, archive: null, repriseLe: statut === 'a_l_etude' ? deps.horloge.aujourdhui() : idee.repriseLe }, acces.valeur.id, noteAction('restaurerIdee'))
       return ecrit.ok ? ok({ id: idee.id, statut }) : ecrit

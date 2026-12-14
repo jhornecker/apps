@@ -146,5 +146,7 @@ export type ErreurMetier =
   | { readonly code: 'calendrier_incomplet'; readonly manque: 'duree' | 'cout_build' | 'cout_equipe' }
   /** Calendrier de l'initiative (RG-CAL-05) : durée hors de 1 à 40 trimestres. */
   | { readonly code: 'duree_hors_bornes'; readonly duree: number }
+  /** Rapprochement (UX-E24) : la paire a déjà été décidée (`distinctes`, `liees` ou `fusionnees`). */
+  | { readonly code: 'paire_deja_decidee'; readonly cle: string }
 
 export type CodeErreur = ErreurMetier['code']
