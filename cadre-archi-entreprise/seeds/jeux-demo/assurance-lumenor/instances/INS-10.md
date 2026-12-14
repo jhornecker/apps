@@ -2,7 +2,7 @@
 id: INS-10
 type: instance
 statut: close
-type_instance: comite_dsi
+type_instance: comite_investissement
 organe: null
 portefeuille: null
 date: 2026-09-17

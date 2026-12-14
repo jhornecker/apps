@@ -2,7 +2,7 @@
 id: INS-36
 type: instance
 statut: close
-type_instance: comite_portefeuille
+type_instance: comite_investissement
 organe: null
 portefeuille: socle
 date: 2025-11-20
