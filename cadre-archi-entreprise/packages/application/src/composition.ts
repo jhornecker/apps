@@ -3,6 +3,8 @@ import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
+import { demarrerSeance, reglerPointSeance } from './commandes/seances.ts'
+import { rendreDecision } from './commandes/rendre-decision.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
 import { accepterNcParAdr, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { rattacherCapacite } from './commandes/rattacher-capacite.ts'
@@ -635,6 +637,9 @@ const composerBase = (deps: DepsApplication) => {
     proposerOrdreDuJour: proposerOrdreDuJour(deps),
     validerOrdreDuJour: validerOrdreDuJour(deps),
     cloreRevue: cloreRevue(deps),
+    demarrerSeance: demarrerSeance(deps),
+    reglerPointSeance: reglerPointSeance(deps),
+    rendreDecision: rendreDecision(deps),
     gererActionRevue: gererActionRevue(deps),
     redigerCompteRendu: redigerCompteRendu(deps),
     // Transcription des revues

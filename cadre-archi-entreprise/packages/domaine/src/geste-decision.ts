@@ -7,6 +7,9 @@ import { ajouterJours, indexDe, trimestreDe, type DateIso, type Trimestre } from
 // Capacité), le domaine ne lit rien. Une extension inactive ne sert pas sa ligne.
 
 /** Un trimestre vaut 91 jours (arrondi supérieur de `jours / 91`, LLD § 2.1). */
+/** Clés des lignes que Cadre applique tout seul et que le décideur peut décocher (LLD § 2.7). */
+export const CLES_AUTOMATIQUES = ['deplace_demarrage', 'avance_demarrage', 'reporte_budget', 'dependance_tenue', 'abandonne_initiative', 'libere_budget', 'dependance_assumee'] as const
+
 export const JOURS_PAR_TRIMESTRE_GESTE = 91
 export const TRIMESTRES_EFFET_MAX = 8
 

@@ -40,6 +40,9 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
     revue: InstanceId, actions: z.array(ActionRevue).max(100), compteRendu: optionnel(z.string().max(100_000)),
   }), sortieObjet, (c, e) => c.cloreRevue(e))
 
+  commande(serveur, deps, 'demarrerSeance', strict({ revue: InstanceId }), sortieObjet, (c, e) => c.demarrerSeance(e))
+  commande(serveur, deps, 'reglerPointSeance', strict({ revue: InstanceId, decision: DecisionId, dureeMin: optionnel(z.number().int().min(1).max(1440)), ordre: optionnel(z.number().int().min(1)) }), sortieObjet, (c, e) => c.reglerPointSeance({ revue: e.revue, decision: e.decision, ...(e.dureeMin === undefined ? {} : { dureeMin: e.dureeMin }), ...(e.ordre === undefined ? {} : { ordre: e.ordre }) }))
+
   const actionRevue = ActionRevue
   commande(serveur, deps, 'gererActionRevue', z.union([
     strict({ revue: InstanceId, operation: z.literal('ajouter'), action: actionRevue }),

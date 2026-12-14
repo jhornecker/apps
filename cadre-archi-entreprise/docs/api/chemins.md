@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 227 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 230 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -116,7 +116,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/chat/conversations/{conversation}/files/{fichier}` | `POST /commandes/retirerFichierChat` | retirerFichierChat |
 | Retirer | DELETE `/chat/conversations/{id}` | `POST /commandes/supprimerConversation` | supprimerConversation |
 
-## `/decisions` (12)
+## `/decisions` (13)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -129,6 +129,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/decisions/adr/propose-arbitration` | `POST /commandes/proposerArbitrage` | proposerArbitrage |
 | Modifier | PATCH `/decisions/committee/{decision}/document` | `POST /commandes/definirDocumentDecision` | definirDocumentDecision |
 | Modifier | PATCH `/decisions/committee/{decision}/options` | `POST /commandes/definirOptionsDecision` | definirOptionsDecision |
+| Geste | POST `/decisions/{id}/render` | `POST /commandes/rendreDecision` | rendreDecision |
 | Geste | POST `/decisions/adr/{id}/register-for-review` | `POST /commandes/inscrireAdrARevue` | inscrireAdrARevue |
 | Geste | POST `/decisions/adr/{id}/unregister` | `POST /commandes/desinscrireAdr` | desinscrireAdr |
 | Geste | POST `/decisions/committee/{decision}/render` | `POST /commandes/rendreDecisionRevue` | rendreDecisionRevue |
@@ -296,7 +297,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/releases/{release}` | `POST /commandes/retirerRelease` | retirerRelease |
 | Geste | POST `/releases/{release}/register` | `POST /commandes/inscrireRelease` | inscrireRelease |
 
-## `/reviews` (8)
+## `/reviews` (10)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -304,8 +305,10 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/reviews/{revue}/apply-issues` | `POST /commandes/appliquerIssuesRetenues` | appliquerIssuesRetenues |
 | Créer | POST `/reviews/{revue}/close` | `POST /commandes/cloreRevue` | cloreRevue |
 | Créer | POST `/reviews/{revue}/draft-minutes` | `POST /commandes/redigerCompteRendu` | redigerCompteRendu |
+| Créer | POST `/reviews/{revue}/points/{decision}` | `POST /commandes/reglerPointSeance` | reglerPointSeance |
 | Créer | POST `/reviews/{revue}/propose-agenda` | `POST /commandes/proposerOrdreDuJour` | proposerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/propose-issues` | `POST /commandes/proposerIssuesDepuisTranscription` | proposerIssuesDepuisTranscription |
+| Créer | POST `/reviews/{revue}/start` | `POST /commandes/demarrerSeance` | demarrerSeance |
 | Créer | POST `/reviews/{revue}/validate-agenda` | `POST /commandes/validerOrdreDuJour` | validerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/validate-proposals` | `POST /commandes/validerPropositionsRevue` | validerPropositionsRevue |
 

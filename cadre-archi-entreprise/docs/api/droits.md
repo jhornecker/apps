@@ -140,6 +140,7 @@
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/decisions/:id/render` | commande | rendreDecision | architecte, decideur |
 | POST | `/decisions/adr/:id/decide` | commande | deciderAdr | decideur |
 | POST | `/decisions/adr/:id/generate-review-pack` | commande | genererPackRevue | architecte |
 | POST | `/decisions/adr/:id/generate-slide` | commande | genererSlideDecision | architecte |
@@ -307,8 +308,10 @@
 | POST | `/reviews/:revue/apply-issues` | commande | appliquerIssuesRetenues | decideur |
 | POST | `/reviews/:revue/close` | commande | cloreRevue | architecte |
 | POST | `/reviews/:revue/draft-minutes` | commande | redigerCompteRendu | architecte |
+| POST | `/reviews/:revue/points/:decision` | commande | reglerPointSeance | architecte |
 | POST | `/reviews/:revue/propose-agenda` | commande | proposerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/propose-issues` | commande | proposerIssuesDepuisTranscription | architecte |
+| POST | `/reviews/:revue/start` | commande | demarrerSeance | architecte |
 | POST | `/reviews/:revue/validate-agenda` | commande | validerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/validate-proposals` | commande | validerPropositionsRevue | architecte |
 | POST | `/roadmap/export` | lecture | exporterRoadmap | architecte, decideur, porteur, lecteur, responsable_production |

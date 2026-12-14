@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { personneDesignee, PersonneDesignee, DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, AvisArchitecture } from '@cadre/domaine'
+import { personneDesignee, PersonneDesignee, DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, AvisArchitecture, OptionId, CLES_AUTOMATIQUES } from '@cadre/domaine'
 import { z } from 'zod'
 import { commande } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -31,6 +31,9 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
     id: e.id, issue: e.issue, motif: e.motif, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.dateRevue === undefined ? {} : { dateRevue: e.dateRevue }), ...(e.taches === undefined ? {} : { taches: e.taches }),
     ...(e.avis === undefined ? {} : { avis: e.avis }),
   }))
+  commande(serveur, deps, 'rendreDecision', strict({
+    id: DecisionId, revue: optionnel(InstanceId), optionRetenue: z.union([OptionId, z.literal('aucune')]), motif: optionnel(z.string().max(4000)), retirees: optionnel(z.array(z.enum(CLES_AUTOMATIQUES)).max(20)),
+  }), sortieObjet, (c, e) => c.rendreDecision({ id: e.id, optionRetenue: e.optionRetenue, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.motif === undefined ? {} : { motif: e.motif }), ...(e.retirees === undefined ? {} : { retirees: e.retirees }) }))
   commande(serveur, deps, 'gererTacheAdr', z.union([
     strict({ adr: DecisionId, operation: z.literal('ajouter'), tache: tacheNouvelle }),
     strict({ adr: DecisionId, operation: z.literal('modifier'), id: z.string().max(10), tache: strict({ libelle: optionnel(z.string().max(4000)), responsable: optionnel(personneDesignee(200)), echeance: optionnel(DateIso) }) }),
