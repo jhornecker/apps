@@ -135,7 +135,7 @@ const mini = computed(() => {
         <small>{{ t('schemas.editeur.fil') }}</small>
       </h2>
       <div
-        class="onglets"
+        class="niveaux"
         role="tablist"
         :aria-label="t('schemas.editeur.niveaux')"
       >
@@ -389,10 +389,10 @@ const mini = computed(() => {
 .editeur { display: grid; gap: 0.5rem; }
 .entete h2 { margin: 0 0 0.5rem; font-size: 1.35rem; }
 .entete small { margin-inline-start: 0.6rem; font-size: 0.9rem; font-weight: 400; color: var(--texte-secondaire); }
-.onglets { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--bordure); }
-.onglets button { font: inherit; padding: 0.5rem 1.1rem; border: 1px solid transparent; border-bottom: 0; border-radius: var(--rayon-petit) var(--rayon-petit) 0 0; background: none; color: var(--texte-secondaire); cursor: pointer; }
-.onglets button[aria-selected='true'] { background: var(--surface); border-color: var(--bordure); color: var(--texte); font-weight: 700; margin-bottom: -1px; }
-.onglets button:disabled { cursor: not-allowed; opacity: 0.55; }
+.niveaux { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--bordure); }
+.niveaux button { font: inherit; padding: 0.5rem 1.1rem; border: 1px solid transparent; border-bottom: 0; border-radius: var(--rayon-petit) var(--rayon-petit) 0 0; background: none; color: var(--texte-secondaire); cursor: pointer; }
+.niveaux button[aria-selected='true'] { background: var(--surface); border-color: var(--bordure); color: var(--texte); font-weight: 700; margin-bottom: -1px; }
+.niveaux button:disabled { cursor: not-allowed; opacity: 0.55; }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon) var(--rayon) 0 0; background: var(--surface); }
 .espace { flex: 1; }
 .etiq { color: var(--texte-secondaire); font-size: 0.875rem; }

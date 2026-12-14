@@ -101,6 +101,7 @@ const touche = (e: KeyboardEvent, el: ElementEdite): void => {
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); emit('choisir', { genre: 'boite', cle: el.cle }) }
 }
 const cibleTrace = computed(() => (trace.value?.vers == null ? null : parCle.value.get(trace.value.vers) ?? null))
+const bulleX = computed(() => (cibleTrace.value === null ? 0 : Math.min(Math.max(4, cibleTrace.value.x + LARGEUR / 2 - 120), largeur.value - 244)))
 const choisi = (cle: string): boolean => props.selection?.genre === 'boite' && props.selection.cle === cle
 const fluxChoisi = (i: number): boolean => props.selection?.genre === 'flux' && props.selection.index === i
 /** Ton d'une boîte : un calque grise les boîtes libres, « Nouveau » colore une boîte ajoutée sans valeur de calque. */
@@ -158,7 +159,7 @@ defineExpose({ svg })
       <text
         :x="cadre.x + 14"
         :y="cadre.y + 22"
-      >{{ systeme === '' ? t('schemas.perimetre') : `${t('schemas.perimetre')} · ${couper(systeme, 22)}` }}</text>
+      >{{ systeme === '' ? t('schemas.perimetre') : `${t('schemas.perimetre')} · ${couper(systeme, 48)}` }}</text>
     </g>
 
     <g
@@ -400,15 +401,15 @@ defineExpose({ svg })
       <g v-if="cibleTrace">
         <rect
           class="bulle"
-          :x="cibleTrace.x + LARGEUR / 2 - 90"
-          :y="cibleTrace.y - 36"
-          width="180"
+          :x="bulleX"
+          :y="Math.max(4, cibleTrace.y - 36)"
+          width="240"
           height="24"
           rx="6"
         />
         <text
-          :x="cibleTrace.x + LARGEUR / 2"
-          :y="cibleTrace.y - 20"
+          :x="bulleX + 120"
+          :y="Math.max(4, cibleTrace.y - 36) + 16"
           text-anchor="middle"
         >{{ t('schemas.editeur.relacher', { nom: couper(cibleTrace.nom, 18) }) }}</text>
       </g>

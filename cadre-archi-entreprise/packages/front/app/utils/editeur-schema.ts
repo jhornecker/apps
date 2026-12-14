@@ -117,7 +117,7 @@ export const cadreDe = (niveau: Niveau, e: EtatSchema): { x: number; y: number; 
   const dedans = e.elements.filter((x) => interne(niveau, x.type))
   if (dedans.length === 0) return null
   const x0 = Math.min(...dedans.map((d) => d.x)) - 28
-  const droite = Math.max(Math.max(...dedans.map((d) => d.x)) + LARGEUR + 28, x0 + 300)
+  const droite = Math.max(Math.max(...dedans.map((d) => d.x)) + LARGEUR + 28, x0 + 400)
   const y0 = Math.min(...dedans.map((d) => d.y)) - 44
   return { x: x0, y: y0, l: droite - x0, h: Math.max(...dedans.map((d) => d.y)) + HAUTEUR + 28 - y0 }
 }
