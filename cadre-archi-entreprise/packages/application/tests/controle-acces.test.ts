@@ -92,6 +92,12 @@ const avecIdee = async (i: Identite, j: JournalAccesMemoire, statut: 'a_l_etude'
   portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'commerce', libelle: 'Commerce' }], origines: [] }),
 })
 const IDE = 'IDE-001' as never
+/** Données maîtres (UX-E23) : une donnée active à la seule boîte centrale, et le graphe qu'un architecte enregistre. */
+const DM_TEST = (statut: 'active' | 'retiree' = 'active') => Objet.parse({
+  id: 'DM-01', type: 'donnee_maitre', statut, titre: 'Client', domaine: 'Distribution', creeLe: '2026-11-20', creePar: 'u', modifieLe: '2026-11-20', modifiePar: 'u', tags: [],
+  circulation: { elements: [{ cle: 'donnee', nom: 'Client', type: 'systeme' }], relations: [] },
+})
+const GRAPHE_DM = { elements: [{ cle: 'donnee', nom: 'Client', type: 'systeme' as const, description: '', application: null, technologies: '', x: null, y: null }], relations: [] }
 const deLots = async (i: Identite, j: JournalAccesMemoire, statut: 'simule' | 'valide' = 'simule') => {
   const lots = application.depotLotsMemoire()
   const t = '2026-11-29T09:00:00.000Z' as never
@@ -297,6 +303,14 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireEcranTechnologies: async (i, j) => application.lireEcranTechnologies(await avec(i, j, objets.technologie()))(),
   lireEcranSeuils: async (i, j) => application.lireEcranSeuils(await base(i, j))(),
   apercuSeuilsNotation: async (i, j) => application.apercuSeuilsNotation(await base(i, j))({ delaiRevueMois: '18' }),
+  // Données maîtres (UX-E23)
+  creerDonneeMaitre: async (i, j) => application.creerDonneeMaitre(await base(i, j))({ titre: 'Client', domaine: 'Distribution' }),
+  modifierDonneeMaitre: async (i, j) => application.modifierDonneeMaitre(await avec(i, j, DM_TEST()))({ id: 'DM-01', domaine: 'Vente' }),
+  enregistrerCirculation: async (i, j) => application.enregistrerCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', face: 'actuel', revision: 0, contenu: GRAPHE_DM, maitres: [] }),
+  retirerCibleCirculation: async (i, j) => application.retirerCibleCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01' }),
+  proposerMiseEnPageCirculation: async (i, j) => application.proposerMiseEnPageCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', contenu: GRAPHE_DM }),
+  retirerDonneeMaitre: async (i, j) => application.retirerDonneeMaitre(await avec(i, j, DM_TEST()))({ id: 'DM-01' }),
+  restaurerDonneeMaitre: async (i, j) => application.restaurerDonneeMaitre(await avec(i, j, DM_TEST('retiree')))({ id: 'DM-01' }),
   // Note d'architecture et évaluation datée (UX-E10-L3)
   // Assistant de la notation, verdicts proposés, échange xlsx du parc (UX-E10-L6)
   demanderPropositionsNotation: async (i, j) => application.demanderPropositionsNotation({ ...(await avec(i, j, objets.application())), assistant: new AssistantFactice([], false) })({ applications: ['APP-001'] }),

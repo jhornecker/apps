@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applicationsDe, circulationInitiale, comptesRoles, DmId, DonneeMaitre, erreursCirculation, etatMaitre, MAX_DONNEES_MAITRES, maitresDe, maitresNettoyes, plafondAtteint,
-  roleDuFlux, rolesDesFlux, sansDonneeMaitreVide, statutsDe, transitionsPossibles, typeDepuisId, verifierTransition,
+  objetVisible, roleDuFlux, rolesDesFlux, sansDonneeMaitreVide, statutsDe, transitionsPossibles, typeDepuisId, verifierTransition,
 } from '../src/index.ts'
 import { DONNEE_MAITRE } from './fixtures/exemples.ts'
 
@@ -34,6 +34,13 @@ describe('donnée maître : schéma et ID', () => {
     expect(statutsDe('donnee_maitre')).toEqual(['active', 'retiree'])
     expect(transitionsPossibles('donnee_maitre', 'active')).toEqual(['retiree'])
     expect(verifierTransition('donnee_maitre', 'retiree', 'active').ok).toBe(true)
+  })
+})
+
+describe('visibilité', () => {
+  it('une donnée maître n’existe que si l’extension Architecture est active', () => {
+    expect(objetVisible({ type: 'donnee_maitre' }, ['architecture'])).toBe(true)
+    expect(objetVisible({ type: 'donnee_maitre' }, ['budget'])).toBe(false)
   })
 })
 

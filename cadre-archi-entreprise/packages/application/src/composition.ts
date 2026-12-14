@@ -172,6 +172,11 @@ import { noterAdequationFonctionnelle, noterAdequationTechnique } from './comman
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
+import { creerDonneeMaitre } from './commandes/creer-donnee-maitre.ts'
+import { modifierDonneeMaitre } from './commandes/modifier-donnee-maitre.ts'
+import { enregistrerCirculation, retirerCibleCirculation } from './commandes/enregistrer-circulation.ts'
+import { proposerMiseEnPageCirculation } from './commandes/proposer-mise-en-page-circulation.ts'
+import { restaurerDonneeMaitre, retirerDonneeMaitre } from './commandes/retirer-donnee-maitre.ts'
 import { modifierTechnologie } from './commandes/modifier-technologie.ts'
 import { rattacherTechnologie } from './commandes/rattacher-technologie.ts'
 import { rechercherProduitsEndoflife } from './requetes/rechercher-produits.ts'
@@ -568,6 +573,14 @@ const composerBase = (deps: DepsApplication) => {
     validerObjetsImportes: validerObjetsImportes(deps),
     rejeterObjetImporte: rejeterObjetImporte(deps),
     fusionnerObjetImporte: fusionnerObjetImporte(deps),
+    // Données maîtres (UX-E23)
+    creerDonneeMaitre: creerDonneeMaitre(deps),
+    modifierDonneeMaitre: modifierDonneeMaitre(deps),
+    enregistrerCirculation: enregistrerCirculation(deps),
+    retirerCibleCirculation: retirerCibleCirculation(deps),
+    proposerMiseEnPageCirculation: proposerMiseEnPageCirculation(deps),
+    retirerDonneeMaitre: retirerDonneeMaitre(deps),
+    restaurerDonneeMaitre: restaurerDonneeMaitre(deps),
     // Notifications
     envoyerAlertes: envoyerAlertes(deps),
     lireReglagesNotifications: lireReglagesNotifications(deps),

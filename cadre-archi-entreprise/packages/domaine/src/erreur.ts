@@ -139,6 +139,9 @@ export type ErreurMetier =
   | { readonly code: 'conflit_modification'; readonly id: string }
   /** Schéma C1/C2 : la révision envoyée n'est plus celle du fichier (modifié entre-temps) ; porte la révision courante et l'auteur de la dernière version. */
   | { readonly code: 'conflit_version'; readonly revision: number; readonly par: string }
+  /** Données maîtres (UX-E23, RG-DM-03) : un titre déjà pris par une donnée active (sans casse ni accents) ; le plafond de données actives est atteint (`max`). */
+  | { readonly code: 'titre_deja_pris'; readonly titre: string }
+  | { readonly code: 'plafond_donnees_maitres'; readonly max: number }
   /** Annuaire des personnes (UX-E15-F07) : demande refusée par une règle (domaine, dernier architecte…) ou annuaire absent, indisponible. */
   | { readonly code: 'personne_refusee'; readonly raison: 'domaine_non_autorise' | 'adresse_invalide' | 'nom_invalide' | 'role_invalide' | 'dernier_architecte' | 'propre_role' | 'deja_present' | 'personne_inconnue' }
   | { readonly code: 'annuaire_indisponible' }
