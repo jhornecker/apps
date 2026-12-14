@@ -14,6 +14,8 @@ export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   'rendreDecisionRevue',
   // Accès et rôles : la gestion des droits n'est pas une affaire de l'assistant.
   'inviterPersonne', 'retirerAccesPersonne', 'changerRolePersonne', 'definirPerimetre', 'definirCalendrier',
+  // Éditeur de schéma C1/C2 (UX-E22) : gestes de l'écran (enregistrer les positions et la source, retirer la cible, demander une mise en page à l'IA), jamais ceux de l'assistant.
+  'enregistrerSchema', 'retirerCibleSchema', 'proposerMiseEnPageSchema',
 ]
 
 /**
