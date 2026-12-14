@@ -7,6 +7,7 @@ import type { ValidationApi } from '~/utils/validation'
 import type { ApercuValeurApi, NiveauValeurApi } from '~/utils/valeur'
 import type {
   AlertesRattachementApi, ComplexiteProposeeApi, ExportListeApi, LienEcritApi, ObjetCreeApi, ResultatDossierPorteApi, ResultatProposerPorteApi, ResultatRecherche,
+  SaisieCalendrierApi, SortieCalendrierApi,
 } from './objets.types'
 import type { TransportApi } from './transport'
 
@@ -16,7 +17,7 @@ import type { TransportApi } from './transport'
  * les composants pilotés par configuration (`ActionConfig.commande`, `FormulaireCommande`, `CelluleChamp`, `PastilleChamp`, `SectionLiens`…).
  * Le nom reste un `string` : il vient de configurations (et du serveur) qui ne se déclarent pas toutes dans le front.
  */
-export const PREFIXES = ['objets', 'references', 'recherche', 'exports/', 'carte-capacites'] as const
+export const PREFIXES = ['objets', 'references', 'recherche', 'exports/', 'carte-capacites', 'initiatives/'] as const
 
 /** Lecture de la liste d'un type d'objet : filtres déjà nettoyés, un par clé. */
 export type EntreeListerObjets = { type: string; statut?: string; filtres?: Readonly<Record<string, string>> }
@@ -27,6 +28,15 @@ export type EntreeListerReferences = {
 }
 /** Lien à ajouter ou à retirer sur un objet. */
 export type EntreeGererLien = { id: string; action: 'ajouter' | 'retirer'; lien: LienEcritApi }
+
+/** Paramètres de l'aperçu du calendrier : seules les valeurs données partent (`duree` nulle = tirée du budget). */
+const parametresCalendrier = (s: SaisieCalendrierApi): string => {
+  const p = new URLSearchParams({ mode: s.mode })
+  if (s.mode === 'debut') p.set('debut', s.debut)
+  else p.set('fin', s.fin)
+  if (s.duree !== null) p.set('duree', String(s.duree))
+  return p.toString()
+}
 
 const parametresReferences = (e: EntreeListerReferences): string => {
   const p = new URLSearchParams({ texte: e.texte, types: e.types.join(',') })
@@ -48,6 +58,12 @@ export const creerApiObjets = (t: TransportApi) => ({
   },
   lireHistorique: (e: { id: string; assistant?: boolean }): Promise<HistoriqueObjetApi> =>
     t.lire<HistoriqueObjetApi>(`objets/${encodeURIComponent(e.id)}/historique${e.assistant === true ? '?canal=assistant' : ''}`),
+  /** Calendrier calculé par le serveur sans rien écrire (affichage en direct du formulaire et de la barre Calendrier). */
+  apercuCalendrier: (e: { id: string; saisie: SaisieCalendrierApi }): Promise<SortieCalendrierApi> =>
+    t.lire<SortieCalendrierApi>(`initiatives/${encodeURIComponent(e.id)}/calendrier/apercu?${parametresCalendrier(e.saisie)}`),
+  /** Écrit début et durée (`PATCH /initiatives/:id/calendrier`) ; le serveur calcule et refuse (`calendrier_incomplet`, `duree_hors_bornes`). */
+  definirCalendrier: (e: { id: string; empreinte?: string; saisie: SaisieCalendrierApi }): Promise<SortieCalendrierApi> =>
+    t.ecrire<SortieCalendrierApi>('commandes/definirCalendrier', 'POST', e),
   lireAlertesRattachement: (e: { id: string }): Promise<AlertesRattachementApi> => t.lire<AlertesRattachementApi>(`objets/${encodeURIComponent(e.id)}/alertes`),
   lireValidation: (e: { id: string }): Promise<ValidationApi> => t.lire<ValidationApi>(`objets/${encodeURIComponent(e.id)}/validation`),
   lireNiveauValeur: (e: { id: string }): Promise<{ niveau: NiveauValeurApi }> => t.lire<{ niveau: NiveauValeurApi }>(`objets/${encodeURIComponent(e.id)}/valeur/apercu`),

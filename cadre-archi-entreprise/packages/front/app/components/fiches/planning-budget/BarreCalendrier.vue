@@ -1,59 +1,61 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { SaisieCalendrierApi } from '~/api/objets.types'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
+import { useApercuCalendrier } from '~/composables/useApercuCalendrier'
 import { trimestresDemarrage } from '~/utils/budget'
-import { resoudreCalendrier, type ModeCalendrier } from '~/utils/edition-rubriques'
+import type { CalendrierApi } from '~/utils/fiches/types'
 import { lireTrimestre } from '~/utils/trimestres'
 
 /**
  * Barre « Calendrier » de l'onglet Planning et budget (UX-E20, J6) : le début et la durée se saisissent ICI, une seule fois ; la fin est
- * calculée. On peut aussi connaître la fin : le début est alors calculé. Le calcul est simulé dans la maquette (`resoudreCalendrier`) ;
- * le composant n'écrit pas : il annonce `changer` avec le début et la durée à enregistrer.
+ * calculée par le serveur. On peut aussi connaître la fin : le début est alors calculé par l'aperçu du serveur (`GET …/calendrier/apercu`),
+ * affiché en direct. Le composant n'écrit pas : il annonce `changer` avec la saisie à enregistrer (`definirCalendrier`).
  */
-const props = defineProps<{ demarrage: string | null; duree: number | null; annee: number; modifiable: boolean }>()
-const emit = defineEmits<{ changer: [demarrage: string, duree: number] }>()
+const props = defineProps<{ id: string; calendrier: CalendrierApi | null; annee: number; modifiable: boolean }>()
+const emit = defineEmits<{ changer: [saisie: SaisieCalendrierApi] }>()
 const { t } = useI18n()
 
-const mode = ref<ModeCalendrier>('debut')
+const mode = ref<'debut' | 'fin'>('debut')
 const finSaisie = ref('')
 const trimestre = (q: string): string => {
   const l = lireTrimestre(q)
   return l === undefined ? q : t('budget.trimestre', { rang: l.rang, annee: l.annee })
 }
-const debutCourant = computed(() => props.demarrage ?? '')
-const dureeCourante = computed(() => (props.duree === null ? '' : String(props.duree)))
-const sortie = computed(() => resoudreCalendrier({
-  mode: mode.value,
-  debut: debutCourant.value,
-  fin: finSaisie.value,
-  duree: dureeCourante.value,
-  build: '',
-  coutTrimestriel: null,
-}))
-const fin = computed(() => (mode.value === 'debut' ? resoudreCalendrier({ mode: 'debut', debut: debutCourant.value, fin: '', duree: dureeCourante.value, build: '', coutTrimestriel: null }).fin : finSaisie.value))
-const manque = computed(() => (mode.value === 'fin' ? sortie.value.manque : null))
-watch(() => props.demarrage, () => { if (mode.value === 'debut') finSaisie.value = '' })
+const demarrage = computed(() => props.calendrier?.debut ?? null)
+const duree = computed(() => (props.calendrier?.debut == null ? null : props.calendrier.duree))
+/** Durée proposée quand l'initiative n'en a pas encore : un trimestre (la lecture du serveur dit « durée nulle : un trimestre »). */
+const dureeDefaut = computed(() => props.calendrier?.duree ?? 1)
+// Pas d'aperçu à la frappe : chaque choix de la barre se calcule tout de suite (`calculer`) puis s'enregistre.
+const { apercu, refus, calculer } = useApercuCalendrier(() => props.id, () => null)
+const fin = computed(() => (mode.value === 'debut' ? (props.calendrier?.fin ?? '') : finSaisie.value))
+const debutCalcule = computed(() => apercu.value?.calendrier.debut ?? '')
+watch(() => props.calendrier?.debut, () => { if (mode.value === 'debut') finSaisie.value = '' })
 
-const choisirDebut = (v: string | null): void => { if (v !== null && props.duree !== null) emit('changer', v, props.duree) }
+const proposer = async (s: SaisieCalendrierApi): Promise<void> => {
+  const r = await calculer(s)
+  if (r !== null) emit('changer', s)
+}
+const choisirDebut = (v: string | null): void => { if (v !== null) emit('changer', { mode: 'debut', debut: v, duree: dureeDefaut.value }) }
 const saisirDuree = (v: number | string | null): void => {
   if (v === null || Number(v) < 1) return
+  const n = Number(v)
   if (mode.value === 'debut') {
-    if (props.demarrage !== null) emit('changer', props.demarrage, Number(v))
+    if (demarrage.value !== null) emit('changer', { mode: 'debut', debut: demarrage.value, duree: n })
     return
   }
-  const s = resoudreCalendrier({ mode: 'fin', debut: '', fin: finSaisie.value, duree: String(v), build: '', coutTrimestriel: null })
-  if (s.manque === null && s.duree !== null) emit('changer', s.debut, s.duree)
+  if (finSaisie.value !== '') void proposer({ mode: 'fin', fin: finSaisie.value, duree: n })
 }
 const choisirFin = (v: string | null): void => {
   if (v === null) return
   finSaisie.value = v
-  if (props.duree !== null) saisirDuree(props.duree)
+  void proposer({ mode: 'fin', fin: v, duree: duree.value })
 }
-const changerMode = (m: ModeCalendrier): void => {
+const changerMode = (m: 'debut' | 'fin'): void => {
   mode.value = m
-  finSaisie.value = m === 'fin' ? fin.value || '' : ''
+  finSaisie.value = m === 'fin' ? (props.calendrier?.fin ?? '') : ''
 }
 </script>
 
@@ -104,12 +106,16 @@ const changerMode = (m: ModeCalendrier): void => {
       />
       {{ t('fiche.planning_budget.trimestres') }}
     </span>
-    <span class="champ">
+    <span
+      class="champ"
+      role="status"
+      aria-live="polite"
+    >
       <template v-if="mode === 'debut' || !modifiable">
         {{ t('fiche.planning_budget.fin') }} <strong data-testid="fin-calculee">{{ fin === '' ? t('socle.cellule.vide') : trimestre(fin) }}</strong>
       </template>
       <template v-else>
-        {{ t('fiche.planning_budget.debut') }} <strong>{{ sortie.debut === '' ? t('socle.cellule.vide') : trimestre(sortie.debut) }}</strong>
+        {{ t('fiche.planning_budget.debut') }} <strong data-testid="debut-calcule">{{ debutCalcule === '' ? t('socle.cellule.vide') : trimestre(debutCalcule) }}</strong>
       </template>
       <span class="calculee">{{ t('fiche.planning_budget.calculee') }}</span>
     </span>
@@ -128,11 +134,12 @@ const changerMode = (m: ModeCalendrier): void => {
       >{{ t(`fiche.planning_budget.mode_${m}`) }}</button>
     </span>
     <p
-      v-if="manque !== null"
+      v-if="refus !== ''"
       class="manque"
       role="status"
+      data-testid="refus-calendrier"
     >
-      {{ t(`fiche.planning_budget.manque_${manque === 'cout_equipe' ? 'cout_equipe' : manque}`) }}
+      {{ refus }}
     </p>
   </div>
 </template>

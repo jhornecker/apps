@@ -17,6 +17,7 @@ export const messageErreur = (e: unknown, t: Traduire, te: (cle: string) => bool
   // `__MAQUETTE__` vaut `false` à la construction de production : la branche (code et texte) quitte le bundle ; `undefined` sous test.
   if ((typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__) && err.code === CODE_MAQUETTE_NON_DISPONIBLE) return t('maquette.indisponible.ecriture')
   const detail = `erreur.detail.${err.detail ?? ''}`
-  const cle = err.detail !== undefined && te(detail) ? detail : `erreur.${err.code}`
+  const manque = `erreur.manque.${err.manque ?? ''}`
+  const cle = err.detail !== undefined && te(detail) ? detail : err.manque !== undefined && te(manque) ? manque : `erreur.${err.code}`
   return te(cle) ? t(cle, { champ: options.champ ?? err.chemin ?? '' }) : t(options.generique ?? 'erreur.generique')
 }

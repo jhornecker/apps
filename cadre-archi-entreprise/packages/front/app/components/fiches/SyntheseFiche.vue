@@ -13,7 +13,7 @@ import { afficheEnArbre } from '~/utils/environnement'
 import type { FicheVue } from '~/utils/fiches/types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { libelleTrimestre, resoudreCalendrier } from '~/utils/edition-rubriques'
+import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { nomAffiche } from '~/utils/personnes'
 
 /**
@@ -26,19 +26,16 @@ const formater = useFormatChamp()
 const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number }>()
 
 /**
- * Initiative (UX-E20) : les « Caractéristiques » ne gardent que ce que l'en-tête et les autres blocs ne disent pas. « Échéance » et « Date souhaitée »
- * fusionnent en une ligne Calendrier (début → fin, durée) ; le porteur porte le badge « annuaire » quand il y est. Valeur, origine et classement sont ailleurs.
+ * Initiative (UX-E20) : les « Caractéristiques » ne gardent que ce que l'en-tête et les autres blocs ne disent pas. Le début, la durée et la fin
+ * (calculée par le serveur) forment une ligne Calendrier (début → fin, durée) ; le porteur porte le badge « annuaire » quand il y est. Valeur, origine et classement sont ailleurs.
  */
 const RETIRES_INITIATIVE = ['origine', 'dateSouhaitee', 'dureeTrimestres', 'echeance', 'classementEcheance'] as const
+/** Début → fin et durée, lus dans le `calendrier` que le serveur calcule (rien n'est additionné ici). */
 const calendrier = computed(() => {
-  const b = props.fiche.brut
-  const debut = typeof b['dateSouhaitee'] === 'string' ? b['dateSouhaitee'] : ''
-  const duree = b['dureeTrimestres'] === undefined || b['dureeTrimestres'] === null ? '' : String(b['dureeTrimestres'])
-  const r = resoudreCalendrier({ mode: 'debut', debut, fin: '', duree, build: '', coutTrimestriel: null })
-  const fin = r.fin !== '' ? r.fin : typeof b['echeance'] === 'string' ? b['echeance'] : ''
-  if (debut === '' && fin === '') return ''
-  const plage = `${debut === '' ? '—' : libelleTrimestre(debut)} → ${fin === '' ? '—' : libelleTrimestre(fin)}`
-  return duree === '' ? plage : t('fiche.calendrier_valeur', { plage, n: Number(duree) }, Number(duree))
+  const c = props.fiche.calendrier
+  if (c === null || c === undefined || (c.debut === null && c.fin === null)) return ''
+  const plage = `${c.debut === null ? '—' : libelleTrimestre(c.debut)} → ${c.fin === null ? '—' : libelleTrimestre(c.fin)}`
+  return c.debut === null ? plage : t('fiche.calendrier_valeur', { plage, n: c.duree }, c.duree)
 })
 /** Décision de porte (UX-E21) : la fiche refondue remplace description, caractéristiques, arbre et jurisprudence. */
 const decisionPorte = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte')

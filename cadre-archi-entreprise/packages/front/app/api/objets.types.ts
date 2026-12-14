@@ -24,3 +24,15 @@ export type ObjetCreeApi = { id: string }
 export type LienEcritApi = { type: string; cible: string } & Record<string, unknown>
 /** Un résultat de la recherche globale (`GET /recherche`). */
 export type ResultatRecherche = { id: string; type: 'regle' | 'enjeu' | 'capacite' | 'gap' | 'application' | 'initiative' | 'decision' | 'instance' | 'nc'; titre: string; statut: string }
+
+/** Saisie du calendrier d'une initiative : par le début, par la fin avec une durée, ou par la fin seule (durée tirée du budget). */
+export type SaisieCalendrierApi =
+  | { mode: 'debut'; debut: string; duree: number }
+  | { mode: 'fin'; fin: string; duree: number | null }
+/** `GET /initiatives/:id/calendrier/apercu` et réponse de `definirCalendrier` : calendrier calculé par le serveur, rien n'est recalculé dans le front. */
+export type SortieCalendrierApi = {
+  calendrier: { debut: string | null; duree: number; fin: string | null; provisoire: boolean; lotsFinissentLe: string | null }
+  origineDuree: 'saisie' | 'budget'
+  /** Rendu seulement à qui voit le budget. */
+  coutTrimestriel?: number
+}

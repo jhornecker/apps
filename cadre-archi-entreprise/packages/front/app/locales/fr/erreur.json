@@ -43,6 +43,12 @@
   "campagne_incompatible": "Le portefeuille de cette initiative n'est pas dans cette campagne.",
   "retenue_dans_une_campagne": "Cette initiative est retenue dans une campagne : retirez-la de la campagne avant de ne plus la projeter.",
   "campagnes_de_periode_ouvertes": "Des campagnes de période sont encore en cours : clôturez-les avant de clôturer l'annuelle.",
+  "duree_hors_bornes": "La durée doit être comprise entre 1 et 40 trimestres.",
+  "manque": {
+    "duree": "Indiquez la durée en trimestres : sans équipe, Cadre ne peut pas la déduire du budget.",
+    "cout_build": "Le coût de build n'est pas renseigné : indiquez la durée, ou chiffrez l'initiative dans Planning et budget.",
+    "cout_equipe": "Le coût trimestriel de l'équipe n'est pas renseigné : indiquez la durée, ou le coût de l'équipe dans Paramétrage."
+  },
   "detail": {
     "reunion_requise": "Renseignez le lien ou l'identifiant de la réunion.",
     "fichier_requis": "Déposez un fichier de transcription.",
