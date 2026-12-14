@@ -1,7 +1,7 @@
 import type { DecisionId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { AssistantFactice } from '../src/index.ts'
-import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision } from '../src/commandes/assistant-geste.ts'
+import { lireActionDecision, comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision } from '../src/commandes/assistant-geste.ts'
 import { monde, objets } from './outils.ts'
 
 const ADR = 'ADR-001' as DecisionId
@@ -46,5 +46,9 @@ describe('assistant du geste de décision (UX-E29)', () => {
     const r = await proposerOptionsDecision(deps)({ id: ADR })
     expect(r.ok && r.valeur.options).toHaveLength(n)
     expect(r.ok && r.valeur.options[0]).toMatchObject({ resume: 'Court', origine: 'assistant' })
+  })
+  it('lit une phrase d\'action : qui et pour quand, sans assistant', async () => {
+    const r = await lireActionDecision(await prepare(new AssistantFactice([], false)))({ id: ADR, phrase: 'Prévenir Marie avant le 15/01/2027' })
+    expect(r).toMatchObject({ ok: true, valeur: { responsable: 'Marie Martin', echeance: '2027-01-15' } })
   })
 })

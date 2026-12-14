@@ -524,11 +524,11 @@ fichiers:
     taille: 798
     sha256: 36422aacfc70d875052c7d073348dcb7fb89c7eb42d650c132e68c9e7e7c0cf7
   - chemin: decisions/DEC-055.md
-    taille: 1378
-    sha256: 871c8f5823995097fdfa0d78688c4075115b9c9f091e9ed97e1690eaaefad800
+    taille: 2216
+    sha256: 28d803f05d3e82ca316371953fccc7ce3efcf7bcba6bc6b9aa2499928bceeab5
   - chemin: decisions/DEC-056.md
-    taille: 1342
-    sha256: 20223699f3f359a5cc107e18843a6d8a778f4ddcffb31c81da69cedd2bcf9d39
+    taille: 2180
+    sha256: d822271dfbeb54099d91bf952c90a713f16ea5c1043a3133f276843f5e3173ab
   - chemin: enjeux/ENJ-01.md
     taille: 465
     sha256: aa21d993b9847282811bc21b5c48945f0d3687f019acfbf5db7333c6586e4e09

@@ -258,6 +258,7 @@ export const PERMISSIONS = {
   comprendreOptionDecision: ARCHITECTE_DECIDEUR,
   proposerOptionsDecision: ARCHITECTE_DECIDEUR,
   proposerSuitesDecision: ARCHITECTE_DECIDEUR,
+  lireActionDecision: ARCHITECTE_DECIDEUR,
   demarrerSeance: ARCHITECTE,
   reglerPointSeance: ARCHITECTE,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle

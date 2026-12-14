@@ -3,21 +3,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
-import { nomDecideur, actionsProposees, ajouterJours, comprendreAction, comprendrePhrase, optionsDeLArbitrage, proposerOptions, type ArbitrageBrut } from '~/utils/geste-decision'
+import { ajouterJours, friseDe, nomDecideur, texteCellule } from '~/utils/geste-decision'
 import { messages } from '~/i18n/messages'
+import type { GesteDecisionApi, OptionGesteApi } from '~/api/instances.types'
 import type { FicheVue } from '~/utils/fiches/types'
 
-/** Le geste de décision (UX-E29, maquette) : options calculées par le serveur, effets simulés, écritures réelles (tâches puis décision). */
-const ARBITRAGE: ArbitrageBrut = {
-  nature: 'dependance_non_tenue', ecartJours: 45,
-  options: [
-    { code: 'decaler', initiative: 'INI-001', jours: 45 }, { code: 'avancer', initiative: 'INI-002', jours: 45 },
-    { code: 'abandonner', initiative: 'INI-001', jours: null }, { code: 'abandonner', initiative: 'INI-002', jours: null }, { code: 'assumer', initiative: null, jours: null },
-  ],
-}
+/** Le geste de décision (UX-E29) : le serveur calcule (options, effets, dossier, droits), le front met en forme et envoie `rendreDecision`. */
+const opt = (id: string, titre: string, recommandee: boolean, code: string): OptionGesteApi => ({
+  id, titre, resume: '', recommandee, accepte: '', origine: 'calcul', effet: { code, initiative: 'INI-001', jours: 45, trimestres: null },
+  lignes: { calendrier_a: { code: 'decale', ton: 'neutre', valeurs: { avant: '2027-T1', apres: '2027-T2', trimestres: 1 } }, budget: { code: 'montant', ton: 'bien', valeurs: { montant: 120000 }, precision: { code: 'glisse', valeurs: { montant: 30000 } } } },
+  automatiques: ['deplace_demarrage'], calendrier: [{ initiative: 'INI-001', debut: '2027-T2', fin: '2027-T3', abandonnee: false }], signaux: [], ignore: null,
+})
+const GESTE = (statut = 'soumise'): GesteDecisionApi => ({
+  id: 'DEC-012', titre: 'Arbitrer le démarrage', statut, decideur: { annuaire: 'c.bernard' }, nature: 'dependance_non_tenue', ecartJours: 45, optionRetenue: null,
+  options: [opt('O1', 'Décaler INI-001', true, 'decaler'), opt('O2', 'Avancer INI-002', false, 'avancer'), opt('O3', 'On assume l\'écart', false, 'assumer')],
+  aujourdhui: [{ initiative: 'INI-001', debut: '2027-T1', fin: '2027-T2', abandonnee: false }], dossier: { complet: true, presents: 0, attendus: 0, manquants: [] },
+  aSavoir: { initiatives: [], comparable: null }, peutRendre: { permis: statut === 'soumise', raison: null, auNomDuDecideur: false }, application: null,
+})
 const fiche = (statut = 'soumise'): FicheVue => ({
   id: 'DEC-012', type: 'decision', titre: 'Arbitrer le démarrage', statut, statutsAtteignables: [], bandeau: [], attributs: [], corps: null, sections: [], citePar: [], commentaires: [], piecesJointes: [],
-  brut: { id: 'DEC-012', type: 'decision', typeDecision: 'arbitrage', statut, decideur: { annuaire: 'c.bernard' }, arbitrage: ARBITRAGE, liens: [{ type: 'decide_pour', cible: 'INI-001' }, { type: 'decide_pour', cible: 'INI-002' }, { type: 'inscrit_a', cible: 'INS-03' }], trace: [] },
+  brut: { id: 'DEC-012', type: 'decision', typeDecision: 'arbitrage', statut, decideur: { annuaire: 'c.bernard' }, liens: [{ type: 'decide_pour', cible: 'INI-001' }, { type: 'inscrit_a', cible: 'INS-03' }], trace: [] },
   modifiable: [], empreinte: null, hierarchie: null, noms: { 'c.bernard': { nom: 'Claire Bernard', direction: null } },
 } as unknown as FicheVue)
 
@@ -29,87 +34,75 @@ describe('nom du décideur', () => {
   })
 })
 
-describe('utils/geste-decision', () => {
-  it('range les abandons à part et recommande « décaler »', () => {
-    const { principales, autres } = optionsDeLArbitrage(ARBITRAGE)
-    expect(principales.map((o) => o.code)).toEqual(['decaler', 'avancer', 'assumer'])
-    expect(autres).toHaveLength(2)
-    expect(principales.filter((o) => o.recommandee).map((o) => o.code)).toEqual(['decaler'])
+describe('utils/geste-decision (mise en forme seulement)', () => {
+  it('met une cellule servie en mots, montants en k€, avec sa précision', () => {
+    const t = (cle: string, v: Record<string, string | number>): string => `${cle}|${JSON.stringify(v)}`
+    const c = texteCellule((GESTE().options[0]?.lignes['budget'] as never), t)
+    expect(c.texte).toBe('geste_decision.cellule.montant|{"montant":120}')
+    expect(c.precision).toBe('geste_decision.precision.glisse|{"montant":30}')
+    expect(c.ton).toBe('bien')
   })
-  it('lit une phrase d\'option par mots-clés, sinon rien (option en texte seul)', () => {
-    expect(comprendrePhrase('Décaler INI-004 d\'un trimestre')).toContain('INI-004 · démarrage repoussé d\'un trimestre')
-    expect(comprendrePhrase('On assume l\'écart avec des comptes provisoires')).toContain('dépendance non tenue, assumée')
-    expect(comprendrePhrase('Blabla')).toEqual([])
+  it('compose une frise de huit trimestres depuis le premier début servi', () => {
+    const o = GESTE().options[0] ?? null
+    const f = friseDe(GESTE().aujourdhui, o, 'INI-001')
+    expect(f.colonnes).toHaveLength(8)
+    expect(f.aujourdhui[0]).toMatchObject({ cle: 'a', debut: 0 })
+    expect(f.avec[0]).toMatchObject({ cle: 'a', debut: 1, fin: 2 })
   })
-  it('tire qui et quand d\'une phrase d\'action', () => {
-    const aujourdhui = new Date('2026-12-14T10:00:00Z')
-    const p = [{ id: 'k.leroy', nom: 'Karim Leroy' }]
-    expect(comprendreAction('Renégocier le contrat avant le 31/01 avec Leroy', aujourdhui, p)).toMatchObject({ responsable: 'k.leroy', echeance: '2027-01-31' })
-    expect(comprendreAction('Prévenir le métier sous 2 semaines', aujourdhui, p)).toMatchObject({ responsable: null, echeance: ajouterJours(aujourdhui, 14) })
-  })
-  it('l\'assistant propose trois options avec les initiatives citées, et des actions par option', () => {
-    expect(proposerOptions('INI-001 démarre avant INI-002 ?')).toEqual(['Décaler INI-001 d\'un trimestre', 'Avancer INI-002 pour tenir la date', 'On assume l\'écart avec une solution provisoire'])
-    expect(actionsProposees('decaler')).toHaveLength(2)
-    expect(actionsProposees('autre')).toEqual([])
-  })
+  it('ajoute des jours', () => { expect(ajouterJours(new Date('2026-12-14T10:00:00Z'), 14)).toBe('2026-12-28') })
 })
 
 describe('GesteDecision (fiche d\'un arbitrage)', () => {
   const ecrire = vi.fn(async () => ({}))
-  const monter = (roles: string[], f = fiche()) => {
+  const lire = vi.fn()
+  const monter = async (roles: string[], statut = 'soumise') => {
+    lire.mockResolvedValue(GESTE(statut))
     vi.stubGlobal('useSession', () => ({ etat: ref({ roles }) }))
     vi.stubGlobal('useFormat', () => ({ date: (iso: string) => iso }))
-    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire }))
-    return mount(GesteDecision, {
-      props: { fiche: f },
+    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+    const w = mount(GesteDecision, {
+      props: { fiche: fiche(statut) },
       global: { plugins: [createI18n({ legacy: false, locale: 'fr', messages, missingWarn: false, fallbackWarn: false })], stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' } } },
     })
+    await flushPromises()
+    return w
   }
-  beforeEach(() => { vi.unstubAllGlobals(); ecrire.mockClear() })
+  beforeEach(() => { vi.unstubAllGlobals(); ecrire.mockClear(); lire.mockReset() })
 
-  it('montre le bandeau, trois colonnes d\'options dont la recommandée choisie, et le repli des abandons', () => {
-    const w = monter(['decideur'])
+  it('lit le geste sur le serveur et montre trois colonnes, la recommandée choisie', async () => {
+    const w = await monter(['decideur'])
+    expect(lire).toHaveBeenCalled()
     expect(w.get('[data-testid="bandeau-decision"]').text()).toContain('Claire Bernard')
     expect(w.findAll('thead th.o')).toHaveLength(3)
     expect(w.get('[data-testid="colonne-O1"]').classes()).toEqual(expect.arrayContaining(['reco', 'choisie']))
-    expect(w.text()).toContain('2 autres options calculées')
   })
 
-  it('un clic sur une colonne la choisit et recompose les suites', async () => {
-    const w = monter(['decideur'])
+  it('un clic sur une colonne la choisit', async () => {
+    const w = await monter(['decideur'])
     await w.get('[data-testid="colonne-O2"] button').trigger('click')
     expect(w.get('[data-testid="colonne-O2"]').classes()).toContain('choisie')
-    expect(w.get('[data-testid="rendre-decision"]').text()).toContain('Trouver un renfort')
   })
 
-  it('rend la décision : écrit les actions gardées puis deciderAdr, avec l\'option dans le motif', async () => {
-    const w = monter(['decideur'])
-    await w.get('[data-testid="action-A2-1"] button').trigger('click') // retire la deuxième action proposée
-    await w.get('[data-testid="nouvelle-action"]').setValue('Renégocier le contrat sous 2 semaines')
-    await w.get('form.ajout').trigger('submit')
+  it('rend la décision par la commande serveur, avec l\'option retenue', async () => {
+    const w = await monter(['decideur'])
     await w.get('[data-testid="rendre-valider"]').trigger('click')
     await flushPromises()
-    const appels = ecrire.mock.calls as unknown as [string, string, { operation?: string; issue?: string; motif?: string; tache?: { libelle: string } }][]
-    const noms = appels.map((a) => a[0])
-    expect(noms[0]).toBe('commandes/deciderAdr')
-    expect(noms.filter((n) => n === 'commandes/gererTacheAdr')).toHaveLength(2)
-    expect(appels.find((a) => a[0] === 'commandes/deciderAdr')?.[2]).toMatchObject({ id: 'DEC-012', issue: 'accepte' })
-    expect(appels[0]?.[2].motif).toContain('Décaler INI-001')
-    expect(w.emitted('change')).toBeTruthy()
+    const appels = ecrire.mock.calls as unknown as [string, string, { id?: string; optionRetenue?: string }][]
+    const rendre = appels.find((a) => a[0] === 'commandes/rendreDecision')
+    expect(rendre?.[2]).toMatchObject({ id: 'DEC-012', optionRetenue: 'O1' })
   })
 
   it('assumer l\'écart exige un motif : rien n\'est écrit sans lui', async () => {
-    const w = monter(['decideur'])
-    await w.get('[data-testid="colonne-O5"] button').trigger('click')
+    const w = await monter(['decideur'])
+    await w.get('[data-testid="colonne-O3"] button').trigger('click')
     await w.get('[data-testid="rendre-valider"]').trigger('click')
     await flushPromises()
-    expect(ecrire).not.toHaveBeenCalled()
+    expect(ecrire.mock.calls.some((a) => (a as unknown as string[])[0] === 'commandes/rendreDecision')).toBe(false)
     expect(w.text()).toContain('Le motif est obligatoire')
   })
 
-  it('seul le décideur peut rendre ; une décision rendue fige les options et masque le bloc', () => {
-    expect(monter(['architecte']).get('[data-testid="rendre-valider"]').attributes('disabled')).toBeDefined()
-    const rendue = monter(['decideur'], fiche('acceptee'))
+  it('une décision rendue masque le bloc et fige les options', async () => {
+    const rendue = await monter(['decideur'], 'acceptee')
     expect(rendue.find('[data-testid="rendre-decision"]').exists()).toBe(false)
     expect(rendue.get('[data-testid="colonne-O1"] button').attributes('disabled')).toBeDefined()
   })

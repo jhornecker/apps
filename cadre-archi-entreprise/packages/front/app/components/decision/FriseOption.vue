@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { BARRES_AUJOURDHUI, libelleFrise, type BarreFrise } from '~/utils/geste-decision'
+import type { BarreFrise, Frise } from '~/utils/geste-decision'
 
-/** Calendrier de l'option choisie (UX-E29-F02) : huit trimestres, l'initiative d'aujourd'hui puis avec l'option. SIMULÉ : positions d'exemple (voir `utils/geste-decision.ts`). */
-const props = defineProps<{ barres: readonly BarreFrise[]; nomA: string; nomB: string }>()
+/** Calendrier de l'option choisie (UX-E29-F02) : huit trimestres, l'initiative d'aujourd'hui puis avec l'option. Positions servies par le serveur (`friseDe` ne fait que la géométrie). */
+const props = defineProps<{ frise: Frise; nomA: string; nomB: string }>()
 const { t } = useI18n()
 const colonnes = Array.from({ length: 8 }, (_, i) => i)
 const debut = (b: BarreFrise): number => b.debut + 2
@@ -25,32 +25,33 @@ const barreDe = (cle: 'a' | 'b', liste: readonly BarreFrise[]): BarreFrise | und
       :key="i"
       class="h"
     >
-      {{ libelleFrise(i) }}
+      {{ props.frise.colonnes[i] }}
     </div>
     <div class="nom">
       {{ nomB }}
     </div>
     <div
-      v-if="barreDe('b', props.barres)"
+      v-if="barreDe('b', props.frise.avec)"
       class="bar"
-      :class="pos(barreDe('b', props.barres) as BarreFrise)"
+      :class="pos(barreDe('b', props.frise.avec) as BarreFrise)"
     />
     <div class="nom">
       {{ t('geste_decision.frise.aujourdhui', { nom: nomA }) }}
     </div>
     <div
+      v-if="barreDe('a', props.frise.aujourdhui)"
       class="bar fige"
-      :class="pos(barreDe('a', BARRES_AUJOURDHUI) as BarreFrise)"
+      :class="pos(barreDe('a', props.frise.aujourdhui) as BarreFrise)"
     />
     <div class="nom">
       {{ t('geste_decision.frise.avec', { nom: nomA }) }}
     </div>
     <div
-      v-if="barreDe('a', props.barres)"
+      v-if="barreDe('a', props.frise.avec)"
       class="bar choisie"
-      :class="[...pos(barreDe('a', props.barres) as BarreFrise), { abandonnee: barreDe('a', props.barres)?.abandonnee }]"
+      :class="[...pos(barreDe('a', props.frise.avec) as BarreFrise), { abandonnee: barreDe('a', props.frise.avec)?.abandonnee }]"
     >
-      <template v-if="barreDe('a', props.barres)?.abandonnee">
+      <template v-if="barreDe('a', props.frise.avec)?.abandonnee">
         {{ t('geste_decision.frise.abandonnee') }}
       </template>
     </div>

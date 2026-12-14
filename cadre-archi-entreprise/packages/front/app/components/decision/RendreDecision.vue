@@ -2,21 +2,25 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiInstances } from '~/api/instances'
+import type { DossierDecisionApi, OptionGesteApi } from '~/api/instances.types'
 import { useApiObjets } from '~/api/objets'
 import Pill from '~/components/socle/Pill.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { actionsProposees, ajouterJours, comprendreAction, nomLisible, type OptionGeste } from '~/utils/geste-decision'
+import { ajouterJours, nomLisible } from '~/utils/geste-decision'
 import type { FicheVue } from '~/utils/fiches/types'
-import { nomAffiche } from '~/utils/personnes'
 
 /**
- * « Rendre la décision » et ses suites (UX-E29-F03, PNG `fiche-decision`). À gauche, ce que Cadre appliquerait tout seul (SIMULÉ : affiché, jamais écrit ; décocher une ligne la
- * passe « à la main ») ; à droite, les actions « à faire à la main » proposées par l'assistant (SIMULÉ) : on les garde ou on les retire, on en ajoute une par une phrase dont
- * Cadre tire qui et quand. Ce qui est VRAIMENT écrit : les actions gardées (`gererTacheAdr`) puis la décision (`deciderAdr`, issue « accepte », l'option retenue dans le motif).
+ * « Rendre la décision » et ses suites (UX-E29-F03, PNG `fiche-decision`). À gauche, ce que Cadre applique tout seul (servi par le serveur ; décocher une ligne la passe « à la
+ * main » : le serveur en fait une tâche) ; à droite, les actions « à faire à la main » proposées par l'assistant : on les garde ou on les retire, on en ajoute une par une phrase
+ * dont le serveur tire qui et quand. VRAIMENT écrit, par `rendreDecision` : la décision, l'option retenue, ce que Cadre a appliqué, les effets sur les initiatives et les tâches
+ * des lignes décochées ; puis les actions gardées (`gererTacheAdr`).
  */
-type Action = { id: string; libelle: string; responsable: string; echeance: string; garde: boolean; proposee: boolean }
-const props = defineProps<{ fiche: FicheVue; option: OptionGeste | null; peutRendre: boolean; /** Séance dont l'ordre du jour est validé : la décision y est rendue ; sinon, hors séance. */ seance: string | undefined; seanceValidee: boolean }>()
+type Action = { id: string; libelle: string; responsable: unknown; echeance: string; garde: boolean; proposee: boolean }
+const props = defineProps<{
+  fiche: FicheVue; option: OptionGesteApi | null; peutRendre: boolean; /** L'animateur rend au nom du décideur (séance seulement). */ auNomDuDecideur: boolean; dossier: DossierDecisionApi | null
+  /** Séance dont l'ordre du jour est validé : la décision y est rendue ; sinon, hors séance. */ seance: string | undefined; seanceValidee: boolean
+}>()
 const emit = defineEmits<{ rendue: []; retiree: [] }>()
 const { t } = useI18n()
 const api = useApiObjets()
@@ -28,52 +32,60 @@ const manquant = ref(false)
 const aujourdhui = new Date()
 const decideurId = computed(() => {
   const d = props.fiche.brut['decideur']
-  return typeof d === 'object' && d !== null && typeof (d as { annuaire?: unknown }).annuaire === 'string' ? (d as { annuaire: string }).annuaire : 'c.bernard'
-})
-const personnes = computed(() => {
-  const ids = new Set<string>([decideurId.value, 'k.leroy', 'a.durand', ...Object.keys(props.fiche.noms ?? {})])
-  return [...ids].map((id) => ({ id, nom: nomAffiche(props.fiche.noms, id) }))
+  return typeof d === 'object' && d !== null && typeof (d as { annuaire?: unknown }).annuaire === 'string' ? (d as { annuaire: string }).annuaire : typeof d === 'string' ? d : ''
 })
 /** Nom de l'annuaire, sinon l'identifiant lisible (`k.leroy` → « K. Leroy »). */
-const nom = (id: string): string => props.fiche.noms?.[id]?.nom ?? nomLisible(id)
+const nom = (p: unknown): string => {
+  const id = typeof p === 'string' ? p : typeof p === 'object' && p !== null && typeof (p as { annuaire?: unknown }).annuaire === 'string' ? (p as { annuaire: string }).annuaire : ''
+  return props.fiche.noms?.[id]?.nom ?? (/^[a-z]+(\.[a-z]+)+$/.test(id) ? nomLisible(id) : id)
+}
 
 // --- Suites : ce que Cadre fait seul (décochable) et ce qui reste à la main ---
 const decochees = ref<string[]>([])
 const actions = ref<Action[]>([])
 let suivant = 0
-const proposer = (): void => {
+const proposer = async (): Promise<void> => {
   decochees.value = []
-  actions.value = props.option === null ? [] : actionsProposees(props.option.code).map((a) => ({
-    id: `${a.id}-${suivant++}`, libelle: t(`geste_decision.action.${a.cle}`), responsable: a.responsable, echeance: ajouterJours(aujourdhui, a.delaiJours), garde: true, proposee: true,
-  }))
   motif.value = ''
   manquant.value = false
+  actions.value = []
+  const o = props.option
+  if (o === null) return
+  try {
+    const r = await apiInstances.proposerSuitesDecision({ id: props.fiche.id, option: o.id })
+    if (props.option?.id !== o.id) return
+    actions.value = r.actions.map((a) => ({
+      id: `P-${suivant++}`, libelle: a.libelle, responsable: a.responsable ?? decideurId.value, echeance: ajouterJours(aujourdhui, a.delaiJours ?? 30), garde: true, proposee: true,
+    }))
+  } catch { actions.value = [] }
 }
 watch(() => props.option?.id, proposer, { immediate: true })
 const basculer = (k: string): void => {
   const present = decochees.value.includes(k)
   decochees.value = present ? decochees.value.filter((x) => x !== k) : [...decochees.value, k]
 }
-/** Une ligne décochée devient une action à la main (même phrase, à la charge du décideur). */
+/** Une ligne décochée devient une tâche à la charge du décideur, créée par le serveur ; elle est seulement montrée ici. */
 const aLaMain = computed<Action[]>(() => [
   ...decochees.value.map((k) => ({ id: `auto-${k}`, libelle: t(`geste_decision.auto.${k}`), responsable: decideurId.value, echeance: ajouterJours(aujourdhui, 30), garde: true, proposee: false })),
   ...actions.value.filter((a) => a.garde),
 ])
 const retirerAction = (id: string): void => { actions.value = actions.value.filter((a) => a.id !== id) }
 const nouvelle = ref('')
-const ajouter = (): void => {
+const ajouter = async (): Promise<void> => {
   if (nouvelle.value.trim() === '') return
-  const c = comprendreAction(nouvelle.value, aujourdhui, personnes.value)
-  actions.value = [...actions.value, { id: `N-${suivant++}`, libelle: c.libelle, responsable: c.responsable ?? decideurId.value, echeance: c.echeance ?? ajouterJours(aujourdhui, 30), garde: true, proposee: false }]
-  nouvelle.value = ''
+  await executer(async () => {
+    const c = await apiInstances.lireActionDecision({ id: props.fiche.id, phrase: nouvelle.value })
+    actions.value = [...actions.value, { id: `N-${suivant++}`, libelle: c.libelle, responsable: c.responsable ?? decideurId.value, echeance: c.echeance ?? ajouterJours(aujourdhui, 30), garde: true, proposee: false }]
+    nouvelle.value = ''
+  })
 }
 const { date: formaterDate } = useFormat()
 
 // --- Écritures réelles ---
-const exigeMotif = computed(() => props.option?.code === 'assumer')
+const exigeMotif = computed(() => props.option?.effet?.code === 'assumer' || props.option?.effet?.code === 'abandonner')
 const ecrireTaches = async (liste: readonly Action[]): Promise<void> => {
-  for (const a of liste) {
-    await api.executerCommande('gererTacheAdr', { adr: props.fiche.id, operation: 'ajouter', tache: { libelle: a.libelle, responsable: { annuaire: a.responsable }, echeance: a.echeance } })
+  for (const a of liste.filter((x) => !x.id.startsWith('auto-'))) {
+    await api.executerCommande('gererTacheAdr', { adr: props.fiche.id, operation: 'ajouter', tache: { libelle: a.libelle, responsable: a.responsable, echeance: a.echeance } })
   }
 }
 const base = (): Record<string, unknown> => ({ id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }) })
@@ -81,10 +93,9 @@ const rendre = async (): Promise<void> => {
   manquant.value = false
   if (props.option === null) return
   if (exigeMotif.value && motif.value.trim() === '') { manquant.value = true; return }
-  const texte = `${t('geste_decision.rendre.option')} : ${props.option.phrase}.${motif.value.trim() === '' ? '' : ` ${motif.value.trim()}`}`
   const ok = await executer(async () => {
     // La décision d'abord : si elle est refusée, aucune action n'est créée (un nouvel essai ne doublerait rien).
-    await api.executerCommande('deciderAdr', { ...base(), issue: 'accepte', motif: texte })
+    await apiInstances.rendreDecision({ id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }), optionRetenue: props.option?.id as string, ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }), retirees: [...decochees.value] })
     await ecrireTaches(aLaMain.value)
   })
   if (ok) emit('rendue')
@@ -92,7 +103,7 @@ const rendre = async (): Promise<void> => {
 const ajourner = async (): Promise<void> => {
   const ok = await executer(() => api.executerCommande('deciderAdr', {
     ...base(), issue: 'reporte', motif: motif.value.trim() === '' ? t('geste_decision.rendre.ajourner') : motif.value.trim(),
-    taches: [{ libelle: t('geste_decision.rendre.ajourner'), responsable: { annuaire: decideurId.value }, echeance: ajouterJours(aujourdhui, 14) }],
+    taches: [{ libelle: t('geste_decision.rendre.ajourner'), responsable: props.fiche.brut['decideur'] ?? decideurId.value, echeance: ajouterJours(aujourdhui, 14) }],
   }))
   if (ok) emit('rendue')
 }
@@ -117,7 +128,7 @@ const retirerSeance = async (): Promise<void> => {
         <span class="aide">{{ t('geste_decision.rendre.option') }}</span>
         <div class="champ">
           <template v-if="option">
-            <b>{{ option.phrase }}</b> · {{ t('geste_decision.rendre.reprise') }}
+            <b>{{ option.titre }}</b> · {{ t('geste_decision.rendre.reprise') }}
           </template>
           <template v-else>
             {{ t('geste_decision.rendre.aucune_option') }}

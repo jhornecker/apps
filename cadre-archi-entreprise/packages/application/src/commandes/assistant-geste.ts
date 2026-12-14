@@ -1,6 +1,6 @@
 import {
-  EffetOption, err, nomPersonneDesignee, ok, optionsArbitrage, referencePersonneDesignee, DecisionId, TRIMESTRES_EFFET_MAX, initiativesDeLaDecision,
-  type Decision, type IniId, type Result,
+  EffetOption, lireAction, err, nomPersonneDesignee, ok, optionsArbitrage, referencePersonneDesignee, DecisionId, TRIMESTRES_EFFET_MAX, initiativesDeLaDecision,
+  type Decision, type IniId, type PersonneDesignee, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
@@ -37,7 +37,7 @@ const effetValide = (brut: z.infer<typeof SortieComprendre>['effet'], liees: Rea
 const faitsDecision = (d: Decision): string =>
   JSON.stringify({ id: d.id, titre: d.titre, nature: d.arbitrage?.nature ?? null, ecartJours: d.arbitrage?.ecartJours ?? null, initiatives: initiativesDeLaDecision(d), options: d.options.map((o) => ({ id: o.id, titre: o.titre })) })
 
-const chargerDecision = async (deps: DepsAssistant, action: 'comprendreOptionDecision' | 'proposerOptionsDecision' | 'proposerSuitesDecision', id: unknown) => {
+const chargerDecision = async (deps: DepsAssistant, action: 'comprendreOptionDecision' | 'proposerOptionsDecision' | 'proposerSuitesDecision' | 'lireActionDecision', id: unknown) => {
   const lu = DecisionId.safeParse(id)
   if (!lu.success) return err(validation('id', 'id_invalide'))
   const acces = autoriser(deps, action, lu.data)
@@ -97,6 +97,28 @@ export const proposerOptionsDecision =
     if (!r.ok) return ouvreDegrade(r.erreur) ? ok({ options, degrade: true }) : err(validation('assistant', 'sortie_assistant_invalide'))
     const redigees = new Map(r.valeur.sortie.options.map((o) => [o.rang, o] as const))
     return ok({ options: options.map((o, k) => { const p = redigees.get(k + 1); return p === undefined ? o : { ...o, resume: p.resume === '' ? o.resume : p.resume, accepte: p.accepte, origine: 'assistant' as const } }), degrade: false })
+  }
+
+export type ActionLue = { readonly libelle: string; readonly responsable: PersonneDesignee | null; readonly echeance: string | null }
+
+/** Lit une phrase d'action écrite à la main (« avant le 15/01 », « sous 2 semaines », un nom) : qui et pour quand. Déterministe, sans assistant ; les personnes sont le décideur et les membres de la séance. N'écrit rien. */
+export const lireActionDecision =
+  (deps: DepsAssistant) =>
+  async (entree: { id: string; phrase: string }): Promise<Result<ActionLue, ErreurCommande>> => {
+    const base = await chargerDecision(deps, 'lireActionDecision', entree.id)
+    if (!base.ok) return base
+    const phrase = entree.phrase.trim()
+    if (phrase === '' || phrase.length > 300) return err(validation('phrase', phrase === '' ? 'requis' : 'trop_long'))
+    const personnes = new Map<string, PersonneDesignee>()
+    const noter = (p: PersonneDesignee | null | undefined): void => { const ref = referencePersonneDesignee(p); if (p !== null && p !== undefined && ref !== null) personnes.set(ref, p) }
+    noter(base.valeur.decision.decideur)
+    const inscrit = base.valeur.decision.liens.find((l) => l.type === 'inscrit_a')
+    if (inscrit !== undefined) {
+      const s = await charger(deps.depot, inscrit.cible, 'instance')
+      if (s.ok) { noter(s.valeur.animateur); for (const m of s.valeur.membres) noter(m) }
+    }
+    const lue = lireAction(phrase, deps.horloge.aujourdhui(), [...personnes].map(([id, p]) => ({ id, nom: nomPersonneDesignee(p) ?? id })))
+    return ok({ libelle: lue.libelle, responsable: lue.responsable === null ? null : (personnes.get(lue.responsable) ?? null), echeance: lue.echeance })
   }
 
 export type SuiteProposee = { readonly libelle: string; readonly responsable: string | null; readonly delaiJours: number | null }

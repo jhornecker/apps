@@ -38,6 +38,8 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
     z.object({ titre: z.string(), effet: effetVue.nullable(), accepte: z.string(), origine: z.enum(['assistant', 'personne']), degrade: z.boolean() }), (c, e) => c.comprendreOptionDecision(e), { bodyLimit: 4096 })
   commande(serveur, deps, 'proposerOptionsDecision', strict({ id: DecisionId }),
     z.object({ options: z.array(z.object({ titre: z.string(), resume: z.string(), accepte: z.string(), effet: effetVue, origine: z.enum(['assistant', 'calcul']) })), degrade: z.boolean() }), (c, e) => c.proposerOptionsDecision(e), { bodyLimit: 2048 })
+  commande(serveur, deps, 'lireActionDecision', strict({ id: DecisionId, phrase: z.string().max(300) }),
+    z.object({ libelle: z.string(), responsable: PersonneDesignee.nullable(), echeance: z.string().nullable() }), (c, e) => c.lireActionDecision(e), { bodyLimit: 2048 })
   commande(serveur, deps, 'proposerSuitesDecision', strict({ id: DecisionId, option: OptionId }),
     z.object({ actions: z.array(z.object({ libelle: z.string(), responsable: z.string().nullable(), delaiJours: z.number().nullable() })), degrade: z.boolean() }), (c, e) => c.proposerSuitesDecision(e), { bodyLimit: 2048 })
   commande(serveur, deps, 'rendreDecision', strict({
