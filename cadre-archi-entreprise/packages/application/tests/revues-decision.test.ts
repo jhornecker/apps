@@ -152,6 +152,20 @@ describe('rendreDecisionRevue', () => {
     expect((await revuesDe(m))?.coutTotalAlloue).toBe(300_000)
   })
 
+  it('concurrence : le budget a bougé entre la demande et la séance, la règle d\'ajustement est revérifiée à l\'acceptation et rien n\'est écrit', async () => {
+    const m = await mondeBudget()
+    const id = await soumise(m, 'b', { budgetPropose: { ecart: { montant: -200_000, dureeTrimestres: 2 } } })
+    const avant = await revuesDe(m)
+    if (avant === undefined) throw new Error('initiative absente')
+    // Entre la demande et la séance, un ajustement ramène le budget à 150 k€ : 150 k€ − 200 k€ n'est plus un budget possible.
+    await m.poser({ ...avant, coutTotalAlloue: 150_000, sousEnveloppes: [{ libelle: null, montant: 150_000, nature: 'capex', source: 'interne' }] })
+    const r = await rendreDecisionRevue(commeDecideur(m))({ decision: id, optionRetenue: O1, choix: 'valide' })
+    expect(r).toMatchObject({ ok: false, erreur: { code: 'revue_refusee', raison: 'ajustement_impossible' } })
+    const apres = await revuesDe(m)
+    expect(apres?.revues[0]?.issue).toBeNull()
+    expect(apres?.coutTotalAlloue).toBe(150_000)
+  })
+
   it('sans l\'extension Budget, un montant accordé est refusé (budget_non_visible) et rien n\'est écrit', async () => {
     const m = await mondeRevues()
     const id = await soumise(m, 'b', {}, {})
