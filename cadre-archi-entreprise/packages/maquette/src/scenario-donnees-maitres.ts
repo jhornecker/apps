@@ -13,14 +13,14 @@ type Flux = { application: string; nom: string; detail: string; role: Role; mait
 
 const APPLICATIONS = {
   crm: ['APP-003', 'CRM ventes', 'Relation client'],
-  erp: ['APP-001', 'ERP commercial', 'Commandes, stocks'],
+  erp: ['APP-001', 'ERP gestion commerciale', 'Commandes, stocks'],
   portail: ['APP-002', 'Portail distributeurs', 'Commandes en ligne'],
   edw: ['APP-005', 'Entrepôt de données', 'Reporting'],
   facturation: ['APP-006', 'Facturation clients', 'Factures, relances'],
   contrats: ['APP-007', 'Gestion des contrats', 'Contrats distributeurs'],
   sso: ['APP-008', 'Annuaire et SSO', 'Comptes et accès'],
-  mobile: ['APP-009', 'Appli mobile terrain', 'Commerciaux'],
-  bus: ['APP-004', 'Bus d\'échanges', 'Diffusion'],
+  mobile: ['APP-009', 'Application mobile terrain', 'Commerciaux'],
+  bus: ['APP-004', 'Plateforme d\'échanges (bus)', 'Diffusion'],
   ged: ['APP-010', 'GED documentaire', 'Pièces et courriers'],
 } as const
 const f = (cle: keyof typeof APPLICATIONS, role: Role, maitre = false): Flux => {
