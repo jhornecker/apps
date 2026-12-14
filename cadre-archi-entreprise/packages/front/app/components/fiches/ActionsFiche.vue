@@ -43,6 +43,9 @@ const decisionArbitrage = computed(() => props.objet.type === 'decision' && prop
 const actionDecider = computed(() => (decisionArbitrage.value && props.objet['arbitrage'] == null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') ? visibles.value.find((a) => a.commande === 'deciderAdr') : undefined))
 /** Fiche unique (UX-E27-F04) : sur tous les objets, au plus un bouton plein, « Modifier », puis « Autres actions » qui contient le reste. */
 const groupee = computed(() => true)
+/** Arbitrage à rendre (UX-E29) : le bouton plein « Rendre la décision » est dans l'en-tête et mène au bloc de décision du bas de la fiche. */
+const arbitrageARendre = computed(() => decisionArbitrage.value && props.objet['arbitrage'] != null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') && etat.value.roles.includes('decideur'))
+const versRendreArbitrage = (): void => { document.querySelector('[data-testid="rendre-decision"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 const ouverteDecision = computed(() => decisionPorte.value && props.rendreGeste !== undefined && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 const prochaine = ref<'a' | 'b' | undefined>(undefined)
 const chargerProchaine = async (): Promise<void> => {
@@ -107,6 +110,15 @@ const fait = (resultat?: unknown): void => {
       data-testid="action-principale"
       @clic="emit('rendre')"
     />
+    <button
+      v-if="arbitrageARendre && !enEdition"
+      type="button"
+      class="principal decision-rendre"
+      data-testid="action-principale"
+      @click="versRendreArbitrage"
+    >
+      {{ t('revue.decision.rendre') }}
+    </button>
     <button
       v-if="actionDecider && !enEdition"
       type="button"
