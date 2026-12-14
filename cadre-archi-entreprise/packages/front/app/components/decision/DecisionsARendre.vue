@@ -5,7 +5,7 @@ import { useApiInstances } from '~/api/instances'
 import { useApiObjets } from '~/api/objets'
 import Pill from '~/components/socle/Pill.vue'
 import IdLink from '~/components/socle/IdLink.vue'
-import { datesIsoEnTexte } from '~/utils/dates'
+import { titreLisible } from '~/utils/dates'
 import { lienFiche } from '~/utils/ids'
 import { nomDecideur } from '~/utils/geste-decision'
 
@@ -38,7 +38,7 @@ onMounted(async () => {
       const seance = liens.find((l) => l.type === 'inscrit_a')?.cible
       let seanceTitre: string | undefined
       if (seance !== undefined) {
-        try { seanceTitre = datesIsoEnTexte(String((await objets.lireFiche({ id: seance })).objet['titre'] ?? seance)) } catch { seanceTitre = undefined }
+        try { seanceTitre = titreLisible(String((await objets.lireFiche({ id: seance })).objet['titre'] ?? seance)) } catch { seanceTitre = undefined }
       }
       lus.push({
         id: a.adr, type: String(o['typeDecision'] ?? ''), titre: String(o['titre'] ?? a.adr), jours: a.attenteJours, seance, seanceTitre,
