@@ -202,7 +202,10 @@ Principes :
 5. **Identifiant dans le chemin, plus dans le corps** : `{id}` est validé par son motif (`IniId`…) comme aujourd'hui ; le corps ne le répète pas.
 6. **Le geste est le dernier segment** du chemin (`/decisions/{id}/decider`), à l'infinitif (décision du porteur, 14 décembre : plutôt qu'un deux-points littéral, qui obligeait la maquette, le BFF et Fastify à un traitement spécial). Un geste ne peut pas porter le nom d'une sous-ressource ou d'une lecture existante du même chemin ; le test d'équivalence des chemins le vérifie (Fastify refuse un doublon `verbe + chemin`).
 
-**Transition par alias**
+**Transition par alias (retirée le 14 décembre 2026)**
+
+> Les alias `/commandes/<nom>` des commandes migrées sont retirés : chaque commande n'a plus que son chemin par ressource. Restent sur `POST /commandes/<nom>` les commandes de fichiers et de gros volumes (plafonds de corps par chemin). Une suppression n'a pas de corps : `supprimerIdee`, qui exige un motif, est donc le geste `POST /ideas/{id}/delete`.
+
 
 - Chaque entrée du catalogue porte `chemin` (le nouveau) et `alias` (l'ancien `/commandes/<nom>`). Les deux chemins sont enregistrés sur le **même** gestionnaire : même validation, mêmes droits, même journal.
 - Dans l'OpenAPI, l'alias est marqué `deprecated: true` ; ses réponses portent l'en-tête `Deprecation: true` et un `Link` vers le nouveau chemin. Un compteur d'appels par alias (journal technique, sans argument) dit quand plus personne ne s'en sert.

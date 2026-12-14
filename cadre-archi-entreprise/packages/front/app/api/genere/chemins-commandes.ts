@@ -186,7 +186,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   soutenirIdee: ['POST', 'ideas/{id}/support'],
   supprimerCapacite: ['DELETE', 'capabilities/{id}'],
   supprimerConversation: ['DELETE', 'chat/conversations/{id}'],
-  supprimerIdee: ['DELETE', 'ideas/{id}'],
+  supprimerIdee: ['POST', 'ideas/{id}/delete'],
   supprimerLot: ['DELETE', 'work-packages/{lot}'],
   synchroniserTechnologies: ['POST', 'technologies/synchronize'],
   trancherContradictionApplication: ['POST', 'applications/{id}/resolve-contradiction'],

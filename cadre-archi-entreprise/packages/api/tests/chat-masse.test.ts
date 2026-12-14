@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   AssistantFactice, ConnaissanceMemoire, DepotConversationsMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire,
   AleatoireFixe, ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
@@ -31,7 +32,7 @@ export const demarrer = async (tours: readonly (TourScripte | { code: "assistant
       conversationnel: assistant, conversations, connaissance: new ConnaissanceMemoire(), aleatoire: new AleatoireFixe(),
     },
   })
-  const post = (url: string, payload: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url, headers: auth(qui), payload: payload as object })
+  const post = (url: string, payload: unknown, qui = 'arch') => serveur.inject({ ...enRequete(url, payload), headers: auth(qui) })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
   const creer = async (qui = 'arch'): Promise<string> => (await post('/commandes/creerConversation', {}, qui)).json<{ id: string }>().id
   return { post, get, creer, serveur, traces, conversations, depot }

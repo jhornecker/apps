@@ -158,8 +158,8 @@
 | POST | `/flash-profil/visite` | commande | noterVisite | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/gabarits/:gabarit` | lecture | obtenirGabarit | architecte |
 | POST | `/gaps` | commande | creerGap | architecte |
-| DELETE | `/ideas/:id` | commande | supprimerIdee | architecte |
 | POST | `/ideas/:id/comment` | commande | commenterIdee | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/ideas/:id/delete` | commande | supprimerIdee | architecte |
 | POST | `/ideas/:id/dismiss` | commande | ecarterIdee | architecte, decideur, porteur |
 | POST | `/ideas/:id/incorporate` | commande | incorporerIdee | architecte, decideur, porteur |
 | POST | `/ideas/:id/pass` | commande | passerIdee | architecte, decideur, porteur, lecteur, responsable_production |

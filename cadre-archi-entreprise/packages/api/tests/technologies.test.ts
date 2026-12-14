@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalSynchronisationMemoire, StockageDocumentsMemoire, RenduFactice, SourceCycleDeVieMemoire,
   ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -33,7 +34,7 @@ beforeEach(async () => {
 })
 
 const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
-  serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
 const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
 
 describe('routes des technologies (UX-E10-F04)', () => {
@@ -127,7 +128,7 @@ describe('synchronisation endoflife.date (UX-E10-F05)', () => {
 
   it('source désactivée : refus desactive, état inactif, aucun appel', async () => {
     const s = await creerServeur({ authentifier: async (j) => UTILISATEURS[j], application: application(new SourceCycleDeVieAucune()) })
-    const r = await s.inject({ method: 'POST', url: '/commandes/synchroniserTechnologies', headers: auth('arch'), payload: {} })
+    const r = await s.inject({ ...enRequete('synchroniserTechnologies', {}), headers: auth('arch') })
     expect(r.json()).toMatchObject({ erreur: { code: 'validation', detail: 'desactive' } })
     expect((await s.inject({ method: 'GET', url: '/technologies/synchronisation', headers: auth('lecteur') })).json()).toMatchObject({ etat: 'inactif', verrouille: true })
   })

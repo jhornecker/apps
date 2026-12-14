@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, ExportReferentielMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalExportMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -38,7 +39,7 @@ const monter = async (debit?: { max: number; fenetreMs: number }, avecExport = t
 beforeEach(async () => monter())
 
 const post = (corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
-  serveur.inject({ method: 'POST', url: '/commandes/exporterReferentiel', headers: auth(qui), payload: corps as object })
+  serveur.inject({ ...enRequete('exporterReferentiel', corps), headers: auth(qui) })
 
 describe('export complet du référentiel (L4-E06-F01)', () => {
   it('l\'architecte reçoit l\'archive en base64 avec son résumé ; l\'export est journalisé', async () => {
@@ -52,7 +53,7 @@ describe('export complet du référentiel (L4-E06-F01)', () => {
   })
   it('refuse les autres rôles (403) et le non authentifié (401)', async () => {
     for (const qui of ['decideur', 'porteur', 'lecteur'] as const) expect((await post({}, qui)).statusCode).toBe(403)
-    expect((await serveur.inject({ method: 'POST', url: '/commandes/exporterReferentiel', payload: {} })).statusCode).toBe(401)
+    expect((await serveur.inject({ ...enRequete('exporterReferentiel', {}) })).statusCode).toBe(401)
     expect(journalExport.traces).toEqual([])
   })
   it('n\'accepte aucune entrée : un chemin fourni est refusé (400), rien n\'est lu', async () => {

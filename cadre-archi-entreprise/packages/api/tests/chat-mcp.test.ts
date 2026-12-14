@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   AssistantFactice, ConnaissanceMemoire, DepotConversationsMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire,
   AleatoireFixe, ParametrageNotificationsMemoire, ParametragePortefeuillesMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
@@ -32,9 +33,9 @@ const demarrer = async (tours: readonly TourScripte[], assistantMcp: boolean) =>
       portefeuilles, ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles,
     },
   })
-  const creer = async (qui: string): Promise<string> => (await serveur.inject({ method: 'POST', url: '/commandes/creerConversation', headers: auth(qui), payload: {} })).json<{ id: string }>().id
+  const creer = async (qui: string): Promise<string> => (await serveur.inject({ ...enRequete('creerConversation', {}), headers: auth(qui) })).json<{ id: string }>().id
   const dire = async (qui: string, texte: string, conversation?: string) => serveur.inject({ method: 'POST', url: '/chat/messages', headers: auth(qui), payload: { conversation: conversation ?? await creer(qui), texte } })
-  const post = (url: string, qui: string, payload: unknown) => serveur.inject({ method: 'POST', url, headers: auth(qui), payload: payload as object })
+  const post = (url: string, qui: string, payload: unknown) => serveur.inject({ ...enRequete(url, payload), headers: auth(qui) })
   const get = (url: string, qui: string) => serveur.inject({ method: 'GET', url, headers: auth(qui) })
   return { assistant, dire, refus, serveur, post, get, creer }
 }

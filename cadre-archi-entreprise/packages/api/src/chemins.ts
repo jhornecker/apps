@@ -193,7 +193,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   exporterSchemaApplication: P('/applications/:id/schema/export'),
 
   // Idéation
-  supprimerIdee: D('/ideas/:id'),
+  supprimerIdee: P('/ideas/:id/delete'),
   archiverIdees: P('/ideas/archive'),
   commenterIdee: P('/ideas/:id/comment'),
   ecarterIdee: P('/ideas/:id/dismiss'),
@@ -255,7 +255,22 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
 }
 
 /** Ancien chemin d'une commande. */
+/** Une commande a un chemin par ressource (sinon elle reste sur `POST /commandes/<nom>`). */
+export const estMigree = (operation: string): boolean => operation in CHEMINS
+
 export const cheminAlias = (nom: string): string => `/commandes/${nom}`
 
 /** Noms des paramètres d'un chemin du catalogue. */
 export const parametresDe = (chemin: string): string[] => [...chemin.matchAll(/:([A-Za-z_]+)/g)].map((m) => m[1] ?? '')
+
+/**
+ * Requête HTTP d'une commande appelée par son nom d'opération : chemin par ressource (valeurs des paramètres prises dans le corps),
+ * ou `POST /commandes/<nom>` pour les commandes restées sur ce chemin. Sert aux scénarios de la maquette et aux tests, qui parlent par nom de commande.
+ */
+export const requeteDeCommande = (nom: string, corps: unknown): { readonly methode: 'POST' | 'PATCH' | 'DELETE'; readonly url: string; readonly corps?: unknown } => {
+  const cible = CHEMINS[nom]
+  if (cible === undefined) return { methode: 'POST', url: cheminAlias(nom), corps }
+  const valeurs = (typeof corps === 'object' && corps !== null ? corps : {}) as Record<string, unknown>
+  const url = cible.chemin.replaceAll(/:([A-Za-z_]+)/g, (_, p: string) => encodeURIComponent(String(valeurs[p] ?? '')))
+  return cible.methode === 'DELETE' ? { methode: 'DELETE', url } : { methode: cible.methode, url, corps }
+}

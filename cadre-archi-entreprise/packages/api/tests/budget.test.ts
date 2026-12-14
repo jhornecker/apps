@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotDocumentsFigesMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -30,7 +31,7 @@ const demarrer = async (extensions: readonly Extension[], equipes: readonly obje
       portefeuilles: new ParametragePortefeuillesMemoire({ ...PARAM, equipes }), extensions, cliches: new DepotDocumentsFigesMemoire(),
     },
   })
-  const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
   /** Pose un statut d'initiative sans passer par les portes (le parcours de validation n'est pas l'objet de ces tests). */
   const poserStatut = async (id: string, statut: string) => {

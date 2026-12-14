@@ -1,7 +1,7 @@
 # Chemins des commandes par ressource
 
 Généré du catalogue (`pnpm catalogue:api`) : 197 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
-Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` restent en alias déprécié pendant la migration.
+Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
 
@@ -144,7 +144,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/ideas/{id}/support` | `POST /commandes/soutenirIdee` | soutenirIdee |
 | Créer | POST `/ideas/archive` | `POST /commandes/archiverIdees` | archiverIdees |
 | Modifier | PATCH `/ideas/settings` | `POST /commandes/modifierParametrageIdees` | modifierParametrageIdees |
-| Retirer | DELETE `/ideas/{id}` | `POST /commandes/supprimerIdee` | supprimerIdee |
+| Geste | POST `/ideas/{id}/delete` | `POST /commandes/supprimerIdee` | supprimerIdee |
 | Geste | POST `/ideas/{id}/restore` | `POST /commandes/restaurerIdee` | restaurerIdee |
 
 ## `/imports` (6)

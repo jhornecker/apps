@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, type Utilisateur,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
@@ -30,7 +31,7 @@ beforeEach(async () => {
 })
 
 const post = (usecase: string, corps: object, qui: keyof typeof UTILISATEURS = 'sansRole') =>
-  serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps })
+  serveur.inject({ ...enRequete(usecase, corps), headers: auth(qui) })
 
 const ideeAvecDocument = async (): Promise<{ id: string; chemin: string }> => {
   const depot = await post('deposerIdee', { titre: 'Bornes de retrait en magasin' })
