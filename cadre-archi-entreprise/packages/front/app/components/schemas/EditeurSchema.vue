@@ -2,12 +2,15 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiSchemas } from '~/api/schemas'
+import EditeurSchemaImport from '~/components/schemas/EditeurSchemaImport.vue'
+import EditeurSchemaImportProposition from '~/components/schemas/EditeurSchemaImportProposition.vue'
 import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import RechercheApplication from '~/components/schemas/RechercheApplication.vue'
 import { useCalquesSchema } from '~/composables/useCalquesSchema'
 import { useEditeurSchema, type FaceAEnregistrer, type Selection } from '~/composables/useEditeurSchema'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { useImportSchema } from '~/composables/useImportSchema'
 import { HAUTEUR, LARGEUR, miseEnPage, TYPES_PALETTE, type Calque } from '~/utils/editeur-schema'
 import { exporterSvg } from '~/utils/exporter-svg'
 import type { Reference } from '~/utils/references'
@@ -31,6 +34,7 @@ const { traduire } = useEnvoi()
 const e = useEditeurSchema(props.vue, props.niveau, (d) =>
   schemas.proposerMiseEnPageSchema({ initiative: props.initiative, niveau: props.niveau, contenu: d.contenu, ...(d.consigne === '' ? {} : { consigne: d.consigne }), ...(d.precedente === null ? {} : { precedente: d.precedente }) }))
 const erreurIa = ref('')
+const imp = useImportSchema(e, props.initiative, props.niveau)
 
 const { calque, donnees, lireParc, choisir: choisirCalque } = useCalquesSchema()
 const zoom = ref(1)
@@ -98,7 +102,7 @@ const majVue = (): void => {
   if (d === null) return
   vueZone.value = { x: d.scrollLeft / zoom.value, y: d.scrollTop / zoom.value, l: d.clientWidth / zoom.value, h: d.clientHeight / zoom.value }
 }
-onMounted(() => { ajuster(); void lireParc().catch(() => undefined) })
+onMounted(() => { ajuster(); void lireParc().catch(() => undefined); void imp.chargerEtat() })
 watch(zoom, () => void nextTick(majVue))
 const mini = computed(() => {
   const els = e.courant.value.elements
@@ -216,6 +220,16 @@ const mini = computed(() => {
         @click="e.miseEnPageClassique()"
       >
         {{ t('schemas.editeur.mise_en_page') }}
+      </button>
+      <button
+        type="button"
+        class="bouton petit import"
+        :disabled="imp.assistantActif.value === false || imp.enCours.value || imp.proposition.value !== null"
+        :title="imp.assistantActif.value === false ? t('schemas.editeur.import.bouton_inactif') : undefined"
+        :aria-pressed="imp.ouvert.value"
+        @click="imp.ouvrir()"
+      >
+        {{ t('schemas.editeur.import.bouton') }}
       </button>
       <button
         type="button"
@@ -391,7 +405,20 @@ const mini = computed(() => {
           />
         </svg>
       </div>
+      <EditeurSchemaImportProposition
+        v-if="imp.proposition.value"
+        :import="imp"
+        :niveau="niveau"
+        :face="e.face.value"
+      />
+      <EditeurSchemaImport
+        v-else-if="imp.ouvert.value"
+        :import="imp"
+        :niveau="niveau"
+        :face="e.face.value"
+      />
       <EditeurSchemaPanneau
+        v-else
         v-model:consigne="consigne"
         :editeur="e"
         :niveau="niveau"
@@ -421,7 +448,7 @@ const mini = computed(() => {
 .segments { display: inline-flex; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); overflow: hidden; }
 .segments button { font: inherit; font-size: 0.875rem; padding: 0.25rem 0.7rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .segments button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
-.ia { border-color: var(--statut-nuance); color: var(--statut-nuance); font-weight: 600; }
+.import, .ia { border-color: var(--statut-nuance); color: var(--statut-nuance); font-weight: 600; }
 .bandeau { margin: 0; padding: 0.4rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); font-size: 0.875rem; }
 .erreurs { margin: 0; padding: 0.4rem 0.75rem 0.4rem 1.75rem; color: var(--texte-ecart); font-size: 0.875rem; }
 .corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; min-height: 40rem; border: 1px solid var(--bordure); border-top: 0; border-radius: 0 0 var(--rayon) var(--rayon); background: var(--surface); }
