@@ -18,8 +18,9 @@ const classesLien = (i: number): string[] => {
   return tr ? [tr.mode === null ? '' : `mode--${tr.mode}`, tr.enQuestion ? 'en-question' : ''].filter((c) => c !== '') : []
 }
 /** Un libellé de flèche ne doit pas passer sous les boîtes : sa longueur suit l'écart horizontal entre les deux extrémités (liens verticaux : libellé entier). */
+const texteComplet = (l: { libelle: string; technologie?: string | null | undefined }): string => l.libelle + (l.technologie ? ` [${l.technologie}]` : '')
 const libelleLien = (l: { libelle: string; technologie?: string | null | undefined; x1: number; x2: number }): string => {
-  const complet = l.libelle + (l.technologie ? ` [${l.technologie}]` : '')
+  const complet = texteComplet(l)
   const ecart = Math.abs(l.x2 - l.x1)
   return couper(complet, ecart < 24 ? 40 : Math.min(40, Math.max(8, Math.floor((ecart - 10) / 6.4))))
 }
@@ -108,6 +109,7 @@ const vue = computed(() => `0 0 ${String(props.disposition.largeur)} ${String(pr
       :key="`${l.de}-${l.vers}-${String(i)}`"
       :class="['relation', ...classesLien(i)]"
     >
+      <title>{{ texteComplet(l) }}</title>
       <polyline
         :points="points(l)"
         :marker-end="`url(#${fleche})`"
