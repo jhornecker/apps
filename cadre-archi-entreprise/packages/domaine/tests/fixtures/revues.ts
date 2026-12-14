@@ -1,4 +1,4 @@
-import { Initiative, RevueEngagement } from '../../src/index.ts'
+import { Initiative, RevueEngagement, trimestresDeExercice, type ContexteMontants } from '../../src/index.ts'
 import { INITIATIVE } from './exemples.ts'
 
 // Données fictives des tests de revue d'engagement (UX-E21).
@@ -23,5 +23,13 @@ export const initiativeRevues = (surcharge: Record<string, unknown> = {}): Initi
     sousEnveloppes: [{ libelle: null, montant: 300000, nature: 'capex', source: 'interne' }],
     coutTotalAlloue: 300000,
     dureeTrimestres: 6,
+    demarrage: '2027-T1',
+    wsjf: { valeurMetier: 3, urgence: 3, reductionRisque: 3, effetLevier: 3, taille: 3 },
     ...surcharge,
   })
+
+const T = trimestresDeExercice(2027, 1)
+/** Contexte de montants de l'exercice 2027 (sans accompagnement externe : les montants fictifs sont internes). */
+export const CTX: ContexteMontants = {
+  exercice: 'EXE-2027' as ContexteMontants['exercice'], trimestres: [T[0], T[1], T[2], T[3]], accompagnementExternePct: 0, tj: 700, tjTransverse: 700, joursProductifsTrimestre: 50, transverses: [],
+}
