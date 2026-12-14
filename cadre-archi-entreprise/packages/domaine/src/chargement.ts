@@ -49,7 +49,16 @@ export const GenreCheminJeu = z.enum(GENRES_CHEMIN_JEU)
 export type GenreCheminJeu = z.infer<typeof GenreCheminJeu>
 
 /** Paramétrage métier chargé depuis le zip ; tout autre fichier de `parametrage/` est ignoré et celui du serveur conservé. */
-export const PARAMETRAGE_CHARGE = ['parametrage/portefeuilles.yaml', 'parametrage/notation.yaml', 'parametrage/enjeux.yaml', 'parametrage/ideation.yaml'] as const
+export const PARAMETRAGE_CHARGE = ['parametrage/portefeuilles.yaml', 'parametrage/notation.yaml', 'parametrage/enjeux.yaml', 'parametrage/ideation.yaml', 'parametrage/personnes.yaml'] as const
+
+/**
+ * `parametrage/personnes.yaml` : les personnes citées par le jeu (identifiant, nom, direction), pour que l'écran et l'assistant affichent des noms quand aucun annuaire n'est branché.
+ * Jamais d'adresse ni de rôle ; l'annuaire, quand il est actif, a toujours le dernier mot.
+ */
+export const ParametragePersonnes = z.strictObject({
+  personnes: z.array(z.strictObject({ id: z.string().trim().min(1).max(128), nom: z.string().trim().min(1).max(120), direction: z.string().trim().min(1).max(120).nullable().optional() })).max(5000),
+})
+export type ParametragePersonnes = z.infer<typeof ParametragePersonnes>
 
 /** Lignes de l'aperçu (maquette validée) ; les totaux couvrent toutes les catégories. */
 export const TYPES_APERCU_CHARGEMENT = ['application', 'initiative', 'enjeu', 'capacite', 'gap'] as const

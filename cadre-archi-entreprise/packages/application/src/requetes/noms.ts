@@ -1,4 +1,4 @@
-import { idAnnuaireDesigne, nomPersonneDesignee, type PersonneDesignee } from '@cadre/domaine'
+import { idAnnuaireDesigne, nomDepuisIdentifiant, nomPersonneDesignee, type PersonneDesignee } from '@cadre/domaine'
 import { z } from 'zod'
 import type { NomsPersonnes, PersonneAffichee } from '../ports/noms-personnes.ts'
 
@@ -21,9 +21,9 @@ export const nomsDes = async (deps: DepsNoms, identifiants: readonly (string | n
 /** Schéma de sortie des `noms` rendus par les requêtes : le nom et la direction, rien d'autre. */
 export const SortieNoms = z.record(z.string(), z.strictObject({ nom: z.string(), direction: z.string().nullable() }))
 
-/** Identifiants d'annuaire des personnes désignées (les textes libres n'y figurent pas) : à passer à `nomsDes` pour que les sorties rendent le nom. */
+/** Identifiants d'annuaire des personnes désignées (un texte libre en forme d'identifiant, `p.morel`, y figure aussi : le jeu peut en connaître le nom ; un texte ordinaire n'y figure pas) : à passer à `nomsDes` pour que les sorties rendent le nom. */
 export const idsAnnuaireDes = (personnes: readonly (PersonneDesignee | null | undefined)[]): string[] =>
-  personnes.map((p) => idAnnuaireDesigne(p)).filter((i): i is string => i !== null)
+  personnes.map((p) => idAnnuaireDesigne(p) ?? (typeof p === 'string' && nomDepuisIdentifiant(p) !== undefined ? p : null)).filter((i): i is string => i !== null)
 
 /** Noms affichés des personnes désignées (formes annuaire seulement ; un texte libre n'a pas de nom à chercher). */
 export const nomsDesDesignees = (deps: DepsNoms, personnes: readonly (PersonneDesignee | null | undefined)[]): Promise<NomsAffiches> => nomsDes(deps, idsAnnuaireDes(personnes))

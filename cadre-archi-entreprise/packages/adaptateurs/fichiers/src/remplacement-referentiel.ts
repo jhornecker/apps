@@ -2,7 +2,7 @@ import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/
 import { join } from 'node:path'
 import {
   CATEGORIES_EXPORT, Cliche, classerCheminJeu, compterObjets, DOSSIER_EXPORT_PAR_TYPE, DOSSIERS_ARCHIVE, err, ok, ParametrageEnjeux, ParametrageNotation,
-  ParametragePortefeuilles, PARAMETRAGE_CHARGE, ReglagesIdees, TYPES_OBJET,
+  ParametragePersonnes, ParametragePortefeuilles, PARAMETRAGE_CHARGE, ReglagesIdees, TYPES_OBJET,
   type CategorieExport, type CodeRejet, type Instant, type Result,
 } from '@cadre/domaine'
 import type { Echange, FichierArchive, Horloge, JeuPrepare, Preparation, RemplacementReferentiel } from '@cadre/application'
@@ -56,6 +56,7 @@ const parametrageValide = (chemin: string, texte: string): boolean => {
     case 'parametrage/notation.yaml': return ParametrageNotation.safeParse(donnees).success
     case 'parametrage/enjeux.yaml': return ParametrageEnjeux.safeParse(donnees).success
     case 'parametrage/ideation.yaml': return ReglagesIdees.safeParse(donnees).success
+    case 'parametrage/personnes.yaml': return ParametragePersonnes.safeParse(donnees).success
     default: return false
   }
 }
