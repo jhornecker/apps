@@ -386,6 +386,38 @@ describe('ListerObjets avec le signal porte_bloquee (rejeu du 14 décembre)', ()
   })
 })
 
+describe('ListerObjets : statut budget et applications sans initiative active (rejeu du 14 décembre)', () => {
+  it('statutBudget : égalité sur le statut budget de l\'initiative, `aucun` pour le champ vide, combinable avec les tags ; refusé hors initiative', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.initiative({ id: 'INI-001', statutBudget: 'engagee', tags: ['obligatoire'] }),
+      objets.initiative({ id: 'INI-002', statutBudget: 'engagee' }),
+      objets.initiative({ id: 'INI-003', statutBudget: 'qualifiee', tags: ['obligatoire'] }),
+      objets.initiative({ id: 'INI-004', statutBudget: null, tags: ['obligatoire'] }),
+    )
+    const ids = async (statutBudget: 'engagee' | 'aucun') => { const r = await listerObjets({ ...m.deps, extensions: ['architecture', 'budget'] })({ type: 'initiative', statutBudget }); return r.ok ? r.valeur.map((l) => l.id) : r }
+    expect(await ids('engagee')).toEqual(['INI-001', 'INI-002'])
+    expect(await ids('aucun')).toEqual(['INI-004'])
+    expect(await listerObjets({ ...m.deps, extensions: ['architecture', 'budget'] })({ type: 'application', statutBudget: 'engagee' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    // Extension Budget inactive : le critère n'existe pas.
+    expect(await listerObjets({ ...m.deps, extensions: ['architecture'] })({ type: 'initiative', statutBudget: 'engagee' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+  it('sans_initiative_active : aucune initiative ni close ni abandonnée ne touche l\'application ; refusé hors application', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.application({ id: 'APP-001' }), objets.application({ id: 'APP-002' }), objets.application({ id: 'APP-003' }), objets.application({ id: 'APP-004' }),
+      objets.initiative({ id: 'INI-001', statut: 'en_realisation', liens: [{ type: 'touche', cible: 'APP-001', nature: 'modifie' }] }),
+      objets.initiative({ id: 'INI-002', statut: 'cloturee', liens: [{ type: 'touche', cible: 'APP-002', nature: 'modifie' }] }),
+      objets.initiative({ id: 'INI-003', statut: 'abandonnee', liens: [{ type: 'touche', cible: 'APP-003', nature: 'modifie' }] }),
+    )
+    const r = await listerObjets(m.deps)({ type: 'application', signal: 'sans_initiative_active' })
+    expect(r.ok && r.valeur.map((l) => [l.id, l.signaux])).toEqual([
+      ['APP-002', [{ code: 'sans_initiative_active' }]], ['APP-003', [{ code: 'sans_initiative_active' }]], ['APP-004', [{ code: 'sans_initiative_active' }]],
+    ])
+    expect(await listerObjets(m.deps)({ type: 'initiative', signal: 'sans_initiative_active' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+})
+
 describe('ListerObjets : fin de support des applications (UX-E33-F06)', () => {
   // Horloge fixe : 29 novembre 2026. Node 18 : fin de sécurité dépassée ; Node 22 : 2027-04-30 ; PHP : fin atteinte sans date.
   const technologie = (id: string, titre: string, versions: object[]) => objets.technologie({ id, titre, produitEndoflife: id === 'TEC-001' ? 'nodejs' : 'php', versions })

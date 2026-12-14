@@ -111,7 +111,9 @@ export const ARGS_CHERCHER_AGREGAT = z.strictObject({
     statut: z.string().max(60).optional(),
     enjeu: z.string().max(20).optional(),
     /** Signal calculé par le serveur (UX-E33) : `en_retard` pour une initiative. */
-    signal: z.enum(['en_retard', 'hors_support', 'porte_bloquee']).optional(),
+    signal: z.enum(['en_retard', 'hors_support', 'porte_bloquee', 'sans_initiative_active']).optional(),
+    /** Initiatives : statut budget (`entrant_roadmap`, `qualifiee`, `engagee`, `non_retenue`, ou `aucun` s'il est vide) ; se combine avec `tags` et `signal`. */
+    statutBudget: z.enum(['entrant_roadmap', 'qualifiee', 'engagee', 'non_retenue', 'aucun']).optional(),
     /** Applications dont la fin de support tombe au plus tard ce jour-là (AAAA-MM-JJ, incluse). */
     finSupportAvant: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     egalite: z.record(z.string().max(40), z.string().max(200)).optional(),
@@ -137,7 +139,7 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
   const a = AGREGATS.find((x) => x.nom === args.agregat)
   if (a === undefined) return { statut: 'erreur', texte: 'agregat_inconnu' }
   const c = args.criteres ?? {}
-  const requete = new URLSearchParams({ type: a.type, ...(c.statut === undefined ? {} : { statut: c.statut }), ...(c.enjeu === undefined ? {} : { enjeu: c.enjeu }), ...(c.signal === undefined ? {} : { signal: c.signal }), ...(c.finSupportAvant === undefined ? {} : { finSupportAvant: c.finSupportAvant }) })
+  const requete = new URLSearchParams({ type: a.type, ...(c.statut === undefined ? {} : { statut: c.statut }), ...(c.enjeu === undefined ? {} : { enjeu: c.enjeu }), ...(c.signal === undefined ? {} : { signal: c.signal }), ...(c.finSupportAvant === undefined ? {} : { finSupportAvant: c.finSupportAvant }), ...(c.statutBudget === undefined ? {} : { statutBudget: c.statutBudget }) })
   const r = await lire(a.nom === 'portefeuille' ? '/portfolios/summaries' : `/objects?${requete.toString()}`)
   if (r.statut === 401 || r.statut === 403) return { statut: 'refuse', texte: 'non_autorise' }
   if (r.statut >= 400) return { statut: 'erreur', texte: `requete_refusee_${String(r.statut)}` }

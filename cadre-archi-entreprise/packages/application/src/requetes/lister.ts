@@ -1,7 +1,7 @@
-import { alertesValidation, cleTag, critereFinDeSupport, err, finCalendrier, finDeSupportApplication, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type Technologie, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
+import { alertesValidation, cleTag, critereFinDeSupport, err, finCalendrier, finDeSupportApplication, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type StatutBudget, type Technologie, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
+import { budgetActif, champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -54,6 +54,7 @@ export type SignalLigne =
   | { readonly code: 'en_retard'; readonly motif: NonNullable<RetardInitiative['motif']>; readonly depuis: Trimestre; readonly lot?: LotIniId | undefined }
   | { readonly code: 'hors_support' }
   | { readonly code: 'porte_bloquee'; readonly motif: MotifPorteBloquee; readonly decision?: string | undefined }
+  | { readonly code: 'sans_initiative_active' }
 
 /**
  * « Bloquée à sa porte » (UX-E33, rejeu du 14 décembre) : la porte attend une décision ou un avis. Ajournée par sa dernière revue ; une décision
@@ -63,7 +64,7 @@ export type MotifPorteBloquee = 'ajournee' | 'decision_bloquante' | 'avis_manqua
 const STATUTS_DECISION_OUVERTS: ReadonlySet<string> = new Set(['brouillon', 'soumise'])
 
 /** Signaux demandables à la liste (`GET /objects?signal=`). */
-export const SIGNAUX_LISTE = ['en_retard', 'hors_support', 'porte_bloquee'] as const
+export const SIGNAUX_LISTE = ['en_retard', 'hors_support', 'porte_bloquee', 'sans_initiative_active'] as const
 export type SignalListe = (typeof SIGNAUX_LISTE)[number]
 
 /** Colonnes de liste qui portent une personne désignée (texte libre ou annuaire). */
@@ -88,6 +89,8 @@ export type EntreeListerObjets = {
   signal?: SignalListe | undefined
   /** Applications dont la fin de support tombe au plus tard ce jour-là (incluse) ; une fin atteinte sans date compte. */
   finSupportAvant?: DateIso | undefined
+  /** Initiatives seulement, extension Budget active : statut budget de l'initiative ; `aucun` = sans statut budget (champ vide). Se combine avec les autres critères. */
+  statutBudget?: StatutBudget | 'aucun' | undefined
 }
 
 const extraire = (o: Objet, noms: NomsAffiches): { extrait: LigneListe['extrait']; designees: LigneListe['designees'] } => {
@@ -130,7 +133,8 @@ const erreurFiltres = (entree: EntreeListerObjets): ErreurCommande | null => {
   for (const cle of Object.keys(entree.filtres ?? {})) if (!autorises.includes(cle)) return validation(`filtres.${cle}`, 'filtre_inconnu')
   if (entree.enjeu !== undefined && entree.type !== 'gap' && entree.type !== 'initiative') return validation('enjeu', 'filtre_inconnu')
   if ((entree.signal === 'en_retard' || entree.signal === 'porte_bloquee') && entree.type !== 'initiative') return validation('signal', 'filtre_inconnu')
-  if (entree.signal === 'hors_support' && entree.type !== 'application') return validation('signal', 'filtre_inconnu')
+  if ((entree.signal === 'hors_support' || entree.signal === 'sans_initiative_active') && entree.type !== 'application') return validation('signal', 'filtre_inconnu')
+  if (entree.statutBudget !== undefined && entree.type !== 'initiative') return validation('statutBudget', 'filtre_inconnu')
   if (entree.finSupportAvant !== undefined && entree.type !== 'application') return validation('finSupportAvant', 'filtre_inconnu')
   return null
 }
@@ -173,6 +177,17 @@ const porteBloquee = async (deps: DepsRequete, o: Objet, aujourdhui: DateIso, pa
   return alertesValidation(o, { aujourdhui, parametrage }).includes('porte_b_sans_avis') ? { code: 'porte_bloquee', motif: 'avis_manquant' } : null
 }
 
+/** Signal « sans initiative active » d'une application : aucune initiative ni close ni abandonnée ne la touche (lien `touche`) ; `null` si l'une la touche. */
+const sansInitiativeActive = async (deps: DepsRequete, o: Objet): Promise<SignalLigne | null> => {
+  if (o.type !== 'application') return null
+  for (const e of await deps.index.liensEntrants(o.id)) {
+    if (e.sourceType !== 'initiative' || e.lien.type !== 'touche') continue
+    const i = await deps.index.lire(e.source as never)
+    if (i?.type === 'initiative' && i.statut !== 'cloturee' && i.statut !== 'abandonnee') return null
+  }
+  return { code: 'sans_initiative_active' }
+}
+
 /** Identifiants des gaps (ou des initiatives) liés à l'enjeu. */
 const idsLiesAEnjeu = async (deps: DepsRequete, type: TypeObjet, enjeu: EnjId): Promise<ReadonlySet<string>> => {
   const entrants = await deps.index.liensEntrants(enjeu)
@@ -204,6 +219,7 @@ export const calculerListe = async (
   if (!estType(entree.type)) return err(validation('type', 'type_inconnu'))
   const invalide = erreurFiltres(entree)
   if (invalide !== null) return err(invalide)
+  if (entree.statutBudget !== undefined && !budgetActif(deps)) return err(validation('statutBudget', 'filtre_inconnu'))
   const retenus = entree.enjeu === undefined ? undefined : await idsLiesAEnjeu(deps, entree.type, entree.enjeu)
   const recherche = entree.recherche === undefined ? '' : cleTag(entree.recherche)
   const aujourdhui = deps.horloge.aujourdhui()
@@ -218,9 +234,13 @@ export const calculerListe = async (
     if (retenus !== undefined && !retenus.has(o.id)) continue
     const { extrait, designees } = extraire(o, noms)
     if (!correspondAuxFiltres(o, extrait, entree, recherche)) continue
+    if (entree.statutBudget !== undefined && o.type === 'initiative' && (o.statutBudget ?? 'aucun') !== entree.statutBudget) continue
     let evaluation: Evaluation | null
     if (entree.signal === 'porte_bloquee') {
       const signal = await porteBloquee(deps, o, aujourdhui, parametrage ?? await parametrageDe(deps))
+      evaluation = signal === null ? null : { signaux: [signal] }
+    } else if (entree.signal === 'sans_initiative_active') {
+      const signal = await sansInitiativeActive(deps, o)
       evaluation = signal === null ? null : { signaux: [signal] }
     } else evaluation = evaluer(o, entree, aujourdhui, technologies)
     if (evaluation === null) continue

@@ -163,6 +163,28 @@ describe('chercher les applications en fin de support (UX-E33-F06)', () => {
   })
 })
 
+describe('chercher : porte bloquée, sans initiative active, statut budget (rejeu du 14 décembre)', () => {
+  const commande = (nom: string, charge: Record<string, unknown>) => serveur.inject({ ...enRequete(nom, charge), headers: { authorization: 'Bearer arch' } })
+  const get = (url: string) => serveur.inject({ method: 'GET', url, headers: { authorization: 'Bearer arch' } })
+  it('porte_bloquee passe par chercher (aucune initiative bloquée dans ce jeu) ; sur une application, l\'API refuse', async () => {
+    const r = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { signal: 'porte_bloquee' } })).texte) as { total: number; lignes: unknown[] }
+    expect(r).toMatchObject({ total: 0, lignes: [] })
+    expect((await outil('mcp-arch', 'chercher', { agregat: 'application', criteres: { signal: 'porte_bloquee' } })).erreur).toBe(true)
+  })
+  it('sans_initiative_active : les applications qu\'aucune initiative active ne touche, avec le signal ; refusé hors application', async () => {
+    await commande('creerApplication', { titre: 'Archivage', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute' })
+    const r = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'application', criteres: { signal: 'sans_initiative_active' } })).texte) as { total: number; lignes: { id: string; signaux?: { code: string }[] }[] }
+    expect(r.lignes).toMatchObject([{ id: 'APP-001', signaux: [{ code: 'sans_initiative_active' }] }])
+    expect((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { signal: 'sans_initiative_active' } })).erreur).toBe(true)
+  })
+  it('statutBudget : paramètre nommé de la liste, valeur validée ; refusé hors initiative et sans l\'extension Budget', async () => {
+    expect((await get('/objects?type=initiative&statutBudget=bizarre')).statusCode).toBe(400)
+    expect((await get('/objects?type=application&statutBudget=engagee')).statusCode).toBe(400)
+    expect((await get('/objects?type=initiative&statutBudget=engagee')).statusCode).toBe(400)
+    expect((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { statutBudget: 'bizarre' } })).rpc?.code).toBe(-32602)
+  })
+})
+
 describe('définition des agrégats', () => {
   it('chaque partie d’agrégat est une lecture GET du catalogue, et l’identifiant dit l’agrégat', () => {
     const lectures = new Set(catalogueDe(serveur).filter((e) => e.methode === 'GET').map((e) => e.chemin))

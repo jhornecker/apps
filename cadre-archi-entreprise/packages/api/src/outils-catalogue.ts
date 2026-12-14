@@ -64,7 +64,7 @@ export const OUTILS: readonly Outil[] = [
       type: 'object',
       properties: {
         agregat: { type: 'string', enum: [...NOMS_AGREGATS] },
-        criteres: { type: 'object', properties: { statut: { type: 'string' }, enjeu: { type: 'string' }, signal: { type: 'string', enum: ['en_retard', 'hors_support', 'porte_bloquee'] }, finSupportAvant: { type: 'string', description: 'AAAA-MM-JJ : applications dont la fin de support tombe au plus tard ce jour-là.' }, egalite: { type: 'object', additionalProperties: { type: 'string' } }, plages: { type: 'array', items: { type: 'object', properties: { colonne: { type: 'string' }, de: { type: 'string' }, a: { type: 'string' } }, required: ['colonne'] } }, tags: { type: 'array', items: { type: 'string' } } } },
+        criteres: { type: 'object', properties: { statut: { type: 'string' }, enjeu: { type: 'string' }, signal: { type: 'string', enum: ['en_retard', 'hors_support', 'porte_bloquee', 'sans_initiative_active'] }, statutBudget: { type: 'string', enum: ['entrant_roadmap', 'qualifiee', 'engagee', 'non_retenue', 'aucun'] }, finSupportAvant: { type: 'string', description: 'AAAA-MM-JJ : applications dont la fin de support tombe au plus tard ce jour-là.' }, egalite: { type: 'object', additionalProperties: { type: 'string' } }, plages: { type: 'array', items: { type: 'object', properties: { colonne: { type: 'string' }, de: { type: 'string' }, a: { type: 'string' } }, required: ['colonne'] } }, tags: { type: 'array', items: { type: 'string' } } } },
         tri: { type: 'object', properties: { colonne: { type: 'string' }, ordre: { type: 'string', enum: ['asc', 'desc'] } }, required: ['colonne'] },
         limite: { type: 'integer', minimum: 1, maximum: 50 },
       },
