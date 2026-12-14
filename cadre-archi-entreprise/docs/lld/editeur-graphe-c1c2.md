@@ -230,9 +230,14 @@ l'architecte valide dans l'éditeur, le code écrit** (par `enregistrerSchema`, 
   diapositive (texte, boîte englobante, forme), les connecteurs (forme de départ, forme d'arrivée, texte) et les images incrustées. Si la diapositive
   a des formes reliées, le modèle reçoit cette **description structurée** (plus fiable qu'une photo, et les positions sont reprises à l'échelle de
   l'éditeur) ; si elle ne contient qu'une image, on traite l'image.
-- **Image** : le port `Assistant` gagne une donnée image (`DonneeAssistant` = texte **ou** `{ nom, image: { type, octets } }`), portée par les
-  adaptateurs compatibles OpenAI et Anthropic (blocs image), refusée par l'adaptateur « aucun ». Nouvel usage `schema_depuis_image`, niveau
-  `analyse` (lecture visuelle), prompt versionné.
+- **Image** : le port `Assistant` gagne des images jointes, à part des données texte : `DemandeAssistant.images?: DonneeImage[]` avec
+  `DonneeImage = { nom, image: { type: 'image/png' | 'image/jpeg', octets } }` (pas d'union dans `DonneeAssistant`, que lisent les autres
+  usages par `.contenu`). Le nom de l'image figure dans le texte délimité ; les octets partent en bloc image (adaptateurs compatibles OpenAI et
+  Anthropic) ; l'adaptateur « aucun » refuse tout appel. Nouvel usage `schema_depuis_image`, niveau `analyse` (lecture visuelle), prompt versionné.
+  Le format est reconnu à la **signature des octets** (jamais au nom ni au type annoncé), y compris pour une image incrustée dans un pptx.
+- **Lecture d'un pptx** (service Python, `POST /lecture/diapositive`) : tout en mémoire, rien sur disque ; archive bornée avant ouverture
+  (200 Mo décompressés et 5 000 entrées au plus : bombe de décompression), XML lu sans résolution d'entités (python-pptx), 200 formes,
+  400 connecteurs, 3 images de 5 Mo au plus ; la réponse est revalidée par l'adaptateur puis par l'application.
 - **Sortie du modèle** (zod) : boîtes (clé, nom, type, description, technologies, position), flux (départ, arrivée, libellé, technologie, mode),
   et, si l'appelant les demande, des **marques** (`marques: ['maitre']` → `{ maitre: cle[] }` : boîtes indiquées comme maîtres sur l'image, pour le
   fil des données maîtres). Le modèle ne donne **jamais** d'identifiant d'application.
@@ -247,15 +252,17 @@ l'architecte valide dans l'éditeur, le code écrit** (par `enregistrerSchema`, 
   (`proposerMiseEnPage(deps, { auteur, objet, contenu, consigne?, precedente? })`) : la commande de l'initiative ne fait que contrôler le droit
   et nommer l'objet tracé ; le fil des données maîtres appelle le même cœur depuis sa propre commande.
 - **Route** : `POST /initiatives/:initiative/schemas/:niveau/rebuild-from-file` (`reconstruireSchemaDepuisFichier`), architecte, limite 5 par
-  minute, fichier en base64 dans le corps (plafond de corps propre à la route, 30 Mo ; à vérifier aussi côté BFF). Si le plafond exige
-  `serveur.ts`, la ligne est demandée au fil « Refonte API ».
+  minute, fichier en base64 dans le corps (plafond de corps propre à la route, 30 Mo ; même plafond dans le BFF, sur le chemin par
+  ressource qu'envoie le transport du front). Le fichier n'est jamais journalisé (diagnostic : nombre d'images seulement).
 - **Éditeur** : bouton « Importer une image ou une diapo » dans la barre (dessin à faire valider avant le code : un PNG d'abord).
 
 ### 2.7 Sécurité
 
 Droits appliqués par le serveur (action ajoutée à `PERMISSIONS` et à `application/tests/controle-acces.test.ts` pour chaque nouvelle opération).
 Le modèle ne reçoit que la structure du schéma et la consigne, ne renvoie que des positions, et n'écrit rien. Les sources relues sont revalidées
-(fichier modifiable hors application). Corps borné (256 Ko comme `regenererSchema`). Données fictives seulement.
+(fichier modifiable hors application). Corps borné (256 Ko comme `regenererSchema`). Données fictives seulement. Import d'un fichier (§ 2.9) :
+architecte seulement, 5 par minute, corps de 30 Mo (API et BFF), aucune écriture, sortie du modèle validée par zod et refusée entière,
+jamais d'identifiant d'application venu du modèle.
 
 ## 3. Conversion des données
 
