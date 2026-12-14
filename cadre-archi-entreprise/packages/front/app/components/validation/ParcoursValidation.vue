@@ -91,8 +91,11 @@ const items = computed<EtapeFrise[]>(() => {
   })
   const k = base.findIndex((x) => x.code === 'construction')
   if (k < 0 || intermediaires.value.length === 0) return base
-  const avant = intermediaires.value.filter(estTranchee).map(itemRevue)
-  const apres = intermediaires.value.filter((r) => !estTranchee(r)).map(itemRevue)
+  // Chaque revue se pose à sa date sur le trait : tranchée (le jour de la décision), sinon à la date de sa séance ; une revue sans date ferme la marche.
+  const quand = (r: RevueApi): string => (estTranchee(r) ? r.trancheeLe : r.seance?.date) ?? '9999-12-31'
+  const parDate = (a: RevueApi, b: RevueApi): number => quand(a).localeCompare(quand(b))
+  const avant = intermediaires.value.filter(estTranchee).sort(parDate).map(itemRevue)
+  const apres = intermediaires.value.filter((r) => !estTranchee(r)).sort(parDate).map(itemRevue)
   return [...base.slice(0, k), ...avant, ...base.slice(k, k + 1), ...apres, ...base.slice(k + 1)]
 })
 const libelleMaturite = computed(() => t('validation.confiance.phrase', { valeur: t(`validation.confiance.${props.maturite}`) }))
