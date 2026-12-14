@@ -1,6 +1,6 @@
 import { enRequete } from './requete-commande.ts'
 import {
-  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire,
+  AssistantFactice, DepotObjetsMemoire, HorlogeFixe, JournalIaMemoire, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire,
   ParametrageNotificationsMemoire, type Utilisateur,
 } from '@cadre/application'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
@@ -19,19 +19,20 @@ const auth = (j: keyof typeof UTILISATEURS) => ({ authorization: `Bearer ${j}` }
 const communs = { tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe: '2026-11-28', modifiePar: 'a.durand' }
 const APPLICATION = Objet.parse({ ...communs, id: 'APP-001', type: 'application', statut: 'actuelle', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute', titre: 'Gestion des contrats' })
 
-const application = (extensions?: readonly Extension[]) => {
+const application = (extensions?: readonly Extension[], assistant?: AssistantFactice) => {
   const horloge = new HorlogeFixe()
   return {
     depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
     preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     ...(extensions === undefined ? {} : { extensions }),
+    ...(assistant === undefined ? {} : { assistant, traces: new JournalIaMemoire() }),
   }
 }
 
 let serveur: FastifyInstance
-const demarrer = async (extensions?: readonly Extension[]) => {
-  const app = application(extensions)
+const demarrer = async (extensions?: readonly Extension[], assistant?: AssistantFactice) => {
+  const app = application(extensions, assistant)
   await app.depot.ecrire(APPLICATION, 'x')
   await app.index.indexer(APPLICATION)
   serveur = await creerServeur({ authentifier: async (j) => UTILISATEURS[j], application: app })
@@ -44,6 +45,8 @@ const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.in
 const boite = (cle: string, type: string, extra: object = {}) => ({ cle, nom: cle.toUpperCase(), type, description: '', application: null, technologies: '', x: null, y: null, ...extra })
 const flux = (de: string, vers: string, libelle = 'Lit') => ({ de, vers, libelle, technologie: '', mode: null })
 const contenu = { elements: [boite('donnee', 'systeme', { nom: 'Client' }), boite('crm', 'application', { nom: 'CRM', application: 'APP-001' })], relations: [flux('crm', 'donnee', 'Crée')] }
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]).toString('base64')
 
 describe('routes des données maîtres', () => {
   it('chemins en anglais : créer, lire, enregistrer, relire, modifier, retirer, restaurer', async () => {
@@ -116,6 +119,7 @@ describe('routes des données maîtres', () => {
       expect((await cmd('enregistrerCirculation', { id: 'DM-01', face: 'actuel', revision: 0, contenu, maitres: [] }, qui)).statusCode).toBe(403)
       expect((await cmd('retirerCibleCirculation', { id: 'DM-01' }, qui)).statusCode).toBe(403)
       expect((await cmd('proposerMiseEnPageCirculation', { id: 'DM-01', contenu }, qui)).statusCode).toBe(403)
+      expect((await cmd('reconstruireCirculationDepuisFichier', { id: 'DM-01', fichier: PNG }, qui)).statusCode).toBe(403)
       expect((await cmd('retirerDonneeMaitre', { id: 'DM-01' }, qui)).statusCode).toBe(403)
       expect((await cmd('restaurerDonneeMaitre', { id: 'DM-01' }, qui)).statusCode).toBe(403)
     }
@@ -140,5 +144,43 @@ describe('routes des données maîtres', () => {
     expect(r.json().positions.map((p: { cle: string }) => p.cle).sort()).toEqual(['crm', 'donnee'])
     expect((await get('/master-data/DM-01')).json().circulation.revision).toBe(0)
     expect((await cmd('proposerMiseEnPageCirculation', { id: 'DM-01', contenu, precedente: [{ cle: 'a', x: -1, y: 0 }] })).statusCode).toBe(400)
+  })
+})
+
+describe('refaire la circulation depuis un fichier (API)', () => {
+  const lue = JSON.stringify({
+    boites: [{ cle: 'crm', nom: 'Gestion des contrats', type: 'application', description: '', technologies: '', position: { x: 40, y: 80 } }],
+    flux: [], marques: [{ marque: 'maitre', boites: ['crm'] }], explication: 'Une boîte lue.',
+  })
+  const importer = (corps: object, qui: keyof typeof UTILISATEURS = 'arch') =>
+    serveur.inject({ method: 'POST', url: '/master-data/DM-01/circulation/import', headers: auth(qui), payload: corps })
+
+  it('POST circulation/import : proposition avec boîte centrale, marque maître et rapprochement, sans écriture', async () => {
+    await demarrer(undefined, new AssistantFactice([lue]))
+    await cmd('creerDonneeMaitre', { titre: 'Client', domaine: 'D' })
+    const r = await importer({ fichier: PNG, consigne: 'Garde les noms' })
+    expect(r.statusCode).toBe(200)
+    const corps = r.json()
+    expect(corps.contenu.elements.map((e: { cle: string; type: string; application: string | null }) => [e.cle, e.type, e.application])).toEqual([['crm', 'application', 'APP-001'], ['donnee', 'systeme', null]])
+    expect(corps).toMatchObject({ marques: { maitre: ['crm'] }, rapprochees: ['crm'], explication: 'Une boîte lue.' })
+    expect((await get('/master-data/DM-01')).json().circulation.revision).toBe(0)
+  })
+
+  it('403 hors architecte, 400 entrée invalide, 404 donnée inconnue, assistant inactif, corps de 2 Mo accepté, 413 au-delà de 30 Mo', async () => {
+    await demarrer(undefined, new AssistantFactice([lue, lue]))
+    await cmd('creerDonneeMaitre', { titre: 'Client', domaine: 'D' })
+    expect((await importer({ fichier: PNG }, 'porteur')).statusCode).toBe(403)
+    for (const corps of [{ fichier: PNG, extra: 1 }, { fichier: '' }, { fichier: PNG, consigne: 'x'.repeat(501) }, { fichier: PNG, diapositive: 0 }, {}]) {
+      expect((await importer(corps)).statusCode, JSON.stringify(corps)).toBe(400)
+    }
+    expect((await serveur.inject({ method: 'POST', url: '/master-data/DM-77/circulation/import', headers: auth('arch'), payload: { fichier: PNG } })).statusCode).toBe(404)
+    const deuxMo = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(2 * 1024 * 1024)]).toString('base64')
+    expect((await importer({ fichier: deuxMo })).statusCode).toBe(200)
+    expect((await importer({ fichier: 'A'.repeat(31 * 1024 * 1024) })).statusCode).toBe(413)
+    await demarrer()
+    await cmd('creerDonneeMaitre', { titre: 'Client', domaine: 'D' })
+    const sans = await importer({ fichier: PNG })
+    expect(sans.statusCode).toBe(400)
+    expect(sans.json()).toMatchObject({ erreur: { detail: 'assistant_inactif' } })
   })
 })

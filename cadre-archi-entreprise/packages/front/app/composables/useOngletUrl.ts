@@ -16,8 +16,9 @@ export const useOngletUrl = (_id: Ref<string>, valides?: Ref<readonly string[]>,
     get: () => {
       const q = route.query['onglet']
       const o = initiative?.value === true && ongletAncienInitiative(q) !== null ? (ongletAncienInitiative(q) as string) : ongletDeUrl(q)
-      // L'historique d'une initiative est un lien de la synthèse : l'onglet n'est pas listé mais son URL s'ouvre.
-      if (initiative?.value === true && o === 'historique') return o
+      // L'historique est un lien de la synthèse : l'onglet n'est pas listé mais son URL s'ouvre. Les documents sont avec les échanges.
+      if (o === 'historique') return o
+      if (o === 'documents' && initiative?.value !== true) return 'commentaires'
       return valides === undefined || valides.value.includes(o) ? o : 'synthese'
     },
     set: (o) => { void navigateTo({ query: { ...route.query, onglet: o === 'synthese' ? undefined : o } }) },

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rubriquesVisibles, type Rubrique } from '~/utils/menu'
+import { masqueIconeMenu } from '~/utils/icones-menu'
 import { initialeRubrique } from '~/utils/menu-lateral'
 import { accesRubrique, groupeReplieParDefaut, profilDeRoles } from '~/utils/menu-profil'
 
@@ -26,6 +27,13 @@ const replie = (g: Rubrique['groupe']): boolean => !(choix.value[g] ?? !groupeRe
 const basculerGroupe = (g: Rubrique['groupe']): void => { choix.value = { ...choix.value, [g]: replie(g) } }
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
+/** Infobulle explicite du badge : ce que le nombre compte (et l'ancienneté quand il alerte). */
+const titreBadge = (r: Rubrique): string | undefined => {
+  const b = badgeDe(r)
+  if (b === undefined || r.badge === undefined) return undefined
+  if (b.alerte) return t('navigation.badge_alerte', { n: b.valeur })
+  return te(`navigation.badge_titre.${r.badge}`) ? t(`navigation.badge_titre.${r.badge}`, { n: b.valeur }) : undefined
+}
 
 /** Regroupements affichés : Flash (sans titre), Pilotage, Décisions & enjeux, Architecture, Administration (toujours présente). */
 const sections = computed(() =>
@@ -146,12 +154,19 @@ watch(() => route.path, fermer)
             :title="libelleMenu(r)"
             :aria-current="actif(r) ? 'page' : undefined"
           >
+            <span
+              class="pastille-menu"
+              aria-hidden="true"
+            ><i
+              class="pictogramme"
+              :style="{ '--masque': masqueIconeMenu(r.cle) }"
+            /></span>
             <span class="libelle">{{ libelleMenu(r) }}</span>
             <span
               v-if="badgeDe(r)"
               class="badge"
               :class="{ alerte: badgeDe(r)?.alerte }"
-              :title="badgeDe(r)?.alerte ? t('navigation.badge_alerte', { n: badgeDe(r)?.valeur }) : undefined"
+              :title="titreBadge(r)"
             >{{ badgeDe(r)?.valeur }}</span>
             <span
               v-if="enLecture(r)"
@@ -194,23 +209,21 @@ watch(() => route.path, fermer)
   color: var(--texte);
   text-decoration: none;
 }
-/* Pastille d'initiale : repère visuel du menu replié, en CSS pour ne pas entrer dans le texte de l'entrée. */
-.entree::before {
-  content: attr(data-initiale);
+/* Pastille de l'entrée : un pictogramme par rubrique (masque CSS, couleur du thème), repère visuel du menu replié. */
+.pastille-menu {
   flex: none;
   display: grid;
   place-items: center;
   width: 1.6rem;
   height: 1.6rem;
   border-radius: var(--rayon-petit);
-  font-size: 0.8125rem;
-  font-weight: 700;
   color: var(--couleur-accent);
   background: var(--surface-douce);
 }
+.pictogramme { width: 1rem; height: 1rem; background: currentColor; mask: var(--masque) center / contain no-repeat; -webkit-mask: var(--masque) center / contain no-repeat; }
 .entree:hover { background: var(--surface-douce); }
 .entree.actif { background: var(--surface-douce); color: var(--couleur-accent); font-weight: 600; }
-.entree.actif::before { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.entree.actif .pastille-menu { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .libelle { flex: 1; min-width: 0; }
 .badge {
   min-width: 1.6rem;

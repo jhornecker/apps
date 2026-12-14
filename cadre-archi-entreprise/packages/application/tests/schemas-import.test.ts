@@ -20,7 +20,7 @@ const sortie = (surcharge: object = {}) => JSON.stringify({
 const diapo = (surcharge: Partial<DiapositiveLue> = {}): DiapositiveLue => ({
   largeur: 12_192_000, hauteur: 6_858_000, nombreDiapositives: 3,
   formes: [{ id: 2, texte: 'Distributeur', forme: 'rectangle', x: 500_000, y: 1_000_000, l: 1_800_000, h: 800_000 }, { id: 3, texte: 'Portail web', forme: 'rectangle', x: 4_000_000, y: 1_000_000, l: 1_800_000, h: 800_000 }],
-  connecteurs: [{ depart: 2, arrivee: 3, texte: 'Commande' }], images: [], ...surcharge,
+  connecteurs: [{ depart: 2, arrivee: 3, texte: 'Commande', sens: 'avant', liaisonDepart: 'accroche', liaisonArrivee: 'proximite', texteVoisin: '' }], images: [], ...surcharge,
 })
 
 const avec = async (assistant: AssistantFactice | undefined, applications: object[] = [objets.application({ id: 'APP-031', titre: 'Portail Web' })], roles: Parameters<typeof monde>[0] = ['architecte']) => {
@@ -154,7 +154,22 @@ describe('reconstruireSchema : pptx', () => {
     const texte = d?.donnees.find((x) => x.nom === 'diapositive')?.contenu ?? ''
     expect(texte).toContain('f1 | rectangle | Distributeur | x=40 y=40')
     expect(texte).toMatch(/f2 \| rectangle \| Portail web \| x=\d+ y=40/)
-    expect(texte).toContain('f1 > f2 | Commande')
+    expect(texte).toContain('f1 > f2 | Commande | flèche de f1 vers f2 | départ accroché, arrivée rattaché par proximité (moins sûr)')
+    expect(texte).toContain('suit la pointe')
+  })
+
+  it('sens et libellé voisin : deux pointes, trait sans pointe, libellé probable, traits ignorés comptés', async () => {
+    const a = new AssistantFactice([sortie()])
+    const { deps } = await avec(a)
+    const c = { depart: 2, arrivee: 3, texte: '', sens: 'avant', liaisonDepart: 'accroche', liaisonArrivee: 'accroche', texteVoisin: '' } as const
+    m_rendu(deps).diapositive = diapo({ connecteurs: [
+      { ...c, sens: 'deux' }, { ...c, sens: 'aucun', texteVoisin: 'Lit les fiches' }, { ...c, depart: null, liaisonDepart: 'aucune' },
+    ] })
+    expect((await lire(deps, { fichier: { octets: PPTX } })).ok).toBe(true)
+    const texte = a.demandes[0]?.donnees.find((x) => x.nom === 'diapositive')?.contenu ?? ''
+    expect(texte).toContain('f1 > f2 |  | flèche à deux pointes entre f1 et f2 (flux dans les deux sens) | départ accroché, arrivée accroché')
+    expect(texte).toContain('f1 > f2 | libellé probable (zone de texte voisine) : Lit les fiches | trait sans pointe (sens inconnu)')
+    expect(texte).toContain('1 trait(s) dont une extrémité ne touche aucune forme lisible')
   })
 
   it('diapositive avec seulement une image : l\'image part au modèle, la plus grande des png/jpeg reconnus à leur signature', async () => {

@@ -40,6 +40,8 @@ const couper = (texte: string, max: number): string => (texte.length > max ? `${
 /** Plafond de la réponse du service de lecture. */
 const LECTURE_MAX = 40 * 1024 * 1024
 const RAISONS_LECTURE = ['pptx_illisible', 'diapositive_inconnue'] as const
+const SENS: readonly string[] = ['avant', 'deux', 'aucun']
+const LIAISONS: readonly string[] = ['accroche', 'proximite', 'aucune']
 const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const entier = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const texte = (v: unknown): v is string => typeof v === 'string'
@@ -65,7 +67,9 @@ const diapositiveLue = (corps: unknown): DiapositiveLue | undefined => {
   for (const c of connecteurs) {
     const { depart, arrivee } = estObjet(c) ? c : {}
     if (!estObjet(c) || !(depart === null || entier(depart)) || !(arrivee === null || entier(arrivee)) || !texte(c['texte'])) return undefined
-    ;(lues.connecteurs as unknown[]).push({ depart, arrivee, texte: c['texte'] })
+    const { sens, liaison_depart: liaisonDepart, liaison_arrivee: liaisonArrivee, texte_voisin: texteVoisin } = c
+    if (!SENS.includes(sens as string) || !LIAISONS.includes(liaisonDepart as string) || !LIAISONS.includes(liaisonArrivee as string) || !texte(texteVoisin)) return undefined
+    ;(lues.connecteurs as unknown[]).push({ depart, arrivee, texte: c['texte'], sens, liaisonDepart, liaisonArrivee, texteVoisin })
   }
   for (const i of images) {
     if (!estObjet(i) || !texte(i['type']) || !texte(i['octets_base64']) || !boite(i)) return undefined

@@ -1,4 +1,4 @@
-import { FicheDonneeMaitre, FILTRES_STATUT_DONNEES, ListeDonneesMaitres } from '@cadre/application'
+import { FicheDonneeMaitre, FILTRES_STATUT_DONNEES, ListeDonneesMaitres, PPTX_MAX_OCTETS } from '@cadre/application'
 import { BORNES_DONNEE_MAITRE, CleElement, ContenuSchema, DmId, FaceCirculation, MAX_ELEMENTS } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -40,6 +40,15 @@ export const enregistrerRoutesDonneesMaitres = (serveur: FastifyInstance, deps: 
     }),
     z.object({ degrade: z.boolean(), positions: z.array(Position), explication: z.string() }), (c, e) => c.proposerMiseEnPageCirculation(e),
     { bodyLimit: 256 * 1024, config: limiteStricte(10, 60_000) },
+  )
+  // Refaire le graphe depuis une image ou une diapositive : fichier en base64 dans le corps (30 Mo, propre à la route), jamais stocké, rien n'est écrit ;
+  // appel du modèle d'analyse, donc 5 par minute (comme la route des schémas d'initiative)
+  commande(
+    serveur, deps, 'reconstruireCirculationDepuisFichier',
+    strict({ id: DmId, fichier: z.string().min(1).max(Math.ceil((PPTX_MAX_OCTETS * 4) / 3) + 8), diapositive: z.number().int().min(1).max(1000).optional(), consigne: z.string().max(500).optional() }),
+    z.object({ contenu: ContenuSchema, marques: z.record(z.string(), z.array(z.string())), rapprochees: z.array(z.string()), explication: z.string() }),
+    (c, e) => c.reconstruireCirculationDepuisFichier({ id: e.id, fichier: e.fichier, diapositive: e.diapositive, consigne: e.consigne }),
+    { bodyLimit: 30 * 1024 * 1024, config: limiteStricte(5, 60_000) },
   )
   commande(serveur, deps, 'retirerDonneeMaitre', idSeul, z.object({ id: DmId }), (c, e) => c.retirerDonneeMaitre(e))
   commande(serveur, deps, 'restaurerDonneeMaitre', idSeul, z.object({ id: DmId }), (c, e) => c.restaurerDonneeMaitre(e))

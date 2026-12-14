@@ -128,6 +128,14 @@ const touche = (e: KeyboardEvent, el: ElementEdite): void => {
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); emit('supprimer') }
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); emit('choisir', { genre: 'boite', cle: el.cle }) }
 }
+/** Flux tracé qui attend son libellé (panneau « Nouveau flux ») : reste dessiné en pointillé jusqu'à « Ajouter le flux » ou « Annuler ». */
+const enAttente = computed(() => {
+  const s = props.selection
+  if (s?.genre !== 'nouveau_flux') return null
+  const de = parCle.value.get(s.de)
+  const vers = parCle.value.get(s.vers)
+  return de === undefined || vers === undefined ? null : traitDe(de, vers)
+})
 const cibleTrace = computed(() => (trace.value?.vers == null ? null : parCle.value.get(trace.value.vers) ?? null))
 const bulleX = computed(() => (cibleTrace.value === null ? 0 : Math.min(Math.max(4, cibleTrace.value.x + LARGEUR / 2 - 120), largeur.value - 244)))
 const choisi = (cle: string): boolean => props.selection?.genre === 'boite' && props.selection.cle === cle
@@ -269,6 +277,12 @@ defineExpose({ svg })
       </g>
     </g>
 
+    <polyline
+      v-if="enAttente"
+      class="en-attente"
+      :points="pts(enAttente)"
+      :marker-end="`url(#${fleche})`"
+    />
     <g
       v-for="f in flux"
       :key="`${f.r.de}-${f.r.vers}-${String(f.index)}`"
@@ -517,6 +531,7 @@ defineExpose({ svg })
 .relation.retire .libelle, .relation.retire .techno { fill: var(--statut-ecart); }
 .relation.retire :is(line, polyline) { stroke: var(--statut-ecart); stroke-dasharray: 6 5; }
 .fleche { fill: var(--texte); }
+.en-attente { fill: none; stroke: var(--couleur-accent); stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
 .trace line { stroke: var(--couleur-accent); stroke-width: 2.5; stroke-dasharray: 3 5; }
 .trace .bulle { fill: var(--texte); }
 .trace text { fill: var(--surface); font-size: 13px; font-weight: 600; }

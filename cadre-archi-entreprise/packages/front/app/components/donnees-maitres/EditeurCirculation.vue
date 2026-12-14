@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiDonneesMaitres } from '~/api/donnees-maitres'
 import type { FicheDonneeMaitreApi, VueCirculationApi } from '~/api/donnees-maitres.types'
-import { useApiNotation } from '~/api/notation'
+import PaletteCirculation from '~/components/donnees-maitres/PaletteCirculation.vue'
+import EditeurSchemaImport from '~/components/schemas/EditeurSchemaImport.vue'
+import EditeurSchemaImportProposition from '~/components/schemas/EditeurSchemaImportProposition.vue'
 import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
+import { useCalquesSchema } from '~/composables/useCalquesSchema'
 import { useEditeurSchema, type Selection } from '~/composables/useEditeurSchema'
+import { useImportCirculation } from '~/composables/useImportCirculation'
 import { lireErreurApi } from '~/utils/actions'
-import { CLE_CENTRE, habillageEtat, maitresDuGraphe, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
-import { contenuDe, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
+import { boitesNonRattachees, CLE_CENTRE, habillageEtat, maitresDuGraphe, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
+import { contenuDe, type Calque } from '~/utils/editeur-schema'
+import type { Reference } from '~/utils/references'
 import { exporterSvg } from '~/utils/exporter-svg'
 import type { SourceApi, VueSchemaApi } from '~/utils/schemas'
+import { applicationsLiees } from '~/utils/vue-schema'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
@@ -23,7 +29,6 @@ import { useEnvoi } from '~/composables/useEnvoi'
 const props = defineProps<{ fiche: FicheDonneeMaitreApi; enregistre?: boolean }>()
 const emit = defineEmits<{ maitres: [Maitre[]]; enregistre: []; recharger: [] }>()
 const { t } = useI18n()
-const notation = useApiNotation()
 const api = useApiDonneesMaitres()
 const { traduire } = useEnvoi()
 const role = (r: RoleFlux): string => t(`donnees_maitres.role.${r}`)
@@ -52,22 +57,29 @@ const vueDe = (f: FicheDonneeMaitreApi): VueSchemaApi => {
 const e = useEditeurSchema(vueDe(props.fiche), 'c2')
 const maitres = ref<string[]>([...props.fiche.circulation.maitres])
 const peutEcrire = computed(() => props.fiche.gestes.enregistrer.permis)
+// « Refaire depuis un fichier » : l'aperçu remplace la face courante, les maîtres lus sur l'image sont proposés cochés ; rien n'est écrit avant « Enregistrer ».
+const imp = useImportCirculation(e, props.fiche.id, maitres)
+const boutonImport = ref<HTMLButtonElement | null>(null)
+// Panneau d'import refermé (Fermer, Appliquer, Refuser) : le focus revient au bouton qui l'a ouvert.
+watch(() => imp.actif.value, (ouvert, avant) => { if (avant && !ouvert) void nextTick(() => boutonImport.value?.focus()) })
+/** Noms des boîtes proposées comme maîtres (cochées, à valider), pour l'annonce et la note de la proposition. */
+const maitresProposes = computed(() => {
+  const p = imp.proposition.value
+  return p === null ? [] : p.resultat.contenu.elements.filter((x) => maitres.value.includes(x.cle)).map((x) => x.nom)
+})
+const annonceImport = computed(() => {
+  const p = imp.proposition.value
+  return p === null ? '' : t('schemas.editeur.import.annonce', { boites: p.resultat.contenu.elements.length, flux: p.resultat.contenu.relations.length })
+})
 
 const habillage = computed(() => habillageEtat(e.courant.value, maitres.value, {
-  role, maitre: t('donnees_maitres.maitre.etiquette'), applications: (n) => t('donnees_maitres.fiche.nb_applications', { n }, n),
+  role, maitre: t('donnees_maitres.maitre.etiquette'), applications: (n) => t('donnees_maitres.fiche.nb_applications', { n }, n), nonRattachee: t('donnees_maitres.fiche.non_rattachee'),
 }))
-const calque = ref<Calque>('aucun')
-const donnees = ref<Record<string, DonneesCalque>>({})
-const chargerCalque = async (c: Calque): Promise<void> => {
-  calque.value = c
-  if (c === 'aucun' || Object.keys(donnees.value).length > 0) return
-  try {
-    const parc = await notation.lireNotationParc({ requete: '' })
-    for (const l of parc.lignes) donnees.value[l.application] = { fin: null, time: l.time.decide ?? l.time.propose, criticite: l.criticite, titre: l.titre }
-  } catch {
-    calque.value = 'aucun'
-  }
-}
+const nonRattachees = computed(() => boitesNonRattachees(e.courant.value).length)
+/** Calques et titres des applications liées (le panneau affiche « APP-002 · Portail distributeurs ») : lus sur le parc, comme l'éditeur des initiatives. */
+const { calque, donnees, lireParc, choisir: choisirCalque } = useCalquesSchema()
+const chargerCalque = (c: Calque): Promise<void> => choisirCalque(c, applicationsLiees(e.courant.value))
+onMounted(() => { void lireParc().catch(() => undefined); void imp.chargerEtat() })
 const consigne = ref('')
 const choisir = (s: Selection): void => { e.selection.value = s }
 /** Cases « maître » cochées depuis le dernier enregistrement : une modification comme une autre (le composable ne les connaît pas). */
@@ -80,6 +92,8 @@ const choisie = computed(() => {
   const s = e.selection.value
   return s?.genre === 'boite' && s.cle !== CLE_CENTRE && e.face.value === 'actuel' ? e.actuel.value.elements.find((x) => x.cle === s.cle) ?? null : null
 })
+/** Boîte tirée du référentiel : une boîte d'application rattachée, au titre de la fiche (comme l'éditeur C1/C2). */
+const ajouterReference = (r: Reference): void => { e.ajouterBoite('application', { nom: r.titre, application: r.id }) }
 const basculerMaitre = (cle: string): void => {
   maitres.value = maitres.value.includes(cle) ? maitres.value.filter((k) => k !== cle) : [...maitres.value, cle]
 }
@@ -196,6 +210,17 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         {{ t('schemas.editeur.mise_en_page') }}
       </button>
       <button
+        ref="boutonImport"
+        type="button"
+        class="bouton petit importer"
+        :disabled="!peutEcrire || imp.assistantActif.value === false || imp.enCours.value || imp.proposition.value !== null"
+        :title="imp.assistantActif.value === false ? t('schemas.editeur.import.bouton_inactif') : undefined"
+        :aria-pressed="imp.ouvert.value"
+        @click="imp.ouvert.value ? imp.fermer() : imp.ouvrir()"
+      >
+        {{ t('schemas.editeur.import.bouton') }}
+      </button>
+      <button
         type="button"
         class="bouton petit"
         @click="exporter"
@@ -246,49 +271,29 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
     >
       {{ t('donnees_maitres.fiche.enregistre') }}
     </p>
-    <div :class="['corps', { 'avec-panneau': e.selection.value !== null }]">
-      <div class="palette">
-        <h4>{{ t('schemas.editeur.ajouter_boite') }}</h4>
-        <button
-          v-for="x in (['application', 'externe'] as const)"
-          :key="x"
-          type="button"
-          class="entree"
-          :disabled="!peutEcrire"
-          @click="e.ajouterBoite(x)"
-        >
-          {{ t(`schemas.type.${x}`) }}
-        </button>
-        <p class="aide">
-          {{ t('donnees_maitres.fiche.graphe_aide') }}
-        </p>
-        <label
-          v-if="choisie"
-          class="case-maitre"
-        >
-          <input
-            type="checkbox"
-            :checked="maitres.includes(choisie.cle)"
-            :disabled="!peutEcrire"
-            @change="basculerMaitre(choisie.cle)"
-          >
-          {{ t('donnees_maitres.fiche.case_maitre', { nom: choisie.nom }) }}
-        </label>
-        <h4>{{ t('donnees_maitres.role.titre') }}</h4>
-        <ul>
-          <li
-            v-for="r in (['cree', 'modifie', 'lit'] as const)"
-            :key="r"
-          >
-            <i :class="['carre', r]" />{{ role(r) }}
-          </li>
-        </ul>
-        <h4>{{ t('donnees_maitres.legende_maitre') }}</h4>
-        <ul>
-          <li><i class="carre unique" />{{ t('donnees_maitres.maitre.court_unique') }}</li>
-          <li><i class="carre plusieurs" />{{ t('donnees_maitres.maitre.court_plusieurs') }}</li>
-        </ul>
-      </div>
+    <p
+      class="visuel-cache"
+      role="status"
+    >
+      {{ annonceImport }}
+    </p>
+    <p
+      v-if="imp.proposition.value && maitresProposes.length > 0"
+      class="note"
+    >
+      {{ t('donnees_maitres.import.maitres_proposes', { noms: maitresProposes.join(', ') }) }}
+    </p>
+    <div :class="['corps', { 'avec-panneau': e.selection.value !== null || imp.actif.value }]">
+      <PaletteCirculation
+        :peut-ecrire="peutEcrire"
+        :details="donnees"
+        :non-rattachees="nonRattachees"
+        :choisie="choisie"
+        :maitres="maitres"
+        @ajouter="e.ajouterBoite($event)"
+        @reference="ajouterReference"
+        @maitre="basculerMaitre"
+      />
       <div class="defile">
         <EditeurSchemaToile
           ref="toile"
@@ -312,8 +317,20 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
           @supprimer="e.supprimerSelection()"
         />
       </div>
+      <EditeurSchemaImportProposition
+        v-if="imp.proposition.value"
+        :import="imp"
+        niveau="c2"
+        :face="e.face.value"
+      />
+      <EditeurSchemaImport
+        v-else-if="imp.ouvert.value"
+        :import="imp"
+        niveau="c2"
+        :face="e.face.value"
+      />
       <EditeurSchemaPanneau
-        v-if="e.selection.value !== null"
+        v-else-if="e.selection.value !== null"
         v-model:consigne="consigne"
         :editeur="e"
         niveau="c2"
@@ -339,20 +356,9 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
 .note { margin: 0; padding: 0.4rem 0.75rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); }
 .corps.avec-panneau { grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; }
-.palette { display: grid; align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
-.palette h4 { margin: 0.25rem 0 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
-.palette ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
-.entree { font: inherit; padding: 0.4rem 0.6rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; text-align: start; }
-.entree:hover { border-color: var(--couleur-accent); }
-.case-maitre { display: flex; gap: 0.4rem; align-items: flex-start; padding: 0.4rem 0.5rem; border: 1px solid var(--statut-conforme); border-radius: var(--rayon-petit); background: var(--surface-douce); cursor: pointer; }
-.aide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
-.carre { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.45rem; vertical-align: -1px; }
-.carre.cree { background: var(--statut-nuance); }
-.carre.modifie { background: var(--statut-attente); }
-.carre.lit { background: var(--couleur-accent); }
-.carre.unique { background: var(--statut-conforme); }
-.carre.plusieurs { background: var(--statut-attente); }
+.importer { border-color: var(--statut-nuance); color: var(--statut-nuance); font-weight: 600; }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 .defile { min-width: 0; overflow: auto; background-image: radial-gradient(var(--bordure) 1px, transparent 1px); background-size: 20px 20px; }
 /* La toile commune dessine les flux en polylignes ; ses couleurs de rôle ne visent que `line` (fichier de l'éditeur commun, hors de ce lot) : on les pose ici aussi. */
-@media (max-width: 1100px) { .corps, .corps.avec-panneau { grid-template-columns: 1fr; } .palette { border-inline-end: 0; } }
+@media (max-width: 1100px) { .corps, .corps.avec-panneau { grid-template-columns: 1fr; } }
 </style>

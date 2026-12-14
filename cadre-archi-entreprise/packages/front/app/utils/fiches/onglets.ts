@@ -49,6 +49,9 @@ const note = (x: unknown): { note?: number } => (typeof x === 'number' ? { note:
 
 const longueur = (x: unknown): number => (Array.isArray(x) ? x.length : 0)
 
+/** Décision de porte (UX-E21) ou d'arbitrage : seulement Synthèse et Échanges. */
+const estDecisionRefondue = (fiche: FicheVue): boolean => fiche.type === 'decision' && (fiche.brut['typeDecision'] === 'porte' || fiche.brut['typeDecision'] === 'arbitrage')
+
 /** Onglets propres à un type d'objet, entre la synthèse et les onglets communs. */
 const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] => {
   switch (fiche.type) {
@@ -85,16 +88,9 @@ export const ongletsFiche = (fiche: FicheVue | undefined, t: Traduire, budget: b
         ...propres(fiche, t, budget),
         { cle: 'echanges', libelle: t('fiche.onglet.echanges'), compteur: fiche.commentaires.length + fiche.piecesJointes.length },
       ]
-    : fiche?.type === 'decision' && (fiche.brut['typeDecision'] === 'porte' || fiche.brut['typeDecision'] === 'arbitrage')
-      // Décision de porte (UX-E21) ou d'arbitrage : deux onglets, Synthèse et Échanges (commentaires et documents) ; l'historique est un lien.
-      ? [
-          { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-          { cle: 'commentaires', libelle: t('fiche.onglet.echanges'), compteur: fiche.commentaires.length + fiche.piecesJointes.length },
-        ]
-      : [
+    // Tous les autres objets suivent le même modèle (UX-E27) : Synthèse, onglets propres, puis « Échanges » (commentaires et documents) ; l'historique est un lien de la synthèse.
+    : [
         { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-        ...(fiche === undefined ? [] : propres(fiche, t, budget)),
-        { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche?.commentaires.length ?? 0 },
-        { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche?.piecesJointes.length ?? 0 },
-        { cle: 'historique', libelle: t('fiche.onglet.historique') },
+        ...(fiche === undefined || estDecisionRefondue(fiche) ? [] : propres(fiche, t, budget)),
+        { cle: 'commentaires', libelle: t('fiche.onglet.echanges'), compteur: (fiche?.commentaires.length ?? 0) + (fiche?.piecesJointes.length ?? 0) },
       ]

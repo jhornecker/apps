@@ -11,6 +11,7 @@ export type LotRoadmapApi = {
 export type LigneRoadmapApi = {
   initiative: string; titre: string; portefeuille: string | null; priorite: PrioriteApi; teinte: number
   debut: string; duree: number; fin: string; horsFenetre: boolean; situation: SituationRoadmapApi | null
+  montantExercice: number | null
   dependances: { nombre: number; niveau: NiveauApi } | null
   lots: readonly LotRoadmapApi[]
 }

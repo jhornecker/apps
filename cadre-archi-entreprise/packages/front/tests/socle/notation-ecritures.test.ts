@@ -163,6 +163,6 @@ describe('carte TIME et navigation (m10, g)', () => {
       sections: [], citePar: [], commentaires: [], piecesJointes: [], brut: { id: 'APP-002', type: 'application', titre: 'Portail distributeurs', statut: 'actuelle' },
       modifiable: [], empreinte: null, hierarchie: null,
     }
-    expect(ongletsFiche(app, t, false).map((o) => o.cle)).toEqual(['synthese', 'adequation-fonctionnelle', 'adequation-technique', 'commentaires', 'documents', 'historique'])
+    expect(ongletsFiche(app, t, false).map((o) => o.cle)).toEqual(['synthese', 'adequation-fonctionnelle', 'adequation-technique', 'commentaires'])
   })
 })

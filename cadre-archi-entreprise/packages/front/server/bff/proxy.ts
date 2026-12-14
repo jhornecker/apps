@@ -46,12 +46,15 @@ export const LIMITE_CORPS_JEU_DONNEES = 66 * 1024 * 1024
 export const CHEMIN_IMPORT_SCHEMA = 'commandes/reconstruireSchemaDepuisFichier'
 const MOTIF_IMPORT_SCHEMA = /^initiatives\/[^/]+\/schemas\/[^/]+\/rebuild-from-file$/
 export const LIMITE_CORPS_IMPORT_SCHEMA = 30 * 1024 * 1024
+/** Même import pour le graphe de circulation d'une donnée maître (UX-E23) : même plafond, mêmes deux formes de chemin. */
+export const CHEMIN_IMPORT_CIRCULATION = 'commandes/reconstruireCirculationDepuisFichier'
+const MOTIF_IMPORT_CIRCULATION = /^master-data\/[^/]+\/circulation\/import$/
 
 /** Taille maximale du corps relayé : 1 Mo, sauf le dépôt d'un document (taille du fichier en base64 + enveloppe JSON, comme l'API). */
 export const limiteCorps = (chemin: string, tailleMaxDocument: number, tailleMaxImport: number = tailleMaxDocument): number => {
   const normalise = chemin.split('/').filter((s) => s !== '').join('/')
   if (CHEMINS_JEU_DONNEES.has(normalise)) return LIMITE_CORPS_JEU_DONNEES
-  if (normalise === CHEMIN_IMPORT_SCHEMA || MOTIF_IMPORT_SCHEMA.test(normalise)) return LIMITE_CORPS_IMPORT_SCHEMA
+  if (normalise === CHEMIN_IMPORT_SCHEMA || MOTIF_IMPORT_SCHEMA.test(normalise) || normalise === CHEMIN_IMPORT_CIRCULATION || MOTIF_IMPORT_CIRCULATION.test(normalise)) return LIMITE_CORPS_IMPORT_SCHEMA
   if (normalise === CHEMIN_DEPOT_DOCUMENT || CHEMINS_FICHIER_IDEE.has(normalise)) return Math.ceil(tailleMaxDocument * 1.4) + 4096
   // Dépôt d'un classeur d'import : même enveloppe base64 que les pièces jointes, avec sa propre taille maximale.
   if (normalise === CHEMIN_EXTRACTION_DOCUMENTS) return Math.ceil(tailleMaxImport * 1.4) + 4096 * 5

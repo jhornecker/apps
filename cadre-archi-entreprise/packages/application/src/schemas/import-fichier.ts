@@ -42,7 +42,9 @@ const Boite = { x: z.number().int(), y: z.number().int(), l: z.number().int().mi
 export const DiapositiveRelue = z.strictObject({
   largeur: z.number().int().positive(), hauteur: z.number().int().positive(), nombreDiapositives: z.number().int().positive(),
   formes: z.array(z.strictObject({ id: z.number().int(), texte: z.string().max(500), forme: z.string().max(40), ...Boite })).max(200),
-  connecteurs: z.array(z.strictObject({ depart: z.number().int().nullable(), arrivee: z.number().int().nullable(), texte: z.string().max(500) })).max(400),
+  connecteurs: z.array(z.strictObject({ depart: z.number().int().nullable(), arrivee: z.number().int().nullable(), texte: z.string().max(500),
+    sens: z.enum(['avant', 'deux', 'aucun']), liaisonDepart: z.enum(['accroche', 'proximite', 'aucune']), liaisonArrivee: z.enum(['accroche', 'proximite', 'aucune']), texteVoisin: z.string().max(500),
+  })).max(400),
   images: z.array(z.strictObject({ type: z.string().max(20), octets: z.instanceof(Uint8Array), ...Boite })).max(3),
 })
 
@@ -66,15 +68,24 @@ export const decrireDiapositive = (d: DiapositiveLue, numero: number): Descripti
   const echelle = Math.min((LARGEUR_BOITE_EDITEUR * 1.2) / (mediane > 0 ? mediane : etendue), (COORDONNEE_MAX - 400) / etendue)
   const place = (v: number, mini: number): number => Math.round(((v - mini) * echelle + 40) / PAS_EDITEUR) * PAS_EDITEUR
   const numeros = new Map(formes.map((f, i) => [f.id, `f${String(i + 1)}`]))
+  const pose = (l: 'accroche' | 'proximite' | 'aucune'): string => (l === 'accroche' ? 'accroché' : 'rattaché par proximité (moins sûr)')
+  let ignores = 0
   const liens = d.connecteurs.flatMap((c) => {
     const de = c.depart === null ? undefined : numeros.get(c.depart)
     const vers = c.arrivee === null ? undefined : numeros.get(c.arrivee)
-    return de === undefined || vers === undefined ? [] : [`${de} > ${vers} | ${propre(c.texte, 100)}`]
+    if (de === undefined || vers === undefined) {
+      ignores += 1
+      return []
+    }
+    const sens = c.sens === 'avant' ? `flèche de ${de} vers ${vers}` : c.sens === 'deux' ? `flèche à deux pointes entre ${de} et ${vers} (flux dans les deux sens)` : 'trait sans pointe (sens inconnu)'
+    const texte = propre(c.texte, 100)
+    const voisin = texte === '' && c.texteVoisin !== '' ? `libellé probable (zone de texte voisine) : ${propre(c.texteVoisin, 100)}` : ''
+    return [`${de} > ${vers} | ${texte === '' ? voisin : texte} | ${sens} | départ ${pose(c.liaisonDepart)}, arrivée ${pose(c.liaisonArrivee)}`]
   })
   const lignes = formes.map((f) => `${numeros.get(f.id) ?? ''} | ${f.forme} | ${propre(f.texte, 200)} | x=${String(place(f.x, minX))} y=${String(place(f.y, minY))}`)
   return {
     formes: formes.length, liens: liens.length,
-    texte: `Diapositive ${String(numero)} sur ${String(d.nombreDiapositives)}. Formes (numéro | forme | texte | position du coin haut gauche) :\n${lignes.join('\n')}\n\nLiens (départ > arrivée | texte du lien) :\n${liens.join('\n')}`,
+    texte: `Diapositive ${String(numero)} sur ${String(d.nombreDiapositives)}. Formes (numéro | forme | texte | position du coin haut gauche) :\n${lignes.join('\n')}\n\nLiens (départ > arrivée | texte du lien | sens de la pointe de flèche | rattachement des extrémités ; pour une flèche, départ > arrivée suit la pointe) :\n${liens.join('\n')}${ignores === 0 ? '' : `\n(${String(ignores)} trait(s) dont une extrémité ne touche aucune forme lisible : ignoré(s).)`}`,
   }
 }
 

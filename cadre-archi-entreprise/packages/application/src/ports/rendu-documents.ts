@@ -205,13 +205,29 @@ export type DonneesSlideObjet = {
 /** Boîte d'une forme ou d'une image de diapositive, en EMU dans le repère de la diapositive. */
 export type BoiteDiapositive = { readonly x: number; readonly y: number; readonly l: number; readonly h: number }
 
-/** Ce que le service lit dans une diapositive (UX-E22, § 2.9) : rien n'est dessiné. `depart` et `arrivee` : `id` d'une forme lue, ou nul. */
+/** Sens d'un trait : `avant` (une pointe, `depart` vers `arrivee`), `deux` (pointes aux deux bouts), `aucun` (sans pointe, sens inconnu). */
+export type SensConnecteur = 'avant' | 'deux' | 'aucun'
+/** Comment une extrémité est rattachée à une forme : point d'accroche déclaré, proximité (déduit de la position) ou aucune. */
+export type LiaisonConnecteur = 'accroche' | 'proximite' | 'aucune'
+
+/**
+ * Ce que le service lit dans une diapositive (UX-E22, § 2.9) : rien n'est dessiné. `depart` et `arrivee` : `id` d'une forme lue, ou nul ;
+ * pour `sens: 'avant'` ils sont déjà dans le sens de la pointe. `texteVoisin` : zone de texte libre posée au milieu d'un trait sans texte.
+ */
 export type DiapositiveLue = {
   readonly largeur: number
   readonly hauteur: number
   readonly nombreDiapositives: number
   readonly formes: readonly (BoiteDiapositive & { readonly id: number; readonly texte: string; readonly forme: string })[]
-  readonly connecteurs: readonly { readonly depart: number | null; readonly arrivee: number | null; readonly texte: string }[]
+  readonly connecteurs: readonly {
+    readonly depart: number | null
+    readonly arrivee: number | null
+    readonly texte: string
+    readonly sens: SensConnecteur
+    readonly liaisonDepart: LiaisonConnecteur
+    readonly liaisonArrivee: LiaisonConnecteur
+    readonly texteVoisin: string
+  }[]
   readonly images: readonly (BoiteDiapositive & { readonly type: string; readonly octets: Uint8Array })[]
 }
 

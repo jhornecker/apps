@@ -35,7 +35,7 @@ export class AssistantImportSimule implements Assistant {
   async completer(demande: DemandeAssistant): Promise<Result<ReponseAssistant, ErreurAssistant>> {
     if (demande.usage !== 'schema_depuis_image') return err({ code: 'assistant_indisponible' })
     const contenu = JSON.stringify({ boites: BOITES, flux: FLUX, marques: [], explication: explication((demande.images ?? []).length > 0) })
-    return ok({ contenu, modele: 'maquette-simulee', versionPrompt: '1', jetonsEntree: 0, jetonsSortie: 0 })
+    return ok({ contenu, modele: 'maquette-simulee', versionPrompt: '2', jetonsEntree: 0, jetonsSortie: 0 })
   }
 }
 
@@ -43,7 +43,7 @@ export class AssistantImportSimule implements Assistant {
 const DIAPOSITIVE: DiapositiveLue = {
   largeur: 12_192_000, hauteur: 6_858_000, nombreDiapositives: 12,
   formes: BOITES.map((b, i) => ({ id: i + 2, texte: b.nom, forme: 'rectangle', x: 500_000 + b.position.x * 9000, y: 500_000 + b.position.y * 7000, l: 1_700_000, h: 640_000 })),
-  connecteurs: FLUX.map((f) => ({ depart: BOITES.findIndex((b) => b.cle === f.de) + 2, arrivee: BOITES.findIndex((b) => b.cle === f.vers) + 2, texte: f.libelle })),
+  connecteurs: FLUX.map((f) => ({ depart: BOITES.findIndex((b) => b.cle === f.de) + 2, arrivee: BOITES.findIndex((b) => b.cle === f.vers) + 2, texte: f.libelle, sens: 'avant' as const, liaisonDepart: 'accroche' as const, liaisonArrivee: 'accroche' as const, texteVoisin: '' })),
   images: [],
 }
 export const lireDiapositiveSimulee = async (d: { readonly pptx: Uint8Array; readonly diapositive: number }): Promise<Result<DiapositiveLue, ErreurRendu>> =>
