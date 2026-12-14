@@ -130,5 +130,5 @@ tbody tr:last-child .o.choisie { border-bottom: 2px solid var(--statut-attente);
 .reco-p { background: color-mix(in srgb, var(--statut-conforme) 16%, var(--surface)); color: var(--statut-conforme); }
 .calcule { display: block; font-size: 0.8125rem; color: var(--texte-secondaire); background: color-mix(in srgb, var(--texte-secondaire) 9%, var(--surface)); border-radius: 4px; padding: 0 0.3rem; margin-top: 0.15rem; width: fit-content; }
 .ton-bien { color: var(--statut-conforme); }
-.ton-mal { color: var(--statut-ecart); }
+.ton-mal { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 </style>

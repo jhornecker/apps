@@ -64,7 +64,7 @@ const barreDe = (cle: 'a' | 'b', liste: readonly BarreFrise[]): BarreFrise | und
 .bar { height: 1.1rem; border-radius: 4px; background: color-mix(in srgb, var(--texte-secondaire) 35%, var(--surface)); font-size: 0.75rem; text-align: center; }
 .bar.fige { background: color-mix(in srgb, var(--texte-secondaire) 25%, var(--surface)); }
 .bar.choisie { background: color-mix(in srgb, var(--statut-attente) 55%, var(--surface)); }
-.bar.abandonnee { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--statut-ecart) 30%, var(--surface)) 0 6px, var(--surface) 6px 12px); color: var(--statut-ecart); }
+.bar.abandonnee { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--statut-ecart) 30%, var(--surface)) 0 6px, var(--surface) 6px 12px); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .d2 { grid-column-start: 2; }
 .f3 { grid-column-end: 3; }
 .d3 { grid-column-start: 3; }

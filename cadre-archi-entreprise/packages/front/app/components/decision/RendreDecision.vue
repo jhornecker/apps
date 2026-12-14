@@ -264,7 +264,7 @@ span.ia { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left
 .actions li.ia .qui { color: var(--statut-nuance); }
 .qui, .quand { white-space: nowrap; font-size: 0.875rem; }
 .ajout { display: flex; gap: 0.4rem; }
-.alerte { color: var(--statut-ecart); font-size: 0.875rem; }
+.alerte { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
 .pied { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
