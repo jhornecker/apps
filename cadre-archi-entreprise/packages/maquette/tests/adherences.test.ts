@@ -38,7 +38,8 @@ describe('faux serveur : écran Adhérences', () => {
     expect(ids(nq)).toEqual(['INI-001', 'INI-002', 'INI-003', 'INI-006', 'INI-007'])
     expect(nq.adherences.every((a) => a.etat !== 'qualifiee')).toBe(true)
     const difficulte = await lire(s, 'en_difficulte')
-    expect(ids(difficulte)).toEqual(['INI-001', 'INI-004', 'INI-006', 'INI-007'])
+    // INI-002 s'ajoute : DEC-012, arbitrage soumis, porte sur elle (les arbitrages ouverts comptent comme conflits)
+    expect(ids(difficulte)).toEqual(['INI-001', 'INI-002', 'INI-004', 'INI-006', 'INI-007'])
     // Le bandeau garde toute la situation, quelle que soit la portée
     expect(difficulte.bandeau).toEqual((await lire(s, 'toutes')).bandeau)
   })

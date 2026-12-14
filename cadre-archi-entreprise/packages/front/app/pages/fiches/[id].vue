@@ -9,7 +9,7 @@ import IssueDeIdee from '~/components/idees/IssueDeIdee.vue'
 import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
-import { estId, typeDeId } from '~/utils/ids'
+import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
 import OngletsInitiative from '~/components/fiches/OngletsInitiative.vue'
 import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
@@ -42,6 +42,11 @@ onMounted(chargerExtensions)
 
 const charger = async (): Promise<void> => {
   const demande = id.value
+  // Une idée n'a pas de fiche générique : son écran est /idees/<ID> (lien ancien, saisie à la main).
+  if (demande.startsWith('IDE-')) {
+    await navigateTo(lienFiche(demande), { replace: true })
+    return
+  }
   if (!estId(demande)) {
     etat.value = 'introuvable'
     return

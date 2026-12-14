@@ -99,7 +99,7 @@ const VIDE: Bandeau = { nonQualifiees: 0, dependancesNonTenues: 0, conflitsOuver
 
 /** Initiatives qui restent dans la matrice selon la portée (toutes les retenues pour `toutes`). */
 const garderSelonPortee = (
-  portee: PorteeMatriceAdherences, retenues: ReadonlySet<string>, vues: readonly AdherenceMatrice[], dependances: readonly DependanceMatrice[], conflits: readonly ConflitPriorite[],
+  portee: PorteeMatriceAdherences, retenues: ReadonlySet<string>, vues: readonly AdherenceMatrice[], dependances: readonly DependanceMatrice[], conflits: readonly ConflitPriorite[], arbitragesOuverts: readonly (readonly string[])[],
 ): ReadonlySet<string> => {
   if (portee === 'toutes') return retenues
   const gardees = new Set<string>()
@@ -113,6 +113,7 @@ const garderSelonPortee = (
     vues.filter((r) => r.conflitOuvert).forEach((r) => ajouter(r.a, r.b))
     dependances.filter((d) => d.nonTenue).forEach((d) => ajouter(d.sourceInitiative, d.cibleInitiative))
     conflits.forEach((c) => ajouter(c.source, c.cible))
+    arbitragesOuverts.forEach((a) => ajouter(...a))
   }
   return gardees
 }
@@ -151,7 +152,8 @@ export const lireMatriceAdherences =
     )
     const ids = new Set(retenues.map((i) => i.id as string))
     const affichees = adherences.filter((r) => ids.has(r.a) && ids.has(r.b))
-    const decisions = new Map((await tous(deps.index, 'decision')).map((d) => [d.id as string, d.statut]))
+    const toutesDecisions = await tous(deps.index, 'decision')
+    const decisions = new Map(toutesDecisions.map((d) => [d.id as string, d.statut]))
     const vues: AdherenceMatrice[] = affichees.map((r) => {
       const v = vueAdherence(r, initiatives)
       const statutDecision = v.qualifiee?.decision == null ? null : (decisions.get(v.qualifiee.decision) ?? null)
@@ -160,6 +162,13 @@ export const lireMatriceAdherences =
         eleve: scoreAdherenceEleve(v.score, parametrage.seuil), parLots: v.parLots.map((p) => ({ ...p, eleve: scoreAdherenceEleve(p.score, parametrage.seuil) })),
       }
     })
+
+    // Arbitrage non tranché (brouillon ou soumis) : les initiatives qu'il concerne sont « en difficulté », même sans adhérence qualifiée en conflit (dépendance non tenue, par exemple).
+    const dejaCompte = new Set(vues.flatMap((r) => (r.conflitOuvert && r.qualifiee?.decision != null ? [r.qualifiee.decision as string] : [])))
+    const arbitragesOuverts = toutesDecisions
+      .filter((d) => d.typeDecision === 'arbitrage' && (d.statut === 'brouillon' || d.statut === 'soumise') && !dejaCompte.has(d.id as string))
+      .map((d) => d.liens.flatMap((l) => (l.type === 'decide_pour' && ids.has(l.cible) ? [l.cible as string] : [])))
+      .filter((cibles) => cibles.length > 0)
 
     const cumules = scoresCumules(affichees)
     const lignes: InitiativeMatrice[] = ordreMatrice(retenues).map((i) => {
@@ -189,7 +198,7 @@ export const lireMatriceAdherences =
     const titres = new Map(retenues.map((i) => [i.id as string, i.titre]))
     const conflits = conflitsDePriorite(retenues.map((i) => ({ id: i.id, priorite: i.priorite })), dependancesAffichees)
     const portee = filtres.portee ?? 'toutes'
-    const gardees = garderSelonPortee(portee, ids, vues, dependancesAffichees, conflits)
+    const gardees = garderSelonPortee(portee, ids, vues, dependancesAffichees, conflits, arbitragesOuverts)
     // « Non qualifiées » ne dessine que les adhérences à traiter, sans flèche de dépendance : les qualifiées entre deux initiatives gardées ne sont pas servies.
     const nonQualifiees = portee === 'non_qualifiees'
     return ok({
@@ -201,7 +210,7 @@ export const lireMatriceAdherences =
       bandeau: {
         nonQualifiees: vues.filter((r) => r.etat !== 'qualifiee').length,
         dependancesNonTenues: dependancesAffichees.filter((d) => d.nonTenue).length,
-        conflitsOuverts: vues.filter((r) => r.conflitOuvert).length,
+        conflitsOuverts: vues.filter((r) => r.conflitOuvert).length + arbitragesOuverts.length,
         plusAdherentes: plusAdherentes(cumules, 5).map((p) => ({ ...p, titre: titres.get(p.id) ?? p.id })),
       },
     })
