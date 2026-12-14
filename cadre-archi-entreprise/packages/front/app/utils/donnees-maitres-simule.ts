@@ -4,6 +4,7 @@ import type { ElementEdite, EtatSchema, RelationEditee } from '~/utils/editeur-s
  * Données maîtres (UX-E23, PNG figés le 14 décembre 2026, dossier projet `donnees-maitres/`) : SIMULÉES dans la maquette.
  * Le serveur n'a pas encore ce type d'objet (F03, LLD Opus à venir) : la liste, les fiches et les flux sont des données fixes du jeu Distrinova,
  * rattachées aux vraies applications du jeu (APP-001 à APP-010). L'état du système maître et les comptes sont calculés ici ; rien n'est écrit.
+ * Le maître est une case cochée à la main sur la boîte (porteur, 14 décembre), indépendante des flux.
  */
 export type RoleFlux = 'cree' | 'modifie' | 'lit'
 export type EtatMaitre = 'unique' | 'plusieurs' | 'aucun'
@@ -48,12 +49,26 @@ export const DONNEES_MAITRES: readonly DonneeMaitre[] = [
 ]
 
 export const trouverDonnee = (id: string): DonneeMaitre | undefined => DONNEES_MAITRES.find((d) => d.id === id)
-export const maitresDe = (d: DonneeMaitre): readonly FluxDonnee[] => d.flux.filter((f) => f.maitre)
+/** Un système maître affiché : la boîte cochée (Q1 du 14 décembre : case « maître » cochée à la main, indépendante des flux). */
+export type Maitre = { cle: string; nom: string; application: string | null }
 /** D5 : un maître = vert ; plusieurs dans le même domaine = orange (signal, jamais un blocage). */
-export const etatMaitre = (d: DonneeMaitre): EtatMaitre => {
-  const n = maitresDe(d).length
-  return n === 0 ? 'aucun' : n === 1 ? 'unique' : 'plusieurs'
+export const etatSelon = (n: number): EtatMaitre => (n === 0 ? 'aucun' : n === 1 ? 'unique' : 'plusieurs')
+/** Maîtres d'un graphe : les boîtes cochées qui existent encore, hors donnée ; une application citée par deux boîtes compte une fois. */
+export const maitresDuGraphe = (etat: EtatSchema, cles: readonly string[]): Maitre[] => {
+  const vus = new Set<string>()
+  return etat.elements.flatMap((e) => {
+    const id = e.application ?? e.cle
+    if (e.cle === CLE_CENTRE || !cles.includes(e.cle) || vus.has(id)) return []
+    vus.add(id)
+    return [{ cle: e.cle, nom: e.nom, application: e.application }]
+  })
 }
+/** Maîtres courants : ceux de la circulation enregistrée dans la session, sinon ceux du jeu. */
+export const maitresDe = (d: DonneeMaitre): Maitre[] => {
+  const c = circulationEnregistree(d.id)
+  return c === null ? d.flux.filter((f) => f.maitre).map((f) => ({ cle: f.application, nom: f.nom, application: f.application })) : maitresDuGraphe(c.etat, c.maitres)
+}
+export const etatMaitre = (d: DonneeMaitre): EtatMaitre => etatSelon(maitresDe(d).length)
 export const applicationsDe = (d: DonneeMaitre): number => new Set(d.flux.map((f) => f.application)).size
 export const comptesRoles = (d: DonneeMaitre): Readonly<Record<RoleFlux, number>> => ({
   cree: d.flux.filter((f) => f.role === 'cree').length,
@@ -97,19 +112,18 @@ export type HabillageCirculation = {
   compact: true
 }
 /**
- * Habillage du graphe (prop `habillage` de la toile), recalculé sur l'état courant de l'éditeur : marque des maîtres (boîtes liées à une
- * application maître), rôle de chaque flux reconnu à son libellé (« Crée », « Modifie », « Lit »), dernière ligne des boîtes (l'identifiant
+ * Habillage du graphe (prop `habillage` de la toile), recalculé sur l'état courant de l'éditeur : marque des maîtres (boîtes cochées
+ * « maître »), rôle de chaque flux reconnu à son libellé (« Crée », « Modifie », « Lit »), dernière ligne des boîtes (l'identifiant
  * de l'application ; pour la donnée, le nombre d'applications), boîtes claires et hauteur ajustée.
  */
 export const habillageEtat = (
-  d: DonneeMaitre, etat: EtatSchema, libelles: { role: (r: RoleFlux) => string; maitre: string; applications: (n: number) => string },
+  etat: EtatSchema, cles: readonly string[], libelles: { role: (r: RoleFlux) => string; maitre: string; applications: (n: number) => string },
 ): HabillageCirculation => {
-  const ton = etatMaitre(d) === 'plusieurs' ? 'attente' : 'ok'
-  const maitres = new Set(maitresDe(d).map((f) => f.application))
+  const ton = etatSelon(maitresDuGraphe(etat, cles).length) === 'plusieurs' ? 'attente' : 'ok'
   const roles = new Map((['cree', 'modifie', 'lit'] as const).map((r) => [libelles.role(r), r]))
   const autres = etat.elements.filter((e) => e.cle !== CLE_CENTRE)
   return {
-    marques: Object.fromEntries(autres.flatMap((e) => (e.application !== null && maitres.has(e.application) ? [[e.cle, { ton, libelle: libelles.maitre }]] : []))),
+    marques: Object.fromEntries(autres.flatMap((e) => (cles.includes(e.cle) ? [[e.cle, { ton, libelle: libelles.maitre }]] : []))),
     flux: etat.relations.map((r) => { const role = roles.get(r.libelle.trim()); return role === undefined ? '' : `role-${role}` }),
     types: Object.fromEntries([
       ...etat.elements.filter((e) => e.cle === CLE_CENTRE).map((e) => [e.cle, libelles.applications(autres.length)]),
@@ -120,20 +134,30 @@ export const habillageEtat = (
   }
 }
 
-/** Enregistrement SIMULÉ du graphe (UX-E23-F02) : gardé pour la session du navigateur, jamais envoyé au serveur (F03 à venir). */
-const CLE_SESSION = 'cadre_donnees_maitres_graphes'
-const lireSession = (): Record<string, EtatSchema> => {
+/** Graphe de circulation et cases « maître » (clés de boîtes), comme le serveur les gardera (LLD données maîtres, `Circulation.maitres`). */
+export type Circulation = { etat: EtatSchema; maitres: string[] }
+/** Circulation de départ : celle de la session, sinon le graphe du jeu avec les maîtres du jeu cochés. */
+export const circulationDe = (d: DonneeMaitre, libelleRole: (r: RoleFlux) => string, libelleCentre: string): Circulation =>
+  circulationEnregistree(d.id) ?? { etat: grapheDe(d, libelleRole, libelleCentre), maitres: d.flux.filter((f) => f.maitre).map((f) => f.application) }
+
+/** Enregistrement SIMULÉ de la circulation (UX-E23-F02) : gardé pour la session du navigateur, jamais envoyé au serveur (F03 à venir). */
+const CLE_SESSION = 'cadre_donnees_maitres_circulations'
+const lireSession = (): Record<string, Circulation> => {
   try {
     const brut = globalThis.sessionStorage?.getItem(CLE_SESSION)
-    return brut ? (JSON.parse(brut) as Record<string, EtatSchema>) : {}
+    return brut ? (JSON.parse(brut) as Record<string, Circulation>) : {}
   } catch {
     return {}
   }
 }
-export const grapheEnregistre = (id: string): EtatSchema | null => lireSession()[id] ?? null
-export const enregistrerGraphe = (id: string, etat: EtatSchema): void => {
+export function circulationEnregistree(id: string): Circulation | null {
+  return lireSession()[id] ?? null
+}
+/** Les cases des boîtes retirées sont retirées avec elles. */
+export const enregistrerCirculation = (id: string, c: Circulation): void => {
+  const propre: Circulation = { etat: c.etat, maitres: c.maitres.filter((k) => k !== CLE_CENTRE && c.etat.elements.some((e) => e.cle === k)) }
   try {
-    globalThis.sessionStorage?.setItem(CLE_SESSION, JSON.stringify({ ...lireSession(), [id]: etat }))
+    globalThis.sessionStorage?.setItem(CLE_SESSION, JSON.stringify({ ...lireSession(), [id]: propre }))
   } catch {
     // Stockage de session indisponible : l'enregistrement simulé est perdu au rechargement, rien d'autre.
   }

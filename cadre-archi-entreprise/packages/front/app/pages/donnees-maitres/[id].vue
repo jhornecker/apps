@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EditeurCirculation from '~/components/donnees-maitres/EditeurCirculation.vue'
 import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
-import { applicationsDe, comptesRoles, etatMaitre, maitresDe, trouverDonnee } from '~/utils/donnees-maitres-simule'
+import { applicationsDe, comptesRoles, etatSelon, maitresDe, trouverDonnee, type Maitre } from '~/utils/donnees-maitres-simule'
 
 /** Fiche d'une donnée maître (UX-E23-F02, PNG 02 et 02b) : description, domaine, systèmes maîtres, graphe de circulation. Données SIMULÉES. */
 const { t } = useI18n()
@@ -15,8 +15,10 @@ watchEffect(() => {
     fil: [{ libelle: t('donnees_maitres.titre'), to: '/donnees-maitres' }],
   })
 })
-const etat = computed(() => (donnee.value === undefined ? 'aucun' : etatMaitre(donnee.value)))
-const maitres = computed(() => (donnee.value === undefined ? [] : maitresDe(donnee.value)))
+/** Les maîtres suivent les cases cochées dans l'éditeur, avant même l'enregistrement. */
+const maitres = ref<Maitre[]>([])
+watch(donnee, (d) => { maitres.value = d === undefined ? [] : maitresDe(d) }, { immediate: true })
+const etat = computed(() => etatSelon(maitres.value.length))
 const comptes = computed(() => (donnee.value === undefined ? { cree: 0, modifie: 0, lit: 0 } : comptesRoles(donnee.value)))
 const phrase = computed(() => (etat.value === 'plusieurs' ? t('donnees_maitres.maitre.phrase_plusieurs', { n: maitres.value.length }) : t(`donnees_maitres.maitre.phrase_${etat.value}`)))
 const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicationsDe(donnee.value)))
@@ -52,14 +54,22 @@ const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicat
           <ul class="maitres">
             <li
               v-for="m in maitres"
-              :key="m.application"
+              :key="m.cle"
             >
               <i :class="['point', etat]" />
               <NuxtLink
+                v-if="m.application"
                 :to="`/fiches/${m.application}`"
                 class="nom"
               >{{ m.nom }}</NuxtLink>
-              <span class="id">{{ m.application }}</span>
+              <span
+                v-else
+                class="nom"
+              >{{ m.nom }}</span>
+              <span
+                v-if="m.application"
+                class="id"
+              >{{ m.application }}</span>
             </li>
           </ul>
           <PastilleMaitre
@@ -80,6 +90,7 @@ const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicat
     <EditeurCirculation
       :key="donnee.id"
       :donnee="donnee"
+      @maitres="maitres = $event"
     />
     <p class="simulee">
       {{ t('donnees_maitres.simulee') }}

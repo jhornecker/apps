@@ -1,26 +1,30 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiNotation } from '~/api/notation'
 import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import { useEditeurSchema, type Selection } from '~/composables/useEditeurSchema'
 import type { Calque, DonneesCalque, EtatSchema } from '~/utils/editeur-schema'
-import { enregistrerGraphe, grapheDe, grapheEnregistre, habillageEtat, type DonneeMaitre, type RoleFlux } from '~/utils/donnees-maitres-simule'
+import { CLE_CENTRE, circulationDe, enregistrerCirculation, habillageEtat, maitresDuGraphe, type DonneeMaitre, type Maitre, type RoleFlux } from '~/utils/donnees-maitres-simule'
+import { exporterSvg } from '~/utils/exporter-svg'
 import type { VueSchemaApi } from '~/utils/schemas'
 
 /**
  * Graphe de circulation d'une donnée maître (UX-E23-F02, PNG 02 et 02b) : l'éditeur C1/C2 (même toile, même état, même panneau),
- * habillé (rôle des flux, marque des maîtres, boîtes claires). SIMULÉ : l'enregistrement est gardé dans la session du navigateur,
+ * habillé (rôle des flux, marque des maîtres, boîtes claires). Le maître se coche à la main sur la boîte choisie (porteur, 14 décembre). SIMULÉ : l'enregistrement est gardé dans la session du navigateur,
  * rien ne part au serveur (F03). Le schéma cible reste en mémoire, comme dans l'éditeur des initiatives.
  */
 const props = defineProps<{ donnee: DonneeMaitre }>()
+const emit = defineEmits<{ maitres: [Maitre[]] }>()
 const { t } = useI18n()
 const notation = useApiNotation()
 const role = (r: RoleFlux): string => t(`donnees_maitres.role.${r}`)
 
 /** L'état de départ (enregistré pendant la session, sinon calculé) passe par la forme d'une vue de schéma, seule entrée de l'éditeur. */
-const depart: EtatSchema = grapheEnregistre(props.donnee.id) ?? grapheDe(props.donnee, role, t('donnees_maitres.fiche.centre'))
+const circulation = circulationDe(props.donnee, role, t('donnees_maitres.fiche.centre'))
+const depart: EtatSchema = circulation.etat
+const maitres = ref<string[]>([...circulation.maitres])
 const vue: VueSchemaApi = {
   source: { niveau: 'c2', titre: props.donnee.nom, origine: 'manuel', genereLe: '', elements: depart.elements.map(({ cle, nom, type, description, application }) => ({ cle, nom, type, description, application })), relations: depart.relations.map(({ de, vers, libelle, technologie }) => ({ de, vers, libelle, technologie })) },
   disposition: { largeur: 0, hauteur: 0, perimetre: null, liens: [], noeuds: depart.elements.map((x) => ({ cle: x.cle, nom: x.nom, type: x.type, description: x.description, interne: false, x: x.x, y: x.y, l: 0, h: 0 })) },
@@ -29,7 +33,7 @@ const vue: VueSchemaApi = {
 }
 const e = useEditeurSchema(vue, 'c2')
 
-const habillage = computed(() => habillageEtat(props.donnee, e.courant.value, {
+const habillage = computed(() => habillageEtat(e.courant.value, maitres.value, {
   role, maitre: t('donnees_maitres.maitre.etiquette'), applications: (n) => t('donnees_maitres.fiche.nb_applications', { n }, n),
 }))
 const calque = ref<Calque>('aucun')
@@ -47,30 +51,23 @@ const chargerCalque = async (c: Calque): Promise<void> => {
 const consigne = ref('')
 const enregistre = ref(false)
 const choisir = (s: Selection): void => { e.refusDepose.value = null; e.selection.value = s }
+const choisie = computed(() => {
+  const s = e.selection.value
+  return s?.genre === 'boite' && s.cle !== CLE_CENTRE && e.face.value === 'actuel' ? e.actuel.value.elements.find((x) => x.cle === s.cle) ?? null : null
+})
+const basculerMaitre = (cle: string): void => {
+  maitres.value = maitres.value.includes(cle) ? maitres.value.filter((k) => k !== cle) : [...maitres.value, cle]
+  e.modifie.value = true
+}
+watch(() => maitresDuGraphe(e.actuel.value, maitres.value), (m) => emit('maitres', m), { immediate: true })
 const enregistrer = (): void => {
-  enregistrerGraphe(props.donnee.id, e.actuel.value)
+  enregistrerCirculation(props.donnee.id, { etat: e.actuel.value, maitres: maitres.value })
   e.modifie.value = false
   enregistre.value = true
 }
 const toile = ref<InstanceType<typeof EditeurSchemaToile> | null>(null)
 const exporter = (): void => {
-  const svg = toile.value?.svg
-  if (!svg) return
-  const copie = svg.cloneNode(true) as SVGSVGElement
-  const sources = [svg, ...svg.querySelectorAll('*')]
-  const cibles = [copie, ...copie.querySelectorAll('*')]
-  sources.forEach((s, i) => {
-    const cs = getComputedStyle(s)
-    const c = cibles[i] as SVGElement
-    for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'font-size', 'font-weight', 'font-family']) c.style.setProperty(p, cs.getPropertyValue(p))
-  })
-  copie.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copie)], { type: 'image/svg+xml' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${props.donnee.nom.replace(/[^\w-]+/g, '_')}.svg`
-  a.click()
-  URL.revokeObjectURL(url)
+  if (toile.value?.svg) exporterSvg(toile.value.svg, props.donnee.nom)
 }
 const retires = computed(() => (e.face.value === 'cible' && e.cible.value ? e.actuel.value.elements.filter((a) => !e.cible.value?.elements.some((c) => c.cle === a.cle)) : []))
 const ajoutes = computed(() => new Set(e.face.value === 'cible' ? (e.ecart.value?.ajoutes ?? []) : []))
@@ -165,6 +162,17 @@ const ajoutes = computed(() => new Set(e.face.value === 'cible' ? (e.ecart.value
         <p class="aide">
           {{ t('donnees_maitres.fiche.graphe_aide') }}
         </p>
+        <label
+          v-if="choisie"
+          class="case-maitre"
+        >
+          <input
+            type="checkbox"
+            :checked="maitres.includes(choisie.cle)"
+            @change="basculerMaitre(choisie.cle)"
+          >
+          {{ t('donnees_maitres.fiche.case_maitre', { nom: choisie.nom }) }}
+        </label>
         <h4>{{ t('donnees_maitres.role.titre') }}</h4>
         <ul>
           <li
@@ -233,6 +241,7 @@ const ajoutes = computed(() => new Set(e.face.value === 'cible' ? (e.ecart.value
 .palette ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .entree { font: inherit; padding: 0.4rem 0.6rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; text-align: start; }
 .entree:hover { border-color: var(--couleur-accent); }
+.case-maitre { display: flex; gap: 0.4rem; align-items: flex-start; padding: 0.4rem 0.5rem; border: 1px solid var(--statut-conforme); border-radius: var(--rayon-petit); background: var(--surface-douce); cursor: pointer; }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .carre { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.45rem; vertical-align: -1px; }
 .carre.cree { background: var(--statut-nuance); }

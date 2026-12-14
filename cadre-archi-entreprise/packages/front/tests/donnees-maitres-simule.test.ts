@@ -5,7 +5,7 @@ import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import { messages } from '~/i18n/messages'
 import { RUBRIQUES } from '~/utils/menu'
 import {
-  CLE_CENTRE, DONNEES_MAITRES, MAX_DONNEES_MAITRES, applicationsDe, comptesRoles, etatMaitre, filtrerDonnees, enregistrerGraphe, grapheDe, grapheEnregistre, habillageEtat, trouverDonnee, type DonneeMaitre,
+  CLE_CENTRE, DONNEES_MAITRES, etatSelon, MAX_DONNEES_MAITRES, applicationsDe, comptesRoles, etatMaitre, filtrerDonnees, circulationDe, circulationEnregistree, enregistrerCirculation, grapheDe, habillageEtat, maitresDe, maitresDuGraphe, trouverDonnee, type DonneeMaitre,
 } from '~/utils/donnees-maitres-simule'
 
 const libelle = (r: string): string => r
@@ -48,14 +48,26 @@ describe('données maîtres simulées (UX-E23)', () => {
   it('habillage suit l\'état édité : un flux ajouté au libellé du rôle prend son rôle, un libellé libre aucun', () => {
     const g = grapheDe(donnee('DM-06'), libelle, 'Donnée maître')
     g.relations.push({ de: CLE_CENTRE, vers: 'APP-007', libelle: ' lit ', technologie: '', mode: '' }, { de: CLE_CENTRE, vers: 'APP-010', libelle: 'Copie', technologie: '', mode: '' })
-    const h = habillageEtat(donnee('DM-06'), g, { role: libelle, maitre: 'M', applications: (n) => String(n) })
+    const h = habillageEtat(g, ['APP-007'], { role: libelle, maitre: 'M', applications: (n) => String(n) })
     expect(h.flux.slice(-2)).toEqual(['role-lit', ''])
   })
-  it('enregistrement simulé : gardé pour la session, relu tel quel', () => {
-    expect(grapheEnregistre('DM-05')).toBeNull()
+  it('enregistrement simulé : gardé pour la session avec les cases maître, relu tel quel', () => {
+    expect(circulationEnregistree('DM-05')).toBeNull()
+    const c = circulationDe(donnee('DM-05'), libelle, 'Donnée maître')
+    expect(c.maitres).toEqual(['APP-006'])
+    enregistrerCirculation('DM-05', c)
+    expect(circulationEnregistree('DM-05')).toEqual(c)
+  })
+  it('case maître cochée à la main (Q1) : indépendante des flux, la donnée et les boîtes retirées ne comptent pas', () => {
     const g = grapheDe(donnee('DM-05'), libelle, 'Donnée maître')
-    enregistrerGraphe('DM-05', g)
-    expect(grapheEnregistre('DM-05')).toEqual(g)
+    expect(maitresDuGraphe(g, ['APP-003', CLE_CENTRE, 'APP-404']).map((m) => m.nom)).toEqual(['CRM ventes'])
+    expect(etatSelon(maitresDuGraphe(g, ['APP-006', 'APP-003']).length)).toBe('plusieurs')
+    const h = habillageEtat(g, ['APP-006', 'APP-003'], { role: libelle, maitre: 'M', applications: (n) => String(n) })
+    expect(Object.entries(h.marques).map(([k, m]) => [k, m.ton]).sort()).toEqual([['APP-003', 'attente'], ['APP-006', 'attente']])
+    g.elements = g.elements.filter((e) => e.cle !== 'APP-003')
+    enregistrerCirculation('DM-04', { etat: g, maitres: ['APP-006', 'APP-003', CLE_CENTRE] })
+    expect(circulationEnregistree('DM-04')?.maitres).toEqual(['APP-006'])
+    expect(maitresDe(donnee('DM-04')).map((m) => m.application)).toEqual(['APP-006'])
   })
   it('menu : rubrique après Capacités métier, avec son libellé', () => {
     const i = RUBRIQUES.findIndex((r) => r.cle === 'capacites')
@@ -63,7 +75,7 @@ describe('données maîtres simulées (UX-E23)', () => {
     expect((messages['fr'] as { navigation: Record<string, string> }).navigation['donnees_maitres']).toBe('Données maîtres')
   })
 })
-const habiller = (id: string) => habillageEtat(donnee(id), grapheDe(donnee(id), libelle, 'Donnée maître'), {
+const habiller = (id: string) => habillageEtat(grapheDe(donnee(id), libelle, 'Donnée maître'), donnee(id).flux.filter((f) => f.maitre).map((f) => f.application), {
   role: libelle, maitre: '★ Maître', applications: (n) => `${String(n)} applications`,
 })
 

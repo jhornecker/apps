@@ -10,3 +10,11 @@
 - Plusieurs maîtres : encart orange « signal, pas une erreur ».
 - Légende des rôles et des couleurs du maître à gauche du graphe.
 - Donnée inconnue : message « Donnée maître introuvable » et retour à la liste.
+
+## Système maître coché à la main (porteur, 14 décembre)
+
+- Le maître n'est pas déduit des flux : on choisit une boîte du graphe (face actuelle) et on coche « est un système maître de cette donnée ».
+- Les systèmes maîtres de la fiche, la pastille et l'alerte orange suivent les cases cochées tout de suite ; « Enregistrer » garde le graphe
+  et les cases (simulé, session). Retirer une boîte retire sa case. La donnée au centre ne peut pas être cochée.
+- Si le graphe vient d'une image importée (fil de l'éditeur de graphe), le maître indiqué sur l'image arrive coché en proposition ;
+  rien n'est enregistré avant validation.
