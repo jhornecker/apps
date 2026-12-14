@@ -7,7 +7,7 @@ import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import type { FastifyInstance } from 'fastify'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { catalogueDe, compteursAlias } from '../src/catalogue.ts'
-import { CHEMINS, cheminFastify, cheminUrl, parametresDe } from '../src/chemins.ts'
+import { CHEMINS, parametresDe } from '../src/chemins.ts'
 import { creerServeur } from '../src/index.ts'
 
 // UX-E18-F11 : chemins par ressource, alias déprécié sur le même gestionnaire.
@@ -28,10 +28,8 @@ beforeEach(async () => {
 })
 
 describe('outils de chemin', () => {
-  it('le deux-points littéral n’est pas un paramètre', () => {
-    expect(parametresDe('/lots/:lot::changer-statut')).toEqual(['lot'])
-    expect(cheminUrl('/lots/:lot::changer-statut')).toBe('/lots/:lot:changer-statut')
-    expect(cheminFastify('/lots/:lot::changer-statut')).toBe('/lots/:lot([^/:]+)::changer-statut')
+  it('les paramètres d’un chemin sont ceux qui suivent un deux-points', () => {
+    expect(parametresDe('/lots/:lot/changer-statut')).toEqual(['lot'])
     expect(parametresDe('/initiatives/:initiative/lots')).toEqual(['initiative'])
   })
 })
@@ -42,7 +40,7 @@ describe('toute commande migrée', () => {
   it('a une route à son nouveau chemin et une à son alias, et la table est entièrement enregistrée', () => {
     expect(migrees().map((e) => e.operation).sort()).toEqual(Object.keys(CHEMINS).sort())
     for (const e of migrees()) {
-      expect(serveur.hasRoute({ method: e.methode, url: cheminFastify(e.chemin) }), e.operation).toBe(true)
+      expect(serveur.hasRoute({ method: e.methode, url: e.chemin }), e.operation).toBe(true)
       expect(serveur.hasRoute({ method: 'POST', url: e.alias ?? '' }), e.operation).toBe(true)
     }
   })
@@ -50,7 +48,7 @@ describe('toute commande migrée', () => {
   it("le nouveau chemin et l'alias répondent de même (statut) à une entrée vide, sans erreur serveur", async () => {
     const ecarts: string[] = []
     for (const e of migrees()) {
-      const url = cheminUrl(e.chemin.replaceAll(/(?<!:):([A-Za-z_]+)/g, 'X'))
+      const url = e.chemin.replaceAll(/:([A-Za-z_]+)/g, 'X')
       const nouveau = await serveur.inject({ method: e.methode, url, headers: entetes('arch'), ...(e.methode === 'DELETE' ? {} : { payload: {} }) })
       const ancien = await serveur.inject({ method: 'POST', url: e.alias ?? '', headers: entetes('arch'), payload: {} })
       if (nouveau.statusCode !== ancien.statusCode || nouveau.statusCode === 500) ecarts.push(`${e.operation} ${e.methode} ${url} : nouveau ${String(nouveau.statusCode)}, ancien ${String(ancien.statusCode)}`)
@@ -84,7 +82,7 @@ describe('chemins par ressource des lots', () => {
     const lot = (await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/lots`, headers: entetes('arch'), payload: corpsLot })).json<{ lots: { id: string }[] }>().lots[0]?.id ?? ''
     expect(lot).toMatch(/-L1$/)
     expect((await serveur.inject({ method: 'PATCH', url: `/lots/${lot}`, headers: entetes('arch'), payload: { titre: 'Socle v2' } })).statusCode).toBe(200)
-    expect((await serveur.inject({ method: 'POST', url: `/lots/${lot}:changer-statut`, headers: entetes('arch'), payload: { vers: 'en_cours' } })).statusCode).toBeLessThan(500)
+    expect((await serveur.inject({ method: 'POST', url: `/lots/${lot}/changer-statut`, headers: entetes('arch'), payload: { vers: 'en_cours' } })).statusCode).toBeLessThan(500)
     expect((await serveur.inject({ method: 'DELETE', url: `/lots/${lot}`, headers: entetes('arch') })).statusCode).toBe(200)
   })
 

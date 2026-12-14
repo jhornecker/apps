@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { PERMISSIONS } from '@cadre/application'
 import { z } from 'zod'
 import type { EntreeCatalogue } from './catalogue.ts'
-import { cheminUrl, parametresDe } from './chemins.ts'
+import { parametresDe } from './chemins.ts'
 
 /**
  * Générateur OpenAPI 3.1 du catalogue d'API (UX-E18-F03, LLD `catalogue-api-tools` § 2.2). Le document est tiré du registre et des schémas zod des routes :
@@ -87,8 +87,8 @@ const jsonSchema = (schema: z.ZodType, io: 'input' | 'output', global: Definitio
   }
 }
 
-/** `/objets/:id` → `/objets/{id}` ; `/lots/:lot::geste` → `/lots/{lot}:geste` (`::` est un deux-points littéral). */
-export const cheminOpenApi = (chemin: string): string => cheminUrl(chemin.replaceAll(/(?<!:):([A-Za-z]+)/g, '{$1}'))
+/** `/objets/:id` → `/objets/{id}`. */
+export const cheminOpenApi = (chemin: string): string => chemin.replaceAll(/:([A-Za-z]+)/g, '{$1}')
 const parametresDeChemin = parametresDe
 
 const rolesDe = (action: string | null): readonly string[] | null =>

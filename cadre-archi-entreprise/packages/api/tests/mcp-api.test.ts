@@ -76,13 +76,13 @@ describe('MCP unique dans l’API (UX-E18-F06)', () => {
     }
   })
 
-  it('appeler_operation : sur un chemin à geste (`::`, F11), le geste reste littéral et n’est jamais rempli par un argument du modèle', async () => {
+  it('appeler_operation : sur un chemin à geste (F11, dernier segment), le geste reste littéral et n’est jamais rempli par un argument du modèle', async () => {
     const serveur = await serveurPourCatalogue({ authentifierMcp: async (j) => (j === 'mcp-archi' ? archi : undefined), provenanceAutre: 'apercu', mcp: { journaliser: () => undefined } })
     const ctx = { roles: archi.roles, provenance: 'autre' as const, reglageAutre: 'apercu' as const }
-    const e = catalogueDe(serveur).find((x) => x.chemin.includes('::') && operationVisible(x, ctx))
+    const e = catalogueDe(serveur).find((x) => /:[A-Za-z_]+\/[a-z-]+$/.test(x.chemin) && operationVisible(x, ctx))
     expect(e).toBeDefined()
-    const geste = /::([A-Za-z_]+)/.exec(e?.chemin ?? '')?.[1] ?? ''
-    const parametres = Object.fromEntries([...(e?.chemin ?? '').matchAll(/(?<!:):([A-Za-z_]+)/g)].map((m) => [m[1] ?? '', 'X-1']))
+    const geste = /\/([a-z-]+)$/.exec(e?.chemin ?? '')?.[1] ?? ''
+    const parametres = Object.fromEntries([...(e?.chemin ?? '').matchAll(/:([A-Za-z_]+)/g)].map((m) => [m[1] ?? '', 'X-1']))
     const r = await appel(serveur, 'mcp-archi', 'appeler_operation', { operation: e?.operation, parametres: { ...parametres, [geste]: 'autre-chose' } })
     // Le bon gestionnaire répond (corps incomplet : refus de validation), pas un 404 d'URL déformée.
     expect(r.corps.result?.content?.[0]?.text).not.toBe('objet_introuvable')

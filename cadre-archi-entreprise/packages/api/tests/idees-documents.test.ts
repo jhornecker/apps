@@ -69,7 +69,7 @@ describe('gestes sur une idée par leur chemin par ressource (UX-E18-F11), perso
   it('soutenir, passer et commenter sont ouverts ; supprimer, écarter, incorporer restent refusés avant le use case', async () => {
     const depot = await post('deposerIdee', { titre: 'Bornes de retrait en magasin' })
     const id = (depot.json() as { id: string }).id
-    const geste = (g: string, corps: object = {}) => serveur.inject({ method: 'POST', url: `/idees/${id}:${g}`, headers: auth('autre'), payload: corps })
+    const geste = (g: string, corps: object = {}) => serveur.inject({ method: 'POST', url: `/idees/${id}/${g}`, headers: auth('autre'), payload: corps })
     // Les réactions ne sont pas branchées dans ce serveur de test : le geste passe le filtre des rôles et c'est le use case qui répond.
     for (const [g, corps] of [['soutenir', {}], ['passer', {}], ['commenter', { texte: 'Bonne idée' }]] as const) {
       const r = await geste(g, corps)

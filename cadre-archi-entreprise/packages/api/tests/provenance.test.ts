@@ -5,7 +5,6 @@ import { creerSecretsInternes, emettreJetonAssistant, ENTETE_INTERNE, lireReglag
 import { ErreurDemarrage } from '../src/configuration.ts'
 import { serveurPourCatalogue } from '../src/catalogue-serveur.ts'
 import { catalogueDe } from '../src/catalogue.ts'
-import { cheminUrl } from '../src/chemins.ts'
 
 const jean: Utilisateur = { id: 'u-jean', roles: ['architecte'] }
 const T0 = new Date('2026-12-13T10:00:00Z')
@@ -129,7 +128,7 @@ describe('hook de provenance sur le serveur', () => {
     const migrees = catalogueDe(serveur).filter((e) => e.alias !== undefined)
     expect(migrees.length).toBeGreaterThan(150)
     for (const e of migrees) {
-      const url = cheminUrl(e.chemin.replaceAll(/(?<!:):([A-Za-z_]+)/g, 'X-1'))
+      const url = e.chemin.replaceAll(/:([A-Za-z_]+)/g, 'X-1')
       for (const [provenance, entetes, permis] of [
         ['assistant', { [ENTETE_INTERNE]: secrets.entete }, e.nature !== 'commande'],
         ['autre', {}, e.nature === 'lecture'],

@@ -7,14 +7,14 @@ describe('résolution des chemins de commandes', () => {
   it('PATCH : la valeur du chemin sort du corps', () => {
     expect(resoudreCommande('commandes/modifierLot', 'POST', { lot: 'INI-001-L1', titre: 'Socle' })).toEqual({ chemin: 'lots/INI-001-L1', methode: 'PATCH', corps: { titre: 'Socle' } })
   })
-  it('geste : `:` littéral et valeurs encodées', () => {
-    expect(resoudreCommande('commandes/deciderAdr', 'POST', { id: 'ADR-004', issue: 'accepte' })).toEqual({ chemin: 'decisions/ADR-004:decider', methode: 'POST', corps: { issue: 'accepte' } })
+  it('geste : dernier segment du chemin', () => {
+    expect(resoudreCommande('commandes/deciderAdr', 'POST', { id: 'ADR-004', issue: 'accepte' })).toEqual({ chemin: 'decisions/ADR-004/decider', methode: 'POST', corps: { issue: 'accepte' } })
   })
   it('DELETE : pas de corps', () => {
     expect(resoudreCommande('commandes/retirerDependance', 'POST', { source: 'INI-001', cible: 'INI-002' })).toEqual({ chemin: 'initiatives/INI-001/dependances/INI-002', methode: 'DELETE', corps: undefined })
   })
   it('deux paramètres de chemin', () => {
-    expect(resoudreCommande('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'x' }).chemin).toBe('adherences/INI-001/INI-002:qualifier')
+    expect(resoudreCommande('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'x' }).chemin).toBe('adherences/INI-001/INI-002/qualifier')
   })
   it('commande hors table, lecture ou valeur de chemin absente : chemin inchangé', () => {
     expect(resoudreCommande('commandes/importerDocuments', 'POST', { nom: 'a' }).chemin).toBe('commandes/importerDocuments')
