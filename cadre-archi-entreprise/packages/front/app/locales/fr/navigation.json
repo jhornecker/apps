@@ -57,5 +57,13 @@
   "portefeuilles": "Portefeuilles",
   "replier": "Replier le menu",
   "epingler": "Épingler le menu ouvert",
-  "technologies": "Technologies"
+  "technologies": "Technologies",
+  "badge_titre": {
+    "initiativesEnInstruction": "{n} initiatives en instruction",
+    "decisionsEnAttente": "{n} décisions à rendre",
+    "gapsSansInitiative": "{n} écarts sans initiative",
+    "ncOuvertes": "{n} non-conformités ouvertes",
+    "reglesActives": "{n} règles actives",
+    "technologiesActives": "{n} technologies suivies"
+  }
 }
