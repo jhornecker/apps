@@ -58,8 +58,17 @@ const depsNeutralisees = (deps: DepsApplication, noter: (e: EffetSimule) => void
       basculerSoutien: async () => { noter('parametrage'); return ok({ votes: 0, aVote: true }) },
       definirPassee: async () => { noter('parametrage'); return ok(undefined) },
       retirerIdee: async () => { noter('parametrage'); return ok(undefined) },
+      ajouterSoutiens: async () => { noter('parametrage'); return ok([]) },
+      retirerSoutiens: async () => { noter('parametrage'); return ok(undefined) },
     },
   }))(deps.reactions)),
+  ...(deps.pairesRapprochement === undefined ? {} : ((r) => ({
+    pairesRapprochement: {
+      lire: () => r.lire(),
+      decider: async () => { noter('parametrage'); return ok(undefined) },
+      retirer: async () => { noter('parametrage'); return ok(undefined) },
+    },
+  }))(deps.pairesRapprochement)),
   preparation: {
     lire: (id) => deps.preparation.lire(id),
     lister: () => deps.preparation.lister(),

@@ -123,7 +123,8 @@ const DOSSIER_TYPE = new Map<string, TypeObjet>(TYPES_OBJET.map((t) => [DOSSIER_
 export const classerCheminJeu = (chemin: string): GenreCheminJeu => {
   const segments = chemin.split('/')
   if (chemin === 'manifeste.yaml' || chemin === 'LISEZMOI.md' || estAccessoire(chemin)) return 'ignore'
-  if (chemin === 'ideation/reactions.json') return 'ideation'
+  // Fichiers JSON de décisions métier (soutiens, paires de rapprochement UX-E24) : rangés avec le genre `ideation`, comme les soutiens.
+  if (chemin === 'ideation/reactions.json' || chemin === 'rapprochement/paires.json') return 'ideation'
   if ((PARAMETRAGE_CHARGE as readonly string[]).includes(chemin)) return 'parametrage'
   if (segments[0] === 'parametrage') return 'ignore'
   if (!cheminExportValide(chemin)) return 'refuse'

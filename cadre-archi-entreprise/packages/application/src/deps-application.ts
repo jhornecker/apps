@@ -1,6 +1,7 @@
 import type { ParametragePerimetres } from './ports/parametrage-perimetres.ts'
 import type { JournalVisites } from './ports/journal-visites.ts'
 import type { DepotReactionsIdees } from './ports/reactions-idees.ts'
+import type { DepotPairesRapprochement } from './ports/paires-rapprochement.ts'
 import type { ParametrageIdees } from './ports/parametrage-idees.ts'
 import type { NomsPersonnes } from './ports/noms-personnes.ts'
 import type { CorrespondancePersonnes } from './ports/correspondance-personnes.ts'
@@ -40,6 +41,8 @@ export type DepsIdeesApplication = {
   perimetres?: ParametragePerimetres | undefined
   visites?: JournalVisites | undefined
   reactions?: DepotReactionsIdees | undefined
+  /** Paires décidées du rapprochement (UX-E24) ; absent : le rapprochement est inactif. */
+  pairesRapprochement?: DepotPairesRapprochement | undefined
   parametrageIdees?: ParametrageIdees | undefined
   nomsPersonnes?: NomsPersonnes | undefined
   correspondancePersonnes?: CorrespondancePersonnes | undefined

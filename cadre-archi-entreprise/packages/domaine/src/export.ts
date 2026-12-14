@@ -39,7 +39,7 @@ const DOSSIER_PAR_CATEGORIE: Readonly<Record<CategorieExport, string>> = { ...DO
 /** Liste blanche des dossiers de premier niveau parcourus : tout le reste du répertoire (index, journaux, fichiers cachés) reste dehors. */
 export const DOSSIERS_ARCHIVE: readonly string[] = [
   ...CATEGORIES_EXPORT.map((c) => DOSSIER_PAR_CATEGORIE[c]),
-  '_historique', '_corbeille', 'documents', 'parametrage', 'ideation',
+  '_historique', '_corbeille', 'documents', 'parametrage', 'ideation', 'rapprochement',
 ]
 
 /** Fichiers de `parametrage/` qui ne quittent jamais le référentiel : données personnelles minimales (identifiant et dates de visite du Flash, LLD flash-profil 2.5). */
