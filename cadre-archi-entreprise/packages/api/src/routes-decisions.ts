@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify'
-import { personneDesignee, PersonneDesignee, DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, AvisArchitecture } from '@cadre/domaine'
+import { personneDesignee, PersonneDesignee, DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, AvisArchitecture, OptionId, CLES_AUTOMATIQUES } from '@cadre/domaine'
 import { z } from 'zod'
-import { commande } from './routes-aide.ts'
+import { commande, lecture } from './routes-aide.ts'
+import { GesteDecisionVue } from '@cadre/application'
 import type { DepsRoutes } from './routes-aide.ts'
 import { sortieObjet, optionnel } from './routes-communs.ts'
 
@@ -31,6 +32,21 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
     id: e.id, issue: e.issue, motif: e.motif, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.dateRevue === undefined ? {} : { dateRevue: e.dateRevue }), ...(e.taches === undefined ? {} : { taches: e.taches }),
     ...(e.avis === undefined ? {} : { avis: e.avis }),
   }))
+  lecture(serveur, deps, '/decisions/:id/geste', z.object({ id: DecisionId }), GesteDecisionVue, (c, e) => c.lireGesteDecision(e))
+  const effetVue = z.object({ code: z.string(), initiative: z.string().nullable(), jours: z.number().nullable(), trimestres: z.number().nullable() })
+  commande(serveur, deps, 'comprendreOptionDecision', strict({ id: DecisionId, phrase: z.string().max(600) }),
+    z.object({ titre: z.string(), effet: effetVue.nullable(), accepte: z.string(), origine: z.enum(['assistant', 'personne']), degrade: z.boolean() }), (c, e) => c.comprendreOptionDecision(e), { bodyLimit: 4096 })
+  commande(serveur, deps, 'proposerOptionsDecision', strict({ id: DecisionId }),
+    z.object({ options: z.array(z.object({ titre: z.string(), resume: z.string(), accepte: z.string(), effet: effetVue, origine: z.enum(['assistant', 'calcul']) })), degrade: z.boolean() }), (c, e) => c.proposerOptionsDecision(e), { bodyLimit: 2048 })
+  commande(serveur, deps, 'lireActionDecision', strict({ id: DecisionId, phrase: z.string().max(300) }),
+    z.object({ libelle: z.string(), responsable: PersonneDesignee.nullable(), echeance: z.string().nullable() }), (c, e) => c.lireActionDecision(e), { bodyLimit: 2048 })
+  commande(serveur, deps, 'proposerSuitesDecision', strict({ id: DecisionId, option: OptionId }),
+    z.object({ actions: z.array(z.object({ libelle: z.string(), responsable: z.string().nullable(), delaiJours: z.number().nullable() })), degrade: z.boolean() }), (c, e) => c.proposerSuitesDecision(e), { bodyLimit: 2048 })
+  commande(serveur, deps, 'rendreDecision', strict({
+    id: DecisionId, revue: optionnel(InstanceId), optionRetenue: z.union([OptionId, z.literal('aucune')]), motif: optionnel(z.string().max(4000)), retirees: optionnel(z.array(z.enum(CLES_AUTOMATIQUES)).max(20)),
+    taches: optionnel(z.array(strict({ libelle: z.string().max(200), responsable: optionnel(personneDesignee(200)), echeance: optionnel(DateIso) })).max(10)),
+    empreintes: z.record(z.string().max(20), z.string().max(64)),
+  }), sortieObjet, (c, e) => c.rendreDecision({ id: e.id, optionRetenue: e.optionRetenue, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.motif === undefined ? {} : { motif: e.motif }), ...(e.retirees === undefined ? {} : { retirees: e.retirees }), ...(e.taches === undefined ? {} : { taches: e.taches }), empreintes: e.empreintes }))
   commande(serveur, deps, 'gererTacheAdr', z.union([
     strict({ adr: DecisionId, operation: z.literal('ajouter'), tache: tacheNouvelle }),
     strict({ adr: DecisionId, operation: z.literal('modifier'), id: z.string().max(10), tache: strict({ libelle: optionnel(z.string().max(4000)), responsable: optionnel(personneDesignee(200)), echeance: optionnel(DateIso) }) }),

@@ -1,25 +1,28 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiInstances } from '~/api/instances'
 import { useApiObjets } from '~/api/objets'
+import { useApiRevues } from '~/api/revues'
 import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { comprendrePhrase, proposerOptions } from '~/utils/geste-decision'
 import { lienFiche } from '~/utils/ids'
 import { decoderPersonne } from '~/utils/personnes'
 
 /**
  * « Nouvelle décision à rendre » (UX-E29-F01, PNG `formulaire-decision`) : trois choses à écrire (la décision, qui décide, les options en une phrase chacune), Cadre déduit le
- * reste. SIMULÉ : la ligne grise « Cadre a compris » (`comprendrePhrase`) et « Proposer avec l'assistant » (`proposerOptions`) ; les phrases d'option partent dans le corps de la
- * décision (liste « Options », la recommandée en tête de ligne), le serveur ne les lit pas encore. Ce qui est VRAIMENT écrit : le brouillon d'arbitrage puis sa soumission.
+ * reste. À la création : brouillon d'arbitrage, lecture de chaque phrase par le serveur (`comprendreOptionDecision`, effet structuré revalidé par le code, jamais écrit par
+ * le modèle), options enregistrées (`definirOptionsDecision`), puis soumission. « Proposer avec l'assistant » se fait sur la fiche, une fois les initiatives liées.
  */
 type Ligne = { cle: number; phrase: string }
 const emit = defineEmits<{ ferme: [] }>()
 const { t } = useI18n()
 const api = useApiObjets()
+const apiInstances = useApiInstances()
+const apiRevues = useApiRevues()
 const { erreur, executer, envoi } = useEnvoi({ generique: 'geste_decision.creer.erreur' })
 
 const question = ref('')
@@ -33,18 +36,11 @@ const document = ref('')
 
 const remplies = computed(() => lignes.value.filter((l) => l.phrase.trim() !== ''))
 const valide = computed(() => question.value.trim() !== '' && decideur.value !== '' && remplies.value.length >= 2)
-const compris = (l: Ligne): string[] => (l.phrase.trim() === '' ? [] : comprendrePhrase(l.phrase))
 const ajouter = (): void => { lignes.value = [...lignes.value, { cle: compteur++, phrase: '' }] }
 const retirer = (cle: number): void => { lignes.value = lignes.value.filter((l) => l.cle !== cle) }
-const proposer = (): void => {
-  const propositions = proposerOptions(question.value)
-  lignes.value = propositions.map((phrase) => ({ cle: compteur++, phrase }))
-  recommandee.value = lignes.value[0]?.cle ?? null
-}
 
 const corps = (): string => [
-  '## Options', '',
-  ...remplies.value.map((l) => `- ${l.cle === recommandee.value ? '(recommandée) ' : ''}${l.phrase.trim()}`),
+  question.value.trim(),
   ...(echeance.value === '' ? [] : ['', `Date limite : ${echeance.value}`]),
   ...(document.value.trim() === '' ? [] : ['', `Document : ${document.value.trim()}`]),
 ].join('\n')
@@ -57,7 +53,14 @@ const creer = async (): Promise<void> => {
       typeDecision: 'arbitrage', titre: question.value.trim(), decideur: decoderPersonne(decideur.value), corps: corps(),
     }))
     id = r.id ?? r.decision?.id ?? ''
-    if (id !== '') await api.executerCommande('soumettreDecision', { id })
+    if (id === '') return
+    const options = []
+    for (const l of remplies.value) {
+      const c = await apiInstances.comprendreOptionDecision({ id, phrase: l.phrase.trim() })
+      options.push({ titre: c.titre, resume: c.titre === l.phrase.trim() ? '' : l.phrase.trim().slice(0, 300), recommandee: l.cle === recommandee.value, effet: c.effet, accepte: c.accepte, origine: c.origine })
+    }
+    await apiRevues.definirOptionsDecision({ decision: id, options })
+    await api.executerCommande('soumettreDecision', { id })
   })
   if (ok && id !== '') {
     emit('ferme')
@@ -110,18 +113,6 @@ const creer = async (): Promise<void> => {
             :placeholder="t('geste_decision.creer.option_ph')"
             :data-testid="`option-${i + 1}`"
           >
-          <p
-            v-if="l.phrase.trim() !== ''"
-            class="compris"
-            :class="{ vide: compris(l).length === 0 }"
-          >
-            <template v-if="compris(l).length > 0">
-              {{ t('geste_decision.creer.compris') }} {{ compris(l).join(' · ') }}
-            </template>
-            <template v-else>
-              {{ t('geste_decision.creer.non_compris') }}
-            </template>
-          </p>
         </div>
         <button
           type="button"
@@ -150,15 +141,6 @@ const creer = async (): Promise<void> => {
         >
           {{ t('geste_decision.creer.ajouter') }}
         </button>
-        <button
-          type="button"
-          class="ia"
-          :disabled="question.trim() === ''"
-          @click="proposer"
-        >
-          {{ t('geste_decision.creer.assistant') }}
-        </button>
-        <span class="aide">{{ t('geste_decision.creer.assistant_aide') }}</span>
       </div>
     </div>
     <button
@@ -199,12 +181,9 @@ const creer = async (): Promise<void> => {
 textarea, input[type='text'], input[type='date'], input[type='url'] { font: inherit; width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .option { display: grid; grid-template-columns: 1.6rem 1fr auto auto; gap: 0.6rem; align-items: start; }
 .num { width: 1.4rem; height: 1.4rem; margin-top: 0.3rem; border-radius: 50%; background: color-mix(in srgb, var(--texte-secondaire) 15%, var(--surface)); text-align: center; font-size: 0.8125rem; line-height: 1.4rem; }
-.compris { margin: 0.3rem 0 0; padding: 0.25rem 0.6rem; font-size: 0.8125rem; color: var(--texte-secondaire); background: color-mix(in srgb, var(--texte-secondaire) 9%, var(--surface)); border: 1px dashed var(--bordure); border-radius: var(--rayon-petit); }
-.compris.vide { font-style: italic; }
 .barre { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; margin-top: 0.3rem; }
 button { font: inherit; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); padding: 0.25rem 0.7rem; cursor: pointer; }
 button.lien { border: 0; background: none; color: var(--texte-secondaire); text-decoration: underline; padding: 0; width: fit-content; }
-button.ia { border-color: var(--statut-nuance); color: var(--statut-nuance); background: color-mix(in srgb, var(--statut-nuance) 10%, var(--surface)); }
 button.reco { margin-top: 0.3rem; border-radius: 999px; font-size: 0.8125rem; white-space: nowrap; }
 button.reco.on { border-color: var(--statut-conforme); color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
 button.petit { margin-top: 0.3rem; padding: 0.1rem 0.5rem; }

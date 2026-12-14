@@ -228,8 +228,8 @@ fichiers:
     taille: 805
     sha256: c6385926a841720f5bc220d8d068ad6661a760eb1d54dfcaf3bafa80c6513c7f
   - chemin: decisions/DEC-023.md
-    taille: 1380
-    sha256: 75dce068d1c42ef8d3d815a16eaabc2f8a7bc8ab095543f94c658a59216f7de5
+    taille: 2218
+    sha256: 48c23ba9d2d185bf95ca12431baa6d24e53f51cc5ed86f2af7333f54f45d8890
   - chemin: donnees-maitres/DM-01.md
     taille: 2833
     sha256: 4891f869f4cb8fa281fc5389b564a9d34d76a4b2db9b808460139a6341693e50

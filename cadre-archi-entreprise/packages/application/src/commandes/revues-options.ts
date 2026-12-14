@@ -1,5 +1,5 @@
 import {
-  CheminPieceJointe, DecisionId, decisionFigee, definirDocument, definirOptions, DemandeOption, err, ok, OptionId, refusBudgetRevue, refusOptionsRevue, UrlHttps,
+  CheminPieceJointe, DecisionId, EffetOption, OrigineOption, decisionFigee, definirDocument, definirOptions, DemandeOption, err, ok, OptionId, refusBudgetRevue, refusOptionsRevue, UrlHttps,
   type Decision, type Initiative, type Lien, type Result, type RevueEngagement, type SaisieOption,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -20,6 +20,10 @@ export const EntreeOptionDecision = z.strictObject({
   resume: Texte(300).optional(),
   recommandee: z.boolean().optional(),
   demande: DemandeOption.nullable().optional(),
+  /** UX-E29 : effet structuré, « ce qu'on accepte » et origine ; non précisés sur une option existante, ils sont conservés. */
+  effet: EffetOption.nullable().optional(),
+  accepte: Texte(300).optional(),
+  origine: OrigineOption.optional(),
 })
 
 export const EntreeDefinirOptionsDecision = z.strictObject({ decision: DecisionId, options: z.array(EntreeOptionDecision).max(8) })

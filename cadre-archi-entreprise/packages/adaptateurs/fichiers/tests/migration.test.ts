@@ -150,7 +150,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees).toEqual([])
-    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['calendrier_initiative', 'initiatives', 'decisions_et_instances', 'decideur_personne', 'validation', 'dependances', 'valeur_sur_5', 'sans_derogation', 'enjeux_okr', 'capacite_equipes'])
+    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['calendrier_initiative', 'initiatives', 'decisions_et_instances', 'decideur_personne', 'validation', 'dependances', 'valeur_sur_5', 'sans_derogation', 'enjeux_okr', 'capacite_equipes', 'options_decision'])
     const autre = await migrer(racine, horloge(), { aBlanc: true, etapes: [{ code: 'test', appliquer: async () => [{ etape: 'test', id: 'X', action: 'renomme', detail: 'a>b' }] }] })
     expect(autre.resume.renomme).toBe(1)
   })
@@ -680,7 +680,7 @@ Corps de ${id}
     const depot = new DepotFichiers(racine, horloge())
     const ini = await depot.lire('INI-001' as never)
     const lot2 = ini.ok && ini.valeur.type === 'initiative' ? ini.valeur.lots.find((l) => l.id === 'INI-001-L2') : undefined
-    expect(lot2?.liens).toEqual([{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'souhaitable', justification: 'Écart assumé par DEC-001.', livrableAttendu: null, aConfirmer: false }])
+    expect(lot2?.liens).toEqual([{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'souhaitable', justification: 'Écart assumé par DEC-001.', livrableAttendu: null, aConfirmer: false, assumee: null }])
     const dec1 = await depot.lire('DEC-001' as never)
     expect(dec1.ok && dec1.valeur.type === 'decision' && [dec1.valeur.typeDecision, dec1.valeur.liens]).toEqual(['arbitrage', [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }]])
     const dec2 = await depot.lire('DEC-002' as never)
@@ -864,5 +864,53 @@ Corps de ${id}
     expect(detail(r, 'DEC-001')).toEqual(['modifie:decideur_vers_responsable_seance'])
     expect(await lireDecision(racine, 'DEC-001')).toBe(avant)
     expect(r.fichierJournal).toBeNull()
+  })
+})
+
+describe('migration : étape options_decision (UX-E29)', () => {
+  const SEULE = { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'options_decision') }
+  const DECISION = `---
+id: DEC-001
+type: decision
+type_decision: arbitrage
+statut: brouillon
+titre: Arbitrage
+tags: []
+cree_le: 2026-11-20
+cree_par: a.durand
+modifie_le: 2026-11-28
+modifie_par: a.durand
+liens: []
+arbitrage:
+  nature: dependance_non_tenue
+  ecart_jours: 45
+  options:
+    - code: decaler
+      initiative: INI-001
+      jours: 45
+    - code: assumer
+      initiative: null
+      jours: null
+---
+Corps
+`
+  const dossier = async (): Promise<string> => {
+    const racine = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
+    nettoyages.push(() => rm(racine, { recursive: true, force: true }))
+    await mkdir(join(racine, 'decisions'), { recursive: true })
+    await writeFile(join(racine, 'decisions', 'DEC-001.md'), DECISION)
+    return racine
+  }
+  it('convertit arbitrage.options en options structurées, idempotente, rien à blanc', async () => {
+    const racine = await dossier()
+    const blanc = await migrer(racine, horloge(), { ...SEULE, aBlanc: true })
+    expect(blanc.entrees).toEqual([{ etape: 'options_decision', id: 'DEC-001', action: 'modifie', detail: 'options:2' }])
+    expect(await readFile(join(racine, 'decisions', 'DEC-001.md'), 'utf8')).toBe(DECISION)
+    await migrer(racine, horloge(), SEULE)
+    const apres = analyser(await readFile(join(racine, 'decisions', 'DEC-001.md'), 'utf8'))
+    expect(apres.ok && apres.valeur.type === 'decision' && apres.valeur.options.map((o) => [o.id, o.titre, o.effet?.code, o.origine])).toEqual([['O1', 'Décaler INI-001', 'decaler', 'calcul'], ['O2', 'Assumer l\'écart', 'assumer', 'calcul']])
+    expect(apres.ok && apres.valeur.type === 'decision' && apres.valeur.arbitrage?.options).toEqual([])
+    const seconde = await migrer(racine, horloge(), SEULE)
+    expect(seconde.entrees).toEqual([])
   })
 })

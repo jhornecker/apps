@@ -93,7 +93,7 @@ export type EntreePreparerRevueApi = {
 export type EntreeModifierRevueApi = {
   id: string; revue: string; seance?: string | null; perimetre?: PerimetreSaisieApi; motif?: MotifRevueApi | null; precision?: string | null; nature?: NatureDemandeApi | null; budgetPropose?: BudgetProposeSaisieApi | null
 }
-export type EntreeOptionApi = { id?: string; titre: string; resume?: string; recommandee?: boolean; demande?: { perimetre: PerimetreSaisieApi; ecart: { montant: number | null; dureeTrimestres: number | null } } | null }
+export type EntreeOptionApi = { id?: string; titre: string; resume?: string; recommandee?: boolean; effet?: { code: string; initiative: string | null; jours: number | null; trimestres: number | null } | null; accepte?: string; origine?: 'personne' | 'assistant' | 'calcul'; demande?: { perimetre: PerimetreSaisieApi; ecart: { montant: number | null; dureeTrimestres: number | null } } | null }
 export type EntreeDocumentApi = { nature: 'lien'; url: string; libelle: string } | { nature: 'fichier'; chemin: string }
 export type EntreeRendreDecisionApi = {
   decision: string; optionRetenue: string; choix: ChoixDecisionApi; avecReserves?: boolean; montantAccorde?: number | null; dureeAccordee?: number | null; motif?: string

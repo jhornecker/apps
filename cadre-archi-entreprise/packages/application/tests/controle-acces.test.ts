@@ -1,3 +1,4 @@
+import { empreinteObjet } from '../src/commandes/empreinte.ts'
 import { Objet, ROLES, type ExerciceId, type Cliche, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
@@ -38,6 +39,9 @@ import {
 import { jeuFictif, lecteurJson, ZIP } from './jeu-donnees-outils.ts'
 import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from '../src/commandes/revues-attendus.ts'
 import { proposerDecisionRevue, rendreDecisionRevue } from '../src/commandes/revues-decision.ts'
+import { rendreDecision } from '../src/commandes/rendre-decision.ts'
+import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from '../src/commandes/assistant-geste.ts'
+import { demarrerSeance, reglerPointSeance } from '../src/commandes/seances.ts'
 import { modifierRevue, preparerRevue, retirerRevue } from '../src/commandes/revues-gestion.ts'
 import { definirDocumentDecision, definirOptionsDecision } from '../src/commandes/revues-options.ts'
 import { lireDecisionRevue } from '../src/requetes/decision-revue.ts'
@@ -417,6 +421,18 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'soumise' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
   deciderAdr: async (i, j) =>
     deciderAdr(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte', motif: 'Validé' }),
+  rendreDecision: async (i, j) => {
+    const deps = await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide', animateur: 'u' }))
+    const lue = await deps.depot.lire('ADR-001' as never)
+    return rendreDecision(deps)({ id: 'ADR-001' as never, revue: REV, optionRetenue: 'aucune', motif: 'Sans suite', empreintes: lue.ok ? { 'ADR-001': empreinteObjet(lue.valeur) } : {} })
+  },
+  comprendreOptionDecision: async (i, j) => comprendreOptionDecision(await avec(i, j, objets.adr({ statut: 'soumise' })))({ id: 'ADR-001', phrase: 'Décaler' }),
+  proposerOptionsDecision: async (i, j) => proposerOptionsDecision(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }, { type: 'decide_pour', cible: 'INI-002', bloquant: false, requisAvant: null }], options: [{ id: 'O1', titre: 'x', recommandee: false, effet: null }], compteurOptions: 1, arbitrage: { nature: 'dependance_non_tenue', ecartJours: 45, options: [] } }), objets.initiative(), objets.initiative({ id: 'INI-002' })))({ id: 'ADR-001' }),
+  lireActionDecision: async (i, j) => lireActionDecision(await avec(i, j, objets.adr({ statut: 'soumise' })))({ id: 'ADR-001', phrase: 'Prévenir avant le 15/01' }),
+  proposerSuitesDecision: async (i, j) => proposerSuitesDecision(await avec(i, j, objets.adr({ statut: 'soumise', options: [{ id: 'O1', titre: 'x', recommandee: false, effet: null }], compteurOptions: 1 })))({ id: 'ADR-001', option: 'O1' }),
+  demarrerSeance: async (i, j) => demarrerSeance(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV }),
+  reglerPointSeance: async (i, j) =>
+    reglerPointSeance(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: 10, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV, decision: 'ADR-001' as never, dureeMin: 20 }),
   remplacerAdr: async (i, j) =>
     remplacerAdr(await avec(i, j, objets.adr({ statut: 'acceptee' }), objets.adr({ id: 'ADR-002', statut: 'acceptee' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
   genererSchema: async (i, j) => genererSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
@@ -540,6 +556,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireRevues: async (i, j) => lireRevues(await avec(i, j, iniRevue(i)))({ id: INI }),
   lireDecisionRevue: async (i, j) => lireDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE }),
   lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),
+  lireGesteDecision: async (i, j) => application.lireGesteDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as never }),
+  lireSeanceGeste: async (i, j) => application.lireSeanceGeste(await avec(i, j, objets.revue()))({ id: REV }),
   proposerComplexite: async (i, j) => proposerComplexite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI }),
   validerComplexite: async (i, j) => validerComplexite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, complexite: 'complexe' }),
   preparerDossierRevue: async (i, j) => preparerDossierRevue(await avec(i, j, iniRevue(i)))({ revue: 'INI-001-E2' as never }),

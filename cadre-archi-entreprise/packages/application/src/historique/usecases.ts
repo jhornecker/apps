@@ -88,7 +88,7 @@ export const restaurerVersion =
       const courant = await deps.depot.lire(entree.id)
       if (courant.ok && courant.valeur.type === 'decision') {
         const adr = courant.valeur
-        const evt = { date: deps.horloge.aujourdhui(), auteur, nature: 'transition' as const, issue: null, de: adr.statut, vers: restauree.statut, revue: null, motif: `Version restaurée (${entree.ref})` }
+        const evt = { date: deps.horloge.aujourdhui(), auteur, nature: 'transition' as const, issue: null, de: adr.statut, vers: restauree.statut, revue: null, pour: null, motif: `Version restaurée (${entree.ref})` }
         restauree = { ...restauree, trace: [...adr.trace, evt], taches: adr.taches, validePar: adr.validePar }
       }
     }
