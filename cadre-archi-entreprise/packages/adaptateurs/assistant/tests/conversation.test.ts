@@ -206,3 +206,14 @@ describe('prompt de conversation en trois parties', () => {
     expect(avecInstructionsClient(base, '  ')).toBe(base)
   })
 })
+
+describe('instructions du serveur MCP', () => {
+  it('socle, règles Cadre, puis instructions du client en dernier', async () => {
+    const { instructionsServeurMcp } = await import('../src/prompts.ts')
+    const t = instructionsServeurMcp('Socle lecture seule', 'V360 = CRM')
+    expect(t.startsWith('Socle lecture seule')).toBe(true)
+    expect(t).toContain('## OKR')
+    expect(t.endsWith('V360 = CRM')).toBe(true)
+    expect(instructionsServeurMcp('S', undefined)).not.toContain('Instructions du client')
+  })
+})

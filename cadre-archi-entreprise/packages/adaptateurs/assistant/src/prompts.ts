@@ -68,3 +68,14 @@ export const texteDeDemande = (demande: DemandeAssistant): string =>
   delimiter([...demande.donnees, ...(demande.images ?? []).map((d) => ({ nom: d.nom, contenu: `(image jointe : ${d.image.type})` }))])
 
 export const imagesDeDemande = (demande: DemandeAssistant) => (demande.images ?? []).map((d) => d.image)
+
+/** Règles Cadre (fichier 2/3, titré), sans l'en-tête : partagées par l'assistant interne et par les instructions du serveur MCP. */
+export const reglesCadre = (): string => corpsSansEntete(conversationCadreFr)
+
+/**
+ * Texte envoyé par le serveur MCP à la connexion (champ `instructions`) : le socle de lecture seule, les règles Cadre, puis les instructions du
+ * client en dernier, sous le même avertissement que dans l'assistant interne. Un client MCP externe n'est pas tenu de le suivre : les règles
+ * qui comptent restent aussi dans les données et les descriptions d'outils.
+ */
+export const instructionsServeurMcp = (socle: string, instructionsClient: string | undefined): string =>
+  avecInstructionsClient({ version: '0', texte: `${socle}\n\n${reglesCadre()}` }, instructionsClient).texte

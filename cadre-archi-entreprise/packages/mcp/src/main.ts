@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { ErreurDomaineNonAutorise, type Horloge, type JournalAcces } from '@cadre/application'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { DepotFichiers } from '@cadre/adaptateur-fichiers'
+import { DepotFichiers, lireInstructionsClient } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { assainirChampsJournal, TYPES_OBJET, type Objet } from '@cadre/domaine'
@@ -10,7 +10,9 @@ import { fabriqueRegistre } from './composition.ts'
 import { ErreurDemarrageMcp, evenementDemarrage, lireConfigurationMcp } from './configuration.ts'
 import { outilsExposes } from './outils.ts'
 import { PERIMETRE_V1 } from './perimetre.ts'
+import { instructionsServeurMcp } from '@cadre/adaptateur-assistant'
 import { creerServeurMcp } from './serveur.ts'
+import { INSTRUCTIONS } from './protocole.ts'
 
 const horloge: Horloge = {
   maintenant: () => new Date().toISOString(),
@@ -66,6 +68,7 @@ try {
     perimetre: PERIMETRE_V1,
     debit: c.debit,
     origines: c.origines,
+    instructions: instructionsServeurMcp(INSTRUCTIONS, await lireInstructionsClient(c.racineReferentiel)),
   })
   const outils = outilsExposes(fabrique({ utilisateur: () => undefined }).outils, PERIMETRE_V1)
   console.info(JSON.stringify(evenementDemarrage(etat, outils.map((o) => o.nom))))
