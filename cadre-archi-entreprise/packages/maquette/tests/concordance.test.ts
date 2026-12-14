@@ -453,6 +453,20 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['lire_sans_cible']?.corps).toMatchObject({ schema: { cible: null, ecart: null } })
   })
 
+  it('schémas C1/C2 de la fiche application (UX-E22-F06) : mêmes boîtes liées, mêmes technologies, mêmes modes et même disposition sur les deux serveurs', async () => {
+    const lire = async (jouer: Joueur): Promise<Reponse> => jouer('GET', '/applications/APP-002/adequacy/technical')
+    const faux = await lire(fauxServeur())
+    const vrai = await lire(await vraiServeur())
+    expect(vrai.statut).toBe(200)
+    const schemas = (r: Reponse) => (r.corps as { graphe: { schemas: { c1: { noeuds: { cle: string; application: string | null; technologies: string }[]; liens: { mode: string | null }[] } | null; c2: unknown } } }).graphe.schemas
+    expect(faux.statut).toBe(200)
+    expect(normaliser(schemas(faux))).toEqual(normaliser(schemas(vrai)))
+    const c1 = schemas(vrai).c1
+    expect(c1?.noeuds.find((n) => n.application === 'APP-002')?.technologies).toBe('vue · node · postgresql')
+    expect(c1?.noeuds.filter((n) => n.application !== null).length).toBeGreaterThanOrEqual(2)
+    expect(c1?.liens.some((l) => l.mode !== null)).toBe(true)
+  })
+
   it('même statut d\'orpheline fourni par le serveur sur la fiche d\'une capacité, avant et après rattachement', async () => {
     const lireHierarchie = async (jouer: Joueur, id: string, role?: RoleJoue) => (await jouer('GET', `/objets/${id}`, undefined, role)).corps as { hierarchie: { orpheline: boolean; ancetres: unknown[] } }
     const jouerSur = async (jouer: Joueur) => {

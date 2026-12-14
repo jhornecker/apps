@@ -80,6 +80,8 @@ class Noeud(Strict):
     description: Annotated[str, StringConstraints(max_length=240)] = ""
     interne: bool
     technologies: Annotated[str, StringConstraints(max_length=80)] = ""
+    # Application liée (calques de la fiche) : acceptée, jamais dessinée.
+    application: Id | None = None
     x: Coord
     y: Coord
     l: Annotated[int, Field(ge=1, le=2000)]

@@ -125,6 +125,8 @@ const erreursRelations = (relations: ContenuSchema['relations'], cles: ReadonlyS
 export const NoeudDispose = z.strictObject({
   cle: CleElement, nom: z.string(), type: TypeElement, description: z.string(), interne: z.boolean(),
   technologies: z.string().default(''),
+  /** Application du référentiel liée à la boîte (calques de la fiche), nul pour une boîte libre ; le service de rendu l'ignore. */
+  application: AppId.nullable().default(null),
   x: z.number().int(), y: z.number().int(), l: z.number().int(), h: z.number().int(),
 })
 export const LienDispose = z.strictObject({
@@ -327,7 +329,7 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
 
   const noeuds: NoeudDispose[] = []
   const poser = (e: ElementSchema, x: number, y: number): void => {
-    noeuds.push({ cle: e.cle, nom: e.nom, type: e.type, description: e.description, interne: interne(e), technologies: e.technologies, x: Math.round(x), y: Math.round(y), l: L, h: H })
+    noeuds.push({ cle: e.cle, nom: e.nom, type: e.type, description: e.description, interne: interne(e), technologies: e.technologies, application: e.application, x: Math.round(x), y: Math.round(y), l: L, h: H })
   }
   const colonne = (liste: ElementSchema[], x: number, zoneY: number, zoneH: number): void => {
     liste.forEach((e, i) => poser(e, x, zoneY + (zoneH - haut(liste.length)) / 2 + i * (H + ECART_Y)))
@@ -395,7 +397,7 @@ export const disposerManuel = (source: Pick<SourceSchema, 'niveau' | 'elements' 
     const pos: Positionnee = estPlacee(e) ? { x: e.x, y: e.y } : emplacementLibre({ elements: retenues })
     if (!estPlacee(e)) retenues.push(pos)
     return {
-      cle: e.cle, nom: e.nom, type: e.type, description: e.description, interne: estInterne(niveau, e.type), technologies: e.technologies,
+      cle: e.cle, nom: e.nom, type: e.type, description: e.description, interne: estInterne(niveau, e.type), technologies: e.technologies, application: e.application,
       x: pos.x, y: pos.y, l: LARGEUR_BOITE_EDITEUR, h: HAUTEUR_BOITE_EDITEUR,
     }
   })
