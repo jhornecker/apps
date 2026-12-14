@@ -2,6 +2,7 @@
 import { useApiIdees } from '~/api/idees'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import IdeesProchesDepot from '~/components/idees/IdeesProchesDepot.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { base64 } from '~/utils/base64'
@@ -71,6 +72,10 @@ const deposer = async (): Promise<void> => {
           maxlength="5000"
         />
       </label>
+      <IdeesProchesDepot
+        :titre="titre"
+        :enjeux="enjeux"
+      />
       <fieldset v-if="disponibles.length > 0">
         <legend>{{ t('ideation.depot.enjeux') }}</legend>
         <label

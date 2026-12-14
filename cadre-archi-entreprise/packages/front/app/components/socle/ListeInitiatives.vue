@@ -4,6 +4,7 @@ import { useApiEnjeux } from '~/api/enjeux'
 import { useApiObjets } from '~/api/objets'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useI18n } from 'vue-i18n'
+import BandeauDoublonsInitiatives from '~/components/socle/BandeauDoublonsInitiatives.vue'
 import ListeObjets from '~/components/socle/ListeObjets.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useTagsParc } from '~/composables/useTagsParc'
@@ -129,6 +130,7 @@ const FLECHE = '▾'
 </script>
 
 <template>
+  <BandeauDoublonsInitiatives />
   <ListeObjets
     rubrique="initiatives"
     :supplements="supplements"
