@@ -3,6 +3,7 @@
  * aucun changement : « champ, avant → après » vient du serveur (différence de versions successives), ce fichier ne fait que le présenter
  * (libellés, unités, source d'une modification).
  */
+import { datesIsoEnTexte } from '~/utils/dates'
 import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import { formaterK, formaterMontantK, formaterNombre, type Formateur } from '~/utils/budget'
 
@@ -89,7 +90,7 @@ export const valeurHistorique = (champ: string, valeur: ValeurHistoriqueApi, f: 
     }).join(` ${f.t('budget.symbole.point')} `)
   }
   const cle = `${ESPACE_PAR_CHAMP[champ] ?? ''}${valeur}`
-  return ESPACE_PAR_CHAMP[champ] !== undefined && f.te(cle) ? f.t(cle) : valeur
+  return ESPACE_PAR_CHAMP[champ] !== undefined && f.te(cle) ? f.t(cle) : datesIsoEnTexte(valeur)
 }
 
 /** Libellé d'un champ : propre à l'historique, sinon celui de la fiche, sinon la clé. */

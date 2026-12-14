@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { datesIsoEnTexte } from '~/utils/dates'
 import { useI18n } from 'vue-i18n'
 
 import type { ElementFil } from '~/utils/menu'
@@ -82,7 +83,7 @@ const roleLibelle = computed(() => {
         </template>
       </nav>
       <h1 class="titre">
-        {{ titre }}
+        {{ datesIsoEnTexte(titre) }}
       </h1>
       <span
         v-if="sousTitre"
