@@ -122,7 +122,7 @@
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",
-    "restauration": "restauration de « {image figée} »",
+    "restauration": "restauration de « {snapshot} »",
     "texte_colle": "source : texte collé dans le chat",
     "document": "source : document « {nom} »",
     "qualification": "source : réponses de la Qualification"

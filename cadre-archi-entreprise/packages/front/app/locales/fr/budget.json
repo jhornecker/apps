@@ -1267,8 +1267,8 @@
     "revenir_projection": "Revenir à la projection",
     "cloturer": "Clôturer et acter",
     "cloturer_exercice": "Clôturer l'exercice {annee}",
-    "faite": "✓ Campagne clôturée : image figée {image figée} et décision {decision}.",
-    "faite_annuelle": "✓ Exercice clôturé : image figée {image figée} et décision {decision} ; « Ouvrir l'exercice {suivante} » est proposé sur la page Budget.",
+    "faite": "✓ Campagne clôturée : image figée {snapshot} et décision {decision}.",
+    "faite_annuelle": "✓ Exercice clôturé : image figée {snapshot} et décision {decision} ; « Ouvrir l'exercice {suivante} » est proposé sur la page Budget.",
     "faite_seance": "Inscrite à la séance {seance}.",
     "reste": {
       "titre": "Reste à faire des initiatives engagées",
