@@ -8,6 +8,7 @@ import { useSignalRevue } from '~/composables/useSignalRevue'
 import type { SyntheseAdequationApi } from '~/api/adequation.types'
 import type { Volet } from '~/composables/useAdequationBrouillon'
 import { COULEUR_PRIORITE, type AxeNotation, type SyntheseNotationApi } from '~/utils/notation'
+import { nomAffiche } from '~/utils/personnes'
 
 /**
  * Synthèse de l'adéquation dans l'onglet Synthèse de la fiche application (UX-E19, maquette 01) : trois cartes de même hauteur, Poids et état, Adéquation fonctionnelle, Adéquation technique,
@@ -163,7 +164,7 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
       <p
         class="pied discret"
       >
-        {{ c.revue?.revueLe ? `${c.avis ? t('adequation.synthese.maj', { le: date(c.revue.revueLe), par: c.avis.par }) : t('adequation.synthese.maj_sans_auteur', { le: date(c.revue.revueLe) })} · ${t('adequation.synthese.prochaine', { le: date(c.revue.prochaineRevue ?? c.revue.revueLe) })}` : t('adequation.synthese.jamais_mise_a_jour') }}
+        {{ c.revue?.revueLe ? `${c.avis ? t('adequation.synthese.maj', { le: date(c.revue.revueLe), par: nomAffiche(syn.noms, c.avis.par) }) : t('adequation.synthese.maj_sans_auteur', { le: date(c.revue.revueLe) })} · ${t('adequation.synthese.prochaine', { le: date(c.revue.prochaineRevue ?? c.revue.revueLe) })}` : t('adequation.synthese.jamais_mise_a_jour') }}
       </p>
     </Carte>
   </div>

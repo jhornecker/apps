@@ -4,7 +4,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ComparaisonSnapshot from '~/components/budget/ComparaisonSnapshot.vue'
 import DialogueActer from '~/components/budget/DialogueActer.vue'
-import Auteur from '~/components/socle/Auteur.vue'
+import NomPersonne from '~/components/socle/NomPersonne.vue'
 import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
@@ -111,7 +111,10 @@ const grise = (s: ResumeSnapshotApi, droit: boolean): boolean => !props.edition 
                 {{ quand(s) }} · {{ t('budget.snapshot.officiel_aide') }}
               </template>
               <template v-else>
-                <Auteur :nom="s.auteur" /> · {{ quand(s) }}<template v-if="s.nbInitiatives > 0">
+                <NomPersonne
+                  :id="s.auteur"
+                  :noms="liste.noms"
+                /> · {{ quand(s) }}<template v-if="s.nbInitiatives > 0">
                   · {{ t('budget.snapshot.initiatives', { n: s.nbInitiatives }, s.nbInitiatives) }}
                 </template> · {{ age(s.ageJours) }}
               </template>

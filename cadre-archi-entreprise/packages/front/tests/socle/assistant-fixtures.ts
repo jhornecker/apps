@@ -293,7 +293,8 @@ export const onglet: OngletNotationApi = {
       "permis": true,
       "raison": null
     }
-  }
+  },
+  "noms": {}
 }
 
 export const ongletLecteur: OngletNotationApi = {
@@ -588,7 +589,8 @@ export const ongletLecteur: OngletNotationApi = {
       "permis": false,
       "raison": "role"
     }
-  }
+  },
+  "noms": {}
 }
 
 export const apercu: ApercuNotation = {
@@ -1166,5 +1168,6 @@ export const synthese: SyntheseNotationApi = {
   "noter": {
     "permis": true,
     "raison": null
-  }
+  },
+  "noms": {}
 }

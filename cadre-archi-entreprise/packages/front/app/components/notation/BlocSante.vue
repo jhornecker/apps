@@ -49,6 +49,7 @@ const { t } = useI18n()
       :critere="c"
       :trace="lu.notation.criteres[c]"
       :modifiable="modifiable"
+      :noms="lu.noms"
       @update:model-value="brouillon.criteres[c] = $event"
     >
       <PropositionAssistant

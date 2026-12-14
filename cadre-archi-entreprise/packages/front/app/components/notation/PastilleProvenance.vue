@@ -3,13 +3,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '~/composables/useFormat'
 import type { Provenance } from '~/utils/notation'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 
 /** Provenance d'une valeur de la notation (saisi, importé, assistant, calculé) ; l'auteur et la date, quand ils sont connus, dans une infobulle. */
-const props = defineProps<{ provenance: Provenance; par?: string | null; le?: string | null }>()
+const props = defineProps<{ provenance: Provenance; par?: string | null; le?: string | null; noms?: NomsApi | undefined }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const lignes = computed(() => [
-  ...(props.par ? [{ libelle: t('notation.provenance_par'), valeur: props.par }] : []),
+  ...(props.par ? [{ libelle: t('notation.provenance_par'), valeur: nomAffiche(props.noms, props.par) }] : []),
   ...(props.le ? [{ libelle: t('notation.provenance_le'), valeur: date(props.le) }] : []),
 ])
 </script>

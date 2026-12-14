@@ -13,7 +13,7 @@ import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { lectureMontants } from './budget-initiative.ts'
-import { idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
+import { auteursCites, idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
 
 type AppTouchee = Extract<Objet, { type: 'application' }>
 
@@ -64,6 +64,8 @@ export type CalculesInitiative = { chargeInterneJh?: number | undefined; taille?
 
 /** Identifiants de personne que la fiche montre (déjà lisibles : ils viennent de l'objet que l'appelant a le droit de lire). */
 const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
+  // Tout auteur cité par l'objet (créé et modifié par, tâches, adéquation, adhérences…) : le front en affiche le nom (LLD annuaire-partout-suite § 2.1).
+  ...auteursCites(objet),
   ...objet.commentaires.map((c) => c.auteur),
   // Initiative : qui a validé la complexité, qui a créé et modifié la fiche (UX-E20-F08, S10).
   ...(objet.type === 'initiative' ? [objet.complexiteValidePar, objet.creePar, objet.modifiePar] : []),

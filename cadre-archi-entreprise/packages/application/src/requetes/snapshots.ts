@@ -12,6 +12,7 @@ import { clichesDeLExercice, historiqueCampagne } from '../historique/campagne.t
 import { autoriser } from '../securite/autoriser.ts'
 import { calculerLignes, lireExerciceIndex } from './budget-initiative.ts'
 import { tousVisibles } from './commun.ts'
+import { avecNoms, type DepsNoms, type NomsAffiches } from './noms.ts'
 
 // Snapshots de la campagne (UX-E04-F04) : un snapshot est un cliché dont la section `budget` est renseignée (V4-1). Lectures seulement ;
 // les écritures sont dans `commandes/snapshots.ts`. La restauration est retirée (RV33).
@@ -32,7 +33,7 @@ export type ResumeSnapshot = {
   readonly acte: { readonly decision: DecisionId; readonly titre: string } | null
   readonly actable: boolean
 }
-export type ListeSnapshots = { readonly snapshots: readonly ResumeSnapshot[]; readonly dernier: ClicheId | null; readonly depuisDernierSnapshot: number }
+export type ListeSnapshots = { readonly snapshots: readonly ResumeSnapshot[]; readonly dernier: ClicheId | null; readonly depuisDernierSnapshot: number; readonly noms: NomsAffiches }
 
 export type LigneArbitrageBudgetaire = {
   readonly decision: DecisionId
@@ -96,7 +97,7 @@ export const chargerSnapshot = async (deps: DepsSnapshots, id: string): Promise<
 
 /** Snapshots d'un exercice, du plus récent au plus ancien, avec les actes, le dernier et le compteur de modifications depuis. */
 export const listerSnapshots =
-  (deps: DepsSnapshots) =>
+  (deps: DepsSnapshots & DepsNoms) =>
   async (entree: { exercice: string }): Promise<Result<ListeSnapshots, ErreurCommande>> => {
     const acces = autoriser(deps, 'listerSnapshots', entree.exercice)
     if (!acces.ok) return acces
@@ -110,11 +111,11 @@ export const listerSnapshots =
     const actes = await actesDeLaCampagne(deps)
     const { dernier, modifications } = await modificationsDepuisDernierSnapshot(deps, exercice.valeur, snapshots)
     const ouvert = exercice.valeur.statut !== 'clos'
-    return ok({
+    return ok(await avecNoms(deps, {
       snapshots: snapshots.map((c) => resumeSnapshot(c, actes, ouvert, deps.horloge.aujourdhui())),
       dernier: dernier?.id ?? null,
       depuisDernierSnapshot: modifications.length,
-    })
+    }))
   }
 
 /** Le snapshot comparé à l'état courant de la campagne (RG-SNP-02) : « Comparer à la version courante ». */

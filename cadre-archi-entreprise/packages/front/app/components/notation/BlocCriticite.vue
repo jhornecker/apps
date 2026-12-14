@@ -5,9 +5,10 @@ import ChoixNiveau from '~/components/notation/ChoixNiveau.vue'
 import LigneChamp from '~/components/notation/LigneChamp.vue'
 import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
 import { CRITICITES, type Criticite, type Trace } from '~/utils/notation'
+import type { NomsApi } from '~/utils/personnes'
 
 /** Criticité et nombre d'utilisateurs : des poids, pas des critères de la note (maquette 06). */
-defineProps<{ modifiable: boolean; traceUtilisateurs: (Trace & { valeur: number }) | null }>()
+defineProps<{ modifiable: boolean; traceUtilisateurs: (Trace & { valeur: number }) | null; noms?: NomsApi | undefined }>()
 const criticite = defineModel<Criticite>('criticite', { required: true })
 const utilisateurs = defineModel<string>('utilisateurs', { required: true })
 const { t } = useI18n()
@@ -50,6 +51,7 @@ const idUtilisateurs = 'notation-utilisateurs'
           :provenance="traceUtilisateurs.provenance"
           :par="traceUtilisateurs.par"
           :le="traceUtilisateurs.le"
+          :noms="noms"
         />
       </span>
     </LigneChamp>

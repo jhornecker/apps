@@ -10,6 +10,7 @@ import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
 import CalendrierSaisie from '~/components/fiches/CalendrierSaisie.vue'
 import { rubriquesInitiative } from '~/utils/edition-rubriques'
 import type { SaisieCalendrierApi } from '~/api/objets.types'
+import { nomAffiche } from '~/utils/personnes'
 
 /**
  * Modification sur place d'une fiche : les champs que le serveur annonce modifiables passent en saisie, tous les autres
@@ -60,6 +61,7 @@ const option = (espace: string, code: string): string => {
 const figes = computed(() => (['id', 'statut', 'creePar', 'creeLe', 'modifiePar', 'modifieLe'] as const).map((cle) => ({ cle, valeur: String(props.fiche.brut[cle] ?? '') })).filter((f) => f.valeur !== ''))
 const affichageFige = (cle: string, valeur: string): string => {
   if (cle === 'creeLe' || cle === 'modifieLe') return date(valeur)
+  if (cle === 'creePar' || cle === 'modifiePar') return nomAffiche(props.fiche.noms, valeur)
   if (cle === 'statut') {
     if (te(`statut.${props.fiche.type}.${valeur}`)) return t(`statut.${props.fiche.type}.${valeur}`)
     return valeur

@@ -124,6 +124,10 @@ describe('RG-HIS-02 et RG-HIS-03 : changements suivis', () => {
   it('champ non suivi (titre, corps) : aucune ligne', () => {
     expect(changementsSuivis('initiative', ini(), ini({ titre: 'Autre titre', corps: 'x' }))).toEqual([])
   })
+  it('resumerValeur : une personne désignée par l\'annuaire se résume par son identifiant', () => {
+    expect(resumerValeur('porteur', { annuaire: 'u-lea' })).toBe('u-lea')
+    expect(resumerValeur('porteur', { annuaire: 42 })).toBeNull()
+  })
   it('resumerValeur : jamais d\'objet brut', () => {
     expect(resumerValeur('sousEnveloppes', [])).toBe(0)
     expect(resumerValeur('sousEnveloppes', [{ montant: 10 }, { montant: 5 }])).toBe(15)

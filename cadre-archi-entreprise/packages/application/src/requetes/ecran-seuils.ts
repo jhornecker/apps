@@ -8,6 +8,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { Geste } from './notation-ecrans-sorties.ts'
 import { geste } from './notation-parc.ts'
+import { avecNoms, SortieNoms } from './noms.ts'
 import { etatSeuils, notationDe, type DepsSeuilsNotation } from './notation.ts'
 
 // Paramétrage des seuils de la notation (EPIC Q12, maquette 08) : écran (seuils, défauts, droits, historique lisible) et aperçu de l'effet
@@ -30,6 +31,8 @@ export const EcranSeuils = z.strictObject({
   historique: z.array(z.strictObject({
     le: Instant, par: z.string(), motif: z.string().nullable(), changements: z.array(z.strictObject({ cle: CleSeuil, avant: Valeur, apres: Valeur })),
   })),
+  /** Noms des auteurs de l'historique, par identifiant. */
+  noms: SortieNoms,
 })
 export type EcranSeuils = z.infer<typeof EcranSeuils>
 
@@ -74,12 +77,12 @@ export const lireEcranSeuils =
     if (!acces.ok) return acces
     const etat = await etatSeuils(deps)
     const journal = (await deps.journalSynchronisation?.lire()) ?? { dernier: null, erreur: null }
-    return ok({
+    return ok(await avecNoms(deps, {
       seuils: etat.seuils, defauts: SEUILS_NOTATION_PAR_DEFAUT, source: etat.source, erreur: etat.erreur,
       modifier: deps.seuilsNotation === undefined ? { permis: false, raison: 'desactivee' } : geste(acces.valeur, 'modifierSeuilsNotation'),
       synchronisation: { verrouille: deps.sourceCycleDeVie?.actif !== true, derniere: journal.dernier?.le ?? null },
       historique: historiqueSeuils(etat.modifications),
-    })
+    }))
   }
 
 export type EntreeApercuSeuils = { [K in Exclude<CleSeuil, 'synchronisationAuto'>]?: string | undefined }

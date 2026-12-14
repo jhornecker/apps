@@ -11,7 +11,8 @@ const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string, noms?:
   const v = source[cle]
   if (v === null || v === undefined) return undefined
   // Responsable : un identifiant d'annuaire rend le nom ; un texte libre ou un identifiant inconnu reste tel quel.
-  if (typeof v === 'string' && cle.startsWith('responsable')) return nomAffiche(noms, v)
+  // Auteur d'un geste (validée par, …) : son nom aussi (LLD annuaire-partout-suite § 2.1).
+  if (typeof v === 'string' && (cle.startsWith('responsable') || cle === 'validePar')) return nomAffiche(noms, v)
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
   // Personne désignée par l'annuaire : son nom (repli sur l'identifiant).
   if (estAnnuaire(v)) return nomAffiche(noms, v.annuaire)

@@ -107,6 +107,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
             v-model:utilisateurs="brouillon.utilisateurs"
             :modifiable="modifiable"
             :trace-utilisateurs="notation.notation.nombreUtilisateurs"
+            :noms="notation.noms"
           />
         </template>
         <template v-else>
@@ -187,6 +188,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
         <BlocARevoir
           :revue="lu.revue"
           :avis="lu.avis"
+          :noms="lu.noms"
         />
       </div>
     </div>

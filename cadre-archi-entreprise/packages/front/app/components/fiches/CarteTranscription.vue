@@ -9,6 +9,7 @@ import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import Carte from '~/components/socle/Carte.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { nomAffiche } from '~/utils/personnes'
 
 /**
  * Transcription de la séance : import (Teams par défaut, Plaud MCP en option, dépôt d'un fichier), résumé, texte repéré
@@ -113,7 +114,7 @@ const copier = async (): Promise<void> => {
       v-if="vue"
       class="resume"
     >
-      <p>{{ t('transcription.resume', { fournisseur: t(`transcription.fournisseurs.${vue.transcription.fournisseur}`), date: format.date(vue.transcription.importeLe), par: vue.transcription.importePar }) }}</p>
+      <p>{{ t('transcription.resume', { fournisseur: t(`transcription.fournisseurs.${vue.transcription.fournisseur}`), date: format.date(vue.transcription.importeLe), par: nomAffiche(vue.noms, vue.transcription.importePar) }) }}</p>
       <p>
         {{ vue.transcription.intervenants.length > 0 ? t('transcription.intervenants', { liste: vue.transcription.intervenants.join(', ') }) : t('transcription.aucun_intervenant') }}
         · {{ t('transcription.segments', { n: vue.transcription.segments.length }) }}

@@ -4,6 +4,7 @@ import {
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { AssistantAxe, PropositionEcran, PropositionsEcran } from './propositions-notation.ts'
+import { SortieNoms } from './noms.ts'
 
 // Sorties des requêtes des écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : le front affiche, il ne calcule rien.
 
@@ -150,6 +151,8 @@ export const OngletNotation = z.strictObject({
   propositions: PropositionsEcran.nullable(),
   /** `assistant` : demander ; `propositions` : retenir ou rejeter une proposition. */
   gestes: z.strictObject({ noter: Geste, revue: Geste, technologies: Geste, assistant: Geste, propositions: Geste }),
+  /** Noms des auteurs cités (saisie des critères, note retenue), par identifiant. */
+  noms: SortieNoms,
 })
 export type OngletNotation = z.infer<typeof OngletNotation>
 
@@ -160,6 +163,7 @@ export const SyntheseNotation = z.strictObject({
   /** Propositions de l'assistant en attente, avec leur effet sur la note proposée de l'axe (RG-IAN-07, audit M4). */
   assistant: z.array(PropositionEcran),
   noter: Geste,
+  noms: SortieNoms,
 })
 export type SyntheseNotation = z.infer<typeof SyntheseNotation>
 

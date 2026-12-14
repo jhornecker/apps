@@ -174,6 +174,8 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
   const membre = MEMBRE_RESUME.get(champ)
   if (membre !== undefined) return membreResume(valeur, membre[0], membre[1])
   if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted(comparerCodes).join(',')
+  // Personne désignée par l'annuaire (`{ annuaire: id }`) : son identifiant, que l'écran remplace par le nom (LLD annuaire-partout-suite § 2.1).
+  if (estObjet(valeur) && Object.keys(valeur).length === 1 && typeof valeur['annuaire'] === 'string') return valeur['annuaire']
   return scalaire(valeur) ? valeur : null
 }
 

@@ -9,6 +9,7 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { geste } from './notation-parc.ts'
+import { avecNoms } from './noms.ts'
 import { gesteAssistant, propositionsEcran } from './propositions-notation.ts'
 import { choixLus, entreesProposition, etatSeuils, notationDe, technologiesDe, type DepsSeuilsNotation } from './notation.ts'
 import type { ApercuNotation, OngletNotation, SyntheseNotation } from './notation-ecrans-sorties.ts'
@@ -84,7 +85,7 @@ export const lireOngletNotation =
     const techno = liensGerablesPour(app, u).some((l) => l.lien === 'utilise')
     const notation = notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.regles)
     const liees = new Set(ctx.technologies.map((t) => t.id as string))
-    return ok({
+    return ok(await avecNoms(deps, {
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
       notation,
       apercu: calculerApercu(app, ctx, choix),
@@ -101,7 +102,7 @@ export const lireOngletNotation =
         assistant: gesteAssistant(u, deps.assistant, 'demanderPropositionsNotation'),
         propositions: geste(u, 'retenirPropositionsNotation', 'ecarterPropositionNotation'),
       },
-    })
+    }))
   }
 
 export type EntreeApercuNotation = {
@@ -184,11 +185,11 @@ export const lireSyntheseNotation =
       .map((d) => ({ id: d.id, le: d.dateDecision ?? d.modifieLe }))
       .toSorted((a, b) => (a.le === b.le ? b.id.localeCompare(a.id) : a.le < b.le ? 1 : -1))[0] ?? null
     const notation = notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.regles)
-    return ok({
+    return ok(await avecNoms(deps, {
       notation,
       decisionTime,
       signaux: signauxEcran(notation, ctx.technologies, ctx.aujourdhui),
       assistant: (propositionsEcran(app, ctx)?.liste ?? []).filter((p) => p.etat === 'propose'),
       noter: geste(acces.valeur, 'renseignerCriteres', 'retenirNotes'),
-    })
+    }))
   }

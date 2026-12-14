@@ -3,6 +3,7 @@ import type { Geste } from '~/api/communs.types'
 import type { AxeApercu, Criticite, NotationApplication, SignalEcran, TechnologieUtilisee, TimeLigne } from '~/api/notation.types'
 import type { DispositionApi } from '~/utils/schemas'
 import type { GrapheApi, TraitLienApi } from '~/api/graphe.types'
+import type { NomsApi } from '~/utils/personnes'
 
 export type NiveauConformiteApi = 'conforme' | 'moyennement_conforme' | 'non_conforme' | 'non_applicable'
 export const NIVEAUX_CONFORMITE: readonly NiveauConformiteApi[] = ['conforme', 'moyennement_conforme', 'non_conforme', 'non_applicable']
@@ -25,6 +26,8 @@ export type SyntheseAdequationApi = {
   fonctionnelle: AxeSyntheseApi
   technique: AxeSyntheseApi
   gestes: { noterFonctionnelle: Geste; noterTechnique: Geste }
+  /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
+  noms?: NomsApi
 }
 
 export type AdequationFonctionnelleApi = {
@@ -36,6 +39,8 @@ export type AdequationFonctionnelleApi = {
   avis: AvisGeneralApi | null
   revue: RevueOngletApi
   gestes: { noter: Geste }
+  /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
+  noms?: NomsApi
 }
 
 export type VerdictApplicationApi = {
@@ -104,6 +109,8 @@ export type AdequationTechniqueApi = {
   avis: AvisGeneralApi | null
   revue: RevueOngletApi
   gestes: { noter: Geste; graphe: Geste; validerGraphe: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
+  /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
+  noms?: NomsApi
 }
 
 /** Saisie du brouillon envoyée à l'aperçu et à l'enregistrement : seuls les champs changés (un champ absent reste inchangé côté serveur). */
