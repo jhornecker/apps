@@ -147,7 +147,7 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           <template v-if="lecture.lots !== ''">
             {{ lecture.lots }} ·
           </template>
-          {{ calendrier.fin !== '' ? t('revue.budget.du_a', { debut: libelleTrimestre(calendrier.debut), fin: libelleTrimestre(calendrier.fin) }) : '' }}
+          {{ calendrier.fin !== '' && !porteA ? t('revue.budget.du_a', { debut: libelleTrimestre(calendrier.debut), fin: libelleTrimestre(calendrier.fin) }) : '' }}
         </p>
         <p
           v-if="!lecture"
@@ -253,7 +253,12 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           <template v-if="!porteA">
             {{ nomsLots }} ·
           </template>
-          {{ t('revue.budget.trimestres', { n: dureeEff }, dureeEff) }}
+          <template v-if="!porteA">
+            {{ t('revue.budget.trimestres', { n: dureeEff }, dureeEff) }}
+          </template>
+          <template v-else>
+            {{ t('revue.budget.montant_seul') }}
+          </template>
         </p>
       </div>
       <span

@@ -37,6 +37,7 @@
     "valide_en_porte_a": "validé en porte A",
     "avant_porte_a": "Budget avant la porte A",
     "aucun_avant": "aucun budget validé jusque-là",
+    "montant_seul": "montant seul",
     "chiffrage_macro": "chiffrage reste macro",
     "figee": "figée",
     "valide_le": "Validée le {date}",
