@@ -61,23 +61,24 @@ const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (
     class="geste"
     data-testid="geste-decision"
   >
-    <div class="haut">
-      <BandeauDecision
-        :fiche="fiche"
-        :retenue="aRendre ? undefined : retenue"
-        :titre="titre"
-        :date-seance="seance === undefined ? undefined : dates[seance]"
-      />
-      <button
-        v-if="aRendre && peutRendre"
-        type="button"
-        class="rendre-haut"
-        data-testid="rendre-haut"
-        @click="versRendre"
-      >
-        {{ t('geste_decision.rendre.bouton') }}
-      </button>
-    </div>
+    <BandeauDecision
+      :fiche="fiche"
+      :retenue="aRendre ? undefined : retenue"
+      :titre="titre"
+      :date-seance="seance === undefined ? undefined : dates[seance]"
+    >
+      <template #action>
+        <button
+          v-if="aRendre && peutRendre"
+          type="button"
+          class="rendre-haut"
+          data-testid="rendre-haut"
+          @click="versRendre"
+        >
+          {{ t('geste_decision.rendre.bouton') }}
+        </button>
+      </template>
+    </BandeauDecision>
     <section
       v-if="aRendre && savoir"
       class="savoir"
@@ -143,8 +144,7 @@ const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (
 
 <style scoped>
 .geste { display: grid; gap: 1rem; }
-.haut { position: relative; }
-.rendre-haut { position: absolute; top: 0.8rem; right: 1.1rem; font: inherit; font-weight: 600; padding: 0.35rem 0.9rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: var(--statut-attente); color: var(--couleur-sur-statut); cursor: pointer; }
+.rendre-haut { font: inherit; font-weight: 600; padding: 0.35rem 0.9rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: var(--statut-attente); color: var(--couleur-sur-statut); cursor: pointer; }
 .savoir { padding: 0.7rem 1rem; border: 1px solid var(--statut-ecart); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
 .savoir h2 { margin: 0 0 0.3rem; font-size: 1rem; }
 .savoir p { margin: 0; }
