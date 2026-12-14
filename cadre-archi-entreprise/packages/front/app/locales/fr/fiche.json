@@ -279,7 +279,7 @@
   "frise": {
     "titre": "Où en est l'initiative",
     "etape": "Étape {n} sur {total} : {etape}.",
-    "echeance": "Prochaine échéance : porte {porte} {quand}, {fournis} attendus sur {total}.",
+    "echeance": "Prochaine échéance : {revue} {quand}, {fournis} attendus sur {total}.",
     "au": "au {instance} du {date}{jours}",
     "sans_date": "sans date de séance",
     "dans": " (dans {n} jours)",

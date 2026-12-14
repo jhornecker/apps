@@ -334,6 +334,38 @@ def test_dossier_porte_contient_les_faits_les_attendus_les_alertes_et_la_mention
     assert "inconnu_futur" in tout
 
 
+REVUE = {
+    "id": "INI-009-E3",
+    "motif": "budget",
+    "precision": "Surcoût de migration",
+    "nature": "supplementaire",
+    "lots": {"tous": False, "lots": [{"id": "INI-009-L1", "titre": "Socle"}, {"id": "INI-009-L2", "titre": "Portail"}]},
+    "volet": {
+        "avant": {"montant": 290000, "duree_trimestres": 4},
+        "demande": {"montant": 40000, "duree_trimestres": 1},
+        "apres": {"montant": 330000, "duree_trimestres": 5},
+        "inchange": False,
+        "decision": "en_attente",
+    },
+}
+
+
+def test_dossier_de_revue_intermediaire_montre_le_motif_les_lots_couverts_et_le_volet_budget() -> None:
+    corps = {**PORTE, "porte": "intermediaire", "libelle": "Revue intermédiaire", "etat": "prevue", "narration_par_ia": False, "avis": None, "revue": REVUE}
+    r = client.post("/rendu/dossier-porte", json=corps)
+    assert r.status_code == 200
+    tout = "\n".join(textes(r.content))
+    for attendu in ("Dossier de revue · INI-009", "Revue intermédiaire · Revue intermédiaire", "Budget", "Surcoût de migration", "Demande supplémentaire", "INI-009-L1 Socle", "Validation budgétaire", "290 000 €", "40 000 €", "À rendre en séance"):
+        assert attendu in tout
+
+
+def test_dossier_de_revue_sans_volet_ni_lots_nommes() -> None:
+    revue = {**REVUE, "volet": None, "lots": {"tous": True, "lots": []}}
+    r = client.post("/rendu/dossier-porte", json={**PORTE, "porte": "intermediaire", "narration_par_ia": False, "avis": None, "revue": revue})
+    assert r.status_code == 200
+    assert "Tous les lots" in "\n".join(textes(r.content))
+
+
 def test_dossier_porte_sans_assistant_le_dit() -> None:
     r = client.post("/rendu/dossier-porte", json={**PORTE, "narration_par_ia": False, "avis": {"requis": True, "decision": "DEC-017", "avis": "favorable"}, "alertes": []})
     tout = "\n".join(textes(r.content))

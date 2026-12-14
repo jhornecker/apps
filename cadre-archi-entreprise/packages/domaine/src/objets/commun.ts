@@ -41,6 +41,16 @@ export const estPersonneDesignee = (p: PersonneDesignee | null | undefined, ...i
   return ref !== null && ids.includes(ref)
 }
 
+/**
+ * Lien externe : https seulement, hôte non vide, sans identifiants, espace, caractère de contrôle ni barre oblique inverse dans l'hôte, 2 000 caractères
+ * au plus (RG-MEP-014). Cadre ne le télécharge jamais.
+ */
+export const UrlHttps = z
+  .string()
+  .max(2000)
+  .regex(/^https:\/\/[^\s\p{Cc}/?#@:\\]+(?::\d{1,5})?(?:[/?#][^\s\p{Cc}]*)?$/u, { message: 'url_invalide' })
+export type UrlHttps = z.infer<typeof UrlHttps>
+
 const texteNonVide = z.string().trim().min(1)
 
 export const Commentaire = z.strictObject({

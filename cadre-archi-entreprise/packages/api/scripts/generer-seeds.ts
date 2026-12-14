@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DepotDocumentsFigesFichiers, DOSSIER_PAR_TYPE, ParametragePortefeuillesFichiers, serialiser } from '@cadre/adaptateur-fichiers'
 import { calculerLignes, DepotObjetsMemoire, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire } from '@cadre/application'
-import { avecCompletude, Cliche, type ClicheId, erreursCoherence, Objet, photographierBudget, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision } from '@cadre/domaine'
+import { avecCompletude, Cliche, type ClicheId, erreursCoherence, instantane, Objet, photographierBudget, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type EffetRevue, type Initiative, type RevueEngagement } from '@cadre/domaine'
 
 // `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
 const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
@@ -19,6 +19,8 @@ const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPat
 const ARCHI = 'a.durand'
 const PORTEUR = { commerce: 'm.martin', si: 'k.leroy', finance: 'l.petit', ops: 'j.roux' }
 const DECIDEUR = 'c.bernard'
+/** Le décideur des décisions de porte est une personne de l'annuaire (UX-E21, § 8.8), jamais un code d'instance. */
+const DECIDEUR_NOMME = { annuaire: DECIDEUR }
 
 const commun = (creeLe: string, creePar: string, modifieLe = creeLe) => ({ tags: [] as string[], creeLe, creePar, modifieLe, modifiePar: creePar })
 const comm = (auteur: string, date: string, texte: string) => ({ auteur, date, source: 'manuel' as const, texte })
@@ -325,7 +327,7 @@ type IniDef = {
   regles: [string, Evaluation][]; valeur?: Record<string, unknown>; corps: string
   /** Rattachement (L4-E01) : absent = « à rattacher » (alerte, jamais un blocage). */
   portefeuille?: string; origine?: string; dateSouhaitee?: string; demarrage?: string
-  lots?: { titre: string; statut: string; livrables?: string; liens?: object[]; demarrage?: string; equipe?: string }[]; compteurLots?: number
+  lots?: { id?: string; titre: string; statut: string; livrables?: string; liens?: object[]; demarrage?: string; dureeTrimestres?: number; equipe?: string }[]; compteurLots?: number
 }
 /** Rattachement et lots des initiatives de démonstration : trois portefeuilles, cinq origines, quelques lots avec dépendances. */
 const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'dateSouhaitee' | 'demarrage' | 'lots' | 'compteurLots'>> = {
@@ -337,9 +339,11 @@ const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'da
   'INI-003': { portefeuille: 'socle', origine: 'architecture', dateSouhaitee: '2027-T1', compteurLots: 1, lots: [
     { titre: 'Plateforme d\'événements', statut: 'planifie', livrables: 'Bus en production, catalogue d\'événements', liens: [{ type: 'touche', cible: 'APP-004', nature: 'cree' }] },
   ] },
-  'INI-004': { portefeuille: 'finance', origine: 'reglementaire', dateSouhaitee: '2027-T1', compteurLots: 3, lots: [
+  'INI-004': { portefeuille: 'finance', origine: 'reglementaire', dateSouhaitee: '2027-T1', compteurLots: 4, lots: [
     { titre: 'Émission des factures structurées', statut: 'en_cours', demarrage: '2026-T3', equipe: 'Facturation', livrables: 'Format Factur-X en émission' },
     { titre: 'Réception des factures fournisseurs', statut: 'a_planifier', demarrage: '2026-T2', liens: [{ type: 'depend_de', cible: 'INI-004-L1', nature: 'debut_debut', criticite: 'souhaitable' }] },
+    // L3 a été supprimé (le compteur garde son ID) ; L4 est le lot ajouté par la revue intermédiaire (UX-E21, § 3.1). Sa dépendance à L1 est posée par le scénario de la maquette.
+    { id: 'INI-004-L4', titre: 'Archivage légal des factures', statut: 'a_planifier', demarrage: '2027-T1', dureeTrimestres: 1, livrables: 'Coffre-fort numérique, restitution à 10 ans' },
   ] },
   'INI-005': { portefeuille: 'socle', origine: 'technique', dateSouhaitee: '2026-T3', demarrage: '2026-T3' },
   'INI-006': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2028-T1', demarrage: '2028-T1' },
@@ -349,37 +353,74 @@ const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'da
   'INI-010': { origine: 'technique' },
 }
 /**
- * Cycle de validation (L4-E10) : INI-001 a franchi la porte A et prépare la porte B (comité DSI de janvier) sans avis d'architecture
- * (alerte rouge) ; INI-004 a franchi les deux portes avec un avis favorable ; INI-007 a une complexité proposée, non validée.
- * Les autres initiatives gardent le cycle déduit de leur étape (migration) : `porte_non_tracee` le signale pour celles qui sont avancées.
+ * Revues d'engagement (UX-E21, LLD § 3.1) : les portes et revues des initiatives de démonstration, rangées dans l'initiative (`INI-001-E1`…). Chaque revue tranchée reçoit
+ * son `instantane`, calculé par le domaine (`instantane`) au moment de la validation du jeu ; les dates viennent des séances « Comité d'investissement » créées plus bas.
+ *   - INI-001 : porte A franchie (DEC-014), porte B préparée au comité d'investissement de janvier, sans avis (alerte rouge).
+ *   - INI-003 : bus d'événements en réalisation, **porte A non passée** (J4), porte B franchie à écart nul (sans décision tracée), revue intermédiaire en cours (arbitrage).
+ *   - INI-004 : porte A avec budget d'études (80 k€), porte B « validée en partie » sur les lots L1 et L2 (80 + 210 = 290 k€, DEC-016, avis DEC-017), revue intermédiaire confirmée
+ *     qui ajoute le lot L4 avec un budget relevé (290 + 540 = 830 k€, le coût alloué de l'initiative).
+ *   - INI-007 : complexité proposée, non validée (aucune revue : le scénario de la maquette prépare sa porte B).
+ * Les autres initiatives gardent le cycle déduit de leur étape. Le champ `portes` n'existe plus (R5) : les portes franchies sont les revues.
  */
-const VALIDATION_INI: Record<string, Record<string, unknown>> = {
+type RevueDef = Record<string, unknown> & { id: string }
+/** Ce que la décision a accordé quand c'est moins que la demande, pour l'instantané (écart au budget avant). */
+type AccordRevue = { montant?: number; dureeTrimestres?: number }
+const revue = (r: Record<string, unknown> & { id: string; type: 'a' | 'b' | 'intermediaire'; seance: string; creeLe: string }): RevueDef => ({
+  perimetre: { portee: 'initiative' }, motif: null, precision: null, instance: null, nature: null, budgetPropose: null, attendus: [], instantane: null,
+  avisArchi: null, avis: null, decision: null, issue: null, trancheeLe: null, creePar: ARCHI, ...r,
+})
+const propose = (montant: number | null, dureeTrimestres: number | null, ecartMontant: number | null, ecartDuree: number | null) => ({
+  avantVu: { montant, dureeTrimestres }, ecart: { montant: ecartMontant, dureeTrimestres: ecartDuree },
+})
+const REVUES_INI: Record<string, { compteur: number; revues: RevueDef[] }> = {
   'INI-001': {
-    complexite: 'complexe', complexiteProposee: 'complexe', complexiteValidePar: ARCHI,
-    portes: {
-      a: { decision: 'DEC-014', issue: 'go', franchieLe: '2026-09-15', prevue: '2026-09-15', instance: 'comite_portefeuille' },
-      b: {
-        prevue: '2027-01-21', instance: 'comite_dsi',
-        attendus: [
-          { code: 'cadrage', statut: 'fourni', note: 'Note de cadrage v1.2, validée par le métier' },
-          { code: 'hld', statut: 'partiel', note: 'v0.6 · flux partenaires à compléter' },
-          { code: 'analyse_secu', statut: 'non_demarre', note: '8 j prévus au T1 2027' },
-        ],
-      },
-    },
+    compteur: 2,
+    revues: [
+      revue({ id: 'INI-001-E1', type: 'a', seance: 'INS-05', creeLe: '2026-09-01', decision: 'DEC-014', issue: 'go', trancheeLe: '2026-09-15' }),
+      revue({ id: 'INI-001-E2', type: 'b', seance: 'INS-04', creeLe: '2026-11-10', attendus: [{ code: 'cadrage', statut: 'fourni', note: 'Note de cadrage v1.2, validée par le métier' }] }),
+    ],
   },
-  // Bus d'événements décidé : porte B franchie (sans décision tracée), cohérente avec le statut budget `engagee` (reliquat 2027).
-  'INI-003': { portes: { a: { issue: 'go', franchieLe: '2026-02-12', prevue: '2026-02-12', instance: 'comite_portefeuille' }, b: { issue: 'go', franchieLe: '2026-06-18', prevue: '2026-06-18', instance: 'comite_dsi' } } },
+  'INI-003': {
+    compteur: 2,
+    revues: [
+      revue({ id: 'INI-003-E1', type: 'b', seance: 'INS-08', creeLe: '2026-06-01', budgetPropose: propose(480_000, 4, 0, 0), issue: 'go', trancheeLe: '2026-06-18' }),
+      revue({
+        id: 'INI-003-E2', type: 'intermediaire', seance: 'INS-04', creeLe: '2026-11-24', motif: 'arbitrage', nature: 'supplementaire',
+        precision: 'Arbitrer l\'ordre des raccordements entre le bus et l\'ERP ; aucun budget supplémentaire demandé.', budgetPropose: propose(480_000, 4, 0, null),
+      }),
+    ],
+  },
   'INI-004': {
-    complexite: 'moyenne', complexiteProposee: 'moyenne', complexiteValidePar: ARCHI,
-    portes: {
-      a: { decision: 'DEC-015', issue: 'go', franchieLe: '2026-03-12', prevue: '2026-03-12', instance: 'comite_portefeuille' },
-      b: {
-        decision: 'DEC-016', issue: 'go_reserves', franchieLe: '2026-05-21', prevue: '2026-05-21', instance: 'comite_dsi', avisArchi: 'DEC-017', avis: 'favorable',
-        attendus: [{ code: 'cadrage', statut: 'fourni', note: null }, { code: 'chiffrage_ferme', statut: 'fourni', note: 'T1-T2 2027 fermés' }, { code: 'hld', statut: 'fourni', note: null }, { code: 'analyse_secu', statut: 'fourni', note: null }, { code: 'charge_transverse', statut: 'fourni', note: null }],
-      },
-    },
+    compteur: 3,
+    revues: [
+      revue({ id: 'INI-004-E1', type: 'a', seance: 'INS-06', creeLe: '2026-03-01', budgetPropose: propose(0, null, 80_000, null), decision: 'DEC-015', issue: 'go', trancheeLe: '2026-03-12' }),
+      revue({
+        id: 'INI-004-E2', type: 'b', seance: 'INS-07', creeLe: '2026-05-04', perimetre: { portee: 'lots', lots: ['INI-004-L1', 'INI-004-L2'] },
+        attendus: [{ code: 'cadrage', statut: 'fourni', note: null }], budgetPropose: propose(80_000, null, 350_000, 4),
+        avisArchi: 'DEC-017', avis: 'favorable', decision: 'DEC-016', issue: 'go_partiel', trancheeLe: '2026-05-21',
+      }),
+      revue({
+        id: 'INI-004-E3', type: 'intermediaire', seance: 'INS-09', creeLe: '2026-11-02', perimetre: { portee: 'lots', lots: ['INI-004-L4'] }, motif: 'perimetre', nature: 'supplementaire',
+        precision: 'Ajout du lot d\'archivage légal des factures, avec un budget relevé.', budgetPropose: propose(290_000, 4, 540_000, null), issue: 'confirme', trancheeLe: '2026-11-19',
+      }),
+    ],
   },
+}
+/** Accordé de la décision quand il diffère de la demande : la porte B d'INI-004 accorde 210 k€ sur les 350 k€ demandés (validé en partie). */
+const ACCORD_REVUES: Record<string, AccordRevue> = { 'INI-004-E2': { montant: 210_000, dureeTrimestres: 4 } }
+/** Budget du projet au moment de chaque revue tranchée (le « budget avant » du volet), par revue. */
+const BUDGET_AVANT: Record<string, { montant: number | null; dureeTrimestres: number | null }> = {
+  'INI-001-E1': { montant: null, dureeTrimestres: null },
+  'INI-003-E1': { montant: 480_000, dureeTrimestres: 4 },
+  'INI-004-E1': { montant: 0, dureeTrimestres: null },
+  'INI-004-E2': { montant: 80_000, dureeTrimestres: null },
+  'INI-004-E3': { montant: 290_000, dureeTrimestres: 4 },
+}
+const VALIDATION_INI: Record<string, Record<string, unknown>> = {
+  'INI-001': { complexite: 'complexe', complexiteProposee: 'complexe', complexiteValidePar: ARCHI },
+  // Bus d'événements décidé, porte B franchie : le projet est lancé (une revue intermédiaire suppose « en réalisation », RG-REV-03) ; la porte A est « non passée » (J4).
+  'INI-003': { validation: 'en_realisation' },
+  'INI-004': { complexite: 'moyenne', complexiteProposee: 'moyenne', complexiteValidePar: ARCHI },
   'INI-007': { complexiteProposee: 'moyenne' },
 }
 const INITIATIVES: IniDef[] = [
@@ -440,6 +481,7 @@ for (const d of INITIATIVES) {
     sponsor: d.sponsor, porteur: d.porteur, qualification: qualification(d.valides),
     valeur: d.valeur ?? {}, corps: d.corps,
     validation: validationDepuisStatut(d.statut), ...VALIDATION_INI[d.id],
+    ...(REVUES_INI[d.id] === undefined ? {} : { revues: REVUES_INI[d.id]?.revues, compteurRevues: REVUES_INI[d.id]?.compteur }),
     ...rattachement(d.id),
     ...PRIORITES_DEMO[d.id],
     ...BUDGET_DEMO[d.id],
@@ -551,11 +593,17 @@ for (const d of ADRS) {
 // --- Instances (comités) et décisions du registre (L4-E07) ------------------------------------------------------------------
 // Les comités sont les instances nommées par `parametrage/portefeuilles.yaml` (INS-01 à INS-03) ; les revues d'architecture
 // ci-dessus gardent leur ID d'avant le registre (`REV-AAAA-NN`), comme après la migration.
-const COMITES: { id: string; titre: string; typeInstance: 'comite_portefeuille' | 'comite_dsi'; portefeuille: string | null; date: string; statut: 'close' | 'planifiee'; duree: number }[] = [
+const COMITES: { id: string; titre: string; typeInstance: 'comite_portefeuille' | 'comite_investissement'; portefeuille: string | null; date: string; statut: 'close' | 'planifiee'; duree: number }[] = [
   { id: 'INS-01', titre: 'Comité du portefeuille Digital de décembre', typeInstance: 'comite_portefeuille', portefeuille: 'digital', date: '2026-12-10', statut: 'planifiee', duree: 90 },
   { id: 'INS-02', titre: 'Comité du portefeuille Finance de novembre', typeInstance: 'comite_portefeuille', portefeuille: 'finance', date: '2026-11-05', statut: 'close', duree: 60 },
   { id: 'INS-03', titre: 'Comité du portefeuille Socle technique de décembre', typeInstance: 'comite_portefeuille', portefeuille: 'socle', date: '2026-12-15', statut: 'planifiee', duree: 60 },
-  { id: 'INS-04', titre: 'Comité DSI de janvier', typeInstance: 'comite_dsi', portefeuille: null, date: '2027-01-21', statut: 'planifiee', duree: 120 },
+  // Comité d'investissement (UX-E21, J5) : séances globales (sans portefeuille), passées pour les revues tranchées, à venir pour celles qui se préparent.
+  { id: 'INS-04', titre: 'Comité d\'investissement de janvier', typeInstance: 'comite_investissement', portefeuille: null, date: '2027-01-21', statut: 'planifiee', duree: 120 },
+  { id: 'INS-05', titre: 'Comité d\'investissement de septembre', typeInstance: 'comite_investissement', portefeuille: null, date: '2026-09-15', statut: 'close', duree: 90 },
+  { id: 'INS-06', titre: 'Comité d\'investissement de mars', typeInstance: 'comite_investissement', portefeuille: null, date: '2026-03-12', statut: 'close', duree: 90 },
+  { id: 'INS-07', titre: 'Comité d\'investissement de mai', typeInstance: 'comite_investissement', portefeuille: null, date: '2026-05-21', statut: 'close', duree: 90 },
+  { id: 'INS-08', titre: 'Comité d\'investissement de juin', typeInstance: 'comite_investissement', portefeuille: null, date: '2026-06-18', statut: 'close', duree: 90 },
+  { id: 'INS-09', titre: 'Comité d\'investissement de novembre', typeInstance: 'comite_investissement', portefeuille: null, date: '2026-11-19', statut: 'close', duree: 90 },
 ]
 for (const c of COMITES) {
   ajouter({
@@ -593,15 +641,15 @@ decisionDuRegistre({
 // Décisions de porte et avis d'architecture (L4-E10) : les portes franchies de INI-001 (porte A) et INI-004 (portes A et B).
 const decisionValidation = (d: { id: string; typeDecision: 'porte' | 'avis_architecture'; titre: string; date: string; instance: string; portefeuille: string; liens: unknown[]; corps: string }): void =>
   ajouter({
-    ...commun(d.date, ARCHI, d.date), id: d.id, type: 'decision', typeDecision: d.typeDecision, titre: d.titre, statut: 'acceptee', decideur: DECIDEUR,
+    ...commun(d.date, ARCHI, d.date), id: d.id, type: 'decision', typeDecision: d.typeDecision, titre: d.titre, statut: 'acceptee', decideur: DECIDEUR_NOMME,
     typeInstance: d.instance, portefeuille: d.portefeuille, dateDecision: d.date, validePar: DECIDEUR, taches: [], arbitrage: null,
     trace: [{ date: d.date, auteur: DECIDEUR, nature: 'issue', issue: 'accepte', de: 'soumise', vers: 'acceptee', revue: null, motif: 'Attendus suffisants pour la porte.' }],
     liens: d.liens, corps: d.corps,
   })
-decisionValidation({ id: 'DEC-014', typeDecision: 'porte', titre: 'Porte A · Opportunité · INI-001', date: '2026-09-15', instance: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'franchit', cible: 'INI-001', porte: 'a', issue: 'go' }], corps: '## Porte A · Opportunité\n\nGo : le portail distributeur est cadré en avant-projet.\n' })
-decisionValidation({ id: 'DEC-015', typeDecision: 'porte', titre: 'Porte A · Opportunité · INI-004', date: '2026-03-12', instance: 'comite_portefeuille', portefeuille: 'finance', liens: [{ type: 'franchit', cible: 'INI-004', porte: 'a', issue: 'go' }], corps: '## Porte A · Opportunité\n\nGo : échéance réglementaire.\n' })
-decisionValidation({ id: 'DEC-016', typeDecision: 'porte', titre: 'Porte B · Lancement · INI-004', date: '2026-05-21', instance: 'comite_dsi', portefeuille: 'finance', liens: [{ type: 'franchit', cible: 'INI-004', porte: 'b', issue: 'go_reserves' }], corps: '## Porte B · Lancement\n\nGo avec réserves : documenter l\'API de facturation.\n' })
-decisionValidation({ id: 'DEC-017', typeDecision: 'avis_architecture', titre: 'Avis d\'architecture · INI-004', date: '2026-05-14', instance: 'revue_architecture', portefeuille: 'finance', liens: [{ type: 'avis_sur', cible: 'INI-004', avis: 'favorable' }], corps: '## Avis\n\nFavorable, sous réserve de la documentation OpenAPI.\n' })
+decisionValidation({ id: 'DEC-014', typeDecision: 'porte', titre: 'Porte A · Opportunité · INI-001', date: '2026-09-15', instance: 'comite_investissement', portefeuille: 'digital', liens: [{ type: 'franchit', cible: 'INI-001', revue: 'INI-001-E1', issue: 'go' }], corps: '## Porte A · Opportunité\n\nGo : le portail distributeur est cadré en avant-projet.\n' })
+decisionValidation({ id: 'DEC-015', typeDecision: 'porte', titre: 'Porte A · Opportunité · INI-004', date: '2026-03-12', instance: 'comite_investissement', portefeuille: 'finance', liens: [{ type: 'franchit', cible: 'INI-004', revue: 'INI-004-E1', issue: 'go' }], corps: '## Porte A · Opportunité\n\nGo : échéance réglementaire ; un budget d\'études de 80 k€ est accordé.\n' })
+decisionValidation({ id: 'DEC-016', typeDecision: 'porte', titre: 'Porte B · Lancement · INI-004', date: '2026-05-21', instance: 'comite_investissement', portefeuille: 'finance', liens: [{ type: 'franchit', cible: 'INI-004', revue: 'INI-004-E2', issue: 'go_partiel', montant: 210_000, dureeTrimestres: 4 }], corps: '## Porte B · Lancement\n\nValidé en partie : les lots 1 et 2 sont lancés avec 210 k€ accordés sur les 350 k€ demandés ; le lot 4 repasse en revue. À documenter : l\'API de facturation.\n' })
+decisionValidation({ id: 'DEC-017', typeDecision: 'avis_architecture', titre: 'Avis d\'architecture · INI-004', date: '2026-05-14', instance: 'revue_architecture', portefeuille: 'finance', liens: [{ type: 'avis_sur', cible: 'INI-004', revue: 'INI-004-E2', avis: 'favorable' }], corps: '## Avis\n\nFavorable, sous réserve de la documentation OpenAPI.\n' })
 
 // --- Non-conformités --------------------------------------------------------------------------------------------------------
 const NCS: [string, string, 'ouverte' | 'acceptee' | 'en_remediation' | 'levee', 'mineure' | 'moyenne' | 'majeure', 'instruction' | 'audit', string, string, string | null, string | null][] = [
@@ -686,10 +734,36 @@ ajouter({
 })
 
 // --- Validation puis écriture -----------------------------------------------------------------------------------------------
+/** Fige les revues tranchées d'une initiative (D20) : l'instantané est calculé par le domaine, sur l'état de l'initiative juste avant et juste après la revue. */
+const avecInstantanes = (ini: Initiative): Initiative => {
+  const tranchees = ini.revues.filter((r) => r.issue !== null && r.trancheeLe !== null).sort((x, y) => String(x.trancheeLe).localeCompare(String(y.trancheeLe)))
+  let revues: RevueEngagement[] = ini.revues
+  for (const r of tranchees) {
+    const issue = r.issue
+    const date = r.trancheeLe
+    const avantBudget = BUDGET_AVANT[r.id]
+    if (issue === null || date === null || avantBudget === undefined) throw new Error(`${r.id} : budget avant non défini pour l'instantané`)
+    const rang = tranchees.findIndex((t) => t.id === r.id)
+    const jusqueLa = new Set(tranchees.slice(0, rang + 1).map((t) => t.id))
+    // Cycle de validation au moment de la revue (la maturité du chiffrage en dépend) : avant la porte B on n'a que du macro.
+    const apresCycle = r.type === 'a' ? 'avant_projet' : 'en_realisation'
+    const avantCycle = r.type === 'a' ? 'idee' : r.type === 'b' ? 'avant_projet' : 'en_realisation'
+    const avant = { ...ini, validation: avantCycle as Initiative['validation'], revues: revues.filter((x) => !tranchees.some((t) => t.id === x.id) || jusqueLa.has(x.id)).map((x) => (x.id === r.id ? { ...x, issue: null, trancheeLe: null, decision: null } : x)) }
+    const apres = { ...ini, validation: apresCycle as Initiative['validation'], revues: revues.filter((x) => !tranchees.some((t) => t.id === x.id) || jusqueLa.has(x.id)) }
+    const accord = ACCORD_REVUES[r.id]
+    const effet: EffetRevue = {
+      decision: r.decision as EffetRevue['decision'], issue, date, ...(accord?.montant === undefined ? {} : { montant: accord.montant }),
+      ...(accord?.dureeTrimestres === undefined ? {} : { dureeTrimestres: accord.dureeTrimestres }), decideur: r.decision === null ? null : DECIDEUR_NOMME,
+    }
+    const figee = instantane(avant, apres, { ...r, instantane: null }, effet, { budget: null, attendus: { aujourdhui: date, budgetActif: true } }, avantBudget)
+    revues = revues.map((x) => (x.id === r.id ? { ...x, instantane: figee } : x))
+  }
+  return { ...ini, revues }
+}
 const objets = brut.map((o) => {
   const lu = Objet.safeParse(o.type === 'initiative' ? avecCompletude(Objet.parse(o) as never) : o)
   if (!lu.success) throw new Error(`${String(o['id'])} invalide : ${JSON.stringify(lu.error.issues[0])}`)
-  return lu.data
+  return lu.data.type === 'initiative' ? avecInstantanes(lu.data) : lu.data
 })
 const ids = new Set(objets.map((o) => o.id))
 if (ids.size !== objets.length) throw new Error('identifiants en double')
@@ -743,8 +817,10 @@ equipes:
 # Cycle de validation (L4-E10) : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
 complexites: [simple, moyenne, complexe]
 portes:
-  A: { libelle: Opportunité, attendus: [valeur, macro_chiffrage, complexite, archi_simple, portefeuille_origine], issues: [go, ajourne, no_go], instance: comite_portefeuille }
-  B: { libelle: Lancement, attendus: [cadrage, chiffrage_ferme, hld, analyse_secu, lots, charge_transverse], issues: [go, go_reserves, ajourne, no_go], instance: comite_dsi, prerequis: avis_architecture, trimestres_fermes: 2 }
+  A: { libelle: Opportunité, attendus: [valeur, macro_chiffrage, complexite, archi_simple, portefeuille_origine], issues: [go, ajourne, no_go], instance: comite_investissement }
+  B: { libelle: Lancement, attendus: [cadrage, chiffrage_ferme, hld, analyse_secu, lots, charge_transverse], issues: [go, go_reserves, go_partiel, ajourne, no_go], instance: comite_investissement, prerequis: avis_architecture, trimestres_fermes: 2 }
+revues:
+  intermediaire: { libelle: Revue intermédiaire, attendus: [budget_propose, avancement_lots, raf_reestime], issues: [confirme, reduit, refuse, suspendu, arrete], instance: comite_investissement }
 # Adhérences détectées (L4-E03) : seuil de proposition et poids des signaux ; un signal absent garde le poids de la spec.
 adherences:
   seuil: 4

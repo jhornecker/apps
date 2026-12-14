@@ -2,7 +2,7 @@
 id: INS-31
 type: instance
 statut: close
-type_instance: comite_portefeuille
+type_instance: comite_investissement
 organe: null
 portefeuille: finance
 date: 2025-11-20

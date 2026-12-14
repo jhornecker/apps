@@ -88,7 +88,7 @@ export type DonneesDossier = {
  * lui, mis en forme depuis les faits). Codes neutres : le service traduit. Aucun objet du domaine.
  */
 export type DonneesDossierPorte = {
-  readonly porte: 'a' | 'b'
+  readonly porte: 'a' | 'b' | 'intermediaire'
   readonly libelle: string
   readonly etat: string
   readonly issue: string | null
@@ -102,6 +102,26 @@ export type DonneesDossierPorte = {
   readonly attendus: readonly { readonly code: string; readonly statut: string; readonly note: string | null }[]
   readonly alertes: readonly { readonly code: string; readonly niveau: 'rouge' | 'orange' }[]
   readonly avis: { readonly requis: boolean; readonly decision: string | null; readonly avis: string | null } | null
+  /** Revue intermédiaire (UX-E21-R5, § 8.7) : motif, volet budget et lots couverts, calculés par le code. Absent pour la porte A. */
+  readonly revue?: DonneesRevueDossier
+}
+
+/** Volet d'une revue en codes et montants (nuls quand le budget n'est pas visible) ; la durée est en trimestres. */
+export type LigneVoletDossier = { readonly montant: number | null; readonly dureeTrimestres: number | null }
+
+export type DonneesRevueDossier = {
+  readonly id: string
+  readonly motif: string | null
+  readonly precision: string | null
+  readonly nature: string
+  readonly lots: { readonly tous: boolean; readonly lots: readonly { readonly id: string; readonly titre: string }[] }
+  readonly volet: {
+    readonly avant: LigneVoletDossier
+    readonly demande: LigneVoletDossier
+    readonly apres: LigneVoletDossier
+    readonly inchange: boolean
+    readonly decision: string
+  } | null
 }
 
 /**

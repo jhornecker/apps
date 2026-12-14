@@ -14,6 +14,7 @@ import { afficheEnArbre } from '~/utils/environnement'
 import type { FicheVue } from '~/utils/fiches/types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { DecisionRevueApi } from '~/api/revues.types'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { nomAffiche } from '~/utils/personnes'
 
@@ -24,7 +25,7 @@ import { nomAffiche } from '~/utils/personnes'
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
-const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number }>()
+const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number; decisionRevue?: DecisionRevueApi | null }>()
 
 /**
  * Initiative (UX-E20) : les « Caractéristiques » ne gardent que ce que l'en-tête et les autres blocs ne disent pas. Le début, la durée et la fin
@@ -39,7 +40,8 @@ const calendrier = computed(() => {
   return c.debut === null ? plage : t('fiche.calendrier_valeur', { plage, n: c.duree }, c.duree)
 })
 /** Décision de porte (UX-E21) : la fiche refondue remplace description, caractéristiques, arbre et jurisprudence. */
-const decisionPorte = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte')
+/** Une décision de porte sans revue d'engagement (refus `decision_sans_revue`) garde la fiche générique. */
+const decisionPorte = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && props.decisionRevue != null)
 const attributsInitiative = computed(() => {
   const gardes = props.fiche.attributs.filter((a) => !(RETIRES_INITIATIVE as readonly string[]).includes(a.cle))
   const lignes = gardes.map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), texte: formater(a), annuaire: a.cle === 'porteur' && typeof a.valeur === 'string' && props.fiche.noms?.[a.valeur] !== undefined, nom: a.cle === 'porteur' ? nomAffiche(props.fiche.noms, typeof a.valeur === 'string' ? a.valeur : null) : null }))
@@ -83,9 +85,11 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :empreinte="fiche.empreinte ?? undefined"
     />
     <FicheDecisionPorte
-      v-if="!edition && fiche.type === 'decision' && fiche.brut['typeDecision'] === 'porte'"
+      v-if="!edition && fiche.type === 'decision' && fiche.brut['typeDecision'] === 'porte' && decisionRevue"
       :fiche="fiche"
+      :vue="decisionRevue"
       :rendre="rendre"
+      @change="emit('change')"
     />
     <AlertesDecision
       v-if="!edition && fiche.type === 'decision'"

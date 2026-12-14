@@ -5,7 +5,9 @@ import CarteValeur from '~/components/fiches/CarteValeur.vue'
 import AxesValeur from '~/components/valeur/AxesValeur.vue'
 import CalculValeur from '~/components/valeur/CalculValeur.vue'
 import OngletValeur from '~/components/valeur/OngletValeur.vue'
-import CartePorte from '~/components/validation/CartePorte.vue'
+import CarteRevue from '~/components/validation/CarteRevue.vue'
+import type { RevueApi } from '~/api/revues.types'
+import { revueB } from './revues-fixtures'
 import { creerI18n } from '~/i18n/options'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { FicheVue } from '~/utils/fiches/types'
@@ -270,8 +272,14 @@ describe('synthèse de la fiche : carte Valeur', () => {
   })
 })
 
+// Les attendus de la porte B viennent du serveur (`lireRevues`) : on reprend les codes et statuts des fixtures générées pour en faire une revue.
+const revueDePorte = (porte: typeof F.revueB): RevueApi => revueB({
+  attendus: (porte['attendus'] as { code: string; statut: 'fourni' | 'partiel' | 'non_demarre' }[]).map((a) => ({ code: a.code, statut: a.statut, auto: false, force: false, note: null, indication: null, forcer: null })),
+})
+const monterCarte = (revue: RevueApi, valeurDeclaree: typeof F.valeurDeclaree) => mount(CarteRevue, { props: { revue, occupe: false, lots: [], budgetVisible: true, valeurDeclaree }, global: global() })
+
 describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
-  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => mount(CartePorte, { props: { porte: F.porteB, modifiable: true, occupe: false, deplie: true, seances: [], documents: {}, valeurDeclaree }, global: global() })
+  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => monterCarte(revueDePorte(F.revueB), valeurDeclaree)
   it('détail rendu par le serveur et lien « Compléter » vers l’onglet Valeur ; aucune liste de statut (attendu calculé)', () => {
     const w = monter(F.valeurDeclaree)
     expect(w.text()).toContain('3,5 / 5 · 4 notes sur 4 · valeur attendue décrite')
@@ -291,24 +299,24 @@ describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
 })
 
 describe('porte B : « on n’engage pas sans valeur » (RG-VPB-06)', () => {
-  const monter = (porte: typeof F.porteB) => mount(CartePorte, { props: { porte, modifiable: true, occupe: false, deplie: true, seances: [], documents: {}, valeurDeclaree: F.valeurDeclareeVide }, global: global() })
-  it('sans valeur déclarée, proposer un go est désactivé avec la raison du serveur ; ajourné reste permis', async () => {
-    const w = monter(F.porteBSansValeur)
+  it('le serveur refuse « go » sans valeur déclarée : l\'issue est grisée avec sa raison, les autres restent permises', async () => {
+    const refuse = { permis: false, raison: 'valeur_non_declaree' as const }
+    const revue = revueB({ gestes: { ...revueB().gestes, issuesProposables: [{ issue: 'go', geste: refuse }, { issue: 'go_reserves', geste: refuse }, { issue: 'ajourne', geste: { permis: true, raison: null } }, { issue: 'no_go', geste: { permis: true, raison: null } }] } })
+    const w = monterCarte(revue, F.valeurDeclareeVide)
     await w.find('.proposer > button').trigger('click')
     const items = w.findAll('.proposer [role="menuitem"]')
     const go = items.find((i) => i.text().startsWith('Go') && !i.text().startsWith('Go avec'))
     expect(go?.attributes('aria-disabled')).toBe('true')
     expect(go?.attributes('data-raison')).toBe('valeur_non_declaree')
-    expect(w.text()).toContain('notez les quatre axes de valeur pour franchir la porte B')
     await go?.trigger('click')
     expect(w.emitted('proposer')).toBeUndefined()
     await items.find((i) => i.text() === 'Ajourné')?.trigger('click')
-    expect(w.emitted('proposer')).toEqual([['b', 'ajourne']])
+    expect(w.emitted('proposer')).toEqual([['ajourne', null, null]])
   })
   it('valeur déclarée : go permis', async () => {
-    const w = monter(F.porteB)
+    const w = monterCarte(revueB(), F.valeurDeclaree)
     await w.find('.proposer > button').trigger('click')
     await w.findAll('.proposer [role="menuitem"]').find((i) => i.text() === 'Go')?.trigger('click')
-    expect(w.emitted('proposer')).toEqual([['b', 'go']])
+    expect(w.emitted('proposer')).toEqual([['go', null, null]])
   })
 })

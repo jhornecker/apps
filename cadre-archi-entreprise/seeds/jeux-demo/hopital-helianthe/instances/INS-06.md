@@ -2,7 +2,7 @@
 id: INS-06
 type: instance
 statut: close
-type_instance: comite_portefeuille
+type_instance: comite_investissement
 organe: null
 portefeuille: parcours
 date: 2026-10-15

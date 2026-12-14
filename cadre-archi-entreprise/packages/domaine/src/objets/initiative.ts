@@ -5,6 +5,7 @@ import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsMisesEnProduction } from '../mises-en-production.ts'
 import { champsValidation } from '../validation.ts'
+import { REVUES_MAX, RevueEngagement } from '../revues-engagement.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
 import { champsBudgetInitiative } from '../budget.ts'
 import { Priorite, Wsjf } from '../priorisation.ts'
@@ -142,6 +143,10 @@ export const Initiative = z.strictObject({
   ...champsMisesEnProduction,
   /** Cycle de validation, portes A et B et complexité (L4-E10, ADR projet « cycle de validation, portes et avis »). */
   ...champsValidation,
+  /** Revues d'engagement (UX-E21) : portes A et B et revues intermédiaires, rangées dans l'initiative comme les lots (`INI-001-E3`) ; omises du fichier tant que vides. */
+  revues: z.array(RevueEngagement).max(REVUES_MAX).default([]),
+  /** Dernier numéro de revue attribué : jamais décrémenté, donc un ID retiré n'est jamais réutilisé. */
+  compteurRevues: z.number().int().min(0).default(0),
   /** Confiance et surcharges transverses (extension Capacité, L5-E01) ; taille, charge et accompagnement sont calculés (UX-E20-F07). */
   ...champsCapaciteInitiative,
   /** Sous-enveloppes, coût alloué, run, démarrage, statut budget (extension Budget, UX-E04-F02) : omis du fichier tant que vides. */

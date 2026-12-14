@@ -74,8 +74,8 @@ type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|decrire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$)/
-const ECRITURE = /^(creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer)/
+const LECTURE = /^(lire|decrire|lister|comparer|preparer(?!Revue)|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$)/
+const ECRITURE = /^(forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -137,6 +137,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireOrdreConstruction: (c) => c.lireOrdreConstruction(),
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
   lireValidation: (c) => c.lireValidation({ id: INI }),
+  lireRevues: (c) => c.lireRevues({ id: INI }),
+  lireDecisionRevue: 'décision de revue (UX-E21) : lue par id de décision liée à une revue ; sans champ d\'extension, couverte par revues-lecture.test.ts',
   apercuValeur: (c) => c.apercuValeur({ id: INI }),
   apercuCalendrier: (c) => c.apercuCalendrier({ id: INI, saisie: { mode: 'debut', debut: '2027-T1', duree: 40 } }),
   lireAlertesDecision: (c) => c.lireAlertesDecision({ id: 'ADR-001' as never }),
@@ -217,7 +219,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   exporterSlideCoutEquipes: 'pptx (octets) : non JSON ; ses faits viennent de lireEcartEquipes, couvert',
   exporterListe: 'classeur xlsx ou csv (octets) : non JSON ; ses lignes viennent de listerObjets, couvert',
   exporterRoadmap: 'classeur xlsx (octets) : non JSON ; ses données viennent de lireRoadmapVues, couvert',
-  preparerDossierPorte: 'génère un document via le port de rendu à partir d\'un dossier : octets',
+  preparerDossierRevue: 'génère un document via le port de rendu à partir d\'un dossier : octets',
   obtenirGabarit: 'gabarit d\'import vide (octets)',
   listerLotsImport: 'lots d\'import déposés par l\'appelant : aucun objet du référentiel',
   lireLotImport: 'idem listerLotsImport',

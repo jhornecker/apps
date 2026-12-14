@@ -2,113 +2,72 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
+import { useApiRevues } from '~/api/revues'
 import Carte from '~/components/socle/Carte.vue'
 import AlertesValidation from './AlertesValidation.vue'
-import CartePorte from './CartePorte.vue'
-import VoletBudgetRevue from './VoletBudgetRevue.vue'
+import CarteRevue from './CarteRevue.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
-import { useApiInstances } from '~/api/instances'
-import { useApiMep } from '~/api/mep'
-import { useApiBudget } from '~/api/budget'
-import { lireCoutTotalDemande } from '~/utils/budget'
-import { apresAujourdhui, porteIgnoree } from '~/utils/gouvernance-onglet'
+import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import type { ModificationDemande } from './VoletBudgetRevue.vue'
+import type { IssueRevueApi, LotRevueApi, MotifRevueApi, RevueApi, RevuesApi, TypeRevueApi } from '~/api/revues.types'
+import { porteIgnoree } from '~/utils/gouvernance-onglet'
+import { statutDecisionRevue } from '~/utils/revues-engagement'
 import type { ValidationApi } from '~/utils/validation'
 import { nomAffiche } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { useGenerationDossier } from '~/composables/useGenerationDossier'
 
 /**
- * Onglet « Gouvernance » de la fiche d'une initiative (maquette 10) : parcours, une carte par porte (attendus, score indicatif,
- * décision, avis de la design authority), alertes et complexité. Tout est calculé par le serveur ; rien ne bloque. Sans l'extension
- * Capacité, aucune notion de charge n'est affichée. Les gestes ne sont proposés que si le serveur annonce l'initiative modifiable.
+ * Onglet « Gouvernance » de la fiche d'une initiative (maquette 10, branché sur les revues d'engagement en R6) : parcours, une carte par revue (porte A, porte B, revues
+ * intermédiaires : attendus, volet budgétaire, décision, avis de la Design Authority), alertes et complexité. Tout est calculé par le serveur (`lireRevues`, `lireValidation`) ;
+ * rien ne bloque. Les gestes ne sont proposés que si le serveur les annonce.
  */
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
 const api = useApiObjets()
+const apiRevues = useApiRevues()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<ValidationApi | undefined>(undefined)
+const revues = ref<RevuesApi | undefined>(undefined)
+/** Lots de l'initiative (choix du périmètre d'une demande) : lus sur la fiche. */
+const lots = ref<readonly LotRevueApi[]>([])
 const { erreur, dire } = useEnvoi()
 const message = ref('')
 const occupe = ref(false)
 const choix = ref('')
 const justification = ref('')
 const indisponible = ref(false)
-const generation = useGenerationDossier(() => props.id)
-const apiInstances = useApiInstances()
-const apiMep = useApiMep()
-const apiBudget = useApiBudget()
 const { date: formaterDate } = useFormat()
-const agendas = ref<{ typeInstance: string; seances: readonly { id: string; titre: string; date: string; statut: string }[] }[]>([])
-const documents = ref<{ hld?: boolean; securite?: boolean; conformite?: boolean }>({})
-/** Base des chiffres simulés du volet budgétaire (UX-E21, R1) : coût de build, lots et début de l'initiative. */
-const budget = ref<{ build: number; lots: readonly string[]; debut: string } | null>(null)
-/** Date de la porte A franchie, reprise par le volet budgétaire (« déjà validé · porte A du … »). */
-const dateA = computed(() => { const d = donnees.value?.portes.find((p) => p.code === 'a')?.franchieLe; return d ? formaterDate(d) : undefined })
-const chargerBudget = async (): Promise<void> => {
+
+const chargerLots = async (): Promise<void> => {
   try {
     const o = (await api.lireFiche({ id: props.id })).objet
-    const build = await lireCoutTotalDemande(apiBudget, props.id)
-    const lots = Array.isArray(o['lots']) ? (o['lots'] as { id: string }[]).map((l) => l.id) : []
-    budget.value = build !== null && build > 0 ? { build, lots, debut: typeof o['dateSouhaitee'] === 'string' ? o['dateSouhaitee'] : '' } : null
+    lots.value = Array.isArray(o['lots']) ? (o['lots'] as { id: string; titre: string; statut?: string }[]).filter((l) => l.statut !== 'abandonne').map((l) => ({ id: l.id, titre: l.titre })) : []
   } catch {
-    budget.value = null
+    lots.value = []
   }
 }
-const chargerContexte = async (): Promise<void> => {
-  void chargerBudget()
-  try { const lu = await apiInstances.lireAgenda(); agendas.value = Array.isArray(lu) ? lu : [] } catch { agendas.value = [] }
-  try {
-    const v = await apiMep.lireMisesEnProduction({ id: props.id })
-    documents.value = Object.fromEntries((Array.isArray(v.documents) ? v.documents : []).map((d) => [d.type, d.lien !== null]))
-  } catch { documents.value = {} }
-}
-/** Séances à venir de l'instance de la porte : le choix se fait dans le calendrier, jamais à la main. */
-const seancesDe = (instance: string): { id: string; date: string; titre: string }[] =>
-  (agendas.value.find((a) => a.typeInstance === instance)?.seances ?? [])
-    .filter((s) => s.statut === 'planifiee')
-    .map((s) => ({ id: s.id, date: s.date, titre: t('revue.instance_investissement') }))
-    .toSorted((a, b) => a.date.localeCompare(b.date))
-
 const charger = async (): Promise<void> => {
   try {
-    donnees.value = await api.lireValidation({ id: props.id })
+    const [v, r] = await Promise.all([api.lireValidation({ id: props.id }), apiRevues.lireRevues({ id: props.id })])
+    donnees.value = v
+    revues.value = r
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
   }
 }
-onMounted(() => { void charger(); void chargerContexte() })
-watch(() => props.id, () => { etat.value = 'chargement'; void charger(); void chargerContexte() })
+onMounted(() => { void charger(); void chargerLots() })
+watch(() => props.id, () => { etat.value = 'chargement'; void charger(); void chargerLots() })
 
-/** Séances des portes : « Comité d'investissement » (UX-E21, SIMULÉ : l'instance du serveur est encore le comité DSI ou portefeuille). */
-const libellesInstance = (code: string): string => (code === 'comite_dsi' || code === 'comite_portefeuille' ? t('revue.instance_investissement') : t(`validation.porte.instance.${code}`))
-const perimetreInter = ref('')
-const simuleInter = (): void => { message.value = t('revue.intermediaire.simule') }
-/** Décisions de l'initiative lues sur ses portes et son avis préalable (statuts annoncés par le serveur). */
-const decisions = computed(() => {
-  const l: { id: string; libelle: string; statut: string; date: string }[] = []
-  for (const p of donnees.value?.portes ?? []) {
-    if (p.decision !== null) l.push({ id: p.decision, libelle: t('validation.onglet.decision_porte', { porte: p.code.toUpperCase(), libelle: p.libelle }), statut: p.issue === 'no_go' ? 'refusee' : p.issue === 'ajourne' ? 'ajournee' : p.issue === 'go_reserves' ? 'partielle' : 'acceptee', date: p.franchieLe === null ? '' : formaterDate(p.franchieLe) })
-    const a = p.avis
-    if (a === null) continue
-    const id = a.decision ?? a.demande?.id
-    if (id !== undefined && id !== null) l.push({ id, libelle: t('validation.onglet.decision_avis'), statut: a.decision !== null ? 'rendue' : (a.demande?.statut ?? 'brouillon'), date: a.prochaineSeance ? formaterDate(a.prochaineSeance.date) : '' })
-  }
-  return l
-})
-/** Séances liées à l'initiative : celles choisies pour ses portes et celle de l'avis préalable. */
-const seancesLiees = computed(() => {
-  const l: { date: string; instance: string; usage: string }[] = []
-  for (const p of donnees.value?.portes ?? []) {
-    const a = p.avis?.prochaineSeance
-    if (a && apresAujourdhui(a.date)) l.push({ date: a.date, instance: t('validation.onglet.avis_da_sans_date'), usage: t('validation.onglet.seance_avis') })
-    if (p.issue !== null && p.franchieLe !== null) l.push({ date: p.franchieLe, instance: libellesInstance(p.instance), usage: t('validation.onglet.seance_porte', { porte: p.code.toUpperCase() }) })
-    if (p.prevue !== null && p.issue === null) l.push({ date: p.prevue, instance: libellesInstance(p.instance), usage: t('validation.onglet.seance_porte', { porte: p.code.toUpperCase() }) })
-  }
-  return l.toSorted((a, b) => a.date.localeCompare(b.date))
-})
+const ORDRE: Readonly<Record<TypeRevueApi, number>> = { a: 0, b: 1, intermediaire: 2 }
+/** Revues dans l'ordre de la frise : porte A, porte B, puis les revues intermédiaires. */
+const liste = computed<readonly RevueApi[]>(() => (revues.value?.revues ?? []).toSorted((a, b) => ORDRE[a.type] - ORDRE[b.type] || a.id.localeCompare(b.id)))
+const porteAbsente = (type: 'a' | 'b'): boolean => revues.value !== undefined && !liste.value.some((r) => r.type === type)
+const portesAPreparer = computed(() => (['a', 'b'] as const).filter((p) => porteAbsente(p)))
+const ignoree = (type: 'a' | 'b'): boolean => donnees.value !== undefined && porteIgnoree(type, donnees.value.parcours)
+const budgetVisible = computed(() => liste.value.some((r) => r.voletBudget?.avant.montant != null))
 
 const ecrire = async <T,>(appel: () => Promise<T>): Promise<T | undefined> => {
   if (occupe.value) return undefined
@@ -127,15 +86,35 @@ const ecrire = async <T,>(appel: () => Promise<T>): Promise<T | undefined> => {
   }
 }
 
-const planifier = (porte: string, date: string | null): Promise<unknown> => ecrire(() => api.planifierPorte({ id: props.id, porte, prevue: date }))
-const attendu = (porte: string, code: string, statut: string): Promise<unknown> => ecrire(() => api.renseignerAttendu({ id: props.id, porte, code, statut }))
-const proposer = async (porte: string, issue: string | null): Promise<void> => {
-  const r = await ecrire(() => api.proposerPorte({ id: props.id, porte, issue }))
-  if (r?.id !== undefined) message.value = t('validation.action.porte_proposee', { id: r.id })
+const planifier = (r: RevueApi, seance: string | null): Promise<unknown> => ecrire(() => apiRevues.modifierRevue({ id: props.id, revue: r.id, seance }))
+const attendu = (r: RevueApi, code: string, statut: string): Promise<unknown> => ecrire(() => apiRevues.renseignerAttendu({ id: props.id, revue: r.id, code, statut }))
+const forcer = (r: RevueApi, code: string, motif: string): Promise<unknown> => ecrire(() => apiRevues.forcerAttendu({ id: props.id, revue: r.id, code, motif }))
+/** Saisie de la demande : le front envoie ce que l'utilisateur a changé, le serveur recalcule le volet. */
+const modifier = (r: RevueApi, m: ModificationDemande): Promise<unknown> => {
+  const courant = r.budgetPropose?.ecart ?? r.voletBudget?.demande.ecart ?? { montant: null, dureeTrimestres: null }
+  const budget = 'montant' in m || 'duree' in m
+    ? { budgetPropose: { ecart: { montant: 'montant' in m ? m.montant ?? null : courant.montant, dureeTrimestres: 'duree' in m ? m.duree ?? null : courant.dureeTrimestres } } }
+    : {}
+  return ecrire(() => apiRevues.modifierRevue({ id: props.id, revue: r.id, ...(m.nature ? { nature: m.nature } : {}), ...(m.perimetre ? { perimetre: m.perimetre } : {}), ...budget }))
 }
-const demanderAvis = async (): Promise<void> => {
-  if ((await ecrire(() => api.demanderAvisArchitecture({ id: props.id }))) !== undefined) message.value = t('validation.action.avis_demande')
+const proposer = async (r: RevueApi, issue: IssueRevueApi | null, montant: number | null, duree: number | null): Promise<void> => {
+  const res = await ecrire(() => apiRevues.proposerDecisionRevue({ id: props.id, revue: r.id, issue, ...(montant === null ? {} : { montant }), ...(duree === null ? {} : { dureeTrimestres: duree }) }))
+  if (res?.id !== undefined) message.value = t('validation.action.porte_proposee', { id: res.id })
 }
+const demanderAvis = async (r: RevueApi): Promise<void> => {
+  if ((await ecrire(() => apiRevues.demanderAvisArchitecture({ id: props.id, revue: r.id }))) !== undefined) message.value = t('validation.action.avis_demande')
+}
+const preparer = (type: 'a' | 'b'): Promise<unknown> => ecrire(() => apiRevues.preparerRevue({ id: props.id, type }))
+
+// --- Demander une revue intermédiaire ---
+const MOTIFS: readonly MotifRevueApi[] = ['budget', 'perimetre', 'calendrier', 'arbitrage', 'autre']
+const motif = ref<MotifRevueApi>('budget')
+const precision = ref('')
+const demander = async (): Promise<void> => {
+  const ok = await ecrire(() => apiRevues.preparerRevue({ id: props.id, type: 'intermediaire', motif: motif.value, perimetre: { portee: 'initiative' }, ...(precision.value.trim() === '' ? {} : { precision: precision.value.trim() }) }))
+  if (ok !== undefined) { precision.value = ''; message.value = t('revue.demander.faite') }
+}
+
 const proposerComplexite = async (): Promise<void> => {
   indisponible.value = false
   justification.value = ''
@@ -146,17 +125,30 @@ const proposerComplexite = async (): Promise<void> => {
   if (r.propose !== null) choix.value = r.propose
 }
 const validerComplexite = (): Promise<unknown> => (choix.value === '' ? Promise.resolve(undefined) : ecrire(() => api.validerComplexite({ id: props.id, complexite: choix.value })))
-/** Porte à préparer : la première que l'initiative n'a pas franchie (la porte B une fois la porte A franchie). */
-/** La seule porte dépliée : la première ni tranchée ni grisée. */
-const prochaine = computed(() => donnees.value?.portes.find((p) => p.issue === null && !porteIgnoree(p, donnees.value?.parcours ?? []))?.code)
-const porteSuivante = computed(() => donnees.value?.portes.find((p) => p.issue === null)?.code ?? 'b')
-const preparerDossier = async (): Promise<void> => {
-  const porte = porteSuivante.value
-  const r = await generation.suivre(porte, () => ecrire(() => api.preparerDossierPorte({ initiative: props.id, porte })))
-  if (r === undefined) return
-  message.value = t('validation.action.dossier_pret', { porte: porte.toUpperCase(), nom: r.piece.nom }) + (r.degrade ? ` ${t('validation.action.dossier_degrade')}` : '')
-}
 const libelleComplexite = (code: string): string => (te(`validation.complexite.niveau.${code}`) ? t(`validation.complexite.niveau.${code}`) : code)
+
+const titreRevue = (r: RevueApi): string => (r.type === 'intermediaire' ? t('revue.titre.intermediaire') : r.libelle)
+const instance = (code: string): string => (te(`validation.porte.instance.${code}`) ? t(`validation.porte.instance.${code}`) : code)
+/** Décisions de l'initiative lues sur ses revues et leur avis préalable (statuts annoncés par le serveur). */
+const decisions = computed(() => {
+  const l: { id: string; libelle: string; statut: string; date: string }[] = []
+  for (const r of liste.value) {
+    if (r.decision !== null) l.push({ id: r.decision.id, libelle: titreRevue(r), statut: statutDecisionRevue(r), date: r.trancheeLe === null ? '' : formaterDate(r.trancheeLe) })
+    const a = r.avisPrealable
+    if (a.decision !== null) l.push({ id: a.decision, libelle: t('validation.onglet.decision_avis'), statut: a.etat === 'a_demander' || a.etat === 'demande' ? 'brouillon' : 'rendue', date: a.seance ? formaterDate(a.seance.date) : '' })
+  }
+  return l
+})
+/** Séances liées à l'initiative : celles choisies pour ses revues et celles de leur avis préalable. */
+const seancesLiees = computed(() => {
+  const l: { date: string; instance: string; usage: string }[] = []
+  for (const r of liste.value) {
+    if (r.seance !== null) l.push({ date: r.seance.date, instance: instance(r.seance.typeInstance), usage: titreRevue(r) })
+    const a = r.avisPrealable.seance
+    if (a !== null) l.push({ date: a.date, instance: instance(a.typeInstance), usage: t('validation.onglet.seance_avis') })
+  }
+  return l.toSorted((a, b) => a.date.localeCompare(b.date))
+})
 </script>
 
 <template>
@@ -171,17 +163,6 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
   >
     <MessageErreur :message="erreur" />
     <p
-      v-if="generation.porteEnCours.value !== null"
-      class="encours"
-      role="status"
-    >
-      <span
-        class="rond"
-        aria-hidden="true"
-      />
-      {{ t('validation.action.dossier_en_cours', { porte: generation.porteEnCours.value.toUpperCase() }) }}
-    </p>
-    <p
       v-if="message"
       class="message"
       role="status"
@@ -189,26 +170,22 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       {{ message }}
     </p>
 
-    <CartePorte
-      v-for="p in donnees.portes"
-      :key="p.code"
-      :porte="p"
-      :modifiable="donnees.modifiable"
+    <CarteRevue
+      v-for="r in liste"
+      :key="r.id"
+      :revue="r"
       :occupe="occupe"
-      :ignoree="porteIgnoree(p, donnees.parcours)"
-      :deplie="p.code === prochaine"
-      :seances="seancesDe(p.instance)"
-      :documents="documents"
+      :lots="lots"
       :complexite="donnees.complexite.valeur"
-      :maturite="donnees.maturiteChiffrage"
-      :dossier-en-cours="generation.porteEnCours.value !== null"
-      :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
-      :budget="budget ? { ...budget, dateA: dateA } : null"
-      @planifier="planifier"
-      @attendu="attendu"
-      @proposer="proposer"
-      @demander-avis="demanderAvis"
-      @preparer-dossier="preparerDossier"
+      :maturite="revues?.maturite"
+      :budget-visible="budgetVisible"
+      :valeur-declaree="r.type === 'b' ? donnees.valeurDeclaree : null"
+      @planifier="(s) => planifier(r, s)"
+      @attendu="(c, s) => attendu(r, c, s)"
+      @proposer="(i, m, d) => proposer(r, i, m, d)"
+      @demander-avis="demanderAvis(r)"
+      @modifier="(m) => modifier(r, m)"
+      @forcer="(c, m) => forcer(r, c, m)"
     >
       <template #complexite>
         <span
@@ -274,45 +251,77 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
           </form>
         </details>
       </template>
-    </CartePorte>
+    </CarteRevue>
 
-    <!-- Revue intermédiaire (UX-E21, R1) : même volet budgétaire, seulement pour un projet lancé. SIMULÉE : exemple affiché une fois la porte B franchie. -->
     <section
-      v-if="budget && donnees.portes.some((p) => p.code === 'b' && p.issue !== null)"
-      class="revue-intermediaire"
-      data-testid="revue-intermediaire"
+      v-for="p in portesAPreparer"
+      :key="p"
+      class="a-preparer"
+      :class="{ 'a-preparer--ignoree': ignoree(p) }"
+      :data-testid="`porte-${p}-a-preparer`"
     >
-      <h2>
-        {{ t('revue.intermediaire.titre') }}
-        <span class="pastille-orange">{{ t('revue.intermediaire.demandee') }}</span>
-        <span class="pastille-grise">{{ t('revue.intermediaire.perimetre', { lots: perimetreInter }) }}</span>
-      </h2>
-      <VoletBudgetRevue
-        variante="intermediaire"
-        :build="budget.build"
-        :lots="budget.lots"
-        :debut="budget.debut"
-        @perimetre="(v) => { perimetreInter = v }"
-      />
-      <p class="inter-seance">
-        {{ t('revue.intermediaire.seance_a_choisir') }}
-      </p>
-      <div class="gestes-inter">
-        <button
-          type="button"
-          class="principal"
-          @click="simuleInter"
-        >
-          {{ t('revue.intermediaire.preparer') }}
-        </button>
-        <button
-          type="button"
-          @click="simuleInter"
-        >
-          {{ t('revue.porte.proposer') }}
-        </button>
-      </div>
+      <h2>{{ t(ignoree(p) ? 'revue.porte.non_passee' : 'revue.porte.a_preparer', { porte: p.toUpperCase() }) }}</h2>
+      <button
+        v-if="!ignoree(p) && revues?.preparer.permis"
+        type="button"
+        :disabled="occupe"
+        @click="preparer(p)"
+      >
+        {{ t('revue.porte.preparer', { porte: p.toUpperCase() }) }}
+      </button>
     </section>
+
+    <Carte
+      v-if="revues"
+      :titre="t('revue.demander.titre')"
+    >
+      <BoutonGeste
+        v-if="!revues.preparer.permis"
+        :geste="revues.preparer"
+        :libelle="t('revue.demander.bouton')"
+        :occupe="occupe"
+      />
+      <details
+        v-else
+        class="demander"
+      >
+        <summary>{{ t('revue.demander.bouton') }}</summary>
+        <p class="meta">
+          {{ t('revue.demander.aide') }}
+        </p>
+        <form
+          class="complexite"
+          @submit.prevent="demander"
+        >
+          <label>{{ t('revue.demander.motif') }}
+            <select
+              v-model="motif"
+              :disabled="occupe"
+            >
+              <option
+                v-for="m in MOTIFS"
+                :key="m"
+                :value="m"
+              >{{ t(`revue.motif.${m}`) }}</option>
+            </select>
+          </label>
+          <label>{{ t('revue.demander.precision') }}
+            <input
+              v-model="precision"
+              type="text"
+              maxlength="500"
+              :disabled="occupe"
+            >
+          </label>
+          <button
+            type="submit"
+            :disabled="occupe"
+          >
+            {{ t('revue.demander.envoyer') }}
+          </button>
+        </form>
+      </details>
+    </Carte>
 
     <AlertesValidation
       :alertes="donnees.alertes"
@@ -392,6 +401,10 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
 @media (max-width: 1100px) { .bas { grid-template-columns: 1fr; } }
+.a-preparer { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; border: 1px dashed var(--bordure); border-radius: var(--rayon); }
+.a-preparer h2 { margin: 0; font-size: 1.05rem; }
+.a-preparer--ignoree { color: var(--texte-secondaire); opacity: 0.7; }
+.demander summary { cursor: pointer; font-weight: 600; }
 .revue-intermediaire { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); padding: 0.75rem 1rem; display: grid; gap: 0.6rem; }
 .revue-intermediaire h2 { margin: 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .pastille-orange, .pastille-grise { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; }

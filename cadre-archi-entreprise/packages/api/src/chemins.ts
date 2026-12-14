@@ -39,11 +39,6 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   marquerInitiativeLivree: P('/initiatives/:id/mark-delivered'),
   proposerComplexite: P('/initiatives/:id/propose-complexity'),
   validerComplexite: P('/initiatives/:id/validate-complexity'),
-  demanderAvisArchitecture: P('/initiatives/:id/request-architecture-opinion'),
-  preparerDossierPorte: P('/initiatives/:initiative/gates/:porte/prepare-file'),
-  planifierPorte: P('/initiatives/:id/gates/:porte/schedule'),
-  proposerPorte: P('/initiatives/:id/gates/:porte/propose'),
-  renseignerAttendu: P('/initiatives/:id/gates/:porte/expectations/:code/fill-in'),
   declarerDependance: P('/initiatives/:source/dependencies'),
   retirerDependance: D('/initiatives/:source/dependencies/:cible'),
   rattacherInitiative: P('/initiatives/:id/attach-portfolio'),
@@ -255,6 +250,19 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   confirmerProposition: P('/chat/conversations/:conversation/proposals/:proposition/confirm'),
   modifierProposition: M('/chat/conversations/:conversation/proposals/:proposition'),
   retirerFichierChat: D('/chat/conversations/:conversation/files/:fichier'),
+
+  // Revues d'engagement (UX-E21-R4) : chemins en anglais, gestes à l'infinitif en dernier segment
+  preparerRevue: P('/initiatives/:id/reviews'),
+  modifierRevue: M('/initiatives/:id/reviews/:revue'),
+  retirerRevue: P('/initiatives/:id/reviews/:revue/withdraw'),
+  renseignerAttenduRevue: M('/initiatives/:id/reviews/:revue/expectations/:code'),
+  forcerAttendu: P('/initiatives/:id/reviews/:revue/expectations/:code/force'),
+  demanderAvisArchitectureRevue: P('/initiatives/:id/reviews/:revue/request-opinion'),
+  proposerDecisionRevue: P('/initiatives/:id/reviews/:revue/propose-decision'),
+  preparerDossierRevue: P('/initiatives/:id/reviews/:revue/prepare-file'),
+  definirOptionsDecision: M('/decisions/committee/:decision/options'),
+  definirDocumentDecision: M('/decisions/committee/:decision/document'),
+  rendreDecisionRevue: P('/decisions/committee/:decision/render'),
 }
 
 /** Ancien chemin d'une commande. */

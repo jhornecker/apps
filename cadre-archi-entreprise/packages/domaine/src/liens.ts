@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { ObjetId, InstanceId, IniId } from './id.ts'
+import { ObjetId, InstanceId, IniId, RevueIniId } from './id.ts'
 import { attributsDependance, CibleDependance } from './dependances.ts'
 import { DateIso } from './temps.ts'
 import { attributsAdherence } from './adherences.ts'
-import { AvisArchitecture, CodePorte, IssuePorte } from './parametrage-validation.ts'
+import { AvisArchitecture, IssueRevue } from './parametrage-validation.ts'
 
 /**
  * Liens typés : un schéma d'attributs par type de lien (union discriminée sur `type`).
@@ -44,11 +44,17 @@ export const Lien = z.discriminatedUnion('type', [
   lien('viole', {}),
   lien('concerne', {}),
   lien('remediee_par', {}),
-  // Une décision de type `porte` propose l'issue d'une porte pour cette initiative ; son acceptation fait avancer le cycle de validation
-  // (ADR projet « cycle de validation, portes et avis »). `issue` : proposée, nulle tant que l'instance n'a pas tranché.
-  lien('franchit', { porte: CodePorte, issue: IssuePorte.nullable().default(null) }),
-  // Un avis d'architecture porte sur cette initiative ; accepté, il remplit le prérequis de la porte B.
-  lien('avis_sur', { avis: AvisArchitecture.nullable().default(null) }),
+  // Une décision de type `porte` propose l'issue d'une **revue d'engagement** de cette initiative (UX-E21) ; son acceptation (`rendreDecisionRevue`) tranche la revue et fait
+  // avancer le cycle de validation. `issue` : proposée, nulle tant que l'instance n'a pas tranché. Pour « réduit » et « suspendu » (et le montant accordé d'une porte), le
+  // lien porte le budget de l'issue : `montant` et `dureeTrimestres`, revalidés à l'acceptation. Un fichier qui porte encore `porte:` est refusé (Q6, aucune conversion).
+  lien('franchit', {
+    revue: RevueIniId,
+    issue: IssueRevue.nullable().default(null),
+    montant: z.number().finite().nullable().exactOptional(),
+    dureeTrimestres: z.number().int().min(1).max(40).nullable().exactOptional(),
+  }),
+  // Un avis d'architecture porte sur cette initiative ; accepté, il se rattache à la revue d'engagement qu'il éclaire (`revue`, requise : il remplit le prérequis de la porte B).
+  lien('avis_sur', { avis: AvisArchitecture.nullable().default(null), revue: RevueIniId }),
   // Dépendance d'une initiative (ou de son lot implicite) : cible initiative, lot ou décision (ADR projet « dépendances »). Posée par
   // `declarerDependance`, jamais à la main. Les liens d'un lot sont dans l'entrée de lot (`LienLot`), avec les mêmes attributs.
   z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance }),

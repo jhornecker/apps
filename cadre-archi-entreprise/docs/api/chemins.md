@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 200 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 206 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -112,7 +112,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/chat/conversations/{conversation}/files/{fichier}` | `POST /commandes/retirerFichierChat` | retirerFichierChat |
 | Retirer | DELETE `/chat/conversations/{id}` | `POST /commandes/supprimerConversation` | supprimerConversation |
 
-## `/decisions` (9)
+## `/decisions` (12)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -123,8 +123,11 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/decisions/adr/{id}/submit` | `POST /commandes/soumettreDecision` | soumettreDecision |
 | Créer | POST `/decisions/adr/draft` | `POST /commandes/redigerBrouillonDecision` | redigerBrouillonDecision |
 | Créer | POST `/decisions/adr/propose-arbitration` | `POST /commandes/proposerArbitrage` | proposerArbitrage |
+| Modifier | PATCH `/decisions/committee/{decision}/document` | `POST /commandes/definirDocumentDecision` | definirDocumentDecision |
+| Modifier | PATCH `/decisions/committee/{decision}/options` | `POST /commandes/definirOptionsDecision` | definirOptionsDecision |
 | Geste | POST `/decisions/adr/{id}/register-for-review` | `POST /commandes/inscrireAdrARevue` | inscrireAdrARevue |
 | Geste | POST `/decisions/adr/{id}/unregister` | `POST /commandes/desinscrireAdr` | desinscrireAdr |
+| Geste | POST `/decisions/committee/{decision}/render` | `POST /commandes/rendreDecisionRevue` | rendreDecisionRevue |
 
 ## `/gaps` (1)
 
@@ -164,7 +167,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/index/rebuild` | `POST /commandes/reindexer` | reindexer |
 
-## `/initiatives` (35)
+## `/initiatives` (38)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -173,13 +176,14 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/initiatives/{id}/change-stage` | `POST /commandes/changerEtapeInitiative` | changerEtapeInitiative |
 | Créer | POST `/initiatives/{id}/classify` | `POST /commandes/classerInitiative` | classerInitiative |
 | Créer | POST `/initiatives/{id}/fill-in-value` | `POST /commandes/renseignerValeur` | renseignerValeur |
-| Créer | POST `/initiatives/{id}/gates/{porte}/expectations/{code}/fill-in` | `POST /commandes/renseignerAttendu` | renseignerAttendu |
-| Créer | POST `/initiatives/{id}/gates/{porte}/propose` | `POST /commandes/proposerPorte` | proposerPorte |
-| Créer | POST `/initiatives/{id}/gates/{porte}/schedule` | `POST /commandes/planifierPorte` | planifierPorte |
 | Créer | POST `/initiatives/{id}/link` | `POST /commandes/lierInitiative` | lierInitiative |
 | Créer | POST `/initiatives/{id}/mark-delivered` | `POST /commandes/marquerInitiativeLivree` | marquerInitiativeLivree |
 | Créer | POST `/initiatives/{id}/propose-complexity` | `POST /commandes/proposerComplexite` | proposerComplexite |
-| Créer | POST `/initiatives/{id}/request-architecture-opinion` | `POST /commandes/demanderAvisArchitecture` | demanderAvisArchitecture |
+| Créer | POST `/initiatives/{id}/reviews` | `POST /commandes/preparerRevue` | preparerRevue |
+| Créer | POST `/initiatives/{id}/reviews/{revue}/expectations/{code}/force` | `POST /commandes/forcerAttendu` | forcerAttendu |
+| Créer | POST `/initiatives/{id}/reviews/{revue}/propose-decision` | `POST /commandes/proposerDecisionRevue` | proposerDecisionRevue |
+| Créer | POST `/initiatives/{id}/reviews/{revue}/request-opinion` | `POST /commandes/demanderAvisArchitectureRevue` | demanderAvisArchitectureRevue |
+| Créer | POST `/initiatives/{id}/reviews/{revue}/withdraw` | `POST /commandes/retirerRevue` | retirerRevue |
 | Créer | POST `/initiatives/{id}/rule-evaluations` | `POST /commandes/evaluerRegle` | evaluerRegle |
 | Créer | POST `/initiatives/{id}/validate-complexity` | `POST /commandes/validerComplexite` | validerComplexite |
 | Créer | POST `/initiatives/{initiative}/abandon` | `POST /commandes/abandonnerInitiative` | abandonnerInitiative |
@@ -196,13 +200,15 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/initiatives/{source}/dependencies` | `POST /commandes/declarerDependance` | declarerDependance |
 | Modifier | PATCH `/initiatives/{id}/calendrier` | `POST /commandes/definirCalendrier` | definirCalendrier |
 | Modifier | PATCH `/initiatives/{id}/priority` | `POST /commandes/definirPriorite` | definirPriorite |
+| Modifier | PATCH `/initiatives/{id}/reviews/{revue}` | `POST /commandes/modifierRevue` | modifierRevue |
+| Modifier | PATCH `/initiatives/{id}/reviews/{revue}/expectations/{code}` | `POST /commandes/renseignerAttenduRevue` | renseignerAttenduRevue |
 | Modifier | PATCH `/initiatives/{id}/value` | `POST /commandes/noterValeur` | noterValeur |
 | Modifier | PATCH `/initiatives/{id}/wsjf` | `POST /commandes/noterWsjf` | noterWsjf |
 | Modifier | PATCH `/initiatives/{initiative}/schemas/{niveau}` | `POST /commandes/enregistrerSchema` | enregistrerSchema |
 | Retirer | DELETE `/initiatives/{initiative}/schemas/{niveau}/target` | `POST /commandes/retirerCibleSchema` | retirerCibleSchema |
 | Retirer | DELETE `/initiatives/{source}/dependencies/{cible}` | `POST /commandes/retirerDependance` | retirerDependance |
 | Geste | POST `/initiatives/{id}/answer-qualification` | `POST /commandes/repondreQualification` | repondreQualification |
-| Geste | POST `/initiatives/{initiative}/gates/{porte}/prepare-file` | `POST /commandes/preparerDossierPorte` | preparerDossierPorte |
+| Geste | POST `/initiatives/{id}/reviews/{revue}/prepare-file` | `POST /commandes/preparerDossierRevue` | preparerDossierRevue |
 
 ## `/non-conformities` (7)
 

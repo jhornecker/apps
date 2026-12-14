@@ -1,66 +1,77 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { codeLot, dejaValidePorteA, demandeIntermediaire, demandePorteB, kEuros, perimetres } from '~/utils/revue-engagement-simulee'
-import { libelleTrimestre, resoudreCalendrier } from '~/utils/edition-rubriques'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import type { LigneVoletApi, LotRevueApi, MaturiteApi, NatureDemandeApi, PerimetreRevueApi, PerimetreSaisieApi, VoletBudgetApi } from '~/api/revues.types'
+import { codeLot, codesLots, eurosDepuisK, listeDe, lotsDuPerimetre } from '~/utils/revues-engagement'
 
 /**
- * Volet « Validation budgétaire » d'une porte ou d'une revue intermédiaire (UX-E21, R1) : quatre cases dans le même ordre, déjà validé, demande
- * (initiale ou supplémentaire), budget après, décision du comité. Une fois la décision rendue, le volet se fige : budget avant, demande, accordé,
- * budget du projet. SIMULÉ : les chiffres viennent de `utils/revue-engagement-simulee.ts`, rien n'est écrit (le serveur n'a pas encore `budgetPropose`).
+ * Volet « Validation budgétaire » (UX-E21, maquette R1, branché sur le serveur en R6) : quatre cases dans le même ordre. Avant la séance : déjà validé,
+ * demande (initiale ou supplémentaire), budget après, décision du comité. Après la séance, le volet est figé (instantané) : budget avant, demande,
+ * accordé, budget du projet. Le même composant sert la carte de la revue (onglet Gouvernance, avec saisie de la demande) et la fiche décision (lecture).
+ * Aucun calcul ici : tout vient de `voletBudget` côté serveur ; sans l'extension Budget, seules les durées existent.
  */
+export type ModificationDemande = { nature?: NatureDemandeApi; montant?: number | null; duree?: number | null; perimetre?: PerimetreSaisieApi }
 const props = defineProps<{
-  variante: 'porte' | 'intermediaire'
-  /** Coût de build de l'initiative, en euros (base des chiffres simulés). */
-  build: number
-  lots: readonly string[]
-  debut: string
+  volet: VoletBudgetApi
   figee?: boolean
-  /** Porte A : le volet se limite à la validation du premier budget. */
-  porteA?: boolean
-  accorde?: 'total' | 'partie' | 'refuse'
-  dateA?: string
+  /** Revue intermédiaire : titre des issues possibles et libellé « Porte A + Porte B » sans objet ici. */
+  perimetre: PerimetreRevueApi
+  horsDemande?: readonly LotRevueApi[]
+  /** Issues que le comité peut rendre (codes neutres), dites dans la case « Décision du comité ». */
+  issues?: readonly string[]
+  maturite?: MaturiteApi
+  /** Fiche décision : étiquette de l'option dont le volet suit les chiffres (« Option 1 »). */
+  option?: string
+  /** Fiche décision : le volet est en lecture, les chiffres suivent l'option au lieu d'être saisis. */
+  lecture?: boolean
+  /** Pastille d'en-tête (« chiffrage macro avant la porte B, ferme après »). */
+  entete?: string
   decideur?: string
-  valideeLe?: string
-  /** Fiche décision : le volet est en lecture, les chiffres suivent l'option (recommandée, puis retenue) au lieu d'être saisis. */
-  lecture?: { option: number; montant: number; duree: number; lots: string; horsDemande: readonly string[] }
+  /** Saisie de la demande sur la carte de la revue : lots de l'initiative et verrou pendant un envoi. */
+  edition?: { lots: readonly LotRevueApi[]; occupe: boolean }
 }>()
-const emit = defineEmits<{ perimetre: [libelle: string] }>()
-const { t } = useI18n()
+const emit = defineEmits<{ modifier: [modification: ModificationDemande] }>()
+const { t, locale } = useI18n()
+const { formaterMontantK } = useFormatBudget()
 
-const intermediaire = computed(() => props.variante === 'intermediaire')
-// Revue intermédiaire : budget déjà validé = porte A + part accordée à la porte B (60 %, comme l'état figé de la porte B).
-const deja = computed(() => (intermediaire.value ? dejaValidePorteA(props.build) + Math.round((demandePorteB(props.build) * 0.6) / 10_000) * 10_000 : props.porteA ? 0 : dejaValidePorteA(props.build)))
-const demandeBase = computed(() => (intermediaire.value ? demandeIntermediaire(props.build) : props.porteA ? dejaValidePorteA(props.build) : demandePorteB(props.build)))
-const type = ref<'initiale' | 'supplementaire'>(intermediaire.value ? 'supplementaire' : 'initiale')
-const montantK = ref(String(Math.round(demandeBase.value / 1000)))
-const demande = computed(() => (props.lecture ? props.lecture.montant : (Number(montantK.value.replaceAll(/\s/g, '')) || 0) * 1000))
-const choixPerimetres = computed(() => perimetres(props.lots))
-const perimetre = ref(intermediaire.value && choixPerimetres.value.some((p) => p.cle === 'dernier') ? 'dernier' : (choixPerimetres.value.find((p) => p.lots.length === (props.lots.length <= 2 ? props.lots.length : props.lots.length - 1))?.cle ?? ''))
-const duree = ref(intermediaire.value ? 2 : 3)
-const libellePerimetre = (p: { libelle: string; lots: readonly string[] }): string => (p.libelle === 'toute' ? t('revue.budget.toute') : t(p.lots.length === 1 ? 'revue.budget.lot' : 'revue.budget.lots', { liste: p.libelle }))
-const horsDemande = computed(() => {
-  if (props.lecture) return [...props.lecture.horsDemande]
-  const choisi = choixPerimetres.value.find((p) => p.cle === perimetre.value)
-  const tous = props.lots.map(codeLot)
-  return choisi === undefined ? [] : tous.filter((l) => !choisi.lots.includes(l))
-})
-const apres = computed(() => deja.value + demande.value)
-const accordeEuros = computed(() => (props.accorde === 'refuse' ? 0 : props.accorde === 'partie' ? Math.round(demande.value * 0.6 / 10_000) * 10_000 : demande.value))
-const dureeEff = computed(() => (props.lecture ? props.lecture.duree : duree.value))
-const calendrier = computed(() => resoudreCalendrier({ mode: 'debut', debut: props.debut, fin: '', duree: String(dureeEff.value), build: '', coutTrimestriel: null }))
-const accordeLibelle = computed(() => (props.accorde === 'refuse' ? t('revue.budget.refuse') : props.accorde === 'partie' ? t('revue.budget.en_partie') : t('revue.budget.en_totalite')))
-const nomsLots = computed(() => {
-  const choisi = choixPerimetres.value.find((p) => p.cle === perimetre.value)
-  return choisi === undefined ? '' : libellePerimetre(choisi)
-})
-/** La pastille « périmètre » du titre de la carte lit le choix de la liste : une seule source. */
-const libelleCourt = computed(() => {
-  const choisi = choixPerimetres.value.find((p) => p.cle === perimetre.value)
-  if (choisi === undefined) return ''
-  return choisi.libelle === 'toute' ? t('revue.budget.toute') : choisi.libelle.replaceAll(/, | et /g, ' + ')
-})
-watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
+/** Montant en k€ avec unité ; sans l'extension Budget (montant absent) : la durée seule. */
+const montant = (l: LigneVoletApi): string => (l.montant === null ? '' : formaterMontantK(l.montant))
+const duree = (n: number | null): string => (n === null ? '' : t('revue.budget.trimestres', { n }, n))
+const principal = (l: LigneVoletApi): string => (l.montant !== null ? montant(l) : duree(l.dureeTrimestres) || t('revue.budget.inchange'))
+const secondaire = (l: LigneVoletApi): string => (l.montant !== null ? duree(l.dureeTrimestres) : '')
+
+const lotsTexte = computed(() => (props.perimetre.portee === 'initiative' ? t('revue.budget.toute') : t(props.perimetre.lots.length === 1 ? 'revue.budget.lot' : 'revue.budget.lots', { liste: lotsDuPerimetre(props.perimetre, locale.value) })))
+const demande = computed(() => props.volet.demande.ecart)
+const decisionLibelle = computed(() => t(`revue.volet.decision.${props.volet.decision}`))
+const accordeLigne = computed(() => props.volet.accorde?.ecart ?? props.volet.demande.ecart)
+const accordeNature = computed(() => (props.volet.accorde === null || props.volet.accorde.enTotalite ? t('revue.budget.en_totalite') : t('revue.budget.en_partie')))
+const issuesTexte = computed(() => (props.issues ?? []).map((i) => t(`revue.issue.${i}`)).join(' · '))
+const chiffrage = computed(() => (props.maturite === undefined ? '' : t('revue.budget.chiffrage', { valeur: t(`validation.confiance.${props.maturite}`), lots: lotsTexte.value })))
+
+// --- Saisie de la demande (carte de la revue) ---
+const saisieMontant = ref('')
+watch(() => demande.value.montant, (m) => { saisieMontant.value = m === null ? '' : String(Math.round(m / 1000)) }, { immediate: true })
+const validerMontant = (): void => {
+  const euros = eurosDepuisK(saisieMontant.value)
+  if (euros !== demande.value.montant) emit('modifier', { montant: euros })
+}
+const choixDuree = computed(() => [...new Set([...Array.from({ length: 8 }, (_, i) => i + 1), ...(demande.value.dureeTrimestres === null ? [] : [demande.value.dureeTrimestres])])].toSorted((a, b) => a - b))
+const changerDuree = (e: Event): void => {
+  const v = (e.target as HTMLSelectElement).value
+  emit('modifier', { duree: v === '' ? null : Number(v) })
+}
+const tousLots = computed(() => props.edition?.lots ?? [])
+const choisis = computed(() => new Set(props.perimetre.portee === 'lots' ? codesLots(props.perimetre.lots) : []))
+const libelleChoix = computed(() => (props.perimetre.portee === 'initiative' ? t('revue.budget.toute') : listeDe(codesLots(props.perimetre.lots), locale.value)))
+const basculerLot = (lot: LotRevueApi, e: Event): void => {
+  const coche = (e.target as HTMLInputElement).checked
+  const ids = new Set(props.perimetre.portee === 'lots' ? props.perimetre.lots.map((l) => l.id) : [])
+  if (coche) ids.add(lot.id)
+  else ids.delete(lot.id)
+  emit('modifier', { perimetre: ids.size === 0 ? { portee: 'initiative' } : { portee: 'lots', lots: tousLots.value.filter((l) => ids.has(l.id)).map((l) => l.id) } })
+}
+const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initiative' } }) }
 </script>
 
 <template>
@@ -68,23 +79,20 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
     class="volet"
     :class="{ 'volet--fige': figee }"
     data-testid="volet-budget"
+    :aria-label="t('revue.budget.titre')"
   >
-    <h3 v-if="figee">
-      {{ t('revue.budget.titre') }}
-      <span class="note-bleue">{{ t('revue.budget.figee') }}</span>
-      <span
-        v-if="valideeLe"
-        class="note-bleue"
-      >{{ t('revue.budget.valide_le', { date: valideeLe }) }}</span>
-    </h3>
-    <h3 v-else>
+    <h3>
       {{ t('revue.budget.titre') }}
       <span
-        v-if="!intermediaire"
+        v-if="figee"
         class="note-bleue"
-      >{{ t('revue.budget.macro_ferme') }}</span>
+      >{{ t('revue.budget.figee') }}</span>
       <span
-        v-if="lecture"
+        v-else-if="entete"
+        class="note-bleue"
+      >{{ entete }}</span>
+      <span
+        v-if="lecture && !figee"
         class="note-bleue"
       >{{ t('revue.budget.suit_option') }}</span>
     </h3>
@@ -98,10 +106,12 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           {{ t('revue.budget.deja_valide') }}
         </p>
         <p class="montant">
-          {{ kEuros(deja) }}
+          {{ principal(volet.avant) }}
         </p>
         <p class="detail">
-          {{ intermediaire ? t('revue.budget.deja_valide_portes') : t('revue.budget.deja_valide_porte_a', { date: dateA ?? '15/10/2026' }) }}
+          {{ secondaire(volet.avant) }}<template v-if="secondaire(volet.avant)">
+            ·
+          </template>{{ t('revue.budget.repris') }}
         </p>
       </div>
       <span
@@ -110,85 +120,98 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
       >{{ '+' }}</span>
       <div class="case case--demande">
         <p class="etiquette">
-          {{ lecture ? t('revue.decision.demande_option', { n: lecture.option }) : t('revue.budget.demande') }}
+          {{ option ? t('revue.budget.demande_option', { nature: t(`revue.budget.${volet.demande.nature}`), option }) : t('revue.budget.demande') }}
         </p>
         <div
-          v-if="!lecture"
+          v-if="edition"
           class="bascule"
           role="group"
+          :aria-label="t('revue.budget.nature')"
         >
           <button
+            v-for="n in (['initiale', 'supplementaire'] as const)"
+            :key="n"
             type="button"
-            :class="{ actif: type === 'initiale' }"
-            :aria-pressed="type === 'initiale'"
-            @click="type = 'initiale'"
+            :class="{ actif: volet.demande.nature === n }"
+            :aria-pressed="volet.demande.nature === n"
+            :disabled="edition.occupe"
+            @click="volet.demande.nature !== n && emit('modifier', { nature: n })"
           >
-            {{ t('revue.budget.initiale') }}
-          </button>
-          <button
-            type="button"
-            :class="{ actif: type === 'supplementaire' }"
-            :aria-pressed="type === 'supplementaire'"
-            @click="type = 'supplementaire'"
-          >
-            {{ t('revue.budget.supplementaire') }}
+            {{ t(`revue.budget.${n}`) }}
           </button>
         </div>
         <p
-          v-if="lecture"
-          class="montant"
-        >
-          {{ kEuros(lecture.montant) }}
-        </p>
-        <p
-          v-if="lecture"
-          class="detail"
-        >
-          <template v-if="lecture.lots !== ''">
-            {{ lecture.lots }} ·
-          </template>
-          {{ calendrier.fin !== '' && !porteA ? t('revue.budget.du_a', { debut: libelleTrimestre(calendrier.debut), fin: libelleTrimestre(calendrier.fin) }) : '' }}
-        </p>
-        <p
-          v-if="!lecture"
+          v-if="edition && volet.avant.montant !== null"
           class="montant"
         >
           <input
-            v-model="montantK"
+            v-model="saisieMontant"
             type="text"
             inputmode="numeric"
             class="saisie-montant"
+            :disabled="edition.occupe"
             :aria-label="t('revue.budget.montant')"
+            @change="validerMontant"
+            @keydown.enter.prevent="validerMontant"
           > {{ t('revue.budget.unite') }}
         </p>
         <p
-          v-if="!lecture"
+          v-else
+          class="montant"
+        >
+          {{ volet.inchange ? t('revue.budget.inchange') : principal(demande) }}
+        </p>
+        <div
+          v-if="edition"
           class="reglages"
         >
-          <label>{{ t('revue.budget.perimetre') }}
-            <select v-model="perimetre">
-              <option
-                v-for="p in choixPerimetres"
-                :key="p.cle"
-                :value="p.cle"
-              >{{ libellePerimetre(p) }}</option>
-            </select>
-          </label>
+          <details class="perimetre">
+            <summary>{{ t('revue.budget.perimetre') }} : <strong>{{ libelleChoix }}</strong></summary>
+            <fieldset :disabled="edition.occupe">
+              <legend class="sr">
+                {{ t('revue.budget.perimetre') }}
+              </legend>
+              <label>
+                <input
+                  type="radio"
+                  :checked="perimetre.portee === 'initiative'"
+                  @change="toutePortee"
+                > {{ t('revue.budget.toute') }}
+              </label>
+              <label
+                v-for="l in tousLots"
+                :key="l.id"
+              >
+                <input
+                  type="checkbox"
+                  :checked="choisis.has(codeLot(l.id))"
+                  @change="basculerLot(l, $event)"
+                > {{ codeLot(l.id) }} · {{ l.titre }}
+              </label>
+            </fieldset>
+          </details>
           <label>{{ t('revue.budget.duree') }}
-            <select v-model.number="duree">
+            <select
+              :value="demande.dureeTrimestres ?? ''"
+              :disabled="edition.occupe"
+              @change="changerDuree"
+            >
+              <option value="">—</option>
               <option
-                v-for="n in 8"
+                v-for="n in choixDuree"
                 :key="n"
                 :value="n"
               >{{ t('revue.budget.trimestres', { n }, n) }}</option>
             </select>
           </label>
-        </p>
+        </div>
         <p
-          v-if="calendrier.fin !== '' && !lecture"
+          v-else
           class="detail"
         >
-          {{ t('revue.budget.fin_recalculee', { debut: libelleTrimestre(calendrier.debut), fin: libelleTrimestre(calendrier.fin) }) }}
+          {{ lotsTexte }}<template v-if="demande.montant !== null && demande.dureeTrimestres !== null">
+            · {{ duree(demande.dureeTrimestres) }}
+          </template>
         </p>
       </div>
       <span
@@ -200,10 +223,12 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           {{ t('revue.budget.apres') }}
         </p>
         <p class="montant">
-          {{ kEuros(apres) }}
+          {{ principal(volet.apres) }}
         </p>
         <p class="detail">
-          {{ t('revue.budget.apres_si') }}
+          {{ secondaire(volet.apres) }}<template v-if="secondaire(volet.apres)">
+            ·
+          </template>{{ t('revue.budget.apres_si') }}
         </p>
       </div>
       <span
@@ -215,10 +240,13 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           {{ t('revue.budget.decision') }}
         </p>
         <p class="montant montant--attente">
-          {{ t('revue.budget.a_rendre') }}
+          {{ volet.decision === 'en_attente' ? t('revue.budget.a_rendre') : decisionLibelle }}
         </p>
-        <p class="detail">
-          {{ intermediaire ? t('revue.budget.issues_intermediaire') : t('revue.budget.issues_porte') }}
+        <p
+          v-if="issuesTexte"
+          class="detail"
+        >
+          {{ issuesTexte }}
         </p>
       </div>
     </div>
@@ -229,13 +257,13 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
     >
       <div class="case">
         <p class="etiquette">
-          {{ t(porteA ? 'revue.budget.avant_porte_a' : 'revue.budget.avant') }}
+          {{ t('revue.budget.avant') }}
         </p>
         <p class="montant">
-          {{ kEuros(deja) }}
+          {{ principal(volet.avant) }}
         </p>
         <p class="detail">
-          {{ porteA ? t('revue.budget.aucun_avant') : t('revue.budget.valide_en_porte_a') }}
+          {{ secondaire(volet.avant) }}
         </p>
       </div>
       <span
@@ -244,20 +272,14 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
       >{{ '+' }}</span>
       <div class="case">
         <p class="etiquette">
-          {{ t('revue.budget.demande_initiale') }}
+          {{ t(`revue.budget.demande_${volet.demande.nature}`) }}
         </p>
         <p class="montant">
-          {{ kEuros(demande) }}
+          {{ volet.inchange ? t('revue.budget.inchange') : principal(demande) }}
         </p>
         <p class="detail">
-          <template v-if="!porteA">
-            {{ nomsLots }} ·
-          </template>
-          <template v-if="!porteA">
-            {{ t('revue.budget.trimestres', { n: dureeEff }, dureeEff) }}
-          </template>
-          <template v-else>
-            {{ t('revue.budget.montant_seul') }}
+          {{ lotsTexte }}<template v-if="demande.montant !== null && demande.dureeTrimestres !== null">
+            · {{ duree(demande.dureeTrimestres) }}
           </template>
         </p>
       </div>
@@ -270,10 +292,10 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           {{ t('revue.budget.accorde') }}
         </p>
         <p class="montant montant--vert">
-          {{ kEuros(accordeEuros) }}
+          {{ volet.decision === 'refuse' || volet.decision === 'reporte' ? t('revue.budget.rien') : principal(accordeLigne) }}
         </p>
         <p class="detail">
-          {{ accordeLibelle }}<template v-if="decideur">
+          {{ accordeNature }}<template v-if="decideur">
             · {{ t('revue.budget.par', { nom: decideur }) }}
           </template>
         </p>
@@ -287,19 +309,22 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
           {{ t('revue.budget.budget_projet') }}
         </p>
         <p class="montant">
-          {{ kEuros(deja + accordeEuros) }}
+          {{ principal(volet.apres) }}
         </p>
         <p class="detail">
-          <strong class="vert">{{ accorde === 'partie' ? t('revue.budget.valide_en_partie') : t('revue.budget.valide') }}</strong> · {{ porteA ? t('revue.budget.chiffrage_macro') : t('revue.budget.chiffrage_ferme', { lots: nomsLots }) }}
+          <strong class="vert">{{ decisionLibelle }}</strong><template v-if="chiffrage">
+            · {{ chiffrage }}
+          </template>
         </p>
       </div>
     </div>
 
     <p
-      v-if="!figee && !intermediaire && horsDemande.length > 0"
+      v-if="!figee && horsDemande && horsDemande.length > 0"
       class="hors"
+      data-testid="hors-demande"
     >
-      <strong>{{ t('revue.budget.hors_demande', { lots: horsDemande.join(', ') }) }}</strong>
+      <strong>{{ t('revue.budget.hors_demande', { lots: listeDe(codesLots(horsDemande), locale), n: horsDemande.length }, horsDemande.length) }}</strong>
     </p>
   </section>
 </template>
@@ -308,7 +333,6 @@ watch(libelleCourt, (v) => { emit('perimetre', v) }, { immediate: true })
 .volet { margin-top: 0.75rem; display: grid; gap: 0.75rem; padding: 0.9rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: color-mix(in srgb, var(--couleur-accent) 4%, var(--surface)); }
 h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .note-bleue { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); color: var(--couleur-accent); }
-.simule { font-size: 0.75rem; font-weight: 600; color: var(--texte-secondaire); border: 1px dashed var(--bordure); border-radius: 999px; padding: 0.05rem 0.5rem; }
 .cases { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.5fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5rem; align-items: stretch; }
 .volet--fige .cases { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr) auto minmax(0, 1fr) auto minmax(0, 1.3fr); }
 .case { display: grid; align-content: start; gap: 0.3rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); min-width: 0; }
@@ -325,9 +349,12 @@ h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: ce
 .bascule button.actif { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .saisie-montant { font: inherit; font-weight: 700; width: 6ch; text-align: right; padding: 0.1rem 0.3rem; border: 1px solid transparent; border-radius: var(--rayon-petit); background: transparent; color: inherit; }
 .saisie-montant:hover, .saisie-montant:focus { border-color: var(--bordure); background: var(--surface); }
-.reglages { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+.reglages { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.875rem; color: var(--texte-secondaire); align-items: center; }
 .reglages label { display: inline-flex; align-items: center; gap: 0.4rem; }
 .reglages select { font: inherit; padding: 0.15rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.perimetre summary { cursor: pointer; }
+.perimetre fieldset { display: grid; gap: 0.25rem; margin: 0.4rem 0 0; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .hors { margin: 0; padding: 0.55rem 0.8rem; border-left: 4px solid var(--statut-attente); background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); font-size: 0.9rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 900px) { .cases, .volet--fige .cases { grid-template-columns: 1fr; } .signe { display: none; } }
 </style>

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { DateIso } from './temps.ts'
+import type { EtatRevueEngagement } from './revues-lecture.ts'
+import type { TypeRevue } from './parametrage-validation.ts'
 import { joursEntre, type EtatPorte } from './validation.ts'
 
 /**
@@ -20,17 +22,18 @@ export type CodeEtapeParcours = (typeof CODES_ETAPE_PARCOURS)[number]
 export const SEUIL_METEO_ORAGE = { jours: 14, pourcent: 50 } as const
 export const SEUIL_METEO_NUAGE = { jours: 30, pourcent: 80 } as const
 
-const PORTES_OUVERTES: readonly EtatPorte[] = ['prevue', 'a_preparer', 'ajournee']
+/** Échéance encore à tenir : une porte (ou revue) prévue, à planifier ou à préparer. */
+const PORTES_OUVERTES: readonly (EtatPorte | EtatRevueEngagement)[] = ['prevue', 'a_preparer', 'ajournee', 'a_planifier']
 
 export type EntreeMeteo = {
   readonly parcours: readonly { readonly code: CodeEtapeParcours; readonly etat: 'fait' | 'courant' | 'a_venir' }[]
-  readonly portes: readonly { readonly code: 'a' | 'b'; readonly etat: EtatPorte; readonly prevue: DateIso | null; readonly pourcent: number }[]
+  readonly portes: readonly { readonly code: TypeRevue; readonly etat: EtatPorte | EtatRevueEngagement; readonly prevue: DateIso | null; readonly pourcent: number }[]
   readonly alertes: readonly { readonly niveau: 'rouge' | 'orange' }[]
 }
 
 export type SyntheseGouvernance = {
   readonly etape: CodeEtapeParcours | null
-  readonly prochaine: { readonly porte: 'a' | 'b'; readonly date: DateIso; readonly jours: number; readonly pourcent: number } | null
+  readonly prochaine: { readonly porte: TypeRevue; readonly date: DateIso; readonly jours: number; readonly pourcent: number } | null
   readonly meteo: MeteoCode
   readonly raison: RaisonMeteo
 }

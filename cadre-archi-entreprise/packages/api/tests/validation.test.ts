@@ -34,29 +34,26 @@ beforeEach(async () => {
 
 const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
   serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
+const envoyer = (url: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'POST', url, headers: auth(qui), payload: corps as object })
 const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
 
-describe('validation (L4-E10)', () => {
-  it('parcours : porte A proposée, soumise, acceptée avec l\'issue ; avis demandé puis accepté ; onglet Validation relu à tout rôle', async () => {
+describe('validation (L4-E10, UX-E21)', () => {
+  it('parcours : porte A préparée, décision proposée, soumise puis rendue ; onglet Validation relu à tout rôle, avec les revues', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier' })
-    expect((await post('planifierPorte', { id: 'INI-001', porte: 'b', prevue: '2027-06-10' })).statusCode).toBe(200)
-    expect((await post('renseignerAttendu', { id: 'INI-001', porte: 'b', code: 'hld', statut: 'partiel', note: 'v0.6' })).statusCode).toBe(200)
-    const porte = await post('proposerPorte', { id: 'INI-001', porte: 'a', issue: 'go' })
-    expect(porte.json()).toMatchObject({ id: 'DEC-001', typeDecision: 'porte', statut: 'brouillon', liens: [{ type: 'franchit', cible: 'INI-001', porte: 'a', issue: 'go' }] })
+    expect((await envoyer('/initiatives/INI-001/reviews', { type: 'a' })).statusCode).toBe(200)
+    const porte = await envoyer('/initiatives/INI-001/reviews/INI-001-E1/propose-decision', { issue: 'go' })
+    expect(porte.json()).toMatchObject({ id: 'DEC-001', typeDecision: 'porte', statut: 'brouillon', liens: [{ type: 'franchit', cible: 'INI-001', revue: 'INI-001-E1', issue: 'go' }] })
+    expect(porte.json().decideur).toBeNull()
     expect((await post('soumettreDecision', { id: 'DEC-001' })).statusCode).toBe(200)
-    expect((await post('deciderAdr', { id: 'DEC-001', issue: 'accepte', motif: 'Attendus suffisants' }, 'decideur')).statusCode).toBe(200)
-    const avis = await post('demanderAvisArchitecture', { id: 'INI-001' })
-    expect(avis.json()).toMatchObject({ id: 'DEC-002', typeDecision: 'avis_architecture', statut: 'soumise' })
-    const sans = await post('deciderAdr', { id: 'DEC-002', issue: 'accepte', motif: 'Revue' }, 'decideur')
-    expect(sans.statusCode).toBe(400)
-    expect((await post('deciderAdr', { id: 'DEC-002', issue: 'accepte', motif: 'Revue', avis: 'favorable' }, 'decideur')).statusCode).toBe(200)
-    const v = (await get('/objets/INI-001/validation', 'lecteur'))
+    expect((await envoyer('/decisions/committee/DEC-001/render', { optionRetenue: 'O1', choix: 'valide' }, 'decideur')).statusCode).toBe(200)
+    const v = await get('/objets/INI-001/validation', 'lecteur')
     expect(v.statusCode).toBe(200)
     expect(v.json()).toMatchObject({
-      initiative: 'INI-001', validation: 'avant_projet', modifiable: false, maturiteChiffrage: 'macro',
-      portes: [{ code: 'a', etat: 'franchie', issue: 'go', decision: 'DEC-001' }, { code: 'b', etat: 'prevue', avis: { decision: 'DEC-002', avis: 'favorable' } }],
+      initiative: 'INI-001', validation: 'avant_projet', modifiable: false, maturite: 'indicative',
+      revues: [{ id: 'INI-001-E1', type: 'a', etat: 'franchie', issue: 'go', decision: { id: 'DEC-001' } }], situation: { code: 'avant_projet', nombreRevues: 1 },
     })
-    expect(v.json().alertes.map((a: { code: string }) => a.code)).not.toContain('porte_b_sans_avis')
+    expect(v.json()).not.toHaveProperty('portes')
+    expect(v.json()).not.toHaveProperty('maturiteChiffrage')
   })
 
   it('complexité : sans assistant, mode dégradé ; validation humaine', async () => {
@@ -66,62 +63,48 @@ describe('validation (L4-E10)', () => {
     expect((await get('/objets/INI-001/validation')).json().complexite).toMatchObject({ valeur: 'complexe', choix: ['simple', 'moyenne', 'complexe'] })
   })
 
-  it('dossier de porte : pptx joint à l\'initiative en brouillon (mode dégradé sans assistant), version suivante à chaque appel', async () => {
+  it('dossier d\'une revue : pptx joint à l\'initiative (deck de la porte B, mode dégradé sans assistant), version suivante à chaque appel', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier' })
-    const r = await post('preparerDossierPorte', { initiative: 'INI-001', porte: 'b' })
+    await envoyer('/initiatives/INI-001/reviews', { type: 'b' })
+    const r = await envoyer('/initiatives/INI-001/reviews/INI-001-E1/prepare-file', {})
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({ degrade: true, version: 1, piece: { nom: 'dossier-porte-INI-001-b-v1.pptx' } })
-    expect((await post('preparerDossierPorte', { initiative: 'INI-001', porte: 'b' })).json()).toMatchObject({ version: 2 })
-    expect((await post('preparerDossierPorte', { initiative: 'INI-001', porte: 'c' })).statusCode).toBe(400)
-    expect((await post('preparerDossierPorte', { initiative: 'INI-001', porte: 'a' }, 'lecteur')).statusCode).toBe(403)
-    expect((await post('preparerDossierPorte', { initiative: 'INI-099', porte: 'a' })).statusCode).toBe(404)
-    expect((await serveur.inject({ method: 'POST', url: '/commandes/preparerDossierPorte', payload: { initiative: 'INI-001', porte: 'a' } })).statusCode).toBe(401)
+    expect((await envoyer('/initiatives/INI-001/reviews/INI-001-E1/prepare-file', {})).json()).toMatchObject({ version: 2 })
+    expect((await envoyer('/initiatives/INI-001/reviews/INI-001-E1/prepare-file', {}, 'lecteur')).statusCode).toBe(403)
+    expect((await envoyer('/initiatives/INI-001/reviews/INI-001-E9/prepare-file', {})).statusCode).toBe(404)
+    expect((await envoyer('/initiatives/INI-001/reviews/pas-une-revue/prepare-file', {})).statusCode).toBe(400)
+    expect((await envoyer('/initiatives/INI-002/reviews/INI-001-E1/prepare-file', {})).statusCode).toBe(400)
+    expect((await serveur.inject({ method: 'POST', url: '/initiatives/INI-001/reviews/INI-001-E1/prepare-file', payload: {} })).statusCode).toBe(401)
+    // Les anciennes routes de porte n'existent plus, sans alias.
+    expect((await post('/commandes/preparerDossierPorte', { initiative: 'INI-001', porte: 'b' })).statusCode).toBe(404)
+    expect((await post('/commandes/proposerPorte', { id: 'INI-001', porte: 'a' })).statusCode).toBe(404)
   })
 
   it('refuse les entrées invalides (400), les rôles (403), l\'absent (404) et l\'anonyme (401)', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
-    expect((await post('planifierPorte', { id: 'INI-001', porte: 'c' })).statusCode).toBe(400)
-    expect((await post('planifierPorte', { id: 'INI-001', porte: 'a', prevue: '30/02/2027' })).statusCode).toBe(400)
-    expect((await post('proposerPorte', { id: 'INI-001', porte: 'a', issue: 'peut_etre' })).statusCode).toBe(400)
-    expect((await post('proposerPorte', { id: 'INI-001', porte: 'a', inconnu: 1 })).statusCode).toBe(400)
-    expect((await post('proposerPorte', { id: 'INI-001', porte: 'a' }, 'porteur')).statusCode).toBe(403)
-    expect((await post('proposerPorte', { id: 'INI-001', porte: 'a' }, 'lecteur')).statusCode).toBe(403)
-    expect((await post('proposerPorte', { id: 'INI-099', porte: 'a' })).statusCode).toBe(404)
     expect((await post('validerComplexite', { id: 'INI-001', complexite: 'Complexe!' })).statusCode).toBe(400)
+    expect((await envoyer('/initiatives/INI-001/reviews', { type: 'a' }, 'lecteur')).statusCode).toBe(403)
+    expect((await envoyer('/initiatives/INI-099/reviews', { type: 'a' })).statusCode).toBe(404)
     expect((await get('/objets/INI-099/validation')).statusCode).toBe(404)
     expect((await get('/objets/ADR-001/validation')).statusCode).toBe(400)
     expect((await serveur.inject({ method: 'GET', url: '/objets/INI-001/validation' })).statusCode).toBe(401)
-    expect((await serveur.inject({ method: 'POST', url: '/commandes/proposerPorte', payload: { id: 'INI-001', porte: 'a' } })).statusCode).toBe(401)
   })
 })
 
 describe('on n\'engage pas sans valeur (UX-E08-F02, RG-VPB-06)', () => {
-  it('porte B en go sans valeur : proposition refusée (422), acceptation annoncée refusée puis refusée ; notée, acceptée', async () => {
+  it('porte B en go sans valeur : proposition refusée (422) ; la revue annonce le go refusé ; notée, le chiffre manque ; l’ajournement reste libre', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier' })
-    const refus = await post('proposerPorte', { id: 'INI-001', porte: 'b', issue: 'go' })
-    expect(refus.json()).toMatchObject({ erreur: { code: 'validation', detail: 'valeur_non_declaree' } })
-    expect((await post('proposerPorte', { id: 'INI-001', porte: 'b' })).json()).toMatchObject({ id: 'DEC-001' })
-    expect((await post('soumettreDecision', { id: 'DEC-001' })).statusCode).toBe(200)
-    // Issue fixée à l'acceptation : refusée sans valeur.
-    expect((await post('deciderAdr', { id: 'DEC-001', issue: 'accepte', motif: 'Go', issuePorte: 'go' }, 'decideur')).json()).toMatchObject({ erreur: { detail: 'valeur_non_declaree' } })
-    // Décision de porte B proposée en go une fois la valeur déclarée, puis la valeur effacée : l'écran de décision l'annonce.
+    await envoyer('/initiatives/INI-001/reviews', { type: 'b' })
+    const refus = await envoyer('/initiatives/INI-001/reviews/INI-001-E1/propose-decision', { issue: 'go' })
+    expect(refus.json()).toMatchObject({ erreur: { code: 'revue_refusee', raison: 'valeur_non_declaree' } })
+    const revue = (await get('/initiatives/INI-001/reviews')).json().revues[0]
+    expect(revue.gestes.issuesProposables.find((i: { issue: string }) => i.issue === 'go').geste).toEqual({ permis: false, raison: 'valeur_non_declaree' })
+    expect(revue.gestes.issuesProposables.find((i: { issue: string }) => i.issue === 'ajourne').geste.permis).toBe(true)
+    // Valeur déclarée : le refus de la valeur disparaît, le suivant (le chiffre, RG-REV-26) prend le relais ; l'ajournement reste libre.
     expect((await post('noterValeur', { id: 'INI-001', valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 })).statusCode).toBe(200)
-    expect((await post('deciderAdr', { id: 'DEC-001', issue: 'refuse', motif: 'Remplacée' }, 'decideur')).statusCode).toBe(200)
-    expect((await post('proposerPorte', { id: 'INI-001', porte: 'b', issue: 'go' })).json()).toMatchObject({ id: 'DEC-002' })
-    expect((await post('soumettreDecision', { id: 'DEC-002' })).statusCode).toBe(200)
-    const permis = (await get('/objets/DEC-002/decision/gestes', 'decideur')).json() as { issues: { issue: string; geste: { permis: boolean } }[] }
-    expect(permis.issues.every((i) => i.geste.permis)).toBe(true)
-    expect((await post('noterValeur', { id: 'INI-001', urgence: null })).statusCode).toBe(200)
-    const gestes = await get('/objets/DEC-002/decision/gestes', 'decideur')
-    expect(gestes.json()).toEqual({ issues: [
-      { issue: 'accepte', geste: { permis: false, raison: 'valeur_non_declaree' } },
-      { issue: 'refuse', geste: { permis: true, raison: null } },
-      { issue: 'reporte', geste: { permis: true, raison: null } },
-      { issue: 'complement_demande', geste: { permis: true, raison: null } },
-    ] })
-    expect((await get('/objets/DEC-002/decision/gestes', 'lecteur')).json().issues[0]).toEqual({ issue: 'accepte', geste: { permis: false, raison: 'role' } })
-    expect((await post('deciderAdr', { id: 'DEC-002', issue: 'accepte', motif: 'Go' }, 'decideur')).json()).toMatchObject({ erreur: { detail: 'valeur_non_declaree' } })
-    expect((await post('noterValeur', { id: 'INI-001', urgence: 3 })).statusCode).toBe(200)
-    expect((await post('deciderAdr', { id: 'DEC-002', issue: 'accepte', motif: 'Go' }, 'decideur')).statusCode).toBe(200)
+    expect((await envoyer('/initiatives/INI-001/reviews/INI-001-E1/propose-decision', { issue: 'go' })).json()).toMatchObject({ erreur: { raison: 'chiffre_manquant' } })
+    expect((await envoyer('/initiatives/INI-001/reviews/INI-001-E1/propose-decision', { issue: 'ajourne' })).json()).toMatchObject({ id: 'DEC-001' })
+    expect((await post('soumettreDecision', { id: 'DEC-001' })).statusCode).toBe(200)
+    expect((await envoyer('/decisions/committee/DEC-001/render', { optionRetenue: 'O1', choix: 'refuse', motif: 'Ajournée faute de valeur déclarée.' }, 'decideur')).statusCode).toBe(200)
   })
 })

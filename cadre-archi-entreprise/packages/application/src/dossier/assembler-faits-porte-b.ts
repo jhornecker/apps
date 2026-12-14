@@ -6,7 +6,8 @@ import { nomsDesDesignees } from '../requetes/noms.ts'
 import { enjeuxServis } from '../requetes/enjeux-servis.ts'
 import { exerciceParDefaut } from '../requetes/exercice.ts'
 import { lireLotsInitiative } from '../requetes/lire-lots.ts'
-import type { PorteVue, ValidationVue } from '../requetes/validation.ts'
+import type { ValidationVue } from '../requetes/validation.ts'
+import type { CarteRevue } from './carte-revue.ts'
 import { exigerBudget } from '../extensions.ts'
 import { lectureMontants } from '../requetes/budget-initiative.ts'
 import { lireEcartEquipes } from '../requetes/ecart-equipes.ts'
@@ -27,7 +28,7 @@ export const assemblerFaitsPorteB = async (
   deps: DepsPortefeuilles,
   initiative: Initiative,
   vue: ValidationVue,
-  porte: PorteVue,
+  porte: CarteRevue,
   photographie: { date: string; version: number },
 ): Promise<FaitsPorteB> => {
   const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
@@ -48,7 +49,7 @@ export const assemblerFaitsPorteB = async (
   const budget = await sectionBudget(deps, initiative, vue)
 
   // --- Porteurs : l'architecte référent est le rédacteur de la demande d'avis de la design authority (décision du porteur, Q4).
-  const demande = porte.avis?.demande ?? null
+  const demande = porte.avis.demande
   const objetDemande = demande === null ? undefined : await deps.index.lire(demande.id)
   const equipe = initiative.equipe === null ? undefined : equipes.find((e) => e.code === initiative.equipe)
 
@@ -67,7 +68,7 @@ export const assemblerFaitsPorteB = async (
       porteurIt: nomPersonneDesignee(initiative.porteur, await nomsDesDesignees(deps, [initiative.porteur])),
       sponsor: initiative.sponsor,
       architecteReferent: objetDemande === undefined || objetDemande === null ? null : objetDemande.creePar,
-      avis: porte.avis === null ? null : { requis: porte.avis.requis, avis: porte.avis.avis, decision: porte.avis.decision, seance: porte.avis.prochaineSeance?.date ?? null },
+      avis: porte.avis.requis ? { requis: porte.avis.requis, avis: porte.avis.avis, decision: porte.avis.decision, seance: porte.avis.seance } : null,
       equipe: equipe === undefined
         ? null
         : { ref: `equipe.${equipe.code}`, code: equipe.code, libelle: equipe.libelle, personnes: equipe.personnes, internes: equipe.internes ?? null, externes: equipe.externes ?? null, debut: equipe.debut ?? null, fin: equipe.fin ?? null, coutTrimestre: coutFacialTrimestriel(equipe) },
@@ -143,7 +144,7 @@ const sectionBudget = async (deps: DepsPortefeuilles, initiative: Initiative, vu
   const dontInitiative = lu.montants.trimestresExercice.reduce((s, t) => s + t.total, 0)
   return ok({
     exercice: exercice.id,
-    maturite: vue.maturiteChiffrage,
+    maturite: vue.maturite,
     coutTotalAlloue: lu.montants.coutTotalAlloue,
     trimestres,
     enveloppePortefeuille: enveloppe,

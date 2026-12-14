@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc, type Objet } from '@cadre/domaine'
+import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, validationDepuisStatut, type Initiative, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { versCamelCase } from './casse.ts'
 import { convertirCalendrierAncien } from './calendrier-ancien.ts'
@@ -300,11 +300,66 @@ export const dossiersAMigrer = async (racine: string): Promise<readonly string[]
   return restants
 }
 
-/** Clés ajoutées à l'initiative par L4-E10 : un fichier qui en manque une est réécrit une fois. */
-const CLES_VALIDATION = ['validation', 'portes', 'complexite', 'complexite_proposee', 'complexite_valide_par'] as const
+const idDecision = (nom: string): string | undefined => {
+  const id = DecisionId.safeParse(nom.replace(/\.md$/, ''))
+  return id.success ? id.data : undefined
+}
 
-const sansDecisionDePorte = (ini: Initiative): boolean =>
-  (ini.validation === 'avant_projet' && !porteFranchie(ini.portes.a)) || ((ini.validation === 'en_realisation' || ini.validation === 'livree') && !porteFranchie(ini.portes.b))
+/** Séance où la décision a été tranchée : la dernière entrée `issue` de sa trace qui nomme une séance (`revue`). */
+const seanceTranchee = (brut: Record<string, unknown>): string | null => {
+  const trace = Array.isArray(brut['trace']) ? (brut['trace'] as unknown[]) : []
+  for (const e of trace.toReversed()) {
+    const ev = objetOuNul(e)
+    const revue = InstanceId.safeParse(ev?.['revue'])
+    if (ev?.['nature'] === 'issue' && revue.success) return revue.data
+  }
+  return null
+}
+
+/** Personne qui préside la séance, lue sur l'**en-tête brut** de la séance : `responsable`, texte ou `{ annuaire }`. `null` : absente ou illisible. */
+const responsableSeance = async (racine: string, seance: string): Promise<string | { annuaire: string } | null> => {
+  const fichier = await lireFichier(racine, DOSSIER_PAR_TYPE.instance, `${seance}.md`)
+  if (typeof fichier === 'string') return null
+  const r = fichier.brut['responsable']
+  if (typeof r === 'string' && r.trim() !== '') return r.trim()
+  const annuaire = objetOuNul(r)?.['annuaire']
+  return typeof annuaire === 'string' && annuaire.trim() !== '' ? { annuaire: annuaire.trim() } : null
+}
+
+const traiterDecideur = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'decideur_personne'
+  const decideur = brut['decideur']
+  // Un décideur déjà désigné (annuaire) ou un texte libre qui n'est pas un code d'instance : gardé tel quel, rien n'est journalisé.
+  if (typeof decideur !== 'string' || !TypeInstance.safeParse(decideur).success) return
+  const seance = seanceTranchee(brut)
+  const responsable = seance === null ? null : await responsableSeance(ctx.racine, seance)
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'decision') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  // Pas de responsable connu : le décideur est « à désigner » (nul, LLD § 8.8) ; le journal le dit pour que la personne soit désignée à la main.
+  const echec = await reecrire(ctx, { ...lu.valeur, decideur: responsable })
+  if (echec !== null) entrees.push(erreur(etape, id, echec))
+  else entrees.push({ etape, id, action: 'modifie', detail: responsable === null ? 'decideur_a_designer' : 'decideur_vers_responsable_seance' })
+}
+
+/**
+ * UX-E21 (LLD revue-engagement § 8.9) : le décideur d'une décision est une **personne** (annuaire ou texte libre). Un décideur égal à un code d'instance (`comite_dsi`,
+ * `comite_portefeuille`…) devient le responsable de la séance où la décision a été tranchée (trace) ; sans séance ou sans responsable, il devient nul (« à désigner » : écrit à `null`,
+ * journalisé `decideur_a_designer`) ; tout autre texte est gardé comme texte libre. Idempotente : une décision dont le décideur n'est
+ * plus un code d'instance est ignorée. À blanc, rien n'est écrit. Placée après `decisions_et_instances` (les décisions sont alors dans leur dossier).
+ */
+export const etapeDecideurPersonne: EtapeMigration = {
+  code: 'decideur_personne',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, DOSSIER_PAR_TYPE.decision)
+    return parcourir('decideur_personne', ctx.racine, DOSSIER_PAR_TYPE.decision, await noms(dossier), idDecision, traiterDecideur(ctx))
+  },
+}
+
+/** Clés ajoutées à l'initiative par L4-E10 : un fichier qui en manque une est réécrit une fois. */
+const CLES_VALIDATION = ['validation', 'complexite', 'complexite_proposee', 'complexite_valide_par'] as const
 
 const traiterValidation = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
   const etape = 'validation'
@@ -315,7 +370,6 @@ const traiterValidation = (ctx: ContexteMigration): Traitement => async (id, { t
   }
   const ini = lu.valeur
   const manquantes = CLES_VALIDATION.filter((c) => !(c in brut))
-  if (sansDecisionDePorte(ini)) entrees.push({ etape, id, action: 'a_saisir', detail: 'portes_non_tracees' })
   if (manquantes.length === 0) {
     entrees.push({ etape, id, action: 'ignore', detail: 'deja_migree' })
     return
@@ -327,9 +381,8 @@ const traiterValidation = (ctx: ContexteMigration): Traitement => async (id, { t
 
 /**
  * L4-E10 : le statut d'instruction devient le **cycle de validation** (`idee`, `avant_projet`, `en_realisation`, `livree`,
- * `abandonnee`) et l'initiative reçoit ses portes A et B (vides) et sa complexité (non renseignée). Une initiative déjà avancée n'a
- * aucune décision de porte : rien n'est inventé, `a_saisir` (`portes_non_tracees`) le dit, et l'alerte `porte_non_tracee` le
- * signale à l'écran (jamais un refus). Idempotente (un fichier qui a toutes ses clés est ignoré), jamais d'écrasement d'un cycle
+ * `abandonnee`) et l'initiative reçoit sa complexité (non renseignée). Une initiative déjà avancée sans revue est une porte « non passée » (UX-E21, LLD § 2.6) : rien
+ * n'est inventé, ni signalé. Le champ `portes` n'existe plus : un fichier qui le porte est refusé par le schéma (`schema_invalide`), sans conversion (Q6). Idempotente (un fichier qui a toutes ses clés est ignoré), jamais d'écrasement d'un cycle
  * déjà saisi, à blanc rien n'est écrit. Quand l'étape `initiatives` a déjà réécrit le fichier, la lecture tolérante a posé le cycle :
  * seul le signalement `a_saisir` reste à faire ici.
  */
@@ -772,7 +825,7 @@ export const etapeCapaciteEquipes: EtapeMigration = {
 }
 
 /** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes]
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

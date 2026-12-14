@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, apercuEcartEquipes, apercuCoutEquipe, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, decrireTypeSaisie, proposerArbitrage, lireRoadmapVues, exporterRoadmap, exporterSlideCoutEquipes, exporterSlideBudget, exporterSlideGaps, exporterSlideApplications, exporterSlideReglesEcart, exporterSlideTime, exporterSlideInstance, exporterSlideEnjeux, exporterSlideEquipes, exporterSlideCapacites, exporterSlideLots, exporterSlideDecisions, exporterSlideGantt, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierRevue, lireValidation, proposerComplexite, validerComplexite, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, apercuEcartEquipes, apercuCoutEquipe, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, decrireTypeSaisie, proposerArbitrage, lireRoadmapVues, exporterRoadmap, exporterSlideCoutEquipes, exporterSlideBudget, exporterSlideGaps, exporterSlideApplications, exporterSlideReglesEcart, exporterSlideTime, exporterSlideInstance, exporterSlideEnjeux, exporterSlideEquipes, exporterSlideCapacites, exporterSlideLots, exporterSlideDecisions, exporterSlideGantt, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParAdr, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, lireComiteMep, lireMisesEnProduction, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
@@ -36,6 +36,12 @@ import {
 } from '../src/index.ts'
 
 import { jeuFictif, lecteurJson, ZIP } from './jeu-donnees-outils.ts'
+import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from '../src/commandes/revues-attendus.ts'
+import { proposerDecisionRevue, rendreDecisionRevue } from '../src/commandes/revues-decision.ts'
+import { modifierRevue, preparerRevue, retirerRevue } from '../src/commandes/revues-gestion.ts'
+import { definirDocumentDecision, definirOptionsDecision } from '../src/commandes/revues-options.ts'
+import { lireDecisionRevue } from '../src/requetes/decision-revue.ts'
+import { lireRevues } from '../src/requetes/revues-vue.ts'
 import { LecteurArchiveMemoire, RemplacementReferentielMemoire } from '../src/index.ts'
 
 /** Dépendances d'un chargement fictif : un jeu valide en mémoire, sans sauvegarde. */
@@ -168,6 +174,20 @@ const notifs = async (i: Identite, j: JournalAccesMemoire) => ({
   envois: new JournalEnvoisMemoire(),
   courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
 })
+
+// Données des revues d'engagement : porte A ouverte (avis avec réserves) et porte B ouverte, décision de porte soumise liée à cette revue.
+const REVUE = 'INI-001-E1' as never
+const DEC_REVUE = 'DEC-050' as never
+const iniRevue = (i: Identite) =>
+  objets.initiative({
+    porteur: i.utilisateur()?.id ?? 'x', statut: 'en_instruction', validation: 'idee', compteurRevues: 2,
+    revues: [{ id: 'INI-001-E1', type: 'a', creeLe: '2026-11-20', creePar: 'a.durand', avisArchi: 'DEC-049', avis: 'avec_reserves' }, { id: 'INI-001-E2', type: 'b', creeLe: '2026-11-20', creePar: 'a.durand' }],
+  })
+const decisionRevue = () =>
+  Objet.parse({
+    ...objets.adr(), id: 'DEC-050', typeDecision: 'porte', statut: 'soumise', decideur: 'a_designer', corps: 'Décision de la porte A', options: [{ id: 'O1', titre: 'Demande du projet', recommandee: true }], compteurOptions: 1,
+    liens: [{ type: 'franchit', cible: 'INI-001', revue: 'INI-001-E1', issue: null }],
+  })
 
 const USECASES: Readonly<Record<string, Lanceur>> = {
   envoyerAlertes: async (i, j) => envoyerAlertes(await notifs(i, j))(),
@@ -448,14 +468,23 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   declarerDependance: async (i, j) => declarerDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }), objets.initiative({ id: 'INI-002' })))({ source: INI, cible: 'INI-002' }),
   retirerDependance: async (i, j) => retirerDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', liens: [{ type: 'depend_de', cible: 'INI-002' }] }), objets.initiative({ id: 'INI-002' })))({ source: INI, cible: 'INI-002' }),
   lireValidation: async (i, j) => lireValidation(await base(i, j))({ id: INI }),
+  // Revues d'engagement (UX-E21-R4) : l'initiative a une porte A ouverte, avec un avis « avec réserves » ; la décision liée est soumise.
+  preparerRevue: async (i, j) => preparerRevue(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, type: 'a' }),
+  modifierRevue: async (i, j) => modifierRevue(await avec(i, j, iniRevue(i)))({ id: INI, revue: REVUE, precision: 'Phase 1' }),
+  retirerRevue: async (i, j) => retirerRevue(await avec(i, j, iniRevue(i)))({ id: INI, revue: REVUE, motif: 'Demandée par erreur' }),
+  renseignerAttenduRevue: async (i, j) => renseignerAttenduRevue(await avec(i, j, iniRevue(i)))({ id: INI, revue: 'INI-001-E2' as never, code: 'cadrage', statut: 'fourni' }),
+  forcerAttendu: async (i, j) => forcerAttendu(await avec(i, j, iniRevue(i)))({ id: INI, revue: REVUE, code: 'archi_simple', motif: 'Réserves levées' }),
+  demanderAvisArchitectureRevue: async (i, j) => demanderAvisArchitectureRevue(await avec(i, j, iniRevue(i)))({ id: INI, revue: REVUE }),
+  proposerDecisionRevue: async (i, j) => proposerDecisionRevue(await avec(i, j, iniRevue(i)))({ revue: REVUE }),
+  definirOptionsDecision: async (i, j) => definirOptionsDecision(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, options: [{ id: 'O1' as never, titre: 'Demande du projet' }] }),
+  definirDocumentDecision: async (i, j) => definirDocumentDecision(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, document: { nature: 'lien', url: 'https://documents.exemple.fr/revue/note.pdf', libelle: 'Note' } }),
+  rendreDecisionRevue: async (i, j) => rendreDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, optionRetenue: 'O1' as never, choix: 'valide' }),
+  lireRevues: async (i, j) => lireRevues(await avec(i, j, iniRevue(i)))({ id: INI }),
+  lireDecisionRevue: async (i, j) => lireDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE }),
   lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),
-  planifierPorte: async (i, j) => planifierPorte(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, porte: 'b', prevue: '2027-06-10' }),
-  renseignerAttendu: async (i, j) => renseignerAttendu(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, porte: 'b', code: 'hld', statut: 'fourni' }),
   proposerComplexite: async (i, j) => proposerComplexite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI }),
   validerComplexite: async (i, j) => validerComplexite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, complexite: 'complexe' }),
-  demanderAvisArchitecture: async (i, j) => demanderAvisArchitecture(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI }),
-  proposerPorte: async (i, j) => proposerPorte(await avec(i, j, objets.initiative()))({ id: INI, porte: 'a' }),
-  preparerDossierPorte: async (i, j) => preparerDossierPorte(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, porte: 'b' }),
+  preparerDossierRevue: async (i, j) => preparerDossierRevue(await avec(i, j, iniRevue(i)))({ revue: 'INI-001-E2' as never }),
   marquerInitiativeLivree: async (i, j) => marquerInitiativeLivree(await avec(i, j, objets.initiative({ validation: 'en_realisation' })))({ id: INI }),
   // Capacité (L5-E01) : l'extension est active dans ces essais, le rôle est la première chose contrôlée
   // Extension Budget (UX-E04)

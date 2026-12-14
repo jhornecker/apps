@@ -144,6 +144,10 @@
 | POST | `/decisions/adr/:id/unregister` | commande | desinscrireAdr | architecte |
 | POST | `/decisions/adr/draft` | commande | redigerBrouillonDecision | architecte |
 | POST | `/decisions/adr/propose-arbitration` | commande | proposerArbitrage | architecte |
+| PATCH | `/decisions/committee/:decision/document` | commande | definirDocumentDecision | architecte, porteur |
+| PATCH | `/decisions/committee/:decision/options` | commande | definirOptionsDecision | architecte, porteur |
+| POST | `/decisions/committee/:decision/render` | commande | rendreDecisionRevue | decideur |
+| GET | `/decisions/committee/:decision/review` | lecture | lireDecisionRevue | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/dependencies/unmet` | lecture | lireDependancesNonTenues | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/exports/list` | lecture | exporterListe | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/extensions` | lecture | lireExtensions | architecte, decideur, porteur, lecteur, responsable_production |
@@ -185,21 +189,25 @@
 | POST | `/initiatives/:id/change-stage` | commande | changerEtapeInitiative | architecte |
 | POST | `/initiatives/:id/classify` | commande | classerInitiative | architecte |
 | POST | `/initiatives/:id/fill-in-value` | commande | renseignerValeur | architecte, porteur |
-| POST | `/initiatives/:id/gates/:porte/expectations/:code/fill-in` | commande | renseignerAttendu | architecte, porteur |
-| POST | `/initiatives/:id/gates/:porte/propose` | commande | proposerPorte | architecte |
-| POST | `/initiatives/:id/gates/:porte/schedule` | commande | planifierPorte | architecte, porteur |
 | POST | `/initiatives/:id/link` | commande | lierInitiative | architecte |
 | POST | `/initiatives/:id/mark-delivered` | commande | marquerInitiativeLivree | architecte |
 | PATCH | `/initiatives/:id/priority` | commande | definirPriorite | architecte, porteur |
 | POST | `/initiatives/:id/propose-complexity` | commande | proposerComplexite | architecte, porteur |
-| POST | `/initiatives/:id/request-architecture-opinion` | commande | demanderAvisArchitecture | architecte, porteur |
+| GET | `/initiatives/:id/reviews` | lecture | lireRevues | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/initiatives/:id/reviews` | commande | preparerRevue | architecte, porteur |
+| PATCH | `/initiatives/:id/reviews/:revue` | commande | modifierRevue | architecte, porteur |
+| PATCH | `/initiatives/:id/reviews/:revue/expectations/:code` | commande | renseignerAttenduRevue | architecte, porteur |
+| POST | `/initiatives/:id/reviews/:revue/expectations/:code/force` | commande | forcerAttendu | architecte |
+| POST | `/initiatives/:id/reviews/:revue/prepare-file` | commande | preparerDossierRevue | architecte, porteur |
+| POST | `/initiatives/:id/reviews/:revue/propose-decision` | commande | proposerDecisionRevue | architecte |
+| POST | `/initiatives/:id/reviews/:revue/request-opinion` | commande | demanderAvisArchitectureRevue | architecte, porteur |
+| POST | `/initiatives/:id/reviews/:revue/withdraw` | commande | retirerRevue | architecte, porteur |
 | POST | `/initiatives/:id/rule-evaluations` | commande | evaluerRegle | architecte |
 | POST | `/initiatives/:id/validate-complexity` | commande | validerComplexite | architecte, porteur |
 | PATCH | `/initiatives/:id/value` | commande | noterValeur | architecte, porteur |
 | PATCH | `/initiatives/:id/wsjf` | commande | noterWsjf | architecte, porteur |
 | POST | `/initiatives/:initiative/abandon` | commande | abandonnerInitiative | architecte |
 | POST | `/initiatives/:initiative/assign-team` | commande | affecterEquipeInitiative | architecte, porteur |
-| POST | `/initiatives/:initiative/gates/:porte/prepare-file` | commande | preparerDossierPorte | architecte, porteur |
 | POST | `/initiatives/:initiative/generate-adr-draft` | commande | genererBrouillonAdr | architecte |
 | POST | `/initiatives/:initiative/generate-file` | commande | genererDossier | architecte |
 | POST | `/initiatives/:initiative/governance-documents` | commande | definirDocumentGouvernance | architecte, porteur |

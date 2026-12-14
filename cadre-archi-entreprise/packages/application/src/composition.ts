@@ -68,10 +68,11 @@ import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './reque
 import { lireExtensions } from './requetes/extensions.ts'
 import { decrireTypeSaisie } from './requetes/decrire-type.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
-import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, proposerComplexite, proposerPorte, renseignerAttendu, validerComplexite } from './commandes/validation.ts'
+import { marquerInitiativeLivree, proposerComplexite, validerComplexite } from './commandes/validation.ts'
 import { lireValidation } from './requetes/validation.ts'
 import { lireGestesDecision } from './requetes/gestes-decision.ts'
-import { preparerDossierPorte } from './commandes/dossier-porte.ts'
+import { preparerDossierRevue } from './commandes/dossier-porte.ts'
+import { composerRevues } from './commandes/revues-composition.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { declarerDependance, retirerDependance } from './commandes/dependances.ts'
 import { lireDependancesInitiative, lireDependancesNonTenues } from './requetes/dependances.ts'
@@ -414,17 +415,15 @@ const composerBase = (deps: DepsApplication) => {
     exporterSlideLots: exporterSlideLots(deps),
     exporterSlideDecisions: exporterSlideDecisions(deps),
     exporterSlideGantt: exporterSlideGantt(deps),
-    // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
+    // Validation : revues d'engagement (portes A et B, revues intermédiaires), complexité (L4-E10, UX-E21)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),
-    planifierPorte: planifierPorte(deps),
-    renseignerAttendu: renseignerAttendu(deps),
     proposerComplexite: proposerComplexite(deps),
     validerComplexite: validerComplexite(deps),
-    demanderAvisArchitecture: demanderAvisArchitecture(deps),
-    proposerPorte: proposerPorte(deps),
     marquerInitiativeLivree: marquerInitiativeLivree(deps),
-    preparerDossierPorte: preparerDossierPorte(deps),
+    preparerDossierRevue: preparerDossierRevue(deps),
+    // Revues d'engagement (UX-E21) : préparer, modifier, retirer, attendus, avis, décision, options, document, lectures
+    ...composerRevues(deps),
     // Décisions et instances (L4-E07)
     lireAlertesDecision: lireAlertesDecision(deps),
     lireAgenda: lireAgenda(deps),

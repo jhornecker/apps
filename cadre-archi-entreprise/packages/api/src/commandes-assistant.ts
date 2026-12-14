@@ -10,6 +10,8 @@ import { estMigree } from './chemins.ts'
 export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   'joindreDocument', 'importerDocuments', 'extraireDepuisDocuments', 'deposerFichierChat', 'retirerFichierChat', 'importerTranscription', 'importerCommentaires',
   'chargerJeuDonnees', 'analyserJeuDonnees', 'reindexer',
+  // Rendre la décision d'une revue d'engagement : le droit de trancher est celui du décideur, jamais celui d'un assistant (UX-E21).
+  'rendreDecisionRevue',
   // Accès et rôles : la gestion des droits n'est pas une affaire de l'assistant.
   'inviterPersonne', 'retirerAccesPersonne', 'changerRolePersonne', 'definirPerimetre', 'definirCalendrier',
 ]
@@ -40,7 +42,7 @@ export const EFFETS_COMMANDES: Readonly<Record<string, readonly string[]>> = {
   proposerQualificationAdherence: ['Le modèle proposera une qualification de l’adhérence.'],
   proposerVerdictsApplication: ['Le modèle proposera des verdicts pour l’application.'],
   proposerDecisionsComparables: ['Le modèle cherchera des décisions comparables.'],
-  preparerDossierPorte: ['Le modèle préparera le dossier de porte.'],
+  preparerDossierRevue: ['Le modèle préparera le dossier de la revue.'],
   // Interroge la source publique des cycles de vie : rien ne doit partir vers l'extérieur avant le clic de l'utilisateur.
   synchroniserTechnologies: ['Cadre interrogera la source publique des cycles de vie des technologies.'],
 }

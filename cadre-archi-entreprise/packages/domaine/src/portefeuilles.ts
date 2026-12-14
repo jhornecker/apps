@@ -41,6 +41,8 @@ export const ParametragePortefeuilles = z
     /** Cycle de validation (L4-E10) : complexités et portes A et B (noms, attendus, issues, instance, prérequis). */
     complexites: ParametrageValidation.shape.complexites,
     portes: ParametrageValidation.shape.portes,
+    /** Revue intermédiaire (UX-E21) : libellé, attendus, issues, instance. Absente d'un fichier client : valeurs par défaut. */
+    revues: ParametrageValidation.shape.revues,
     /** Adhérences (L4-E03) : seuil de proposition, poids des signaux, poids de `meme_application` sans recouvrement. */
     adherences: ParametrageAdherences.prefault({}),
     /** Extension Capacité : paramètres de dimensionnement globaux et équipes transverses. */

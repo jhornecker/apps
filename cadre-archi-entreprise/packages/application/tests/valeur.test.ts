@@ -1,7 +1,8 @@
 import type { IniId, ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { apercuValeur, lireFiche, lireValidation, noterValeur, noterWsjf, renseignerAttendu } from '../src/index.ts'
+import { apercuValeur, lireFiche, lireValidation, noterValeur, noterWsjf } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
+import { renseignerAttenduRevue } from '../src/commandes/revues-attendus.ts'
 
 // UX-E08-F01 (noterValeur, aperçu) et F02 (valeur déclarée, attendu calculé de la porte B). Données fictives de la maquette.
 
@@ -117,16 +118,16 @@ describe('apercuValeur (RG-VAL-07)', () => {
 })
 
 describe('valeur déclarée à la porte B (UX-E08-F02)', () => {
-  it('attendu calculé : renseignerAttendu le refuse', async () => {
-    const m = monde(); await m.poser(ini())
-    expect(await renseignerAttendu(m.deps)({ id: INI, porte: 'b', code: 'valeur_declaree', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { detail: 'attendu_calcule' } })
+  it('attendu calculé : renseignerAttenduRevue le refuse', async () => {
+    const m = monde(); await m.poser(ini({ validation: 'avant_projet', revues: [{ id: 'INI-001-E1', type: 'b', creeLe: '2026-11-20', creePar: 'a.durand' }], compteurRevues: 1 }))
+    expect(await renseignerAttenduRevue(m.deps)({ revue: 'INI-001-E1', code: 'valeur_declaree', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'revue_refusee', raison: 'attendu_derive' } })
   })
   it('lireValidation : ligne calculée de la porte B et détail de la valeur', async () => {
-    const m = monde(); await m.poser(ini({ wsjf: { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 }, valeur: { valeurAttendue: 'Image de marque' } }))
+    const m = monde(); await m.poser(ini({ validation: 'avant_projet', revues: [{ id: 'INI-001-E1', type: 'b', creeLe: '2026-11-20', creePar: 'a.durand' }], compteurRevues: 1, wsjf: { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 }, valeur: { valeurAttendue: 'Image de marque' } }))
     const r = await lireValidation(m.deps)({ id: INI })
     if (!r.ok) throw new Error('lecture refusée')
-    const b = r.valeur.portes.find((p) => p.code === 'b')
-    expect(b?.attendus.find((a) => a.code === 'valeur_declaree')).toEqual({ code: 'valeur_declaree', statut: 'fourni', calcule: true, note: null })
+    const b = r.valeur.revues.find((x) => x.type === 'b')
+    expect(b?.attendus.find((a) => a.code === 'valeur_declaree')).toMatchObject({ code: 'valeur_declaree', statut: 'fourni', auto: true, note: null })
     expect(b?.score).toMatchObject({ fournis: 1, total: 7 })
     expect(r.valeur.valeurDeclaree).toEqual({ valeur: 3.5, comptees: 4, total: 4, decrite: true })
   })
