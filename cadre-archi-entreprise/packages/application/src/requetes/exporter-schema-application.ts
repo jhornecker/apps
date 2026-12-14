@@ -1,15 +1,16 @@
-import { AppId, disposer, err, NiveauSchema, ok, schemasEvaluation, type Result } from '@cadre/domaine'
+import { AppId, dispositionDe, err, NiveauSchema, ok, schemasEvaluation, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { RenduDocuments } from '../ports/rendu-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsRequete } from './commun.ts'
+import { stacksDuGraphe } from './stacks-schema.ts'
 
 export type EntreeExporterSchemaApplication = { id: string; niveau: string }
 export type SortieExporterSchemaApplication = { nom: string; contenu: Uint8Array }
 
 /**
  * Pptx du C1 ou du C2 du graphe de l'application (UX-E19-F03, charte « Exporter en slide ») : même dessin que les schémas d'initiative
- * (`disposer`, service de rendu), rien n'est écrit. Refus `schema_indisponible` si le graphe ne permet pas ce niveau. Tout rôle reconnu.
+ * (`dispositionDe`, service de rendu), rien n'est écrit. Refus `schema_indisponible` si le graphe ne permet pas ce niveau. Tout rôle reconnu.
  */
 export const exporterSchemaApplication =
   (deps: DepsRequete & { rendu: RenduDocuments }) =>
@@ -22,9 +23,9 @@ export const exporterSchemaApplication =
     if (!niveau.success) return err({ code: 'validation', chemin: 'niveau', detail: 'valeur_invalide' })
     const app = await deps.index.lire(id.data)
     if (app?.type !== 'application') return err({ code: 'objet_introuvable', id: entree.id })
-    const contenu = schemasEvaluation(app.conformite.graphe, { id: app.id, titre: app.titre })[niveau.data]
+    const contenu = schemasEvaluation(app.conformite.graphe, { id: app.id, titre: app.titre }, await stacksDuGraphe(deps, app))[niveau.data]
     if (contenu === null) return err({ code: 'validation', chemin: 'niveau', detail: 'schema_indisponible' })
-    const rendu = await deps.rendu.schema({ niveau: niveau.data, titre: app.titre, disposition: disposer({ niveau: niveau.data, ...contenu }) })
+    const rendu = await deps.rendu.schema({ niveau: niveau.data, titre: app.titre, disposition: dispositionDe({ niveau: niveau.data, ...contenu }) })
     if (!rendu.ok) return rendu
     return ok({ nom: `${app.id}-${niveau.data.toUpperCase()}.pptx`, contenu: rendu.valeur })
   }

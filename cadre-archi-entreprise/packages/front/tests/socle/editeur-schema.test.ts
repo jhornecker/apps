@@ -68,7 +68,7 @@ describe('lecture de la source servie', () => {
   it('garde les positions enregistrées, sinon celles de la disposition servie', () => {
     const v = vue()
     v.source.elements = [{ ...at(v.source.elements), x: 70, y: 90 }, { ...at(v.source.elements, 1), x: null, y: null }]
-    v.disposition.noeuds = [{ cle: 'web', nom: 'W', type: 'application', description: '', technologies: '', interne: true, x: 300, y: 220, l: 190, h: 88 }]
+    v.disposition.noeuds = [{ cle: 'web', nom: 'W', type: 'application', description: '', technologies: '', application: null, interne: true, x: 300, y: 220, l: 190, h: 88 }]
     const lu = depuisSource(v.source, v.disposition)
     expect([at(lu.elements).x, at(lu.elements).y]).toEqual([70, 90])
     expect([at(lu.elements, 1).x, at(lu.elements, 1).y]).toEqual([300, 220])

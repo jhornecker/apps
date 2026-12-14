@@ -135,6 +135,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
           </ConformiteArchitecture>
           <SchemasApplication
             :id="lu.application.id"
+            :nom="lu.application.titre"
             :graphe="(lu as AdequationTechniqueApi).graphe"
             :gestes="(lu as AdequationTechniqueApi).gestes"
             @change="relire"

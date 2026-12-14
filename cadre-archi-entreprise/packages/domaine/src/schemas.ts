@@ -125,6 +125,8 @@ const erreursRelations = (relations: ContenuSchema['relations'], cles: ReadonlyS
 export const NoeudDispose = z.strictObject({
   cle: CleElement, nom: z.string(), type: TypeElement, description: z.string(), interne: z.boolean(),
   technologies: z.string().default(''),
+  /** Application du référentiel liée à la boîte (calques de la fiche), nul pour une boîte libre ; le service de rendu l'ignore. */
+  application: AppId.nullable().default(null),
   x: z.number().int(), y: z.number().int(), l: z.number().int(), h: z.number().int(),
 })
 export const LienDispose = z.strictObject({
@@ -159,8 +161,12 @@ export const PAS_EDITEUR = 10
 const MARGE_CADRE_EDITEUR = 28
 const BANDEAU_CADRE_EDITEUR = 44
 const LARGEUR_MIN_CADRE_EDITEUR = 400
-const ECART_X = 120
-const ECART_Y = 36
+const ECART_X = 240
+const ECART_Y = 64
+/** Écarts supplémentaires essayés entre les externes d'une même colonne, jusqu'à ce qu'aucun flux ne traverse une boîte. */
+const ECARTS_EXTERNES = [0, 40, 80, 120, 160, 220, 280, 360]
+/** Écarts supplémentaires essayés entre la zone interne et les externes de droite. */
+const ECARTS_LARGEUR_EXTERNES = [0, 80, 160, 260]
 const MARGE = 40
 const PAD = 28
 const BANDEAU = 30
@@ -301,6 +307,39 @@ const liensDe = (relations: SourceSchema['relations'], noeuds: readonly NoeudDis
  * (`erreursSchema` vide) : une relation vers une clé inconnue est ignorée.
  */
 export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'relations'>): Disposition => {
+  // Les externes s'écartent (en hauteur, puis en largeur) tant qu'un flux serait mal tracé ; à défaut, la disposition qui en compte le moins.
+  let meilleure: { d: Disposition; mauvais: number } | null = null
+  for (const largeur of ECARTS_LARGEUR_EXTERNES) {
+    for (const extra of ECARTS_EXTERNES) {
+      const d = disposerAvec(source, extra, largeur)
+      const mauvais = d.liens.filter((l) => traverseUneBoite(l, d.noeuds)).length
+      if (mauvais === 0) return d
+      if (meilleure === null || mauvais < meilleure.mauvais) meilleure = { d, mauvais }
+    }
+  }
+  return (meilleure ?? { d: disposerAvec(source, 0, 0) }).d
+}
+
+/** Emprise de l'étiquette d'un flux (libellé et technologie, mêmes mesures que la toile de l'éditeur : 7,4 px par caractère, 34 px de haut). */
+const etiquetteDe = (l: LienDispose): Rect => {
+  const l0 = Math.max(l.libelle.length, l.technologie.length + 16) * 7.4 + 22
+  return { x: l.lx - l0 / 2, y: l.ly - 17, l: l0, h: 34 }
+}
+const seRecouvrent = (a: Rect, b: Rect): boolean => a.x < b.x + b.l && b.x < a.x + a.l && a.y < b.y + b.h && b.y < a.y + a.h
+
+/**
+ * Le lien est-il mal tracé ? Contourné (le front trace des segments droits), traversant une autre boîte, ou portant une étiquette qui
+ * mord sur une boîte (celles du front font 190 × 88 aux positions des nœuds). Une boucle (flux vers soi) est normale.
+ */
+const traverseUneBoite = (l: LienDispose, noeuds: readonly NoeudDispose[]): boolean => {
+  if (l.de === l.vers) return false
+  if (l.via !== null) return true
+  const etiquette = etiquetteDe(l)
+  return noeuds.some((n) => (n.cle !== l.de && n.cle !== l.vers && coupe(l.x1, l.y1, l.x2, l.y2, reduit(n, 6)))
+    || seRecouvrent(etiquette, { x: n.x - 8, y: n.y - 8, l: LARGEUR_BOITE_EDITEUR + 16, h: HAUTEUR_BOITE_EDITEUR + 16 }))
+}
+
+const disposerAvec = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'relations'>, extra: number, extraLargeur: number): Disposition => {
   const { niveau, elements, relations } = source
   const interne = (e: ElementSchema): boolean => estInterne(niveau, e.type)
   const internes = elements.filter(interne)
@@ -318,19 +357,19 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
   const nbCouches = internes.length === 0 ? 0 : Math.max(...couche.values()) + 1
   const colonnes: ElementSchema[][] = Array.from({ length: nbCouches }, (_, c) => internes.filter((e) => couche.get(e.cle) === c))
 
-  const haut = (n: number): number => (n === 0 ? 0 : n * H + (n - 1) * ECART_Y)
+  const haut = (n: number, ecart = ECART_Y): number => (n === 0 ? 0 : n * H + (n - 1) * ecart)
   const cadre = niveau === 'c2'
   const hInterne = Math.max(0, ...colonnes.map((c) => haut(c.length))) + (cadre ? 2 * PAD + BANDEAU : 0)
-  const contenu = Math.max(haut(gauche.length), haut(droite.length), hInterne)
+  const contenu = Math.max(haut(gauche.length), haut(droite.length, ECART_Y + extra), hInterne)
   const margeCadre = cadre ? 2 * PAD : 0
   const lInterne = nbCouches === 0 ? 0 : nbCouches * L + (nbCouches - 1) * ECART_X + margeCadre
 
   const noeuds: NoeudDispose[] = []
   const poser = (e: ElementSchema, x: number, y: number): void => {
-    noeuds.push({ cle: e.cle, nom: e.nom, type: e.type, description: e.description, interne: interne(e), technologies: e.technologies, x: Math.round(x), y: Math.round(y), l: L, h: H })
+    noeuds.push({ cle: e.cle, nom: e.nom, type: e.type, description: e.description, interne: interne(e), technologies: e.technologies, application: e.application, x: Math.round(x), y: Math.round(y), l: L, h: H })
   }
-  const colonne = (liste: ElementSchema[], x: number, zoneY: number, zoneH: number): void => {
-    liste.forEach((e, i) => poser(e, x, zoneY + (zoneH - haut(liste.length)) / 2 + i * (H + ECART_Y)))
+  const colonne = (liste: ElementSchema[], x: number, zoneY: number, zoneH: number, ecart = ECART_Y): void => {
+    liste.forEach((e, i) => poser(e, x, zoneY + (zoneH - haut(liste.length, ecart)) / 2 + i * (H + ecart)))
   }
 
   let x = MARGE
@@ -342,8 +381,8 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
   colonnes.forEach((c, i) => colonne(c, xInterne + dedans + i * (L + ECART_X), yCadre + (cadre ? PAD + BANDEAU : 0), hInterne - (cadre ? 2 * PAD + BANDEAU : 0)))
   x += lInterne
   if (droite.length > 0) {
-    x += ECART_X
-    colonne(droite, x, MARGE, contenu)
+    x += ECART_X + extraLargeur
+    colonne(droite, x, MARGE, contenu, ECART_Y + extra)
     x += L
   }
   const perimetre = cadre && nbCouches > 0 ? { x: Math.round(xInterne), y: Math.round(yCadre), l: lInterne, h: Math.round(hInterne) } : null
@@ -395,7 +434,7 @@ export const disposerManuel = (source: Pick<SourceSchema, 'niveau' | 'elements' 
     const pos: Positionnee = estPlacee(e) ? { x: e.x, y: e.y } : emplacementLibre({ elements: retenues })
     if (!estPlacee(e)) retenues.push(pos)
     return {
-      cle: e.cle, nom: e.nom, type: e.type, description: e.description, interne: estInterne(niveau, e.type), technologies: e.technologies,
+      cle: e.cle, nom: e.nom, type: e.type, description: e.description, interne: estInterne(niveau, e.type), technologies: e.technologies, application: e.application,
       x: pos.x, y: pos.y, l: LARGEUR_BOITE_EDITEUR, h: HAUTEUR_BOITE_EDITEUR,
     }
   })
