@@ -228,30 +228,32 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
           @change="charger"
         />
         <OngletDocuments
-          v-if="fiche.type === 'decision' && (fiche.brut['typeDecision'] === 'porte' || fiche.brut['typeDecision'] === 'arbitrage')"
           :id="fiche.id"
           :pieces="fiche.piecesJointes"
           :noms="fiche.noms"
           @change="charger"
         />
       </template>
-      <OngletDocuments
-        v-else-if="onglet === 'documents'"
-        :id="fiche.id"
-        :pieces="fiche.piecesJointes"
-        :noms="fiche.noms"
-        @change="charger"
-      />
-      <OngletHistorique
-        v-else
-        :id="fiche.id"
-      />
+      <template v-else>
+        <p>
+          <button
+            type="button"
+            class="retour"
+            @click="onglet = 'synthese'"
+          >
+            {{ t('fiche.historique_retour') }}
+          </button>
+        </p>
+        <OngletHistorique :id="fiche.id" />
+      </template>
     </Onglets>
   </div>
 </template>
 
 <style scoped>
 .onglets--edition :deep([role='tablist']) { display: none; }
+.retour::before { content: '← '; }
+.retour { font: inherit; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; padding: 0; }
 .entete-ini > :first-child { flex: 1 1 24rem; min-width: 0; }
 .entete-ini > :last-child { flex: none; }
 .entete-ini { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }

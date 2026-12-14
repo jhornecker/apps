@@ -228,7 +228,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @change="emit('change')"
     />
     <p
-      v-if="!edition && (fiche.type === 'initiative' || decisionRefondue)"
+      v-if="!edition"
       class="lien-historique"
     >
       <NuxtLink :to="{ query: { onglet: 'historique' } }">
