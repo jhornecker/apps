@@ -95,7 +95,7 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
           v-if="parametrage.origines.length > 0"
           class="aide"
         >
-          {{ t('portefeuilles.page.origines', { liste: parametrage.origines.map((o) => (te(`origine.${o}`) ? t(`origine.${o}`) : o)).join(', ') }) }}
+          {{ t('portefeuilles.page.origines', { liste: parametrage.origines.map((o) => (te(`code.origine.${o}`) ? t(`code.origine.${o}`) : o)).join(', ') }) }}
         </p>
         <EtatVide
           v-if="parametrage.portefeuilles.length === 0"

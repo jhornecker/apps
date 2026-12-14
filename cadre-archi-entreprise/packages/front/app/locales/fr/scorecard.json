@@ -6,7 +6,7 @@
   "applications": "Applications impactées",
   "applications_detail": "touchées par l'initiative",
   "decisions": "Décisions en attente",
-  "decisions_bloquantes": "{n} bloquante(s)",
+  "decisions_bloquantes": "dont bloquantes : {n}",
   "gouvernance": "Étape de gouvernance",
   "gouvernance_indisponible": "La gouvernance n'a pas pu être lue.",
   "etape_inconnue": "Étape non déterminée",
@@ -23,7 +23,7 @@
   "sur_dix": "/10",
   "qualification": "Qualification",
   "qualification_valeur": "{n} / 10 réponses",
-  "decisions_valeur": "{n} dont {b} bloquante(s)",
+  "decisions_valeur": "{n} (bloquantes : {b})",
   "lots": "Lots livrés",
   "lots_valeur": "{n} / {total}"
 }

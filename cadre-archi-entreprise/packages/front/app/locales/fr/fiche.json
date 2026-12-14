@@ -279,7 +279,7 @@
   "historique_retour": "Retour à la synthèse",
   "frise": {
     "titre": "Où en est l'initiative",
-    "etape": "Étape {n} sur {total} : {etape}.",
+    "etape": "Phase en cours : {etape}.",
     "echeance": "Prochaine échéance : {revue} {quand}, {fournis} attendus sur {total}.",
     "au": "au {instance} du {date}{jours}",
     "sans_date": "sans date de séance",

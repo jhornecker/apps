@@ -1,6 +1,6 @@
 {
   "titre": "Données maîtres",
-  "sous_titre": "8 à 10 au plus. Chacune est un agrégat : une description, un domaine de rattachement, ses systèmes maîtres et son graphe de circulation.",
+  "sous_titre": "8 à 10 au plus. Chaque donnée a une description, un domaine (par exemple « Patient » ou « Client »), le système qui fait référence et les applications qui l'échangent.",
   "rechercher": "Rechercher une donnée…",
   "rechercher_libelle": "Rechercher une donnée maître",
   "ajouter": "+ Ajouter une donnée maître",
@@ -8,7 +8,7 @@
   "pied": "Plusieurs maîtres dans un même domaine : un signal à regarder (orange), jamais un blocage. Deux domaines disjoints font deux données distinctes.",
   "aucune": "Aucune donnée maître ne correspond à la recherche.",
   "colonne": {
-    "nom": "Donnée (agrégat)",
+    "nom": "Donnée",
     "description": "Ce que ça décrit",
     "maitres": "Système(s) maître(s)",
     "domaine": "Domaine",

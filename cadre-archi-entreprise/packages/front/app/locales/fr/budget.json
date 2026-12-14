@@ -69,7 +69,7 @@
     "calcul_disponible": "Disponible pour les nouvelles demandes",
     "enveloppe_note": "Le run existant est centralisé (global). Le run nouveau des projets de l'année, porté un an, se défalque de l'enveloppe de son portefeuille (tableau ci-contre), pas du run existant. Les reliquats viennent des initiatives engagées : on ne les saisit pas.",
     "portefeuilles_titre": "Enveloppes par portefeuille",
-    "portefeuilles_aide": "optionnelles, en €",
+    "portefeuilles_aide": "facultatives",
     "portefeuille": "Portefeuille",
     "enveloppe": "Enveloppe",
     "run_nouveau": "Dont run nouveau",
@@ -429,7 +429,7 @@
   },
   "campagne": {
     "titre": "Arbitrage de la campagne",
-    "intro": "Grille d'arbitrage des initiatives de l'exercice : le cumul, la ligne de flottaison et les alertes sont calculés par le serveur.",
+    "intro": "Grille d'arbitrage des initiatives de l'exercice : le cumul, la ligne de flottaison et les alertes sont calculés par Cadre.",
     "erreur_chargement": "La campagne n'a pas pu être chargée.",
     "exercice_clos": "Exercice clos : la campagne se lit, elle ne se modifie plus.",
     "a_venir": "Vue à venir",
@@ -565,7 +565,7 @@
       "validation": "Refusé : cette priorité n'est pas acceptée"
     },
     "annotation_ligne": "Annotation d'arbitrage",
-    "changer_build": "Build de {id} sur l'exercice, en €",
+    "changer_build": "Build de {id} sur l'exercice, en k€",
     "ouvrir_fiche": "Arbitrer {id}",
     "detail_ouvrir": "Détail de {id}",
     "ajuster_ouvrir": "Ajuster le coût total de {id}",
@@ -888,7 +888,7 @@
   },
   "exercice_campagnes": {
     "erreur_chargement": "Les campagnes de l'exercice n'ont pas pu être lues.",
-    "ouvrir": "+ Ouvrir une campagne",
+    "ouvrir": "+ Créer une campagne",
     "signe_plus": "+{valeur}",
     "signe_moins": "−{valeur}",
     "cartouche": {
@@ -1000,7 +1000,7 @@
       "glyphe_modifier": "✎"
     },
     "dialogue": {
-      "titre": "Ouvrir une campagne",
+      "titre": "Créer une campagne",
       "exercice": "Exercice",
       "type": "Type",
       "types": {
@@ -1166,7 +1166,7 @@
       "non_retenue": "non retenue",
       "retenue_annuelle": "retenue",
       "retirer_retenue": "Retirer la planification dans {campagne}",
-      "retenir_annuelle": "Planifier {id} dans la campagne de période choisie par le serveur"
+      "retenir_annuelle": "Planifier {id} dans la campagne de période choisie par Cadre"
     },
     "sans_budget": {
       "titre": "{n} initiative sans budget | {n} initiatives sans budget",
@@ -1348,7 +1348,7 @@
       "cout": "Coût annuel"
     },
     "colonne": {
-      "voyant": "Voyant",
+      "voyant": "Équipes / enveloppe",
       "actions": "Équipes",
       "staffing_k": "Coût des équipes prévu / an",
       "etp": "ETP en équipe",
@@ -1380,7 +1380,7 @@
   },
   "choix": {
     "titre": "Campagnes de l'exercice",
-    "creer": "+ Ouvrir une campagne",
+    "creer": "+ Créer une campagne",
     "portefeuilles": "Portefeuilles concernés",
     "actions": "Actions",
     "ouvrir": "Ouvrir",
@@ -1389,21 +1389,21 @@
     "glyphe_modifier": "✎",
     "modifier": "Modifier les paramètres de « {campagne} »",
     "modifier_info": "La nature, la période et les portefeuilles de la campagne",
-    "aide": "Choisissez une campagne active ou ouvrez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre.",
+    "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre.",
     "fenetre": {
-      "titre": "Ouvrir une campagne",
+      "titre": "Créer une campagne",
       "titre_modifier": "Modifier la campagne",
       "nature": "Nature",
       "periode": "Période",
       "portefeuilles": "Portefeuilles concernés",
-      "aide": "Les enveloppes globale et par portefeuille se fixent ensuite dans la campagne (étape Paramètres). Tout est facultatif au départ : une campagne vide s'ouvre.",
+      "aide": "Les enveloppes se fixent ensuite, dans la campagne.",
       "aide_modifier": "Changer de période n'est possible que si aucune initiative n'est retenue dans la campagne ; un portefeuille qui en porte une reste coché.",
       "creer": "Créer la campagne",
       "enregistrer": "Enregistrer"
     },
     "modifiee": "Campagne « {campagne} » modifiée."
   },
-  "intro_choix": "Choisissez une campagne active ou ouvrez-en une. Le stylo en modifie les paramètres.",
+  "intro_choix": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres.",
   "recap": {
     "titre_arbitrage": "Récapitulatif",
     "resume": "{n} portefeuilles · {depassements} en dépassement | {n} portefeuille · {depassements} en dépassement | {n} portefeuilles · {depassements} en dépassement",

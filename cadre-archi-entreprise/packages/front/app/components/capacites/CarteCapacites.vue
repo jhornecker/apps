@@ -235,6 +235,10 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .case { position: relative; }
 .case .cellule { height: 100%; box-sizing: border-box; }
 .cellule.cellule--croix { padding-right: 1.85rem; }
+/* Les gestes « + » et « × » n'apparaissent qu'au survol ou au clavier : sans eux, la carte se lit (UX-E27). */
+.gestes, .coin { opacity: 0; transition: opacity 0.12s; }
+.entete:hover .gestes, .entete:focus-within .gestes, .case:hover .coin, .case:focus-within .coin, .metiers li:hover .coin, .metiers li:focus-within .coin { opacity: 1; }
+@media (hover: none) { .gestes, .coin { opacity: 1; } }
 .coin { position: absolute; top: 0.1rem; right: 0.1rem; display: inline-flex; }
 .coin--metier { top: 50%; transform: translateY(-50%); }
 /* Tactile : la zone cliquable de la croix (2,5 rem) reste dans sa case, qui réserve la place à droite (pas de recouvrement des voisines ni de la mention). */
