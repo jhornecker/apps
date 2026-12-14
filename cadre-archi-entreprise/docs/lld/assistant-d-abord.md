@@ -184,7 +184,7 @@ quand le bouton est le premier geste (`premierGeste: 'proposer' | 'saisir'`), le
 | Intermédiaire | coût demandé, **seulement s'il dépasse** le déjà validé | aucune |
 
 L'**écart proposé** = total proposé − déjà validé. « Déjà validé » = ce qu'une revue ou un arbitrage a **réellement** alloué (`i.coutTotalAlloue`
-stocké), **0 sinon** (correction de § 1.3, Q2).
+stocké), **0 sinon** (correction de § 1.3, Q2 tranchée, D2).
 
 - Lecture : `GET /initiatives/:id/revues/:revue` (et la lecture de préparation d'une nouvelle revue) rend `demandeProposee: { total: LigneVolet, ecart:
   LigneVolet, mention: 'chiffrage_initiative' | 'chiffrage_lots' | null } | null`. Le formulaire s'ouvre prérempli, montant et durée marqués « proposé ».
@@ -323,6 +323,7 @@ noms et saisie » et le lot « geste de décision » touchent `front/app/compone
   *Tranchée par le porteur (14 décembre 2026, 17 h 53) : « Saisi par la personne », origine « d'après l'assistant » en infobulle (D1).*
 - **Q2 — « Déjà validé » avant la porte B.** Aujourd'hui, sans budget accordé, Cadre compte le chiffrage comme « déjà validé », donc la demande reprise
   du chiffrage s'affiche « + 0 ». Recommandé : « déjà validé » = seulement ce qu'une revue ou un arbitrage a accordé, 0 sinon.
+  *Tranchée par le porteur (14 décembre 2026, 17 h 55) : seulement ce qui a été accordé, 0 sinon (D2).*
 - **Q3 — Proposer tout seul ?** Sur un onglet d'adéquation jamais noté, l'assistant propose-t-il dès l'ouverture, ou seulement quand on clique
   « Proposer avec l'assistant » (recommandé : le bouton est le premier geste, l'appel coûte et rien ne part sans geste) ?
 - **Q4 — Porte B sur une partie des lots.** Les lots n'ont pas de chiffrage propre. On propose le chiffrage de toute l'initiative, signalé « à
