@@ -202,6 +202,9 @@ describe('proxy : corps et téléchargements', () => {
     const MAX = 20 * 1024 * 1024
     expect(limiteCorps('commandes/creerInitiative', MAX)).toBe(1_048_576)
     expect(limiteCorps('commandes/reconstruireSchemaDepuisFichier', MAX)).toBe(30 * 1024 * 1024)
+    // Chemin par ressource, celui qu'envoie réellement le transport du front
+    expect(limiteCorps('initiatives/INI-001/schemas/c2/rebuild-from-file', MAX)).toBe(30 * 1024 * 1024)
+    expect(limiteCorps('initiatives/INI-001/schemas/c2/propose-layout', MAX)).toBe(1_048_576)
     expect(limiteCorps('commandes/joindreDocument', MAX)).toBeGreaterThan(MAX * 1.33)
     expect(limiteCorps('/commandes/joindreDocument/', MAX)).toBe(limiteCorps('commandes/joindreDocument', MAX))
     // Idéation : le document joint et le visuel d'une idée ont la même enveloppe que l'API (sinon 413 au-delà de 1 Mo dans le BFF).

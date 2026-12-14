@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ImportSchemaEtat } from '~/composables/useImportSchema'
 import { CONSIGNE_MAX, IMAGE_MAX_MO, PPTX_MAX_MO, tailleLisible } from '~/utils/import-schema'
@@ -10,11 +10,16 @@ const props = defineProps<{ import: ImportSchemaEtat; niveau: Niveau; face: 'act
 const { t } = useI18n()
 const i = props.import
 const entree = ref<HTMLInputElement | null>(null)
-const survol = ref(false)
+const bouton = ref<HTMLButtonElement | null>(null)
+/** Compteur d'entrées et sorties : survoler un enfant déclenche `dragleave` sur la zone, sans compteur elle clignoterait. */
+const profondeur = ref(0)
+const survol = computed(() => profondeur.value > 0)
+// Le panneau s'ouvre sur l'action à faire : choisir un fichier.
+onMounted(() => bouton.value?.focus())
 const taille = computed(() => (i.fichier.value === null ? null : tailleLisible(i.fichier.value.octets)))
 const diapos = computed(() => Array.from({ length: i.fichier.value?.diapositives ?? 1 }, (_, n) => n + 1))
 const deposer = (ev: DragEvent): void => {
-  survol.value = false
+  profondeur.value = 0
   const f = ev.dataTransfer?.files[0]
   if (f !== undefined) void i.choisir(f)
 }
@@ -42,13 +47,15 @@ const choisi = (ev: Event): void => {
       :class="['depot', { survol }]"
       role="group"
       aria-labelledby="import-fichier"
-      @dragover.prevent="survol = true"
-      @dragleave="survol = false"
+      @dragenter.prevent="profondeur++"
+      @dragover.prevent
+      @dragleave="profondeur = Math.max(0, profondeur - 1)"
       @drop.prevent="deposer"
     >
       <p>{{ t('schemas.editeur.import.depot_image', { mo: IMAGE_MAX_MO }) }}</p>
       <p>{{ t('schemas.editeur.import.depot_pptx', { mo: PPTX_MAX_MO }) }}</p>
       <button
+        ref="bouton"
         type="button"
         class="lien"
         @click="entree?.click()"

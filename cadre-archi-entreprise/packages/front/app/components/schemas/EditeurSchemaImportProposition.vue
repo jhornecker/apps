@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ImportSchemaEtat } from '~/composables/useImportSchema'
 import { boitesLibres, boitesRapprochees } from '~/utils/import-schema'
@@ -11,6 +11,9 @@ const { t } = useI18n()
 const i = props.import
 const p = computed(() => i.proposition.value)
 const rapprochees = computed(() => (p.value === null ? [] : boitesRapprochees(p.value.resultat)))
+const titre = ref<HTMLHeadingElement | null>(null)
+// La proposition remplace le panneau d'import : le focus va à son titre, pour lire ce qui a été lu puis choisir.
+onMounted(() => titre.value?.focus())
 const libres = computed(() => (p.value === null ? [] : boitesLibres(p.value.resultat)))
 </script>
 
@@ -20,7 +23,12 @@ const libres = computed(() => (p.value === null ? [] : boitesLibres(p.value.resu
     class="proposition"
     :aria-label="t('schemas.editeur.import.proposition')"
   >
-    <h3>{{ t('schemas.editeur.import.proposition') }}</h3>
+    <h3
+      ref="titre"
+      tabindex="-1"
+    >
+      {{ t('schemas.editeur.import.proposition') }}
+    </h3>
     <p class="aide">
       {{ t(p.diapositive === null ? 'schemas.editeur.import.lu_image' : 'schemas.editeur.import.lu_diapo', { fichier: p.fichier, n: p.diapositive }) }}
       {{ t('schemas.editeur.import.apercu') }}

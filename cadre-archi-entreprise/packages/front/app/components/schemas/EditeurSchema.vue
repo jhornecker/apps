@@ -35,6 +35,14 @@ const e = useEditeurSchema(props.vue, props.niveau, (d) =>
   schemas.proposerMiseEnPageSchema({ initiative: props.initiative, niveau: props.niveau, contenu: d.contenu, ...(d.consigne === '' ? {} : { consigne: d.consigne }), ...(d.precedente === null ? {} : { precedente: d.precedente }) }))
 const erreurIa = ref('')
 const imp = useImportSchema(e, props.initiative, props.niveau)
+const boutonImport = ref<HTMLButtonElement | null>(null)
+// Panneau d'import refermé (Fermer, Appliquer, Refuser) : le focus revient au bouton qui l'a ouvert.
+watch(() => imp.actif.value, (ouvert, avant) => { if (avant && !ouvert) void nextTick(() => boutonImport.value?.focus()) })
+/** Annonce (région `status`) de la proposition reçue, pour qui ne voit pas le panneau apparaître. */
+const annonceImport = computed(() => {
+  const p = imp.proposition.value
+  return p === null ? '' : t('schemas.editeur.import.annonce', { boites: p.resultat.contenu.elements.length, flux: p.resultat.contenu.relations.length })
+})
 
 const { calque, donnees, lireParc, choisir: choisirCalque } = useCalquesSchema()
 const zoom = ref(1)
@@ -222,12 +230,13 @@ const mini = computed(() => {
         {{ t('schemas.editeur.mise_en_page') }}
       </button>
       <button
+        ref="boutonImport"
         type="button"
         class="bouton petit importer"
         :disabled="imp.assistantActif.value === false || imp.enCours.value || imp.proposition.value !== null"
         :title="imp.assistantActif.value === false ? t('schemas.editeur.import.bouton_inactif') : undefined"
         :aria-pressed="imp.ouvert.value"
-        @click="imp.ouvrir()"
+        @click="imp.ouvert.value ? imp.fermer() : imp.ouvrir()"
       >
         {{ t('schemas.editeur.import.bouton') }}
       </button>
@@ -405,6 +414,12 @@ const mini = computed(() => {
           />
         </svg>
       </div>
+      <p
+        class="visuel-cache"
+        role="status"
+      >
+        {{ annonceImport }}
+      </p>
       <EditeurSchemaImportProposition
         v-if="imp.proposition.value"
         :import="imp"
@@ -434,6 +449,7 @@ const mini = computed(() => {
 
 <style scoped>
 .editeur { display: grid; gap: 0.5rem; }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .entete h2 { margin: 0 0 0.5rem; font-size: 1.35rem; }
 .entete small { margin-inline-start: 0.6rem; font-size: 0.9rem; font-weight: 400; color: var(--texte-secondaire); }
 .niveaux { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--bordure); }

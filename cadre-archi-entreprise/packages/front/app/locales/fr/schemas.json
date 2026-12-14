@@ -236,6 +236,7 @@
         "c2": "C2"
       },
       "proposition": "Proposition de l'assistant",
+      "annonce": "Proposition de l'assistant prête : {boites} boîtes, {flux} flux, en aperçu sur le schéma.",
       "lu_image": "Lu dans {fichier}.",
       "lu_diapo": "Lu dans {fichier}, diapositive {n}.",
       "apercu": "Aperçu sur le schéma, rien n'est enregistré.",
