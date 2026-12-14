@@ -76,7 +76,8 @@ describe('demanderAvisArchitectureRevue', () => {
     const m = await mondeRevues()
     await preparerRevue(m.deps)({ id: INI, type: 'b' })
     const r = await demanderAvisArchitectureRevue(m.deps)({ id: INI, revue: E1 })
-    expect(r.ok && r.valeur).toMatchObject({ typeDecision: 'avis_architecture', statut: 'soumise' })
+    // Le décideur est une personne, jamais un code d'instance (LLD § 8.8) : sans personne désignée, il est « à désigner ».
+    expect(r.ok && r.valeur).toMatchObject({ typeDecision: 'avis_architecture', statut: 'soumise', decideur: null })
     expect(r.ok && r.valeur.liens.some((l) => l.type === 'avis_sur' && l.revue === E1)).toBe(true)
     expect(await demanderAvisArchitectureRevue(m.deps)({ id: INI, revue: E1 })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'avis' } })
   })

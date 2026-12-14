@@ -1,5 +1,5 @@
 import {
-  appliquerIssueRevue, CHOIX_DECISION, coutTotalAlloue, DecisionId, err, InstanceId, IniId, IssueRevue, issueDepuisChoix, OptionId, ok, PersonneDesignee, refusAccorde,
+  appliquerIssueRevue, CHOIX_DECISION, coutTotalAlloue, DecisionId, err, InstanceId, IniId, IssueRevue, issueDepuisChoix, OptionId, ok, personneDesignee, refusAccorde,
   refusBudgetRevue, refusFranchissementRevue, refusIssue, refusPerimetre, refusRevue, retenirOption, revueTranchee, RevueIniId, scoreRevue, verifierTransition,
   type ContexteMontants, type Decision, type Initiative, type Lien, type LigneVolet, type Result, type RevueEngagement,
 } from '@cadre/domaine'
@@ -26,7 +26,7 @@ export const EntreeProposerDecisionRevue = z.strictObject({
   /** Montant accordé (écart) pour « validé en partie » et « réduit » ; budget total du projet pour « suspendu ». */
   montant: z.number().finite().nullable().optional(),
   dureeTrimestres: z.number().int().min(1).max(40).nullable().optional(),
-  decideur: PersonneDesignee.optional(),
+  decideur: personneDesignee(200).optional(),
 })
 export type EntreeProposerDecisionRevue = z.input<typeof EntreeProposerDecisionRevue>
 

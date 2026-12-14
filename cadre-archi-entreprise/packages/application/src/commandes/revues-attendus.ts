@@ -1,5 +1,5 @@
 import {
-  CodeParametre, err, forcerAttendu as forcerAttenduDomaine, IniId, ok, refusDeclaration, refusRevue, revueTranchee, RevueIniId, StatutAttendu,
+  CodeParametre, err, forcerAttendu as forcerAttenduDomaine, IniId, ok, personneDesignee, refusDeclaration, refusRevue, revueTranchee, RevueIniId, StatutAttendu,
   type AttenduRevue, type Decision, type Result, type TypeInstance,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -19,7 +19,8 @@ export const EntreeRenseignerAttenduRevue = z.strictObject({ id: IniId.optional(
 export type EntreeRenseignerAttenduRevue = z.input<typeof EntreeRenseignerAttenduRevue>
 export const EntreeForcerAttendu = z.strictObject({ id: IniId.optional(), revue: RevueIniId, code: CodeParametre, motif: Note })
 export type EntreeForcerAttendu = z.input<typeof EntreeForcerAttendu>
-export const EntreeDemanderAvisRevue = z.strictObject({ id: IniId.optional(), revue: RevueIniId, decideur: z.string().trim().min(1).max(200).optional() })
+/** `decideur` : une personne (annuaire ou texte libre), jamais un code d'instance (LLD § 8.8) ; absent : « décideur à désigner ». */
+export const EntreeDemanderAvisRevue = z.strictObject({ id: IniId.optional(), revue: RevueIniId, decideur: personneDesignee(200).optional() })
 export type EntreeDemanderAvisRevue = z.input<typeof EntreeDemanderAvisRevue>
 
 const invalide = (e: z.ZodError): ErreurCommande => validation(e.issues[0]?.path.join('.') ?? '', e.issues[0]?.message ?? 'invalide')
@@ -109,7 +110,7 @@ export const demanderAvisArchitectureRevue =
         deps, idAvis,
         {
           id: idAvis, type: 'decision', ...brouillon, titre: `Avis d'architecture · ${trouvee.valeur.id} · ${ini.titre}`.slice(0, 200),
-          decideur: e.decideur ?? typeInstance, liens: [...brouillon.liens, ...inscription],
+          decideur: e.decideur ?? null, liens: [...brouillon.liens, ...inscription],
           corps: `## Avis demandé\n\n- Initiative : ${ini.id} · ${ini.titre}\n- Revue : ${trouvee.valeur.id}\n- Instance : ${typeInstance}\n\nAvis attendu de la design authority (favorable, avec réserves, défavorable) pour cette revue.\n`,
           trace: [evenementDecision({ statut: 'brouillon' }, { date: aujourdhui, auteur }, { nature: 'transition', vers: 'soumise', motif: 'Avis demandé' })],
           creeLe: aujourdhui, creePar: auteur,

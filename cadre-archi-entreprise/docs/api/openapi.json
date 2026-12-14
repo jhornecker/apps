@@ -34532,7 +34532,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "minLength": 1
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       {
                         "type": "object",
@@ -34634,9 +34635,27 @@
                 "type": "object",
                 "properties": {
                   "decideur": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "annuaire": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                          }
+                        },
+                        "required": [
+                          "annuaire"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
                   }
                 },
                 "required": [],
