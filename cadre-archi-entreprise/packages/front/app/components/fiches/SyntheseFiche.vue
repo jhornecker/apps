@@ -56,7 +56,7 @@ const attributsInitiative = computed(() => {
   return tous.map((l) => (l.nom !== null && l.annuaire ? { ...l, texte: l.nom } : l))
 })
 /** Règle et non-conformité : les faits courts passent en tuiles (4 au plus, comme sur les autres fiches) ; la carte garde le reste. */
-const TUILES_PAR_TYPE: Readonly<Record<string, readonly string[]>> = { regle: ['verification', 'origine', 'version'], nc: ['responsable', 'echeance'] }
+const TUILES_PAR_TYPE: Readonly<Record<string, readonly string[]>> = { regle: ['verification', 'origine', 'version'], nc: ['responsable', 'echeance'], decision: ['decideur', 'dateDecision', 'validePar'] }
 const clesTuiles = computed(() => TUILES_PAR_TYPE[props.fiche.type] ?? [])
 const tuiles = computed(() => props.fiche.attributs.filter((a) => clesTuiles.value.includes(a.cle) && formater(a) !== '').map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), valeur: formater(a) })))
 const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle)))
