@@ -145,7 +145,7 @@ Décision gagne `application: { le, lignes: { cle, objet, avant, apres }[], reti
 1. Contrôles avant toute lecture : motif requis pour une option `assumer` ; tâches valides.
 2. Lecture : décision soumise (pas une porte : sinon `utiliser_rendre_decision_revue`) ; séance `ordre_du_jour_valide` ou `tenue` et point sans issue, si `revue` est donnée.
 3. Calcul des écritures par le code (`appliquerOption`, domaine, pure) :
-   - `decaler` / `avancer` : `demarrage` de l'initiative ± `trimestres` (les dates de lots suivent, comme un décalage de la Roadmap) ; le budget suit le lissage, par la règle d'ajustement existante (`budget-arbitrage-gestes.ts`), jamais en dehors.
+   - `decaler` / `avancer` : `demarrage` de l'initiative ± `trimestres` (Q3 : les lots non commencés glissent avec elle ; un lot commencé ou livré ne bouge pas, signal `lot_non_decale`) ; le budget suit le lissage, par la règle d'ajustement existante (`budget-arbitrage-gestes.ts`), jamais en dehors.
    - `abandonner` : même code que `abandonnerInitiative` (motif posé par le code : « Abandonnée par la décision DEC-NNN »).
    - `assumer` : la dépendance concernée gagne `assumee: { decision, le }` ; l'alerte de dépendance non tenue devient « assumée ».
    - `decouper`, `libre` : rien d'automatique, tout passe en tâches.
@@ -202,5 +202,5 @@ La lecture d'une phrase d'action (« avant le 15/01 », « sous 2 semaines », u
 
 - **Q1 — Dossier complet d'un arbitrage.** **Tranchée (14 décembre)** : décideur désigné, au moins deux options, une recommandée, effets calculables ; aucun document ni avis exigé.
 - **Q2 — L'animateur peut-il rendre la décision ?** **Tranchée (14 décembre) : oui, en séance seulement.** Instance gagne `animateur` (personne désignée, par défaut celui qui a planifié la séance, omis quand nul) ; il rend au nom du décideur, tracé « rendue par X pour Y » (`EvenementDecision` gagne `pour: PersonneDesignee | null`). Hors séance, seul le rôle décideur rend.
-- **Q3 — Décaler une initiative, et ses lots ?** Proposé : tous les lots non commencés glissent avec elle ; un lot déjà commencé ne bouge pas (signalé).
+- **Q3 — Décaler une initiative, et ses lots ?** **Tranchée (14 décembre)** : les lots non commencés glissent avec elle ; un lot commencé ou livré ne bouge pas (signalé).
 - **Q4 — Point d'information (sans décision) dans la séance.** Il est sur le PNG mais pas dans la liste demandée. Proposé : hors de ce lot, noté pour plus tard.
