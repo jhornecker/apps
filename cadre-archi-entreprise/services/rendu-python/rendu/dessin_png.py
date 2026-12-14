@@ -51,6 +51,7 @@ def png_schema(d: Disposition, langue: str) -> bytes:
     dessin = ImageDraw.Draw(image)
     f_nom = ImageFont.load_default(size=max(int(15 * k), 8))
     f_petit = ImageFont.load_default(size=max(int(12 * k), 7))
+    f_tech = ImageFont.load_default(size=max(int(10 * k), 6))
 
     if d.perimetre is not None:
         p = d.perimetre
@@ -64,7 +65,9 @@ def png_schema(d: Disposition, langue: str) -> bytes:
         dessin.text((cx, (n.y + 28) * k), _coupe(propre(n.nom), 26), font=f_nom, fill=texte, anchor="mm")
         if n.description:
             dessin.text((cx, (n.y + 50) * k), _coupe(propre(n.description), 34), font=f_petit, fill=texte, anchor="mm")
-        dessin.text((cx, (n.y + 74) * k), f"[{traduire(langue, 'type_element', n.type)}]", font=f_petit, fill=texte, anchor="mm")
+        if n.technologies:
+            dessin.text((cx, (n.y + 63) * k), _coupe(propre(n.technologies), 40), font=f_tech, fill=texte, anchor="mm")
+        dessin.text((cx, (n.y + (78 if n.technologies else 74)) * k), f"[{traduire(langue, 'type_element', n.type)}]", font=f_petit, fill=texte, anchor="mm")
 
     for lien in d.liens:
         etapes = [(lien.x1, lien.y1), *([(lien.via.x, lien.via.y)] if lien.via else []), (lien.x2, lien.y2)]

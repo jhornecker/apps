@@ -213,8 +213,12 @@
 | POST | `/initiatives/:initiative/governance-documents` | commande | definirDocumentGouvernance | architecte, porteur |
 | POST | `/initiatives/:initiative/propose-comparable-decisions` | commande | proposerDecisionsComparables | architecte |
 | POST | `/initiatives/:initiative/reactivate` | commande | reactiverInitiative | architecte |
+| GET | `/initiatives/:initiative/schemas/:niveau` | lecture | lireSchema | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/initiatives/:initiative/schemas/:niveau` | commande | enregistrerSchema | architecte |
 | POST | `/initiatives/:initiative/schemas/:niveau/generate` | commande | genererSchema | architecte |
+| POST | `/initiatives/:initiative/schemas/:niveau/propose-layout` | commande | proposerMiseEnPageSchema | architecte |
 | POST | `/initiatives/:initiative/schemas/:niveau/regenerate` | commande | regenererSchema | architecte |
+| DELETE | `/initiatives/:initiative/schemas/:niveau/target` | commande | retirerCibleSchema | architecte |
 | POST | `/initiatives/:initiative/work-packages` | commande | ajouterLot | architecte, porteur |
 | POST | `/initiatives/:source/dependencies` | commande | declarerDependance | architecte, porteur |
 | DELETE | `/initiatives/:source/dependencies/:cible` | commande | retirerDependance | architecte, porteur |

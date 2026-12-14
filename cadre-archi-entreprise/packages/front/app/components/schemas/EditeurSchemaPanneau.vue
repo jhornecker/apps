@@ -3,13 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { EditeurSchemaEtat } from '~/composables/useEditeurSchema'
 import RechercheApplication from '~/components/schemas/RechercheApplication.vue'
-import { MODES_ECHANGE, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
+import { ecartVide, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
 import type { Reference } from '~/utils/references'
-import type { Niveau } from '~/utils/schemas'
+import { MODES_ECHANGE, type FluxNommeApi, type ModeEchangeApi, type Niveau } from '~/utils/schemas'
 
 /** Panneau de droite de l'éditeur : propriétés de la boîte ou du flux choisi, nouveau flux, proposition de mise en page de l'assistant. */
-const props = defineProps<{ editeur: EditeurSchemaEtat; niveau: Niveau; meta: string; consigne: string; calque: Calque; details: Readonly<Record<string, DonneesCalque>> }>()
-const emit = defineEmits<{ 'update:consigne': [v: string] }>()
+const props = defineProps<{ editeur: EditeurSchemaEtat; niveau: Niveau; meta: string; consigne: string; calque: Calque; details: Readonly<Record<string, DonneesCalque>>; erreurIa: string }>()
+const emit = defineEmits<{ 'update:consigne': [v: string]; autre: [] }>()
 const { t } = useI18n()
 const e = props.editeur
 
@@ -18,12 +18,14 @@ const flux = computed(() => (e.selection.value?.genre === 'flux' ? { r: e.couran
 const nouveau = computed(() => (e.selection.value?.genre === 'nouveau_flux' ? e.selection.value : null))
 const nom = (cle: string): string => e.courant.value.elements.find((x) => x.cle === cle)?.nom || t('schemas.editeur.sans_nom')
 
-const brouillon = ref({ libelle: '', technologie: '', mode: 'synchrone' })
+/** Un nouveau flux n'a pas de mode imposé : « non précisé » (valeur vide) tant que l'architecte ne choisit pas. */
+const modeDe = (v: string): ModeEchangeApi | null => MODES_ECHANGE.find((m) => m === v) ?? null
+const brouillon = ref({ libelle: '', technologie: '', mode: '' })
 const refus = ref('')
-watch(nouveau, () => { brouillon.value = { libelle: '', technologie: '', mode: 'synchrone' }; refus.value = '' })
+watch(nouveau, () => { brouillon.value = { libelle: '', technologie: '', mode: '' }; refus.value = '' })
 const ajouter = (): void => {
   if (nouveau.value === null) return
-  const code = e.ajouterFlux({ de: nouveau.value.de, vers: nouveau.value.vers, libelle: brouillon.value.libelle, technologie: brouillon.value.technologie }, brouillon.value.mode)
+  const code = e.ajouterFlux({ de: nouveau.value.de, vers: nouveau.value.vers, libelle: brouillon.value.libelle, technologie: brouillon.value.technologie }, modeDe(brouillon.value.mode))
   refus.value = code === null ? '' : t(`schemas.editeur.erreur.${code}`)
 }
 const lie = (r: Reference): void => {
@@ -32,10 +34,8 @@ const lie = (r: Reference): void => {
 }
 const delier = (): void => { if (boite.value !== null) e.majBoite(boite.value.cle, { application: null }) }
 const libre = (v: string): void => { if (boite.value !== null) e.majBoite(boite.value.cle, { nom: v, application: null }) }
-const nomsDe = (cles: readonly string[], etat: { elements: readonly { cle: string; nom: string }[] }): string =>
-  cles.map((c) => etat.elements.find((x) => x.cle === c)?.nom ?? c).join(', ')
-const ecritFlux = (r: { de: string; vers: string }, etat: { elements: readonly { cle: string; nom: string }[] }): string =>
-  t('schemas.editeur.de_vers', { de: nomsDe([r.de], etat), vers: nomsDe([r.vers], etat) })
+const noms = (l: readonly { nom: string }[]): string => l.map((x) => x.nom).join(', ')
+const ecritFlux = (r: FluxNommeApi): string => t('schemas.editeur.de_vers', { de: r.deNom, vers: r.versNom })
 const typesChoix = computed(() => e.typesPermis.filter((x) => x !== 'systeme' || boite.value?.type === 'systeme'))
 const peutLier = computed(() => boite.value !== null && boite.value.type !== 'personne')
 const titreLie = computed(() => (boite.value?.application ? (props.details[boite.value.application]?.titre ?? boite.value.nom) : ''))
@@ -56,23 +56,23 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
         <textarea
           :value="consigne"
           rows="2"
-          maxlength="200"
+          maxlength="500"
           :placeholder="t('schemas.editeur.ia.consigne_exemple')"
           @input="emit('update:consigne', ($event.target as HTMLTextAreaElement).value)"
         />
       </label>
       <p
-        v-if="e.proposition.value.refusee"
+        v-if="erreurIa"
         role="alert"
         class="refus"
       >
-        {{ t('schemas.editeur.ia.refusee') }}
+        {{ erreurIa }}
       </p>
-      <template v-else>
+      <template v-if="e.proposition.value">
         <h4>{{ t('schemas.editeur.ia.fait') }}</h4>
         <p>
-          <span class="etiq-assistant">{{ t('schemas.editeur.ia.assistant') }}</span>
-          {{ t(`schemas.editeur.ia.fait_${String(e.proposition.value.variante)}`) }}
+          <span class="etiq-assistant">{{ t(e.proposition.value.degrade ? 'schemas.editeur.ia.degrade' : 'schemas.editeur.ia.assistant') }}</span>
+          {{ e.proposition.value.degrade ? t('schemas.editeur.ia.degrade_texte') : e.proposition.value.explication }}
         </p>
         <h4>{{ t('schemas.editeur.ia.intact') }}</h4>
         <p>{{ t('schemas.editeur.ia.intact_texte') }}</p>
@@ -81,7 +81,7 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
         <button
           type="button"
           class="bouton principal"
-          :disabled="!!e.proposition.value.refusee"
+          :disabled="e.enCours.value"
           @click="e.appliquerProposition()"
         >
           {{ t('schemas.editeur.ia.appliquer') }}
@@ -89,7 +89,8 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
         <button
           type="button"
           class="bouton"
-          @click="e.proposerMiseEnPage(e.proposition.value?.variante === 0 ? 1 : 0)"
+          :disabled="e.enCours.value"
+          @click="emit('autre')"
         >
           {{ t('schemas.editeur.ia.autre') }}
         </button>
@@ -124,6 +125,9 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
       <label>
         <span>{{ t('schemas.editeur.mode') }}</span>
         <select v-model="brouillon.mode">
+          <option value="">
+            {{ t('schemas.editeur.mode_non_precise') }}
+          </option>
           <option
             v-for="m in MODES_ECHANGE"
             :key="m"
@@ -270,9 +274,12 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
       <label>
         <span>{{ t('schemas.editeur.mode') }}</span>
         <select
-          :value="flux.r.mode"
-          @change="e.majFlux(flux.index, { mode: ($event.target as HTMLSelectElement).value })"
+          :value="flux.r.mode ?? ''"
+          @change="e.majFlux(flux.index, { mode: modeDe(($event.target as HTMLSelectElement).value) })"
         >
+          <option value="">
+            {{ t('schemas.editeur.mode_non_precise') }}
+          </option>
           <option
             v-for="m in MODES_ECHANGE"
             :key="m"
@@ -298,36 +305,40 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
           {{ t('schemas.editeur.ecart.aide') }}
         </p>
         <ul class="ecart">
-          <li v-if="e.ecart.value.ajoutes.length > 0">
-            <span class="puce ok">{{ t('schemas.editeur.ecart.plus', { n: e.ecart.value.ajoutes.length }) }}</span>
-            {{ t('schemas.editeur.ecart.ajoutes', { noms: nomsDe(e.ecart.value.ajoutes, e.courant.value) }, e.ecart.value.ajoutes.length) }}
+          <li v-if="e.ecart.value.boitesAjoutees.length > 0">
+            <span class="puce ok">{{ t('schemas.editeur.ecart.plus', { n: e.ecart.value.boitesAjoutees.length }) }}</span>
+            {{ t('schemas.editeur.ecart.ajoutes', { noms: noms(e.ecart.value.boitesAjoutees) }, e.ecart.value.boitesAjoutees.length) }}
           </li>
-          <li v-if="e.ecart.value.retires.length > 0">
-            <span class="puce ko">{{ t('schemas.editeur.ecart.moins', { n: e.ecart.value.retires.length }) }}</span>
-            {{ t('schemas.editeur.ecart.retires', { noms: nomsDe(e.ecart.value.retires, e.actuel.value) }, e.ecart.value.retires.length) }}
+          <li v-if="e.ecart.value.boitesRetirees.length > 0">
+            <span class="puce ko">{{ t('schemas.editeur.ecart.moins', { n: e.ecart.value.boitesRetirees.length }) }}</span>
+            {{ t('schemas.editeur.ecart.retires', { noms: noms(e.ecart.value.boitesRetirees) }, e.ecart.value.boitesRetirees.length) }}
+          </li>
+          <li v-if="e.ecart.value.boitesModifiees.length > 0">
+            <span class="puce">{{ t('schemas.editeur.ecart.modifie', { n: e.ecart.value.boitesModifiees.length }) }}</span>
+            {{ t('schemas.editeur.ecart.modifiees', { noms: noms(e.ecart.value.boitesModifiees) }, e.ecart.value.boitesModifiees.length) }}
           </li>
           <li
             v-for="(r, i) in e.ecart.value.fluxAjoutes"
             :key="`fa${String(i)}`"
           >
             <span class="puce ok">{{ t('schemas.editeur.ecart.plus', { n: 1 }) }}</span>
-            {{ t('schemas.editeur.ecart.flux_ajoute', { flux: ecritFlux(r, e.courant.value) }) }}
+            {{ t('schemas.editeur.ecart.flux_ajoute', { flux: ecritFlux(r) }) }}
           </li>
           <li
             v-for="(r, i) in e.ecart.value.fluxRetires"
             :key="`fr${String(i)}`"
           >
             <span class="puce ko">{{ t('schemas.editeur.ecart.moins', { n: 1 }) }}</span>
-            {{ t('schemas.editeur.ecart.flux_retire', { flux: ecritFlux(r, e.actuel.value) }) }}
+            {{ t('schemas.editeur.ecart.flux_retire', { flux: ecritFlux(r) }) }}
           </li>
           <li
             v-for="(m, i) in e.ecart.value.fluxModifies"
             :key="`fm${String(i)}`"
           >
             <span class="puce">{{ t('schemas.editeur.ecart.modifie', { n: 1 }) }}</span>
-            {{ t('schemas.editeur.ecart.flux_modifie', { flux: ecritFlux(m.apres, e.courant.value) }) }}
+            {{ t('schemas.editeur.ecart.flux_modifie', { flux: ecritFlux(m.apres) }) }}
           </li>
-          <li v-if="e.ecart.value.ajoutes.length + e.ecart.value.retires.length + e.ecart.value.flux === 0">
+          <li v-if="ecartVide(e.ecart.value)">
             {{ t('schemas.editeur.ecart.aucun') }}
           </li>
         </ul>
@@ -338,23 +349,11 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
         <h4>{{ t('schemas.editeur.ecart.autres') }}</h4>
         <p>{{ t('schemas.editeur.ecart.autres_texte') }}</p>
         <p class="aide">
-          {{ t('schemas.editeur.ecart.simule') }}
+          {{ t('schemas.editeur.ecart.calques_aide') }}
         </p>
       </template>
       <template v-else>
-        <template v-if="e.refusDepose.value">
-          <h3>{{ t('schemas.editeur.flux_refuse') }}</h3>
-          <p class="aide">
-            {{ t('schemas.editeur.de_vers', { de: nom(e.refusDepose.value.de), vers: nom(e.refusDepose.value.vers) }) }}
-          </p>
-          <p
-            role="alert"
-            class="refus"
-          >
-            {{ t(`schemas.editeur.erreur.${e.refusDepose.value.code}`) }}
-          </p>
-        </template>
-        <h3 v-else>
+        <h3>
           {{ t('schemas.editeur.rien') }}
         </h3>
         <p class="aide">

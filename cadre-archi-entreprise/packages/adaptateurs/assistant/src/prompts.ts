@@ -21,10 +21,11 @@ import valeurQualificationFr from '../prompts/fr/valeur_qualification.md'
 import colonnesSourceFr from '../prompts/fr/colonnes_source.md'
 import tableauPlanFr from '../prompts/fr/tableau_plan.md'
 import tableauLignesFr from '../prompts/fr/tableau_lignes.md'
+import schemaMiseEnPageFr from '../prompts/fr/schema_mise_en_page.md'
 
 /** Les fichiers de prompts sont embarqués à la compilation (importés comme texte) : l'image de l'API n'en lit aucun sur disque. */
 const PROMPTS: Readonly<Record<string, Readonly<Record<UsageAssistant, string>>>> = {
-  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, deck_porte_b: deckPorteBFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, lecture_ordre: lectureOrdreFr, lissage_campagne: lissageCampagneFr, noter_application: noterApplicationFr, evaluer_regles: evaluerReglesFr, remplir_source: remplirSourceFr, valeur_qualification: valeurQualificationFr, colonnes_source: colonnesSourceFr, tableau_plan: tableauPlanFr, tableau_lignes: tableauLignesFr },
+  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, deck_porte_b: deckPorteBFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, lecture_ordre: lectureOrdreFr, lissage_campagne: lissageCampagneFr, noter_application: noterApplicationFr, evaluer_regles: evaluerReglesFr, remplir_source: remplirSourceFr, valeur_qualification: valeurQualificationFr, colonnes_source: colonnesSourceFr, tableau_plan: tableauPlanFr, tableau_lignes: tableauLignesFr, schema_mise_en_page: schemaMiseEnPageFr },
 }
 
 export type Prompt = { readonly version: string; readonly texte: string }

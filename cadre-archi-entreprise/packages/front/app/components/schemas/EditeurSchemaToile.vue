@@ -25,6 +25,18 @@ const props = defineProps<{
   titre: string
   systeme: string
   lectureSeule: boolean
+  /**
+   * Habillage facultatif (graphe de circulation d'une donnée maître, UX-E23) : étiquette d'une boîte (`marques`, par clé), classe de chaque flux
+   * dans l'ordre des relations (`flux` : `role-cree`, `role-modifie`, `role-lit`), dernière ligne d'une boîte à la place de `[type] · APP` (`types`,
+   * par clé), boîtes claires (`clair`) et hauteur ajustée aux boîtes (`compact`). Absent : rendu inchangé.
+   */
+  habillage?: {
+    marques?: Readonly<Record<string, { ton: 'ok' | 'attente'; libelle: string }>>
+    flux?: readonly string[]
+    types?: Readonly<Record<string, string>>
+    clair?: boolean
+    compact?: boolean
+  }
 }>()
 const emit = defineEmits<{
   choisir: [s: Selection]
@@ -37,8 +49,10 @@ const { t } = useI18n()
 const fleche = `fleche-${useId()}`
 const svg = ref<SVGSVGElement | null>(null)
 
-const largeur = computed(() => Math.max(960, ...props.etat.elements.map((e) => e.x + LARGEUR + 80)))
-const hauteur = computed(() => Math.max(620, ...props.etat.elements.map((e) => e.y + HAUTEUR + 80)))
+/** Marge à droite et en bas : réduite quand l'habillage demande une toile ajustée aux boîtes (`compact`). */
+const marge = computed(() => (props.habillage?.compact ? 20 : 80))
+const largeur = computed(() => Math.max(props.habillage?.compact ? 0 : 960, ...props.etat.elements.map((e) => e.x + LARGEUR + marge.value)))
+const hauteur = computed(() => Math.max(props.habillage?.compact ? 0 : 620, ...props.etat.elements.map((e) => e.y + HAUTEUR + marge.value)))
 const parCle = computed(() => new Map([...props.etat.elements, ...props.retires].map((e) => [e.cle, e])))
 
 const flux = computed(() => props.etat.relations.map((r, index) => {
@@ -52,7 +66,15 @@ const fantomes = computed(() => props.fluxRetires.map((r) => {
   return de === undefined || vers === undefined ? null : { r, ...traitDe(de, vers) }
 }).filter((x) => x !== null))
 
-const largeurLibelle = (r: { libelle: string; technologie: string }): number => Math.max(r.libelle.length, r.technologie.length + 2) * 7.4 + 22
+/** Points d'un flux : départ, point de passage d'une boucle (flux vers soi), arrivée. */
+const pts = (f: { x1: number; y1: number; x2: number; y2: number; via: { x: number; y: number } | null }): string =>
+  [[f.x1, f.y1], ...(f.via === null ? [] : [[f.via.x, f.via.y]]), [f.x2, f.y2]].map(([x, y]) => `${String(x)},${String(y)}`).join(' ')
+/** Technologie du flux suivie de son mode d'échange quand il est précisé : « [Kafka · événement] ». */
+const techno = (r: { technologie: string; mode: string | null }): string => {
+  const parts = [r.technologie, r.mode === null ? '' : t(`schemas.editeur.modes.${r.mode}`).toLocaleLowerCase()].filter((x) => x !== '')
+  return parts.length === 0 ? '' : `[${parts.join(' · ')}]`
+}
+const largeurLibelle = (r: { libelle: string; technologie: string; mode: string | null }): number => Math.max(r.libelle.length, techno(r).length) * 7.4 + 22
 
 const point = (e: PointerEvent): { x: number; y: number } => {
   const b = svg.value?.getBoundingClientRect()
@@ -112,13 +134,15 @@ const teinte = (el: ElementEdite): { ton: string; code: string } | null => {
 }
 const badgeCode = (el: ElementEdite): string => teinte(el)?.code ?? ''
 const detail = (el: ElementEdite): string => el.technologies || el.description
+const marque = (el: ElementEdite): { ton: 'ok' | 'attente'; libelle: string } | undefined => props.habillage?.marques?.[el.cle]
+const typeAffiche = (el: ElementEdite): string => props.habillage?.types?.[el.cle] ?? `[${t(`schemas.type.${el.type}`)}]${el.application ? ` · ${el.application}` : ''}`
 defineExpose({ svg })
 </script>
 
 <template>
   <svg
     ref="svg"
-    class="toile"
+    :class="['toile', { clair: habillage?.clair }]"
     role="application"
     :aria-label="titre"
     :width="largeur * zoom"
@@ -167,11 +191,8 @@ defineExpose({ svg })
       :key="`retire-${String(i)}`"
       class="relation retire"
     >
-      <line
-        :x1="f.x1"
-        :y1="f.y1"
-        :x2="f.x2"
-        :y2="f.y2"
+      <polyline
+        :points="pts(f)"
         :marker-end="`url(#${fleche})`"
       />
       <rect
@@ -193,7 +214,7 @@ defineExpose({ svg })
         :x="f.lx"
         :y="f.ly + 11"
         text-anchor="middle"
-      >{{ f.r.technologie === '' ? '' : `[${f.r.technologie}]` }}</text>
+      >{{ techno(f.r) }}</text>
     </g>
     <g
       v-for="el in retires"
@@ -245,21 +266,15 @@ defineExpose({ svg })
     <g
       v-for="f in flux"
       :key="`${f.r.de}-${f.r.vers}-${String(f.index)}`"
-      :class="['relation', { choisi: fluxChoisi(f.index) }]"
+      :class="['relation', habillage?.flux?.[f.index] ?? '', { choisi: fluxChoisi(f.index) }]"
       @pointerdown.stop="emit('choisir', { genre: 'flux', index: f.index })"
     >
-      <line
+      <polyline
         class="large"
-        :x1="f.x1"
-        :y1="f.y1"
-        :x2="f.x2"
-        :y2="f.y2"
+        :points="pts(f)"
       />
-      <line
-        :x1="f.x1"
-        :y1="f.y1"
-        :x2="f.x2"
-        :y2="f.y2"
+      <polyline
+        :points="pts(f)"
         :marker-end="`url(#${fleche})`"
       />
       <rect
@@ -281,7 +296,7 @@ defineExpose({ svg })
         :x="f.lx"
         :y="f.ly + 11"
         text-anchor="middle"
-      >{{ f.r.technologie === '' ? '' : `[${f.r.technologie}]` }}</text>
+      >{{ techno(f.r) }}</text>
     </g>
 
     <g
@@ -296,7 +311,7 @@ defineExpose({ svg })
       @keydown="touche($event, el)"
     >
       <rect
-        :class="['corps', teinte(el)?.ton ? `ton-${teinte(el)?.ton}` : '', { ajoute: ajoutes.has(el.cle) }]"
+        :class="['corps', teinte(el)?.ton ? `ton-${teinte(el)?.ton}` : '', marque(el) ? `marque-${marque(el)?.ton}` : '', { ajoute: ajoutes.has(el.cle) }]"
         :x="el.x"
         :y="el.y"
         :width="LARGEUR"
@@ -321,9 +336,26 @@ defineExpose({ svg })
         :x="el.x + LARGEUR / 2"
         :y="el.y + 72"
         text-anchor="middle"
-      >[{{ t(`schemas.type.${el.type}`) }}]{{ el.application ? ` · ${el.application}` : '' }}</text>
+      >{{ typeAffiche(el) }}</text>
       <g
-        v-if="teinte(el) && teinte(el)?.ton !== 'libre' && badgeCode(el) !== ''"
+        v-if="marque(el)"
+        :class="['badge', `ton-${marque(el)?.ton}`]"
+      >
+        <rect
+          :x="el.x + LARGEUR - 100"
+          :y="el.y - 11"
+          width="92"
+          height="22"
+          rx="11"
+        />
+        <text
+          :x="el.x + LARGEUR - 54"
+          :y="el.y + 4"
+          text-anchor="middle"
+        >{{ marque(el)?.libelle }}</text>
+      </g>
+      <g
+        v-else-if="teinte(el) && teinte(el)?.ton !== 'libre' && badgeCode(el) !== ''"
         :class="['badge', `ton-${teinte(el)?.ton}`]"
       >
         <rect
@@ -447,21 +479,34 @@ defineExpose({ svg })
 .element .badge.ton-ok rect { fill: var(--statut-conforme); }
 .element .badge.ton-attente rect { fill: var(--statut-attente); }
 .element .badge.ton-ecart rect { fill: var(--statut-ecart); }
+.clair .element--application .corps { fill: color-mix(in srgb, var(--couleur-accent) 10%, var(--surface)); stroke: var(--couleur-accent); stroke-width: 2; }
+.clair .element--systeme .corps { fill: var(--surface-douce); stroke: var(--texte-secondaire); stroke-width: 3; }
+.clair .element--application text, .clair .element--systeme text { fill: var(--texte); }
+.clair .element .badge text { fill: var(--couleur-sur-accent); }
+.clair .element.choisi .corps, .clair .element:focus-visible .corps { stroke: var(--texte); stroke-width: 3; }
+.element .corps.marque-ok { stroke: var(--statut-conforme); stroke-width: 4; }
+.element .corps.marque-attente { stroke: var(--statut-attente); stroke-width: 4; }
+.relation.role-cree line:not(.large) { stroke: var(--statut-nuance); stroke-width: 2.2; }
+.relation.role-modifie line:not(.large) { stroke: var(--statut-attente); stroke-width: 2.2; stroke-dasharray: 8 4; }
+.relation.role-lit line:not(.large) { stroke: var(--couleur-accent); stroke-width: 2.2; }
+.relation.role-cree .etiquette { stroke: var(--statut-nuance); }
+.relation.role-modifie .etiquette { stroke: var(--statut-attente); }
+.relation.role-lit .etiquette { stroke: var(--couleur-accent); }
 .poignee { fill: var(--surface); stroke: var(--couleur-accent); stroke-width: 2; }
 .plus { cursor: crosshair; }
 .plus circle { fill: var(--couleur-accent); }
 .plus text { fill: var(--couleur-sur-accent) !important; font-size: 16px; font-weight: 700; }
-.relation line { stroke: var(--texte); stroke-width: 1.6; fill: none; }
-.relation line.large { stroke: transparent; stroke-width: 16; }
+.relation line, .relation polyline { stroke: var(--texte); stroke-width: 1.6; fill: none; }
+.relation .large { stroke: transparent; stroke-width: 16; }
 .relation { cursor: pointer; }
-.relation.choisi line:not(.large) { stroke: var(--couleur-accent); stroke-width: 3; }
+.relation.choisi :is(line, polyline):not(.large) { stroke: var(--couleur-accent); stroke-width: 3; }
 .relation .etiquette { fill: var(--surface); stroke: var(--bordure); }
 .relation.choisi .etiquette { stroke: var(--couleur-accent); }
 .relation .libelle { fill: var(--texte); font-size: 13px; font-weight: 600; }
 .relation .techno { fill: var(--texte-secondaire); font-size: 12px; }
 .relation.retire .etiquette { stroke: var(--statut-ecart); }
 .relation.retire .libelle, .relation.retire .techno { fill: var(--statut-ecart); }
-.relation.retire line { stroke: var(--statut-ecart); stroke-dasharray: 6 5; }
+.relation.retire :is(line, polyline) { stroke: var(--statut-ecart); stroke-dasharray: 6 5; }
 .fleche { fill: var(--texte); }
 .trace line { stroke: var(--couleur-accent); stroke-width: 2.5; stroke-dasharray: 3 5; }
 .trace .bulle { fill: var(--texte); }

@@ -6,6 +6,9 @@ import { useApiObjets } from '~/api/objets'
 import { useApiSchemas } from '~/api/schemas'
 import EditeurSchema from '~/components/schemas/EditeurSchema.vue'
 import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
+import type { FaceAEnregistrer } from '~/composables/useEditeurSchema'
+import { lireErreurApi } from '~/utils/actions'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import { NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -24,13 +27,16 @@ const api = useApiSchemas()
 const { traduire } = useEnvoi()
 const niveauActif = ref<Niveau>('c1')
 const titreInitiative = ref('')
+const noms = ref<NomsApi | undefined>(undefined)
+/** Change à chaque rechargement demandé : l'éditeur repart de la dernière version du serveur. */
+const generation = ref(0)
 const enGrand = ref(false)
 const peutGenerer = computed(() => aRole('architecte'))
 
-type Etat = { chargement: boolean; vue: VueSchemaApi | null; occupe: boolean; erreur: string; degrade: boolean; precision: string; edition: boolean }
+type Etat = { chargement: boolean; vue: VueSchemaApi | null; occupe: boolean; erreur: string; degrade: boolean; precision: string; edition: boolean; conflit: boolean }
 const etats = ref<Record<Niveau, Etat>>({
-  c1: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false },
-  c2: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false },
+  c1: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false, conflit: false },
+  c2: { chargement: true, vue: null, occupe: false, erreur: '', degrade: false, precision: '', edition: false, conflit: false },
 })
 const lien = (chemin: string): string => `/api/objects/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
@@ -48,7 +54,7 @@ const charger = async (n: Niveau): Promise<void> => {
 }
 onMounted(() => {
   NIVEAUX_SCHEMA.forEach((n) => void charger(n))
-  void useApiObjets().lireFiche({ id: props.id }).then((f) => { titreInitiative.value = f.objet.titre }).catch(() => undefined)
+  void useApiObjets().lireFiche({ id: props.id }).then((f) => { titreInitiative.value = f.objet.titre; noms.value = f.noms }).catch(() => undefined)
 })
 const disponibles = computed<Record<Niveau, boolean>>(() => ({ c1: etats.value.c1.vue !== null, c2: etats.value.c2.vue !== null }))
 /** Onglets C1 / C2 de l'éditeur : on ferme l'éditeur d'un niveau pour ouvrir celui de l'autre. */
@@ -78,11 +84,41 @@ const lancer = async (n: Niveau, appel: () => Promise<ResultatSchemaApi>): Promi
 }
 const generer = (n: Niveau): Promise<void> => lancer(n, () => api.genererSchema({ initiative: props.id, niveau: n, ...(etats.value[n].precision.trim() === '' ? {} : { precision: etats.value[n].precision.trim() }) }))
 const redessiner = (n: Niveau): Promise<void> => lancer(n, () => api.regenererSchema({ initiative: props.id, niveau: n }))
-const enregistrerContenu = (n: Niveau, contenu: { elements: unknown[]; relations: unknown[] }): Promise<void> =>
-  lancer(n, () => api.regenererSchema({ initiative: props.id, niveau: n, contenu }))
+/** « Dernière version » de l'éditeur : genèse, dernière écriture et auteur (nom de l'annuaire), composés de ce que le serveur sert. */
 const metaDe = (n: Niveau): string => {
   const v = etats.value[n].vue
-  return v === null ? '' : t('schemas.genere', { date: date(v.source.genereLe, 'long'), origine: t(`schemas.origine.${v.source.origine}`) })
+  if (v === null) return ''
+  const d = v.derniereVersion
+  const auteur = nomAffiche(noms.value, d.par)
+  const genese = t(`schemas.version.genese.${d.genese.origine}`, { date: date(d.genese.le) })
+  if (d.le === d.genese.le && d.origine === d.genese.origine) return t('schemas.version.unique', { genese, auteur })
+  return t('schemas.version.complet', { genese, derniere: t(`schemas.version.derniere.${d.origine}`, { date: date(d.le) }), auteur })
+}
+/** Enregistre les faces modifiées, l'actuel d'abord, chacune avec la révision lue : un `conflit_version` (409) propose de recharger. */
+const enregistrerFaces = async (n: Niveau, faces: FaceAEnregistrer[]): Promise<void> => {
+  const e = etats.value[n]
+  if (e.occupe) return
+  e.occupe = true
+  e.erreur = ''
+  e.conflit = false
+  try {
+    for (const f of faces) await api.enregistrerSchema({ initiative: props.id, niveau: n, ...f })
+    e.edition = false
+    await charger(n)
+    emit('change')
+  } catch (error_) {
+    e.erreur = traduire(error_)
+    e.conflit = lireErreurApi(error_).code === 'conflit_version'
+  } finally {
+    e.occupe = false
+  }
+}
+const recharger = async (n: Niveau): Promise<void> => {
+  const e = etats.value[n]
+  e.erreur = ''
+  e.conflit = false
+  await charger(n)
+  generation.value++
 }
 </script>
 
@@ -145,7 +181,7 @@ const metaDe = (n: Niveau): string => {
           @keydown.esc="etats[n].edition = false"
         >
           <EditeurSchema
-            :key="n"
+            :key="`${n}-${String(generation)}`"
             :vue="etats[n].vue"
             :niveau="n"
             :occupe="etats[n].occupe"
@@ -154,8 +190,10 @@ const metaDe = (n: Niveau): string => {
             :initiative="id"
             :titre-initiative="titreInitiative"
             :niveaux-dispo="disponibles"
+            :conflit="etats[n].conflit"
             @niveau="changerNiveau(n, $event)"
-            @enregistrer="enregistrerContenu(n, $event)"
+            @enregistrer="enregistrerFaces(n, $event)"
+            @recharger="recharger(n)"
             @fermer="etats[n].edition = false"
           />
         </div>
