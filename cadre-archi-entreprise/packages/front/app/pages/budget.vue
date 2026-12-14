@@ -57,7 +57,10 @@ const ONGLET_ETAPE: Readonly<Record<string, EtapeExercice>> = { choix: 'campagne
 const onglet = ref(ETAPE_URL[String(route.query['etape'])] ?? 'choix')
 const etape = computed<EtapeExercice>(() => ONGLET_ETAPE[onglet.value] ?? 'campagnes')
 const { sousTitres, charger: chargerEtat } = useEtatEtapesExercice()
+/** Campagne dont la clôture s'ouvre (« Consulter » du premier écran, ou lien) ; sans elle, l'étape 4 propose la clôture de l'annuelle. */
+const campagneCloture = ref<string | undefined>(onglet.value === 'cloture' && typeof route.query['campagne'] === 'string' ? route.query['campagne'] : undefined)
 const choisirEtape = (e: EtapeExercice): void => {
+  campagneCloture.value = undefined
   onglet.value = ETAPE_URL[e] ?? 'choix'
 }
 /** L'étape est dans l'URL (un lien ou un retour arrière la garde) ; l'Arbitrage y ajoute ses propres critères (vue, tri, fiche). */
@@ -73,6 +76,7 @@ watch(() => route.query['etape'], (e) => {
 /** Ouvrir (ou consulter) une campagne du premier écran : sa grille d'arbitrage, ou sa clôture. */
 const allerCampagne = async (campagne: string, vue: 'grille' | 'cloture'): Promise<void> => {
   await navigateTo({ path: '/budget', query: { exercice: courant.value, etape: vue === 'grille' ? 'arbitrage' : 'cloture', campagne, ...(vue === 'grille' ? { vue } : {}) } })
+  campagneCloture.value = vue === 'cloture' ? campagne : undefined
   onglet.value = vue === 'grille' ? 'arbitrage' : 'cloture'
 }
 const { erreur: message, dire } = useEnvoi()
@@ -352,7 +356,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
             v-else-if="onglet === 'cloture'"
             :lecture="lecture"
             :resume="exercices.find((x) => x.id === courant)"
-            :campagne-demandee="typeof route.query['campagne'] === 'string' ? route.query['campagne'] : undefined"
+            :campagne-demandee="campagneCloture"
             :modifiable="modifiable"
             :libelle="libelle"
             @change="ecrit"

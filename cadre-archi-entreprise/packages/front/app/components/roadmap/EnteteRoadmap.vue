@@ -96,7 +96,7 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
       <NuxtLink
         v-if="budget"
         class="lien droite"
-        :to="`/arbitrage?exercice=${encodeURIComponent(budget.exercice)}`"
+        :to="`/budget?exercice=${encodeURIComponent(budget.exercice)}&etape=arbitrage`"
       >{{ t('roadmap.modifier_campagne') }}</NuxtLink>
     </div>
   </section>

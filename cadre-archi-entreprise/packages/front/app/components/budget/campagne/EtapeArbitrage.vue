@@ -8,7 +8,6 @@ import EtapePlanifier from '~/components/budget/campagne/EtapePlanifier.vue'
 import SelecteurCampagne from '~/components/budget/campagne/SelecteurCampagne.vue'
 import RecapVoyants from '~/components/budget/exercice/RecapVoyants.vue'
 import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
-import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
@@ -176,7 +175,6 @@ watch(() => route.query, () => {
           :libelle="libelle"
           @update:model-value="choisirCampagne"
         />
-        <BasculeEdition :desactive="clos" />
       </div>
       <EtatVide
         v-if="campagnes.campagne.value === null && !campagnes.erreur.value"

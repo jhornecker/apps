@@ -300,10 +300,25 @@ describe('Historique de la campagne (maquette 33)', () => {
 describe('Page Budget : parcours de la campagne', () => {
   beforeEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
-  it('mode lecture : cinq onglets (« Campagnes » d\'abord, puis Paramètres et « Suivi » = Exercice et campagnes, F16), « Prendre un snapshot » grisé, compteur du serveur', async () => {
+  it('fil de 4 étapes (UX-E25) : états en sous-titre, Arbitrage et Clôture et suivi sont deux étapes de la même page, l\'étape est dans l\'URL', async () => {
+    installerApi({ mode: 'lecture' })
+    const w = mount(PageBudget, { global: { ...global, stubs: { ...global.stubs, EtapeArbitrage: { props: ['exercice'], template: '<div data-testid="arbitrage-stub">{{ exercice }}</div>' }, EtapeClotureSuivi: { template: '<div data-testid="cloture-stub" />' } } }, attachTo: document.body })
+    await flushPromises()
+    expect(w.findAll('[data-testid^="etape-"][data-testid$="-etat"]').length).toBeGreaterThan(0)
+    expect(w.findAll('nav.etapes .libelle').map((e) => e.text())).toEqual(['Campagnes', 'Enveloppes', 'Arbitrage', 'Clôture et suivi'])
+    await w.get('[data-testid="etape-arbitrage"]').trigger('click')
+    await flushPromises()
+    expect(w.get('[data-testid="arbitrage-stub"]').text()).toBe('EXE-2027')
+    expect(w.find('[data-testid="cloture-stub"]').exists()).toBe(false)
+    await w.get('[data-testid="etape-cloture"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="cloture-stub"]').exists()).toBe(true)
+    expect(w.find('[data-testid="arbitrage-stub"]').exists()).toBe(false)
+  })
+  it('mode lecture : six onglets (« Campagnes » d\'abord, Paramètres, Arbitrage, « Clôture et suivi », puis Snapshots et Historique), « Prendre un snapshot » grisé, compteur du serveur', async () => {
     installerApi({ mode: 'lecture' })
     const w = await monterPage()
-    expect(w.findAll('[role="tab"]').map((x) => x.text())).toEqual(['Campagnes', 'Paramètres', 'Suivi', 'Snapshots', 'Historique'])
+    expect(w.findAll('[role="tab"]').map((x) => x.text())).toEqual(['Campagnes', 'Paramètres', 'Arbitrage', 'Clôture et suivi', 'Snapshots', 'Historique'])
     expect(w.get('[data-testid="compteur-modifications"]').text()).toBe('✎ 5 modifications depuis le dernier snapshot')
     await choisirOnglet(w, 'Snapshots')
     expect(w.get('[data-testid="prendre-snapshot"]').attributes('disabled')).toBeDefined()
