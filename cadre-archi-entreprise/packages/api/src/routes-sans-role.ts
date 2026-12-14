@@ -6,9 +6,9 @@
  * (`/soutenir`, `/passer`, `/commenter`, chemins par ressource UX-E18-F11) comme les anciennes commandes ne s'ouvrent qu'en `POST`.
  */
 export const COMMANDES_SANS_ROLE = ['deposerIdee', 'modifierIdee', 'joindreDocumentIdee', 'soutenirIdee', 'passerIdee', 'commenterIdee'] as const
-const LECTURES_SANS_ROLE: ReadonlySet<string> = new Set(['/me', '/ideas', '/ideas/stakes', '/ideas/matcher', '/ideas/my-matches'])
+const LECTURES_SANS_ROLE: ReadonlySet<string> = new Set(['/me', '/ideas', '/ideas/stakes', '/ideas/matcher', '/ideas/my-matches', '/ideas/similar'])
 const ECRITURES_SANS_ROLE: ReadonlySet<string> = new Set(COMMANDES_SANS_ROLE.map((c) => `/commandes/${c}`))
-const LECTURE_IDEE = /^\/ideas\/IDE-\d{3,}(?:\/documents)?$/
+const LECTURE_IDEE = /^\/ideas\/IDE-\d{3,}(?:\/documents|\/similar)?$/
 const GESTE_IDEE = /^\/ideas\/IDE-\d{3,}\/(?:support|pass|comment)$/
 export const routeSansRole = (methode: string, chemin: string): boolean => {
   const m = methode.toUpperCase()

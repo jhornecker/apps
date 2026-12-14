@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useApiNotation } from '~/api/notation'
 import { useApiSchemas } from '~/api/schemas'
 import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import RechercheApplication from '~/components/schemas/RechercheApplication.vue'
+import { useCalquesSchema } from '~/composables/useCalquesSchema'
 import { useEditeurSchema, type FaceAEnregistrer, type Selection } from '~/composables/useEditeurSchema'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { HAUTEUR, LARGEUR, miseEnPage, TYPES_PALETTE, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
+import { HAUTEUR, LARGEUR, miseEnPage, TYPES_PALETTE, type Calque } from '~/utils/editeur-schema'
+import { exporterSvg } from '~/utils/exporter-svg'
 import type { Reference } from '~/utils/references'
 import { NIVEAUX_SCHEMA, type Niveau, type VueSchemaApi } from '~/utils/schemas'
+import { applicationsLiees } from '~/utils/vue-schema'
 
 /**
  * Éditeur de schéma C1 / C2 : palette, toile, panneau, calques du référentiel, schéma cible, mise en page par l'assistant.
@@ -24,15 +26,13 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ enregistrer: [faces: FaceAEnregistrer[]]; fermer: []; niveau: [n: Niveau]; recharger: [] }>()
 const { t } = useI18n()
-const notation = useApiNotation()
 const schemas = useApiSchemas()
 const { traduire } = useEnvoi()
 const e = useEditeurSchema(props.vue, props.niveau, (d) =>
   schemas.proposerMiseEnPageSchema({ initiative: props.initiative, niveau: props.niveau, contenu: d.contenu, ...(d.consigne === '' ? {} : { consigne: d.consigne }), ...(d.precedente === null ? {} : { precedente: d.precedente }) }))
 const erreurIa = ref('')
 
-const calque = ref<Calque>('aucun')
-const donnees = ref<Record<string, DonneesCalque>>({})
+const { calque, donnees, lireParc, choisir: choisirCalque } = useCalquesSchema()
 const zoom = ref(1)
 /** Niveau demandé tant que des modifications non enregistrées attendent la confirmation d'abandon. */
 const niveauDemande = ref<Niveau | null>(null)
@@ -50,30 +50,7 @@ const toile = ref<InstanceType<typeof EditeurSchemaToile> | null>(null)
 const recherche = ref('')
 const defile = ref<HTMLElement | null>(null)
 
-const lireParc = async (): Promise<void> => {
-  const parc = await notation.lireNotationParc({ requete: '' })
-  for (const l of parc.lignes) {
-    const avant = donnees.value[l.application]
-    donnees.value[l.application] = { fin: avant?.fin ?? null, time: l.time.decide ?? l.time.propose, criticite: l.criticite, titre: l.titre }
-  }
-}
-const chargerCalque = async (c: Calque): Promise<void> => {
-  calque.value = c
-  if (c === 'aucun') return
-  const liees = new Set(e.courant.value.elements.flatMap((x) => (x.application === null ? [] : [x.application])))
-  try {
-    if (c !== 'fin_support') await lireParc()
-    else {
-      await Promise.all([...liees].map(async (id) => {
-        const o = await notation.lireOngletNotation({ id })
-        const avant = donnees.value[id]
-        donnees.value[id] = { time: avant?.time ?? null, criticite: o.application.criticite, fin: o.notation.finDeSupport?.niveau ?? null, ...(avant?.titre === undefined ? {} : { titre: avant.titre }) }
-      }))
-    }
-  } catch {
-    calque.value = 'aucun'
-  }
-}
+const chargerCalque = (c: Calque): Promise<void> => choisirCalque(c, applicationsLiees(e.courant.value))
 
 // Sur la face cible, l'écart (celui du serveur, ou l'aperçu de ce qui n'est pas encore enregistré) dit quoi dessiner en « Retiré » et « Nouveau ».
 const surCible = computed(() => (e.face.value === 'cible' ? e.ecart.value : null))
@@ -97,23 +74,7 @@ const proposerIa = async (): Promise<void> => {
 const choisir = (sel: Selection): void => { e.selection.value = sel }
 
 const exporter = (): void => {
-  const svg = toile.value?.svg
-  if (!svg) return
-  const copie = svg.cloneNode(true) as SVGSVGElement
-  const sources = [svg, ...svg.querySelectorAll('*')]
-  const cibles = [copie, ...copie.querySelectorAll('*')]
-  sources.forEach((s, i) => {
-    const cs = getComputedStyle(s)
-    const c = cibles[i] as SVGElement
-    for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'font-size', 'font-weight', 'font-family']) c.style.setProperty(p, cs.getPropertyValue(p))
-  })
-  copie.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copie)], { type: 'image/svg+xml' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${props.vue.source.titre.replace(/[^\w-]+/g, '_')}.svg`
-  a.click()
-  URL.revokeObjectURL(url)
+  if (toile.value?.svg) exporterSvg(toile.value.svg, props.vue.source.titre)
 }
 const clavier = (ev: KeyboardEvent): void => {
   if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); if (ev.shiftKey) e.retablir(); else e.annuler() }

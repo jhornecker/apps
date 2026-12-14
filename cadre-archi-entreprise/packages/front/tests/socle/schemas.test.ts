@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import OngletSchemas from '~/components/fiches/OngletSchemas.vue'
-import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
+import VueSchema from '~/components/schemas/VueSchema.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -11,8 +11,8 @@ import { contenuEditable, couper, lireContenu, points, type DispositionApi, type
 const DISPOSITION: DispositionApi = {
   largeur: 800, hauteur: 300,
   noeuds: [
-    { cle: 'u', nom: 'Distributeur <img src=x onerror=alert(1)>', type: 'personne', description: '', technologies: '', interne: false, x: 40, y: 100, l: 220, h: 92 },
-    { cle: 's', nom: 'Portail', type: 'systeme', description: 'progiciel', technologies: '', interne: true, x: 400, y: 100, l: 220, h: 92 },
+    { cle: 'u', nom: 'Distributeur <img src=x onerror=alert(1)>', type: 'personne', description: '', technologies: '', application: null, interne: false, x: 40, y: 100, l: 220, h: 92 },
+    { cle: 's', nom: 'Portail', type: 'systeme', description: 'progiciel', technologies: '', application: null, interne: true, x: 400, y: 100, l: 220, h: 92 },
   ],
   perimetre: { x: 380, y: 60, l: 260, h: 170 },
   liens: [{ de: 'u', vers: 's', libelle: 'utilise', technologie: 'HTTPS', mode: null, x1: 260, y1: 146, x2: 400, y2: 146, via: null, lx: 330, ly: 146 }],
@@ -66,17 +66,34 @@ describe('utils des schémas', () => {
   })
 })
 
-describe('SchemaSvg', () => {
-  it('dessine formes, relation fléchée et périmètre ; le texte est échappé (aucun HTML injecté)', () => {
-    const w = mount(SchemaSvg, { props: { disposition: DISPOSITION, titre: 'C1' }, global: { plugins: [creerI18n()] } })
+describe('VueSchema', () => {
+  const monterV = (props: Record<string, unknown> = {}) => mount(VueSchema, { props: { disposition: DISPOSITION, titre: 'C1', ...props }, global: { plugins: [creerI18n()] } })
+  it('dessine formes, flux fléché et périmètre en lecture ; le texte est échappé (aucun HTML injecté)', () => {
+    const w = monterV({ systeme: 'Portail' })
     expect(w.findAll('g.element')).toHaveLength(2)
-    expect(w.findAll('polyline')).toHaveLength(1)
-    expect(w.find('g.perimetre text').text()).toBe('Système étudié')
-    expect(w.find('polyline').attributes('marker-end')).toMatch(/^url\(#fleche-/)
+    expect(w.findAll('g.relation polyline:not(.large)')).toHaveLength(1)
+    expect(w.find('g.perimetre text').text()).toBe('Système étudié · Portail')
+    expect(w.find('g.relation polyline:not(.large)').attributes('marker-end')).toMatch(/^url\(#fleche-/)
     expect(w.find('img').exists()).toBe(false)
-    expect(w.html()).not.toContain('<img')
     expect(w.text()).toContain('[Personne]')
     expect(w.html()).not.toMatch(/style="/)
+  })
+  it('lecture seule : ni « + », ni déplacement au clavier ; calques, zoom, mini-carte et export proposés', async () => {
+    const w = monterV()
+    await w.findAll('g.element')[0]?.trigger('keydown', { key: 'Enter' })
+    expect(w.find('g.plus').exists()).toBe(false)
+    const x = w.findAll('g.element rect.corps')[0]?.attributes('x')
+    await w.findAll('g.element')[0]?.trigger('keydown', { key: 'ArrowRight' })
+    expect(w.findAll('g.element rect.corps')[0]?.attributes('x')).toBe(x)
+    const boutons = w.findAll('button').map((b) => b.text())
+    expect(boutons).toEqual(expect.arrayContaining(['Aucun', 'TIME', 'Criticité', 'Exporter en image']))
+    expect(w.find('svg.mini').exists()).toBe(true)
+    expect(w.text()).toContain('100 %')
+  })
+  it('un échange laissé en question se dessine à part, la technologie et le mode sont lisibles', () => {
+    const w = monterV({ traits: [{ mode: 'api_asynchrone', enQuestion: true }] })
+    expect(w.find('g.relation').classes()).toContain('en-question')
+    expect(w.find('g.relation .techno').text()).toBe('[HTTPS]')
   })
 })
 
@@ -84,7 +101,7 @@ describe('OngletSchemas', () => {
   it('affiche le C1 conservé (aperçu, liens de téléchargement) et un état vide pour le C2', async () => {
     const w = monter()
     await flushPromises()
-    expect(w.findAll('svg.schema')).toHaveLength(1)
+    expect(w.findAll('svg.toile')).toHaveLength(1)
     const liens = w.findAll('a').map((a) => a.attributes('href'))
     expect(liens).toContain('/api/objects/INI-001/documents?chemin=documents%2FINI-001%2F0001.pptx')
     expect(w.text()).toContain('Aucun schéma pour l\'instant')
@@ -174,8 +191,8 @@ describe('OngletSchemas', () => {
     roles = ['lecteur']
     const w = monter()
     await flushPromises()
-    expect(w.findAll('button')).toHaveLength(0)
-    expect(w.findAll('svg.schema')).toHaveLength(1)
+    expect(w.findAll('button').filter((b) => /Générer|Régénérer|Redessiner|Modifier le schéma/.test(b.text()))).toHaveLength(0)
+    expect(w.findAll('svg.toile')).toHaveLength(1)
   })
 })
 

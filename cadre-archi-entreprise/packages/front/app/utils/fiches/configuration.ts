@@ -66,7 +66,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   technologie: {
     bandeau: [],
     attributs: [texte('produitEndoflife')],
-    sections: [entrant('utilise', ['application'])],
+    sections: [entrant('utilise', ['application'], [{ cle: 'versions', format: 'liste' }])],
   },
   // Données maîtres : l'écran dédié (`pages/donnees-maitres/`) tient lieu de fiche générique.
   donnee_maitre: {

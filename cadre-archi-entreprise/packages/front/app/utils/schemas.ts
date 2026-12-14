@@ -17,7 +17,7 @@ export type SourceApi = {
   niveau: Niveau; titre: string; origine: OrigineApi; genereLe: string; elements: ElementApi[]; relations: RelationApi[]
   face: 'actuel' | 'cible'; genese: { origine: OrigineApi; le: string } | null; revision: number
 }
-export type NoeudApi = { cle: string; nom: string; type: string; description: string; technologies: string; interne: boolean; x: number; y: number; l: number; h: number }
+export type NoeudApi = { cle: string; nom: string; type: string; description: string; technologies: string; /** Application du référentiel liée à la boîte (calques de la fiche), nulle pour une boîte libre. */ application: string | null; interne: boolean; x: number; y: number; l: number; h: number }
 export type LienDisposeApi = RelationApi & { x1: number; y1: number; x2: number; y2: number; via: { x: number; y: number } | null; lx: number; ly: number }
 export type DispositionApi = { largeur: number; hauteur: number; noeuds: NoeudApi[]; perimetre: { x: number; y: number; l: number; h: number } | null; liens: LienDisposeApi[] }
 export type PieceApi = { nom: string; chemin: string; type?: string; ajoutePar: string; date: string }

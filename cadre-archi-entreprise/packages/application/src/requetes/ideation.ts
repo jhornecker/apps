@@ -1,5 +1,5 @@
 import {
-  affinite, comparerMatchs, comparerPile, contexteAffinite, enjeuxDeIdee, err, expirationAnnoncee, ligneDeCarte, ok, CategorieInitiative, MotifEcart,
+  affinite, annulableJusquau, comparerMatchs, comparerPile, contexteAffinite, enjeuxDeIdee, err, expirationAnnoncee, fusionAnnulable, ligneDeCarte, ok, CategorieInitiative, MotifEcart,
   type DateIso, type GainsIdee, type Idee, type IdeId, type IniId, type LienDocumentIdee, type Result, type StatutIdee,
 } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -27,7 +27,7 @@ export type EntreeListerIdees = {
 }
 
 /** Idée archivée (I5) : quand, par qui, pourquoi et d'où elle vient. */
-export type ArchiveIdee = { readonly motif: 'manuel' | 'expiration'; readonly statutAvant: Exclude<StatutIdee, 'archivee'>; readonly par: string; readonly le: DateIso }
+export type ArchiveIdee = { readonly motif: 'manuel' | 'expiration' | 'fusion'; readonly statutAvant: Exclude<StatutIdee, 'archivee'>; readonly par: string; readonly le: DateIso }
 
 export type EcartIdee = { readonly motif: string; readonly explication: string | null; readonly rattacheeA: string | null; readonly le: DateIso }
 
@@ -69,14 +69,14 @@ export type SortieListerIdees = {
 const sansAccent = (t: string): string => t.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase()
 
 /** Enjeux non abandonnés, par ID (titre et niveau) : ce que le dépôt propose, et ce qu'une fiche affiche pour les enjeux visés. */
-const enjeuxParId = async (deps: DepsIdeation): Promise<ReadonlyMap<string, EnjeuIdee & { readonly abandonne: boolean }>> =>
+export const enjeuxParId = async (deps: DepsIdeation): Promise<ReadonlyMap<string, EnjeuIdee & { readonly abandonne: boolean }>> =>
   new Map((await tous(deps.index, 'enjeu')).map((e) => [e.id as string, { id: e.id, titre: e.titre, niveau: e.niveau, abandonne: e.statut === 'abandonne' }]))
 
-const enjeuxDe = (idee: Idee, parId: ReadonlyMap<string, EnjeuIdee>): readonly EnjeuIdee[] =>
+export const enjeuxDe = (idee: Idee, parId: ReadonlyMap<string, EnjeuIdee>): readonly EnjeuIdee[] =>
   enjeuxDeIdee(idee).flatMap((id) => { const e = parId.get(id); return e === undefined ? [] : [{ id: e.id, titre: e.titre, niveau: e.niveau }] })
 
 /** Lit les soutiens : total et « vous avez voté » seulement, la liste des votants ne sort pas. */
-const soutiensDe = async (deps: DepsIdeation): Promise<Result<(id: IdeId, personne: string) => { votes: number; aVote: boolean }, ErreurCommande>> => {
+export const soutiensDe = async (deps: DepsIdeation): Promise<Result<(id: IdeId, personne: string) => { votes: number; aVote: boolean }, ErreurCommande>> => {
   const reactions = reactionsOu(deps)
   if (!reactions.ok) return reactions
   const lu = await reactions.valeur.soutiens()
@@ -88,17 +88,17 @@ const soutiensDe = async (deps: DepsIdeation): Promise<Result<(id: IdeId, person
   })
 }
 
-const ligneDe = (idee: Idee, soutien: { votes: number; aVote: boolean }, enjeux: readonly EnjeuIdee[], expiration: DateIso | null): LigneIdee => ({
+const ligneDe = (idee: Idee, soutien: { votes: number; aVote: boolean }, enjeux: readonly EnjeuIdee[], expiration: DateIso | null, commentairesFusionnes: number): LigneIdee => ({
   id: idee.id, titre: idee.titre, statut: idee.statut, demandeur: idee.creePar, enjeux, gains: idee.gains, votes: soutien.votes, aVote: soutien.aVote,
-  commentaires: idee.commentaires.length, deposeeLe: idee.creeLe, portefeuille: idee.portefeuille, initiative: idee.incorporation?.initiative ?? null,
+  commentaires: idee.commentaires.length + commentairesFusionnes, deposeeLe: idee.creeLe, portefeuille: idee.portefeuille, initiative: idee.incorporation?.initiative ?? null,
   ecart: idee.ecart === null ? null : { motif: idee.ecart.motif, explication: idee.ecart.explication, rattacheeA: idee.ecart.rattacheeA, le: idee.ecart.le },
   expiration, archive: idee.archive,
 })
 
 /** Une idée archivée n'est vue que de l'architecte et du demandeur (LLD § 5 bis.1) ; ailleurs, elle n'existe pas. */
-const voitArchivee = (u: Utilisateur, idee: Pick<Idee, 'creePar'>): boolean => u.roles.includes('architecte') || idee.creePar === u.id
+export const voitArchivee = (u: Utilisateur, idee: Pick<Idee, 'creePar'>): boolean => u.roles.includes('architecte') || idee.creePar === u.id
 /** Titre d'une idée cible (rattachement d'une idée écartée) : rien si elle est archivée et que la personne ne la voit pas (architecte ou demandeur). */
-const titreIdeeVisible = (u: Utilisateur, cible: { titre: string; statut: string; creePar: string } | undefined): string | null =>
+export const titreIdeeVisible = (u: Utilisateur, cible: { titre: string; statut: string; creePar: string } | undefined): string | null =>
   cible === undefined || (cible.statut === 'archivee' && !voitArchivee(u, cible)) ? null : cible.titre
 
 /** Liste du pot commun (« Toutes les idées », « Incorporées », « Écartées »), triée par votes par défaut. Les archivées n'y sont pas. */
@@ -124,6 +124,9 @@ export const listerIdees =
       compteurs[i.statut] += 1
       if (i.statut === 'a_l_etude' && soutien.valeur(i.id, personne).aVote) matchs += 1
     }
+    // Rapprochement (UX-E24) : les commentaires des idées fusionnées dedans comptent pour celle qui reste.
+    const commentairesFusionnes = new Map<string, number>()
+    for (const i of idees) if (i.fusion !== null) commentairesFusionnes.set(i.fusion.dans, (commentairesFusionnes.get(i.fusion.dans) ?? 0) + i.commentaires.length)
     const recherche = entree.recherche === undefined ? '' : sansAccent(entree.recherche.trim())
     const reglages = await reglagesIdees(deps)
     const aujourdhuiLu = deps.horloge.aujourdhui()
@@ -133,7 +136,7 @@ export const listerIdees =
       .filter((i) => entree.portefeuille === undefined || i.portefeuille === entree.portefeuille)
       .filter((i) => entree.demandeur === undefined || i.creePar === entree.demandeur)
       .filter((i) => recherche === '' || sansAccent(`${i.id} ${i.titre} ${i.corps}`).includes(recherche))
-      .map((i) => ligneDe(i, soutien.valeur(i.id, personne), enjeuxDe(i, parEnjeu), expirationAnnoncee(i, reglages, aujourdhuiLu)))
+      .map((i) => ligneDe(i, soutien.valeur(i.id, personne), enjeuxDe(i, parEnjeu), expirationAnnoncee(i, reglages, aujourdhuiLu), commentairesFusionnes.get(i.id) ?? 0))
     const tri = entree.tri ?? 'votes'
     lignes.sort((a, b) => (tri === 'recentes' ? b.deposeeLe.localeCompare(a.deposeeLe) : tri === 'commentaires' ? b.commentaires - a.commentaires : b.votes - a.votes) || b.deposeeLe.localeCompare(a.deposeeLe) || a.id.localeCompare(b.id))
     const aujourdhui = deps.horloge.aujourdhui()
@@ -155,8 +158,11 @@ export const enjeuxPourIdees =
     return ok([...parId.values()].filter((e) => !e.abandonne).map((e) => ({ id: e.id, titre: e.titre, niveau: e.niveau })).sort((a, b) => a.id.localeCompare(b.id)))
   }
 
-export type CommentaireIdee = { readonly auteur: string; readonly date: DateIso; readonly texte: string; readonly role: 'architecte' | 'gouvernance' | null }
-export type DocumentIdee = { readonly nom: string; readonly chemin: string; readonly type: string }
+/** `origine` : l'idée fusionnée dans celle-ci d'où vient le commentaire ou le document ; nul pour les siens (UX-E24). */
+export type CommentaireIdee = { readonly auteur: string; readonly date: DateIso; readonly texte: string; readonly role: 'architecte' | 'gouvernance' | null; readonly origine: IdeId | null }
+export type DocumentIdee = { readonly nom: string; readonly chemin: string; readonly type: string; readonly origine: IdeId | null }
+/** Renvoi d'une idée absorbée (UX-E24) : où elle est passée, quand, et jusqu'à quand la fusion s'annule. */
+export type FusionIdeeVue = { readonly dans: IdeId; readonly titre: string | null; readonly le: DateIso; readonly par: string; readonly annulableJusquau: DateIso; readonly annulable: boolean }
 
 export type FicheIdee = {
   readonly id: IdeId
@@ -184,6 +190,10 @@ export type FicheIdee = {
   /** « Expire le … » (voir `LigneIdee`). */
   readonly expiration: DateIso | null
   readonly archive: ArchiveIdee | null
+  /** Idées fusionnées dans celle-ci : leurs commentaires et documents sont montrés avec leur `origine`. */
+  readonly fusionnees: readonly { readonly id: IdeId; readonly titre: string }[]
+  /** Idée absorbée : le renvoi vers celle qui reste ; nul sinon. */
+  readonly fusion: FusionIdeeVue | null
 }
 
 export type CibleRattachement = { readonly id: string; readonly titre: string }
@@ -222,7 +232,11 @@ export const lireIdee =
     const soutien = await soutiensDe(deps)
     if (!soutien.ok) return soutien
     const perimetre = await portefeuillesDuPerimetre(deps, u)
-    const gestes = gestesDe(u, idee, perimetre)
+    const toutes = await tous(deps.index, 'idee')
+    const fusionnees = toutes.filter((i) => i.fusion?.dans === idee.id).toSorted((x, y) => x.id.localeCompare(y.id))
+    const gardee = idee.fusion === null ? undefined : toutes.find((i) => i.id === idee.fusion?.dans)
+    const aujourdhui = deps.horloge.aujourdhui()
+    const gestes = gestesDe(u, idee, perimetre, { gardee, aujourdhui })
     const lue = soutien.valeur(idee.id, u.id)
     const portefeuilles = (await deps.portefeuilles?.lire())?.parametrage.portefeuilles ?? []
     const proposes = gestes.incorporer.permis ? portefeuilles.filter((p) => gouvernePartout(u) || perimetre.includes(p.code)).map((p) => ({ code: p.code, libelle: p.libelle })) : []
@@ -240,14 +254,22 @@ export const lireIdee =
     return ok({
       idee: {
         id: idee.id, titre: idee.titre, statut: idee.statut, corps: idee.corps, gains: idee.gains, portefeuille: idee.portefeuille, portefeuilleLibelle: portefeuilles.find((p) => p.code === idee.portefeuille)?.libelle ?? null, liensDocuments: idee.liensDocuments,
-        documents: idee.piecesJointes.map((p) => ({ nom: p.nom, chemin: p.chemin, type: p.type ?? TYPES_AUTORISES[`.${p.chemin.split('.').pop() ?? ''}`] ?? 'application/octet-stream' })),
+        documents: [idee, ...fusionnees].flatMap((source) => source.piecesJointes.map((p) => ({
+          nom: p.nom, chemin: p.chemin, type: p.type ?? TYPES_AUTORISES[`.${p.chemin.split('.').pop() ?? ''}`] ?? 'application/octet-stream', origine: source.id === idee.id ? null : source.id,
+        }))),
         visuel: idee.visuel?.chemin ?? null, enjeux: enjeuxDe(idee, parEnjeu), demandeur: idee.creePar, deposeeLe: idee.creeLe, derniereActivite: idee.modifieLe,
         votes: lue.votes, aVote: lue.aVote,
-        commentaires: idee.commentaires.map((c) => ({ auteur: c.auteur, date: c.date, texte: c.texte, role: c.role ?? null })),
+        commentaires: [idee, ...fusionnees].flatMap((source) => source.commentaires.map((c) => ({ auteur: c.auteur, date: c.date, texte: c.texte, role: c.role ?? null, origine: source.id === idee.id ? null : source.id })))
+          .toSorted((x, y) => x.date.localeCompare(y.date)),
         incorporation, ecart, expiration: expirationAnnoncee(idee, reglages, deps.horloge.aujourdhui()), archive: idee.archive,
+        fusionnees: fusionnees.map((i) => ({ id: i.id, titre: i.titre })),
+        fusion: idee.fusion === null ? null : {
+          dans: idee.fusion.dans, titre: titreIdeeVisible(u, gardee), le: idee.fusion.le, par: idee.fusion.par,
+          annulableJusquau: annulableJusquau(idee.fusion.le), annulable: fusionAnnulable(idee.fusion.le, aujourdhui) && gardee?.statut === 'a_l_etude',
+        },
       },
       gestes, portefeuillesProposes: proposes, categories: CategorieInitiative.options, motifsEcart: MotifEcart.options, rattachables,
-      personnes: await personnesDe(deps, [idee.creePar, ...idee.commentaires.map((c) => c.auteur), ...(idee.incorporation === null ? [] : [idee.incorporation.par]), ...(idee.ecart === null ? [] : [idee.ecart.par]), ...(idee.archive === null ? [] : [idee.archive.par])]),
+      personnes: await personnesDe(deps, [idee.creePar, ...fusionnees.flatMap((i) => [...i.commentaires.map((c) => c.auteur)]), ...(idee.fusion === null ? [] : [idee.fusion.par]), ...idee.commentaires.map((c) => c.auteur), ...(idee.incorporation === null ? [] : [idee.incorporation.par]), ...(idee.ecart === null ? [] : [idee.ecart.par]), ...(idee.archive === null ? [] : [idee.archive.par])]),
     })
   }
 
@@ -259,7 +281,9 @@ export const lireDocumentIdee =
     if (!acces.ok) return acces
     const idee = await deps.index.lire(entree.id)
     if (idee === undefined || idee.type !== 'idee' || (idee.statut === 'archivee' && !voitArchivee(acces.valeur, idee))) return err({ code: 'objet_introuvable', id: entree.id })
-    const piece = idee.piecesJointes.find((p) => p.chemin === entree.chemin)
+    // Les documents des idées fusionnées dedans se lisent par la fiche de celle qui reste (UX-E24).
+    const fusionnees = (await tous(deps.index, 'idee')).filter((i) => i.fusion?.dans === idee.id)
+    const piece = [idee, ...fusionnees].flatMap((i) => i.piecesJointes).find((p) => p.chemin === entree.chemin)
     const estVisuel = idee.visuel?.chemin === entree.chemin
     if (piece === undefined && !estVisuel) return err({ code: 'objet_introuvable', id: entree.id })
     const contenu = await deps.documents?.lire(entree.chemin)

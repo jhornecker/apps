@@ -1,5 +1,5 @@
 import {
-  AppId, AvisGeneral, BAREME_CONFORMITE, ClassementTime, Criticite, ok, DateIso, disposer, Disposition, contradictionsOuvertes, echangesEnQuestion, ecartTime, EtatFamille, etatRevueAxe,
+  AppId, AvisGeneral, BAREME_CONFORMITE, ClassementTime, Criticite, ok, DateIso, dispositionDe, Disposition, contradictionsOuvertes, echangesEnQuestion, ecartTime, EtatFamille, etatRevueAxe,
   FamilleRegle, finDeSupportApplication, GraviteNc, Preuve, GrapheApplication, NiveauConformite, NiveauRegle, noteArchitectureCascade, NoteArchitectureCascade, noteProposee, NoteSurCinq, NotationApplication,
   niveauDepuisNote, optionsRetenue, prioriteRefonte, RegId, resoudreChoix, schemasEvaluation, StatutRevue, timePropose, VerdictApplication, VerificationRegle,
   type Application, type AxeNotation, type NotationConformite, type Regle, type Result,
@@ -11,6 +11,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { niveauDepuisProposition } from '../commandes/verdicts-proposes-application.ts'
 import { transformationFonctionnelle, transformationTechnique, type Appliquer, type SaisieFonctionnelle, type SaisieTechnique } from '../commandes/noter-adequation.ts'
 import { tous, type DepsRequete } from './commun.ts'
+import { stacksDuGraphe } from './stacks-schema.ts'
 import { TraitLien, traitsLiens } from './traits-liens.ts'
 import { geste } from './notation-parc.ts'
 import { Geste, SignalEcran, TechnologieUtilisee, AxeApercu } from './notation-ecrans-sorties.ts'
@@ -273,9 +274,9 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
       saisie: f.saisie === null ? null : { niveau: f.saisie.niveau, motif: f.saisie.motif, par: f.saisie.par, le: f.saisie.le },
     })).filter((f) => f.regles.length > 0 || f.saisie !== null)
     const enQuestion = echangesEnQuestion(c.graphe)
-    const contenus = schemasEvaluation(c.graphe, { id: app.id, titre: app.titre })
-    const c1 = contenus.c1 === null ? null : disposer({ niveau: 'c1', ...contenus.c1 })
-    const c2 = contenus.c2 === null ? null : disposer({ niveau: 'c2', ...contenus.c2 })
+    const contenus = schemasEvaluation(c.graphe, { id: app.id, titre: app.titre }, await stacksDuGraphe(deps, app))
+    const c1 = contenus.c1 === null ? null : dispositionDe({ niveau: 'c1', ...contenus.c1 })
+    const c2 = contenus.c2 === null ? null : dispositionDe({ niveau: 'c2', ...contenus.c2 })
     const technologies = technologiesUtilisees(app, ctx)
     const ncAOuvrir = c.verdicts.filter((v) => v.niveau === 'non_conforme' && v.nc === null).length
     const entrees = entreesProposition(app, ctx.technologies, ctx.aujourdhui, regles)

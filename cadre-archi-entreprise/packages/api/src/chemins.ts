@@ -44,6 +44,16 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   rattacherInitiative: P('/initiatives/:id/attach-portfolio'),
   affecterEquipeInitiative: P('/initiatives/:initiative/assign-team'),
 
+  // Rapprochement des doublons (UX-E24, LLD § 4.2 et 4.3)
+  separerIdees: P('/ideas/:a/similar/:b/mark-distinct'),
+  lierIdees: P('/ideas/:a/similar/:b/link'),
+  fusionnerIdees: P('/ideas/:gardee/merge'),
+  annulerFusionIdee: P('/ideas/:id/unmerge'),
+  separerInitiatives: P('/initiatives/:a/similar/:b/mark-distinct'),
+  lierInitiatives: P('/initiatives/:a/similar/:b/link'),
+  fusionnerInitiatives: P('/initiatives/:gardee/merge'),
+  annulerFusionInitiative: P('/initiatives/:id/unmerge'),
+
   // Adhérences
   qualifierAdherence: P('/adherences/:a/:b/qualify'),
   proposerQualificationAdherence: P('/adherences/:a/:b/propose-qualification'),

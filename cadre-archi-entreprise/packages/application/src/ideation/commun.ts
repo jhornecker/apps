@@ -1,6 +1,6 @@
 import {
-  err, ok, perimetreDeclareDe, PARAMETRAGE_PERIMETRES_PAR_DEFAUT, REGLAGES_IDEES_PAR_DEFAUT,
-  type EnjId, type ErreurMetier, type Idee, type NiveauEnjeu, type ReglagesIdees, type Result, type StatutIdee,
+  err, fusionAnnulable, ok, perimetreDeclareDe, PARAMETRAGE_PERIMETRES_PAR_DEFAUT, REGLAGES_IDEES_PAR_DEFAUT,
+  type DateIso, type EnjId, type ErreurMetier, type Idee, type NiveauEnjeu, type ReglagesIdees, type Result, type StatutIdee,
 } from '@cadre/domaine'
 import { validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import { adresseDe } from '../commandes/notifications.ts'
@@ -37,7 +37,7 @@ export type DepsIdeation = DepsEcriture & {
 export type EnjeuIdee = { readonly id: EnjId; readonly titre: string; readonly niveau: NiveauEnjeu }
 
 /** Un geste annoncé par le serveur : permis, ou la raison (code neutre) pour laquelle il ne l'est pas. Le front ne déduit rien. */
-export type RaisonGesteIdee = 'role' | 'statut' | 'perimetre' | 'sans_perimetre' | 'incorporee'
+export type RaisonGesteIdee = 'role' | 'statut' | 'perimetre' | 'sans_perimetre' | 'incorporee' | 'delai' | 'fusion_non_annulable'
 export type GesteIdee = { readonly permis: boolean; readonly raison: RaisonGesteIdee | null }
 export type GestesIdee = {
   readonly modifier: boolean
@@ -50,6 +50,8 @@ export type GestesIdee = {
   readonly archiver: GesteIdee
   readonly restaurer: GesteIdee
   readonly supprimer: GesteIdee
+  /** Rapprochement (UX-E24) : annuler la fusion d'une idée absorbée, dans les 30 jours et tant que celle qui reste est à l'étude. */
+  readonly annulerFusion: GesteIdee
 }
 
 const PERMIS: GesteIdee = { permis: true, raison: null }
@@ -81,7 +83,32 @@ const gesteMenage = (u: Utilisateur, ok: boolean, raison: RaisonGesteIdee): Gest
 
 export const estIncorporee = (idee: Pick<Idee, 'incorporation'>): boolean => idee.incorporation !== null
 
-export const gestesDe = (u: Utilisateur, idee: Pick<Idee, 'statut' | 'portefeuille' | 'creePar' | 'incorporation'>, perimetre: readonly string[]): GestesIdee => ({
+/** Idée qui reste d'une fusion : de quoi décider si l'annulation est permise (statut et portefeuille). */
+export type GardeeDeFusion = Pick<Idee, 'statut' | 'portefeuille'>
+
+/**
+ * Annuler la fusion d'une idée absorbée : architecte et gouvernance partout ; un porteur si **les deux** idées sont dans son périmètre. Refusé après 30 jours
+ * (`delai`) ou si celle qui reste n'est plus à l'étude (`fusion_non_annulable`). Le jour est celui de l'horloge, `null` : non évalué.
+ */
+const gesteAnnulerFusion = (u: Utilisateur, idee: Pick<Idee, 'statut' | 'portefeuille' | 'archive' | 'fusion'>, perimetre: readonly string[], gardee: GardeeDeFusion | undefined, aujourdhui: DateIso | undefined): GesteIdee => {
+  if (!gouvernePartout(u) && !gouverneDansPerimetre(u)) return refus('role')
+  if (idee.fusion === null || idee.statut !== 'archivee') return refus('statut')
+  if (!gouvernePartout(u)) {
+    if (perimetre.length === 0) return refus('sans_perimetre')
+    const dansPerimetre = (p: string | null | undefined): boolean => p !== null && p !== undefined && perimetre.includes(p)
+    if (!dansPerimetre(idee.portefeuille) || !dansPerimetre(gardee?.portefeuille)) return refus('perimetre')
+  }
+  if (aujourdhui !== undefined && !fusionAnnulable(idee.fusion.le, aujourdhui)) return refus('delai')
+  if (gardee?.statut !== 'a_l_etude') return refus('fusion_non_annulable')
+  return PERMIS
+}
+
+export const gestesDe = (
+  u: Utilisateur,
+  idee: Pick<Idee, 'statut' | 'portefeuille' | 'creePar' | 'incorporation'> & Partial<Pick<Idee, 'archive' | 'fusion'>>,
+  perimetre: readonly string[],
+  fusion?: { readonly gardee: GardeeDeFusion | undefined; readonly aujourdhui: DateIso | undefined },
+): GestesIdee => ({
   modifier: idee.statut === 'a_l_etude' && (idee.creePar === u.id || u.roles.includes('architecte')),
   soutenir: idee.statut === 'a_l_etude',
   commenter: idee.statut === 'a_l_etude',
@@ -89,8 +116,10 @@ export const gestesDe = (u: Utilisateur, idee: Pick<Idee, 'statut' | 'portefeuil
   ecarter: geste(u, idee, 'a_l_etude', perimetre, true),
   remettreALEtude: geste(u, idee, 'ecartee', perimetre, true),
   archiver: gesteMenage(u, idee.statut !== 'archivee', 'statut'),
-  restaurer: gesteMenage(u, idee.statut === 'archivee', 'statut'),
+  // Une idée archivée par fusion ne se restaure pas : on annule la fusion (UX-E24).
+  restaurer: gesteMenage(u, idee.statut === 'archivee' && idee.archive?.motif !== 'fusion', 'statut'),
   supprimer: gesteMenage(u, !estIncorporee(idee), 'incorporee'),
+  annulerFusion: gesteAnnulerFusion(u, { statut: idee.statut, portefeuille: idee.portefeuille, archive: idee.archive ?? null, fusion: idee.fusion ?? null }, perimetre, fusion?.gardee, fusion?.aujourdhui),
 })
 
 /** Réglages de durée de vie lus à chaque appel (défauts si le port est absent ; un fichier invalide sert le dernier valide, jamais d'erreur ici). */

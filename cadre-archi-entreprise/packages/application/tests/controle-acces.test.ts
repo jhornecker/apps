@@ -98,6 +98,17 @@ const DM_TEST = (statut: 'active' | 'retiree' = 'active') => Objet.parse({
   circulation: { elements: [{ cle: 'donnee', nom: 'Client', type: 'systeme' }], relations: [] },
 })
 const GRAPHE_DM = { elements: [{ cle: 'donnee', nom: 'Client', type: 'systeme' as const, description: '', application: null, technologies: '', x: null, y: null }], relations: [] }
+/** Rapprochement (UX-E24) : deux idées à l'étude et le dépôt des paires décidées. */
+const avecPaires = async (i: Identite, j: JournalAccesMemoire) => {
+  const d = await avecIdee(i, j)
+  const seconde = { ...IDEE_TEST('a_l_etude'), id: 'IDE-002' }
+  await d.depot.ecrire(seconde as never, 'x')
+  await d.index.indexer(seconde as never)
+  return { ...d, pairesRapprochement: new application.DepotPairesRapprochementMemoire() }
+}
+/** Rapprochement des initiatives : deux initiatives vivantes et le dépôt des paires décidées. */
+const avecInitiativesPaires = async (i: Identite, j: JournalAccesMemoire) =>
+  ({ ...(await avec(i, j, objets.initiative(), objets.initiative({ id: 'INI-002' }))), pairesRapprochement: new application.DepotPairesRapprochementMemoire() })
 const deLots = async (i: Identite, j: JournalAccesMemoire, statut: 'simule' | 'valide' = 'simule') => {
   const lots = application.depotLotsMemoire()
   const t = '2026-11-29T09:00:00.000Z' as never
@@ -356,6 +367,29 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   incorporerIdee: async (i, j) => application.incorporerIdee(await avecIdee(i, j))({ id: IDE, portefeuille: 'commerce', categorie: 'evolution' }),
   ecarterIdee: async (i, j) => application.ecarterIdee(await avecIdee(i, j))({ id: IDE, motif: 'autre' }),
   remettreALEtude: async (i, j) => application.remettreALEtude(await avecIdee(i, j, 'ecartee'))({ id: IDE }),
+  // Rapprochement des doublons (UX-E24) : les lectures d'idées sont du pot commun ; les commandes d'idées laissent entrer tout rôle sauf lecteur ; les initiatives : architecte et gouvernance.
+  ideesProchesDuTexte: async (i, j) => application.ideesProchesDuTexte(await avecPaires(i, j))({ titre: 'Un titre' }),
+  rapprochementIdee: async (i, j) => application.rapprochementIdee(await avecPaires(i, j))({ id: 'IDE-001' }),
+  separerIdees: async (i, j) => application.separerIdees(await avecPaires(i, j))({ a: 'IDE-001', b: 'IDE-002' }),
+  lierIdees: async (i, j) => application.lierIdees(await avecPaires(i, j))({ a: 'IDE-001', b: 'IDE-002' }),
+  fusionnerIdees: async (i, j) => application.fusionnerIdees(await avecPaires(i, j))({ gardee: 'IDE-001', absorbee: 'IDE-002' }),
+  annulerFusionIdee: async (i, j) => {
+    const d = await avecPaires(i, j)
+    const absorbee = { ...IDEE_TEST('a_l_etude'), id: 'IDE-002', statut: 'archivee', archive: { motif: 'fusion', statutAvant: 'a_l_etude', par: 'x', le: '2026-11-28' },
+      fusion: { dans: 'IDE-001', par: 'x', le: '2026-11-28', soutiensAjoutes: [], enjeuxAjoutes: [] } }
+    await d.depot.ecrire(absorbee as never, 'x')
+    await d.index.indexer(absorbee as never)
+    return application.annulerFusionIdee(d)({ id: 'IDE-002' })
+  },
+  doublonsInitiatives: async (i, j) => application.doublonsInitiatives(await avecInitiativesPaires(i, j))(),
+  separerInitiatives: async (i, j) => application.separerInitiatives(await avecInitiativesPaires(i, j))({ a: 'INI-001', b: 'INI-002' }),
+  lierInitiatives: async (i, j) => application.lierInitiatives(await avecInitiativesPaires(i, j))({ a: 'INI-001', b: 'INI-002' }),
+  fusionnerInitiatives: async (i, j) => application.fusionnerInitiatives(await avecInitiativesPaires(i, j))({ gardee: 'INI-001', absorbee: 'INI-002', budgetDe: 'gardee', datesDe: 'gardee' }),
+  annulerFusionInitiative: async (i, j) =>
+    application.annulerFusionInitiative({ ...(await avec(i, j, objets.initiative(), objets.initiative({
+      id: 'INI-002', statut: 'abandonnee', motifAbandon: 'Fusionnée dans INI-001', dateAbandon: '2026-11-28', statutAvantAbandon: 'en_instruction',
+      fusion: { dans: 'INI-001', par: 'x', le: '2026-11-28', decision: 'DEC-001', reprise: { liens: [], tags: [], piecesJointes: [], decisions: [], budgetAvant: null, datesAvant: null } },
+    }))), pairesRapprochement: new application.DepotPairesRapprochementMemoire() })({ id: 'INI-002' }),
   // Ménage et durée de vie (I5) : architecte seulement.
   archiverIdees: async (i, j) => application.archiverIdees(await avecIdee(i, j))({ ids: [IDE] }),
   // L'idée de test est à l'étude : un rôle accepté reçoit `statut_invalide`, ce qui prouve que le contrôle de rôle est passé.

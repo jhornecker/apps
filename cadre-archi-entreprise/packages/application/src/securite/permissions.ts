@@ -488,6 +488,20 @@ export const PERMISSIONS = {
   // Incorporer, écarter, remettre à l'étude : l'architecte et la gouvernance partout, le porteur dans son périmètre (Q3, contrôlé dans le use case).
   incorporerIdee: SAUF_LECTEUR,
   ecarterIdee: SAUF_LECTEUR,
+  // Rapprochement (UX-E24, LLD rapprochement-doublons § 4) : les lectures sont du pot commun ; les commandes laissent entrer tout rôle sauf lecteur, le rôle fin (architecte,
+  // gouvernance, porteur dans son périmètre) est contrôlé dans le use case.
+  ideesProchesDuTexte: AUTHENTIFIES,
+  rapprochementIdee: AUTHENTIFIES,
+  separerIdees: SAUF_LECTEUR,
+  lierIdees: SAUF_LECTEUR,
+  fusionnerIdees: SAUF_LECTEUR,
+  annulerFusionIdee: SAUF_LECTEUR,
+  // Rapprochement des initiatives (UX-E24, LLD § 4.3) : l'architecte et la gouvernance, lecture et commandes.
+  doublonsInitiatives: ARCHITECTE_DECIDEUR,
+  separerInitiatives: ARCHITECTE_DECIDEUR,
+  lierInitiatives: ARCHITECTE_DECIDEUR,
+  fusionnerInitiatives: ARCHITECTE_DECIDEUR,
+  annulerFusionInitiative: ARCHITECTE_DECIDEUR,
   remettreALEtude: SAUF_LECTEUR,
   // Ménage et durée de vie (I5, LLD § 5 bis) : l'architecte seulement (c'est lui l'administration de Cadre). `expirerIdees` est le passage quotidien du planificateur (identité `systeme`).
   archiverIdees: ARCHITECTE,

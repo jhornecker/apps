@@ -52,20 +52,27 @@ export const verdictEffectif = (verdict: Pick<Verdict, 'statut' | 'appui'>, enQu
 
 export const libelleRelationEchange = (libelle: string): string => libelle.slice(0, 80)
 
-export const schemasEvaluation = (graphe: Graphe, application: { readonly id: string; readonly titre: string }): { c1: ContenuSchema | null; c2: ContenuSchema | null } => {
+/** Technologies d'une boîte liée à une application : sa `stack` jointe par « · », coupée à 80 (LLD § 2.8). */
+const technologiesDeStack = (stack: readonly string[] | undefined): string => (stack ?? []).join(' · ').slice(0, 80)
+
+export const schemasEvaluation = (
+  graphe: Graphe, application: { readonly id: string; readonly titre: string },
+  /** Stack des applications du référentiel, par identifiant (lue par la requête) ; absente : aucune technologie. */
+  stacks: Readonly<Record<string, readonly string[]>> = {},
+): { c1: ContenuSchema | null; c2: ContenuSchema | null } => {
   if (graphe.elements.length === 0) return { c1: null, c2: null }
   const vers = (e: Graphe['elements'][number]): ElementSchema => ({
     cle: e.cle, nom: e.nom, type: TYPE_C4[e.type], description: e.description ?? '', application: e.type === 'systeme_externe' ? e.application : null,
-    technologies: '', x: null, y: null,
+    technologies: e.type === 'systeme_externe' && e.application !== null ? technologiesDeStack(stacks[e.application]) : '', x: null, y: null,
   })
-  const relation = (x: Graphe['echanges'][number], de: string, versCle: string): RelationSchema => ({ de, vers: versCle, libelle: libelleRelationEchange(x.libelle), technologie: '', mode: null })
+  const relation = (x: Graphe['echanges'][number], de: string, versCle: string): RelationSchema => ({ de, vers: versCle, libelle: libelleRelationEchange(x.libelle), technologie: '', mode: x.mode })
   const systeme = cleLibre('systeme', new Set(graphe.elements.map((e) => e.cle)))
   const appId = AppId.safeParse(application.id)
   const conteneurs = new Set(graphe.elements.filter((e) => e.type === 'conteneur').map((e) => e.cle))
   const projete = (cle: string): string => (conteneurs.has(cle) ? systeme : cle)
   const c1 = valide('c1', {
     elements: [
-      { cle: systeme, nom: application.titre.slice(0, 80), type: 'systeme', description: '', application: appId.success ? appId.data : null, technologies: '', x: null, y: null },
+      { cle: systeme, nom: application.titre.slice(0, 80), type: 'systeme', description: '', application: appId.success ? appId.data : null, technologies: appId.success ? technologiesDeStack(stacks[appId.data]) : '', x: null, y: null },
       ...graphe.elements.filter((e) => e.type !== 'conteneur').map(vers),
     ],
     relations: relationsUniques(graphe.echanges.map((x) => relation(x, projete(x.de), projete(x.vers)))),

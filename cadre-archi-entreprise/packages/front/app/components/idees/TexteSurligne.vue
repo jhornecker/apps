@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { surligner } from '~/utils/rapprochement-simule'
+import { surligner } from '~/utils/surligner'
 
-/** Un texte dont les mots communs sont surlignés (rapprochement des doublons, simulé). */
+/** Un texte dont les mots communs (rendus par le serveur) sont surlignés. */
 const props = defineProps<{ texte: string; mots: readonly string[] }>()
 const segments = computed(() => surligner(props.texte, props.mots))
 </script>

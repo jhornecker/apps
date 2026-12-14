@@ -1,34 +1,54 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiIdees } from '~/api/idees'
+import { useApiRapprochement } from '~/api/rapprochement'
+import type { IdeeProche } from '~/api/rapprochement.types'
 import TexteSurligne from '~/components/idees/TexteSurligne.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { nomPersonne, type PersonnesIdees } from '~/utils/ideation'
-import { idesProches, type IdeePossible } from '~/utils/rapprochement-simule'
 
 /**
- * Panneau du dépôt d'une idée : « Votre idée est proche de… ». Seules les idées encore à l'étude sont proposées (une idée écartée ou archivée ne l'est jamais).
- * La proximité est SIMULÉE (utils/rapprochement-simule.ts). « +1 C'est la même » ajoute un vrai soutien ; « Non, mon idée est différente » lève le blocage du dépôt.
+ * Panneau du dépôt d'une idée : « Votre idée est proche de… ». Le serveur rend les idées à l'étude proches du titre et des enjeux saisis (3 au plus, rien n'est écrit) ;
+ * la saisie est lue avec un anti-rebond de 250 ms et seule la dernière réponse compte. « +1 C'est la même » ajoute un vrai soutien ; « Non, mon idée est différente » lève le blocage du dépôt.
  */
 const props = defineProps<{ titre: string; enjeux: readonly string[] }>()
 const emit = defineEmits<{ change: [e: { proches: number; mots: readonly string[] }]; continuer: []; soutenue: [id: string] }>()
+const DELAI_MS = 250
 const { t } = useI18n()
 const api = useApiIdees()
+const apiRapprochement = useApiRapprochement()
 const { envoi, erreur, executer } = useEnvoi()
-const autres = ref<IdeePossible[]>([])
+const proches = ref<IdeeProche[]>([])
 const personnes = ref<PersonnesIdees>({})
-onMounted(async () => {
-  try {
-    const liste = await api.lireListeIdees({ requete: 'statut=a_l_etude' })
-    autres.value = liste.lignes.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, votes: i.votes, demandeur: i.demandeur, enjeux: i.enjeux.map((e) => e.id) }))
-    personnes.value = liste.personnes
-  } catch {
-    autres.value = []
+let minuteur: ReturnType<typeof setTimeout> | undefined
+let rang = 0
+const lire = async (): Promise<void> => {
+  const moi = ++rang
+  const titre = props.titre.trim()
+  if (titre === '') {
+    proches.value = []
+    return
   }
+  try {
+    const r = await apiRapprochement.ideesProchesDuTexte({ titre, enjeux: props.enjeux })
+    if (moi !== rang) return
+    proches.value = r.proches
+    personnes.value = r.personnes
+  } catch {
+    // Conseil seulement : sans réponse, le dépôt n'est pas bloqué.
+    if (moi === rang) proches.value = []
+  }
+}
+watch(() => [props.titre, props.enjeux.join(',')], () => {
+  clearTimeout(minuteur)
+  minuteur = setTimeout(() => { void lire() }, DELAI_MS)
+}, { immediate: true })
+onBeforeUnmount(() => {
+  clearTimeout(minuteur)
+  rang += 1
 })
-const proches = computed(() => (props.titre.trim().length < 4 ? [] : idesProches(props.titre, props.enjeux, autres.value, 3)))
 watch(proches, (p) => emit('change', { proches: p.length, mots: [...new Set(p.flatMap((i) => i.motsCommuns))] }), { immediate: true })
 const soutenue = ref('')
 const soutenir = async (id: string): Promise<void> => {
@@ -117,9 +137,6 @@ const soutenir = async (id: string): Promise<void> => {
       {{ t('rapprochement.depot.continuer') }}
     </button>
   </aside>
-  <p class="simule">
-    {{ t('rapprochement.simule') }}
-  </p>
 </template>
 
 <style scoped>
@@ -132,5 +149,4 @@ li { padding: 0.6rem 0.8rem; background: var(--surface); border: 1px solid var(-
 .actions { display: flex; gap: 0.5rem; margin-top: 0.4rem; align-items: center; }
 .ok { background: color-mix(in srgb, var(--statut-conforme) 15%, var(--surface)); border-color: var(--statut-conforme); }
 .continuer { justify-self: center; }
-.simule { margin: 0.6rem 0 0; padding: 0.4rem 0.6rem; border: 1px dashed var(--bordure-controle); border-radius: var(--rayon-petit); font-size: 0.78rem; color: var(--texte-secondaire); }
 </style>

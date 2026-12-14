@@ -1,17 +1,31 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { IdeePossible } from '~/utils/rapprochement-simule'
+import { useApiRapprochement } from '~/api/rapprochement'
+import type { IdeeBase, SortieFusionIdees } from '~/api/rapprochement.types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Une idée de la comparaison, avec ce que la fusion regroupe. */
-export type IdeeComparee = IdeePossible & { corps: string; enjeuxIds: readonly string[]; commentaires: number; portefeuille: string | null; demandeurNom: string }
-/** Fusion de deux idées (SIMULÉE) : on choisit celle qui reste, soutiens et commentaires s'additionnent (une personne ne compte qu'une fois : au plus la somme ici). */
+export type IdeeComparee = IdeeBase & { corps: string; enjeuxIds: readonly string[]; commentaires: number; portefeuille: string | null; demandeurNom: string }
+/**
+ * Fusion de deux idées : on choisit celle qui reste, la commande `fusionnerIdees` regroupe soutiens, commentaires, documents et enjeux (le serveur compte une personne une seule fois)
+ * et prévient les déposants. Ce dialogue n'est ouvert que si le serveur annonce le geste `fusionner`.
+ */
 const props = defineProps<{ idees: readonly IdeeComparee[] }>()
-const emit = defineEmits<{ ferme: []; fusionne: [gardee: string] }>()
+const emit = defineEmits<{ ferme: []; fusionne: [sortie: SortieFusionIdees] }>()
 const { t } = useI18n()
+const api = useApiRapprochement()
+const { envoi, erreur, executer } = useEnvoi()
 const gardee = ref(props.idees[0]?.id ?? '')
 const [a, b] = [computed(() => props.idees[0]), computed(() => props.idees[1])]
 const noms = computed(() => [...new Set(props.idees.map((i) => i.demandeurNom))].join(` ${t('rapprochement.fusion.et')} `))
+const fusionner = async (): Promise<void> => {
+  const absorbee = props.idees.find((i) => i.id !== gardee.value)
+  if (absorbee === undefined) return
+  let sortie: SortieFusionIdees | undefined
+  if (await executer(async () => { sortie = await api.fusionnerIdees({ gardee: gardee.value, absorbee: absorbee.id }) }) && sortie !== undefined) emit('fusionne', sortie)
+}
 </script>
 
 <template>
@@ -51,13 +65,14 @@ const noms = computed(() => [...new Set(props.idees.map((i) => i.demandeurNom))]
     </div>
     <h4>{{ t('rapprochement.fusion.regroupe') }}</h4>
     <ul v-if="a && b">
-      <li>{{ t('rapprochement.fusion.soutiens', { a: a.votes, b: b.votes, total: a.votes + b.votes }) }}</li>
+      <li>{{ t('rapprochement.fusion.soutiens', { a: a.votes, b: b.votes }) }}</li>
       <li>{{ t('rapprochement.fusion.commentaires', { a: a.commentaires, b: b.commentaires }) }}</li>
       <li>{{ t('rapprochement.fusion.documents') }}</li>
     </ul>
     <p class="note">
       {{ t('rapprochement.fusion.prevenus', { noms }) }} {{ t('rapprochement.fusion.annulable') }}
     </p>
+    <MessageErreur :message="erreur" />
     <template #pied>
       <button
         type="button"
@@ -69,7 +84,8 @@ const noms = computed(() => [...new Set(props.idees.map((i) => i.demandeurNom))]
       <button
         type="button"
         class="bouton principal"
-        @click="emit('fusionne', gardee)"
+        :disabled="envoi"
+        @click="fusionner"
       >
         {{ t('rapprochement.fusion.valider') }}
       </button>
