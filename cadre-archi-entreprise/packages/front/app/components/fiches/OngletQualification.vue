@@ -22,6 +22,8 @@ const peutRepondre = computed(() => aRole('architecte', 'porteur'))
 const brouillons = ref<Record<string, { reponse: string; source: string; valide: boolean }>>({})
 const erreur = ref('')
 const enCours = ref('')
+/** Questionnaire replié par défaut quand il est intégré à l'onglet (variante A) : l'en-tête garde le compteur et ce qui reste à faire. */
+const ouvert = ref(false)
 
 // Proposition par l'assistant : le texte d'un document collé, jamais une pièce jointe (hypothèse 2 de l'epic).
 const NATURES = ['edb', 'etude_opportunite'] as const
@@ -63,6 +65,13 @@ const modifiee = (q: string): boolean => {
   return b !== undefined && (b.reponse.trim() !== (r?.reponse ?? '') || b.source !== (r?.source ?? 'saisie') || b.valide !== (r?.valide ?? false))
 }
 const nbModifiees = computed(() => QUESTIONS.filter(modifiee).length)
+const modifieesNoms = computed(() => QUESTIONS.filter(modifiee).map((q) => t(`qualification.court.${q}`)))
+/** Réponses validées par un humain, vues sur les brouillons : suit la saisie, égale la complétude du serveur tant que rien n'a bougé. */
+const validee = (q: string): boolean => courant(q).valide && courant(q).reponse.trim() !== ''
+const nbValidees = computed(() => QUESTIONS.filter(validee).length)
+const aFaire = computed(() => QUESTIONS.filter((q) => !validee(q)).map((q) => t(`qualification.court.${q}`)))
+/** Revient aux réponses lues. */
+const annuler = (): void => { brouillons.value = {}; erreur.value = '' }
 /** Un seul bouton pour toutes les questions : chaque réponse modifiée part, une par une, puis la fiche se relit (même si l'une d'elles échoue). */
 const enregistrer = async (): Promise<void> => {
   if (enCours.value !== '') return
@@ -91,179 +100,227 @@ function ajuster(e: Event) {
   el.style.height = `${el.scrollHeight}px`
 }
 
-defineExpose({ enregistrer, nbModifiees, enCours })
+defineExpose({ enregistrer, annuler, nbModifiees, modifieesNoms, nbValidees, enCours })
 </script>
 
 <template>
-  <Carte :titre="integre ? t('qualification.titre_compact', { n: completude }) : t('qualification.titre', { n: completude })">
-    <p
-      v-if="!integre"
-      class="aide"
-    >
-      {{ t('qualification.aide') }}
-    </p>
-    <MessageErreur
-      :message="erreur"
-    />
-    <p
-      v-if="peutRepondre"
-      class="barre-assistant"
+  <Carte
+    :class="{ accordeon: integre }"
+    :titre="integre ? undefined : t('qualification.titre', { n: completude })"
+  >
+    <header
+      v-if="integre"
+      class="tete-accordeon"
     >
       <button
         type="button"
-        class="bouton"
+        class="bascule"
+        :aria-expanded="ouvert"
+        aria-controls="questionnaire-qualification"
+        data-testid="deplier-qualification"
+        @click="ouvert = !ouvert"
+      >
+        <span aria-hidden="true">{{ ouvert ? '▾' : '▸' }}</span>
+        {{ t('qualification.titre_court') }}
+      </button>
+      <span class="compteur">{{ t('qualification.reponses_sur', { n: nbValidees }) }}</span>
+      <progress
+        class="barre-progres"
+        max="10"
+        :value="nbValidees"
+        :aria-label="t('qualification.reponses_sur', { n: nbValidees })"
+      />
+      <span
+        v-if="aFaire.length > 0"
+        class="a-faire-liste"
+      >{{ t('qualification.a_faire_liste', { liste: aFaire.join(', ') }) }}</span>
+      <button
+        v-if="peutRepondre"
+        type="button"
+        class="bouton assistant-bouton"
         :aria-expanded="assistantOuvert"
         data-testid="proposer-depuis-document"
-        @click="assistantOuvert = !assistantOuvert"
+        @click="assistantOuvert = !assistantOuvert; ouvert = true"
       >
         {{ t('qualification.assistant.ouvrir') }}
       </button>
-    </p>
-    <section
-      v-if="peutRepondre && assistantOuvert"
-      class="assistant"
-      :aria-label="t('qualification.assistant.titre')"
+    </header>
+    <div
+      v-show="!integre || ouvert"
+      id="questionnaire-qualification"
     >
-      <h3>{{ t('qualification.assistant.titre') }}</h3>
-      <p class="aide">
-        {{ t('qualification.assistant.aide') }}
+      <p
+        v-if="!integre"
+        class="aide"
+      >
+        {{ t('qualification.aide') }}
       </p>
-      <div class="ligne">
-        <label>
-          {{ t('qualification.assistant.nature') }}
-          <select
-            v-model="doc.nature"
-            class="selecteur"
-          >
-            <option
-              v-for="n in NATURES"
-              :key="n"
-              :value="n"
-            >
-              {{ t(`code.source.${n}`) }}
-            </option>
-          </select>
-        </label>
-        <label>
-          {{ t('qualification.assistant.nom') }}
-          <input
-            v-model="doc.nom"
-            class="champ"
-            type="text"
-            maxlength="255"
-          >
-        </label>
-      </div>
-      <label>
-        <span class="visuel-cache">{{ t('qualification.assistant.texte') }}</span>
-        <textarea
-          v-model="doc.texte"
-          rows="6"
-          maxlength="200000"
-          :placeholder="t('qualification.assistant.texte')"
-        />
-      </label>
-      <button
-        type="button"
-        class="bouton principal proposer"
-        :disabled="proposition || doc.texte.trim() === ''"
-        @click="proposer"
-      >
-        {{ proposition ? t('action.envoi') : t('qualification.assistant.proposer') }}
-      </button>
       <MessageErreur
-        :message="erreurAssistant"
+        :message="erreur"
       />
-      <div
-        v-if="resultat"
-        role="status"
+      <p
+        v-if="peutRepondre && !integre"
+        class="barre-assistant"
       >
-        <p v-if="resultat.degrade">
-          {{ t('qualification.assistant.degrade') }}
+        <button
+          type="button"
+          class="bouton"
+          :aria-expanded="assistantOuvert"
+          data-testid="proposer-depuis-document"
+          @click="assistantOuvert = !assistantOuvert"
+        >
+          {{ t('qualification.assistant.ouvrir') }}
+        </button>
+      </p>
+      <section
+        v-if="peutRepondre && assistantOuvert"
+        class="assistant"
+        :aria-label="t('qualification.assistant.titre')"
+      >
+        <h3>{{ t('qualification.assistant.titre') }}</h3>
+        <p class="aide">
+          {{ t('qualification.assistant.aide') }}
         </p>
-        <template v-else>
-          <p>{{ t('qualification.assistant.resultat', { n: resultat.appliquees.length }) }}</p>
-          <ul>
-            <li
-              v-for="a in resultat.appliquees"
-              :key="a.question"
+        <div class="ligne">
+          <label>
+            {{ t('qualification.assistant.nature') }}
+            <select
+              v-model="doc.nature"
+              class="selecteur"
             >
-              <strong>{{ t(`qualification.question.${a.question}`) }}</strong>
-              — {{ t('qualification.assistant.extrait', { source: t(`code.source.${a.source}`), extrait: a.extrait }) }}
-            </li>
-          </ul>
-          <p v-if="resultat.ignorees.length > 0">
-            {{ t('qualification.assistant.ignorees', { n: resultat.ignorees.length }) }}
+              <option
+                v-for="n in NATURES"
+                :key="n"
+                :value="n"
+              >
+                {{ t(`code.source.${n}`) }}
+              </option>
+            </select>
+          </label>
+          <label>
+            {{ t('qualification.assistant.nom') }}
+            <input
+              v-model="doc.nom"
+              class="champ"
+              type="text"
+              maxlength="255"
+            >
+          </label>
+        </div>
+        <label>
+          <span class="visuel-cache">{{ t('qualification.assistant.texte') }}</span>
+          <textarea
+            v-model="doc.texte"
+            rows="6"
+            maxlength="200000"
+            :placeholder="t('qualification.assistant.texte')"
+          />
+        </label>
+        <button
+          type="button"
+          class="bouton principal proposer"
+          :disabled="proposition || doc.texte.trim() === ''"
+          @click="proposer"
+        >
+          {{ proposition ? t('action.envoi') : t('qualification.assistant.proposer') }}
+        </button>
+        <MessageErreur
+          :message="erreurAssistant"
+        />
+        <div
+          v-if="resultat"
+          role="status"
+        >
+          <p v-if="resultat.degrade">
+            {{ t('qualification.assistant.degrade') }}
           </p>
-          <template v-if="resultat.contradictions.length > 0">
-            <p>{{ t('qualification.assistant.contradictions') }}</p>
+          <template v-else>
+            <p>{{ t('qualification.assistant.resultat', { n: resultat.appliquees.length }) }}</p>
             <ul>
               <li
-                v-for="c in resultat.contradictions"
-                :key="c.question"
+                v-for="a in resultat.appliquees"
+                :key="a.question"
               >
-                <strong>{{ t(`qualification.question.${c.question}`) }}</strong> — {{ c.detail }}
+                <strong>{{ t(`qualification.question.${a.question}`) }}</strong>
+                — {{ t('qualification.assistant.extrait', { source: t(`code.source.${a.source}`), extrait: a.extrait }) }}
               </li>
             </ul>
+            <p v-if="resultat.ignorees.length > 0">
+              {{ t('qualification.assistant.ignorees', { n: resultat.ignorees.length }) }}
+            </p>
+            <template v-if="resultat.contradictions.length > 0">
+              <p>{{ t('qualification.assistant.contradictions') }}</p>
+              <ul>
+                <li
+                  v-for="c in resultat.contradictions"
+                  :key="c.question"
+                >
+                  <strong>{{ t(`qualification.question.${c.question}`) }}</strong> — {{ c.detail }}
+                </li>
+              </ul>
+            </template>
           </template>
-        </template>
-      </div>
-    </section>
-    <ul class="questions">
-      <li class="question question--entete">
-        <span>{{ t('qualification.col.question') }}</span>
-        <span>{{ t('qualification.reponse') }}</span>
-        <span>{{ t('qualification.col.etat') }}</span>
-      </li>
-      <li
-        v-for="q in QUESTIONS"
-        :key="q"
-        class="question"
-        :class="{ 'question--validee': qualification[q]?.valide }"
-      >
-        <span
-          class="question-titre"
-          :title="t(`qualification.question.${q}`)"
-        >{{ t(`qualification.court.${q}`) }}</span>
-        <template v-if="peutRepondre">
-          <label class="reponse">
-            <span class="visuel-cache">{{ t('qualification.reponse') }}</span>
-            <textarea
-              v-model="courant(q).reponse"
-              rows="1"
-              class="champ-ligne champ-multi"
-              :placeholder="t('qualification.a_completer')"
-              @input="ajuster"
-            />
+        </div>
+      </section>
+      <ul class="questions">
+        <li class="question question--entete">
+          <span>{{ t('qualification.col.question') }}</span>
+          <span>{{ t('qualification.reponse') }}</span>
+          <span>{{ t('qualification.col.etat') }}</span>
+        </li>
+        <li
+          v-for="q in QUESTIONS"
+          :key="q"
+          class="question"
+          :class="{ 'question--validee': qualification[q]?.valide }"
+        >
+          <span
+            class="question-titre"
+            :title="t(`qualification.question.${q}`)"
+          >{{ t(`qualification.court.${q}`) }}<small
+            v-if="peutRepondre && modifiee(q)"
+            class="modifie"
+          >{{ t('qualification.modifie') }}</small></span>
+          <template v-if="peutRepondre">
+            <label class="reponse">
+              <span class="visuel-cache">{{ t('qualification.reponse') }}</span>
+              <textarea
+                v-model="courant(q).reponse"
+                rows="1"
+                class="champ-ligne champ-multi"
+                :placeholder="t('qualification.a_completer')"
+                @input="ajuster"
+              />
+              <Pill
+                v-if="deduites?.[q] !== undefined && courant(q).reponse === deduites[q]"
+                class="deduit"
+                :libelle="t('qualification.deduit')"
+                couleur="conforme"
+              />
+            </label>
+            <label class="valide">
+              <input
+                v-model="courant(q).valide"
+                type="checkbox"
+                class="visuel-cache"
+                :aria-label="t('qualification.valide')"
+              >
+              <Pill
+                :libelle="courant(q).valide ? t('qualification.valide') : t('qualification.a_faire')"
+                :couleur="courant(q).valide ? 'conforme' : 'brouillon'"
+              />
+            </label>
+          </template>
+          <template v-else>
+            <span class="lecture">{{ qualification[q]?.reponse ?? t('qualification.sans_reponse') }}</span>
             <Pill
-              v-if="deduites?.[q] !== undefined && courant(q).reponse === deduites[q]"
-              class="deduit"
-              :libelle="t('qualification.deduit')"
-              couleur="conforme"
+              :libelle="qualification[q]?.valide ? t('qualification.valide') : t('qualification.a_faire')"
+              :couleur="qualification[q]?.valide ? 'conforme' : 'brouillon'"
             />
-          </label>
-          <label class="valide">
-            <input
-              v-model="courant(q).valide"
-              type="checkbox"
-              class="visuel-cache"
-              :aria-label="t('qualification.valide')"
-            >
-            <Pill
-              :libelle="courant(q).valide ? t('qualification.valide') : t('qualification.a_faire')"
-              :couleur="courant(q).valide ? 'conforme' : 'brouillon'"
-            />
-          </label>
-        </template>
-        <template v-else>
-          <span class="lecture">{{ qualification[q]?.reponse ?? t('qualification.sans_reponse') }}</span>
-          <Pill
-            :libelle="qualification[q]?.valide ? t('qualification.valide') : t('qualification.a_faire')"
-            :couleur="qualification[q]?.valide ? 'conforme' : 'brouillon'"
-          />
-        </template>
-      </li>
-    </ul>
+          </template>
+        </li>
+      </ul>
+    </div>
     <div
       v-if="peutRepondre && !integre"
       class="enregistrer-tout"
@@ -295,6 +352,16 @@ defineExpose({ enregistrer, nbModifiees, enCours })
 .proposer { justify-self: start; }
 .champ { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.65rem; min-width: 16rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 .barre-assistant { margin: 0 0 1rem; }
+.accordeon :deep(.carte-entete) { display: none; }
+.tete-accordeon { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.bascule { font: inherit; font-size: 1.05rem; font-weight: 700; background: none; border: 0; padding: 0; color: var(--texte); cursor: pointer; }
+.compteur, .a-faire-liste { color: var(--texte-secondaire); font-size: 0.875rem; }
+.barre-progres { width: 7rem; height: 0.5rem; accent-color: var(--couleur-accent); }
+.assistant-bouton { margin-left: auto; }
+.accordeon .questions { margin-top: 1rem; }
+.accordeon .question { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; align-items: start; }
+.accordeon .champ-multi { min-height: 3.2rem; resize: vertical; overflow: auto; }
+.modifie { margin-left: 0.4rem; font-size: 0.72rem; font-weight: 600; color: var(--statut-attente, #9a6700); }
 .questions { margin: 0; padding: 0; list-style: none; display: grid; }
 .question { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--bordure); }
 .question--entete { border-top: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
