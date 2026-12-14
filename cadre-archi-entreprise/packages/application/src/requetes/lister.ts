@@ -1,11 +1,11 @@
-import { cleTag, err, finCalendrier, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
+import { cleTag, critereFinDeSupport, err, finCalendrier, finDeSupportApplication, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type Technologie, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { estType, resume, tousVisibles, type DepsRequete } from './commun.ts'
+import { estType, resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
 
 /** Colonnes de liste de chaque type (spec, Écrans) : seules ces clés peuvent servir de filtre. */
@@ -35,13 +35,25 @@ export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & 
   designees: Readonly<Record<string, string>>
   /** Signaux calculés par le serveur, présents seulement quand la liste est demandée avec un `signal` (UX-E33) : le front les ignore. */
   signaux?: readonly SignalLigne[] | undefined
+  /** Applications, quand la liste est demandée avec `signal=hors_support` ou `finSupportAvant` : fin de support (RG-TEC-07) et technologie qui la fixe. */
+  finSupport?: FinSupportLigne | undefined
+}
+
+export type FinSupportLigne = {
+  /** Date de fin retenue ; nulle quand la fin est atteinte sans date. */
+  readonly le: DateIso | null
+  readonly atteinte: boolean
+  /** Technologie dont une version fixe la fin ; nulle pour le repli sur l'année saisie. */
+  readonly technologie: { readonly id: string; readonly titre: string } | null
 }
 
 /** Signal d'une ligne : `en_retard` dit pourquoi (échéance ou lot) et depuis quel trimestre ; le lot est nommé pour `lot_en_retard`. */
-export type SignalLigne = { readonly code: 'en_retard'; readonly motif: NonNullable<RetardInitiative['motif']>; readonly depuis: Trimestre; readonly lot?: LotIniId | undefined }
+export type SignalLigne =
+  | { readonly code: 'en_retard'; readonly motif: NonNullable<RetardInitiative['motif']>; readonly depuis: Trimestre; readonly lot?: LotIniId | undefined }
+  | { readonly code: 'hors_support' }
 
 /** Signaux demandables à la liste (`GET /objects?signal=`). */
-export const SIGNAUX_LISTE = ['en_retard'] as const
+export const SIGNAUX_LISTE = ['en_retard', 'hors_support'] as const
 export type SignalListe = (typeof SIGNAUX_LISTE)[number]
 
 /** Colonnes de liste qui portent une personne désignée (texte libre ou annuaire). */
@@ -64,6 +76,8 @@ export type EntreeListerObjets = {
   enjeu?: EnjId | undefined
   /** Ne garde que les objets qui portent ce signal, calculé par le serveur à la date du jour (`en_retard` : initiatives seulement). */
   signal?: SignalListe | undefined
+  /** Applications dont la fin de support tombe au plus tard ce jour-là (incluse) ; une fin atteinte sans date compte. */
+  finSupportAvant?: DateIso | undefined
 }
 
 const extraire = (o: Objet, noms: NomsAffiches): { extrait: LigneListe['extrait']; designees: LigneListe['designees'] } => {
@@ -106,16 +120,32 @@ const erreurFiltres = (entree: EntreeListerObjets): ErreurCommande | null => {
   for (const cle of Object.keys(entree.filtres ?? {})) if (!autorises.includes(cle)) return validation(`filtres.${cle}`, 'filtre_inconnu')
   if (entree.enjeu !== undefined && entree.type !== 'gap' && entree.type !== 'initiative') return validation('enjeu', 'filtre_inconnu')
   if (entree.signal === 'en_retard' && entree.type !== 'initiative') return validation('signal', 'filtre_inconnu')
+  if (entree.signal === 'hors_support' && entree.type !== 'application') return validation('signal', 'filtre_inconnu')
+  if (entree.finSupportAvant !== undefined && entree.type !== 'application') return validation('finSupportAvant', 'filtre_inconnu')
   return null
 }
 
-/** Signaux demandés de cet objet ; `null` si l'objet ne les porte pas (il sort de la liste). */
-const signauxDe = (o: Objet, entree: EntreeListerObjets, aujourdhui: DateIso): readonly SignalLigne[] | null => {
-  if (entree.signal === undefined) return []
+/** Ce que la liste calcule d'un objet quand un signal ou une fin de support est demandé ; `null` si l'objet ne répond pas (il sort de la liste). */
+type Evaluation = { readonly signaux: readonly SignalLigne[]; readonly finSupport?: FinSupportLigne }
+
+const evaluer = (o: Objet, entree: EntreeListerObjets, aujourdhui: DateIso, technologies: readonly Technologie[]): Evaluation | null => {
+  if (o.type === 'application' && (entree.signal === 'hors_support' || entree.finSupportAvant !== undefined)) {
+    const fin = finDeSupportApplication(o, technologies)
+    const hors = critereFinDeSupport(fin, aujourdhui) === 'hors_support'
+    if (entree.signal === 'hors_support' && !hors) return null
+    if (entree.finSupportAvant !== undefined && (fin === null || !(fin.atteinte || (fin.le !== null && fin.le <= entree.finSupportAvant)))) return null
+    const idTechnologie = fin?.ref?.split(':')[0]
+    const technologie = technologies.find((t) => t.id === idTechnologie)
+    return {
+      signaux: hors ? [{ code: 'hors_support' }] : [],
+      finSupport: { le: fin?.le ?? null, atteinte: fin?.atteinte ?? false, technologie: technologie === undefined ? null : { id: technologie.id, titre: technologie.titre } },
+    }
+  }
+  if (entree.signal !== 'en_retard') return { signaux: [] }
   if (o.type !== 'initiative') return null
   const r = retardInitiative(o, aujourdhui)
   if (!r.enRetard || r.motif === null || r.depuis === null) return null
-  return [{ code: 'en_retard', motif: r.motif, depuis: r.depuis, ...(r.lot === undefined ? {} : { lot: r.lot }) }]
+  return { signaux: [{ code: 'en_retard', motif: r.motif, depuis: r.depuis, ...(r.lot === undefined ? {} : { lot: r.lot }) }] }
 }
 
 /** Identifiants des gaps (ou des initiatives) liés à l'enjeu. */
@@ -152,6 +182,8 @@ export const calculerListe = async (
   const retenus = entree.enjeu === undefined ? undefined : await idsLiesAEnjeu(deps, entree.type, entree.enjeu)
   const recherche = entree.recherche === undefined ? '' : cleTag(entree.recherche)
   const aujourdhui = deps.horloge.aujourdhui()
+  // Les technologies ne se lisent que pour calculer une fin de support.
+  const technologies = entree.type === 'application' && (entree.signal === 'hors_support' || entree.finSupportAvant !== undefined) ? await tous(deps.index, 'technologie') : []
 
   const lignes: LigneEtObjet[] = []
   const visibles = await tousVisibles(deps, entree.type, entree.statut)
@@ -160,11 +192,11 @@ export const calculerListe = async (
     if (retenus !== undefined && !retenus.has(o.id)) continue
     const { extrait, designees } = extraire(o, noms)
     if (!correspondAuxFiltres(o, extrait, entree, recherche)) continue
-    const signaux = signauxDe(o, entree, aujourdhui)
-    if (signaux === null) continue
+    const evaluation = evaluer(o, entree, aujourdhui, technologies)
+    if (evaluation === null) continue
     lignes.push({
       objet: o,
-      ligne: { ...avecStatutsAtteignables(resume(o), utilisateur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, utilisateur))), extrait, tags: o.tags, designees, ...(signaux.length === 0 ? {} : { signaux }) },
+      ligne: { ...avecStatutsAtteignables(resume(o), utilisateur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, utilisateur))), extrait, tags: o.tags, designees, ...(evaluation.signaux.length === 0 ? {} : { signaux: evaluation.signaux }), ...(evaluation.finSupport === undefined ? {} : { finSupport: evaluation.finSupport }) },
     })
   }
   return ok(lignes)

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { composerUseCases, COLONNES_MATRICE_GAPS, PORTEES_MATRICE_GAPS, SIGNAUX_LISTE } from '@cadre/application'
-import { NiveauCapacite, EnjId, StatutInitiative, TypeObjet, Priorite, CodeParametre } from '@cadre/domaine'
+import { DateIso, NiveauCapacite, EnjId, StatutInitiative, TypeObjet, Priorite, CodeParametre } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortieNoterVisite, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 import { decrire } from './catalogue.ts'
@@ -13,10 +13,10 @@ export const enregistrerRoutesLectures = (serveur: FastifyInstance, deps: DepsRo
   lecture(serveur, deps, '/objects/:id/versions', z.object({ id: Id }), SortieVersions, (c, e) => c.listerVersions(e))
   lecture(serveur, deps, '/objects/:id/history', z.object({ id: Id, limite: optionnel(z.coerce.number().int()), canal: optionnel(z.literal('assistant')) }), SortieHistoriqueObjet, (c, e) => c.lireHistoriqueObjet({ id: e.id, limite: e.limite, canal: e.canal }))
   lecture(serveur, deps, '/objects/:id', z.object({ id: Id }), SortieFiche, (c, e) => c.lireFiche(e))
-  // `signal` est un paramètre nommé (calculé par le serveur), pas un filtre de colonne : il ne tombe pas dans le catchall.
-  lecture(serveur, deps, '/objects', z.object({ type: TypeObjet, statut: optionnel(z.string()), enjeu: optionnel(EnjId), signal: optionnel(z.enum(SIGNAUX_LISTE)) }).catchall(z.string()), SortieListe, (c, e) => {
-    const { type, statut, enjeu, signal, ...filtres } = e
-    return c.listerObjets({ type, statut, enjeu, signal, filtres })
+  // `signal` et `finSupportAvant` sont des paramètres nommés (calculé par le serveur), pas un filtre de colonne : il ne tombe pas dans le catchall.
+  lecture(serveur, deps, '/objects', z.object({ type: TypeObjet, statut: optionnel(z.string()), enjeu: optionnel(EnjId), signal: optionnel(z.enum(SIGNAUX_LISTE)), finSupportAvant: optionnel(DateIso) }).catchall(z.string()), SortieListe, (c, e) => {
+    const { type, statut, enjeu, signal, finSupportAvant, ...filtres } = e
+    return c.listerObjets({ type, statut, enjeu, signal, finSupportAvant, filtres })
   })
   lecture(serveur, deps, '/stakes/tree', z.strictObject({}), SortieArbreEnjeux, (c) => c.lireArbreEnjeux())
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())

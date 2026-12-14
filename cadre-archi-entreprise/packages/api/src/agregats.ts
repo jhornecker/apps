@@ -109,7 +109,9 @@ export const ARGS_CHERCHER_AGREGAT = z.strictObject({
     statut: z.string().max(60).optional(),
     enjeu: z.string().max(20).optional(),
     /** Signal calculé par le serveur (UX-E33) : `en_retard` pour une initiative. */
-    signal: z.enum(['en_retard']).optional(),
+    signal: z.enum(['en_retard', 'hors_support']).optional(),
+    /** Applications dont la fin de support tombe au plus tard ce jour-là (AAAA-MM-JJ, incluse). */
+    finSupportAvant: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     egalite: z.record(z.string().max(40), z.string().max(200)).optional(),
     plages: z.array(Plage).max(5).optional(),
     tags: z.array(z.string().max(80)).max(10).optional(),
@@ -118,7 +120,7 @@ export const ARGS_CHERCHER_AGREGAT = z.strictObject({
   limite: z.number().int().min(1).max(50).optional(),
 })
 
-type Ligne = { id: string; type: string; titre: string; statut: string; extrait?: Record<string, string | number | null>; tags?: string[]; signaux?: unknown[] }
+type Ligne = { id: string; type: string; titre: string; statut: string; extrait?: Record<string, string | number | null>; tags?: string[]; signaux?: unknown[]; finSupport?: unknown }
 const norme = (s: string): string => s.normalize('NFD').replaceAll(/[̀-ͯ]/g, '').toLowerCase()
 
 const COLONNES_PORTEFEUILLE = ['enveloppe', 'arbitre', 'engage', 'projete', 'atterrissage', 'reste', 'depassement', 'budget'] as const
@@ -133,7 +135,7 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
   const a = AGREGATS.find((x) => x.nom === args.agregat)
   if (a === undefined) return { statut: 'erreur', texte: 'agregat_inconnu' }
   const c = args.criteres ?? {}
-  const requete = new URLSearchParams({ type: a.type, ...(c.statut === undefined ? {} : { statut: c.statut }), ...(c.enjeu === undefined ? {} : { enjeu: c.enjeu }), ...(c.signal === undefined ? {} : { signal: c.signal }) })
+  const requete = new URLSearchParams({ type: a.type, ...(c.statut === undefined ? {} : { statut: c.statut }), ...(c.enjeu === undefined ? {} : { enjeu: c.enjeu }), ...(c.signal === undefined ? {} : { signal: c.signal }), ...(c.finSupportAvant === undefined ? {} : { finSupportAvant: c.finSupportAvant }) })
   const r = await lire(a.nom === 'portefeuille' ? '/portfolios/summaries' : `/objects?${requete.toString()}`)
   if (r.statut === 401 || r.statut === 403) return { statut: 'refuse', texte: 'non_autorise' }
   if (r.statut >= 400) return { statut: 'erreur', texte: `requete_refusee_${String(r.statut)}` }
@@ -167,6 +169,6 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
     })
   }
   const limite = args.limite ?? 20
-  const compactes = lignes.slice(0, limite).map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, ...(l.extrait === undefined ? {} : { colonnes: l.extrait }), ...(l.tags === undefined || l.tags.length === 0 ? {} : { tags: l.tags }), ...(l.signaux === undefined || l.signaux.length === 0 ? {} : { signaux: l.signaux }) }))
+  const compactes = lignes.slice(0, limite).map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, ...(l.extrait === undefined ? {} : { colonnes: l.extrait }), ...(l.tags === undefined || l.tags.length === 0 ? {} : { tags: l.tags }), ...(l.signaux === undefined || l.signaux.length === 0 ? {} : { signaux: l.signaux }), ...(l.finSupport === undefined ? {} : { finSupport: l.finSupport }) }))
   return { statut: 'ok', texte: plafonnerResultat(JSON.stringify({ agregat: a.nom, total: lignes.length, retournes: compactes.length, lignes: compactes })) }
 }

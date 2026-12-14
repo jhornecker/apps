@@ -122,6 +122,35 @@ describe('chercher avec un signal calculé par le serveur (UX-E33-F04)', () => {
   })
 })
 
+describe('chercher les applications en fin de support (UX-E33-F06)', () => {
+  const commande = (nom: string, charge: Record<string, unknown>) => serveur.inject({ ...enRequete(nom, charge), headers: { authorization: 'Bearer arch' } })
+  const lignes = async (criteres: Record<string, unknown>) => JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'application', criteres })).texte) as { total: number; lignes: { id: string; signaux?: { code: string }[]; colonnes?: unknown; finSupport?: { le: string | null; atteinte: boolean; technologie: unknown } }[] }
+  beforeEach(async () => {
+    // Horloge fixe au 29 novembre 2026 : APP-001 a perdu son support en 2024, APP-002 le perdra en 2030, APP-003 n'a pas de fin connue.
+    await commande('creerApplication', { titre: 'Archivage', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute' })
+    await commande('creerApplication', { titre: 'Compta', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute' })
+    await commande('creerApplication', { titre: 'Intranet', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute' })
+    await commande('mettreAJourApplication', { id: 'APP-001', finSupport: 2024 })
+    await commande('mettreAJourApplication', { id: 'APP-002', finSupport: 2030 })
+  })
+  it('signal hors_support : seules les applications hors support, avec la fin de support', async () => {
+    const r = await lignes({ signal: 'hors_support' })
+    expect(r.lignes).toMatchObject([{ id: 'APP-001', signaux: [{ code: 'hors_support' }], finSupport: { le: '2024-12-31', atteinte: false, technologie: null } }])
+  })
+  it('finSupportAvant : fin au plus tard à la date ; sans date de fin connue, exclue', async () => {
+    expect((await lignes({ finSupportAvant: '2030-12-31' })).lignes.map((l) => l.id)).toEqual(['APP-001', 'APP-002'])
+    expect((await lignes({ finSupportAvant: '2029-12-31' })).lignes.map((l) => l.id)).toEqual(['APP-001'])
+    expect((await lignes({})).lignes.every((l) => l.finSupport === undefined)).toBe(true)
+  })
+  it('une date impossible est refusée par l\'API, un signal d\'initiative sur les applications aussi', async () => {
+    const get = (url: string) => serveur.inject({ method: 'GET', url, headers: { authorization: 'Bearer arch' } })
+    expect((await get('/objects?type=application&finSupportAvant=2027-02-30')).statusCode).toBe(400)
+    expect((await get('/objects?type=application&finSupportAvant=2027-02-28')).statusCode).toBe(200)
+    expect((await get('/objects?type=application&signal=en_retard')).statusCode).toBe(400)
+    expect((await outil('mcp-arch', 'chercher', { agregat: 'application', criteres: { finSupportAvant: 'bientot' } })).rpc?.code).toBe(-32602)
+  })
+})
+
 describe('définition des agrégats', () => {
   it('chaque partie d’agrégat est une lecture GET du catalogue, et l’identifiant dit l’agrégat', () => {
     const lectures = new Set(catalogueDe(serveur).filter((e) => e.methode === 'GET').map((e) => e.chemin))
