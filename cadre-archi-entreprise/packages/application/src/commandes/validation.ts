@@ -1,5 +1,5 @@
 import {
-  appliquerAvisAccepte, appliquerIssuePorte, attendusDerives, AvisArchitecture, CodePorte, DateIso, err, IssuePorte, issuePermise, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, refusFranchissement, scoreAttendus,
+  appliquerAvisAccepte, appliquerIssuePorte, attendusDerives, rattacherAvis, AvisArchitecture, CodePorte, DateIso, err, IssuePorte, issuePermise, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, refusFranchissement, scoreAttendus,
   TypeInstance, verifierLivraison, type CodeParametre, type Decision, type IniId, type Initiative, type ParametrageValidation, type Result, type AttenduPorte, type StatutAttendu,
   type PorteInitiative, type ValidationInitiative,
 } from '@cadre/domaine'
@@ -347,6 +347,12 @@ const effetAvis = async (deps: DepsEcriture, decision: Decision, choix: ChoixEff
   if (!AvisArchitecture.safeParse(avis).success) return err(validation('avis', 'avis_inconnu'))
   const cible = await charger(deps.depot, lien.cible, 'initiative')
   if (!cible.ok) return ok(null)
+  // Avis d'une revue d'engagement (UX-E21) : il se rattache à **cette** revue, même tranchée, sans toucher à son instantané (RG-REV-04) ; une revue disparue n'empêche pas l'avis.
+  if (lien.revue !== undefined) {
+    const visee = cible.valeur.revues.find((r) => r.id === lien.revue)
+    if (visee === undefined) return ok(null)
+    return ok({ initiative: { ...cible.valeur, revues: cible.valeur.revues.map((r) => (r.id === visee.id ? rattacherAvis(r, { decision: decision.id, avis }) : r)) }, lien: { ...lien, avis } })
+  }
   return ok({ initiative: appliquerAvisAccepte(cible.valeur, { decision: decision.id, avis }), lien: { ...lien, avis } })
 }
 

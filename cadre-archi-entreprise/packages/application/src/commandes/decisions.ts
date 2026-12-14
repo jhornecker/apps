@@ -316,6 +316,8 @@ export const deciderAdr =
     return enEcriture(async () => {
       const adr = await charger(deps.depot, entree.id, 'decision')
       if (!adr.ok) return adr
+      // UX-E21 : une décision liée à une revue d'engagement se tranche par `rendreDecisionRevue` ; seul le report (reporte, complément demandé) reste ici.
+      if (!estReportee(issue) && adr.valeur.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) return err(validation('id', 'utiliser_rendre_decision'))
       const seance = await lireSeance(deps, entree, adr.valeur)
       if (!seance.ok) return seance
 
