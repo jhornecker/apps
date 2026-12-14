@@ -96,6 +96,8 @@ import { definirPerimetre } from './commandes/perimetres.ts'
 import { noterVisite } from './commandes/noter-visite.ts'
 import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
 import { commenterIdee, deposerIdee, ecarterIdee, incorporerIdee, joindreDocumentIdee, modifierIdee, passerIdee, remettreALEtude, soutenirIdee } from './commandes/ideation.ts'
+import { annulerFusionIdee, fusionnerIdees, lierIdees, separerIdees } from './rapprochement/idees.ts'
+import { ideesProchesDuTexte, rapprochementIdee } from './rapprochement/lectures.ts'
 import { enjeuxPourIdees, lireDocumentIdee, lireIdee, listerIdees, mesMatchs, piocherIdees } from './requetes/ideation.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
@@ -542,6 +544,13 @@ const composerBase = (deps: DepsApplication) => {
     incorporerIdee: incorporerIdee(ideation),
     ecarterIdee: ecarterIdee(ideation),
     remettreALEtude: remettreALEtude(ideation),
+    // Rapprochement des doublons (UX-E24) : idées proches, pas la même, lier, fusionner, annuler la fusion
+    ideesProchesDuTexte: ideesProchesDuTexte(ideation),
+    rapprochementIdee: rapprochementIdee(ideation),
+    separerIdees: separerIdees(ideation),
+    lierIdees: lierIdees(ideation),
+    fusionnerIdees: fusionnerIdees(ideation),
+    annulerFusionIdee: annulerFusionIdee(ideation),
     archiverIdees: archiverIdees(ideation),
     restaurerIdee: restaurerIdee(ideation),
     supprimerIdee: supprimerIdee(ideation),
