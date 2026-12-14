@@ -246,7 +246,7 @@ APPS.forEach(([id, titre, statut, nature, hebergement, domaine, editeur, version
       ...(UTILISE[id] ?? []).map(([cible, versions]) => ({ type: 'utilise', cible, versions })),
     ],
     finSupport, stack, responsableMetier: [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][i % 3], responsableIt: PORTEUR.si,
-    timeJustification: time === null ? null : `Classement ${time} retenu avec les responsables lors de la revue annuelle du portefeuille.`,
+    timeJustification: time === null ? null : `Classement « ${{ invest: 'Investir', migrate: 'Migrer', tolerate: 'Tolérer', eliminate: 'Décommissionner' }[time] ?? time} » retenu avec les responsables lors de la revue annuelle du portefeuille.`,
     adequationFonctionnelle: 2 + (i % 4), santeTechnique: 1 + ((i * 2) % 5),
     corps: `## Description\n\n${titre}, domaine ${domaine}.\n`,
   })

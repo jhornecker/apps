@@ -405,7 +405,7 @@ class ADaterRoadmap(Strict):
     initiative: Id
     titre: Titre
     portefeuille: Titre | None = None
-    date_souhaitee: Date | None = None
+    date_souhaitee: Trimestre | None = None  # trimestre « 2027-T1 » (DateSouhaitee du domaine), plus une date
 
 
 class DemandeRoadmap(Gabarit):

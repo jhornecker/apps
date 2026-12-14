@@ -34,9 +34,9 @@
   --origine-6: #3fc4c4;
   --portefeuille-0: #8f99ab;
   --portefeuille-1: #7da2ff;
-  --portefeuille-2: #f0914d;
+  --portefeuille-2: #ff6b4a;
   --portefeuille-3: #3fc4a8;
-  --portefeuille-4: #e6b53c;
+  --portefeuille-4: #e6d23c;
   --portefeuille-5: #b39df0;
   --portefeuille-6: #b8c2d6;
   /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
@@ -123,8 +123,4 @@
   --matrice-coin-debut: #2b2a2c;
   --matrice-coin-vise: #1f3050;
   --matrice-filet: #1b2029;
-  /* Teintes des gestes : proposé par l'assistant, calculé par Cadre, recommandé (la décision à rendre est `--geste-decision`). */
-  --geste-assistant: #a28fe8;
-  --geste-calcule: #3a4150;
-  --geste-recommande: #25513a;
 }

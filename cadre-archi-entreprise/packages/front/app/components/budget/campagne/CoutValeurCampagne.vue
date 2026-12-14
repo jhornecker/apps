@@ -72,6 +72,18 @@ const rond = traceCv('rond', 9, 9, 6)
       v-if="donnees"
       class="corps"
     >
+      <p
+        v-if="donnees.points.length === 0 && donnees.nonPlacees.length === 0"
+        class="discret"
+      >
+        {{ t('valeur.cout_valeur.aucune') }}
+      </p>
+      <CoutValeurSvg
+        v-else
+        :donnees="donnees"
+        :libelle="libelle"
+        @ouvrir="(id) => emit('ouvrir', id)"
+      />
       <div class="legende">
         <span
           v-for="l in legende"
@@ -109,18 +121,6 @@ const rond = traceCv('rond', 9, 9, 6)
           ><IconeInfo :taille="16" /></span>
         </Infobulle>
       </div>
-      <p
-        v-if="donnees.points.length === 0 && donnees.nonPlacees.length === 0"
-        class="discret"
-      >
-        {{ t('valeur.cout_valeur.aucune') }}
-      </p>
-      <CoutValeurSvg
-        v-else
-        :donnees="donnees"
-        :libelle="libelle"
-        @ouvrir="(id) => emit('ouvrir', id)"
-      />
       <p class="non-placees">
         <template v-if="donnees.nonPlacees.length > 0">
           {{ t('valeur.cout_valeur.non_placees', donnees.nonPlacees.length) }}
