@@ -123,6 +123,7 @@ const changerMode = (m: 'debut' | 'fin'): void => {
       v-if="modifiable"
       class="modes"
       role="group"
+      :aria-label="t('edition.mode.etiquette')"
     >
       <button
         v-for="m in (['debut', 'fin'] as const)"

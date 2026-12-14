@@ -67,6 +67,12 @@ describe('CalendrierSaisie : aperçu du serveur', () => {
     await vi.advanceTimersByTimeAsync(400)
     await flushPromises()
     expect(w.get('[data-testid="refus-calendrier"]').text()).toContain('sans équipe, Cadre ne peut pas la déduire du budget')
+    // Le refus est annoncé (zone `status`) et rattaché aux champs, qui passent invalides tant que le serveur refuse.
+    expect(w.get('#e-calendrier-calcule').attributes('role')).toBe('status')
+    for (const champ of ['#e-fin-souhaitee', '#e-duree']) {
+      expect(w.get(champ).attributes('aria-describedby')).toContain('e-calendrier-calcule')
+      expect(w.get(champ).attributes('aria-invalid')).toBe('true')
+    }
   })
 
   it('durée hors bornes : le refus du serveur est traduit', async () => {
@@ -111,6 +117,21 @@ describe('FormulaireEdition : calendrier, calculé par Cadre, coût', () => {
     await w.get('form').trigger('submit')
     await flushPromises()
     expect(w.text()).toContain('Le coût trimestriel de l\'équipe n\'est pas renseigné')
+    expect(w.emitted('enregistre')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('calendrier refusé par l\'aperçu : rien n\'est écrit, pas même les autres champs modifiés', async () => {
+    avec({ 'initiatives/INI-001/calendrier/apercu?mode=debut&debut=2027-T3&duree=1': () => { throw { statusCode: 400, data: { erreur: { code: 'validation', chemin: 'duree', detail: 'inferieure_aux_lots' } } } } })
+    const w = monter(ficheApi())
+    await w.get('#e-titre').setValue('Portail distributeurs')
+    await w.get('#e-duree').setValue('1')
+    await vi.advanceTimersByTimeAsync(400)
+    await flushPromises()
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(transport.appels.filter((a) => a.methode !== 'GET')).toEqual([])
+    expect(w.get('[role="alert"]').text()).toContain('plus courte que la somme des durées des lots')
     expect(w.emitted('enregistre')).toBeUndefined()
     w.unmount()
   })

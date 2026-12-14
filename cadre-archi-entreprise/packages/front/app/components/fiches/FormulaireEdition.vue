@@ -109,6 +109,9 @@ const enregistrer = async (forcer = false): Promise<void> => {
         return
       }
     }
+    // Le calendrier est d'abord vérifié par l'aperçu (même calcul, rien n'est écrit) : un refus (durée manquante, sous les lots, exercice clos) arrête
+    // tout avant la première écriture, au lieu d'enregistrer les autres champs et de laisser le calendrier en échec.
+    if (calendrierAEcrire !== null) await api.apercuCalendrier({ id: props.fiche.id, saisie: calendrierAEcrire })
     if (!vide) await api.executerCommande(commandeEdition(props.fiche.type).commande, corps)
     // Le calendrier s'écrit par sa commande (le serveur calcule et refuse) ; l'empreinte ne vaut plus après une première écriture.
     if (calendrierAEcrire !== null) await api.definirCalendrier({ id: props.fiche.id, saisie: calendrierAEcrire, ...(vide && !forcer && props.fiche.empreinte !== null ? { empreinte: props.fiche.empreinte } : {}) })

@@ -9,7 +9,8 @@ import type { CalendrierApi } from '~/utils/fiches/types'
 /**
  * Rubrique « Calendrier » du formulaire d'une initiative (UX-E20, décision J6) : on saisit le début et la durée, ou la fin (avec la durée, ou seule
  * quand l'équipe permet de la tirer du budget). La fin ou le début calculé vient de l'aperçu du serveur, jamais d'un calcul local ; les refus du
- * serveur sont affichés tels quels. Le composant n'écrit rien : il annonce `saisie` (la saisie à enregistrer, `null` si rien n'a changé ou si elle est incomplète).
+ * serveur sont affichés tels quels, dans une zone annoncée (`role="status"`) que chaque champ cite (`aria-describedby`) et qui les marque invalides
+ * (`aria-invalid`) tant que le serveur refuse. Le composant n'écrit rien : il annonce `saisie` (la saisie à enregistrer, `null` si rien n'a changé ou si elle est incomplète).
  */
 const props = defineProps<{ id: string; calendrier: CalendrierApi | null }>()
 const emit = defineEmits<{ 'update:saisie': [saisie: SaisieCalendrierApi | null] }>()
@@ -86,6 +87,8 @@ const trim = (code: string): string => (code === '' ? '—' : libelleTrimestre(c
         <select
           id="e-debut"
           v-model="debut"
+          aria-describedby="e-calendrier-calcule"
+          :aria-invalid="refus !== '' ? 'true' : undefined"
         >
           <option value="">
             {{ t('edition.choisir') }}
@@ -109,6 +112,8 @@ const trim = (code: string): string => (code === '' ? '—' : libelleTrimestre(c
           v-model="fin"
           type="text"
           :placeholder="t('edition.exemple_fin')"
+          aria-describedby="e-calendrier-calcule"
+          :aria-invalid="refus !== '' ? 'true' : undefined"
         >
       </div>
       <div class="champ">
@@ -118,7 +123,8 @@ const trim = (code: string): string => (code === '' ? '—' : libelleTrimestre(c
           v-model="duree"
           type="text"
           inputmode="numeric"
-          :aria-describedby="mode === 'fin' ? 'e-duree-aide' : undefined"
+          :aria-describedby="mode === 'fin' ? 'e-duree-aide e-calendrier-calcule' : 'e-calendrier-calcule'"
+          :aria-invalid="refus !== '' ? 'true' : undefined"
         >
         <p
           v-if="mode === 'fin'"
@@ -130,6 +136,7 @@ const trim = (code: string): string => (code === '' ? '—' : libelleTrimestre(c
       </div>
     </div>
     <p
+      id="e-calendrier-calcule"
       class="calcule"
       data-testid="fin-calculee"
       role="status"

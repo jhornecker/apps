@@ -50,6 +50,7 @@
     "cout_equipe": "Le coût trimestriel de l'équipe n'est pas renseigné : indiquez la durée, ou le coût de l'équipe dans Paramétrage."
   },
   "detail": {
+    "inferieure_aux_lots": "La durée ne peut pas être plus courte que la somme des durées des lots.",
     "reunion_requise": "Renseignez le lien ou l'identifiant de la réunion.",
     "fichier_requis": "Déposez un fichier de transcription.",
     "fournisseur_inconnu": "Cette source de transcription n'existe pas.",
