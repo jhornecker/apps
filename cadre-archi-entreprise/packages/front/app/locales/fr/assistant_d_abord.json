@@ -23,6 +23,7 @@
     "etape_proposer": "2. Proposer avec l'assistant",
     "etape_main": "3. Rédiger à la main",
     "transcription_importee": "Transcription importée : {nom}, {duree} min",
+    "transcription_simulee": "Simulé : l'import réel n'existe pas en maquette, la transcription est supposée déjà importée.",
     "sans_transcription": "Importez la transcription pour que l'assistant propose le compte rendu, les issues et les actions.",
     "aide": "Un seul geste propose le compte rendu, les issues et les actions. Chaque point cite un passage de la transcription.",
     "propose_titre": "Compte rendu · proposé par l'assistant",
