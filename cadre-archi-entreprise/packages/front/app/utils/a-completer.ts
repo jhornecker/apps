@@ -27,7 +27,7 @@ export const prochaineRevue = (revues: RevuesApi | undefined): RevueApi | undefi
 /** Attendus pas encore fournis de cette revue (le compte vient de `score`, la liste ne sert qu'à les nommer). */
 export const attendusManquants = (revue: RevueApi | undefined): readonly string[] => (revue?.attendus ?? []).filter((a) => a.statut !== 'fourni').map((a) => a.code)
 
-export type PropositionSimulee = { question: QuestionQualification; reponse: string | null; source: string }
+export type PropositionSimulee = { question: QuestionQualification; reponse: string | null; source: string; page: number }
 const TEXTES: Readonly<Record<string, string>> = {
   enjeu: 'Moderniser le dossier patient et réduire les ressaisies entre services.',
   sponsor: 'Direction générale',
@@ -42,4 +42,4 @@ const TEXTES: Readonly<Record<string, string>> = {
 }
 /** SIMULÉ : aucune IA n'est appelée. Une question sur trois n'a « rien trouvé » ; les autres reçoivent un texte type et une page de la source. */
 export const proposerSimule = (manquantes: readonly QuestionQualification[], source: string): readonly PropositionSimulee[] =>
-  manquantes.map((q, i) => ({ question: q, reponse: i % 3 === 2 ? null : (TEXTES[q] ?? null), source: `${source} · page ${(i * 2 + 1) % 12 + 1}` }))
+  manquantes.map((q, i) => ({ question: q, reponse: i % 3 === 2 ? null : (TEXTES[q] ?? null), source: `${source} · page ${(i * 2 + 1) % 12 + 1}`, page: (i * 2 + 1) % 12 + 1 }))

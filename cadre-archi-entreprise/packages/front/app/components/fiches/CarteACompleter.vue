@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiRevues } from '~/api/revues'
 import type { RevuesApi } from '~/api/revues.types'
-import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { attendusManquants, prochaineRevue, proposerSimule, questionsManquantes, reponsesValidees, QUESTIONS_QUALIFICATION, type PropositionSimulee } from '~/utils/a-completer'
@@ -13,11 +12,10 @@ import type { FicheVue } from '~/utils/fiches/types'
 /**
  * Carte « À compléter » de la Synthèse d'une initiative (UX-E23, PNG a-completer/proposition) : ce qui manque, avec un lien « Compléter » par ligne.
  * Les compteurs viennent des mêmes lectures que la tuile Qualification et la frise. « Proposer avec l'assistant » est SIMULÉ dans la maquette :
- * rien n'est écrit ni compté avant « Valider » ; valider écrit la réponse par la commande de qualification habituelle (source assistant, validée).
+ * rien n'est écrit ni compté avant « Valider » ; valider écrit la réponse par la commande de qualification habituelle (source du document ou saisie, validée).
  */
 const ETOILE = '✦'
 const BAS = '▾'
-const POINT = '·'
 const FLECHE = '→'
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
@@ -49,7 +47,10 @@ const demandeDocument = ref(false)
 const nomDocument = ref(t('a_completer.assistant.document_defaut'))
 const source = ref('')
 const propositions = ref<readonly (PropositionSimulee & { edition?: boolean; brouillon?: string })[]>([])
+/** Sources que le serveur accepte : le document collé, ou la saisie quand Cadre propose depuis ses propres données. */
+const sourceEcrite = ref<'edb' | 'saisie'>('edb')
 const lancer = (depuis: 'document' | 'cadre'): void => {
+  sourceEcrite.value = depuis === 'document' ? 'edb' : 'saisie'
   source.value = depuis === 'document' ? nomDocument.value.trim() || t('a_completer.assistant.document_defaut') : t('a_completer.assistant.source_cadre')
   propositions.value = proposerSimule(manquantes.value, source.value).map((p) => ({ ...p }))
   menu.value = false
@@ -59,7 +60,7 @@ const avecTexte = computed(() => propositions.value.filter((p) => p.reponse !== 
 const sansTexte = computed(() => propositions.value.filter((p) => p.reponse === null))
 const retirer = (q: string): void => { propositions.value = propositions.value.filter((p) => p.question !== q) }
 const ecrire = async (p: PropositionSimulee): Promise<void> => {
-  await api.repondreQualification({ id: props.fiche.id, question: p.question, reponse: p.reponse, source: 'assistant', valide: true })
+  await api.repondreQualification({ id: props.fiche.id, question: p.question, reponse: p.reponse, source: sourceEcrite.value, valide: true })
   retirer(p.question)
 }
 const valider = async (p: PropositionSimulee): Promise<void> => { await executer(async () => { await ecrire(p); emit('change') }) }
@@ -126,7 +127,7 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
     <template v-else>
       <p class="aide">
         <span
-          v-if="nbElements > 0"
+          v-if="nbElements > 0 && propositions.length === 0"
           class="nombre"
         >{{ t('a_completer.elements', { n: nbElements }, nbElements) }}</span>
         {{ t('a_completer.source_unique') }}
@@ -157,9 +158,9 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
         <div class="entete-props">
           <span class="nombre">{{ t('a_completer.assistant.a_valider', { n: avecTexte.length }, avecTexte.length) }}</span>
           <span
-            v-if="sansTexte.length > 0"
+            v-if="sansTexte.length + attendus.length > 0"
             class="nombre neutre"
-          >{{ t('a_completer.assistant.sans_proposition', { n: sansTexte.length }) }}</span>
+          >{{ t('a_completer.assistant.sans_proposition', { n: sansTexte.length + attendus.length }) }}</span>
           <span class="espace" />
           <button
             type="button"
@@ -199,7 +200,10 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
                 <template v-else>{{ p.reponse }}</template>
               </span>
               <span class="source">
-                <PastilleProvenance provenance="assistant" /> {{ t('a_completer.assistant.a_valider_court') }} {{ POINT }} {{ p.source }}
+                <span
+                  class="propose"
+                  :title="p.source"
+                >{{ t('a_completer.assistant.propose_page', { page: p.page }) }}</span>
               </span>
               <span class="gestes">
                 <button
@@ -270,6 +274,27 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
           </button>
         </li>
       </ul>
+      <ul
+        v-if="propositions.length > 0 && attendus.length > 0 && revue"
+        class="lignes suite"
+      >
+        <li
+          v-if="attendus.length > 0 && revue"
+          class="ligne"
+          data-testid="ligne-attendus"
+        >
+          <strong class="nom">{{ t('a_completer.ligne.attendus') }}</strong>
+          <span class="texte">{{ attendus.map(nomAttendu).join(' · ') }}</span>
+          <span class="source">{{ t('a_completer.compter_attendus', revue.score) }}</span>
+          <button
+            type="button"
+            class="lien"
+            @click="emit('ouvrir', 'gouvernance')"
+          >
+            {{ t('a_completer.completer') }} {{ FLECHE }}
+          </button>
+        </li>
+      </ul>
     </template>
   </Carte>
 </template>
@@ -292,6 +317,7 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
 .lignes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .ligne { display: grid; grid-template-columns: 12rem 1fr 14rem auto; gap: 0.75rem; align-items: center; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .ligne.proposee { border-color: var(--provenance-assistant-fond); background: color-mix(in srgb, var(--provenance-assistant-fond) 35%, var(--surface)); }
+.propose { display: inline-block; white-space: nowrap; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--provenance-assistant-fond); color: var(--provenance-assistant-texte); }
 .source { color: var(--texte-secondaire); font-size: 0.85rem; }
 .gestes { display: flex; gap: 0.4rem; }
 textarea { width: 100%; font: inherit; }

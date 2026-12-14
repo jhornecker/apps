@@ -30,7 +30,7 @@
   "precision": "Précision pour l'assistant (facultatif)",
   "precision_exemple": "Par exemple : le portail s'appuie sur l'API du référentiel client.",
   "generer": "Générer",
-  "regenerer_ia": "Régénérer avec l'assistant",
+  "regenerer_ia": "Proposer avec l'assistant",
   "redessiner": "Redessiner depuis la source",
   "modifier_source": "Modifier la source",
   "source_aide": "Éléments et relations en JSON. Les applications se désignent par leur ID ; le niveau, le titre et la date sont gérés par l'outil.",
