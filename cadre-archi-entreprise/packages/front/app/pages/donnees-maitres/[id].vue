@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GrapheCirculation from '~/components/donnees-maitres/GrapheCirculation.vue'
+import EditeurCirculation from '~/components/donnees-maitres/EditeurCirculation.vue'
 import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
 import { applicationsDe, comptesRoles, etatMaitre, maitresDe, trouverDonnee } from '~/utils/donnees-maitres-simule'
 
@@ -55,10 +55,11 @@ const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicat
               :key="m.application"
             >
               <i :class="['point', etat]" />
-              <IdLink
-                :id="m.application"
-                :titre="m.nom"
-              />
+              <NuxtLink
+                :to="`/fiches/${m.application}`"
+                class="nom"
+              >{{ m.nom }}</NuxtLink>
+              <span class="id">{{ m.application }}</span>
             </li>
           </ul>
           <PastilleMaitre
@@ -69,16 +70,17 @@ const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicat
         </section>
       </div>
     </Carte>
-    <Carte :titre="t('donnees_maitres.fiche.graphe')">
-      <p
-        v-if="etat === 'plusieurs'"
-        class="alerte"
-        role="note"
-      >
-        {{ t('donnees_maitres.fiche.alerte_plusieurs', { n: maitres.length, nom: donnee.nom }) }}
-      </p>
-      <GrapheCirculation :donnee="donnee" />
-    </Carte>
+    <p
+      v-if="etat === 'plusieurs'"
+      class="alerte"
+      role="note"
+    >
+      {{ t('donnees_maitres.fiche.alerte_plusieurs', { n: maitres.length, nom: donnee.nom }) }}
+    </p>
+    <EditeurCirculation
+      :key="donnee.id"
+      :donnee="donnee"
+    />
     <p class="simulee">
       {{ t('donnees_maitres.simulee') }}
     </p>
@@ -99,11 +101,15 @@ const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicat
 .bandeau h2 { margin: 0 0 0.4rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); }
 .bandeau p { margin: 0; }
 .maitres { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; gap: 0.3rem; }
+.maitres li { display: flex; align-items: center; gap: 0.4rem; }
+.maitres .nom { font-weight: 700; color: var(--texte); text-decoration: none; }
+.maitres .nom:hover { text-decoration: underline; }
+.maitres .id { font-family: var(--police-mono); font-size: 0.8125rem; padding: 0.05rem 0.4rem; border-radius: var(--rayon-petit); background: var(--surface-douce); border: 1px solid var(--bordure); }
 .phrase { display: block; margin-top: 0.3rem; font-size: 0.875rem; color: var(--texte-secondaire); }
-.point { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.45rem; vertical-align: -1px; background: var(--statut-brouillon); }
+.point { display: inline-block; flex: none; width: 0.7rem; height: 0.7rem; border-radius: 3px; vertical-align: -1px; background: var(--statut-brouillon); }
 .point.unique { background: var(--statut-conforme); }
 .point.plusieurs { background: var(--statut-attente); }
-.alerte { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
+.alerte { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
 .simulee { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); font-style: italic; }
 @media (max-width: 760px) { .bandeau { grid-template-columns: 1fr; } }
 </style>

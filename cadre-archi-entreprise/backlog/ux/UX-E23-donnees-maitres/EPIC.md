@@ -28,4 +28,4 @@
 
 - Le type « donnée maître » n'existe pas côté serveur : liste, fiche et flux sont des données fixes du front (jeu Distrinova, applications réelles du jeu).
 - L'état du système maître (un ou plusieurs) et les comptes par rôle sont calculés dans le front.
-- L'ajout d'une donnée et l'enregistrement du graphe ne sont pas proposés (lecture seule).
+- L'ajout d'une donnée n'est pas proposé. Le graphe s'édite avec l'éditeur C1/C2 complet (décision du porteur, 14 déc. : comme le PNG figé) ; son enregistrement est gardé dans la session du navigateur, rien ne part au serveur.

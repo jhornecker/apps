@@ -5,7 +5,7 @@ import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import { messages } from '~/i18n/messages'
 import { RUBRIQUES } from '~/utils/menu'
 import {
-  CLE_CENTRE, DONNEES_MAITRES, MAX_DONNEES_MAITRES, applicationsDe, comptesRoles, etatMaitre, filtrerDonnees, grapheDe, habillageDe, trouverDonnee, type DonneeMaitre,
+  CLE_CENTRE, DONNEES_MAITRES, MAX_DONNEES_MAITRES, applicationsDe, comptesRoles, etatMaitre, filtrerDonnees, enregistrerGraphe, grapheDe, grapheEnregistre, habillageEtat, trouverDonnee, type DonneeMaitre,
 } from '~/utils/donnees-maitres-simule'
 
 const libelle = (r: string): string => r
@@ -34,14 +34,28 @@ describe('données maîtres simulées (UX-E23)', () => {
     expect(filtrerDonnees(DONNEES_MAITRES, '  ').length).toBe(DONNEES_MAITRES.length)
   })
   it('graphe : donnée au centre, écritures vers la donnée, lectures depuis la donnée', () => {
-    const g = grapheDe(donnee('DM-01'), libelle)
+    const g = grapheDe(donnee('DM-01'), libelle, 'Donnée maître')
     expect(g.elements[0]?.cle).toBe(CLE_CENTRE)
     expect(g.relations.find((r) => r.de === 'APP-003')?.vers).toBe(CLE_CENTRE)
     expect(g.relations.find((r) => r.vers === 'APP-005')?.de).toBe(CLE_CENTRE)
-    const h = habillageDe(donnee('DM-02'), '★ Maître', 'Donnée maître')
+    const h = habiller('DM-02')
     expect(Object.keys(h.marques).sort()).toEqual(['APP-001', 'APP-002'])
     expect(Object.values(h.marques).every((m) => m.ton === 'attente')).toBe(true)
     expect(h.flux).toHaveLength(donnee('DM-02').flux.length)
+    expect(h.types[CLE_CENTRE]).toBe('6 applications')
+    expect(h.types['APP-006']).toBe('APP-006')
+  })
+  it('habillage suit l\'état édité : un flux ajouté au libellé du rôle prend son rôle, un libellé libre aucun', () => {
+    const g = grapheDe(donnee('DM-06'), libelle, 'Donnée maître')
+    g.relations.push({ de: CLE_CENTRE, vers: 'APP-007', libelle: ' lit ', technologie: '', mode: '' }, { de: CLE_CENTRE, vers: 'APP-010', libelle: 'Copie', technologie: '', mode: '' })
+    const h = habillageEtat(donnee('DM-06'), g, { role: libelle, maitre: 'M', applications: (n) => String(n) })
+    expect(h.flux.slice(-2)).toEqual(['role-lit', ''])
+  })
+  it('enregistrement simulé : gardé pour la session, relu tel quel', () => {
+    expect(grapheEnregistre('DM-05')).toBeNull()
+    const g = grapheDe(donnee('DM-05'), libelle, 'Donnée maître')
+    enregistrerGraphe('DM-05', g)
+    expect(grapheEnregistre('DM-05')).toEqual(g)
   })
   it('menu : rubrique après Capacités métier, avec son libellé', () => {
     const i = RUBRIQUES.findIndex((r) => r.cle === 'capacites')
@@ -49,13 +63,16 @@ describe('données maîtres simulées (UX-E23)', () => {
     expect((messages['fr'] as { navigation: Record<string, string> }).navigation['donnees_maitres']).toBe('Données maîtres')
   })
 })
+const habiller = (id: string) => habillageEtat(donnee(id), grapheDe(donnee(id), libelle, 'Donnée maître'), {
+  role: libelle, maitre: '★ Maître', applications: (n) => `${String(n)} applications`,
+})
 
 describe('toile habillée (prop facultative)', () => {
   const i18n = createI18n({ legacy: false, locale: 'fr', messages })
   const monter = (habillage?: object) => mount(EditeurSchemaToile, {
     global: { plugins: [i18n] },
     props: {
-      etat: grapheDe(donnee('DM-02'), libelle), cadre: null, selection: null, calque: 'aucun', donnees: {}, retires: [], fluxRetires: [],
+      etat: grapheDe(donnee('DM-02'), libelle, 'Donnée maître'), cadre: null, selection: null, calque: 'aucun', donnees: {}, retires: [], fluxRetires: [],
       ajoutes: new Set<string>(), zoom: 1, titre: 'graphe', systeme: '', lectureSeule: true, ...(habillage === undefined ? {} : { habillage }),
     },
   })
@@ -63,12 +80,16 @@ describe('toile habillée (prop facultative)', () => {
     const w = monter()
     expect(w.findAll('.corps.marque-attente')).toHaveLength(0)
     expect(w.findAll('.relation.role-cree')).toHaveLength(0)
+    expect(w.find('svg.clair').exists()).toBe(false)
+    expect(w.text()).toContain('[Application] · APP-001')
   })
   it('avec habillage : marques des maîtres, rôle des flux, libellé du centre', () => {
-    const w = monter(habillageDe(donnee('DM-02'), '★ Maître', 'Donnée maître'))
+    const w = monter(habiller('DM-02'))
     expect(w.findAll('.corps.marque-attente')).toHaveLength(2)
     expect(w.findAll('.relation.role-cree')).toHaveLength(2)
     expect(w.text()).toContain('★ Maître')
-    expect(w.text()).toContain('[Donnée maître]')
+    expect(w.text()).toContain('Donnée maître')
+    expect(w.text()).toContain('6 applications')
+    expect(w.find('svg.toile.clair').exists()).toBe(true)
   })
 })

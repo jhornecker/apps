@@ -6,7 +6,7 @@
 
 - En-tête : nom de la donnée, pastille « Agrégat », fil « Données maîtres › nom ».
 - Bandeau : ce que ça décrit, domaine de rattachement, système(s) maître(s) (point vert ou orange, liens vers les applications) avec une phrase (« Un seul maître : tout va bien. » ou « n maîtres dans le même domaine : à regarder. »).
-- Graphe de circulation : composant de l'éditeur C1/C2 en lecture seule. Donnée au centre, applications autour ; flux libellés « Crée », « Modifie », « Lit » et colorés par rôle ; boîte maître encadrée et étiquetée « ★ Maître » en vert (un seul) ou orange (plusieurs).
+- Graphe de circulation : éditeur C1/C2 complet (Actuel / Cible, calques Aucun / TIME / Criticité, mise en page automatique, export en image, Enregistrer, palette « Ajouter une boîte » : Application, Système externe ; panneau de propriétés à la sélection), boîtes en bleu clair. Enregistrement simulé dans la session du navigateur. Donnée au centre, applications autour ; flux libellés « Crée », « Modifie », « Lit » et colorés par rôle ; boîte maître encadrée et étiquetée « ★ Maître » en vert (un seul) ou orange (plusieurs).
 - Plusieurs maîtres : encart orange « signal, pas une erreur ».
 - Légende des rôles et des couleurs du maître à gauche du graphe.
 - Donnée inconnue : message « Donnée maître introuvable » et retour à la liste.

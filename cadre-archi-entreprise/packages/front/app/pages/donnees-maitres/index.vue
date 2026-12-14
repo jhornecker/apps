@@ -21,7 +21,7 @@ const colonnes = computed(() => [
   { cle: 'applications', libelle: t('donnees_maitres.colonne.applications'), aligne: 'droite' as const, tri: true },
   { cle: 'circulation', libelle: t('donnees_maitres.colonne.circulation') },
 ])
-const lignes = computed<Ligne[]>(() => donnees.value.map((d) => ({ id: d.id, nom: d.nom, description: d.description, domaine: d.domaine, applications: applicationsDe(d) })))
+const lignes = computed<Ligne[]>(() => donnees.value.map((d) => ({ id: d.id, nom: d.nom, description: d.resume, domaine: d.domaine, applications: applicationsDe(d) })))
 const de = (l: Ligne): DonneeMaitre | undefined => trouverDonnee(String(l['id']))
 const ouvrir = (l: Ligne): void => { void router.push(`/donnees-maitres/${String(l['id'])}`) }
 </script>
@@ -86,7 +86,7 @@ const ouvrir = (l: Ligne): void => { void router.push(`/donnees-maitres/${String
         <template #cell-circulation="{ ligne }">
           <NuxtLink
             :to="`/donnees-maitres/${String(ligne['id'])}`"
-            class="bouton petit"
+            class="circulation"
             @click.stop
           >
             {{ t('donnees_maitres.voir_circulation') }}
@@ -116,5 +116,7 @@ const ouvrir = (l: Ligne): void => { void router.push(`/donnees-maitres/${String
 .point { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
 .point.unique { background: var(--statut-conforme); }
 .point.plusieurs { background: var(--statut-attente); }
+.circulation { display: inline-block; white-space: nowrap; padding: 0.25rem 0.7rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); font-size: 0.875rem; text-decoration: none; }
+.circulation:hover { border-color: var(--couleur-accent); }
 .noms { display: block; margin-top: 0.2rem; font-size: 0.8125rem; color: var(--texte-secondaire); }
 </style>

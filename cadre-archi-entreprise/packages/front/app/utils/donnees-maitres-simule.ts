@@ -11,8 +11,10 @@ export type FluxDonnee = { application: string; nom: string; detail: string; rol
 export type DonneeMaitre = {
   id: string
   nom: string
-  /** Ce que ça décrit (une ou deux phrases). */
+  /** Ce que ça décrit (une ou deux phrases), sur la fiche. */
   description: string
+  /** Ce que ça décrit en quelques mots, pour la liste (une ligne). */
+  resume: string
   /** Domaine de rattachement : simple libellé (D2, aucun lien avec la carte des capacités, D7). */
   domaine: string
   flux: readonly FluxDonnee[]
@@ -35,14 +37,14 @@ const GED = (r: RoleFlux, m = false): FluxDonnee => app('APP-010', 'GED document
 
 /** Huit données fictives (Distrinova). Commande a deux maîtres dans le même domaine Ventes : l'exemple orange (D5). */
 export const DONNEES_MAITRES: readonly DonneeMaitre[] = [
-  { id: 'DM-01', nom: 'Client', domaine: 'Ventes', description: 'Toute entreprise qui achète à Distrinova, directement ou par un distributeur. Une seule fiche par client, quel que soit le canal.', flux: [CRM('cree', true), PORTAIL('modifie'), ERP('lit'), FACT('lit'), MOBILE('lit'), EDW('lit')] },
-  { id: 'DM-02', nom: 'Commande', domaine: 'Ventes', description: 'Une commande passée par un client ou un distributeur : lignes, quantités, prix et état de livraison.', flux: [ERP('cree', true), PORTAIL('cree', true), MOBILE('modifie'), FACT('lit'), BUS('lit'), EDW('lit')] },
-  { id: 'DM-03', nom: 'Produit', domaine: 'Ventes', description: 'Les articles vendus : référence, gamme, tarif et disponibilité.', flux: [ERP('cree', true), PORTAIL('lit'), MOBILE('lit'), CRM('lit'), EDW('lit')] },
-  { id: 'DM-04', nom: 'Distributeur', domaine: 'Ventes', description: 'Les partenaires qui revendent les produits : identité, zone, conditions commerciales.', flux: [CONTRATS('cree', true), PORTAIL('modifie'), CRM('lit'), ERP('lit')] },
-  { id: 'DM-05', nom: 'Facture', domaine: 'Finance', description: 'Les factures émises aux clients et leurs relances.', flux: [FACT('cree', true), ERP('lit'), CRM('lit'), EDW('lit')] },
-  { id: 'DM-06', nom: 'Contrat', domaine: 'Juridique', description: 'Les contrats signés avec les distributeurs : durée, clauses, échéances.', flux: [CONTRATS('cree', true), GED('lit'), CRM('lit')] },
-  { id: 'DM-07', nom: 'Utilisateur', domaine: 'Sécurité', description: 'Les comptes des personnes qui se connectent aux applications, et leurs droits.', flux: [SSO('cree', true), PORTAIL('lit'), CRM('lit'), MOBILE('lit')] },
-  { id: 'DM-08', nom: 'Document', domaine: 'Support', description: 'Les pièces jointes et courriers rattachés aux clients et aux contrats.', flux: [GED('cree', true), CONTRATS('modifie'), CRM('lit')] },
+  { id: 'DM-01', resume: 'Entreprises clientes, tous canaux', nom: 'Client', domaine: 'Ventes', description: 'Toute entreprise qui achète à Distrinova, directement ou par un distributeur. Une seule fiche par client, quel que soit le canal.', flux: [CRM('cree', true), PORTAIL('modifie'), ERP('lit'), FACT('lit'), MOBILE('lit'), EDW('lit')] },
+  { id: 'DM-02', resume: 'Lignes, quantités, livraison', nom: 'Commande', domaine: 'Ventes', description: 'Une commande passée par un client ou un distributeur : lignes, quantités, prix et état de livraison.', flux: [ERP('cree', true), PORTAIL('cree', true), MOBILE('modifie'), FACT('lit'), BUS('lit'), EDW('lit')] },
+  { id: 'DM-03', resume: 'Références, gammes, tarifs', nom: 'Produit', domaine: 'Ventes', description: 'Les articles vendus : référence, gamme, tarif et disponibilité.', flux: [ERP('cree', true), PORTAIL('lit'), MOBILE('lit'), CRM('lit'), EDW('lit')] },
+  { id: 'DM-04', resume: 'Partenaires revendeurs', nom: 'Distributeur', domaine: 'Ventes', description: 'Les partenaires qui revendent les produits : identité, zone, conditions commerciales.', flux: [CONTRATS('cree', true), PORTAIL('modifie'), CRM('lit'), ERP('lit')] },
+  { id: 'DM-05', resume: 'Factures et relances', nom: 'Facture', domaine: 'Finance', description: 'Les factures émises aux clients et leurs relances.', flux: [FACT('cree', true), ERP('lit'), CRM('lit'), EDW('lit')] },
+  { id: 'DM-06', resume: 'Contrats distributeurs', nom: 'Contrat', domaine: 'Juridique', description: 'Les contrats signés avec les distributeurs : durée, clauses, échéances.', flux: [CONTRATS('cree', true), GED('lit'), CRM('lit')] },
+  { id: 'DM-07', resume: "Comptes et droits d'accès", nom: 'Utilisateur', domaine: 'Sécurité', description: 'Les comptes des personnes qui se connectent aux applications, et leurs droits.', flux: [SSO('cree', true), PORTAIL('lit'), CRM('lit'), MOBILE('lit')] },
+  { id: 'DM-08', resume: 'Pièces et courriers', nom: 'Document', domaine: 'Support', description: 'Les pièces jointes et courriers rattachés aux clients et aux contrats.', flux: [GED('cree', true), CONTRATS('modifie'), CRM('lit')] },
 ]
 
 export const trouverDonnee = (id: string): DonneeMaitre | undefined => DONNEES_MAITRES.find((d) => d.id === id)
@@ -64,21 +66,21 @@ export const filtrerDonnees = (liste: readonly DonneeMaitre[], q: string): reado
   q.trim() === '' ? liste : liste.filter((d) => cle(`${d.nom} ${d.domaine}`).includes(cle(q.trim())))
 
 /**
- * Graphe de circulation pour l'éditeur C1/C2 (lecture seule) : la donnée au centre, les applications qui écrivent (crée, modifie) à gauche,
+ * Graphe de circulation de départ pour l'éditeur C1/C2 : la donnée au centre, les applications qui écrivent (crée, modifie) à gauche,
  * celles qui lisent à droite. Un flux d'écriture va de l'application vers la donnée, un flux de lecture de la donnée vers l'application.
  */
 export const CLE_CENTRE = 'donnee'
 const X_GAUCHE = 20
-const X_CENTRE = 360
-const X_DROITE = 700
+const X_CENTRE = 320
+const X_DROITE = 620
 const PAS_Y = 120
-export const grapheDe = (d: DonneeMaitre, libelleRole: (r: RoleFlux) => string): EtatSchema => {
+export const grapheDe = (d: DonneeMaitre, libelleRole: (r: RoleFlux) => string, libelleCentre: string): EtatSchema => {
   const ecrivent = d.flux.filter((f) => f.role !== 'lit')
   const lisent = d.flux.filter((f) => f.role === 'lit')
   const hauteur = Math.max(ecrivent.length, lisent.length, 1)
   const yDe = (i: number, n: number): number => 30 + Math.round(((hauteur - n) * PAS_Y) / 2) + i * PAS_Y
   const elements: ElementEdite[] = [
-    { cle: CLE_CENTRE, nom: d.nom, type: 'systeme', description: d.domaine, application: null, x: X_CENTRE, y: yDe(0, 1) },
+    { cle: CLE_CENTRE, nom: d.nom, type: 'systeme', description: libelleCentre, application: null, x: X_CENTRE, y: yDe(0, 1) },
     ...ecrivent.map((f, i) => ({ cle: f.application, nom: f.nom, type: 'application', description: f.detail, application: f.application, x: X_GAUCHE, y: yDe(i, ecrivent.length) })),
     ...lisent.map((f, i) => ({ cle: f.application, nom: f.nom, type: 'application', description: f.detail, application: f.application, x: X_DROITE, y: yDe(i, lisent.length) })),
   ]
@@ -87,16 +89,52 @@ export const grapheDe = (d: DonneeMaitre, libelleRole: (r: RoleFlux) => string):
     : { de: f.application, vers: CLE_CENTRE, libelle: libelleRole(f.role), technologie: '', mode: '' }))
   return { elements, relations }
 }
-/** Habillage du graphe (prop `habillage` de la toile) : marque des maîtres, rôle de chaque flux (dans l'ordre des relations), libellé du centre. */
-export const habillageDe = (d: DonneeMaitre, libelleMaitre: string, libelleCentre: string): {
+export type HabillageCirculation = {
   marques: Record<string, { ton: 'ok' | 'attente'; libelle: string }>
   flux: string[]
   types: Record<string, string>
-} => {
+  clair: true
+  compact: true
+}
+/**
+ * Habillage du graphe (prop `habillage` de la toile), recalculé sur l'état courant de l'éditeur : marque des maîtres (boîtes liées à une
+ * application maître), rôle de chaque flux reconnu à son libellé (« Crée », « Modifie », « Lit »), dernière ligne des boîtes (l'identifiant
+ * de l'application ; pour la donnée, le nombre d'applications), boîtes claires et hauteur ajustée.
+ */
+export const habillageEtat = (
+  d: DonneeMaitre, etat: EtatSchema, libelles: { role: (r: RoleFlux) => string; maitre: string; applications: (n: number) => string },
+): HabillageCirculation => {
   const ton = etatMaitre(d) === 'plusieurs' ? 'attente' : 'ok'
+  const maitres = new Set(maitresDe(d).map((f) => f.application))
+  const roles = new Map((['cree', 'modifie', 'lit'] as const).map((r) => [libelles.role(r), r]))
+  const autres = etat.elements.filter((e) => e.cle !== CLE_CENTRE)
   return {
-    marques: Object.fromEntries(maitresDe(d).map((f) => [f.application, { ton, libelle: libelleMaitre }])),
-    flux: d.flux.map((f) => `role-${f.role}`),
-    types: { [CLE_CENTRE]: libelleCentre },
+    marques: Object.fromEntries(autres.flatMap((e) => (e.application !== null && maitres.has(e.application) ? [[e.cle, { ton, libelle: libelles.maitre }]] : []))),
+    flux: etat.relations.map((r) => { const role = roles.get(r.libelle.trim()); return role === undefined ? '' : `role-${role}` }),
+    types: Object.fromEntries([
+      ...etat.elements.filter((e) => e.cle === CLE_CENTRE).map((e) => [e.cle, libelles.applications(autres.length)]),
+      ...autres.flatMap((e) => (e.application === null ? [] : [[e.cle, e.application]])),
+    ]),
+    clair: true,
+    compact: true,
+  }
+}
+
+/** Enregistrement SIMULÉ du graphe (UX-E23-F02) : gardé pour la session du navigateur, jamais envoyé au serveur (F03 à venir). */
+const CLE_SESSION = 'cadre_donnees_maitres_graphes'
+const lireSession = (): Record<string, EtatSchema> => {
+  try {
+    const brut = globalThis.sessionStorage?.getItem(CLE_SESSION)
+    return brut ? (JSON.parse(brut) as Record<string, EtatSchema>) : {}
+  } catch {
+    return {}
+  }
+}
+export const grapheEnregistre = (id: string): EtatSchema | null => lireSession()[id] ?? null
+export const enregistrerGraphe = (id: string, etat: EtatSchema): void => {
+  try {
+    globalThis.sessionStorage?.setItem(CLE_SESSION, JSON.stringify({ ...lireSession(), [id]: etat }))
+  } catch {
+    // Stockage de session indisponible : l'enregistrement simulé est perdu au rechargement, rien d'autre.
   }
 }

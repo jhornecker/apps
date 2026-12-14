@@ -27,13 +27,15 @@ const props = defineProps<{
   lectureSeule: boolean
   /**
    * Habillage facultatif (graphe de circulation d'une donnée maître, UX-E23) : étiquette d'une boîte (`marques`, par clé), classe de chaque flux
-   * dans l'ordre des relations (`flux` : `role-cree`, `role-modifie`, `role-lit`) et libellé de type à la place de `[type]` (`types`, par clé).
-   * Absent : rendu inchangé.
+   * dans l'ordre des relations (`flux` : `role-cree`, `role-modifie`, `role-lit`), dernière ligne d'une boîte à la place de `[type] · APP` (`types`,
+   * par clé), boîtes claires (`clair`) et hauteur ajustée aux boîtes (`compact`). Absent : rendu inchangé.
    */
   habillage?: {
     marques?: Readonly<Record<string, { ton: 'ok' | 'attente'; libelle: string }>>
     flux?: readonly string[]
     types?: Readonly<Record<string, string>>
+    clair?: boolean
+    compact?: boolean
   }
 }>()
 const emit = defineEmits<{
@@ -47,8 +49,10 @@ const { t } = useI18n()
 const fleche = `fleche-${useId()}`
 const svg = ref<SVGSVGElement | null>(null)
 
-const largeur = computed(() => Math.max(960, ...props.etat.elements.map((e) => e.x + LARGEUR + 80)))
-const hauteur = computed(() => Math.max(620, ...props.etat.elements.map((e) => e.y + HAUTEUR + 80)))
+/** Marge à droite et en bas : réduite quand l'habillage demande une toile ajustée aux boîtes (`compact`). */
+const marge = computed(() => (props.habillage?.compact ? 20 : 80))
+const largeur = computed(() => Math.max(props.habillage?.compact ? 0 : 960, ...props.etat.elements.map((e) => e.x + LARGEUR + marge.value)))
+const hauteur = computed(() => Math.max(props.habillage?.compact ? 0 : 620, ...props.etat.elements.map((e) => e.y + HAUTEUR + marge.value)))
 const parCle = computed(() => new Map([...props.etat.elements, ...props.retires].map((e) => [e.cle, e])))
 
 const flux = computed(() => props.etat.relations.map((r, index) => {
@@ -123,14 +127,14 @@ const teinte = (el: ElementEdite): { ton: string; code: string } | null => {
 const badgeCode = (el: ElementEdite): string => teinte(el)?.code ?? ''
 const detail = (el: ElementEdite): string => el.technologies || el.description
 const marque = (el: ElementEdite): { ton: 'ok' | 'attente'; libelle: string } | undefined => props.habillage?.marques?.[el.cle]
-const typeAffiche = (el: ElementEdite): string => props.habillage?.types?.[el.cle] ?? t(`schemas.type.${el.type}`)
+const typeAffiche = (el: ElementEdite): string => props.habillage?.types?.[el.cle] ?? `[${t(`schemas.type.${el.type}`)}]${el.application ? ` · ${el.application}` : ''}`
 defineExpose({ svg })
 </script>
 
 <template>
   <svg
     ref="svg"
-    class="toile"
+    :class="['toile', { clair: habillage?.clair }]"
     role="application"
     :aria-label="titre"
     :width="largeur * zoom"
@@ -333,7 +337,7 @@ defineExpose({ svg })
         :x="el.x + LARGEUR / 2"
         :y="el.y + 72"
         text-anchor="middle"
-      >[{{ typeAffiche(el) }}]{{ el.application ? ` · ${el.application}` : '' }}</text>
+      >{{ typeAffiche(el) }}</text>
       <g
         v-if="marque(el)"
         :class="['badge', `ton-${marque(el)?.ton}`]"
@@ -476,6 +480,11 @@ defineExpose({ svg })
 .element .badge.ton-ok rect { fill: var(--statut-conforme); }
 .element .badge.ton-attente rect { fill: var(--statut-attente); }
 .element .badge.ton-ecart rect { fill: var(--statut-ecart); }
+.clair .element--application .corps { fill: color-mix(in srgb, var(--couleur-accent) 10%, var(--surface)); stroke: var(--couleur-accent); stroke-width: 2; }
+.clair .element--systeme .corps { fill: var(--surface-douce); stroke: var(--texte-secondaire); stroke-width: 3; }
+.clair .element--application text, .clair .element--systeme text { fill: var(--texte); }
+.clair .element .badge text { fill: var(--couleur-sur-accent); }
+.clair .element.choisi .corps, .clair .element:focus-visible .corps { stroke: var(--texte); stroke-width: 3; }
 .element .corps.marque-ok { stroke: var(--statut-conforme); stroke-width: 4; }
 .element .corps.marque-attente { stroke: var(--statut-attente); stroke-width: 4; }
 .relation.role-cree line:not(.large) { stroke: var(--statut-nuance); stroke-width: 2.2; }
