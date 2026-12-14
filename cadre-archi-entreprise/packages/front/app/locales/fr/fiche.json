@@ -134,6 +134,7 @@
     "confiance": "Confiance",
     "accompagnementPct": "Accompagnement (%)",
     "produitEndoflife": "Produit endoflife.date",
+    "versions": "Version utilisée",
     "calendrier": "Calendrier"
   },
   "section": {
@@ -342,6 +343,25 @@
     },
     "renvoi": "{libelle} → {onglet}",
     "titre_application": "Ce que touche l'application"
+  },
+  "versions": {
+    "titre": "Versions",
+    "cycle": "Version",
+    "fin": "Fin de support",
+    "position": "Position"
+  },
+  "touche_lien": {
+    "pastille": "{titre} ({n})",
+    "titre": {
+      "capacite": "Ce que touche la capacité",
+      "gap": "Ce que touche le gap",
+      "enjeu": "Ce que touche l'enjeu",
+      "nc": "Ce que touche la non-conformité",
+      "exercice": "Ce que touche l'exercice",
+      "decision": "Ce que touche la décision",
+      "regle": "Ce que touche la règle",
+      "instance": "Ce que touche l'instance"
+    }
   },
   "annuaire": "annuaire",
   "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  contradictionsOuvertes, disposer, echangesEnQuestion, grapheDepuisMarkdown,
+  contradictionsOuvertes, disposer, dispositionDe, echangesEnQuestion, grapheDepuisMarkdown,
   GrapheEvaluation, schemasEvaluation,
   verdictEffectif,
 } from '../src/index.ts'
@@ -60,9 +60,23 @@ describe('évaluation d\'architecture datée (UX-E10-F07)', () => {
     })
     const { c1 } = schemasEvaluation(g, { id: 'APP-002', titre: 'Portail' })
     expect(c1?.elements[0]?.cle).toBe('systeme_')
-    expect(c1?.relations).toEqual([{ de: 'systeme_', vers: 'erp', libelle: 'Export', technologie: '', mode: null }])
+    expect(c1?.relations).toEqual([{ de: 'systeme_', vers: 'erp', libelle: 'Export', technologie: '', mode: 'batch' }])
     expect(schemasEvaluation(GrapheEvaluation.parse({ elements: [{ cle: 'a', type: 'acteur', nom: 'A' }] }), { id: 'APP-002', titre: 'P' }).c2).toBeNull()
     expect(schemasEvaluation(GrapheEvaluation.parse({}), { id: 'APP-002', titre: 'P' })).toEqual({ c1: null, c2: null })
+  })
+
+  it('mode d\'échange repris sur le flux, stack des applications liées en technologies, application portée par la disposition (UX-E22-F06)', () => {
+    const app = { id: 'APP-002', titre: 'Portail distributeurs' }
+    const stacks = { 'APP-002': ['Nuxt', 'Node'], 'APP-001': ['SAP', 'Oracle', 'x'.repeat(90)] }
+    const { c1, c2 } = schemasEvaluation(EVALUATION.graphe as never, app, stacks)
+    expect(c1?.elements.map((e) => e.technologies)).toEqual(['Nuxt · Node', '', `SAP · Oracle · ${'x'.repeat(90)}`.slice(0, 80)])
+    expect(c1?.relations.map((r) => r.mode)).toEqual(EVALUATION.graphe.echanges.slice(0, 2).map((x) => x.mode))
+    expect(c2?.relations.every((r) => r.mode !== null)).toBe(true)
+    expect(schemasEvaluation(EVALUATION.graphe as never, app).c1?.elements.every((e) => e.technologies === '')).toBe(true)
+    const d = c1 === null ? null : dispositionDe({ niveau: 'c1', ...c1 })
+    expect(d?.noeuds.map((n) => [n.cle, n.application])).toEqual(expect.arrayContaining([['systeme', 'APP-002'], ['distributeur', null], ['erp', 'APP-001']]))
+    expect(d?.noeuds.find((n) => n.cle === 'systeme')?.technologies).toBe('Nuxt · Node')
+    expect(d?.liens.map((l) => l.mode)).toEqual(c1?.relations.map((r) => r.mode))
   })
 
   it('graphe rechargé d\'un .md : premier bloc json, validé', () => {

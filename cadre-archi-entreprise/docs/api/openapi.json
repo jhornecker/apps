@@ -3146,7 +3146,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_7064d5fd9d7679c4"
+                  "$ref": "#/components/schemas/S_361e188bcb30cca1"
                 }
               }
             }
@@ -3305,7 +3305,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_7064d5fd9d7679c4"
+                  "$ref": "#/components/schemas/S_361e188bcb30cca1"
                 }
               }
             }
@@ -37910,7 +37910,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_7cac7fb21326d5a4"
+                  "$ref": "#/components/schemas/S_36cd30776f41c696"
                 }
               }
             }
@@ -50320,7 +50320,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_7cac7fb21326d5a4"
+                  "$ref": "#/components/schemas/S_36cd30776f41c696"
                 }
               }
             }
@@ -60038,81 +60038,6 @@
           "$ref": "#/components/schemas/S_a909dcb178c1"
         }
       },
-      "S_1736380b5543": {
-        "type": "object",
-        "properties": {
-          "cle": {
-            "$ref": "#/components/schemas/S_e9941549c72a"
-          },
-          "nom": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "type": {
-            "$ref": "#/components/schemas/S_1def8152a5f6"
-          },
-          "description": {
-            "default": "",
-            "type": "string",
-            "maxLength": 240
-          },
-          "application": {
-            "default": null,
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^APP-\\d{3,}$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "technologies": {
-            "default": "",
-            "type": "string",
-            "maxLength": 80
-          },
-          "x": {
-            "default": null,
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 20000
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "y": {
-            "default": null,
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 20000
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "cle",
-          "nom",
-          "type",
-          "description",
-          "application",
-          "technologies",
-          "x",
-          "y"
-        ],
-        "additionalProperties": false
-      },
       "S_174e5b690140": {
         "oneOf": [
           {
@@ -60426,161 +60351,6 @@
           "dates"
         ],
         "additionalProperties": false
-      },
-      "S_1a73e64e598018be": {
-        "application": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "$ref": "#/components/schemas/S_b24c4783b479"
-            },
-            "titre": {
-              "type": "string"
-            },
-            "criticite": {
-              "type": "string",
-              "enum": [
-                "basse",
-                "moyenne",
-                "haute"
-              ]
-            }
-          },
-          "required": [
-            "id",
-            "titre",
-            "criticite"
-          ],
-          "additionalProperties": false
-        },
-        "criteres": {
-          "$ref": "#/components/schemas/S_82afe8d076b6d6d5"
-        },
-        "apercu": {
-          "$ref": "#/components/schemas/S_25c8ab2771abf859"
-        },
-        "choix": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "finDeSupport": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "niveau": {
-                  "type": "string"
-                },
-                "le": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/S_80543b2a5e88"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "ref": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "objet": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "niveau",
-                "le",
-                "ref",
-                "objet"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "technologies": {
-          "$ref": "#/components/schemas/S_7c1a8a64c96a31ec"
-        },
-        "conformite": {
-          "$ref": "#/components/schemas/S_c68b09366da7ad82"
-        },
-        "graphe": {
-          "$ref": "#/components/schemas/S_6777f7dbeafae4db"
-        },
-        "propositionsVerdicts": {
-          "$ref": "#/components/schemas/S_43aec37a1ce61221"
-        },
-        "avis": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "texte": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "par": {
-                  "$ref": "#/components/schemas/S_aca162020323"
-                },
-                "le": {
-                  "$ref": "#/components/schemas/S_80543b2a5e88"
-                }
-              },
-              "required": [
-                "texte",
-                "par",
-                "le"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "revue": {
-          "$ref": "#/components/schemas/S_9988cd4ab0e4fda3"
-        },
-        "gestes": {
-          "$ref": "#/components/schemas/S_4df1a6ec9f3fbb17"
-        },
-        "noms": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "nom": {
-                "type": "string"
-              },
-              "direction": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "nom",
-              "direction"
-            ],
-            "additionalProperties": false
-          }
-        }
       },
       "S_1ac5228e5b61": {
         "type": "string",
@@ -62462,6 +62232,41 @@
           ]
         }
       },
+      "S_2184cf382bae4a1a": {
+        "source": {
+          "$ref": "#/components/schemas/S_6d13826e3c4a"
+        },
+        "disposition": {
+          "$ref": "#/components/schemas/S_a8430c6c981b"
+        },
+        "pptx": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_1aef0d2ec4e1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fichierSource": {
+          "$ref": "#/components/schemas/S_1aef0d2ec4e1"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "derniereVersion": {
+          "$ref": "#/components/schemas/S_e081d26ce5e9"
+        },
+        "cible": {
+          "$ref": "#/components/schemas/S_caecb7ed58800046"
+        },
+        "ecart": {
+          "$ref": "#/components/schemas/S_f1b52c0e613d00f7"
+        }
+      },
       "S_220b3a5970d6": {
         "type": "object",
         "properties": {
@@ -63768,11 +63573,6 @@
         ],
         "additionalProperties": false
       },
-      "S_2bf7268111f417d6": {
-        "schema": {
-          "$ref": "#/components/schemas/S_2da8205936c25d77"
-        }
-      },
       "S_2bff5afb707c": {
         "type": "object",
         "properties": {
@@ -63817,16 +63617,6 @@
           "minimum": 0,
           "maximum": 9007199254740991
         }
-      },
-      "S_2da8205936c25d77": {
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/S_6e5246c8da0f7ee9"
-          },
-          {
-            "type": "null"
-          }
-        ]
       },
       "S_2dac91480fa3": {
         "type": "integer",
@@ -64792,6 +64582,29 @@
         ],
         "additionalProperties": false
       },
+      "S_361e188bcb30cca1": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_f37dfa6a5a39d2ef"
+        },
+        "required": [
+          "application",
+          "criteres",
+          "apercu",
+          "choix",
+          "finDeSupport",
+          "technologies",
+          "conformite",
+          "graphe",
+          "propositionsVerdicts",
+          "avis",
+          "revue",
+          "gestes",
+          "noms"
+        ],
+        "additionalProperties": false
+      },
       "S_3670a5ee64c3": {
         "type": "object",
         "properties": {
@@ -64820,6 +64633,17 @@
           "revueImplicite",
           "prochaineRevue",
           "motifs"
+        ],
+        "additionalProperties": false
+      },
+      "S_36cd30776f41c696": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_929e91487ce7ad3a"
+        },
+        "required": [
+          "schema"
         ],
         "additionalProperties": false
       },
@@ -64945,16 +64769,6 @@
           "nonNotees"
         ],
         "additionalProperties": false
-      },
-      "S_3858485e76bb6104": {
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/S_903a8e79d34f313b"
-          },
-          {
-            "type": "null"
-          }
-        ]
       },
       "S_3868639a05f7": {
         "type": "object",
@@ -65903,6 +65717,21 @@
         ],
         "additionalProperties": false
       },
+      "S_3f580822611581cd": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_4c1f904b8920e277"
+        },
+        "required": [
+          "graphe",
+          "valide",
+          "contradictionsOuvertes",
+          "echangesEnQuestion",
+          "schemas",
+          "traits"
+        ],
+        "additionalProperties": false
+      },
       "S_3fc65174e4f6": {
         "type": "string",
         "maxLength": 2000
@@ -66740,6 +66569,92 @@
           "decommission"
         ]
       },
+      "S_4c1f904b8920e277": {
+        "graphe": {
+          "$ref": "#/components/schemas/S_4276f96ffe63312c"
+        },
+        "valide": {
+          "type": "boolean"
+        },
+        "contradictionsOuvertes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "echangesEnQuestion": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "schemas": {
+          "type": "object",
+          "properties": {
+            "c1": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/S_567b63fe30ae"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "c2": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/S_567b63fe30ae"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "c1",
+            "c2"
+          ],
+          "additionalProperties": false
+        },
+        "traits": {
+          "type": "object",
+          "properties": {
+            "c1": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/S_0370346ae238"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "c2": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/S_0370346ae238"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "c1",
+            "c2"
+          ],
+          "additionalProperties": false
+        }
+      },
       "S_4c206be7608fa47f": {
         "type": "object",
         "properties": {
@@ -67076,139 +66991,6 @@
           "ouvrirNc",
           "propositions",
           "ncAOuvrir"
-        ],
-        "additionalProperties": false
-      },
-      "S_4e1359f0edd6": {
-        "type": "object",
-        "properties": {
-          "largeur": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "hauteur": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "noeuds": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "cle": {
-                  "$ref": "#/components/schemas/S_e9941549c72a"
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "personne",
-                    "systeme",
-                    "externe",
-                    "application",
-                    "base",
-                    "composant"
-                  ]
-                },
-                "description": {
-                  "type": "string"
-                },
-                "interne": {
-                  "type": "boolean"
-                },
-                "technologies": {
-                  "default": "",
-                  "type": "string"
-                },
-                "x": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "y": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "l": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "h": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                }
-              },
-              "required": [
-                "cle",
-                "nom",
-                "type",
-                "description",
-                "interne",
-                "technologies",
-                "x",
-                "y",
-                "l",
-                "h"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "perimetre": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "x": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "y": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "l": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "h": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  }
-                },
-                "required": [
-                  "x",
-                  "y",
-                  "l",
-                  "h"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "liens": {
-            "$ref": "#/components/schemas/S_0c287b7f9235a613"
-          }
-        },
-        "required": [
-          "largeur",
-          "hauteur",
-          "noeuds",
-          "perimetre",
-          "liens"
         ],
         "additionalProperties": false
       },
@@ -68668,6 +68450,151 @@
         "type": "string",
         "pattern": "^KR-\\d{1,2}$"
       },
+      "S_567b63fe30ae": {
+        "type": "object",
+        "properties": {
+          "largeur": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "hauteur": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "noeuds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cle": {
+                  "$ref": "#/components/schemas/S_e9941549c72a"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "personne",
+                    "systeme",
+                    "externe",
+                    "application",
+                    "base",
+                    "composant"
+                  ]
+                },
+                "description": {
+                  "type": "string"
+                },
+                "interne": {
+                  "type": "boolean"
+                },
+                "technologies": {
+                  "default": "",
+                  "type": "string"
+                },
+                "application": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/S_b24c4783b479"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "l": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "cle",
+                "nom",
+                "type",
+                "description",
+                "interne",
+                "technologies",
+                "application",
+                "x",
+                "y",
+                "l",
+                "h"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "perimetre": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "l": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "h": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "l",
+                  "h"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liens": {
+            "$ref": "#/components/schemas/S_0c287b7f9235a613"
+          }
+        },
+        "required": [
+          "largeur",
+          "hauteur",
+          "noeuds",
+          "perimetre",
+          "liens"
+        ],
+        "additionalProperties": false
+      },
       "S_567d5cac03877e17": {
         "noter": {
           "$ref": "#/components/schemas/S_18c7cef54ffef86c"
@@ -69749,94 +69676,6 @@
           "nonAppliquees",
           "creees",
           "liensCrees"
-        ],
-        "additionalProperties": false
-      },
-      "S_5ce67068d674": {
-        "type": "object",
-        "properties": {
-          "niveau": {
-            "type": "string",
-            "enum": [
-              "c1",
-              "c2"
-            ]
-          },
-          "titre": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "origine": {
-            "$ref": "#/components/schemas/S_656195fa7726"
-          },
-          "genereLe": {
-            "$ref": "#/components/schemas/S_80543b2a5e88"
-          },
-          "elements": {
-            "minItems": 1,
-            "maxItems": 40,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/S_1736380b5543"
-            }
-          },
-          "relations": {
-            "maxItems": 80,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/S_23a5c2ce1934"
-            }
-          },
-          "face": {
-            "default": "actuel",
-            "type": "string",
-            "enum": [
-              "actuel",
-              "cible"
-            ]
-          },
-          "genese": {
-            "default": null,
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "origine": {
-                    "$ref": "#/components/schemas/S_656195fa7726"
-                  },
-                  "le": {
-                    "$ref": "#/components/schemas/S_80543b2a5e88"
-                  }
-                },
-                "required": [
-                  "origine",
-                  "le"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "revision": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": [
-          "niveau",
-          "titre",
-          "origine",
-          "genereLe",
-          "elements",
-          "relations",
-          "face",
-          "genese",
-          "revision"
         ],
         "additionalProperties": false
       },
@@ -70993,21 +70832,6 @@
           "arrete"
         ]
       },
-      "S_6777f7dbeafae4db": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_9da3444af9594373"
-        },
-        "required": [
-          "graphe",
-          "valide",
-          "contradictionsOuvertes",
-          "echangesEnQuestion",
-          "schemas",
-          "traits"
-        ],
-        "additionalProperties": false
-      },
       "S_67fdd9183b58": {
         "default": null,
         "anyOf": [
@@ -71437,6 +71261,111 @@
           "maximum": 9007199254740991
         }
       },
+      "S_6d13826e3c4a": {
+        "type": "object",
+        "properties": {
+          "niveau": {
+            "type": "string",
+            "enum": [
+              "c1",
+              "c2"
+            ]
+          },
+          "titre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "origine": {
+            "$ref": "#/components/schemas/S_656195fa7726"
+          },
+          "genereLe": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "elements": {
+            "minItems": 1,
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_bd020efae713"
+            }
+          },
+          "relations": {
+            "maxItems": 80,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_23a5c2ce1934"
+            }
+          },
+          "face": {
+            "default": "actuel",
+            "type": "string",
+            "enum": [
+              "actuel",
+              "cible"
+            ]
+          },
+          "genese": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "origine": {
+                    "$ref": "#/components/schemas/S_656195fa7726"
+                  },
+                  "le": {
+                    "$ref": "#/components/schemas/S_80543b2a5e88"
+                  }
+                },
+                "required": [
+                  "origine",
+                  "le"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "niveau",
+          "titre",
+          "origine",
+          "genereLe",
+          "elements",
+          "relations",
+          "face",
+          "genese",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "S_6d77449958b1f2f3": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_2184cf382bae4a1a"
+        },
+        "required": [
+          "source",
+          "disposition",
+          "pptx",
+          "fichierSource",
+          "revision",
+          "derniereVersion",
+          "cible",
+          "ecart"
+        ],
+        "additionalProperties": false
+      },
       "S_6d7c76bb98d6": {
         "minItems": 1,
         "maxItems": 20000,
@@ -71452,23 +71381,6 @@
           "projetee",
           "non_retenue"
         ]
-      },
-      "S_6e5246c8da0f7ee9": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_8e733c170f6d56f8"
-        },
-        "required": [
-          "source",
-          "disposition",
-          "pptx",
-          "fichierSource",
-          "revision",
-          "derniereVersion",
-          "cible",
-          "ecart"
-        ],
-        "additionalProperties": false
       },
       "S_6e543385460d": {
         "anyOf": [
@@ -71496,29 +71408,6 @@
           "saisi",
           "jalon"
         ]
-      },
-      "S_7064d5fd9d7679c4": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_1a73e64e598018be"
-        },
-        "required": [
-          "application",
-          "criteres",
-          "apercu",
-          "choix",
-          "finDeSupport",
-          "technologies",
-          "conformite",
-          "graphe",
-          "propositionsVerdicts",
-          "avis",
-          "revue",
-          "gestes",
-          "noms"
-        ],
-        "additionalProperties": false
       },
       "S_70bb4371963e": {
         "default": [],
@@ -72263,131 +72152,6 @@
           "$ref": "#/components/schemas/S_b05a94e160d2cf87"
         }
       },
-      "S_7bc1d8dfcf42": {
-        "type": "object",
-        "properties": {
-          "largeur": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "hauteur": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "noeuds": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "cle": {
-                  "$ref": "#/components/schemas/S_e9941549c72a"
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "type": {
-                  "$ref": "#/components/schemas/S_1def8152a5f6"
-                },
-                "description": {
-                  "type": "string"
-                },
-                "interne": {
-                  "type": "boolean"
-                },
-                "technologies": {
-                  "default": "",
-                  "type": "string"
-                },
-                "x": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "y": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "l": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "h": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                }
-              },
-              "required": [
-                "cle",
-                "nom",
-                "type",
-                "description",
-                "interne",
-                "technologies",
-                "x",
-                "y",
-                "l",
-                "h"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "perimetre": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "x": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "y": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "l": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "h": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  }
-                },
-                "required": [
-                  "x",
-                  "y",
-                  "l",
-                  "h"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "liens": {
-            "$ref": "#/components/schemas/S_0c287b7f9235a613"
-          }
-        },
-        "required": [
-          "largeur",
-          "hauteur",
-          "noeuds",
-          "perimetre",
-          "liens"
-        ],
-        "additionalProperties": false
-      },
       "S_7c0a31db575f": {
         "default": null,
         "anyOf": [
@@ -72404,17 +72168,6 @@
         "items": {
           "$ref": "#/components/schemas/S_96e35dec000c877e"
         }
-      },
-      "S_7cac7fb21326d5a4": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_2bf7268111f417d6"
-        },
-        "required": [
-          "schema"
-        ],
-        "additionalProperties": false
       },
       "S_7cfb12c9ca467aee": {
         "degrade": {
@@ -73860,41 +73613,6 @@
           "hors_support"
         ]
       },
-      "S_8e733c170f6d56f8": {
-        "source": {
-          "$ref": "#/components/schemas/S_5ce67068d674"
-        },
-        "disposition": {
-          "$ref": "#/components/schemas/S_7bc1d8dfcf42"
-        },
-        "pptx": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_1aef0d2ec4e1"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "fichierSource": {
-          "$ref": "#/components/schemas/S_1aef0d2ec4e1"
-        },
-        "revision": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        "derniereVersion": {
-          "$ref": "#/components/schemas/S_e081d26ce5e9"
-        },
-        "cible": {
-          "$ref": "#/components/schemas/S_3858485e76bb6104"
-        },
-        "ecart": {
-          "$ref": "#/components/schemas/S_f1b52c0e613d00f7"
-        }
-      },
       "S_8ed744fd5810": {
         "type": "object",
         "properties": {
@@ -74252,36 +73970,6 @@
         ],
         "additionalProperties": false
       },
-      "S_903a8e79d34f313b": {
-        "type": "object",
-        "properties": {
-          "source": {
-            "$ref": "#/components/schemas/S_5ce67068d674"
-          },
-          "disposition": {
-            "$ref": "#/components/schemas/S_7bc1d8dfcf42"
-          },
-          "fichier": {
-            "$ref": "#/components/schemas/S_1aef0d2ec4e1"
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "derniereVersion": {
-            "$ref": "#/components/schemas/S_e081d26ce5e9"
-          }
-        },
-        "required": [
-          "source",
-          "disposition",
-          "fichier",
-          "revision",
-          "derniereVersion"
-        ],
-        "additionalProperties": false
-      },
       "S_90a65e19e395": {
         "oneOf": [
           {
@@ -74619,6 +74307,11 @@
           "elements"
         ],
         "additionalProperties": false
+      },
+      "S_929e91487ce7ad3a": {
+        "schema": {
+          "$ref": "#/components/schemas/S_fa27fbce31b6c4f0"
+        }
       },
       "S_92d080767b4d609e": {
         "type": "object",
@@ -75551,92 +75244,6 @@
         "minimum": 0,
         "maximum": 12
       },
-      "S_9da3444af9594373": {
-        "graphe": {
-          "$ref": "#/components/schemas/S_4276f96ffe63312c"
-        },
-        "valide": {
-          "type": "boolean"
-        },
-        "contradictionsOuvertes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "echangesEnQuestion": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "schemas": {
-          "type": "object",
-          "properties": {
-            "c1": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_4e1359f0edd6"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "c2": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_4e1359f0edd6"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "c1",
-            "c2"
-          ],
-          "additionalProperties": false
-        },
-        "traits": {
-          "type": "object",
-          "properties": {
-            "c1": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/S_0370346ae238"
-                  }
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "c2": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/S_0370346ae238"
-                  }
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "c1",
-            "c2"
-          ],
-          "additionalProperties": false
-        }
-      },
       "S_9e14bfa6abd7": {
         "default": [],
         "maxItems": 40,
@@ -76278,6 +75885,143 @@
           }
         ]
       },
+      "S_a8430c6c981b": {
+        "type": "object",
+        "properties": {
+          "largeur": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "hauteur": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "noeuds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cle": {
+                  "$ref": "#/components/schemas/S_e9941549c72a"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "type": {
+                  "$ref": "#/components/schemas/S_1def8152a5f6"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "interne": {
+                  "type": "boolean"
+                },
+                "technologies": {
+                  "default": "",
+                  "type": "string"
+                },
+                "application": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/S_b24c4783b479"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "l": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "cle",
+                "nom",
+                "type",
+                "description",
+                "interne",
+                "technologies",
+                "application",
+                "x",
+                "y",
+                "l",
+                "h"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "perimetre": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "l": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "h": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "l",
+                  "h"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liens": {
+            "$ref": "#/components/schemas/S_0c287b7f9235a613"
+          }
+        },
+        "required": [
+          "largeur",
+          "hauteur",
+          "noeuds",
+          "perimetre",
+          "liens"
+        ],
+        "additionalProperties": false
+      },
       "S_a8a65d0e301d": {
         "default": "saisi",
         "type": "string",
@@ -76815,6 +76559,36 @@
       },
       "S_ae437b326209": {
         "$ref": "#/components/schemas/S_ca4e9444e26e"
+      },
+      "S_af36c34a879c0ea7": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/S_6d13826e3c4a"
+          },
+          "disposition": {
+            "$ref": "#/components/schemas/S_a8430c6c981b"
+          },
+          "fichier": {
+            "$ref": "#/components/schemas/S_1aef0d2ec4e1"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "derniereVersion": {
+            "$ref": "#/components/schemas/S_e081d26ce5e9"
+          }
+        },
+        "required": [
+          "source",
+          "disposition",
+          "fichier",
+          "revision",
+          "derniereVersion"
+        ],
+        "additionalProperties": false
       },
       "S_af9acb61e21b3656": {
         "type": "object",
@@ -78264,6 +78038,80 @@
             "additionalProperties": false
           }
         ]
+      },
+      "S_bd020efae713": {
+        "type": "object",
+        "properties": {
+          "cle": {
+            "$ref": "#/components/schemas/S_e9941549c72a"
+          },
+          "nom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "type": {
+            "$ref": "#/components/schemas/S_1def8152a5f6"
+          },
+          "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 240
+          },
+          "application": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_b24c4783b479"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "technologies": {
+            "default": "",
+            "type": "string",
+            "maxLength": 80
+          },
+          "x": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "y": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "cle",
+          "nom",
+          "type",
+          "description",
+          "application",
+          "technologies",
+          "x",
+          "y"
+        ],
+        "additionalProperties": false
       },
       "S_bd5653df07a8": {
         "type": "string",
@@ -80537,6 +80385,16 @@
               "moyenne",
               "haute"
             ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "S_caecb7ed58800046": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_af36c34a879c0ea7"
           },
           {
             "type": "null"
@@ -84775,6 +84633,161 @@
         ],
         "additionalProperties": false
       },
+      "S_f37dfa6a5a39d2ef": {
+        "application": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/components/schemas/S_b24c4783b479"
+            },
+            "titre": {
+              "type": "string"
+            },
+            "criticite": {
+              "type": "string",
+              "enum": [
+                "basse",
+                "moyenne",
+                "haute"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "titre",
+            "criticite"
+          ],
+          "additionalProperties": false
+        },
+        "criteres": {
+          "$ref": "#/components/schemas/S_82afe8d076b6d6d5"
+        },
+        "apercu": {
+          "$ref": "#/components/schemas/S_25c8ab2771abf859"
+        },
+        "choix": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finDeSupport": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "niveau": {
+                  "type": "string"
+                },
+                "le": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/S_80543b2a5e88"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "objet": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "niveau",
+                "le",
+                "ref",
+                "objet"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "technologies": {
+          "$ref": "#/components/schemas/S_7c1a8a64c96a31ec"
+        },
+        "conformite": {
+          "$ref": "#/components/schemas/S_c68b09366da7ad82"
+        },
+        "graphe": {
+          "$ref": "#/components/schemas/S_3f580822611581cd"
+        },
+        "propositionsVerdicts": {
+          "$ref": "#/components/schemas/S_43aec37a1ce61221"
+        },
+        "avis": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "texte": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "par": {
+                  "$ref": "#/components/schemas/S_aca162020323"
+                },
+                "le": {
+                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                }
+              },
+              "required": [
+                "texte",
+                "par",
+                "le"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revue": {
+          "$ref": "#/components/schemas/S_9988cd4ab0e4fda3"
+        },
+        "gestes": {
+          "$ref": "#/components/schemas/S_4df1a6ec9f3fbb17"
+        },
+        "noms": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "nom": {
+                "type": "string"
+              },
+              "direction": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "nom",
+              "direction"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
       "S_f3dd546f6296": {
         "default": null,
         "anyOf": [
@@ -85582,6 +85595,16 @@
           "framework",
           "progiciel",
           "autre"
+        ]
+      },
+      "S_fa27fbce31b6c4f0": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_6d77449958b1f2f3"
+          },
+          {
+            "type": "null"
+          }
         ]
       },
       "S_fa4cb77d374a": {

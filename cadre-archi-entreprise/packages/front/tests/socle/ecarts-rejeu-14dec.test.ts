@@ -32,3 +32,26 @@ describe('calendrier : mode « fin »', () => {
     expect(t('edition.calendrier_aide_fin')).toContain('le début se calcule')
   })
 })
+
+describe('fiche capacité : « Ce que touche la capacité »', () => {
+  it('une pastille par liste de liens, avec son nombre', async () => {
+    const { default: CeQueToucheLiens } = await import('~/components/fiches/CeQueToucheLiens.vue')
+    const ligne = (id: string) => ({ id, titre: id, type: 'application', statut: 'active', champs: [] })
+    const fiche = { id: 'CAP-03', type: 'capacite', sections: [{ cle: 'entrant_sert_application', sens: 'entrant', lignes: [ligne('APP-001'), ligne('APP-002')], colonnes: [] }, { cle: 'entrant_vise_enjeu', sens: 'entrant', lignes: [], colonnes: [] }] } as unknown as FicheVue
+    const w = mount(CeQueToucheLiens, { props: { fiche }, global: { plugins: [i18n], stubs: { SectionLiens: true } } })
+    expect(w.text()).toContain('(2)')
+    expect(w.text()).toContain('(0)')
+  })
+})
+
+describe('fiche technologie : versions', () => {
+  it('montre le cycle, la fin de support et la position en libellés', async () => {
+    const { default: VersionsTechnologie } = await import('~/components/fiches/VersionsTechnologie.vue')
+    const fiche = { id: 'TEC-006', type: 'technologie', brut: { versions: [{ cycle: '6', finSecurite: '2024-11-12', position: 'decommission', lts: true }, { cycle: '8', finSecurite: '2026-11-10', position: 'tolerate' }] } } as unknown as FicheVue
+    const w = mount(VersionsTechnologie, { props: { fiche }, global: { plugins: [i18n] } })
+    expect(w.text()).toContain('Decommission')
+    expect(w.text()).toContain('Tolerate')
+    expect(w.text()).not.toContain('decommission')
+    expect(w.text()).toMatch(/2024/)
+  })
+})
