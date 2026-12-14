@@ -6,4 +6,4 @@
 - Un seul appel propose les critères et l'avis de l'onglet, avec citations vérifiées.
 - Retenir un avis le place dans la zone de l'avis (« proposé ») ; c'est « Enregistrer » qui l'écrit, avec la personne comme auteur.
 - L'avis reste obligatoire (`avis_requis`). La règle « jamais rédigé par l'assistant » (UX-E19 D6) est remplacée.
-- Pas d'appel automatique à l'ouverture (sauf réponse contraire du porteur à Q3).
+- Pas d'appel automatique à l'ouverture (Q3 tranchée le 14 décembre).

@@ -167,7 +167,7 @@ export const AvisGeneral = z.strictObject({ texte, par: Personne, le: DateIso, o
 **Ordre de l'écran** (front, cible) : sur un onglet d'adéquation dont l'axe n'a pas de note retenue, le premier bloc est « Proposer avec l'assistant »
 (bouton plein, en haut à droite de la carte, choix « Depuis un document » dedans) ; les critères et l'avis viennent en dessous, en saisie à la main. Quand
 des propositions existent, elles s'affichent **à leur place** (dans chaque critère et dans l'avis), avec Valider / Corriger / Écarter, et « Tout valider »
-en tête. L'appel n'est **pas automatique** à l'ouverture (Q3, § 9) : il coûte, et rien ne part sans un geste.
+en tête. L'appel n'est **pas automatique** à l'ouverture (Q3 tranchée, D3) : il coûte, et rien ne part sans un geste.
 
 La lecture `GET /applications/:id/adequation/{fonctionnelle|technique}` ajoute `gestes.proposer` (permis, raison) et l'avis proposé ; le serveur dit
 quand le bouton est le premier geste (`premierGeste: 'proposer' | 'saisir'`), le front ne le recalcule pas.
@@ -326,6 +326,7 @@ noms et saisie » et le lot « geste de décision » touchent `front/app/compone
   *Tranchée par le porteur (14 décembre 2026, 17 h 55) : seulement ce qui a été accordé, 0 sinon (D2).*
 - **Q3 — Proposer tout seul ?** Sur un onglet d'adéquation jamais noté, l'assistant propose-t-il dès l'ouverture, ou seulement quand on clique
   « Proposer avec l'assistant » (recommandé : le bouton est le premier geste, l'appel coûte et rien ne part sans geste) ?
+  *Tranchée par le porteur (14 décembre 2026, 17 h 56) : sur bouton, en premier geste (D3).*
 - **Q4 — Porte B sur une partie des lots.** Les lots n'ont pas de chiffrage propre. On propose le chiffrage de toute l'initiative, signalé « à
   ajuster » (recommandé), ou on ne propose pas de montant dans ce cas ?
 - **Q5 — Compte rendu et clôture.** Clore une séance sans compte rendu reste permis (recommandé), ou on l'exige quand une transcription existe ?
