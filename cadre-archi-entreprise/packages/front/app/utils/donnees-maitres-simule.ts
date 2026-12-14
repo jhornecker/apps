@@ -95,13 +95,13 @@ export const grapheDe = (d: DonneeMaitre, libelleRole: (r: RoleFlux) => string, 
   const hauteur = Math.max(ecrivent.length, lisent.length, 1)
   const yDe = (i: number, n: number): number => 30 + Math.round(((hauteur - n) * PAS_Y) / 2) + i * PAS_Y
   const elements: ElementEdite[] = [
-    { cle: CLE_CENTRE, nom: d.nom, type: 'systeme', description: libelleCentre, application: null, x: X_CENTRE, y: yDe(0, 1) },
-    ...ecrivent.map((f, i) => ({ cle: f.application, nom: f.nom, type: 'application', description: f.detail, application: f.application, x: X_GAUCHE, y: yDe(i, ecrivent.length) })),
-    ...lisent.map((f, i) => ({ cle: f.application, nom: f.nom, type: 'application', description: f.detail, application: f.application, x: X_DROITE, y: yDe(i, lisent.length) })),
+    { cle: CLE_CENTRE, nom: d.nom, type: 'systeme', description: libelleCentre, application: null, technologies: '', x: X_CENTRE, y: yDe(0, 1) },
+    ...ecrivent.map((f, i) => ({ cle: f.application, nom: f.nom, type: 'application', description: f.detail, application: f.application, technologies: '', x: X_GAUCHE, y: yDe(i, ecrivent.length) })),
+    ...lisent.map((f, i) => ({ cle: f.application, nom: f.nom, type: 'application', description: f.detail, application: f.application, technologies: '', x: X_DROITE, y: yDe(i, lisent.length) })),
   ]
   const relations: RelationEditee[] = d.flux.map((f) => (f.role === 'lit'
-    ? { de: CLE_CENTRE, vers: f.application, libelle: libelleRole(f.role), technologie: '', mode: '' }
-    : { de: f.application, vers: CLE_CENTRE, libelle: libelleRole(f.role), technologie: '', mode: '' }))
+    ? { de: CLE_CENTRE, vers: f.application, libelle: libelleRole(f.role), technologie: '', mode: null }
+    : { de: f.application, vers: CLE_CENTRE, libelle: libelleRole(f.role), technologie: '', mode: null }))
   return { elements, relations }
 }
 export type HabillageCirculation = {
