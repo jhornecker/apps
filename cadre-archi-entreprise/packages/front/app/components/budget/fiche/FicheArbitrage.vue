@@ -126,7 +126,7 @@ const situation = computed(() => (fiche.value === undefined ? '' : fiche.value.c
                 :libelle="t(`priorisation.court.${fiche.arbitrage.priorite}`)"
                 :couleur="COULEURS_PRIORITE[fiche.arbitrage.priorite] ?? 'brouillon'"
               />
-              {{ t('budget.symbole.point') }} {{ t(`budget.fiche.situation.${situation}`) }}
+              {{ t('budget.symbole.point') }} {{ t(`situation_exercice.situation.${situation}`) }}
               <Pill
                 v-if="fiche.arbitrage.reliquat"
                 :libelle="t('budget.fiche.reliquat')"
