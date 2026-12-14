@@ -154,7 +154,7 @@ export const porteB: PorteApi = {
   ],
   "prevue": null,
   "franchieLe": null,
-  "instance": "comite_dsi",
+  "instance": "comite_investissement",
   "decision": null,
   "decisionOuverte": null,
   "attendus": [
@@ -262,7 +262,7 @@ export const porteBSansValeur: PorteApi = {
   ],
   "prevue": null,
   "franchieLe": null,
-  "instance": "comite_dsi",
+  "instance": "comite_investissement",
   "decision": null,
   "decisionOuverte": null,
   "attendus": [
