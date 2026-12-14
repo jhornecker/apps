@@ -80,7 +80,12 @@ describe('éditeur de graphe : enregistrer et retirer la cible (API)', () => {
     const cible = await post('enregistrerSchema', { initiative: 'INI-001', niveau: 'c1', face: 'cible', revision: 0, contenu })
     expect(cible.json()).toMatchObject({ revision: 1, source: { face: 'cible' }, pieces: [{ nom: 'schema-c1-INI-001.cible.source.md' }] })
     expect((await get('/schemas/INI-001/c1')).json().schema.source.elements[0]).toMatchObject({ x: 100, y: 80, technologies: 'Java' })
+    // chemin par ressource et ancien chemin rendent la même lecture, avec cible et écart
+    const neuf = (await get('/initiatives/INI-001/schemas/c1')).json()
+    expect(neuf).toEqual((await get('/schemas/INI-001/c1')).json())
+    expect(neuf.schema).toMatchObject({ revision: 1, derniereVersion: { par: 'a.durand' }, cible: { revision: 1 }, ecart: { fluxAjoutes: [] } })
     expect((await post('retirerCibleSchema', { initiative: 'INI-001', niveau: 'c1' })).json()).toEqual({ ok: true })
+    expect((await get('/initiatives/INI-001/schemas/c1')).json().schema).toMatchObject({ cible: null, ecart: null })
   })
 
   it('403 hors architecte, 400 entrée invalide (face, révision, champ inconnu, position hors borne), cible sans actuel refusée', async () => {

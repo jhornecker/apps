@@ -291,6 +291,20 @@ describe('enregistrerSchema', () => {
     expect(await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: libre as never })).toMatchObject({ ok: true })
   })
 
+  it('lecture : révision, dernière version, cible et écart (nuls sans cible)', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    const c = cas(deps)
+    await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: contenuC1() as never })
+    const seul = await lireSchema(deps)({ initiative: INI, niveau: 'c1' })
+    expect(seul).toMatchObject({ ok: true, valeur: { revision: 1, cible: null, ecart: null, derniereVersion: { genese: { origine: 'manuel', le: '2026-11-29' }, le: '2026-11-29', origine: 'manuel', par: 'a.durand' } } })
+    await c({ initiative: INI, niveau: 'c1', face: 'cible', revision: 0, contenu: contenuC1({ nom: 'Portail v2' }) as never })
+    const vue = await lireSchema(deps)({ initiative: INI, niveau: 'c1' })
+    expect(vue).toMatchObject({ ok: true, valeur: { cible: { revision: 1, fichier: { nom: 'schema-c1-INI-001.cible.source.md' }, derniereVersion: { par: 'a.durand' } } } })
+    expect(vue.ok && vue.valeur?.cible?.disposition.noeuds.length).toBeGreaterThan(0)
+    expect(vue.ok && vue.valeur?.ecart?.boitesModifiees).toHaveLength(1)
+  })
+
   it('accepte une application liée existante en gardant le nom saisi', async () => {
     const { m, deps } = avec(undefined)
     await poserBase(m)

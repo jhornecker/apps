@@ -1,4 +1,4 @@
-import { coutsInitiative, disposer, finCalendrier, nomPersonneDesignee, objetCible, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
+import { coutsInitiative, dispositionDe, finCalendrier, nomPersonneDesignee, objetCible, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
 import { lireSource } from '../commandes/schemas.ts'
 import type { DepsSchemas } from '../commandes/schemas.ts'
 import type { DonneesDossier } from '../ports/rendu-documents.ts'
@@ -41,7 +41,7 @@ const lireSchemas = async (deps: DepsSchemas, i: Initiative): Promise<DonneesDos
   const schemas: DonneesDossier['schemas'][number][] = []
   for (const niveau of ['c1', 'c2'] as const) {
     const s = await lireSource(deps, i, niveau)
-    if (s.ok) schemas.push({ niveau, titre: s.valeur.titre, disposition: disposer(s.valeur) })
+    if (s.ok) schemas.push({ niveau, titre: s.valeur.titre, disposition: dispositionDe(s.valeur) })
   }
   return schemas
 }

@@ -33791,6 +33791,78 @@
       }
     },
     "/initiatives/{initiative}/schemas/{niveau}": {
+      "get": {
+        "operationId": "get_initiatives_initiative_schemas_niveau",
+        "summary": "Lire schema",
+        "tags": [
+          "schemas"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireSchema",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "initiative",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "niveau",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "c1",
+                "c2"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_7cac7fb21326d5a4"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      },
       "patch": {
         "operationId": "enregistrerSchema",
         "summary": "Enregistrer schema",
@@ -47080,259 +47152,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "schema": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "source": {
-                              "type": "object",
-                              "properties": {
-                                "niveau": {
-                                  "type": "string",
-                                  "enum": [
-                                    "c1",
-                                    "c2"
-                                  ]
-                                },
-                                "titre": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 200
-                                },
-                                "origine": {
-                                  "$ref": "#/components/schemas/S_656195fa7726"
-                                },
-                                "genereLe": {
-                                  "$ref": "#/components/schemas/S_80543b2a5e88"
-                                },
-                                "elements": {
-                                  "minItems": 1,
-                                  "maxItems": 40,
-                                  "type": "array",
-                                  "items": {
-                                    "$ref": "#/components/schemas/S_1736380b5543"
-                                  }
-                                },
-                                "relations": {
-                                  "maxItems": 80,
-                                  "type": "array",
-                                  "items": {
-                                    "$ref": "#/components/schemas/S_23a5c2ce1934"
-                                  }
-                                },
-                                "face": {
-                                  "default": "actuel",
-                                  "type": "string",
-                                  "enum": [
-                                    "actuel",
-                                    "cible"
-                                  ]
-                                },
-                                "genese": {
-                                  "default": null,
-                                  "anyOf": [
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "origine": {
-                                          "$ref": "#/components/schemas/S_656195fa7726"
-                                        },
-                                        "le": {
-                                          "$ref": "#/components/schemas/S_80543b2a5e88"
-                                        }
-                                      },
-                                      "required": [
-                                        "origine",
-                                        "le"
-                                      ],
-                                      "additionalProperties": false
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
-                                "revision": {
-                                  "default": 0,
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                }
-                              },
-                              "required": [
-                                "niveau",
-                                "titre",
-                                "origine",
-                                "genereLe",
-                                "elements",
-                                "relations",
-                                "face",
-                                "genese",
-                                "revision"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "disposition": {
-                              "type": "object",
-                              "properties": {
-                                "largeur": {
-                                  "type": "integer",
-                                  "minimum": -9007199254740991,
-                                  "maximum": 9007199254740991
-                                },
-                                "hauteur": {
-                                  "type": "integer",
-                                  "minimum": -9007199254740991,
-                                  "maximum": 9007199254740991
-                                },
-                                "noeuds": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "cle": {
-                                        "$ref": "#/components/schemas/S_e9941549c72a"
-                                      },
-                                      "nom": {
-                                        "type": "string"
-                                      },
-                                      "type": {
-                                        "$ref": "#/components/schemas/S_1def8152a5f6"
-                                      },
-                                      "description": {
-                                        "type": "string"
-                                      },
-                                      "interne": {
-                                        "type": "boolean"
-                                      },
-                                      "technologies": {
-                                        "default": "",
-                                        "type": "string"
-                                      },
-                                      "x": {
-                                        "type": "integer",
-                                        "minimum": -9007199254740991,
-                                        "maximum": 9007199254740991
-                                      },
-                                      "y": {
-                                        "type": "integer",
-                                        "minimum": -9007199254740991,
-                                        "maximum": 9007199254740991
-                                      },
-                                      "l": {
-                                        "type": "integer",
-                                        "minimum": -9007199254740991,
-                                        "maximum": 9007199254740991
-                                      },
-                                      "h": {
-                                        "type": "integer",
-                                        "minimum": -9007199254740991,
-                                        "maximum": 9007199254740991
-                                      }
-                                    },
-                                    "required": [
-                                      "cle",
-                                      "nom",
-                                      "type",
-                                      "description",
-                                      "interne",
-                                      "technologies",
-                                      "x",
-                                      "y",
-                                      "l",
-                                      "h"
-                                    ],
-                                    "additionalProperties": false
-                                  }
-                                },
-                                "perimetre": {
-                                  "anyOf": [
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "integer",
-                                          "minimum": -9007199254740991,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "y": {
-                                          "type": "integer",
-                                          "minimum": -9007199254740991,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "l": {
-                                          "type": "integer",
-                                          "minimum": -9007199254740991,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "h": {
-                                          "type": "integer",
-                                          "minimum": -9007199254740991,
-                                          "maximum": 9007199254740991
-                                        }
-                                      },
-                                      "required": [
-                                        "x",
-                                        "y",
-                                        "l",
-                                        "h"
-                                      ],
-                                      "additionalProperties": false
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
-                                "liens": {
-                                  "$ref": "#/components/schemas/S_0c287b7f9235a613"
-                                }
-                              },
-                              "required": [
-                                "largeur",
-                                "hauteur",
-                                "noeuds",
-                                "perimetre",
-                                "liens"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "pptx": {
-                              "anyOf": [
-                                {
-                                  "$ref": "#/components/schemas/S_1aef0d2ec4e1"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "fichierSource": {
-                              "$ref": "#/components/schemas/S_1aef0d2ec4e1"
-                            }
-                          },
-                          "required": [
-                            "source",
-                            "disposition",
-                            "pptx",
-                            "fichierSource"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "schema"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/S_7cac7fb21326d5a4"
                 }
               }
             }
@@ -56106,6 +55926,21 @@
         "minimum": 0,
         "maximum": 2000
       },
+      "S_11b791344478fffc": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_44649278bc5f0824"
+        },
+        "required": [
+          "boitesAjoutees",
+          "boitesRetirees",
+          "boitesModifiees",
+          "fluxAjoutes",
+          "fluxRetires",
+          "fluxModifies"
+        ],
+        "additionalProperties": false
+      },
       "S_11c974adbbfd": {
         "type": "string",
         "enum": [
@@ -60179,6 +60014,11 @@
         ],
         "additionalProperties": false
       },
+      "S_2bf7268111f417d6": {
+        "schema": {
+          "$ref": "#/components/schemas/S_2da8205936c25d77"
+        }
+      },
       "S_2bff5afb707c": {
         "type": "object",
         "properties": {
@@ -60253,6 +60093,16 @@
           "minimum": 0,
           "maximum": 9007199254740991
         }
+      },
+      "S_2da8205936c25d77": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_6e5246c8da0f7ee9"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "S_2dac91480fa3": {
         "type": "integer",
@@ -61273,6 +61123,16 @@
           "nonNotees"
         ],
         "additionalProperties": false
+      },
+      "S_3858485e76bb6104": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_903a8e79d34f313b"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "S_3868639a05f7": {
         "type": "object",
@@ -62324,6 +62184,83 @@
               "meme_capacite",
               "meme_equipe"
             ]
+          }
+        }
+      },
+      "S_44649278bc5f0824": {
+        "boitesAjoutees": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_51a56fd99d3f"
+          }
+        },
+        "boitesRetirees": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_51a56fd99d3f"
+          }
+        },
+        "boitesModifiees": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cle": {
+                "$ref": "#/components/schemas/S_5b1cd5713a37"
+              },
+              "nom": {
+                "$ref": "#/components/schemas/S_5b1cd5713a37"
+              },
+              "champs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "nom",
+                    "type",
+                    "application",
+                    "technologies"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "cle",
+              "nom",
+              "champs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "fluxAjoutes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_ff498e892a72"
+          }
+        },
+        "fluxRetires": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_ff498e892a72"
+          }
+        },
+        "fluxModifies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "avant": {
+                "$ref": "#/components/schemas/S_ff498e892a72"
+              },
+              "apres": {
+                "$ref": "#/components/schemas/S_ff498e892a72"
+              }
+            },
+            "required": [
+              "avant",
+              "apres"
+            ],
+            "additionalProperties": false
           }
         }
       },
@@ -63565,6 +63502,22 @@
           "qualitatif"
         ]
       },
+      "S_51a56fd99d3f": {
+        "type": "object",
+        "properties": {
+          "cle": {
+            "$ref": "#/components/schemas/S_5b1cd5713a37"
+          },
+          "nom": {
+            "$ref": "#/components/schemas/S_5b1cd5713a37"
+          }
+        },
+        "required": [
+          "cle",
+          "nom"
+        ],
+        "additionalProperties": false
+      },
       "S_52598e7446d1": {
         "type": "string",
         "enum": [
@@ -64647,6 +64600,94 @@
           "nonAppliquees",
           "creees",
           "liensCrees"
+        ],
+        "additionalProperties": false
+      },
+      "S_5ce67068d674": {
+        "type": "object",
+        "properties": {
+          "niveau": {
+            "type": "string",
+            "enum": [
+              "c1",
+              "c2"
+            ]
+          },
+          "titre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "origine": {
+            "$ref": "#/components/schemas/S_656195fa7726"
+          },
+          "genereLe": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "elements": {
+            "minItems": 1,
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_1736380b5543"
+            }
+          },
+          "relations": {
+            "maxItems": 80,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_23a5c2ce1934"
+            }
+          },
+          "face": {
+            "default": "actuel",
+            "type": "string",
+            "enum": [
+              "actuel",
+              "cible"
+            ]
+          },
+          "genese": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "origine": {
+                    "$ref": "#/components/schemas/S_656195fa7726"
+                  },
+                  "le": {
+                    "$ref": "#/components/schemas/S_80543b2a5e88"
+                  }
+                },
+                "required": [
+                  "origine",
+                  "le"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "niveau",
+          "titre",
+          "origine",
+          "genereLe",
+          "elements",
+          "relations",
+          "face",
+          "genese",
+          "revision"
         ],
         "additionalProperties": false
       },
@@ -65749,6 +65790,23 @@
           "non_retenue"
         ]
       },
+      "S_6e5246c8da0f7ee9": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_8e733c170f6d56f8"
+        },
+        "required": [
+          "source",
+          "disposition",
+          "pptx",
+          "fichierSource",
+          "revision",
+          "derniereVersion",
+          "cible",
+          "ecart"
+        ],
+        "additionalProperties": false
+      },
       "S_6e543385460d": {
         "anyOf": [
           {
@@ -66367,6 +66425,131 @@
         "type": "string",
         "pattern": "^F[1-9]$"
       },
+      "S_7bc1d8dfcf42": {
+        "type": "object",
+        "properties": {
+          "largeur": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "hauteur": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "noeuds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cle": {
+                  "$ref": "#/components/schemas/S_e9941549c72a"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "type": {
+                  "$ref": "#/components/schemas/S_1def8152a5f6"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "interne": {
+                  "type": "boolean"
+                },
+                "technologies": {
+                  "default": "",
+                  "type": "string"
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "l": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "cle",
+                "nom",
+                "type",
+                "description",
+                "interne",
+                "technologies",
+                "x",
+                "y",
+                "l",
+                "h"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "perimetre": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "l": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "h": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "l",
+                  "h"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liens": {
+            "$ref": "#/components/schemas/S_0c287b7f9235a613"
+          }
+        },
+        "required": [
+          "largeur",
+          "hauteur",
+          "noeuds",
+          "perimetre",
+          "liens"
+        ],
+        "additionalProperties": false
+      },
       "S_7c1a8a64c96a31ec": {
         "type": "array",
         "items": {
@@ -66383,6 +66566,17 @@
             "type": "null"
           }
         ]
+      },
+      "S_7cac7fb21326d5a4": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_2bf7268111f417d6"
+        },
+        "required": [
+          "schema"
+        ],
+        "additionalProperties": false
       },
       "S_7cfb12c9ca467aee": {
         "degrade": {
@@ -67712,6 +67906,41 @@
           "hors_support"
         ]
       },
+      "S_8e733c170f6d56f8": {
+        "source": {
+          "$ref": "#/components/schemas/S_5ce67068d674"
+        },
+        "disposition": {
+          "$ref": "#/components/schemas/S_7bc1d8dfcf42"
+        },
+        "pptx": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_1aef0d2ec4e1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fichierSource": {
+          "$ref": "#/components/schemas/S_1aef0d2ec4e1"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "derniereVersion": {
+          "$ref": "#/components/schemas/S_e081d26ce5e9"
+        },
+        "cible": {
+          "$ref": "#/components/schemas/S_3858485e76bb6104"
+        },
+        "ecart": {
+          "$ref": "#/components/schemas/S_f1b52c0e613d00f7"
+        }
+      },
       "S_8ed744fd5810": {
         "type": "object",
         "properties": {
@@ -67977,6 +68206,36 @@
           "infos",
           "bilan",
           "source"
+        ],
+        "additionalProperties": false
+      },
+      "S_903a8e79d34f313b": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/S_5ce67068d674"
+          },
+          "disposition": {
+            "$ref": "#/components/schemas/S_7bc1d8dfcf42"
+          },
+          "fichier": {
+            "$ref": "#/components/schemas/S_1aef0d2ec4e1"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "derniereVersion": {
+            "$ref": "#/components/schemas/S_e081d26ce5e9"
+          }
+        },
+        "required": [
+          "source",
+          "disposition",
+          "fichier",
+          "revision",
+          "derniereVersion"
         ],
         "additionalProperties": false
       },
@@ -76214,6 +76473,43 @@
           "$ref": "#/components/schemas/S_d17fb4d261f5"
         }
       },
+      "S_e081d26ce5e9": {
+        "type": "object",
+        "properties": {
+          "genese": {
+            "type": "object",
+            "properties": {
+              "origine": {
+                "$ref": "#/components/schemas/S_656195fa7726"
+              },
+              "le": {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              }
+            },
+            "required": [
+              "origine",
+              "le"
+            ],
+            "additionalProperties": false
+          },
+          "le": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "origine": {
+            "$ref": "#/components/schemas/S_656195fa7726"
+          },
+          "par": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "genese",
+          "le",
+          "origine",
+          "par"
+        ],
+        "additionalProperties": false
+      },
       "S_e0d820f5a4ca": {
         "type": "string",
         "pattern": "^TEC-\\d{3,}$"
@@ -78851,6 +79147,16 @@
           "rouge"
         ]
       },
+      "S_f1b52c0e613d00f7": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_11b791344478fffc"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_f1b65cb3094c": {
         "type": "object",
         "properties": {
@@ -80832,6 +81138,49 @@
           "code",
           "libelle",
           "correspondance"
+        ],
+        "additionalProperties": false
+      },
+      "S_ff498e892a72": {
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string"
+          },
+          "vers": {
+            "type": "string"
+          },
+          "deNom": {
+            "type": "string"
+          },
+          "versNom": {
+            "type": "string"
+          },
+          "libelle": {
+            "type": "string"
+          },
+          "technologie": {
+            "type": "string"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_d91955274626"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "de",
+          "vers",
+          "deNom",
+          "versNom",
+          "libelle",
+          "technologie",
+          "mode"
         ],
         "additionalProperties": false
       },

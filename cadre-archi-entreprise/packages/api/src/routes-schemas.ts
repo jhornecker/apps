@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { FORMATS_DOSSIER } from '@cadre/application'
-import { IniId, PieceJointe, ContenuSchema, Disposition, NiveauSchema, SourceSchema, ok } from '@cadre/domaine'
+import { IniId, PieceJointe, ContenuSchema, DateIso, Disposition, NiveauSchema, ModeEchange, OrigineSchema, SourceSchema, ok } from '@cadre/domaine'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -39,14 +39,30 @@ export const enregistrerRoutesSchemas = (serveur: FastifyInstance, deps: DepsRou
     z.object({ ok: z.literal(true) }),
     (c, e) => c.retirerCibleSchema(e),
   )
-  lecture(
-    serveur, deps, '/schemas/:initiative/:niveau', strict({ initiative: IniId, niveau: NiveauSchema }),
-    z.object({ schema: z.object({ source: SourceSchema, disposition: Disposition, pptx: PieceJointe.nullable(), fichierSource: PieceJointe }).nullable() }),
-    async (c, e) => {
-      const r = await c.lireSchema(e)
-      return r.ok ? ok({ schema: r.valeur }) : r
-    },
-  )
+  // Lecture d'un niveau : chemin par ressource (cible) et ancien chemin gardé en alias déprécié tant que le front n'a pas migré
+  const Derniere = z.object({ genese: z.object({ origine: OrigineSchema, le: DateIso }), le: DateIso, origine: OrigineSchema, par: z.string() })
+  const Flux = z.object({ de: z.string(), vers: z.string(), deNom: z.string(), versNom: z.string(), libelle: z.string(), technologie: z.string(), mode: ModeEchange.nullable() })
+  const Boite = z.object({ cle: z.string(), nom: z.string() })
+  const Ecart = z.object({
+    boitesAjoutees: z.array(Boite), boitesRetirees: z.array(Boite),
+    boitesModifiees: z.array(Boite.extend({ champs: z.array(z.enum(['nom', 'type', 'application', 'technologies'])) })),
+    fluxAjoutes: z.array(Flux), fluxRetires: z.array(Flux), fluxModifies: z.array(z.object({ avant: Flux, apres: Flux })),
+  })
+  const sortieLecture = z.object({
+    schema: z.object({
+      source: SourceSchema, disposition: Disposition, pptx: PieceJointe.nullable(), fichierSource: PieceJointe,
+      revision: z.number().int(), derniereVersion: Derniere,
+      cible: z.object({ source: SourceSchema, disposition: Disposition, fichier: PieceJointe, revision: z.number().int(), derniereVersion: Derniere }).nullable(),
+      ecart: Ecart.nullable(),
+    }).nullable(),
+  })
+  const lireUnSchema = async (c: Parameters<Parameters<typeof lecture>[5]>[0], e: { initiative: IniId; niveau: NiveauSchema }) => {
+    const r = await c.lireSchema(e)
+    return r.ok ? ok({ schema: r.valeur }) : r
+  }
+  const entreeLecture = strict({ initiative: IniId, niveau: NiveauSchema })
+  lecture(serveur, deps, '/initiatives/:initiative/schemas/:niveau', entreeLecture, sortieLecture, lireUnSchema)
+  lecture(serveur, deps, '/schemas/:initiative/:niveau', entreeLecture, sortieLecture, lireUnSchema)
   // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
   commande(
     serveur, deps, 'genererDossier',
