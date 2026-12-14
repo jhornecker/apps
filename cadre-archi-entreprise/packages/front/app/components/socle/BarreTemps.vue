@@ -45,7 +45,7 @@ const classes = computed(() => [`teinte-${String(props.teinte)}`, props.etat, { 
 .planifiee { color: var(--bloc-retenu-texte); background: linear-gradient(var(--bloc-retenu-voile), var(--bloc-retenu-voile)), var(--c); }
 .retenue { color: var(--texte); background: var(--surface); border: 2px solid var(--c); }
 .non_retenue { color: var(--texte-secondaire); background: transparent; border: 2px dashed var(--c); }
-.texte { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.texte { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
 .montant { margin-left: auto; font-weight: 500; flex: none; }
 .pastille-alerte { position: absolute; top: 0.2rem; right: 0.25rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--statut-ecart); }
 .suite { outline: 2px dashed color-mix(in srgb, var(--c) 75%, transparent); outline-offset: -3px; }

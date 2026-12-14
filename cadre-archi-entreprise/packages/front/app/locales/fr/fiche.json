@@ -169,7 +169,7 @@
     "sortant_traite": "Initiatives traitées",
     "entrant_inscrit_a_decision": "Décisions inscrites",
     "inconnue": "Liens ({type})",
-    "aucun": "Aucun lien.",
+    "aucun": "Rien de lié pour le moment.",
     "introuvable": "objet introuvable",
     "sortant_vise_capacite": "Capacités visées",
     "sortant_repond_a_enjeu": "Répond à l'enjeu stratégique",
@@ -360,6 +360,7 @@
       "exercice": "Ce que touche l'exercice",
       "decision": "Ce que touche la décision",
       "regle": "Ce que touche la règle",
+      "technologie": "Ce que touche la technologie",
       "instance": "Ce que touche l'instance"
     }
   },

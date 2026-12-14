@@ -6,13 +6,16 @@ import { useApiObjets } from '~/api/objets'
  * Aucun calcul ici : le titre est celui que le serveur sert pour la fiche.
  */
 export const useTitresObjets = () => {
-  const api = useApiObjets()
+  let api: ReturnType<typeof useApiObjets> | null = null
   const titres = reactive<Record<string, string>>({})
   const date = reactive<Record<string, string>>({})
   const charger = async (ids: readonly string[]): Promise<void> => {
+    if (ids.length === 0) return
+    api ??= useApiObjets()
+    const a = api
     await Promise.all(ids.filter((id) => titres[id] === undefined).map(async (id) => {
       try {
-        const o = (await api.lireFiche({ id })).objet
+        const o = (await a.lireFiche({ id })).objet
         titres[id] = String(o['titre'] ?? id)
         const d = o['date'] ?? o['dateSeance']
         if (typeof d === 'string') date[id] = d
