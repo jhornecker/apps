@@ -26,6 +26,7 @@ import { jouerScenarioAdherences } from './scenario-adherences.ts'
 import { jouerScenarioGaps } from './scenario-gaps.ts'
 import { jouerScenarioInitiatives, jouerScenarioRevueEngagement } from './scenario-initiatives.ts'
 import { jouerScenarioInstances } from './scenario-instances.ts'
+import { jouerScenarioDonneesMaitres } from './scenario-donnees-maitres.ts'
 import { jouerScenarioEquipes } from './scenario-equipes.ts'
 import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
@@ -128,6 +129,7 @@ export const composer = async () => {
   await jouerScenarioLots(routeur, horloge)
   await jouerScenarioMep(routeur, horloge)
   await jouerScenarioIdeation(routeur, horloge)
+  await jouerScenarioDonneesMaitres(routeur, horloge)
   await jouerScenarioRevueEngagement(routeur, horloge)
   await jouerScenarioRapprochement(routeur, horloge)
   // Passage quotidien du planificateur (`systeme`) : archive les idées à l'étude dont la durée de vie est dépassée, sans route (ce n'est pas un geste de personne).

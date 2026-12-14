@@ -353,5 +353,9 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
 .carre.unique { background: var(--statut-conforme); }
 .carre.plusieurs { background: var(--statut-attente); }
 .defile { min-width: 0; overflow: auto; background-image: radial-gradient(var(--bordure) 1px, transparent 1px); background-size: 20px 20px; }
+/* La toile commune dessine les flux en polylignes ; ses couleurs de rôle ne visent que `line` (fichier de l'éditeur commun, hors de ce lot) : on les pose ici aussi. */
+.defile :deep(.relation.role-cree polyline:not(.large)) { stroke: var(--statut-nuance); stroke-width: 2.2; }
+.defile :deep(.relation.role-modifie polyline:not(.large)) { stroke: var(--statut-attente); stroke-width: 2.2; stroke-dasharray: 8 4; }
+.defile :deep(.relation.role-lit polyline:not(.large)) { stroke: var(--couleur-accent); stroke-width: 2.2; }
 @media (max-width: 1100px) { .corps, .corps.avec-panneau { grid-template-columns: 1fr; } .palette { border-inline-end: 0; } }
 </style>
