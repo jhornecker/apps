@@ -160,7 +160,7 @@ describe('page Import et revue', () => {
     await ouvrir(w)
     const lignes = w.findAll('tbody tr')
     const boutons = (i: number) => lignes[i]?.findAll('.actions button').map((b) => b.text())
-    expect(boutons(1)).toEqual(['Accepter', 'Corriger', 'Fusionner', 'Arbitrer → ADR', 'Rejeter'])
+    expect(boutons(1)).toEqual(['Accepter', 'Corriger', 'Fusionner', 'Arbitrer → décision d\'architecture', 'Rejeter'])
     expect(boutons(3)).toEqual(['Accepter', 'Corriger', 'Fusionner', 'Rejeter'])
     expect(lignes[5]?.find('.accepter').attributes('disabled')).toBeDefined()
     expect(lignes[4]?.findAll('.actions button')).toHaveLength(0)

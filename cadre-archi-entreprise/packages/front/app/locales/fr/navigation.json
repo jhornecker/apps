@@ -1,11 +1,11 @@
 {
   "flash": "Flash",
   "roadmap": "Roadmap",
-  "adherences": "Adhérences",
+  "adherences": "Dépendances",
   "initiatives": "Initiatives",
   "decisions": "Décisions",
   "instances": "Instances",
-  "matrice_gaps": "Matrice des gaps",
+  "matrice_gaps": "Écarts aux enjeux",
   "nc": "Non-conformités",
   "regles": "Règles",
   "enjeux": "Enjeux",

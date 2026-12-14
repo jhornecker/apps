@@ -76,7 +76,7 @@
     "pas_la_meme": "Pas la même",
     "pas_la_meme_aide": "Mémorisé, la paire n'est plus proposée",
     "liees": "Liées, mais distinctes",
-    "liees_aide": "Adhérence explicite « complémentaire / voisine »",
+    "liees_aide": "Dépendance explicite « complémentaire / voisine »",
     "meme": "C'est la même",
     "meme_aide": "On choisit celle qui reste, l'autre est archivée avec renvoi",
     "regle": "Si « C'est la même » : l'initiative gardée reprend les applications, enjeux, tags, décisions et documents de l'autre ; le budget et les dates ne sont jamais additionnés tout seuls, vous choisissez la valeur. Réservé à l'architecte et à la gouvernance, historisé, annulable 30 jours.",

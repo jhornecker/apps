@@ -2,7 +2,7 @@
   "titre": "Ordre de construction",
   "proposer": "Proposer un ordre de construction",
   "retour": "Retour à la matrice",
-  "intro": "Les dépendances donnent l'ordre : un niveau passe après ceux dont il dépend. Des adhérences ne donnent pas d'ordre : les initiatives adhérentes d'un même niveau se construisent ensemble. Dans un niveau, on suit la priorité puis le démarrage.",
+  "intro": "Les dépendances donnent l'ordre : un niveau passe après ceux dont il dépend. Des dépendances ne donnent pas d'ordre : les initiatives adhérentes d'un même niveau se construisent ensemble. Dans un niveau, on suit la priorité puis le démarrage.",
   "niveau": "Niveau {n}",
   "ensemble": "À construire ensemble, à coordonner",
   "attend": "après {ids}",
@@ -17,11 +17,11 @@
     "etiquette": "Rendu de l'ordre de construction"
   },
   "arbre": {
-    "legende": "Une flèche grise veut dire « à construire avant », une flèche rouge pointillée « date en conflit » (l'amont démarre après l'aval), un cadre bleu pointillé « à construire ensemble » (adhérence), un cadre rouge une boucle à trancher.",
+    "legende": "Une flèche grise veut dire « à construire avant », une flèche rouge pointillée « date en conflit » (l'amont démarre après l'aval), un cadre bleu pointillé « à construire ensemble » (dépendance), un cadre rouge une boucle à trancher.",
     "vers_liste": "Lire en vue liste",
     "etape": "Étape {n}",
     "a_trancher": "À trancher",
-    "ensemble": "À construire ensemble · adhérence",
+    "ensemble": "À construire ensemble · dépendance",
     "bloque": "Bloqué · boucle de dépendances, à trancher",
     "demarrage": "Démarrage {t}",
     "non_place": "Non placée",

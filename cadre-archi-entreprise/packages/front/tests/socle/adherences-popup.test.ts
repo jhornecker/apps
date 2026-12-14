@@ -44,11 +44,11 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(w.text()).toContain('Score 4 (seuil 4)')
     expect(w.text()).toContain('À traiter')
     expect(w.find('details.info summary').text()).toBe('ⓘ À quoi correspond ce score ?')
-    expect(w.find('.note').text()).toContain('Une adhérence est une suggestion de l\'appli.')
+    expect(w.find('.note').text()).toContain('Une dépendance est une suggestion de l\'appli.')
     expect(w.find('.note').text()).toContain('au-dessus du seuil (4)')
     expect(w.text()).toContain('Signaux détectés')
     expect(w.text()).toContain('Même application')
-    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['✦ Demander à l\'assistant', 'Ignorer l\'adhérence', 'Abandonner INI-001…'])
+    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['✦ Demander à l\'assistant', 'Ignorer la dépendance', 'Abandonner INI-001…'])
     expect(w.find('.actions button.danger').text()).toBe('Abandonner INI-001…')
     for (const retire of ['Marquer doublon', 'Proposer un arbitrage', 'Générer la note']) expect(w.text()).not.toContain(retire)
     expect(w.find('.voile').exists()).toBe(false)
@@ -93,13 +93,13 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(emis).toHaveLength(3)
   })
 
-  it('« Ignorer l\'adhérence » qualifie en voisinage et relit la matrice', async () => {
+  it('« Ignorer la dépendance » qualifie en voisinage et relit la matrice', async () => {
     ecrire.mockResolvedValue({})
     const w = panneau()
     await bouton(w, 'Ignorer')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'voisinage' })
-    expect(w.text()).toContain('Adhérence ignorée')
+    expect(w.text()).toContain('Dépendance ignorée')
     expect(w.emitted('change')).toHaveLength(1)
   })
 
@@ -160,7 +160,7 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     const w = panneau(adh(), { matrice: matrice({ assistantActif: false }) })
     expect(w.find('section.proposition').exists()).toBe(false)
     expect(bouton(w, '✦ Demander')).toBeUndefined()
-    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['Ignorer l\'adhérence', 'Abandonner INI-001…'])
+    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['Ignorer la dépendance', 'Abandonner INI-001…'])
   })
 
   it('assistant actif mais indisponible : le dit, les autres actions restent', async () => {
@@ -229,7 +229,7 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
 
   it('note bleue : première phrase en gras ; titres sans troncature ; largeur de 26 rem au plus ; filet au-dessus du pied', () => {
     const w = panneau()
-    expect(w.find('.note p b').text()).toBe('Une adhérence est une suggestion de l\'appli.')
+    expect(w.find('.note p b').text()).toBe('Une dépendance est une suggestion de l\'appli.')
     const src = readFileSync(resolve(__dirname, '../../app/components/adherences/PanneauAdherence.vue'), 'utf8')
     expect(src).toContain('width: min(26rem,')
     expect(src).not.toContain('text-overflow')
@@ -279,7 +279,7 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(w.text()).toContain('réservé à l\'architecte et aux porteurs')
     roles = ['porteur']
     const p = panneau()
-    expect(p.text()).toContain('Ignorer l\'adhérence')
+    expect(p.text()).toContain('Ignorer la dépendance')
     expect(p.text()).not.toContain('Abandonner INI-001…')
   })
 

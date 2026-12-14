@@ -27,12 +27,12 @@ describe('vues de la campagne (V8-2)', () => {
 
 describe('BarreVue : les sous-vues de l\'étape Planifier (F17 Q4)', () => {
   const segments = (w: ReturnType<typeof mount>) => w.findAll('button[role="radio"]').map((b) => [b.text(), b.attributes('aria-disabled') ?? 'false'])
-  it('Simplifiée, Capacitaire, Budget ; plus de segment Grille ni Roadmap', () => {
+  it('Simplifiée, Charge des équipes, Budget ; plus de segment Grille ni Roadmap', () => {
     const avec = mount(BarreVue, { props: { vue: 'simplifiee', avecCapacite: true }, global })
-    expect(segments(avec)).toEqual([['Simplifiée', 'false'], ['Capacitaire', 'false'], ['Budget', 'false']])
+    expect(segments(avec)).toEqual([['Simplifiée', 'false'], ['Charge des équipes', 'false'], ['Budget', 'false']])
     expect(avec.find('button[data-cle="grille"]').exists()).toBe(false)
   })
-  it('Capacitaire seulement avec la capacité', () => {
+  it('Charge des équipes seulement avec la capacité', () => {
     const sans = mount(BarreVue, { props: { vue: 'simplifiee', avecCapacite: false }, global })
     expect(segments(sans).map((s) => s[0])).toEqual(['Simplifiée', 'Budget'])
   })

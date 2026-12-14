@@ -145,7 +145,7 @@ describe('carte TIME et navigation (m10, g)', () => {
     await flushPromises()
     expect(navigateTo).toHaveBeenCalledWith({ query: { vue: 'liste' } }, { replace: true })
     expect(w.find('.liste-objets').exists()).toBe(true)
-    expect(w.text()).toContain('Un changement de classement TIME passe par un ADR.')
+    expect(w.text()).toContain('Un changement de classement TIME passe par une décision d\'architecture.')
   })
 
   it('?onglet=notation et ?onglet=evaluations sont redirigés vers l’adéquation ; autre valeur : la synthèse', () => {

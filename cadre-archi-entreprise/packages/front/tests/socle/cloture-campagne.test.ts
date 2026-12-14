@@ -69,7 +69,7 @@ describe('EtapeCloturer : campagne de période', () => {
     const bilan = w.get('[data-testid="cloture-bilan"]')
     expect(bilan.findAll('tbody tr').map(cellules)).toEqual(['Digital 300 340 +40', 'Data 200 180 −20', 'T1 500 520 +20'])
     expect(bilan.findAll('.depasse')).toHaveLength(2)
-    expect(net(bilan.text())).not.toContain('figé au snapshot final')
+    expect(net(bilan.text())).not.toContain('figé à l\'image figée finale')
     expect(w.findAll('[data-testid="cloture-acte"] ol li')).toHaveLength(5)
     expect(net(w.get('[data-testid="cloture-acte"]').text())).toContain('Projection après T1')
     const reste = net(w.get('[data-testid="cloture-reste"] tbody tr').text())
@@ -135,9 +135,9 @@ describe('EtapeCloturer : campagne de période', () => {
     expect(w.get('[data-reste="INI-004"]').attributes('disabled')).toBeDefined()
   })
 
-  it('clôturée : bilan figé au snapshot final, plus de bouton ni de réunion, la décision et le snapshot nommés', async () => {
+  it('clôturée : bilan figé à l\'image figée finale, plus de bouton ni de réunion, la décision et le snapshot nommés', async () => {
     const { w } = await monter(apercuClotureT1({ cloturee: true }))
-    expect(net(w.get('[data-testid="cloture-bilan"]').text())).toContain('figé au snapshot final')
+    expect(net(w.get('[data-testid="cloture-bilan"]').text())).toContain('figé à l\'image figée finale')
     expect(w.find('[data-testid="cloturer"]').exists()).toBe(false)
     expect(w.find('[data-testid="creer-seance"]').exists()).toBe(false)
     expect(w.get('[data-testid="cloture-motif"]').attributes('disabled')).toBeDefined()

@@ -86,7 +86,7 @@
     "instance": {
       "comite_portefeuille": "Comité du portefeuille",
       "comite_dsi": "Comité DSI",
-      "revue_architecture": "Revue d'architecture",
+      "revue_architecture": "Design Authority",
       "comite_investissement": "Comité d'investissement"
     }
   },

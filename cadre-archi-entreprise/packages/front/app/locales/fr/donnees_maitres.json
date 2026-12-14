@@ -38,7 +38,7 @@
     "domaine": "Domaine de rattachement",
     "maitres": "Système(s) maître(s)",
     "graphe": "Graphe de circulation",
-    "graphe_aide": "Même éditeur que les schémas C1/C2. La donnée reste au centre. Choisissez une boîte pour la cocher comme système maître.",
+    "graphe_aide": "Même éditeur que les schémas général et détaillé. La donnée reste au centre. Choisissez une boîte pour la cocher comme système maître.",
     "centre": "Donnée maître",
     "alerte_plusieurs": "{n} systèmes maîtres pour « {nom} » dans le même domaine : c'est un signal, pas une erreur.",
     "introuvable": "Donnée maître introuvable.",
