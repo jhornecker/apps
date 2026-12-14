@@ -4,18 +4,30 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsRequete } from './commun.ts'
+import { codesEnjeuxIndex, type ResumeReference } from './references.ts'
 
 export const RESULTATS_MAX = 50
 
 /** Recherche plein texte (titre, corps, ID) ; entrée bornée, résultats plafonnés. */
 export const rechercher =
   (deps: DepsRequete) =>
-  async (entree: { texte: string }): Promise<Result<readonly ResumeObjet[], ErreurCommande>> => {
+  async (entree: { texte: string }): Promise<Result<readonly ResumeReference[], ErreurCommande>> => {
     const acces = autoriser(deps, 'rechercher')
     if (!acces.ok) return acces
     const texte = entree.texte.trim()
     if (texte.length < 2 || texte.length > 200) return err(validation('texte', 'longueur_invalide'))
-    const trouves = await deps.index.rechercher(texte)
+    const trouvesIndex = await deps.index.rechercher(texte)
+    // Enjeux : le code calculé (O1.1) se cherche comme un titre et accompagne le résultat (UX-E20-F08, S12).
+    const codes = await codesEnjeuxIndex(deps)
+    const q = texte.toLowerCase()
+    const dejaTrouves = new Set<string>(trouvesIndex.map((r) => r.id))
+    const parCode: ResumeObjet[] = []
+    for (const [id, code] of codes) {
+      if (dejaTrouves.has(id) || !code.toLowerCase().includes(q)) continue
+      const enjeu = await deps.index.lire(id as ResumeObjet['id'])
+      if (enjeu !== undefined) parCode.push({ id: enjeu.id, type: enjeu.type, titre: enjeu.titre, statut: enjeu.statut })
+    }
+    const trouves: readonly ResumeReference[] = [...trouvesIndex, ...parCode].map((r) => (codes.has(r.id) ? { ...r, code: codes.get(r.id) } : r))
     const extensions = extensionsActives(deps)
     // Extension inactive : aucune trace des décisions `adr` et des instances `revue_architecture` (leurs données restent intactes).
     if (extensions.includes('architecture') && extensions.includes('budget')) return ok(trouves.slice(0, RESULTATS_MAX))

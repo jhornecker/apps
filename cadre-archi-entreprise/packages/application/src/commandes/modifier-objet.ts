@@ -1,6 +1,6 @@
 import {
   type TypeInstance,
-  CHAMPS_CAPACITE, dureeDesLots, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
+  CHAMPS_CAPACITE, CHAMPS_INITIATIVE_REMPLACES, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
   estPersonneDesignee,
 } from '@cadre/domaine'
 import { exigerBudget, exigerCapacite, typeInstancePermis } from '../extensions.ts'
@@ -41,6 +41,12 @@ export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): r
   roleSurObjet(objet, utilisateur) ? champsModifiablesDansEtat(objet.type, objet.statut) : []
 
 
+/** Détail du refus d'un champ hors liste blanche ; pour un champ retiré de l'initiative, l'opération qui le remplace (UX-E20-F06, LLD fiche-initiative-serveur § 2.6). */
+const refusChamp = (type: TypeObjet, nom: string): string => {
+  const remplacant = type === 'initiative' ? CHAMPS_INITIATIVE_REMPLACES[nom] : undefined
+  return remplacant === undefined ? 'champ_non_modifiable' : remplacant === null ? 'champ_non_modifiable:champ_calcule' : `champ_non_modifiable:${remplacant}`
+}
+
 type EntreeModification = { id: ObjetId; champs: Readonly<Record<string, unknown>>; empreinte?: string | undefined }
 
 /** Refus sur l'objet lu : rôle, état modifiable, champs permis dans cet état, taille d'une initiative à lots, empreinte, source réservée au comité. */
@@ -53,12 +59,6 @@ const controlerObjetLu = (deps: DepsEcriture, objet: Objet, utilisateur: Utilisa
   // Un ADR décidé : le texte seulement. Un champ interdit dans cet état est refusé comme un champ hors liste blanche.
   const permisIci = new Set(champsModifiablesDansEtat(objet.type, objet.statut))
   for (const nom of noms) if (!permisIci.has(nom)) return validation(nom, 'champ_non_modifiable')
-  // La taille d'une initiative à lots ne descend pas sous la somme de leurs durées (elle peut la dépasser : reste à découper).
-  if (objet.type === 'initiative' && noms.includes('dureeTrimestres')) {
-    const minimum = dureeDesLots(objet.lots)
-    const voulu = entree.champs['dureeTrimestres']
-    if (minimum !== null && (typeof voulu !== 'number' || voulu < minimum)) return validation('dureeTrimestres', 'inferieure_aux_lots')
-  }
   if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return { code: 'conflit_modification', id: objet.id }
   // UX-E16 : la source `comite_mep` est posée par les commandes du comité seulement.
   if (objet.type === 'nc' && entree.champs['source'] === 'comite_mep') return validation('source', 'source_reservee_au_comite')
@@ -100,7 +100,10 @@ export const modifierObjet =
     const noms = Object.keys(entree.champs)
     if (noms.length === 0) return err(validation('', 'aucun_champ'))
     const permis = new Set(champsModifiables(type))
-    for (const nom of noms) if (!permis.has(nom)) return err(validation(nom, 'champ_non_modifiable'))
+    for (const nom of noms) if (!permis.has(nom)) return err(validation(nom, refusChamp(type, nom)))
+    // `valeur.cout` : la valeur reste modifiable, pas le coût (il passe par le budget).
+    const valeurEntree = entree.champs['valeur']
+    if (type === 'initiative' && typeof valeurEntree === 'object' && valeurEntree !== null && 'cout' in valeurEntree) return err(validation('valeur.cout', refusChamp(type, 'valeur.cout')))
     // Les champs de l'extension Capacité n'existent pas tant qu'elle est inactive (RG-CAP-05).
     if (noms.some((n) => (CHAMPS_CAPACITE as readonly string[]).includes(n))) {
       const active = exigerCapacite(deps)
