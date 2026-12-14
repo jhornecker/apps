@@ -168,6 +168,26 @@ describe('EditeurSchema (composant)', () => {
     expect(contenu.elements).toHaveLength(4)
     expect(Object.keys(at(contenu.elements))).not.toContain('x')
   })
+  it('demande confirmation avant de quitter un niveau avec des modifications non enregistrées', async () => {
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
+    const { default: EditeurSchema } = await import('~/components/schemas/EditeurSchema.vue')
+    const w = mount(EditeurSchema, { props: { vue: vue(), niveau: 'c2', occupe: false, erreur: '', meta: '', initiative: 'INI-001', titreInitiative: 'Portail', niveauxDispo: { c1: true, c2: true } }, global: { plugins: [creerI18n()], stubs: { RechercheApplication: true } } })
+    const onglet = (): ReturnType<typeof w.get> => w.findAll('[role="tab"]')[0] ?? w.get('nope')
+    // Sans modification : on change tout de suite.
+    await onglet().trigger('click')
+    expect(w.emitted('niveau')).toHaveLength(1)
+    // Avec une modification : question, « Rester » ne change rien, « Abandonner » change.
+    await at(w.findAll('g.element')).trigger('keydown', { key: 'ArrowRight' })
+    await nextTick()
+    await onglet().trigger('click')
+    expect(w.get('.confirmation').text()).toContain('ne sont pas enregistrées')
+    expect(w.emitted('niveau')).toHaveLength(1)
+    await w.findAll('.confirmation button').filter((b) => b.text() === 'Rester')[0]?.trigger('click')
+    expect(w.find('.confirmation').exists()).toBe(false)
+    await onglet().trigger('click')
+    await w.findAll('.confirmation button').filter((b) => b.text() === 'Abandonner')[0]?.trigger('click')
+    expect(w.emitted('niveau')).toHaveLength(2)
+  })
   it('en Cible, « Enregistrer » reste inactif et l\'en-tête dit quel schéma on modifie', async () => {
     vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
     const { default: EditeurSchema } = await import('~/components/schemas/EditeurSchema.vue')
