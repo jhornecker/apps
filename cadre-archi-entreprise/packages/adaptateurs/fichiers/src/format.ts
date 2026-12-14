@@ -1,4 +1,4 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansIdeationVide, sansMepVide, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansIdeationVide, sansMepVide, sansNotationVide, sansRevuesVides, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 import { convertirCalendrierAncien } from './calendrier-ancien.ts'
@@ -15,7 +15,7 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
  */
 const entete = (objet: Objet): Record<string, unknown> => {
   // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
-  const sansCorps = sansIdeationVide(sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))))
+  const sansCorps = sansIdeationVide(sansRevuesVides(sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps'))))))
   // LLD enjeux-okr : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu tant qu'il est vide (aucune migration).
   if (objet.type === 'initiative') return { ...sansCorps, valeur: sans(objet.valeur, (k, v) => k === 'cout' && v === null) }
   if (objet.type === 'gap') return sans(sansCorps, (k, v) => k === 'echeance' && v === null)

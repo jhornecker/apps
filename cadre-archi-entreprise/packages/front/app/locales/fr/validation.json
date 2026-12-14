@@ -8,7 +8,8 @@
     "en_realisation": "En réalisation",
     "livree": "Livrée",
     "ajournee": "Ajournée",
-    "abandonnee": "Abandonnée"
+    "abandonnee": "Abandonnée",
+    "suspendue": "Suspendue"
   },
   "parcours": {
     "titre": "Parcours de validation",

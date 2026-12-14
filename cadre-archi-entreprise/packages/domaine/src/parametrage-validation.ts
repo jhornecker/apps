@@ -16,6 +16,29 @@ export type CodePorte = z.infer<typeof CodePorte>
 export const IssuePorte = z.enum(['go', 'go_reserves', 'ajourne', 'no_go'])
 export type IssuePorte = z.infer<typeof IssuePorte>
 
+/** Types de revue d'engagement (UX-E21) : A (cadrage), B (lancement de la réalisation) et intermédiaire (sur demande, en cours de projet). */
+export const TYPES_REVUE = ['a', 'b', 'intermediaire'] as const
+export const TypeRevue = z.enum(TYPES_REVUE)
+export type TypeRevue = z.infer<typeof TypeRevue>
+
+/**
+ * Issues d'une revue (§ 2.3 et 8.4) : `go`, `go_reserves`, `go_partiel`, `ajourne`, `no_go` pour les portes ; `confirme`, `reduit`, `refuse`,
+ * `suspendu`, `arrete` pour la revue intermédiaire. Les codes sont neutres : « Validé en partie » est le libellé de `go_partiel` et de `reduit`.
+ */
+export const ISSUES_REVUE = ['go', 'go_reserves', 'go_partiel', 'ajourne', 'no_go', 'confirme', 'reduit', 'refuse', 'suspendu', 'arrete'] as const
+export const IssueRevue = z.enum(ISSUES_REVUE)
+export type IssueRevue = z.infer<typeof IssueRevue>
+
+/** Issues possibles par type de revue, quel que soit le paramétrage : `go_partiel` à la porte A suppose un budget d'études demandé (Q12, D31). */
+export const ISSUES_PAR_TYPE: Readonly<Record<TypeRevue, readonly IssueRevue[]>> = {
+  a: ['go', 'go_reserves', 'go_partiel', 'ajourne', 'no_go'],
+  b: ['go', 'go_reserves', 'go_partiel', 'ajourne', 'no_go'],
+  intermediaire: ['confirme', 'reduit', 'refuse', 'suspendu', 'arrete'],
+}
+
+/** L'issue existe-t-elle pour ce type de revue ? (`issuePermise` du LLD § 2.3, sans le paramétrage client : voir `issuePermiseRevue`.) */
+export const issueDuType = (type: TypeRevue, issue: IssueRevue): boolean => ISSUES_PAR_TYPE[type].includes(issue)
+
 /** Avis de la design authority avant la porte B. */
 export const AvisArchitecture = z.enum(['favorable', 'avec_reserves', 'defavorable'])
 export type AvisArchitecture = z.infer<typeof AvisArchitecture>

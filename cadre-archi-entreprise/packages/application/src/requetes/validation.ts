@@ -105,7 +105,8 @@ const positionParcours = (v: ValidationInitiative, a: boolean, b: boolean): numb
   switch (v) {
     case 'idee': return 0
     case 'avant_projet': return 2
-    case 'en_realisation': return 4
+    case 'en_realisation':
+    case 'suspendue': return 4
     case 'livree': return 5
     case 'ajournee':
     case 'abandonnee': if (b) return 3

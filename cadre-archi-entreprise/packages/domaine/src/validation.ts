@@ -13,7 +13,7 @@ import { niveauValeur, type Wsjf } from './priorisation.ts'
  * et de son étape d'instruction : idee → (porte A) → avant_projet → (porte B) → en_realisation → livree ; ajournee et abandonnee
  * sont possibles à chaque porte. L'avant-projet est la période entre la porte A et la porte B.
  */
-export const VALIDATIONS = ['idee', 'avant_projet', 'en_realisation', 'livree', 'ajournee', 'abandonnee'] as const
+export const VALIDATIONS = ['idee', 'avant_projet', 'en_realisation', 'livree', 'ajournee', 'abandonnee', 'suspendue'] as const
 export const ValidationInitiative = z.enum(VALIDATIONS)
 export type ValidationInitiative = z.infer<typeof ValidationInitiative>
 
