@@ -152,7 +152,8 @@ const exporter = async (): Promise<void> => {
       v-if="grand && disposition"
       :titre="`${t('adequation.schemas.titre')} · ${t(`adequation.schemas.${niveau}`)}`"
       variante="simple"
-      largeur="large"
+      largeur="plein"
+      croix
       @ferme="grand = false"
     >
       <div class="dessin grand">
@@ -161,6 +162,7 @@ const exporter = async (): Promise<void> => {
           :titre="t(`adequation.schemas.${niveau}`)"
           :systeme="nom ?? ''"
           :traits="graphe.traits[niveau]"
+          plein
         />
       </div>
       <template #pied>
@@ -180,6 +182,7 @@ const exporter = async (): Promise<void> => {
 .actions { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .discret { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.82rem; }
 .dessin { max-width: 100%; margin-bottom: 0.7rem; }
+.dessin.grand { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0; }
 .etat { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
 .contradictions { list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.4rem; font-size: 0.85rem; }
 .contradictions li { display: grid; gap: 0.4rem; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
