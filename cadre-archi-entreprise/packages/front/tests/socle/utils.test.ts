@@ -116,7 +116,7 @@ describe('menu', () => {
     expect(new Set(RUBRIQUES.map((r) => r.route)).size).toBe(RUBRIQUES.length)
     // Spec-roadmap : Flash, …, Initiatives, …, Décisions, Instances, Applications ; les extensions en bas (Roadmap et Adhérences ont chacune leur epic ; Planification, Scénarios et Capacité sont retirés par UX-E12-L3, Priorisation par UX-E12-L4).
     expect(RUBRIQUES.filter((r) => r.groupe === 'gouvernance').map((r) => r.cle)).toEqual(['flash', 'initiatives', 'roadmap', 'decisions', 'enjeux'])
-    expect(RUBRIQUES.filter((r) => r.groupe === 'architecture').map((r) => r.cle)).toEqual(['applications', 'technologies', 'instances', 'adherences', 'capacites', 'matrice_gaps', 'regles', 'nc'])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'architecture').map((r) => r.cle)).toEqual(['applications', 'technologies', 'instances', 'adherences', 'capacites', 'donnees_maitres', 'matrice_gaps', 'regles', 'nc'])
     // UX-E12-L3 : plus de page Capacité ni de groupe « Capacité » ; Planification et Scénarios ont disparu du menu, Priorisation est retirée par L4.
     for (const cle of ['planification', 'scenarios', 'capacite']) expect(RUBRIQUES.map((r) => r.cle), cle).not.toContain(cle)
     expect(RUBRIQUES.map((r) => r.groupe as string)).not.toContain('extension_capacite')
