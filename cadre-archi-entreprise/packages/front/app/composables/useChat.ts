@@ -27,7 +27,11 @@ export const fournirChat = (): SessionChat => {
     api: useApiChat(),
     stockage: import.meta.client ? stockageSur() : undefined,
   })
-  watch(() => sujetDeContexte(page.courant.value?.declaration.contexte ?? { page: 'autre' }), () => session.surChangementDePage())
+  // Entre deux pages, l'ancienne retire sa déclaration avant que la nouvelle pose la sienne : le contexte passe un instant par « autre ».
+  // On ne réagit donc qu'à une page qui déclare un sujet ; une page sans déclaration est traitée à l'ouverture du panneau et à l'envoi.
+  watch(() => sujetDeContexte(page.courant.value?.declaration.contexte ?? { page: 'autre' }), (sujet) => {
+    if (sujet !== 'autre') session.surChangementDePage()
+  })
   provide(CLE, session)
   return session
 }
