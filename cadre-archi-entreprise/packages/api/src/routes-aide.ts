@@ -3,7 +3,7 @@ import { assainirChampsJournal, EXTENSIONS_PAR_DEFAUT, type Extension, type Resu
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { z } from 'zod'
 import { actionLue, compterAlias, decrire, type NatureRoute } from './catalogue.ts'
-import { CHEMINS, cheminAlias, cheminFastify, parametresDe } from './chemins.ts'
+import { CHEMINS, cheminAlias, parametresDe } from './chemins.ts'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 
 export type DepsRoutes = Omit<DepsApplication, 'identite'>
@@ -85,7 +85,7 @@ export const commande = <E extends Schema, S>(
     }
     if (ancien && cible !== undefined) {
       compterAlias(serveur, alias)
-      reponse.header('deprecation', 'true').header('link', `<${cible.chemin.replaceAll('::', ':').replaceAll(/(?<!:):([A-Za-z_]+)/g, '{$1}')}>; rel="successor-version"`)
+      reponse.header('deprecation', 'true').header('link', `<${cible.chemin.replaceAll(/:([A-Za-z_]+)/g, '{$1}')}>; rel="successor-version"`)
     }
     const cas = composerUseCases({ ...deps, identite: req.identite })
     return repondre(reponse, await appeler(cas, lu.data), sortie, 200, deps.extensions)
@@ -94,7 +94,7 @@ export const commande = <E extends Schema, S>(
     serveur.post(alias, { ...options }, gerer([], false))
     return
   }
-  serveur.route({ method: cible.methode, url: cheminFastify(cible.chemin), ...options, handler: gerer(parametresDe(cible.chemin), false) })
+  serveur.route({ method: cible.methode, url: cible.chemin, ...options, handler: gerer(parametresDe(cible.chemin), false) })
   serveur.post(alias, { ...options }, gerer([], true))
 }
 

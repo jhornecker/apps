@@ -10,7 +10,7 @@ describe('faux serveur : chemins par ressource', () => {
     expect(lot).toMatch(/^INI-001-L\d+$/)
     await s.fetcher(`/api/lots/${lot}`, { method: 'PATCH', body: { titre: 'Socle v2' } })
     // Le geste atteint la vraie commande : une transition refusée par la règle métier est un 422, pas un chemin introuvable.
-    const statut = await s.fetcher(`/api/lots/${lot}:changer-statut`, { method: 'POST', body: { vers: 'en_cours' } }).then(() => 200, (e: { statusCode?: number }) => e.statusCode)
+    const statut = await s.fetcher(`/api/lots/${lot}/changer-statut`, { method: 'POST', body: { vers: 'en_cours' } }).then(() => 200, (e: { statusCode?: number }) => e.statusCode)
     expect([200, 409, 422]).toContain(statut)
     await s.fetcher(`/api/lots/${lot}`, { method: 'DELETE' })
     const conv = await s.fetcher<{ id: string }>('/api/chat/conversations', { method: 'POST', body: {} })

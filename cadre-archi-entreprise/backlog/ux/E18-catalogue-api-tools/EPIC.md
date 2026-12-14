@@ -36,7 +36,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 | RG-CAT-05 | **Provenance prouvée** par le jeton (audience, jeton interne signé), jamais déclarée par un en-tête ou un argument. |
 | RG-CAT-06 | **« Autre » = lecture seule** au départ ; refus 403 `provenance_non_permise` par l'API. Réglage `CADRE_PROVENANCE_AUTRE` pour ouvrir plus tard. |
 | RG-CAT-07 | **Les commandes de l'assistant sont confirmées** par l'utilisateur après simulation ; rien n'est écrit avant. |
-| RG-CAT-09 | **Chemins par ressource** : `POST /<ressources>` (créer), `PATCH /<ressources>/{id}[/<partie>]` (modifier), `POST`/`DELETE` des sous-objets, `POST /<ressources>/{id}:<geste>` (geste métier) ; une route = une action ; anciens chemins en alias dépréciés pendant la migration. |
+| RG-CAT-09 | **Chemins par ressource** : `POST /<ressources>` (créer), `PATCH /<ressources>/{id}[/<partie>]` (modifier), `POST`/`DELETE` des sous-objets, `POST /<ressources>/{id}/<geste>` (geste métier) ; une route = une action ; anciens chemins en alias dépréciés pendant la migration. |
 | RG-CAT-10 | **Un tool = une intention** (nom verbe_objet, description métier), même quand plusieurs tools partagent une route générique. |
 | RG-CAT-11 | **Les clients du front sont générés** du catalogue, une fois le catalogue en place ; le champ `domaine` du catalogue reprend les 14 domaines des clients (LLD clients-api-front). |
 | RG-CAT-12 | **Un droit ne se décide qu'au cas d'usage** : le BFF et les composables peuvent composer des appels, jamais filtrer ni calculer. |

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { PERMISSIONS } from '@cadre/application'
 import { z } from 'zod'
 import type { EntreeCatalogue } from './catalogue.ts'
-import { cheminUrl, parametresDe } from './chemins.ts'
+import { parametresDe } from './chemins.ts'
 
 /**
  * Générateur OpenAPI 3.1 du catalogue d'API (UX-E18-F03, LLD `catalogue-api-tools` § 2.2). Le document est tiré du registre et des schémas zod des routes :
@@ -87,8 +87,8 @@ const jsonSchema = (schema: z.ZodType, io: 'input' | 'output', global: Definitio
   }
 }
 
-/** `/objets/:id` → `/objets/{id}` ; `/lots/:lot::geste` → `/lots/{lot}:geste` (`::` est un deux-points littéral). */
-export const cheminOpenApi = (chemin: string): string => cheminUrl(chemin.replaceAll(/(?<!:):([A-Za-z]+)/g, '{$1}'))
+/** `/objets/:id` → `/objets/{id}`. */
+export const cheminOpenApi = (chemin: string): string => chemin.replaceAll(/:([A-Za-z]+)/g, '{$1}')
 const parametresDeChemin = parametresDe
 
 const rolesDe = (action: string | null): readonly string[] | null =>
@@ -225,14 +225,32 @@ export const genererDroits = (catalogue: readonly EntreeCatalogue[]): string => 
   return ['# Droits par route (généré du catalogue, ne pas modifier à la main)', '', '| Méthode | Chemin | Nature | Action | Rôles |', '| --- | --- | --- | --- | --- |', ...lignes, ''].join('\n')
 }
 
-/** Table « ancienne → nouvelle » des chemins (`docs/api/chemins.md`), relue par le porteur avant le retrait des alias (UX-E18-F11). */
+/** Ressource cible d'un chemin : premier segment (deux pour `budget` et `chat`, dont les sous-ressources sont distinctes). */
+const ressourceDe = (chemin: string): string => {
+  const [premier = '', second = ''] = chemin.split('/').filter((x) => x !== '')
+  return premier === 'budget' || premier === 'chat' ? `/${premier}/${second}` : `/${premier}`
+}
+const TYPES = ['Créer', 'Modifier', 'Retirer', 'Geste'] as const
+const typeDeCommande = (e: EntreeCatalogue): (typeof TYPES)[number] => {
+  if (e.methode === 'DELETE') return 'Retirer'
+  if (e.methode === 'PATCH') return 'Modifier'
+  const dernier = e.chemin.split('/').at(-1) ?? ''
+  return /(er|ir|re|apercu)$/.test(dernier.split('-')[0] ?? '') ? 'Geste' : 'Créer'
+}
+
+/** Table « ancienne → nouvelle » des chemins (`docs/api/chemins.md`), rangée par ressource cible puis par type (créer, modifier, retirer, gestes), relue par le porteur avant le retrait des alias (UX-E18-F11). */
 export const genererChemins = (catalogue: readonly EntreeCatalogue[]): string => {
-  const lignes = catalogue
-    .filter((e) => e.alias !== undefined)
-    .sort((a, b) => (a.alias ?? '').localeCompare(b.alias ?? ''))
-    .map((e) => `| \`POST ${e.alias}\` | ${e.methode} \`${cheminOpenApi(e.chemin)}\` | ${e.operation} |`)
-  return ['# Chemins des commandes : ancien → nouveau', '', 'Généré du catalogue (`pnpm catalogue:api`). Les anciens chemins restent en alias déprécié pendant la migration.', '',
-    '| Ancien chemin | Nouveau chemin | Opération |', '| --- | --- | --- |', ...lignes, ''].join('\n')
+  const migrees = catalogue.filter((e) => e.alias !== undefined)
+  const parRessource = new Map<string, EntreeCatalogue[]>()
+  for (const e of migrees) parRessource.set(ressourceDe(e.chemin), [...(parRessource.get(ressourceDe(e.chemin)) ?? []), e])
+  const sections = [...parRessource.entries()].sort(([a], [b]) => a.localeCompare(b)).flatMap(([ressource, entrees]) => {
+    const lignes = [...entrees]
+      .sort((a, b) => TYPES.indexOf(typeDeCommande(a)) - TYPES.indexOf(typeDeCommande(b)) || a.chemin.localeCompare(b.chemin) || a.methode.localeCompare(b.methode))
+      .map((e) => `| ${typeDeCommande(e)} | ${e.methode} \`${cheminOpenApi(e.chemin)}\` | \`POST ${e.alias}\` | ${e.operation} |`)
+    return [`## \`${ressource}\` (${String(entrees.length)})`, '', '| Type | Nouveau chemin | Ancien chemin | Opération |', '| --- | --- | --- | --- |', ...lignes, '']
+  })
+  return ['# Chemins des commandes par ressource', '', `Généré du catalogue (\`pnpm catalogue:api\`) : ${String(migrees.length)} commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).`,
+    'Un geste est le dernier segment du chemin, à l\'infinitif. Les anciens chemins `/commandes/<nom>` restent en alias déprécié pendant la migration.', '', ...sections].join('\n')
 }
 
 /**

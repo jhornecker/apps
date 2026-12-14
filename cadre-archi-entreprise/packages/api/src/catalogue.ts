@@ -108,7 +108,7 @@ export const decrire = (serveur: object, d: DescriptionRoute): void => {
 /** Routes réellement enregistrées par Fastify (hook `onRoute`), au format `METHODE /gabarit` : sert au test « toute route est décrite, et l'inverse ». */
 export const noterRouteFastify = (serveur: object, methode: string, chemin: string): void => {
   if (methode === 'HEAD' || methode === 'OPTIONS') return
-  etatDe(serveur).fastify.push(`${methode} ${chemin.replaceAll('([^/:]+)', '')}`)
+  etatDe(serveur).fastify.push(`${methode} ${chemin}`)
 }
 export const routesFastifyDe = (serveur: object): readonly string[] => etatDe(serveur).fastify
 

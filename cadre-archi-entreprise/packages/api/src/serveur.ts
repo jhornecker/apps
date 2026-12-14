@@ -165,7 +165,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
   let naturesParRoute: ReadonlyMap<string, EntreeCatalogue> | undefined
   serveur.addHook('onRequest', async (req, reponse) => {
     if (req.provenance === 'interface') return
-    const gabarit = req.routeOptions.url?.replaceAll('([^/:]+)', '')
+    const gabarit = req.routeOptions.url
     if (gabarit === undefined || (req.method === 'POST' && gabarit === CHEMIN_MCP_API)) return
     naturesParRoute ??= new Map(catalogueDe(serveur).flatMap((e): [string, EntreeCatalogue][] => [[`${e.methode} ${e.chemin}`, e], ...(e.alias === undefined ? [] : [[`POST ${e.alias}`, e] as [string, EntreeCatalogue]])]))
     const entree = naturesParRoute.get(`${req.method === 'HEAD' ? 'GET' : req.method} ${gabarit}`)

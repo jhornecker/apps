@@ -1,4 +1,4 @@
-import { cheminUrl, parametresDe } from './chemins.ts'
+import { parametresDe } from './chemins.ts'
 import { PERMISSIONS, plafonnerResultat } from '@cadre/application'
 import type { Role } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
@@ -125,13 +125,11 @@ const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parame
   const nomsChemin = parametresDe(e.chemin)
   if (nomsChemin.some((n) => SEGMENT_POINT.test(String(parametres[n ?? ''] ?? '')))) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
   const restants = new Map(Object.entries(parametres))
-  // Remplacement sur la forme du catalogue (où `::` est un deux-points littéral), PUIS passage à la forme d'URL : dans l'ordre inverse, le geste de
-  // `/applications/:id/x::apercu` devenait un paramètre (`:apercu`) rempli par un argument du modèle.
-  const chemin = cheminUrl(e.chemin.replace(/(?<!:):([A-Za-z_]+)/g, (_m, nom: string) => {
+  const chemin = e.chemin.replace(/:([A-Za-z_]+)/g, (_m, nom: string) => {
     const v = restants.get(nom)
     restants.delete(nom)
     return encodeURIComponent(String(v ?? ''))
-  }))
+  })
   const requete = new URLSearchParams([...restants].map(([k, v]): [string, string] => [k, String(v)]))
   const url = requete.size === 0 ? chemin : `${chemin}?${requete.toString()}`
   const r = await serveur.inject({ method: e.methode, url, headers: { ...ctx.entetes } })
