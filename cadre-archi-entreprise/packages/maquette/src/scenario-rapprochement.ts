@@ -3,7 +3,7 @@ import type { HorlogeMaquette } from './horloge.ts'
 
 /**
  * Rapprochement des doublons : deux paires d'initiatives qui semblent être la même (données fictives), créées par les VRAIES commandes du back
- * (création, coût de build, applications touchées, enjeu servi). Jouées après tous les autres scénarios pour ne pas décaler les identifiants existants.
+ * (création, applications touchées, enjeu servi, chiffrage par les sous-enveloppes du budget). Jouées après tous les autres scénarios pour ne pas décaler les identifiants existants.
  * Le calcul de proximité et les décisions (pas la même, liées, fusion) sont simulés côté front ; ici seulement les données.
  */
 type Routeur = ReturnType<typeof creerRouteur>
@@ -16,9 +16,11 @@ export const jouerScenarioRapprochement = async (routeur: Routeur, horloge: Horl
     return r.corps
   }
   const initiative = async (titre: string, sponsor: string, portefeuille: string, build: number, dateSouhaitee: string, applications: string[], enjeu: string): Promise<string> => {
-    const { id } = (await appeler('creerInitiative', { titre, categorie: 'evolution', sponsor, porteur: 'm.martin', portefeuille, origine: 'metier', dateSouhaitee, valeur: { cout: { build, runAnnuel: Math.round(build / 7), devise: 'EUR' } } })) as { id: string }
+    const { id } = (await appeler('creerInitiative', { titre, categorie: 'evolution', sponsor, porteur: 'm.martin', portefeuille, origine: 'metier', dateSouhaitee })) as { id: string }
     for (const cible of applications) await appeler('gererLien', { id, action: 'ajouter', lien: { type: 'touche', cible, nature: 'modifie' } })
     await appeler('gererLien', { id, action: 'ajouter', lien: { type: 'sert', cible: enjeu } })
+    // Le coût passe par le budget (sous-enveloppes de l'exercice), plus par valeur.cout
+    await appeler('definirSousEnveloppes', { id, exercice: 'EXE-2027', sousEnveloppes: [{ libelle: 'Réalisation', montant: build, nature: 'capex', source: 'interne' }] })
     return id
   }
   horloge.regler('2026-11-27T09:00:00.000Z')
