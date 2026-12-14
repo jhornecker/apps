@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ID_OPTION_DEMANDE, budgetAChange, decisionDuVolet, demandeDeLOption, demandeDuProjet, issueDepuisChoix, lotsHorsDemande, recommandationDifferente, refusAccorde, refusOptionsRevue, retenirOption,
-  revuesDuBudget, voletBudget, voletParOption, CHOIX_DECISION, type LotIniId, type OptionDecision,
+  revuesDuBudget, voletBudget, voletParOption, CHOIX_DECISION, type ErreurMetier, type LotIniId, type OptionDecision,
 } from '../src/index.ts'
 import { initiativeRevues, revue, revueTranchee } from './fixtures/revues.ts'
 
@@ -111,7 +111,7 @@ describe('§ 8.4 : choix à l\'écran → issue', () => {
 
 describe('RG-REV-39 : validé en partie', () => {
   const demande = { montant: 100_000, dureeTrimestres: 4 }
-  const raison = (e: { raison?: string } | null) => e?.raison ?? null
+  const raison = (e: ErreurMetier | null) => (e?.code === 'revue_refusee' ? e.raison : null)
   it('validé en partie : un montant strictement inférieur, ou une durée plus courte', () => {
     expect(refusAccorde('go_partiel', demande, { montant: 80_000, dureeTrimestres: null })).toBeNull()
     expect(refusAccorde('reduit', demande, { montant: null, dureeTrimestres: 3 })).toBeNull()
