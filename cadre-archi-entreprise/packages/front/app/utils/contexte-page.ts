@@ -49,11 +49,12 @@ export const cleContexte = (vue: VueContexte): string => {
  * Clé de sujet d'une page : ce qui fait qu'une conversation « parle de la même chose ». Fiche : l'objet (l'onglet ne compte pas) ;
  * liste : le type ; campagne : son identifiant ; sinon `autre`.
  */
-export const sujetDeContexte = (c: ContextePageApi): string => {
+export const sujetDeContexte = (c: ContextePageApi, chemin?: string): string => {
   switch (c.page) {
     case 'fiche': return `fiche:${c.objet}`
     case 'liste': return `liste:${c.type}`
     case 'campagne': return `campagne:${c.campagne}`
-    default: return 'autre'
+    // Une page sans objet ni liste (Roadmap, Capacités, Portefeuilles…) est un sujet à elle seule : son chemin, sans la requête.
+    default: return chemin === undefined ? 'autre' : `autre:${chemin}`
   }
 }

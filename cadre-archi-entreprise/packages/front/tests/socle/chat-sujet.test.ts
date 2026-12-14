@@ -16,8 +16,9 @@ const conv = (id: string, messages: readonly MessageVueApi[], extra: Partial<Con
   id, titre: `Titre ${id}`, creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: false, messages, fichiers: [], propositions: [], correspondances: [], questions: [], ...extra,
 })
 
-const monter = (convs: Record<string, ConversationVueApi>, depart: ContextePageApi, memo?: { ouvert: boolean; conversation: string | null; sujet?: string }) => {
+const monter = (convs: Record<string, ConversationVueApi>, depart: ContextePageApi, memo?: { ouvert: boolean; conversation: string | null; sujet?: string }, cheminDepart?: string) => {
   const page = ref<ContextePageApi>(depart)
+  const chemin = ref<string | undefined>(cheminDepart)
   const stockage = new Map<string, string>()
   const outils: OutilsTransportChat = {
     lire: (async (chemin: string) => {
@@ -32,9 +33,10 @@ const monter = (convs: Record<string, ConversationVueApi>, depart: ContextePageA
     stockage: { getItem: (k: string) => stockage.get(k) ?? null, setItem: (k: string, v: string) => { stockage.set(k, v) } } as Storage,
     pause: async () => undefined,
     contexte: () => page.value,
+    ...(cheminDepart === undefined ? {} : { chemin: () => chemin.value ?? '/' }),
   }
   if (memo !== undefined) ecrireEtatPanneau(outils.stockage, memo)
-  return { session: creerSessionChat(enOutils(outils)), page, outils }
+  return { session: creerSessionChat(enOutils(outils)), page, outils, chemin }
 }
 const FICHE_1: ContextePageApi = { page: 'fiche', objet: 'APP-001', onglet: 'synthese' }
 const FICHE_2: ContextePageApi = { page: 'fiche', objet: 'APP-002' }
@@ -46,6 +48,8 @@ describe('sujetDeContexte', () => {
     expect(sujetDeContexte({ page: 'liste', type: 'initiative', statut: 'x' })).toBe('liste:initiative')
     expect(sujetDeContexte({ page: 'campagne', campagne: 'EXE-2027-T1' })).toBe('campagne:EXE-2027-T1')
     expect(sujetDeContexte({ page: 'autre' })).toBe('autre')
+    expect(sujetDeContexte({ page: 'autre' }, '/roadmap')).toBe('autre:/roadmap')
+    expect(sujetDeContexte(FICHE_1, '/fiches/APP-001')).toBe('fiche:APP-001')
   })
   it('l\'état mémorisé garde le sujet et tolère un ancien état sans sujet', () => {
     const m = new Map<string, string>()
@@ -67,6 +71,25 @@ describe('session : nouvelle page, nouvelle conversation', () => {
     session.surChangementDePage()
     expect(session.courante.value).toBeNull()
     expect(session.precedente.value).toMatchObject({ id: A, titre: `Titre ${A}` })
+  })
+
+  it('une page sans objet (Roadmap puis Capacités) met la conversation de côté, comme ailleurs', async () => {
+    const { session, chemin } = monter({ [A]: conv(A, [msg]) }, { page: 'autre' }, undefined, '/roadmap')
+    await session.ouvrir()
+    expect(session.sujet.value).toBe('autre:/roadmap')
+    chemin.value = '/capacites'
+    session.surChangementDePage()
+    expect(session.courante.value).toBeNull()
+    expect(session.precedente.value).toMatchObject({ id: A })
+  })
+
+  it('une fiche puis la Roadmap : la conversation de la fiche est mise de côté', async () => {
+    const { session, page, chemin } = monter({ [A]: conv(A, [msg]) }, FICHE_1, undefined, '/fiches/APP-001')
+    await session.ouvrir()
+    page.value = { page: 'autre' }
+    chemin.value = '/roadmap'
+    session.surChangementDePage()
+    expect(session.courante.value).toBeNull()
   })
 
   it('le même objet sur un autre onglet garde la conversation', async () => {

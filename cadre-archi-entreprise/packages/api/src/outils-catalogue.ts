@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { catalogueDe, type EntreeCatalogue } from './catalogue.ts'
 import { ARGS_CHERCHER_AGREGAT, ARGS_LIRE, chercherAgregat, lireGrappes, NOMS_AGREGATS, type Lecteur } from './agregats.ts'
+import { trimestresEnCode, trimestresLisibles } from './trimestres-lisibles.ts'
 import { naturePermise, type Provenance, type ReglageProvenanceAutre } from './provenance.ts'
 
 // UX-E18-F06 : le catalogue de tools est dérivé du catalogue d'API. Deux tools de découverte (`chercher_operation`, `appeler_operation`) atteignent toute lecture
@@ -146,6 +147,11 @@ const lecteurDe = (serveur: FastifyInstance, ctx: ContexteOutils): Lecteur => as
 
 /** Exécute un tool. Jamais d'exception ni de détail technique : un code court, comme l'API. */
 export const appelerOutil = async (serveur: FastifyInstance, nom: string, args: unknown, ctx: ContexteOutils): Promise<ResultatOutil> => {
+  const r = await appelerOutilBrut(serveur, nom, nom === 'chercher' ? trimestresEnCode(args) : args, ctx)
+  return r.statut === 'ok' ? { ...r, texte: trimestresLisibles(r.texte) } : r
+}
+
+const appelerOutilBrut = async (serveur: FastifyInstance, nom: string, args: unknown, ctx: ContexteOutils): Promise<ResultatOutil> => {
   if (nom === 'rechercher') {
     const a = ARGS_RECHERCHER.safeParse(args ?? {})
     if (!a.success) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
