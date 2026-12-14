@@ -32,7 +32,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Industrialiser l'intégration entre applications. Enjeu repris du schéma directeur et suivi par k.leroy.
+Industrialiser l'intégration entre applications. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

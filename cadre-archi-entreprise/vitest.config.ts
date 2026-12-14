@@ -15,7 +15,7 @@ export default defineConfig({
     },
     projects: [
       'packages/front/vitest.config.ts',
-      { plugins: [markdownEnTexte], test: { name: 'packages', include: ['packages/**/tests/**/*.test.ts'], exclude: ['packages/front/**', '**/node_modules/**'], environment: 'node', testTimeout: 30000 } },
+      { plugins: [markdownEnTexte], test: { name: 'packages', setupFiles: ['outillage/anciens-chemins-tests.ts'], include: ['packages/**/tests/**/*.test.ts'], exclude: ['packages/front/**', '**/node_modules/**'], environment: 'node', testTimeout: 30000 } },
       { test: { name: 'outillage', include: ['outillage/tests/**/*.test.ts'], environment: 'node', testTimeout: 30000 } },
     ],
   },

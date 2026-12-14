@@ -18,6 +18,7 @@ describe('CarteTags : combobox au clavier et empreinte', () => {
   it('lie la liste au champ, annonce l\'option active et écrit une seule fois avec l\'empreinte', async () => {
     const w = monter()
     await flushPromises()
+    await w.find('button.ajouter-tag').trigger('click')
     const champ = w.find('input[role="combobox"]')
     await champ.setValue('Impact : lo')
     await champ.trigger('input')
@@ -41,6 +42,7 @@ describe('CarteTags : combobox au clavier et empreinte', () => {
   it('Échap ferme la liste, qui se ferme aussi quand le champ perd le focus', async () => {
     const w = monter()
     await flushPromises()
+    await w.find('button.ajouter-tag').trigger('click')
     const champ = w.find('input[role="combobox"]')
     await champ.setValue('log')
     await champ.trigger('input')

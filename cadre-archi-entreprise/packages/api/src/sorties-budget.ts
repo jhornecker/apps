@@ -1,5 +1,5 @@
 import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, SortieModificationCampagne as ModificationApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
-import { NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import { ChiffresBudget, SituationRoadmap, EnteteBudget, NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { SortieNoms } from '@cadre/application'
 import { z } from 'zod'
 
@@ -89,7 +89,7 @@ export const SortieResumeSnapshot = z.object({
   id: ClicheId, nom: z.string(), nature: NatureCliche, officiel: z.boolean(), restaure: ClicheId.nullable(), horodatage: z.string(), auteur: z.string(), ageJours: z.number().int(),
   nbInitiatives: z.number().int(), acte: z.object({ decision: DecisionId, titre: z.string() }).nullable(), actable: z.boolean(),
 })
-export const SortieListeSnapshots = z.object({ snapshots: z.array(SortieResumeSnapshot), dernier: ClicheId.nullable(), depuisDernierSnapshot: z.number().int() })
+export const SortieListeSnapshots = z.object({ snapshots: z.array(SortieResumeSnapshot), dernier: ClicheId.nullable(), depuisDernierSnapshot: z.number().int(), noms: SortieNoms })
 export const SortieComparaisonSnapshot = z.object({ snapshot: SortieResumeSnapshot, comparaison: ComparaisonBudget })
 
 export const SortiePrevisualisationActe = z.object({
@@ -167,11 +167,11 @@ export const SortieReprise = z.object({ appliquees: z.array(IniId), refusees: z.
 // --- Calculs de période (UX-E04-F13) et reste à faire (UX-E04-F14) : schémas du domaine, euros arrondis par l'application ---------------------
 
 export const SortieSynthesesCampagnes = z.strictObject({
-  exercice: ExerciceId, disponible: z.number().nullable(), campagnes: z.array(SyntheseDeCampagne), atterrissage: AtterrissageExercice,
+  budget: ChiffresBudget, exercice: ExerciceId, disponible: z.number().nullable(), campagnes: z.array(SyntheseDeCampagne), atterrissage: AtterrissageExercice,
   aOuvrir: z.array(PeriodeAOuvrirLue), portefeuilles: z.array(LecturePortefeuille), dernierTraite: z.number().int().min(0).max(4), ordre: z.array(CampagneId),
 }) satisfies z.ZodType<SynthesesCampagnes>
 export const SortieSyntheseCampagnePeriode = z.strictObject({
-  synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice,
+  synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice, entete: EnteteBudget,
   bandeau: z.strictObject({ mois: z.number().int(), moisRestants: z.number().int().nullable(), passe: z.number().nullable(), initiatives: z.number().int().nullable(), ecartPart: z.number().nullable(), clotureEnFinExercice: z.boolean(), ventilation: VentilationAnnuelle.nullable(), ventilationPeriode: VentilationPeriode.nullable() }),
 }) satisfies z.ZodType<SyntheseCampagnePeriode>
 
@@ -199,7 +199,7 @@ export const SortieGrilleCampagne = z.strictObject({
   options: z.strictObject({ demarrages: z.array(Trimestre) }),
 }) satisfies z.ZodType<GrilleCampagneApplication>
 // Vue Coût × valeur de l'étape Arbitrer (UX-E08-F04, LLD docs/lld/UX-E08-F04.md) : coûts en euros, valeur sur 5 au dixième.
-const SituationCoutValeur = z.enum(['retenue', 'projetee', 'non_retenue'])
+const SituationCoutValeur = SituationRoadmap
 const NonPlaceeCoutValeurSortie = z.strictObject({ initiative: IniId, titre: z.string(), portefeuille: CodeParametre.nullable(), cout: z.number().int(), dedans: z.boolean(), situation: SituationCoutValeur })
 export const SortieCoutValeurCampagne = z.strictObject({
   campagne: CampagneId, nature: NatureCampagne, portefeuilles: z.array(CodeParametre), ordrePortefeuilles: z.array(CodeParametre), portefeuille: CodeParametre.nullable(), seuilValeur: z.number(), medianeCout: z.number().int().nullable(),
@@ -227,6 +227,8 @@ export const SortieApercuCloture = z.strictObject({
       portefeuilles: z.array(z.strictObject({ portefeuille: CodeParametre, enveloppe: z.number().nullable(), retenu: z.number(), atterrissage: z.number(), ecart: z.number().nullable() })),
       reserve: z.strictObject({ enveloppe: z.number(), atterrissage: z.number().nullable(), ecart: z.number().nullable() }).nullable(),
       total: z.strictObject({ disponible: z.number().nullable(), retenu: z.number(), atterrissage: z.number().nullable(), ecart: z.number().nullable() }),
+      entetes: z.array(z.strictObject({ portefeuille: CodeParametre, entete: EnteteBudget })),
+      entete: EnteteBudget,
     }),
   }).nullable(),
   atterrissage: AtterrissageExercice,

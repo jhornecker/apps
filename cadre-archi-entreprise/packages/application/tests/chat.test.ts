@@ -63,15 +63,15 @@ describe('envoyerMessage : tour avec outils', () => {
   it('extension Capacité inactive : l\'outil lire_fiche du chat ne rend aucun champ de capacité, active : il les rend (RG-CAP-05)', async () => {
     const lireFiche = async (extensions?: readonly Extension[]) => {
       const c = demarrer(['lecteur'], [{ appels: [{ nom: 'lire_fiche', entree: { id: 'INI-001' } }] }, { texte: 'ok' }], { extensions })
-      await c.m.poser(objets.initiative({ taille: 'L', chargeJh: 777, accompagnementPct: 33 }))
+      await c.m.poser(objets.initiative({ confiance: 'haute', chargeTransverse: [{ equipe: 'archi', pourcentage: 33, jours: null, justification: 'Cadrage' }] }))
       const r = await jouer(c, 'Lis INI-001')
       const message = (await lue(c, r.conv))?.messages.find((m) => m.role === 'outils')
       return message?.role === 'outils' ? (message.resultats[0]?.contenu ?? '') : ''
     }
     const inactive = await lireFiche()
     expect(inactive).toContain('Portail distributeur')
-    for (const cle of ['chargeJh', 'accompagnementPct', 'taille', '777']) expect(inactive).not.toContain(cle)
-    expect(await lireFiche(['architecture', 'capacite'])).toContain('"chargeJh":777')
+    for (const cle of ['chargeJh', 'accompagnementPct', 'taille', 'confiance', 'chargeTransverse']) expect(inactive).not.toContain(cle)
+    expect(await lireFiche(['architecture', 'capacite'])).toContain('"confiance":"haute"')
   })
 
   it('un refus de rôle par le use case est journalisé, rendu au modèle sans contenu et signalé « refuse »', async () => {

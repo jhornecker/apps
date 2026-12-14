@@ -35,7 +35,7 @@ const ok = <T>(r: Result<T, unknown>): T => {
 const initiative = (id: string, surcharge: object = {}) =>
   objets.initiative({
     id, portefeuille: 'digital', statut: 'en_instruction', titre: `Initiative ${id}`, dateSouhaitee: '2027-T1',
-    taille: 'L', chargeJh: 300, confiance: 'moyenne', accompagnementPct: 20,
+    confiance: 'moyenne',
     chargeTransverse: [{ equipe: 'archi', pourcentage: 10, jours: null, justification: 'Cadrage' }],
     sousEnveloppes: sous, coutTotalAlloue: 400_000, run: { annuel: 50_000, debut: 'livraison', nature: 'licences' }, demarrage: '2027-T1',
     etalement: { exercice: EXE, build: 300_000 }, statutBudget: 'qualifiee', transversesPct: { archi: 5 }, annotationArbitrage: 'Note d’arbitrage',
@@ -54,9 +54,12 @@ const monter = async () => {
     objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
     initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2', campagneRetenue: 'EXE-2027-A', resteAFaire: { exercice: EXE, arrete: '2026-T4', passe: [] } }),
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
-    objets.application(), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
+    objets.application({ conformite: { graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } } }), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
     Objet.parse({ id: 'IDE-001', type: 'idee', statut: 'a_l_etude', titre: 'Une idée', creeLe: '2026-11-20', creePar: 'x.autre', modifieLe: '2026-11-20', modifiePar: 'x.autre' }),
-    objets.evaluation({ graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } }),
+    Objet.parse({
+      id: 'DM-01', type: 'donnee_maitre', statut: 'active', titre: 'Client', domaine: 'Ventes', creeLe: '2026-11-20', creePar: 'x.autre', modifieLe: '2026-11-20', modifiePar: 'x.autre',
+      circulation: { elements: [{ cle: 'donnee', nom: 'Client', type: 'systeme' }], relations: [] },
+    }),
   )
   const actives = { ...m.deps, extensions: TOUTES, portefeuilles: PTF }
   m.horloge.avancer(60)
@@ -67,7 +70,7 @@ const monter = async () => {
   const libre = ok(await prendreSnapshot(actives)({ exercice: EXE, nom: 'Libre' }))
   // Une seconde version de l'initiative : l'historique et la comparaison de versions ont quelque chose à lire.
   m.horloge.avancer(60)
-  await m.poser(initiative('INI-001', { titre: 'Initiative INI-001 révisée', taille: 'XL', coutTotalAlloue: 350_000 }))
+  await m.poser(initiative('INI-001', { titre: 'Initiative INI-001 révisée', confiance: 'faible', coutTotalAlloue: 350_000 }))
   return { m, photo: photo.id as string, libre: libre.id as string }
 }
 
@@ -75,8 +78,8 @@ type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$)/
-const ECRITURE = /^(creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer)/
+const LECTURE = /^(lire|decrire|lister|comparer|preparer(?!Revue)|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$|ideesProchesDuTexte$|rapprochementIdee$|doublonsInitiatives$)/
+const ECRITURE = /^(forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer|separer|reconstruire)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -104,6 +107,11 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireOngletNotation: (c) => c.lireOngletNotation({ id: objets.application().id }),
   apercuNotation: (c) => c.apercuNotation({ id: objets.application().id }),
   lireSyntheseNotation: (c) => c.lireSyntheseNotation({ id: objets.application().id }),
+  lireSyntheseAdequation: (c) => c.lireSyntheseAdequation({ id: objets.application().id }),
+  lireAdequationFonctionnelle: (c) => c.lireAdequationFonctionnelle({ id: objets.application().id }),
+  apercuAdequationFonctionnelle: (c) => c.apercuAdequationFonctionnelle({ id: objets.application().id }),
+  apercuAdequationTechnique: (c) => c.apercuAdequationTechnique({ id: objets.application().id }),
+  lireAdequationTechnique: (c) => c.lireAdequationTechnique({ id: objets.application().id }),
   lireCatalogueTechnologies: (c) => c.lireCatalogueTechnologies(),
   lireTechnologie: (c) => c.lireTechnologie({ id: 'TEC-001' }),
   lireCorrespondancesStack: (c) => c.lireCorrespondancesStack({ id: objets.application().id }),
@@ -112,11 +120,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   rechercherProduitsEndoflife: (c) => c.rechercherProduitsEndoflife({ nom: 'Node.js', q: 'nod' }),
   lireEcranSeuils: (c) => c.lireEcranSeuils(),
   apercuSeuilsNotation: (c) => c.apercuSeuilsNotation({}),
-  lireNoteArchitecture: (c) => c.lireNoteArchitecture({ id: objets.application().id }),
-  lireEvaluation: (c) => c.lireEvaluation({ id: 'EVA-001' }),
-  listerEvaluations: (c) => c.listerEvaluations({ application: objets.application().id }),
-  lireOngletEvaluations: (c) => c.lireOngletEvaluations({ id: objets.application().id }),
-  telechargerSchemaEvaluation: (c) => c.telechargerSchemaEvaluation({ id: 'EVA-001', niveau: 'c2' }),
+  exporterSchemaApplication: (c) => c.exporterSchemaApplication({ id: objets.application().id, niveau: 'c1' }),
   decisionsEnAttente: (c) => c.decisionsEnAttente({ groupe: 'instance' }),
   lireEquipes: (c) => c.lireEquipes(),
   lireEcartEquipes: (c) => c.lireEcartEquipes({ trimestre: '2027-T1' }),
@@ -137,12 +141,16 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireOrdreConstruction: (c) => c.lireOrdreConstruction(),
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
   lireValidation: (c) => c.lireValidation({ id: INI }),
+  lireRevues: (c) => c.lireRevues({ id: INI }),
+  lireDecisionRevue: 'décision de revue (UX-E21) : lue par id de décision liée à une revue ; sans champ d\'extension, couverte par revues-lecture.test.ts',
   apercuValeur: (c) => c.apercuValeur({ id: INI }),
+  apercuCalendrier: (c) => c.apercuCalendrier({ id: INI, saisie: { mode: 'debut', debut: '2027-T1', duree: 40 } }),
   lireAlertesDecision: (c) => c.lireAlertesDecision({ id: 'ADR-001' as never }),
   lireGestesDecision: (c) => c.lireGestesDecision({ id: 'ADR-001' as never }),
   lireAgenda: (c) => c.lireAgenda({}),
   lireEcheancesInstances: (c) => c.lireEcheancesInstances(),
   lireExtensions: (c) => c.lireExtensions(),
+  decrireTypeSaisie: (c) => c.decrireTypeSaisie({ type: 'initiative' }),
   listerVersions: (c) => c.listerVersions({ id: INI }),
   comparerVersions: async (c) => {
     const v = ok(await c.listerVersions({ id: INI }))
@@ -160,10 +168,15 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   // Idéation (UX-E17) : une idée et ses réactions ; aucune de ces lectures ne montre d'extension.
   listerIdees: (c) => c.listerIdees(),
   lireIdee: (c) => c.lireIdee({ id: 'IDE-001' as never }),
+  listerDonneesMaitres: (c) => c.listerDonneesMaitres({}),
+  lireDonneeMaitre: (c) => c.lireDonneeMaitre({ id: 'DM-01' as never }),
   lireDocumentIdee: 'non appelé : la lecture d\'un document passe par le stockage, sans lien avec les extensions',
   enjeuxPourIdees: (c) => c.enjeuxPourIdees(),
   piocherIdees: (c) => c.piocherIdees(),
   mesMatchs: (c) => c.mesMatchs(),
+  ideesProchesDuTexte: (c) => c.ideesProchesDuTexte({ titre: 'Initiative' }),
+  rapprochementIdee: 'fiche d’une idée : aucun champ d’extension (une idée n’est jamais une initiative), et aucune idée dans ce jeu',
+  doublonsInitiatives: (c) => c.doublonsInitiatives(),
   lireSante: (c) => c.lireSante({}),
   // Extension Capacité et Budget : gardées par `exiger…` (réponse `extension_inactive`) ; l'appel avec les extensions actives prouve l'entrée.
   listerExercices: (c) => c.listerExercices(),
@@ -215,7 +228,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   exporterSlideCoutEquipes: 'pptx (octets) : non JSON ; ses faits viennent de lireEcartEquipes, couvert',
   exporterListe: 'classeur xlsx ou csv (octets) : non JSON ; ses lignes viennent de listerObjets, couvert',
   exporterRoadmap: 'classeur xlsx (octets) : non JSON ; ses données viennent de lireRoadmapVues, couvert',
-  preparerDossierPorte: 'génère un document via le port de rendu à partir d\'un dossier : octets',
+  preparerDossierRevue: 'génère un document via le port de rendu à partir d\'un dossier : octets',
   obtenirGabarit: 'gabarit d\'import vide (octets)',
   listerLotsImport: 'lots d\'import déposés par l\'appelant : aucun objet du référentiel',
   lireLotImport: 'idem listerLotsImport',
@@ -230,7 +243,9 @@ const HOMONYMES: Readonly<Record<string, readonly string[]>> = {
   // `demarrage` du lot = date souhaitée de l'initiative (planification), pas le trimestre de démarrage arbitré du budget.
   lireLotsInitiative: ['demarrage'],
   // `confiance` d'un élément ou d'un échange du graphe d'évaluation (UX-E10-F07) : confiance dans la source, pas celle du chiffrage.
-  lireEvaluation: ['confiance'],
+  // Même graphe, porté par l'application (UX-E19) : confiance dans la source, pas celle du chiffrage.
+  lireAdequationTechnique: ['confiance'],
+  apercuAdequationTechnique: ['confiance'],
 }
 
 /** Parcourt une valeur JSON et relève chaque clé d'extension et chaque objet de type réservé. */

@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import CarteQuestion from '~/components/chat/CarteQuestion.vue'
 import CarteSynthese from '~/components/chat/CarteSynthese.vue'
 import FichiersChat from '~/components/chat/FichiersChat.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import HistoriqueChat from '~/components/chat/HistoriqueChat.vue'
 import MessageChat from '~/components/chat/MessageChat.vue'
 import PanneauChat from '~/components/chat/PanneauChat.vue'
@@ -302,7 +303,7 @@ describe('MessageChat', () => {
     expect(w.find('img').exists()).toBe(false)
     expect(w.find('script').exists()).toBe(false)
     expect(w.html()).not.toMatch(/href="javascript:/i)
-    expect(w.text()).toContain('Consulté : ADR en attente, fiche')
+    expect(w.text()).toContain('Consulté : Décision d\'architecture en attente, fiche')
   })
   it('affiche le texte de l\'utilisateur tel quel (jamais interprété) avec ses ID cliquables', () => {
     const w = mount(MessageChat, { props: { message: { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: '**gras** <b>x</b> INI-009', fichiers: [], tableauMasque: false } }, global: global() })
@@ -394,7 +395,7 @@ describe('PanneauChat', () => {
     const log = w.find('[role=log]')
     expect(log.attributes('aria-live')).toBe('polite')
     expect(w.text()).toContain('Comment puis-je vous aider ?')
-    expect(w.findAll('.suggestions button').map((b) => b.text())).toEqual(['Quelles ADR attendent une décision ?', 'Quelles initiatives sont en instruction ?', 'À quoi sert le classement TIME ?'])
+    expect(w.findAll('.suggestions button').map((b) => b.text())).toEqual(['Quelles décisions d\'architecture attendent d\'être tranchées ?', 'Quelles initiatives sont en instruction ?', 'À quoi sert le classement TIME ?'])
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', ctrlKey: true }))
     await flushPromises()
     expect(w.find('#panneau-chat').exists()).toBe(false)
@@ -417,7 +418,7 @@ describe('PanneauChat', () => {
 
   it('une suggestion envoie un message ; le fil montre le message de l\'utilisateur puis la réponse', async () => {
     d.outils.flux = async () => {
-      d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR attendent une décision ?', fichiers: [], tableauMasque: false }, { role: 'assistant', date: '2026-11-30T10:00:02.000Z', texte: 'Voir **ADR-004**.', outils: ['adr_en_attente'], blocs: [], coupee: false }]))
+      d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles décisions d\'architecture attendent d\'être tranchées ?', fichiers: [], tableauMasque: false }, { role: 'assistant', date: '2026-11-30T10:00:02.000Z', texte: 'Voir **ADR-004**.', outils: ['adr_en_attente'], blocs: [], coupee: false }]))
       return flux([evt({ type: 'texte', fragment: 'Voir **ADR-004**.' }), evt({ type: 'fin', degrade: false })])
     }
     const w = await monter()
@@ -427,7 +428,7 @@ describe('PanneauChat', () => {
     await flushPromises()
     expect(w.findAll('article.message')).toHaveLength(2)
     expect(w.find('a[href="/fiches/ADR-004"]').exists()).toBe(true)
-    expect(w.text()).toContain('Consulté : ADR en attente')
+    expect(w.text()).toContain('Consulté : Décision d\'architecture en attente')
     w.unmount()
   })
 
@@ -472,7 +473,7 @@ describe('PanneauChat', () => {
 })
 
 const PROPOSITION = (extra: Record<string, unknown> = {}) => ({
-  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, raisonAnnulation: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null, modification: null, creation: null, masse: null, prealables: [],
+  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, raisonAnnulation: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null, modification: null, creation: null, masse: null, commande: null, prealables: [],
   synthese: [{
     cle: 'o1', type: 'gap', titre: 'Pas de <b>réversibilité</b>',
     champs: [
@@ -528,6 +529,38 @@ describe('FichiersChat', () => {
     zone.vm.$emit('refus', ['b.exe'])
     expect(w.emitted('deposer')).toEqual([[[f]]])
     expect(w.emitted('refus')).toEqual([[['b.exe']]])
+  })
+})
+
+describe('FichiersChat : retrait d\'un fichier (§ 22)', () => {
+  const FICHIERS = [
+    { id: 'F1', nom: 'parc.xlsx', format: 'xlsx', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z', retireLe: null },
+    { id: 'F2', nom: 'ancien.pdf', format: 'pdf', taille: 1000, caracteres: 0, deposeLe: '2026-11-30T10:00:00.000Z', retireLe: '2026-11-30T11:00:00.000Z' },
+  ]
+  const monter = () => {
+    const g = global()
+    return mount(FichiersChat, { props: { fichiers: FICHIERS, occupe: false, max: 3 }, global: { ...g, components: { ...g.components, Dialogue } }, attachTo: document.body })
+  }
+  it('un fichier retiré dit « fichier retiré » et n\'offre plus de geste ; un fichier actif offre « Retirer »', () => {
+    const w = monter()
+    const lignes = w.findAll('ul.liste li')
+    expect(lignes[0]?.find('button.retirer').exists()).toBe(true)
+    expect(lignes[1]?.text()).toContain('fichier retiré')
+    expect(lignes[1]?.find('button').exists()).toBe(false)
+    w.unmount()
+  })
+  it('« Retirer » demande confirmation : garder n\'émet rien, confirmer émet le rang', async () => {
+    const w = monter()
+    await w.find('button.retirer').trigger('click')
+    expect(document.body.textContent).toContain('Retirer ce fichier ?')
+    await Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Garder le fichier'))?.click()
+    await flushPromises()
+    expect(w.emitted('retirer')).toBeUndefined()
+    await w.find('button.retirer').trigger('click')
+    await Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Retirer le fichier'))?.click()
+    await flushPromises()
+    expect(w.emitted('retirer')).toEqual([['F1']])
+    w.unmount()
   })
 })
 
@@ -597,7 +630,7 @@ describe('CarteSynthese', () => {
     expect(faite.find('a[href="/fiches/G-04"]').exists()).toBe(true)
     expect(faite.find('footer').exists()).toBe(false)
     const echec = monter(PROPOSITION({ statut: 'echec', jeton: null, resultat: [{ cle: 'o1', id: 'ENJ-05' }], erreur: { code: 'adr_bloquant_non_tranche', cle: 'o2' } }))
-    expect(echec.find('[role=alert]').text()).toContain('ADR bloquant')
+    expect(echec.find('[role=alert]').text()).toContain('décision d\'architecture bloquante')
     expect(echec.text()).toContain('Objets créés')
     expect(echec.find('a[href="/fiches/ENJ-05"]').exists()).toBe(true)
     const vide = monter(PROPOSITION({ statut: 'echec', jeton: null, erreur: { code: 'inconnu' } }))

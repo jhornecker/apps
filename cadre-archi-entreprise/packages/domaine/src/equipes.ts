@@ -120,7 +120,6 @@ export type InitiativeACharger = {
   readonly dureeTrimestres: number | null
   /** Code de l'équipe affectée à l'initiative ; ses lots en héritent, sauf ceux qui la remplacent. */
   readonly equipe: string | null
-  readonly chargeJh: number | null
   readonly lots: readonly LotACharger[]
   /**
    * Avec Budget : la charge ETP de l'initiative par trimestre de la fenêtre (même ordre), répartie entre ses lots actifs. `null` ou absent :
@@ -172,7 +171,8 @@ export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equ
   for (const i of initiatives) {
     const placements = placementsDeInitiative({ ...i, lots: i.lots })
     const explicites = i.lots.map((l) => ({ cle: l.id as string, statut: l.statut, equipe: l.equipe, chargeJh: l.chargeJh }))
-    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: i.chargeJh }]
+    // UX-E20-F07 : la charge de l'initiative est calculée (budget), plus saisie : sans lot, le lot implicite n'a pas d'estimation (1 ETP, ou la charge budgétaire).
+    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: null }]
     trimestres.forEach((q, k) => {
       const actifs = lots.flatMap((l) => {
         const p = placements[l.cle]
@@ -239,11 +239,22 @@ export type EcartCapaciteEquipes = {
   readonly statut: 'aucune_equipe' | 'cout_non_renseigne' | 'capacite_non_fixee' | 'disponible' | 'depassement' | 'equilibre'
 }
 
+/** Arrondi au millier d'euros, l'unité affichée du signal : on arrondit UNE fois, à la source, puis on calcule sur les nombres arrondis (150 − 128 = 22, jamais 23). */
+const auMillier = (euros: number): number => Math.round(euros / 1_000) * 1_000
+const auMillierOuNul = (euros: number | null): number | null => (euros === null ? null : auMillier(euros))
+
 /**
  * Écart entre la capacité fixée (Budget et Arbitrage) et le coût facial des équipes actives d'un trimestre. Un signal de pilotage, jamais une
  * limite ni une affectation : rien d'autre n'en dépend. Un coût partiel (une équipe sans coût) ne donne pas d'écart, il le dit.
  */
-export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuille' | 'active' | 'debut' | 'fin' | 'coutInternes' | 'coutExternes' | 'personnes'>[], portefeuille: string | null, trimestre: string, capaciteTrimestre: number | null, capaciteAnnuelle: number | null = null): EcartCapaciteEquipes => {
+/** A12 : coût d'une équipe sur l'année du trimestre regardé : son enveloppe annuelle au prorata des trimestres de l'année où elle est active (une équipe qui démarre en T3 coûte la moitié). */
+const coutDeLAnnee = (e: Pick<Equipe, 'active' | 'debut' | 'fin' | 'coutInternes' | 'coutExternes'>, annee: string): number => {
+  const trimestresActifs = [1, 2, 3, 4].filter((k) => equipeActiveAuTrimestre(e, `${annee}-T${String(k)}`)).length
+  return (((e.coutInternes ?? 0) + (e.coutExternes ?? 0)) * trimestresActifs) / 4
+}
+
+export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuille' | 'active' | 'debut' | 'fin' | 'coutInternes' | 'coutExternes' | 'personnes'>[], portefeuille: string | null, trimestre: string, capaciteBrute: number | null, capaciteAnnuelleBrute: number | null = null): EcartCapaciteEquipes => {
+  const capaciteTrimestre = auMillierOuNul(capaciteBrute), capaciteAnnuelle = auMillierOuNul(capaciteAnnuelleBrute)
   const actives = equipes.filter((e) => e.portefeuille === portefeuille && equipeActiveAuTrimestre(e, trimestre))
   const etpStaffes = actives.reduce<number>((s, e) => s + e.personnes, 0)
   const couts = actives.map(coutFacialTrimestriel)
@@ -252,8 +263,8 @@ export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuill
   const vide = { coutAnnuel: null, ecartAnnuel: null }
   if (actives.length === 0) return { ...base, ...vide, statutAnnuel: 'aucune_equipe', coutTrimestre: null, ecart: null, statut: 'aucune_equipe' }
   if (equipesSansCout > 0) return { ...base, ...vide, statutAnnuel: 'cout_non_renseigne', coutTrimestre: null, ecart: null, statut: 'cout_non_renseigne' }
-  const coutTrimestre = couts.reduce<number>((s, c) => s + (c ?? 0), 0)
-  const coutAnnuel = actives.reduce<number>((s, e) => s + (e.coutInternes ?? 0) + (e.coutExternes ?? 0), 0)
+  const coutTrimestre = auMillier(couts.reduce<number>((s, c) => s + (c ?? 0), 0))
+  const coutAnnuel = auMillier(equipes.filter((e) => e.portefeuille === portefeuille).reduce<number>((s, e) => s + coutDeLAnnee(e, trimestre.slice(0, 4)), 0))
   const ecartAnnuel = capaciteAnnuelle === null ? null : capaciteAnnuelle - coutAnnuel
   const statutAnnuel = ecartAnnuel === null ? 'capacite_non_fixee' : ecartAnnuel > 0 ? 'disponible' : ecartAnnuel < 0 ? 'depassement' : 'equilibre'
   if (capaciteTrimestre === null) return { ...base, coutAnnuel, ecartAnnuel, statutAnnuel, coutTrimestre, ecart: null, statut: 'capacite_non_fixee' }

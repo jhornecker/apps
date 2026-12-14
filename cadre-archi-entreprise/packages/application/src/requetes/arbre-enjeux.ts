@@ -1,13 +1,12 @@
 import {
-  critereFinDeSupport, finDeSupportApplication, MAX_STRATEGIQUES_DEFAUT, ok, progressionResultat,
-  type Application, type PersonneDesignee, type CodeCalcul, type Enjeu, type Evaluation, type ModeMesure, type Result, type Technologie, type UniteResultat,
+  codesEnjeux, critereFinDeSupport, finDeSupportApplication, MAX_STRATEGIQUES_DEFAUT, ok, progressionResultat,
+  type Application, type PersonneDesignee, type CodeCalcul, type Enjeu, type ModeMesure, type Result, type Technologie, type UniteResultat,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { LecteurParametrageEnjeux } from '../ports/parametrage-enjeux.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
-import { evaluationRetenueDe } from './notation.ts'
 
 // Enjeux en OKR (LLD docs/lld/enjeux-okr.md § 2.5, 2.6, 2.7) : l'arbre de l'écran. Codes d'affichage, progression, alertes et calculs « par Cadre »
 // sont calculés ici, à la lecture, jamais stockés (RG-ENJ-07 à 09).
@@ -53,7 +52,7 @@ export type ArbreEnjeuxApi = {
   noms: NomsAffiches
 }
 
-type Referentiel = { applications: readonly Application[]; technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; aujourdhui: string }
+type Referentiel = { applications: readonly Application[]; technologies: readonly Technologie[]; aujourdhui: string }
 
 const part = (numerateur: number, denominateur: number): number | null => (denominateur === 0 ? null : Math.round((numerateur / denominateur) * 100))
 
@@ -72,10 +71,14 @@ const calculer = (calcul: CodeCalcul, ref: Referentiel): number | null => {
       let evaluees = 0
       let conformes = 0
       for (const app of actuelles) {
-        const verdict = evaluationRetenueDe(app, ref.evaluations)?.verdicts.find((v) => v.regle === calcul.regle)
-        if (verdict === undefined || (verdict.statut !== 'conforme' && verdict.statut !== 'ecart')) continue
-        evaluees += 1
-        if (verdict.statut === 'conforme') conformes += 1
+        // UX-E19 : le verdict de l'application (seul « conforme » compte conforme ; N/A écarté) ; à défaut, l'ancienne évaluation validée.
+        const niveau = app.conformite.verdicts.find((v) => v.regle === calcul.regle)?.niveau
+        if (niveau !== undefined) {
+          if (niveau === 'non_applicable') continue
+          evaluees += 1
+          if (niveau === 'conforme') conformes += 1
+          continue
+        }
       }
       return part(conformes, evaluees)
     }
@@ -104,10 +107,10 @@ export const lireArbreEnjeux =
   async (): Promise<Result<ArbreEnjeuxApi, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireArbreEnjeux')
     if (!acces.ok) return acces
-    const [enjeux, gaps, applications, technologies, evaluations] = await Promise.all([
-      tous(deps.index, 'enjeu'), tous(deps.index, 'gap'), tous(deps.index, 'application'), tous(deps.index, 'technologie'), tous(deps.index, 'evaluation'),
+    const [enjeux, gaps, applications, technologies] = await Promise.all([
+      tous(deps.index, 'enjeu'), tous(deps.index, 'gap'), tous(deps.index, 'application'), tous(deps.index, 'technologie'),
     ])
-    const ref: Referentiel = { applications, technologies, evaluations, aujourdhui: deps.horloge.aujourdhui() }
+    const ref: Referentiel = { applications, technologies, aujourdhui: deps.horloge.aujourdhui() }
     const nbGaps = new Map<string, number>()
     for (const g of gaps) {
       if (g.statut === 'abandonne') continue
@@ -124,13 +127,15 @@ export const lireArbreEnjeux =
       const n = nbGaps.get(e.id) ?? 0
       return { id: e.id, titre: e.titre, porteur: e.porteur, horizon: e.horizon, statut: e.statut, nbGaps: n, resultatsCles: krs, alertes: alertes(e, krs, n, rattache) }
     }
+    const codes = codesEnjeux(actifs)
+    const codeDe = (e: Enjeu): string => codes.get(e.id) ?? ''
     const max = (await deps.parametrageEnjeux?.lire())?.parametrage.maxStrategiques ?? MAX_STRATEGIQUES_DEFAUT
     const noms = await nomsDesDesignees(deps, actifs.map((e) => e.porteur))
     return ok({
       maxStrategiques: max,
-      strategiques: strategiques.map((s, i) => ({
-        code: `S${i + 1}`, id: s.id, titre: s.titre, porteur: s.porteur, horizon: s.horizon, statut: s.statut,
-        operationnels: operationnels.filter((o) => parent(o) === s.id).map((o, j) => ({ code: `O${i + 1}.${j + 1}`, ...lecture(o, true) })),
+      strategiques: strategiques.map((s) => ({
+        code: codeDe(s), id: s.id, titre: s.titre, porteur: s.porteur, horizon: s.horizon, statut: s.statut,
+        operationnels: operationnels.filter((o) => parent(o) === s.id).map((o) => ({ code: codeDe(o), ...lecture(o, true) })),
       })),
       nonRattaches: operationnels.filter((o) => parent(o) === null).map((o) => lecture(o, false)),
       noms,

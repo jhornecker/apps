@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BarreTemps from '~/components/socle/BarreTemps.vue'
 import Infobulle from '~/components/socle/Infobulle.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -22,6 +23,8 @@ const peutDeplacer = computed(() => props.edition && props.bloc.deplacable && (p
 const projetee = computed(() => props.bloc.datee && !props.bloc.retenue)
 /** « · projetée », « · à placer » (F18). */
 const etat = computed(() => (!props.bloc.datee ? t('budget.roadmap.bloc.etat_a_placer') : projetee.value ? t('budget.roadmap.bloc.etat_projetee') : ''))
+/** Barre unique du socle (compact) : pleine = planifiée, contour = retenue, pointillé = non retenue ou à placer. */
+const etatBarre = computed<'planifiee' | 'retenue' | 'non_retenue'>(() => (!props.bloc.datee ? 'non_retenue' : props.bloc.retenue ? 'planifiee' : 'retenue'))
 const lib = (q: string): string => t('budget.grille.trimestre', { n: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 const lignes = computed(() => {
   const b = props.bloc
@@ -95,7 +98,24 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
       :focalisable="false"
       position="bas"
     >
+      <BarreTemps
+        v-if="compact"
+        class="corps-barre"
+        :etat="etatBarre"
+        :teinte="teinte"
+        :texte="bloc.titre"
+        :montant="f.formaterK(bloc.buildExercice)"
+        :alerte="bloc.dependancesNonTenues.length > 0"
+        :style="decalage"
+        role="button"
+        tabindex="0"
+        :aria-label="etiquette"
+        @click="emit('ouvrir')"
+        @pointerdown="commencer"
+        @keydown="clavier"
+      />
       <button
+        v-else
         type="button"
         class="corps"
         :style="decalage"
@@ -152,6 +172,8 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
 .coupe-apres .corps { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
 .compact { margin: 0.15rem 0.1rem; }
 .compact .corps { min-height: 1.9rem; }
+.corps-barre { margin: 0; min-height: 1.9rem; cursor: pointer; }
+.deplacable .corps-barre { cursor: grab; touch-action: none; }
 /* Retenue : teinte du portefeuille en plein, texte du thème lisible dessus (maquette ; contraste vérifié par thème, contraste-grille.test.ts). */
 .plein .corps { background: linear-gradient(var(--bloc-retenu-voile), var(--bloc-retenu-voile)), var(--c); border-color: transparent; color: var(--bloc-retenu-texte); }
 .plein .glyphe { color: inherit; }

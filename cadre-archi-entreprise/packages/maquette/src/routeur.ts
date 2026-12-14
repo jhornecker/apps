@@ -1,6 +1,8 @@
 import type { enregistrerRoutes } from '../../api/src/routes.ts'
 // Charge l'ajout de `identite` à `FastifyRequest` (déclaré par le serveur) pour que les routes du vrai back se typent ici.
 import type {} from '../../api/src/serveur.ts'
+import { traduireAncienChemin } from '../../api/src/anciens-chemins.ts'
+import { CHEMINS, requeteDeCommande } from '../../api/src/chemins.ts'
 
 type FastifyInstance = Parameters<typeof enregistrerRoutes>[0]
 
@@ -28,7 +30,8 @@ export const creerRouteur = () => {
     const motif = new RegExp(`^${gabarit.replaceAll(/:([A-Za-z]+)/g, (_m, c: string) => { cles.push(c); return '([^/]+)' })}$`)
     routes.push({ methode, motif, cles, gabarit, gestionnaire })
   }
-  const faux = { get: ajouter('GET'), post: ajouter('POST'), put: ajouter('PUT'), patch: ajouter('PATCH'), delete: ajouter('DELETE') } as unknown as FastifyInstance
+  const route = (o: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url: string; handler: unknown }): void => ajouter(o.method)(o.url, o.handler)
+  const faux = { route, get: ajouter('GET'), post: ajouter('POST'), put: ajouter('PUT'), patch: ajouter('PATCH'), delete: ajouter('DELETE') } as unknown as FastifyInstance
 
   /** Une route statique l'emporte sur une route paramétrée (comme Fastify). */
   const trouver = (methode: string, chemin: string): { route: Route; params: Record<string, string> } | undefined => {
@@ -43,9 +46,16 @@ export const creerRouteur = () => {
     return { route, params }
   }
 
-  const appeler = async (methode: string, url: string, corps: unknown, identite: unknown, entetes: Record<string, string> = {}): Promise<Reponse | undefined> => {
+  const appeler = async (methode: string, urlAppelee: string, corpsAppele: unknown, identite: unknown, entetes: Record<string, string> = {}): Promise<Reponse | undefined> => {
+    // Les scénarios appellent une commande par son nom (`POST /commandes/<nom>`) : elle part sur son chemin par ressource ; seules les commandes de fichiers gardent `/commandes/`.
+    const nomCommande = methode === 'POST' && urlAppelee.startsWith('/commandes/') ? urlAppelee.slice('/commandes/'.length) : ''
+    const requeteCommande = nomCommande in CHEMINS ? requeteDeCommande(nomCommande, corpsAppele) : undefined
+    const methodeEffective = requeteCommande?.methode ?? methode
+    // Les scénarios et tests peuvent écrire une lecture à l'ancien nom (`/objets/…`) : elle part sur le chemin anglais.
+    const url = requeteCommande?.url ?? traduireAncienChemin(urlAppelee)
+    const corps = requeteCommande === undefined ? corpsAppele : requeteCommande.corps
     const [chemin = '', requete = ''] = url.split('?')
-    const trouve = trouver(methode, chemin)
+    const trouve = trouver(methodeEffective, chemin)
     if (trouve === undefined) return undefined
     const query = Object.fromEntries(new URLSearchParams(requete))
     const rep: Reponse = { statut: 200, corps: undefined, entetes: {} }

@@ -141,7 +141,7 @@ const champsObjet = (type: Exclude<TypeSaisie, 'lot'>): readonly ChampSaisie[] =
   // `valeur` de l'initiative est routée par `noterValeur` (champs dédiés) : elle n'est pas saisissable telle quelle.
   const noms = CHAMPS_MODIFIABLES[type].filter((n) => !(type === 'initiative' && n === 'valeur'))
   const tires = noms.map((n) => depuisSchema(type, n, commande))
-  // `taille` de l'extension Capacité (modifierObjet) et `taille` de la valeur (noterValeur) ne coexistent pas : le champ de valeur l'emporte.
+  // UX-E20 : la `taille` de l'extension Capacité n'est plus modifiable sur l'initiative (calculée) ; seule celle de la valeur (noterValeur) reste. Le calendrier passe par `definirCalendrier`.
   const dedies = type === 'initiative' ? CHAMPS_DEDIES_INITIATIVE : []
   const noms_dedies = new Set(dedies.map((c) => c.champ))
   return [...tires.filter((c) => !noms_dedies.has(c.champ)), ...dedies, statut]

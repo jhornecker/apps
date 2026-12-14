@@ -1,4 +1,4 @@
-import { numeroFinal,
+import { avecCompletude, numeroFinal,
   err,
   erreursTags,
   ok,
@@ -207,7 +207,7 @@ export const inscriptionProchaineSeance = async (deps: DepsEcriture, decision: P
 export const prochainId = async (depot: DepotObjets, type: Exclude<TypeObjet, 'instance' | 'regle'>): Promise<string> => {
   let max = 0
   for (const o of await depot.lister(type)) max = Math.max(max, numeroFinal(o.id))
-  const largeur = type === 'gap' || type === 'enjeu' || type === 'capacite' ? 2 : 3
+  const largeur = type === 'gap' || type === 'enjeu' || type === 'capacite' || type === 'donnee_maitre' ? 2 : 3
   return `${PREFIXE_PAR_TYPE[type]}-${String(max + 1).padStart(largeur, '0')}`
 }
 
@@ -235,7 +235,10 @@ export const creerAvecId = async (deps: DepsEcriture, id: string, candidat: obje
   const type = typeDepuisId(id)
   if (type === null) return err(validation('id', 'id_invalide'))
   if ((await deps.depot.lire(id as ObjetId)).ok) return err({ code: 'objet_deja_existant', id })
-  return enregistrer(deps, candidat, auteur)
+  const prepare = await preparer(deps, candidat, auteur)
+  if (!prepare.ok) return prepare
+  // Une initiative naît avec sa complétude : la nature (catégorie) et le sponsor saisis sont des réponses déduites (Q4, LLD fiche-initiative-serveur § 2.5).
+  return ecrireObjet(deps, prepare.valeur.type === 'initiative' ? avecCompletude(prepare.valeur) : prepare.valeur, auteur)
 }
 
 export { avecVerrou, enEcriture } from './verrou.ts'

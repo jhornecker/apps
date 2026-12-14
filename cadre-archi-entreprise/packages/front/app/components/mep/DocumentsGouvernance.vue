@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
@@ -14,7 +14,6 @@ import { texteErreurMep } from '~/utils/mep-erreur'
  */
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
-const { date } = useFormat()
 const api = useApiMep()
 const documents = ref<DocumentApi[]>([])
 /** Geste servi : architecte et porteur (RG-MEP-012) ; le lecteur voit les liens sans pouvoir les modifier. */
@@ -44,7 +43,6 @@ const hrefDe = (type: TypeDocument): string | undefined => {
   const url = lienDe(type)?.url
   return url !== undefined && url.startsWith('https://') ? url : undefined
 }
-const manquants = computed(() => documents.value.filter((d) => d.lien === null).map((d) => t(`mep.documents.type.${d.type}`)))
 const ouvrir = (type: TypeDocument): void => {
   const lien = documents.value.find((d) => d.type === type)?.lien
   url.value = lien?.url ?? ''
@@ -65,53 +63,60 @@ const enregistrer = async (): Promise<void> => {
 </script>
 
 <template>
-  <Carte :titre="t('mep.documents.titre')">
-    <template #action>
-      <span class="aide">{{ t('mep.documents.aide') }}</span>
-    </template>
+  <Carte :titre="t('fiche_archi.documents.titre')">
     <MessageErreur :message="erreurLecture" />
-    <ul class="docs">
-      <li
-        v-for="type in TYPES_DOCUMENT"
-        :key="type"
-        :data-type="type"
-      >
-        <span class="texte">
-          <strong>{{ t(`mep.documents.type.${type}`) }}</strong>
-          <span
-            v-if="lienDe(type)"
-            class="aide bloc"
-          >
-            <a
-              v-if="hrefDe(type)"
-              :href="hrefDe(type)"
-              target="_blank"
-              rel="noopener noreferrer"
-            >{{ t('mep.documents.ouvrir', { libelle: lienDe(type)?.libelle ?? '' }) }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
-            {{ t('mep.documents.ajoute', { date: date(lienDe(type)?.le ?? ''), par: lienDe(type)?.par ?? '' }) }}
-          </span>
-          <span
-            v-else
-            class="aide bloc"
-          >{{ t('mep.documents.non_renseigne') }}</span>
-        </span>
-        <button
-          v-if="modifiable"
-          type="button"
-          class="bouton"
-          :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
-          @click="ouvrir(type)"
+    <table class="docs">
+      <thead>
+        <tr>
+          <th scope="col">
+            {{ t('fiche_archi.documents.colonne.document') }}
+          </th>
+          <th scope="col">
+            {{ t('fiche_archi.documents.colonne.pour') }}
+          </th>
+          <th scope="col">
+            {{ t('fiche_archi.documents.colonne.etat') }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="type in TYPES_DOCUMENT"
+          :key="type"
+          :data-type="type"
         >
-          {{ t(lienDe(type) ? 'mep.documents.modifier' : 'mep.documents.ajouter') }}
-        </button>
-      </li>
-    </ul>
-    <p
-      v-if="manquants.length > 0"
-      class="aide alerte"
-      role="status"
-    >
-      {{ t('mep.documents.alerte', { types: manquants.join(t('mep.documents.separateur')) }) }}
+          <td>{{ t(`mep.documents.type.${type}`) }}</td>
+          <td>{{ t(`fiche_archi.documents.pour.${type}`) }}</td>
+          <td>
+            <div class="etat">
+              <a
+                v-if="hrefDe(type)"
+                class="fourni"
+                :href="hrefDe(type)"
+                target="_blank"
+                rel="noopener noreferrer"
+                :title="lienDe(type)?.libelle ?? ''"
+              >{{ t('fiche_archi.documents.fourni') }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
+              <span
+                v-else
+                class="a-fournir"
+              >{{ t('fiche_archi.documents.a_fournir') }}</span>
+              <button
+                v-if="modifiable"
+                type="button"
+                class="bouton"
+                :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
+                @click="ouvrir(type)"
+              >
+                {{ t(lienDe(type) ? 'fiche_archi.documents.modifier_lien' : 'fiche_archi.documents.ajouter_lien') }}
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="aide">
+      {{ t('fiche_archi.documents.note') }}
     </p>
     <Dialogue
       v-if="edition !== null"
@@ -159,9 +164,13 @@ input, select, textarea { min-width: 0; padding: 0.45rem 0.65rem; font: inherit;
 select:disabled, input:disabled { background: var(--surface-douce); cursor: default; }
 fieldset { display: grid; gap: 0.6rem; margin: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(--texte-secondaire); }
-.docs { list-style: none; margin: 0; padding: 0; display: grid; }
-.docs li { display: flex; gap: 1rem; align-items: flex-start; padding: 0.6rem 0; border-block-start: 1px solid var(--bordure); }
-.texte { flex: 1; }
+.docs { width: 100%; border-collapse: collapse; }
+.docs th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--bordure); }
+.docs td { padding: 0.5rem; border-bottom: 1px solid var(--bordure); }
+.etat { display: flex; gap: 0.6rem; align-items: center; }
+.etat .bouton { padding: 0.15rem 0.6rem; }
+.fourni { white-space: nowrap; color: color-mix(in srgb, var(--statut-conforme) 70%, black); font-weight: 600; }
+.a-fournir { white-space: nowrap; color: var(--texte-attente); font-weight: 600; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
 .bloc { display: block; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

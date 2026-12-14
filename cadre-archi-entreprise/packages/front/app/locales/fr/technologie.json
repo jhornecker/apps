@@ -9,10 +9,10 @@
     "autre": "Autre"
   },
   "position": {
-    "invest": "Invest",
-    "strategic": "Strategic",
-    "tolerate": "Tolerate",
-    "decommission": "Decommission",
+    "invest": "Investir",
+    "strategic": "Stratégique",
+    "tolerate": "Tolérer",
+    "decommission": "Décommissionner",
     "aucune": "Non positionnée",
     "classee": "Classée"
   },
@@ -74,7 +74,7 @@
       "verifie": "dans la liste",
       "non_verifie": "non vérifié",
       "retenir": "Retenir",
-      "champ": "Produit endoflife.date",
+      "champ": "Fin de support",
       "resultats": "Produits de la liste",
       "connu": "{produit} : les dates arriveront à la prochaine synchronisation.",
       "connu_libre": "{produit} : format accepté, non vérifié auprès d'endoflife.date.",

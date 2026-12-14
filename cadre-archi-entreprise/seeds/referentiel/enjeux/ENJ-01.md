@@ -32,7 +32,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Fiabiliser la chaîne commande-livraison. Enjeu repris du schéma directeur et suivi par j.roux.
+Fiabiliser la chaîne commande-livraison. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

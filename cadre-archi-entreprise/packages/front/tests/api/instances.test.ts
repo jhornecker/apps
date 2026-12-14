@@ -37,7 +37,7 @@ describe('client instances', () => {
     expect(await api.planifierRevue({ typeInstance: 'comite_dsi', date: '2027-03-01', dureeMin: 60, titre: 'Comité' })).toEqual({ id: 'REV-2027-02' })
     await api.proposerOrdreDuJour({ revue: 'REV-2027-01' })
     await api.validerOrdreDuJour({ revue: 'REV-2027-01', sujets: [{ id: 'ADR-001', ordre: 1 }] })
-    await api.desinscrireAdr({ revue: 'REV-2027-01', adr: 'ADR-001' })
+    await api.desinscrireAdr({ revue: 'REV-2027-01', id: 'ADR-001' })
     await api.gererActionRevue({ revue: 'REV-2027-01', operation: 'modifier', index: 0, action })
     await api.gererActionRevue({ revue: 'REV-2027-01', operation: 'retirer', index: 0 })
     await api.redigerCompteRendu({ revue: 'REV-2027-01', compteRendu: 'ok' })

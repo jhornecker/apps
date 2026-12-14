@@ -1,12 +1,15 @@
 import type { FastifyInstance } from 'fastify'
 import { PersonneDesignee, DecisionId, AppId, CapId, NiveauCapacite, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, IniId, CodeCalcul, ModeMesure, NiveauEnjeu, UniteResultat, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, SourceNc, StatutApplication, StatutRegle, ClassementTime, Criticite, VerificationRegle, RegId } from '@cadre/domaine'
 import { z } from 'zod'
-import { commande } from './routes-aide.ts'
+import { commande, lecture } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
+import { DescriptionTypeModele } from '@cadre/application'
 import { sortieObjet, optionnel } from './routes-communs.ts'
 
 export const enregistrerRoutesReferentiel = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   const strict = z.strictObject
+  // UX-E18-F09 : décrire les champs d'un type (ex-outil `decrire_type` du chat), pour l'assistant et, plus tard, les clients externes.
+  lecture(serveur, deps, '/catalogue/types/:type', strict({ type: z.string().max(40) }), DescriptionTypeModele, (c, e) => c.decrireTypeSaisie(e))
   // Non-conformités
   commande(serveur, deps, 'ouvrirNc', strict({
     titre: z.string(), regle: RegId, concerne: z.union([IniId, AppId]), gravite: GraviteNc, source: SourceNc,
@@ -61,8 +64,8 @@ export const enregistrerRoutesReferentiel = (serveur: FastifyInstance, deps: Dep
   const texteOuNull = optionnel(z.string().nullable())
   const note = optionnel(z.number().int().nullable())
   commande(serveur, deps, 'mettreAJourApplication', strict({
-    id: AppId, titre: optionnel(z.string()), statut: optionnel(StatutApplication), domaine: texteOuNull, responsableMetier: texteOuNull,
-    responsableIt: texteOuNull, nature: optionnel(NatureApplication), editeur: texteOuNull, version: texteOuNull, stack: optionnel(z.array(z.string())),
+    id: AppId, titre: optionnel(z.string()), statut: optionnel(StatutApplication), domaine: texteOuNull, responsableMetier: optionnel(PersonneDesignee.nullable()),
+    responsableIt: optionnel(PersonneDesignee.nullable()), nature: optionnel(NatureApplication), editeur: texteOuNull, version: texteOuNull, stack: optionnel(z.array(z.string())),
     hebergement: optionnel(HebergementApplication), finSupport: note, time: optionnel(ClassementTime.nullable()), timeJustification: texteOuNull,
     criticite: optionnel(Criticite), adequationFonctionnelle: note, santeTechnique: note, corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.mettreAJourApplication(e))

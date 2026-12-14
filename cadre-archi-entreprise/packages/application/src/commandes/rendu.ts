@@ -1,11 +1,12 @@
-import { ok, type Decision, type DecisionId, type Objet, type PieceJointe, type Result, type Instance, type InstanceId } from '@cadre/domaine'
+import { ok, nomPersonneDesignee, type Decision, type DecisionId, type Objet, type PieceJointe, type Result, type Instance, type InstanceId } from '@cadre/domaine'
 import { charger, enEcriture, enregistrer, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { TYPES_AUTORISES } from '../documents/pieces-jointes.ts'
 import type { DonneesAdr, DonneesPackRevue, RenduDocuments } from '../ports/rendu-documents.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { nomsDesDesignees, type DepsNoms } from '../requetes/noms.ts'
 
-export type DepsRendu = DepsEcriture & { rendu: RenduDocuments; documents: StockageDocuments }
+export type DepsRendu = DepsEcriture & DepsNoms & { rendu: RenduDocuments; documents: StockageDocuments }
 
 const EXTENSION = '.pptx'
 
@@ -31,7 +32,7 @@ const sections = (corps: string): Map<string, string> => {
 }
 
 /** Faits d'un ADR : sections du corps, initiative décidée, règles évaluées en écart sur cette initiative. */
-const donneesAdr = async (deps: DepsEcriture, adr: Decision): Promise<DonneesAdr> => {
+const donneesAdr = async (deps: DepsEcriture & DepsNoms, adr: Decision): Promise<DonneesAdr> => {
   const lien = adr.liens.find((l) => l.type === 'decide_pour')
   let initiative: string | undefined
   let regles: { id: string; titre: string }[] = []
@@ -48,7 +49,7 @@ const donneesAdr = async (deps: DepsEcriture, adr: Decision): Promise<DonneesAdr
   }
   const s = sections(adr.corps)
   return {
-    id: adr.id, titre: adr.titre, statut: adr.statut, decideur: adr.decideur, initiative,
+    id: adr.id, titre: adr.titre, statut: adr.statut, decideur: nomPersonneDesignee(adr.decideur, await nomsDesDesignees(deps, [adr.decideur])) ?? '', initiative,
     contexte: s.get('contexte') ?? '', options: s.get('options') ?? '', decision: s.get('decision') ?? '', consequences: s.get('consequences') ?? '',
     reglesEnEcart: regles,
   }
@@ -111,8 +112,9 @@ export const genererPackRevue =
     const adrs = await Promise.all(inscrits.map((i) => donneesAdr(deps, i.adr)))
 
     // Rang continu : les ADR dans leur ordre inscrit, puis les initiatives traitées.
+    const noms = await nomsDesDesignees(deps, [...inscrits.map((i) => i.adr.decideur), ...r.membres])
     const sujets: DonneesPackRevue['sujets'][number][] = inscrits.map((i, n) => ({
-      ordre: n + 1, id: i.adr.id, type: 'decision', titre: i.adr.titre, dureeMin: i.dureeMin ?? undefined, decideur: i.adr.decideur, statut: i.adr.statut,
+      ordre: n + 1, id: i.adr.id, type: 'decision', titre: i.adr.titre, dureeMin: i.dureeMin ?? undefined, decideur: nomPersonneDesignee(i.adr.decideur, noms) ?? undefined, statut: i.adr.statut,
     }))
     for (const l of r.liens) {
       if (l.type !== 'traite') continue
@@ -121,7 +123,7 @@ export const genererPackRevue =
     }
 
     const rendu = await deps.rendu.packRevue({
-      revue: { id: r.id, titre: r.titre, instance: r.organe ?? r.typeInstance, date: r.date, dureeMin: r.dureeMin, membres: r.membres },
+      revue: { id: r.id, titre: r.titre, instance: r.organe ?? r.typeInstance, date: r.date, dureeMin: r.dureeMin, membres: r.membres.map((m) => nomPersonneDesignee(m, noms) ?? '') },
       sujets,
       adrs,
     })

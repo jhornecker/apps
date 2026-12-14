@@ -8,57 +8,37 @@ import OngletValidation from '~/components/validation/OngletValidation.vue'
 import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
-import { avisManquant, couleurAvis, couleurEtatPorte, symboleAttendu, type PorteApi, type ValidationApi } from '~/utils/validation'
+import type { ValidationApi } from '~/utils/validation'
+import type { RevuesApi } from '~/api/revues.types'
+import { couleurEtatRevue } from '~/utils/revues-engagement'
+import { attendu, PERMIS, REFUSE, revueA, revueB, revues as revuesDe } from './revues-fixtures'
 import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
 
-const PERMIS = { permis: true, raison: null }
-const issues = (codes: string[]) => codes.map((issue) => ({ issue, geste: PERMIS }))
-const porteA = (surcharge: Partial<PorteApi> = {}): PorteApi => ({
-  code: 'a', libelle: 'Opportunité', etat: 'franchie', issue: 'go', issuesPermises: ['go', 'ajourne', 'no_go'], proposer: PERMIS, issuesProposables: issues(['go', 'ajourne', 'no_go']), prevue: '2026-09-15', franchieLe: '2026-09-15', instance: 'comite_portefeuille',
-  decision: 'DEC-031', decisionOuverte: null,
-  attendus: [{ code: 'valeur', statut: 'fourni', calcule: true, note: null }, { code: 'macro_chiffrage', statut: 'partiel', calcule: false, note: 'Taille L' }],
-  score: { fournis: 1, total: 2, pourcent: 50 }, avis: null, ...surcharge,
-})
-const porteB = (surcharge: Partial<PorteApi> = {}): PorteApi => ({
-  code: 'b', libelle: 'Lancement', etat: 'prevue', issue: null, issuesPermises: ['go', 'go_reserves', 'ajourne', 'no_go'], proposer: PERMIS, issuesProposables: issues(['go', 'go_reserves', 'ajourne', 'no_go']), prevue: '2027-06-10', franchieLe: null, instance: 'comite_dsi',
-  decision: null, decisionOuverte: null,
-  attendus: [{ code: 'cadrage', statut: 'fourni', calcule: false, note: null }, { code: 'hld', statut: 'non_demarre', calcule: false, note: null }],
-  score: { fournis: 1, total: 2, pourcent: 50 },
-  avis: { requis: true, decision: null, avis: null, demande: null, prochaineSeance: { id: 'REV-2027-01', date: '2027-01-12' } }, ...surcharge,
-})
 const donnees = (surcharge: Partial<ValidationApi> = {}): ValidationApi => ({
   initiative: 'INI-001', validation: 'avant_projet', modifiable: true,
   complexite: { valeur: 'complexe', proposee: 'complexe', validePar: 'a.durand', choix: ['simple', 'moyenne', 'complexe'] }, maturiteChiffrage: 'macro',
   parcours: [{ code: 'idee', etat: 'fait' }, { code: 'porte_a', etat: 'fait' }, { code: 'avant_projet', etat: 'courant' }, { code: 'porte_b', etat: 'a_venir' }, { code: 'construction', etat: 'a_venir' }, { code: 'livree', etat: 'a_venir' }],
-  portes: [porteA(), porteB()],
   alertes: [{ code: 'porte_b_sans_avis', niveau: 'rouge' }, { code: 'chiffrage_non_ferme', niveau: 'orange' }],
   gouvernance: { etape: 'avant_projet', prochaine: { porte: 'b', date: '2027-06-10', jours: 190, pourcent: 50 }, meteo: 'orage', raison: 'alerte_rouge' },
   valeurDeclaree: { valeur: null, comptees: 0, total: 4, decrite: false },
   ...surcharge,
-})
+} as ValidationApi)
 
 const monterAvec = (composant: object, props: object) =>
-  mount(composant, { props, global: { plugins: [i18n], components: { Carte }, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, Chargement: true, Erreur: true } } })
+  mount(composant, { props, global: { plugins: [i18n], components: { Carte }, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { template: '<a><slot /></a>' }, Infobulle: { template: '<span><slot /></span>' }, Chargement: true, Erreur: true } } })
 
 describe('utilitaires de validation', () => {
-  it('couleurs : porte franchie verte, prévue orange ; alerte rouge et orange ; avis ; symboles d\'attendu', () => {
-    expect(['franchie', 'ajournee', 'refusee', 'prevue', 'a_preparer', 'x'].map(couleurEtatPorte)).toEqual(['conforme', 'attente', 'ecart', 'attente', 'attente', 'brouillon'])
+  it('couleurs : revue franchie verte, prévue orange, refusée rouge ; niveau d\'alerte', () => {
+    expect(['franchie', 'ajournee', 'refusee', 'prevue', 'a_planifier', 'x'].map((e) => couleurEtatRevue(e as never))).toEqual(['conforme', 'attente', 'ecart', 'attente', 'attente', 'brouillon'])
     expect(['rouge', 'orange', 'x'].map(couleurNiveauAlerte)).toEqual(['ecart', 'attente', 'brouillon'])
-    expect(['favorable', 'avec_reserves', 'defavorable'].map(couleurAvis)).toEqual(['conforme', 'attente', 'ecart'])
-    expect(['fourni', 'partiel', 'non_demarre'].map(symboleAttendu)).toEqual(['coche', 'points', 'cercle'])
-  })
-  it('l\'avis est « manquant » quand il est requis, ni demandé ni rendu', () => {
-    expect(avisManquant(porteB())).toBe(true)
-    expect(avisManquant(porteB({ avis: { requis: true, decision: null, avis: null, demande: { id: 'DEC-040', statut: 'soumise' }, prochaineSeance: null } }))).toBe(false)
-    expect(avisManquant(porteA())).toBe(false)
   })
 })
 
 describe('parcours et alertes', () => {
   it('parcours : six étapes, losanges des portes, étape courante signalée, porte franchie datée', () => {
-    const w = monterAvec(ParcoursValidation, { parcours: donnees().parcours, portes: [porteA(), porteB()], maturite: 'macro' })
+    const w = monterAvec(ParcoursValidation, { parcours: donnees().parcours, revues: revuesDe([revueA(), revueB()]), maturite: 'macro' })
     const etapes = w.findAll('li.etape')
     expect(etapes).toHaveLength(6)
     expect(etapes.map((e) => e.find('strong').text())).toEqual(['Idée', 'Porte A', 'Avant-projet', 'Porte B', 'Construction', 'Livrée'])
@@ -67,15 +47,14 @@ describe('parcours et alertes', () => {
     expect(w.findAll('.marque.losange.plein')).toHaveLength(1)
     expect(etapes[1]?.text()).toContain('Franchie le')
     expect(etapes[1]?.text()).toContain('DEC-031')
-    expect(etapes[2]?.text()).toContain('Cadrage en cours · 50 %')
-    expect(etapes[3]?.text()).toContain('Prévue le')
+    expect(etapes[3]?.text()).toContain('À préparer')
     expect(w.text()).toContain('Confiance du chiffrage : macro (± 30 %)')
   })
   it('alertes : titre, niveau, explication ; rien n\'est bloqué ; état vide explicite', () => {
     const w = monterAvec(AlertesValidation, { alertes: [{ code: 'porte_b_sans_avis', niveau: 'rouge' }, { code: 'chiffrage_non_ferme', niveau: 'orange' }] })
     expect(w.findAll('li.alerte')).toHaveLength(2)
-    expect(w.find('li.alerte--rouge').text()).toContain('Porte B sans avis de la design authority')
-    expect(w.text()).toContain('Rien n\'est bloqué')
+    expect(w.find('li.alerte--rouge').text()).toContain('L\'avis de la Design Authority n\'est pas encore rendu.')
+    expect(w.text()).not.toContain('RG-')
     const vide = monterAvec(AlertesValidation, { alertes: [] })
     expect(vide.text()).toContain('Aucune alerte de validation.')
     expect(vide.findAll('li.alerte')).toHaveLength(0)
@@ -86,160 +65,184 @@ describe('parcours et alertes', () => {
   })
 })
 
-describe('onglet Validation', () => {
+describe('onglet Gouvernance (revues d\'engagement)', () => {
   const lire = vi.fn()
   const ecrire = vi.fn<(url: string, methode: string, corps: unknown) => Promise<unknown>>(async () => ({ id: 'DEC-001' }))
   let roles: string[] = ['architecte']
+  let validation: ValidationApi
+  let revues: RevuesApi
+  const AGENDA = [{ typeInstance: 'comite_dsi', portefeuille: null, prochaine: null, seances: [{ id: 'S-1', titre: 'Comité DSI', date: '2027-01-26', statut: 'planifiee', dureeMin: 60, decisions: 0 }] }]
+  const DOCUMENTS = { documents: [{ type: 'hld', lien: { url: 'https://x.test/h', libelle: 'HLD', par: 'a', le: '2026-10-01' } }, { type: 'securite', lien: null }], gestes: { documents: true } }
   beforeEach(() => {
-    lire.mockReset(); ecrire.mockClear(); roles = ['architecte']
+    lire.mockReset(); ecrire.mockClear(); roles = ['architecte']; validation = donnees(); revues = revuesDe([revueA(), revueB()])
+    lire.mockImplementation(async (url: string) => {
+      if (url.endsWith('/validation')) return validation
+      if (url === 'initiatives/INI-001/reviews') return revues
+      if (url.startsWith('agenda')) return AGENDA
+      if (url.endsWith('/mises-en-production')) return DOCUMENTS
+      if (url.startsWith('jurisprudence/')) return { cible: { type: 'initiative', id: 'INI-001' }, regles: [], comparables: [] }
+      if (url === 'objets/INI-001') return { objet: { id: 'INI-001', lots: [{ id: 'L1', titre: 'Lot un' }, { id: 'L2', titre: 'Lot deux' }] } }
+      return {}
+    })
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     vi.stubGlobal('useSession', () => ({ aRole: (...r: string[]) => r.some((x) => roles.includes(x)) }))
     for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
+    vi.stubGlobal('useFormat', () => ({ date: (iso: string) => { const [a, m, j] = iso.split('-'); return `${j}/${m}/${a}` } }))
   })
   afterEach(() => { vi.unstubAllGlobals() })
+  const monter = async (props = { id: 'INI-001' }) => {
+    const w = monterAvec(OngletValidation, props)
+    await flushPromises()
+    return w
+  }
 
-  it('affiche parcours, deux cartes de porte avec score et attendus, alertes ; aucune charge transverse sans l\'extension Capacité', async () => {
-    lire.mockResolvedValue(donnees())
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    expect(lire).toHaveBeenCalledWith('objets/INI-001/validation')
-    expect(w.text()).toContain('Porte A · Opportunité')
-    expect(w.text()).toContain('Porte B · Lancement')
-    expect(w.text()).toContain('1 / 2 attendus · 50 %')
-    expect(w.text()).toContain('Valeur et ROI')
-    expect(w.text()).toContain('Calculé')
-    expect(w.text()).toContain('Taille L')
-    expect(w.text()).toContain('Complexité : Complexe')
-    expect(w.text()).toContain('Avis de la design authority')
-    expect(w.text()).toContain('Non demandé')
-    expect(w.text()).toContain('prochaine séance le 2027-01-12')
-    expect(w.findAll('li.alerte')).toHaveLength(2)
-    expect(w.text()).not.toMatch(/charge transverse de l'avant-projet|squad|capacité/i)
-    expect(w.find('li.avis--manquant').exists()).toBe(true)
+  it('lit les revues du serveur ; revue tranchée repliée sur une ligne, revue ouverte dépliée ; ni code RG ; une seule appellation « Design Authority »', async () => {
+    const w = await monter()
+    expect(lire).toHaveBeenCalledWith('initiatives/INI-001/reviews')
+    const repliee = w.find('details.porte--repliee')
+    expect(repliee.attributes('open')).toBeUndefined()
+    expect(repliee.text()).toContain('Porte A · Opportunité')
+    expect(repliee.text()).not.toContain('Porte Porte')
+    expect(repliee.text()).toContain('Go le 15/09/2026')
+    expect(w.find('section.porte--ouverte').text()).toContain('Porte B · Lancement')
+    expect(w.text()).not.toMatch(/RG-|design authority|Jurisprudence|Complexité :/)
+    expect(w.text()).toContain('Design Authority')
   })
-  it('« Demander » l\'avis appelle la commande et relit l\'onglet', async () => {
-    lire.mockResolvedValue(donnees())
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
+  it('une porte jamais passée alors que le parcours est plus loin : grisée, sans bouton ; sinon « Préparer » vient du geste du serveur', async () => {
+    validation = donnees({ parcours: [{ code: 'idee', etat: 'fait' }, { code: 'porte_a', etat: 'a_venir' }, { code: 'avant_projet', etat: 'fait' }, { code: 'porte_b', etat: 'a_venir' }, { code: 'construction', etat: 'courant' }, { code: 'livree', etat: 'a_venir' }] })
+    revues = revuesDe([])
+    const w = await monter()
+    const a = w.find('[data-testid="porte-a-a-preparer"]')
+    expect(a.classes()).toContain('a-preparer--ignoree')
+    expect(a.find('button').exists()).toBe(false)
+    validation = donnees()
+    revues = revuesDe([revueA()])
+    const b = (await monter()).find('[data-testid="porte-b-a-preparer"]')
+    await b.find('button').trigger('click')
     await flushPromises()
-    await w.find('li.avis button').trigger('click')
+    expect(ecrire).toHaveBeenCalledWith('commandes/preparerRevue', 'POST', { id: 'INI-001', type: 'b' })
+  })
+  it('la séance se choisit dans la liste du serveur, jamais saisie ; aucun champ date libre', async () => {
+    const w = await monter()
+    expect(w.find('input[type="date"]').exists()).toBe(false)
+    const select = w.find('section.porte select')
+    expect(select.findAll('option').map((o) => o.text())).toEqual(['Choisir une séance…', 'Comité DSI du 26/01/2027'])
+    await select.setValue('S-1')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/demanderAvisArchitecture', 'POST', { id: 'INI-001' })
-    expect(lire).toHaveBeenCalledTimes(2)
+    expect(ecrire).toHaveBeenCalledWith('commandes/modifierRevue', 'POST', { id: 'INI-001', revue: 'REV-B1', seance: 'S-1' })
+  })
+  it('séance : pas de liste quand le serveur refuse le geste', async () => {
+    revues = revuesDe([revueB({ gestes: { ...revueB().gestes, changerSeance: REFUSE('role') } })])
+    const w = await monter()
+    expect(w.find('section.porte dl select').exists()).toBe(false)
+  })
+  it('attendus : « n sur total », badge « auto » rendu par le serveur ; la case calculée n\'est pas modifiable ; une case libre écrit', async () => {
+    const w = await monter()
+    const texte = w.find('section.porte').text()
+    expect(texte).toContain('Attendus : 2 sur 3')
+    expect(texte).toContain('auto')
+    const cases = w.findAll('ul.attendus input')
+    expect(cases.map((c) => (c.element as HTMLInputElement).checked)).toEqual([true, false, true])
+    expect(cases[2]?.attributes('disabled')).toBeDefined()
+    expect(cases[1]?.attributes('disabled')).toBeUndefined()
+    await cases[1]?.setValue(true)
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/renseignerAttenduRevue', 'POST', { id: 'INI-001', revue: 'REV-B1', code: 'hld', statut: 'fourni' })
+  })
+  it('forcer un attendu : seulement si le serveur le permet, avec un motif', async () => {
+    revues = revuesDe([revueB({ attendus: [attendu('hld', 'non_demarre', { forcer: PERMIS })] })])
+    const w = await monter()
+    await w.find('ul.attendus button').trigger('click')
+    await w.find('form.forcer input').setValue('Document reçu par courriel')
+    await w.find('form.forcer').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/forcerAttendu', 'POST', { id: 'INI-001', revue: 'REV-B1', code: 'hld', motif: 'Document reçu par courriel' })
+  })
+  it('avis préalable en une ligne ; « Demander » appelle la commande de la revue et relit', async () => {
+    revues = revuesDe([revueA(), revueB({ avisPrealable: { seance: { id: 'S-0', typeInstance: 'design_authority', date: '2027-01-12', statut: 'planifiee', jours: 20 }, etat: 'a_demander', position: 'avant', decision: null } })])
+    const w = await monter()
+    const ligne = w.find('section.porte dl').text()
+    expect(ligne).toContain('Design Authority du 12/01/2027')
+    expect(ligne).toContain('avant la porte')
+    await w.find('section.porte dl button').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/demanderAvisArchitectureRevue', 'POST', { id: 'INI-001', revue: 'REV-B1' })
     expect(w.text()).toContain('Avis demandé.')
   })
-  it('« Préparer le dossier de porte » vise la porte non franchie, joint le pptx en brouillon et le dit ; mode dégradé signalé', async () => {
-    lire.mockResolvedValue(donnees())
-    ecrire.mockResolvedValueOnce({ degrade: false, version: 1, piece: { nom: 'dossier-porte-INI-001-b-v1.pptx' } })
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    const bouton = w.find('button.geste--principal')
-    expect(bouton.text()).toBe('Préparer le dossier de porte B')
+  it('« Préparer le dossier » est désactivé avec la raison du serveur (à venir), sans commande', async () => {
+    const w = await monter()
+    const bouton = w.find('section.porte .gestes button[data-raison]')
+    expect(bouton.text()).toContain('Préparer le dossier de porte B')
+    expect(bouton.attributes('aria-disabled')).toBe('true')
     await bouton.trigger('click')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/preparerDossierPorte', 'POST', { initiative: 'INI-001', porte: 'b' })
-    expect(w.text()).toContain('Dossier de porte B préparé : dossier-porte-INI-001-b-v1.pptx. Brouillon à valider')
-    ecrire.mockResolvedValueOnce({ degrade: true, version: 2, piece: { nom: 'dossier-porte-INI-001-b-v2.pptx' } })
-    await w.find('button.geste--principal').trigger('click')
-    await flushPromises()
-    expect(w.text()).toContain('L\'assistant n\'est pas disponible')
+    expect(ecrire).not.toHaveBeenCalled()
   })
-  it('pendant la construction du dossier : indicateur visible, bouton bloqué ; retiré à la fin', async () => {
-    lire.mockResolvedValue(donnees())
-    let fin: (v: unknown) => void = () => undefined
-    ecrire.mockReturnValueOnce(new Promise((r) => { fin = r }))
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    await w.find('button.geste--principal').trigger('click')
-    await flushPromises()
-    expect(w.find('p.encours').text()).toContain('Dossier de porte B en cours de construction')
-    expect(w.find('button.geste--principal').attributes('disabled')).toBeDefined()
-    fin({ degrade: false, version: 1, piece: { nom: 'dossier-porte-INI-001-b-v1.pptx' } })
-    await flushPromises()
-    expect(w.find('p.encours').exists()).toBe(false)
-    expect(w.find('button.geste--principal').text()).toBe('Préparer le dossier de porte B')
-  })
-  it('porte A non franchie : le dossier préparé est celui de la porte A ; lecteur : aucun bouton de dossier', async () => {
-    lire.mockResolvedValue(donnees({ portes: [porteA({ etat: 'a_preparer', issue: null, decision: null, franchieLe: null }), porteB()] }))
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    expect(w.find('button.geste--principal').text()).toBe('Préparer le dossier de porte A')
+  it('lecteur : le serveur refuse les gestes, aucune liste ni case active', async () => {
     roles = ['lecteur']
-    lire.mockResolvedValue(donnees({ modifiable: false }))
-    const l = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    expect(l.find('button.geste--principal').exists()).toBe(false)
+    const refuse = { modifier: REFUSE('role'), changerSeance: REFUSE('role'), proposerDecision: REFUSE('role'), demanderAvis: REFUSE('role'), issuesProposables: [] }
+    revues = revuesDe([revueA(), revueB({ gestes: { ...revueB().gestes, ...refuse } })], { preparer: REFUSE('role') })
+    validation = donnees({ modifiable: false })
+    const l = await monter()
+    expect(l.findAll('section.porte dl select')).toHaveLength(0)
+    expect(l.findAll('ul.attendus input').every((i) => i.attributes('disabled') !== undefined)).toBe(true)
   })
-  it('proposer la décision d\'une porte : issue choisie parmi les issues paramétrées', async () => {
-    lire.mockResolvedValue(donnees())
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
+  it('proposer la décision : issues annoncées par le serveur, la commande porte la revue', async () => {
+    const w = await monter()
+    const bouton = w.find('.proposer > button')
+    expect(bouton.text()).toBe('Proposer la décision ▾')
+    await bouton.trigger('click')
+    expect(w.findAll('.proposer [role="menuitem"]').map((o) => o.text())).toEqual(['À fixer par l\'instance', 'Go', 'Go avec réserves', 'Ajourné', 'No-go'])
+    await w.findAll('.proposer [role="menuitem"]')[2]?.trigger('click')
     await flushPromises()
-    const formulaire = w.findAll('form.proposer')
-    expect(formulaire).toHaveLength(1)
-    expect(formulaire[0]?.findAll('option').map((o) => o.text())).toEqual(['À fixer par l\'instance', 'Go', 'Go avec réserves', 'Ajourné', 'No-go'])
-    await formulaire[0]?.find('select').setValue('go_reserves')
-    await formulaire[0]?.trigger('submit')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/proposerPorte', 'POST', { id: 'INI-001', porte: 'b', issue: 'go_reserves' })
+    expect(ecrire).toHaveBeenCalledWith('commandes/proposerDecisionRevue', 'POST', { id: 'INI-001', revue: 'REV-B1', issue: 'go_reserves' })
     expect(w.text()).toContain('Décision de porte créée en brouillon : DEC-001.')
   })
-  it('déclarer un attendu et la date prévue envoie la commande ; un attendu calculé n\'a pas de sélecteur', async () => {
-    lire.mockResolvedValue(donnees({ portes: [porteA({ etat: 'a_preparer', issue: null, decision: null, franchieLe: null }), porteB()] }))
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    const cartes = w.findAll('section.porte')
-    expect(cartes[0]?.findAll('select').length).toBe(1 + 1)
-    await cartes[1]?.findAll('ul.attendus select')[1]?.setValue('partiel')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/renseignerAttendu', 'POST', { id: 'INI-001', porte: 'b', code: 'hld', statut: 'partiel' })
-    await cartes[1]?.find('input[type="date"]').setValue('2027-07-01')
-    await cartes[1]?.find('input[type="date"]').trigger('change')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/planifierPorte', 'POST', { id: 'INI-001', porte: 'b', prevue: '2027-07-01' })
+  it('décision déjà ouverte : « Ouvrir DEC-xxx » remplace le menu', async () => {
+    revues = revuesDe([revueB({ decision: { id: 'DEC-040', statut: 'brouillon', titre: 'Lancement' } })])
+    const w = await monter()
+    expect(w.find('.proposer').exists()).toBe(false)
+    expect(w.find('[data-testid="decision-ouverte"]').text()).toContain('DEC-040')
   })
-  it('lecteur : rien à modifier (ni sélecteur, ni bouton, ni date) ; le serveur dit « non modifiable » et refuse le geste de proposition', async () => {
-    roles = ['lecteur']
-    const refuse = { proposer: { permis: false, raison: 'role' as const } }
-    lire.mockResolvedValue(donnees({ modifiable: false, portes: [porteA(refuse), porteB(refuse)] }))
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    expect(w.findAll('select')).toHaveLength(0)
-    expect(w.findAll('button')).toHaveLength(0)
-    expect(w.findAll('input')).toHaveLength(0)
-    expect(w.text()).toContain('Porte B · Lancement')
-  })
-  it('porteur : peut demander l\'avis et déclarer, mais ne propose pas la décision de porte (geste refusé par le serveur, rôle)', async () => {
-    roles = ['porteur']
-    lire.mockResolvedValue(donnees({ portes: [porteA(), porteB({ proposer: { permis: false, raison: 'role' } })] }))
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    expect(w.find('li.avis button').exists()).toBe(true)
-    expect(w.find('form.proposer').exists()).toBe(false)
-  })
-  it('complexité : proposition de l\'assistant en brouillon préremplie, validation humaine ; assistant indisponible : message', async () => {
-    lire.mockResolvedValue(donnees({ complexite: { valeur: null, proposee: null, validePar: null, choix: ['simple', 'moyenne', 'complexe'] } }))
+  it('complexité : une ligne quand elle est validée ; sinon proposition de l\'assistant en brouillon, validation humaine', async () => {
+    const w = await monter()
+    expect(w.find('section.porte dl').text()).toContain('Complexe')
+    expect(w.find('section.porte dl').text()).toContain('validée par')
+    validation = donnees({ complexite: { valeur: null, proposee: null, validePar: null, choix: ['simple', 'moyenne', 'complexe'] } })
     ecrire.mockResolvedValueOnce({ propose: 'moyenne', justification: 'Deux intégrations.', mode: 'propose' })
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    expect(w.text()).toContain('Complexité non renseignée')
-    const boutons = w.findAll('form.complexite button')
+    const v = await monter()
+    expect(v.text()).toContain('Complexité non renseignée')
+    const boutons = v.findAll('form.complexite button')
     await boutons[1]?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/proposerComplexite', 'POST', { id: 'INI-001' })
-    expect(w.text()).toContain('Deux intégrations.')
-    await w.find('form.complexite').trigger('submit')
+    expect(v.text()).toContain('Deux intégrations.')
+    await v.find('form.complexite').trigger('submit')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/validerComplexite', 'POST', { id: 'INI-001', complexite: 'moyenne' })
-    ecrire.mockResolvedValueOnce({ propose: null, justification: null, mode: 'indisponible' })
-    await boutons[1]?.trigger('click')
+  })
+  it('demander une revue intermédiaire : motif et précision envoyés au serveur, périmètre = toute l\'initiative', async () => {
+    const w = await monter()
+    await w.find('details.demander summary').trigger('click')
+    await w.find('details.demander select').setValue('perimetre')
+    await w.find('details.demander input').setValue('Ajout du lot L3')
+    await w.find('details.demander form').trigger('submit')
     await flushPromises()
-    expect(w.text()).toContain('L\'assistant n\'est pas disponible')
+    expect(ecrire).toHaveBeenCalledWith('commandes/preparerRevue', 'POST', { id: 'INI-001', type: 'intermediaire', motif: 'perimetre', perimetre: { portee: 'initiative' }, precision: 'Ajout du lot L3' })
+  })
+  it('alertes en phrases sur toute la largeur ; bas : Décisions et Séances tirées des revues', async () => {
+    revues = revuesDe([revueA(), revueB({ seance: { id: 'S-1', typeInstance: 'comite_dsi', date: '2027-01-26', statut: 'planifiee', jours: 40 } })])
+    const w = await monter()
+    expect(w.findAll('li.alerte')).toHaveLength(2)
+    const bas = w.find('.bas').text()
+    expect(bas).toContain('Décisions')
+    expect(bas).toContain('DEC-031')
+    expect(bas).toContain('Séances')
+    expect(bas).toContain('26/01/2027')
   })
   it('un refus du serveur s\'affiche avec son message, rien n\'est perdu', async () => {
-    lire.mockResolvedValue(donnees())
     ecrire.mockRejectedValueOnce({ data: { code: 'validation', detail: 'avis_deja_demande' }, statusCode: 400 })
-    const w = monterAvec(OngletValidation, { id: 'INI-001' })
-    await flushPromises()
-    await w.find('li.avis button').trigger('click')
+    const w = await monter()
+    await w.find('section.porte dl button').trigger('click')
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(true)
     expect(w.text()).toContain('Porte B · Lancement')

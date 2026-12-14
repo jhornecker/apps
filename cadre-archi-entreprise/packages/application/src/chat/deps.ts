@@ -5,6 +5,8 @@ import type { AssistantConversationnel } from '../ports/conversation.ts'
 import type { Assistant, JournalIa } from '../ports/assistant.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
 import type { EcrivainClasseur, LecteurClasseur } from '../ports/import.ts'
+import type { Registre } from './registre.ts'
+import type { CommandesCatalogue } from '../ports/commandes-catalogue.ts'
 
 /**
  * Dépendances du chat : le dépôt de conversations et le port conversationnel sont facultatifs (sans eux, le chat est indisponible).
@@ -16,6 +18,10 @@ export type DepsChat = DepsCollecte & {
   assistant?: Assistant | undefined
   conversations?: DepotConversations | undefined
   traces?: JournalIa | undefined
+  /** UX-E18-F07 : registre d'outils de l'assistant fourni par l'API (tools du MCP, jeton interne). Absent : registre historique, composé en direct sur les use cases. */
+  registreOutils?: Registre | undefined
+  /** UX-E18-F08 : commandes du catalogue que l'assistant peut proposer (carte, confirmation). Absent : l'outil `proposer_commande` n'est pas offert. */
+  commandes?: CommandesCatalogue | undefined
   diagnostic?: Diagnostic | undefined
   aleatoire?: Aleatoire | undefined
   lecteurDocuments?: LecteurDocuments | undefined

@@ -71,16 +71,17 @@ describe('CampagneSimplifiee (F18)', () => {
     expect(entete).toContain('enveloppe 6 000')
     expect(entete).toContain('engagé 1 050')
     expect(entete).toContain('projeté 300')
-    expect(entete).toContain('atterrissage 6 200 (+200)')
+    expect(entete).toContain('atterrissage 6 200 · dépassement 200')
     expect(w.findAll('.trimestre.evidence').map((q) => q.text())).toEqual(['T1'])
   })
 
-  it('plein : retenue ; pointillé : à placer, visible d\'office ; le bloc dit priorité, build et état', async () => {
+  it('plein : retenue ; pointillé : à placer, visible d\'office ; le bloc dit nom court, build et état (barre unique)', async () => {
     const { w } = await monter('lecture')
     expect(w.get('.bloc[data-initiative="INI-001"]').classes()).toContain('plein')
     const aPlacer = w.get('.bloc[data-initiative="INI-015"]')
     expect(aPlacer.classes()).toContain('fantome')
-    expect(net(aPlacer.text())).toContain('300 · à placer')
+    expect(aPlacer.find('.barre-temps').classes()).toContain('non_retenue')
+    expect(net(aPlacer.text())).toContain('300')
     expect(w.find('.titre').exists()).toBe(false)
   })
 
@@ -96,16 +97,16 @@ describe('CampagneSimplifiee (F18)', () => {
 
   it('un clic sur un bloc ouvre la fiche d\'arbitrage', async () => {
     const { w } = await monter('lecture')
-    await w.get('.bloc[data-initiative="INI-006"] button.corps').trigger('click')
+    await w.get('.bloc[data-initiative="INI-006"] .corps-barre').trigger('click')
     expect(w.emitted('ouvrir')).toEqual([['INI-006']])
   })
 
   it('édition : flèche droite = definirDemarrage au trimestre suivant avec l\'empreinte lue ; un « à placer » se date aussi ; la vue est relue', async () => {
     const { w, ecritures, lire } = await monter('edition')
     const appels = lire.mock.calls.length
-    await w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowRight' })
+    await w.get('.bloc[data-initiative="INI-001"] .corps-barre').trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
-    await w.get('.bloc[data-initiative="INI-015"] button.corps').trigger('keydown', { key: 'ArrowLeft' })
+    await w.get('.bloc[data-initiative="INI-015"] .corps-barre').trigger('keydown', { key: 'ArrowLeft' })
     await flushPromises()
     expect(ecritures).toEqual([
       { chemin: 'commandes/definirDemarrage', corps: { id: 'INI-001', empreinte: 'emp-INI-001', exercice: 'EXE-2027', demarrage: '2027-T2' } },
@@ -117,12 +118,12 @@ describe('CampagneSimplifiee (F18)', () => {
 
   it('lecture, bloc non déplaçable ou hors de la piste : aucun geste', async () => {
     const lecture = await monter('lecture')
-    await lecture.w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowRight' })
+    await lecture.w.get('.bloc[data-initiative="INI-001"] .corps-barre').trigger('keydown', { key: 'ArrowRight' })
     expect(lecture.ecritures).toEqual([])
     const donnees = frise()
     const edition = await monter('edition', installer({ '/roadmap': { ...donnees, bandes: [{ ...donnees.bandes[0], blocs: [bloc('INI-001', { deplacable: false })] }] } }))
-    await edition.w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowRight' })
-    await edition.w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowLeft' })
+    await edition.w.get('.bloc[data-initiative="INI-001"] .corps-barre').trigger('keydown', { key: 'ArrowRight' })
+    await edition.w.get('.bloc[data-initiative="INI-001"] .corps-barre').trigger('keydown', { key: 'ArrowLeft' })
     await flushPromises()
     expect(edition.ecritures).toEqual([])
   })
@@ -130,7 +131,7 @@ describe('CampagneSimplifiee (F18)', () => {
   it('refus du serveur : le message est affiché, rien d\'autre ne change', async () => {
     const erreur = Object.assign(new Error('refus'), { data: { erreur: { code: 'conflit_modification' } } })
     const { w } = await monter('edition', installer({ '/roadmap': frise(), 'POST commandes/definirDemarrage': erreur }))
-    await w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowRight' })
+    await w.get('.bloc[data-initiative="INI-001"] .corps-barre').trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(true)
     expect(w.emitted('modifie')).toBeUndefined()

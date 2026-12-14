@@ -167,6 +167,19 @@ def test_schema_formes_natives_textes_et_fleches() -> None:
         assert f.left >= 0 and f.top >= 0 and f.left + f.width <= prs.slide_width and f.top + f.height <= prs.slide_height
 
 
+def test_schema_technologies_sous_la_description_mode_non_dessine() -> None:
+    noeuds = [{**n, "technologies": "Java · Kafka"} if n["cle"] == "s" else n for n in DISPOSITION["noeuds"]]
+    liens = [{**DISPOSITION["liens"][0], "mode": "evenement"}, DISPOSITION["liens"][1]]
+    r = client.post("/rendu/schema", json={"niveau": "c1", "titre": "C1", "disposition": {**DISPOSITION, "noeuds": noeuds, "liens": liens}})
+    assert r.status_code == 200
+    tout = textes(r.content)
+    assert "Java · Kafka" in "\n".join(tout)
+    assert "evenement" not in "\n".join(tout)
+    boite = next(f for f in Presentation(BytesIO(r.content)).slides[0].shapes if f.name == "element-s")
+    lignes = [p.text for p in boite.text_frame.paragraphs]
+    assert lignes.index("Java · Kafka") == lignes.index("desc s") + 1
+
+
 def test_schema_c2_perimetre_et_caracteres_de_controle() -> None:
     d = {**DISPOSITION, "perimetre": {"x": 300, "y": 60, "l": 360, "h": 180}}
     d["noeuds"] = [{**d["noeuds"][0]}, {**_noeud("w", "application", 380, 100, True, "Web\x07\x00")}]
@@ -321,6 +334,38 @@ def test_dossier_porte_contient_les_faits_les_attendus_les_alertes_et_la_mention
     assert "inconnu_futur" in tout
 
 
+REVUE = {
+    "id": "INI-009-E3",
+    "motif": "budget",
+    "precision": "Surcoût de migration",
+    "nature": "supplementaire",
+    "lots": {"tous": False, "lots": [{"id": "INI-009-L1", "titre": "Socle"}, {"id": "INI-009-L2", "titre": "Portail"}]},
+    "volet": {
+        "avant": {"montant": 290000, "duree_trimestres": 4},
+        "demande": {"montant": 40000, "duree_trimestres": 1},
+        "apres": {"montant": 330000, "duree_trimestres": 5},
+        "inchange": False,
+        "decision": "en_attente",
+    },
+}
+
+
+def test_dossier_de_revue_intermediaire_montre_le_motif_les_lots_couverts_et_le_volet_budget() -> None:
+    corps = {**PORTE, "porte": "intermediaire", "libelle": "Revue intermédiaire", "etat": "prevue", "narration_par_ia": False, "avis": None, "revue": REVUE}
+    r = client.post("/rendu/dossier-porte", json=corps)
+    assert r.status_code == 200
+    tout = "\n".join(textes(r.content))
+    for attendu in ("Dossier de revue · INI-009", "Revue intermédiaire · Revue intermédiaire", "Budget", "Surcoût de migration", "Demande supplémentaire", "INI-009-L1 Socle", "Validation budgétaire", "290 000 €", "40 000 €", "À rendre en séance"):
+        assert attendu in tout
+
+
+def test_dossier_de_revue_sans_volet_ni_lots_nommes() -> None:
+    revue = {**REVUE, "volet": None, "lots": {"tous": True, "lots": []}}
+    r = client.post("/rendu/dossier-porte", json={**PORTE, "porte": "intermediaire", "narration_par_ia": False, "avis": None, "revue": revue})
+    assert r.status_code == 200
+    assert "Tous les lots" in "\n".join(textes(r.content))
+
+
 def test_dossier_porte_sans_assistant_le_dit() -> None:
     r = client.post("/rendu/dossier-porte", json={**PORTE, "narration_par_ia": False, "avis": {"requis": True, "decision": "DEC-017", "avis": "favorable"}, "alertes": []})
     tout = "\n".join(textes(r.content))
@@ -393,7 +438,7 @@ ROADMAP = {
         {"genre": "portefeuille", "code": None, "libelle": None, "lignes": [ligne("INI-041", "Migration ERP", "2027-T2", 5, situation="non_retenue")]},
     ],
     "a_dater": [
-        {"initiative": "INI-050", "titre": "Chantier sans date", "portefeuille": "Digital", "date_souhaitee": "2027-09-01"},
+        {"initiative": "INI-050", "titre": "Chantier sans date", "portefeuille": "Digital", "date_souhaitee": "2027-T3"},
         {"initiative": "INI-051", "titre": "Autre chantier", "portefeuille": None, "date_souhaitee": None},
     ],
 }
@@ -439,7 +484,7 @@ def test_roadmap_bandes_priorite_sans_budget_et_sans_portefeuille() -> None:
 
 def test_roadmap_bloc_a_dater_avec_date_souhaitee() -> None:
     tout = "\n".join(textes(client.post("/rendu/roadmap", json=ROADMAP).content))
-    assert "À dater (2)" in tout and "INI-050" in tout and "souhaité 2027-09-01" in tout and "sans date souhaitée" in tout
+    assert "À dater (2)" in tout and "INI-050" in tout and "souhaité 2027-T3" in tout and "sans date souhaitée" in tout
     assert "(Digital)" in tout and "(Sans portefeuille)" in tout
 
 

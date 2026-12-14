@@ -32,7 +32,7 @@ const texte = computed((): string => {
   if (r.genre === 'atterrissage') return t('budget.arbitrer.atterrissage', { disponible: k(props.grille.atterrissage.disponible), total: k(props.grille.atterrissage.total) })
   return ''
 })
-// Dépassement de l'enveloppe annuelle : « dépassement 167 K€ » en rouge, sans signe moins (PNG proposition-mixte-v2).
+// Dépassement de l'enveloppe annuelle : « dépassement 167 k€ » en rouge, sans signe moins (PNG proposition-mixte-v2).
 const depassement = computed((): string | null => (annuelle.value && props.repere.genre === 'base' && props.repere.reste !== null && props.repere.reste < 0 ? k(-props.repere.reste) : null))
 const bloc = computed(() => (props.repere.genre === 'bloc' ? props.repere.bloc : null))
 // Version A (PNG 12) : Enveloppe / Retenu / Reste, CAPEX et OPEX sous chaque chiffre ; seulement quand le serveur sert la ventilation (option de l'exercice active).

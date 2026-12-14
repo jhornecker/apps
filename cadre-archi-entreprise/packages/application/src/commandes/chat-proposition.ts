@@ -362,6 +362,7 @@ const controlerModifiable = (courante: Proposition, jeton: string): ErreurComman
   if (courante.modification !== null) return validation('proposition', 'modification_non_modifiable')
   if (courante.creation !== null) return validation('proposition', 'creation_non_modifiable')
   if (courante.masse !== null) return validation('proposition', 'masse_non_modifiable')
+  if (courante.commande !== null) return validation('proposition', 'commande_non_modifiable')
   return null
 }
 

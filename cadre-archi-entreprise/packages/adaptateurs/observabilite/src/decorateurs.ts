@@ -68,6 +68,8 @@ export class RenduObservable implements RenduDocuments {
   slideDecision(d: { readonly adr: DonneesAdr }) { return this.mesurer('slide_decision', () => this.interne.slideDecision(d)) }
   packRevue(d: DonneesPackRevue) { return this.mesurer('pack_revue', () => this.interne.packRevue(d)) }
   slideObjet(d: DonneesSlideObjet) { return this.mesurer('slide_objet', () => this.interne.slideObjet(d)) }
+  /** Lecture, pas un document rendu : hors des mesures de rendu (`DOCUMENTS_RENDUS`), délégation telle quelle. */
+  lireDiapositive(d: { readonly pptx: Uint8Array; readonly diapositive: number }) { return this.interne.lireDiapositive(d) }
 }
 
 /**

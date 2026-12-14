@@ -1,11 +1,19 @@
 name: cadre-ci
 
+# CI à deux vitesses.
+#  - PR vers une branche commune (epic/**, lot/**…) : CIBLÉE. Lint des fichiers touchés, types des paquets touchés (et de ceux qui
+#    en dépendent), tests liés aux fichiers touchés. Python, infra et images seulement si leurs dossiers changent.
+#  - PR vers develop-cadre, push sur develop-cadre, lancement manuel : COMPLÈTE (lint, types, tous les tests, architecture,
+#    audit des dépendances, Python, infra, images).
+# La logique de ciblage est dans cadre-archi-entreprise/scripts/ci-cibler.sh (testable en local).
+
 on:
   push:
-    branches: [develop-cadre, 'epic/**', 'lot/**']
+    branches: [develop-cadre, 'epic/**']
     paths: ['cadre-archi-entreprise/**', '.github/workflows/cadre-ci.yml']
   pull_request:
     paths: ['cadre-archi-entreprise/**', '.github/workflows/cadre-ci.yml']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,11 +27,48 @@ defaults:
     working-directory: cadre-archi-entreprise
 
 jobs:
-  verifications:
+  cibler:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.c.outputs.mode }}
+      base: ${{ steps.c.outputs.base }}
+      code: ${{ steps.c.outputs.code }}
+      python: ${{ steps.c.outputs.python }}
+      infra: ${{ steps.c.outputs.infra }}
+      images: ${{ steps.c.outputs.images }}
+      dependances: ${{ steps.c.outputs.dependances }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: c
+        env:
+          EVENEMENT: ${{ github.event_name }}
+          BRANCHE_CIBLE_PR: ${{ github.base_ref }}
+          BRANCHE: ${{ github.ref_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          AVANT_PUSH: ${{ github.event.before }}
+        run: |
+          mode=cible; base="$AVANT_PUSH"
+          if [ "$EVENEMENT" = workflow_dispatch ]; then mode=complet; fi
+          if [ "$EVENEMENT" = pull_request ]; then base="$BASE_PR"; [ "$BRANCHE_CIBLE_PR" = develop-cadre ] && mode=complet; fi
+          if [ "$EVENEMENT" = push ] && [ "$BRANCHE" = develop-cadre ]; then mode=complet; fi
+          echo "Mode demandé : $mode (base : ${base:-aucune})"
+          scripts/ci-cibler.sh "$mode" "$base"   # écrit dans $GITHUB_OUTPUT
+
+  verifications:
+    needs: cibler
+    if: needs.cibler.outputs.code == 'true' || needs.cibler.outputs.dependances == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MODE: ${{ needs.cibler.outputs.mode }}
+      BASE: ${{ needs.cibler.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Lockfile obligatoire
         run: test -f pnpm-lock.yaml || { echo "::error::pnpm-lock.yaml est obligatoire"; exit 1; }
       - uses: pnpm/action-setup@v4
@@ -35,14 +80,41 @@ jobs:
           cache: pnpm
           cache-dependency-path: cadre-archi-entreprise/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
+      - name: Lint
+        run: |
+          if [ "$MODE" = cible ]; then
+            scripts/ci-fichiers-lint.sh "$BASE" > /tmp/fichiers-lint.txt
+            echo "Lint ciblé : $(wc -l < /tmp/fichiers-lint.txt) fichier(s)"
+            if [ -s /tmp/fichiers-lint.txt ]; then
+              xargs -a /tmp/fichiers-lint.txt pnpm exec eslint --max-warnings 0 --no-warn-ignored
+            fi
+          else
+            pnpm lint
+          fi
+      - name: Types
+        run: |
+          if [ "$MODE" = cible ]; then
+            # `...[base]` = paquets touchés ET paquets qui en dépendent.
+            pnpm -r --workspace-concurrency=1 --filter "...[$BASE]" typecheck
+          else
+            pnpm typecheck
+          fi
+      - name: Tests
+        run: |
+          if [ "$MODE" = cible ]; then
+            # Seulement les tests qui importent (directement ou non) un fichier touché.
+            pnpm exec vitest run --changed "$BASE"
+          else
+            pnpm test
+          fi
       - run: pnpm depcruise
       - name: Audit des dépendances (échec dès une vulnérabilité haute)
+        if: needs.cibler.outputs.dependances == 'true' || needs.cibler.outputs.mode != 'cible'
         run: pnpm audit --audit-level high
 
   rendu-python:
+    needs: cibler
+    if: needs.cibler.outputs.python == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -59,6 +131,8 @@ jobs:
       - run: python -m pytest -q
 
   infrastructure:
+    needs: cibler
+    if: needs.cibler.outputs.infra == 'true'
     # Hub et spawner multi-client : projets npm autonomes, hors du workspace pnpm (le hub réutilise le spawner par chemin relatif).
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -81,7 +155,8 @@ jobs:
   images:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [verifications, rendu-python]
+    needs: [cibler, verifications, rendu-python]
+    if: ${{ !cancelled() && !failure() && needs.cibler.outputs.images == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build

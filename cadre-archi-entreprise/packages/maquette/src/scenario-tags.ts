@@ -28,7 +28,7 @@ const viserGaps = async (routeur: Routeur, identite: Identite, idDe: (code: stri
     for (const code of codes) {
       const enjeu = idDe(code)
       if (enjeu === undefined) continue
-      const gaps = (await routeur.appeler('GET', `/objets?type=gap&enjeu=${enjeu}`, undefined, identite))?.corps as { id: string }[] | undefined
+      const gaps = (await routeur.appeler('GET', `/objects?type=gap&enjeu=${enjeu}`, undefined, identite))?.corps as { id: string }[] | undefined
       const gap = gaps?.[0]?.id
       if (gap === undefined) continue
       await routeur.appeler('POST', '/commandes/lierInitiative', { id: ini, action: 'ajouter', lien: { type: 'vise', cible: gap, niveau: 'contribue' } }, identite)
@@ -56,7 +56,7 @@ export const jouerScenarioTags = async (routeur: Routeur, horloge: HorlogeMaquet
     const r = await routeur.appeler('POST', '/commandes/modifierObjet', { id, champs: { tags: [...tags] } }, identite)
     if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_tags: ${id} -> ${JSON.stringify(r?.corps)}`)
   }
-  const arbre = (await routeur.appeler('GET', '/enjeux/arbre', undefined, identite))?.corps as Arbre | undefined
+  const arbre = (await routeur.appeler('GET', '/stakes/tree', undefined, identite))?.corps as Arbre | undefined
   const idDe = (code: string): string | undefined => arbre?.strategiques.flatMap((s) => [s, ...s.operationnels]).find((e) => e.code === code)?.id
   await viserGaps(routeur, identite, idDe)
   await lierEnjeux(routeur, identite, idDe)

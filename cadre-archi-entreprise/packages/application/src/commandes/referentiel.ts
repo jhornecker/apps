@@ -209,8 +209,8 @@ export type ChampsApplication = {
   titre?: string | undefined
   statut?: Application['statut'] | undefined
   domaine?: string | null | undefined
-  responsableMetier?: string | null | undefined
-  responsableIt?: string | null | undefined
+  responsableMetier?: PersonneDesignee | null | undefined
+  responsableIt?: PersonneDesignee | null | undefined
   nature?: Application['nature'] | undefined
   editeur?: string | null | undefined
   version?: string | null | undefined

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
+import BarreTemps, { type EtatBarre } from '~/components/socle/BarreTemps.vue'
 import Infobulle from '~/components/socle/Infobulle.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
@@ -12,12 +14,13 @@ import type { BandeLectureApi, LigneRoadmapApi, LotRoadmapApi } from '~/utils/ro
 
 /**
  * Vues Simple et Détaillée de la Roadmap (UX-E12-L2) : une bande par portefeuille (avec Budget) ou par priorité (sans), une rangée par initiative
- * (barre pleine : retenue ; hachurée : projetée ; grisée : non retenue) et, en Détaillée, une rangée par lot (équipe dans la barre, pointillé : « à la
+ * (barre unique du socle : pleine = planifiée ; contour = retenue ; pointillé = non retenue) et, en Détaillée, une rangée par lot (équipe dans la barre, pointillé : « à la
  * suite », contour rouge : avant le démarrage). Les placements, les situations et les badges viennent du serveur ; ici, de la géométrie et des textes.
  */
 const props = defineProps<{ ecarts?: ReadonlyMap<string, LigneEcartEquipesApi> | undefined; trimestreEcart?: string | undefined; bandes: readonly BandeLectureApi[]; trimestres: readonly string[]; annee: number; detail: boolean; libellePortefeuille: (code: string) => string; libelleTrimestre: (t: string) => string }>()
 const emit = defineEmits<{ equipes: [portefeuille: string] }>()
 const { t } = useI18n()
+const f = useFormatBudget()
 
 type Rangee = { cle: string; ligne: LigneRoadmapApi; lot: LotRoadmapApi | null }
 const rangees = (b: BandeLectureApi): readonly Rangee[] => b.lignes.flatMap((ligne) => [
@@ -30,122 +33,125 @@ const nomBande = (b: BandeLectureApi): string => (b.genre === 'priorite' ? t(`ro
 const teinteBande = (b: BandeLectureApi): number => b.lignes[0]?.teinte ?? 0
 const place = (debut: string, duree: number) => placeDansFenetre(props.trimestres, debut, duree)
 const vide = computed(() => props.bandes.length === 0)
-const texteBarre = (l: LigneRoadmapApi): string => (l.situation === null ? (l.portefeuille === null ? t('roadmap.sans_portefeuille') : props.libellePortefeuille(l.portefeuille)) : t(`roadmap.situation.${l.situation}`))
-const classeBarre = (l: LigneRoadmapApi): string => (l.situation === null ? 'retenue' : l.situation)
+const texteBarre = (l: LigneRoadmapApi): string => l.titre
+const etatBarre = (l: LigneRoadmapApi): EtatBarre => (l.situation === 'non_retenue' ? 'non_retenue' : l.situation === 'projetee' ? 'retenue' : 'planifiee')
 const etiquetteBarre = (titre: string, debut: string, fin: string, situation: string): string => `${titre}, ${props.libelleTrimestre(debut)} → ${props.libelleTrimestre(fin)}${situation === '' ? '' : `, ${situation}`}`
 </script>
 
 <template>
-  <PisteTrimestres
-    class="piste-roadmap"
-    :annee="annee"
-    :trimestres="trimestres"
-    :bandes="bandesPiste"
-    :vide="vide"
-    par-rangee
-  >
-    <template #etiquette="{ index }">
-      <strong
-        class="ligne-etiquette nom-bande"
-        :class="`teinte-${String(teinteBande(bandeDe(index)))}`"
-      >
-        <PastillePriorite
-          v-if="bandeDe(index).genre === 'priorite'"
-          :priorite="(bandeDe(index).code ?? 'p3') as PrioriteApi"
-        />
-        <i
-          v-else
-          class="point"
-          aria-hidden="true"
-        />
-        {{ nomBande(bandeDe(index)) }}
-        <button
-          v-if="bandeDe(index).genre === 'portefeuille' && bandeDe(index).code !== null && ecarts !== undefined && trimestreEcart !== undefined"
-          type="button"
-          class="ouvrir-equipes"
-          :aria-label="t('budget.exercice_budgetaire.popin.titre', { portefeuille: nomBande(bandeDe(index)) })"
-          @click="emit('equipes', bandeDe(index).code as string)"
+  <div class="roadmap-lignes">
+    <PisteTrimestres
+      class="piste-roadmap"
+      :annee="annee"
+      :trimestres="trimestres"
+      :bandes="bandesPiste"
+      :vide="vide"
+      par-rangee
+    >
+      <template #etiquette="{ index }">
+        <strong
+          class="ligne-etiquette nom-bande"
+          :class="`teinte-${String(teinteBande(bandeDe(index)))}`"
         >
-          <PastilleEcartEquipes
-            :ligne="ecarts.get(bandeDe(index).code as string)"
-            :trimestre="trimestreEcart"
-            court
-            annuel
+          <PastillePriorite
+            v-if="bandeDe(index).genre === 'priorite'"
+            :priorite="(bandeDe(index).code ?? 'p3') as PrioriteApi"
           />
-        </button>
-      </strong>
-      <span
-        v-for="r in rangees(bandeDe(index))"
-        :key="r.cle"
-        class="ligne-etiquette"
-        :class="{ sous: r.lot !== null }"
-      >
-        <IdLink
-          :id="r.lot?.lot ?? r.ligne.initiative"
-          :titre="r.lot?.titre ?? r.ligne.titre"
-          en-ligne
-        />
-        <Infobulle
-          v-if="r.lot === null && r.ligne.dependances"
-          :titre="t('roadmap.dependance.badge', { n: r.ligne.dependances.nombre }, r.ligne.dependances.nombre)"
+          <i
+            v-else
+            class="point"
+            aria-hidden="true"
+          />
+          {{ nomBande(bandeDe(index)) }}
+          <button
+            v-if="bandeDe(index).genre === 'portefeuille' && bandeDe(index).code !== null && ecarts !== undefined && trimestreEcart !== undefined"
+            type="button"
+            class="ouvrir-equipes"
+            :aria-label="t('budget.exercice_budgetaire.popin.titre', { portefeuille: nomBande(bandeDe(index)) })"
+            @click="emit('equipes', bandeDe(index).code as string)"
+          >
+            <PastilleEcartEquipes
+              :ligne="ecarts.get(bandeDe(index).code as string)"
+              :trimestre="trimestreEcart"
+              court
+              annuel
+            />
+          </button>
+        </strong>
+        <span
+          v-for="r in rangees(bandeDe(index))"
+          :key="r.cle"
+          class="ligne-etiquette"
+          :class="{ sous: r.lot !== null }"
         >
-          <span
-            class="badge"
-            role="img"
-            :aria-label="t('roadmap.dependance.badge', { n: r.ligne.dependances.nombre }, r.ligne.dependances.nombre)"
-          >{{ r.ligne.dependances.nombre }}</span>
-        </Infobulle>
-      </span>
-    </template>
-    <template #vide>
-      {{ t('roadmap.vide') }}
-    </template>
-    <template #bande="{ index, rangee }">
-      <template
-        v-for="(r, k) in rangees(bandeDe(index))"
-        :key="r.cle"
-      >
-        <template v-if="r.lot === null">
-          <div
-            v-if="place(r.ligne.debut, r.ligne.duree)"
-            class="barre"
-            :class="[`teinte-${String(r.ligne.teinte)}`, classeBarre(r.ligne), { 'coupe-avant': place(r.ligne.debut, r.ligne.duree)?.coupeAvant, 'coupe-apres': place(r.ligne.debut, r.ligne.duree)?.coupeApres }]"
-            role="img"
-            :aria-label="etiquetteBarre(`${r.ligne.initiative} ${r.ligne.titre}`, r.ligne.debut, r.ligne.fin, r.ligne.situation === null ? '' : t(`roadmap.situation.${r.ligne.situation}`))"
-            :style="{ gridColumn: `${String(place(r.ligne.debut, r.ligne.duree)?.colonne ?? 1)} / span ${String(place(r.ligne.debut, r.ligne.duree)?.etendue ?? 1)}`, gridRow: String(rangee + 1 + k) }"
+          <IdLink
+            :id="r.lot?.lot ?? r.ligne.initiative"
+            :titre="r.lot?.titre ?? r.ligne.titre"
+            en-ligne
+          />
+          <Infobulle
+            v-if="r.lot === null && r.ligne.dependances"
+            :titre="t('roadmap.dependance.badge', { n: r.ligne.dependances.nombre }, r.ligne.dependances.nombre)"
           >
-            {{ texteBarre(r.ligne) }}
-          </div>
-          <span
-            v-else
-            class="hors"
-            :style="{ gridRow: String(rangee + 1 + k) }"
-          >{{ t('roadmap.hors_fenetre') }}</span>
-        </template>
-        <template v-else>
-          <div
-            v-if="place(r.lot.debut, r.lot.duree)"
-            class="barre lot"
-            :class="[`teinte-${String(r.ligne.teinte)}`, { suite: r.lot.aLaSuite, alerte: r.lot.avantDemarrage, 'coupe-avant': place(r.lot.debut, r.lot.duree)?.coupeAvant, 'coupe-apres': place(r.lot.debut, r.lot.duree)?.coupeApres }]"
-            role="img"
-            :aria-label="etiquetteBarre(`${r.lot.lot} ${r.lot.titre}`, r.lot.debut, r.lot.fin, [r.lot.equipe ?? '', r.lot.aLaSuite ? t('roadmap.lot.a_la_suite') : '', r.lot.avantDemarrage ? t('roadmap.lot.avant_demarrage') : ''].filter((s) => s !== '').join(', '))"
-            :style="{ gridColumn: `${String(place(r.lot.debut, r.lot.duree)?.colonne ?? 1)} / span ${String(place(r.lot.debut, r.lot.duree)?.etendue ?? 1)}`, gridRow: String(rangee + 1 + k) }"
-          >
-            {{ r.lot.equipe ?? '' }}<span
-              v-if="r.lot.avantDemarrage"
-              :title="t('roadmap.lot.avant_demarrage')"
-              aria-hidden="true"
-            > {{ t('roadmap.glyphe.adherence') }}</span>
-          </div>
-          <span
-            v-else
-            class="hors"
-            :style="{ gridRow: String(rangee + 1 + k) }"
-          >{{ t('roadmap.hors_fenetre') }}</span>
+            <span
+              class="badge"
+              role="img"
+              :aria-label="t('roadmap.dependance.badge', { n: r.ligne.dependances.nombre }, r.ligne.dependances.nombre)"
+            >{{ r.ligne.dependances.nombre }}</span>
+          </Infobulle>
+        </span>
+      </template>
+      <template #vide>
+        {{ t('roadmap.vide') }}
+      </template>
+      <template #bande="{ index, rangee }">
+        <template
+          v-for="(r, k) in rangees(bandeDe(index))"
+          :key="r.cle"
+        >
+          <template v-if="r.lot === null">
+            <BarreTemps
+              v-if="place(r.ligne.debut, r.ligne.duree)"
+              :etat="etatBarre(r.ligne)"
+              :teinte="r.ligne.teinte"
+              :texte="texteBarre(r.ligne)"
+              :montant="r.ligne.montantExercice === null ? undefined : f.formaterK(r.ligne.montantExercice)"
+              :detail="etiquetteBarre(`${r.ligne.initiative} ${r.ligne.titre}`, r.ligne.debut, r.ligne.fin, r.ligne.situation === null ? '' : t(`situation_exercice.situation.${r.ligne.situation}`))"
+              :coupe-avant="place(r.ligne.debut, r.ligne.duree)?.coupeAvant"
+              :coupe-apres="place(r.ligne.debut, r.ligne.duree)?.coupeApres"
+              :style="{ gridColumn: `${String(place(r.ligne.debut, r.ligne.duree)?.colonne ?? 1)} / span ${String(place(r.ligne.debut, r.ligne.duree)?.etendue ?? 1)}`, gridRow: String(rangee + 1 + k) }"
+            />
+            <span
+              v-else
+              class="hors"
+              :style="{ gridRow: String(rangee + 1 + k) }"
+            >{{ t('roadmap.hors_fenetre') }}</span>
+          </template>
+          <template v-else>
+            <div
+              v-if="place(r.lot.debut, r.lot.duree)"
+              class="barre lot"
+              :class="[`teinte-${String(r.ligne.teinte)}`, { suite: r.lot.aLaSuite, alerte: r.lot.avantDemarrage, 'coupe-avant': place(r.lot.debut, r.lot.duree)?.coupeAvant, 'coupe-apres': place(r.lot.debut, r.lot.duree)?.coupeApres }]"
+              role="img"
+              :aria-label="etiquetteBarre(`${r.lot.lot} ${r.lot.titre}`, r.lot.debut, r.lot.fin, [r.lot.equipe ?? '', r.lot.aLaSuite ? t('roadmap.lot.a_la_suite') : '', r.lot.avantDemarrage ? t('roadmap.lot.avant_demarrage') : ''].filter((s) => s !== '').join(', '))"
+              :style="{ gridColumn: `${String(place(r.lot.debut, r.lot.duree)?.colonne ?? 1)} / span ${String(place(r.lot.debut, r.lot.duree)?.etendue ?? 1)}`, gridRow: String(rangee + 1 + k) }"
+            >
+              {{ r.lot.equipe ?? '' }}<span
+                v-if="r.lot.avantDemarrage"
+                :title="t('roadmap.lot.avant_demarrage')"
+                aria-hidden="true"
+              > {{ t('roadmap.glyphe.adherence') }}</span>
+            </div>
+            <span
+              v-else
+              class="hors"
+              :style="{ gridRow: String(rangee + 1 + k) }"
+            >{{ t('roadmap.hors_fenetre') }}</span>
+          </template>
         </template>
       </template>
-    </template>
-  </PisteTrimestres>
+    </PisteTrimestres>
+  </div>
 </template>
 
 <style scoped>
@@ -170,8 +176,6 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
   --c: var(--portefeuille-0); z-index: 1; min-width: 0; margin: 0.25rem 0.1rem; padding: 0 0.45rem; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
   font-size: 0.76rem; font-weight: 600; border-radius: var(--rayon-petit); color: var(--bloc-retenu-texte); background: linear-gradient(var(--bloc-retenu-voile), var(--bloc-retenu-voile)), var(--c);
 }
-.barre.projetee { background: repeating-linear-gradient(135deg, var(--graphe-hachure) 0 6px, transparent 6px 12px), linear-gradient(var(--bloc-retenu-voile), var(--bloc-retenu-voile)), var(--c); }
-.barre.non_retenue { color: var(--texte-secondaire); background: var(--surface-douce); border: 1px dashed var(--c); }
 .barre.lot { margin: 0.4rem 0.1rem; font-weight: 500; opacity: 0.85; }
 .barre.suite { outline: 2px dashed color-mix(in srgb, var(--bloc-retenu-texte) 75%, transparent); outline-offset: -3px; }
 .barre.alerte { box-shadow: 0 0 0 2px var(--statut-ecart); }

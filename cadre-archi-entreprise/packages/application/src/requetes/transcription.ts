@@ -3,6 +3,7 @@ import { charger, validation, type DepsEcriture, type ErreurCommande } from '../
 import type { SourcesTranscriptions } from '../ports/transcriptions.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { nomsDes, type DepsNoms, type NomsAffiches } from './noms.ts'
 import { empreinteTranscription, nomTranscription, transcriptionDepuisMarkdown } from '../transcriptions/stockage.ts'
 
 export type VueTranscription = { readonly transcription: Transcription; readonly piece: PieceJointe; readonly empreinte: string }
@@ -22,12 +23,15 @@ export const lireTranscription = async (
 
 /** Requête : transcription d'une revue, pour l'architecte et le décideur. Une pièce illisible est une erreur, pas une absence. */
 export const lireTranscriptionRevue =
-  (deps: DepsEcriture & { documents: StockageDocuments }) =>
-  async (entree: { revue: InstanceId }): Promise<Result<VueTranscription | null, ErreurCommande>> => {
+  (deps: DepsEcriture & DepsNoms & { documents: StockageDocuments }) =>
+  async (entree: { revue: InstanceId }): Promise<Result<(VueTranscription & { readonly noms: NomsAffiches }) | null, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireTranscriptionRevue', entree.revue)
     if (!acces.ok) return acces
     const revue = await charger(deps.depot, entree.revue, 'instance')
-    return revue.ok ? lireTranscription(deps, revue.valeur) : revue
+    if (!revue.ok) return revue
+    const vue = await lireTranscription(deps, revue.valeur)
+    // Le nom de la personne qui a importé la transcription (famille A, annuaire-partout-suite § 2.1).
+    return vue.ok ? ok(vue.valeur === null ? null : { ...vue.valeur, noms: await nomsDes(deps, [vue.valeur.transcription.importePar]) }) : vue
   }
 
 /** Fournisseurs configurés et fournisseur proposé par défaut (Teams quand il est configuré, sinon le dépôt manuel). */

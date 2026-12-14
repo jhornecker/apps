@@ -136,6 +136,7 @@ export const tableauDepuisFeuille = (f: Feuille): Result<TableauLu, RefusLecture
 export const ouvrirClasseur = async (deps: DepsChat, proprietaire: string, conversation: Conversation, fichier: FichierId): Promise<Result<Classeur, RefusLecture>> => {
   const meta = conversation.fichiers.find((f) => f.id === fichier)
   if (meta === undefined) return refus('source_illisible')
+  if (meta.retireLe !== null) return refus('fichier_retire')
   const lecteur = meta.format === 'xlsx' ? deps.lecteur : meta.format === 'csv' ? deps.lecteurCsv : undefined
   if (lecteur === undefined) return refus('source_illisible')
   const octets = await deps.conversations?.lireFichier(proprietaire, conversation.id, fichier)
@@ -157,6 +158,7 @@ export const lireTableau = async (
   }
   const meta = conversation.fichiers.find((f) => f.id === ref.fichier)
   if (meta === undefined) return refus('source_illisible')
+  if (meta.retireLe !== null) return refus('fichier_retire')
   if (meta.format === 'xlsx' || meta.format === 'csv') {
     const classeur = ouvert === undefined ? await ouvrirClasseur(deps, proprietaire, conversation, ref.fichier) : ok(ouvert)
     if (!classeur.ok) return classeur

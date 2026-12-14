@@ -66,11 +66,13 @@ import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsu
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
+import { decrireTypeSaisie } from './requetes/decrire-type.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
-import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, proposerComplexite, proposerPorte, renseignerAttendu, validerComplexite } from './commandes/validation.ts'
+import { marquerInitiativeLivree, proposerComplexite, validerComplexite } from './commandes/validation.ts'
 import { lireValidation } from './requetes/validation.ts'
 import { lireGestesDecision } from './requetes/gestes-decision.ts'
-import { preparerDossierPorte } from './commandes/dossier-porte.ts'
+import { preparerDossierRevue } from './commandes/dossier-porte.ts'
+import { composerRevues } from './commandes/revues-composition.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { declarerDependance, retirerDependance } from './commandes/dependances.ts'
 import { lireDependancesInitiative, lireDependancesNonTenues } from './requetes/dependances.ts'
@@ -94,6 +96,9 @@ import { definirPerimetre } from './commandes/perimetres.ts'
 import { noterVisite } from './commandes/noter-visite.ts'
 import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
 import { commenterIdee, deposerIdee, ecarterIdee, incorporerIdee, joindreDocumentIdee, modifierIdee, passerIdee, remettreALEtude, soutenirIdee } from './commandes/ideation.ts'
+import { annulerFusionIdee, fusionnerIdees, lierIdees, separerIdees } from './rapprochement/idees.ts'
+import { annulerFusionInitiative, fusionnerInitiatives, lierInitiatives, separerInitiatives } from './rapprochement/initiatives.ts'
+import { doublonsInitiatives, ideesProchesDuTexte, rapprochementIdee } from './rapprochement/lectures.ts'
 import { enjeuxPourIdees, lireDocumentIdee, lireIdee, listerIdees, mesMatchs, piocherIdees } from './requetes/ideation.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
@@ -123,7 +128,9 @@ import {
 } from './commandes/notifications.ts'
 import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, qualifierDepuisEdb } from './commandes/assistant.ts'
-import { genererSchema, regenererSchema } from './commandes/schemas.ts'
+import { proposerMiseEnPageSchema } from './commandes/schemas-mise-en-page.ts'
+import { reconstruireSchemaDepuisFichier } from './commandes/schemas-import.ts'
+import { enregistrerSchema, genererSchema, regenererSchema, retirerCibleSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
 import { importerTranscription } from './commandes/transcription.ts'
 import { appliquerIssuesRetenues, proposerIssuesDepuisTranscription, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
@@ -134,7 +141,12 @@ import { lireInvitationRevue } from './requetes/invitation.ts'
 import { lireJurisprudence } from './requetes/jurisprudence.ts'
 import { proposerDecisionsComparables } from './commandes/jurisprudence-assistant.ts'
 import { lireSchema } from './requetes/schema.ts'
+import { err, type Result } from '@cadre/domaine'
+import { validation, type ErreurCommande } from './commandes/commun.ts'
 import { creerRegistre } from './chat/registre.ts'
+import { creerOutilProposerCommande } from './chat/outils-commande.ts'
+import { confirmerCommande, type ExecuterCommande } from './commandes/chat-commande.ts'
+import { simulerAvec, type ResultatSimulation } from './simulation/jouer.ts'
 import { extensionsActives } from './extensions.ts'
 import { creerConversation, envoyerMessage, supprimerConversation, type ConfirmerEnAttente } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
@@ -157,9 +169,20 @@ import { lireNotationApplication, lireSeuilsNotation } from './requetes/notation
 import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
 import { retenirNotes } from './commandes/retenir-notes.ts'
 import { noterApplication } from './commandes/noter-application.ts'
+import { ouvrirNcDepuisVerdict } from './commandes/ouvrir-nc-depuis-verdict.ts'
+import { exporterSchemaApplication } from './requetes/exporter-schema-application.ts'
+import { importerGrapheMarkdownApplication, modifierGrapheApplication, trancherContradictionApplication, validerGrapheApplication } from './commandes/graphe-application.ts'
+import { noterAdequationFonctionnelle, noterAdequationTechnique } from './commandes/noter-adequation.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
+import { creerDonneeMaitre } from './commandes/creer-donnee-maitre.ts'
+import { modifierDonneeMaitre } from './commandes/modifier-donnee-maitre.ts'
+import { enregistrerCirculation, retirerCibleCirculation } from './commandes/enregistrer-circulation.ts'
+import { proposerMiseEnPageCirculation } from './commandes/proposer-mise-en-page-circulation.ts'
+import { reconstruireCirculationDepuisFichier } from './commandes/reconstruire-circulation.ts'
+import { restaurerDonneeMaitre, retirerDonneeMaitre } from './commandes/retirer-donnee-maitre.ts'
+import { listerDonneesMaitres, lireDonneeMaitre } from './requetes/donnees-maitres.ts'
 import { modifierTechnologie } from './commandes/modifier-technologie.ts'
 import { rattacherTechnologie } from './commandes/rattacher-technologie.ts'
 import { rechercherProduitsEndoflife } from './requetes/rechercher-produits.ts'
@@ -169,26 +192,12 @@ import { retirerVersion } from './commandes/retirer-version.ts'
 import { synchroniserTechnologies } from './commandes/synchroniser-technologies.ts'
 import { lireCatalogueTechnologies } from './requetes/catalogue-technologies.ts'
 import { lireTechnologie } from './requetes/lire-technologie.ts'
-import { noterArchitecture } from './commandes/noter-architecture.ts'
 import { demanderPropositionsNotation, ecarterPropositionNotation, retenirPropositionsNotation } from './commandes/propositions-notation.ts'
-import { ecarterVerdictPropose, proposerVerdicts, retenirVerdictsProposes } from './commandes/verdicts-proposes.ts'
+import { ecarterVerdictProposeApplication, proposerVerdictsApplication, retenirVerdictsProposesApplication } from './commandes/verdicts-proposes-application.ts'
 import { appliquerImportNotation, exporterNotationParc, previsualiserImportNotation } from './commandes/import-notation.ts'
-import { evaluerFamilles } from './commandes/evaluer-familles.ts'
-import { lancerEvaluation } from './commandes/lancer-evaluation.ts'
-import { modifierGraphe } from './commandes/modifier-graphe.ts'
-import { importerGrapheMarkdown } from './commandes/importer-graphe-markdown.ts'
-import { trancherContradiction } from './commandes/trancher-contradiction.ts'
-import { validerGraphe } from './commandes/valider-graphe.ts'
-import { enregistrerVerdict } from './commandes/enregistrer-verdict.ts'
-import { creerNcDepuisEvaluation } from './commandes/creer-nc-depuis-evaluation.ts'
-import { redigerAdrEvaluation } from './commandes/rediger-adr-evaluation.ts'
-import { validerEvaluation } from './commandes/valider-evaluation.ts'
-import { lireNoteArchitecture } from './requetes/lire-note-architecture.ts'
 import { lireCarteTime, lireNotationParc } from './requetes/notation-parc.ts'
+import { apercuAdequationFonctionnelle, apercuAdequationTechnique, lireAdequationFonctionnelle, lireAdequationTechnique, lireSyntheseAdequation } from './requetes/adequation.ts'
 import { apercuNotation, lireOngletNotation, lireSyntheseNotation } from './requetes/onglet-notation.ts'
-import { lireEvaluation } from './requetes/lire-evaluation.ts'
-import { lireOngletEvaluations, listerEvaluations } from './requetes/lister-evaluations.ts'
-import { telechargerSchemaEvaluation } from './requetes/telecharger-schema-evaluation.ts'
 import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
 import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
 import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
@@ -205,7 +214,7 @@ import type { DepsApplication } from './deps-application.ts'
 export const composerUseCases = (deps: DepsApplication) => {
   const base = composerBase(deps)
   // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
-  const registre = creerRegistre(base, extensionsActives(deps))
+  const registre = deps.registreOutils ?? creerRegistre(base, extensionsActives(deps))
   // Cas d'usage appelés à la confirmation : chaque écriture porte la trace de la saisie de l'assistant (`canal`, `saisie`, UX-E13-L1).
   const casTraces = (trace: TraceSaisie) => composerBase({ ...deps, depot: tracerSaisie(deps.depot, trace) })
   // Le « oui » tapé : le code confirme la proposition en attente (création ou modification), canal `saisie`, sans appeler le modèle.
@@ -214,8 +223,24 @@ export const composerUseCases = (deps: DepsApplication) => {
   const confirmerCreation = confirmerProposition(deps, casTraces, casPrealables)
   const confirmerEdition = confirmerModification(deps, casTraces, casPrealables)
   const confirmationMasse = confirmerMasse(deps, casTraces, casPrealables)
+  // UX-E18-F08 : une commande du catalogue proposée par l'assistant. Jouée à blanc (dépôt de simulation) pour la carte, rejouée pour de bon à la confirmation.
+  type Appelable = (entree: unknown) => Promise<Result<unknown, ErreurCommande>>
+  const appelable = (cas: object, nom: string): Appelable | undefined => {
+    const f = (cas as Record<string, unknown>)[nom]
+    return typeof f === 'function' ? (f as Appelable) : undefined
+  }
+  const executerCommande: ExecuterCommande = async (nom, entree, trace) => {
+    if (deps.commandes?.propose(nom) !== true) return undefined
+    return appelable(casTraces(trace), nom)?.(entree)
+  }
+  const composerPlein = (d: DepsApplication): Record<string, unknown> => composerUseCases(d)
+  const simuler = async (nom: string, entree: Record<string, unknown>): Promise<ResultatSimulation | undefined> => {
+    if (deps.commandes?.propose(nom) !== true) return undefined
+    return simulerAvec(deps, composerPlein, async (cas) => (await appelable(cas, nom)?.(entree)) ?? err(validation('commande', 'commande_inconnue')))
+  }
+  const confirmationCommande = confirmerCommande(deps, executerCommande)
   const confirmer: ConfirmerEnAttente = async ({ genre, ...entree }) => {
-    const r = await (genre === 'masse' ? confirmationMasse : genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
+    const r = await (genre === 'commande' ? confirmationCommande : genre === 'masse' ? confirmationMasse : genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
     return r.ok ? ok({ statut: r.valeur.statut }) : r
   }
   return {
@@ -227,12 +252,13 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE, ...OUTILS_MASSE, ...OUTILS_MASSE_SOURCE, ...OUTILS_TABLEAU_LECTURE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...(deps.commandes === undefined ? [] : [creerOutilProposerCommande(simuler)]), ...OUTILS_SOURCE, ...OUTILS_MASSE, ...OUTILS_MASSE_SOURCE, ...OUTILS_TABLEAU_LECTURE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
     deposerFichierChat: deposerFichierChat(deps),
     retirerFichierChat: retirerFichierChat(deps),
     confirmerProposition: confirmerCreation,
     confirmerModification: confirmerEdition,
     confirmerMasse: confirmationMasse,
+    confirmerCommande: confirmationCommande,
     reprendreMasse: reprendreMasse(deps, casTraces),
     arreterMasse: arreterMasse(deps),
     lireLignesMasse: lireLignesMasse(deps),
@@ -400,22 +426,21 @@ const composerBase = (deps: DepsApplication) => {
     exporterSlideLots: exporterSlideLots(deps),
     exporterSlideDecisions: exporterSlideDecisions(deps),
     exporterSlideGantt: exporterSlideGantt(deps),
-    // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
+    // Validation : revues d'engagement (portes A et B, revues intermédiaires), complexité (L4-E10, UX-E21)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),
-    planifierPorte: planifierPorte(deps),
-    renseignerAttendu: renseignerAttendu(deps),
     proposerComplexite: proposerComplexite(deps),
     validerComplexite: validerComplexite(deps),
-    demanderAvisArchitecture: demanderAvisArchitecture(deps),
-    proposerPorte: proposerPorte(deps),
     marquerInitiativeLivree: marquerInitiativeLivree(deps),
-    preparerDossierPorte: preparerDossierPorte(deps),
+    preparerDossierRevue: preparerDossierRevue(deps),
+    // Revues d'engagement (UX-E21) : préparer, modifier, retirer, attendus, avis, décision, options, document, lectures
+    ...composerRevues(deps),
     // Décisions et instances (L4-E07)
     lireAlertesDecision: lireAlertesDecision(deps),
     lireAgenda: lireAgenda(deps),
     lireEcheancesInstances: lireEcheancesInstances(deps),
     lireExtensions: lireExtensions(deps),
+    decrireTypeSaisie: decrireTypeSaisie(deps),
     // ADR
     redigerBrouillonDecision: redigerBrouillonDecision(deps),
     soumettreDecision: soumettreDecision(deps),
@@ -453,11 +478,27 @@ const composerBase = (deps: DepsApplication) => {
     lireNotationParc: lireNotationParc(deps),
     lireCarteTime: lireCarteTime(deps),
     lireOngletNotation: lireOngletNotation(deps),
+    lireSyntheseAdequation: lireSyntheseAdequation(deps),
+    lireAdequationFonctionnelle: lireAdequationFonctionnelle(deps),
+    lireAdequationTechnique: lireAdequationTechnique(deps),
+    apercuAdequationFonctionnelle: apercuAdequationFonctionnelle(deps),
+    apercuAdequationTechnique: apercuAdequationTechnique(deps),
     apercuNotation: apercuNotation(deps),
     lireSyntheseNotation: lireSyntheseNotation(deps),
     renseignerCriteres: renseignerCriteres(deps),
     retenirNotes: retenirNotes(deps),
     noterApplication: noterApplication(deps),
+    noterAdequationFonctionnelle: noterAdequationFonctionnelle(deps),
+    noterAdequationTechnique: noterAdequationTechnique(deps),
+    modifierGrapheApplication: modifierGrapheApplication(deps),
+    ouvrirNcDepuisVerdict: ouvrirNcDepuisVerdict(deps),
+    proposerVerdictsApplication: proposerVerdictsApplication(deps),
+    retenirVerdictsProposesApplication: retenirVerdictsProposesApplication(deps),
+    ecarterVerdictProposeApplication: ecarterVerdictProposeApplication(deps),
+    exporterSchemaApplication: exporterSchemaApplication(deps),
+    importerGrapheMarkdownApplication: importerGrapheMarkdownApplication(deps),
+    trancherContradictionApplication: trancherContradictionApplication(deps),
+    validerGrapheApplication: validerGrapheApplication(deps),
     marquerNotationRevue: marquerNotationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),
@@ -478,32 +519,13 @@ const composerBase = (deps: DepsApplication) => {
     lireEcranSeuils: lireEcranSeuils(deps),
     apercuSeuilsNotation: apercuSeuilsNotation(deps),
     // Note d'architecture et évaluation datée (UX-E10-L3)
-    noterArchitecture: noterArchitecture(deps),
     // Assistant de la notation, verdicts proposés, échange xlsx du parc (UX-E10-L6)
     demanderPropositionsNotation: demanderPropositionsNotation(deps),
     retenirPropositionsNotation: retenirPropositionsNotation(deps),
     ecarterPropositionNotation: ecarterPropositionNotation(deps),
-    proposerVerdicts: proposerVerdicts(deps),
-    retenirVerdictsProposes: retenirVerdictsProposes(deps),
-    ecarterVerdictPropose: ecarterVerdictPropose(deps),
     exporterNotationParc: exporterNotationParc(deps),
     previsualiserImportNotation: previsualiserImportNotation(deps),
     appliquerImportNotation: appliquerImportNotation(deps),
-    evaluerFamilles: evaluerFamilles(deps),
-    lireNoteArchitecture: lireNoteArchitecture(deps),
-    lancerEvaluation: lancerEvaluation(deps),
-    modifierGraphe: modifierGraphe(deps),
-    importerGrapheMarkdown: importerGrapheMarkdown(deps),
-    trancherContradiction: trancherContradiction(deps),
-    validerGraphe: validerGraphe(deps),
-    enregistrerVerdict: enregistrerVerdict(deps),
-    creerNcDepuisEvaluation: creerNcDepuisEvaluation(deps),
-    redigerAdrEvaluation: redigerAdrEvaluation(deps),
-    validerEvaluation: validerEvaluation(deps),
-    lireEvaluation: lireEvaluation(deps),
-    listerEvaluations: listerEvaluations(deps),
-    lireOngletEvaluations: lireOngletEvaluations(deps),
-    telechargerSchemaEvaluation: telechargerSchemaEvaluation(deps),
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),
     listerObjets: listerObjets(deps),
@@ -532,6 +554,18 @@ const composerBase = (deps: DepsApplication) => {
     incorporerIdee: incorporerIdee(ideation),
     ecarterIdee: ecarterIdee(ideation),
     remettreALEtude: remettreALEtude(ideation),
+    // Rapprochement des doublons (UX-E24) : idées proches, pas la même, lier, fusionner, annuler la fusion
+    ideesProchesDuTexte: ideesProchesDuTexte(ideation),
+    rapprochementIdee: rapprochementIdee(ideation),
+    separerIdees: separerIdees(ideation),
+    lierIdees: lierIdees(ideation),
+    fusionnerIdees: fusionnerIdees(ideation),
+    annulerFusionIdee: annulerFusionIdee(ideation),
+    doublonsInitiatives: doublonsInitiatives(ideation),
+    separerInitiatives: separerInitiatives(ideation),
+    lierInitiatives: lierInitiatives(ideation),
+    fusionnerInitiatives: fusionnerInitiatives(ideation),
+    annulerFusionInitiative: annulerFusionInitiative(ideation),
     archiverIdees: archiverIdees(ideation),
     restaurerIdee: restaurerIdee(ideation),
     supprimerIdee: supprimerIdee(ideation),
@@ -557,6 +591,17 @@ const composerBase = (deps: DepsApplication) => {
     validerObjetsImportes: validerObjetsImportes(deps),
     rejeterObjetImporte: rejeterObjetImporte(deps),
     fusionnerObjetImporte: fusionnerObjetImporte(deps),
+    // Données maîtres (UX-E23)
+    listerDonneesMaitres: listerDonneesMaitres(deps),
+    lireDonneeMaitre: lireDonneeMaitre(deps),
+    creerDonneeMaitre: creerDonneeMaitre(deps),
+    modifierDonneeMaitre: modifierDonneeMaitre(deps),
+    enregistrerCirculation: enregistrerCirculation(deps),
+    retirerCibleCirculation: retirerCibleCirculation(deps),
+    proposerMiseEnPageCirculation: proposerMiseEnPageCirculation(deps),
+    reconstruireCirculationDepuisFichier: reconstruireCirculationDepuisFichier(deps),
+    retirerDonneeMaitre: retirerDonneeMaitre(deps),
+    restaurerDonneeMaitre: restaurerDonneeMaitre(deps),
     // Notifications
     envoyerAlertes: envoyerAlertes(deps),
     lireReglagesNotifications: lireReglagesNotifications(deps),
@@ -569,6 +614,10 @@ const composerBase = (deps: DepsApplication) => {
     // Schémas C1 et C2
     genererSchema: genererSchema(deps),
     regenererSchema: regenererSchema(deps),
+    enregistrerSchema: enregistrerSchema(deps),
+    retirerCibleSchema: retirerCibleSchema(deps),
+    proposerMiseEnPageSchema: proposerMiseEnPageSchema(deps),
+    reconstruireSchemaDepuisFichier: reconstruireSchemaDepuisFichier(deps),
     lireSchema: lireSchema(deps),
     // Dossier d'architecture
     genererDossier: genererDossier(deps),

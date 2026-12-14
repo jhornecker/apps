@@ -1,5 +1,6 @@
 import type { creerRouteur } from './routeur.ts'
 import type { HorlogeMaquette } from './horloge.ts'
+import { designeeMaquette } from './donnees-utilisateurs.ts'
 
 /**
  * Ce que les seeds ne portent pas et que l'écran Instances montre : des séances passées (closes), la semaine du jour de la maquette (lundi 30 novembre au
@@ -18,7 +19,7 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
   /** Planifie une séance et rend son identifiant. */
   const planifier = async (corps: Record<string, unknown>): Promise<string> => {
-    const seance = (await appeler('planifierRevue', { membres: ['a.durand', 'c.bernard', 'k.leroy', 'm.martin'], ...corps })) as { id: string }
+    const seance = (await appeler('planifierRevue', { membres: ['a.durand', 'c.bernard', 'k.leroy', 'm.martin'].map(designeeMaquette), ...corps })) as { id: string }
     return seance.id
   }
   const clore = async (revue: string, compteRendu: string): Promise<void> => {
@@ -26,7 +27,7 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
     await appeler('cloreRevue', { revue, actions: [], compteRendu })
   }
   const soumettre = async (corps: Record<string, unknown>): Promise<void> => {
-    const decision = (await appeler('redigerBrouillonDecision', { decideur: 'c.bernard', ...corps })) as { id: string }
+    const decision = (await appeler('redigerBrouillonDecision', { decideur: designeeMaquette('c.bernard'), ...corps })) as { id: string }
     await appeler('soumettreDecision', { id: decision.id })
   }
 

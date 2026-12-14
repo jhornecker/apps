@@ -1,19 +1,19 @@
 {
   "onglet": {
     "titre": "Mises en production",
-    "aide": "chaque release est rattachée à un lot ou à l'initiative et validée en comité de mise en production",
-    "ajouter": "+ Ajouter une release",
-    "modifier": "Modifier la release {version}",
+    "aide": "chaque version est rattachée à un lot ou à l'initiative et validée en comité de mise en production",
+    "ajouter": "+ Ajouter une version",
+    "modifier": "Modifier la version {version}",
     "colonne": {
-      "release": "Release",
-      "rattache": "Rattaché à",
+      "release": "Version",
+      "rattache": "Lot",
       "comite": "Comité de mise en production",
-      "prevue": "Mise en production prévue",
-      "reelle": "Mise en production réelle",
+      "prevue": "Prévue le",
+      "reelle": "Faite le",
       "actions": "Actions"
     },
     "initiative_entiere": "Initiative entière",
-    "vide": "Aucune release pour cette initiative.",
+    "vide": "Aucune version pour cette initiative.",
     "aucune_date": "—",
     "crayon": "✎",
     "point": "·",
@@ -30,7 +30,7 @@
     "nc_bloquante": "bloquante",
     "nc_non_bloquante": "non bloquante",
     "nc_de_release": "· {nc} {qualification}",
-    "inscrire_aria": "Inscrire la release {version} à une séance"
+    "inscrire_aria": "Inscrire la version {version} à une séance"
   },
   "etat": {
     "pas_inscrite": "Pas encore inscrite",
@@ -40,13 +40,13 @@
     "reportee": "Reportée"
   },
   "dialogue": {
-    "titre_ajout": "Ajouter une release",
-    "titre_modif": "Modifier la release",
-    "version": "Version de la release",
+    "titre_ajout": "Ajouter une version",
+    "titre_modif": "Modifier la version",
+    "version": "Numéro de la version",
     "rattache": "Rattachée à",
     "initiative": "Initiative entière",
     "section_comite": "Comité de mise en production",
-    "seance": "Séance à laquelle inscrire la release",
+    "seance": "Séance à laquelle inscrire la version",
     "pas_de_seance": "Pas encore",
     "section_mep": "Mise en production",
     "prevue": "Date prévue",
@@ -60,7 +60,7 @@
   },
   "documents": {
     "titre": "Documents de gouvernance",
-    "aide": "liens vers les documents que la design authority et le comité valident",
+    "aide": "liens vers les documents que la Design Authority et le comité valident",
     "type": {
       "hld": "HLD",
       "securite": "Formulaire sécurité",
@@ -91,12 +91,12 @@
     "seance_option": "{id} · {date}",
     "a_valider": "Mises en production à valider",
     "ajouter": "+ Ajouter une MEP à valider",
-    "choisir": "Release à inscrire",
+    "choisir": "Version à inscrire",
     "inscrire": "Inscrire",
     "vide": "Aucune mise en production inscrite à cette séance.",
-    "aucune_inscriptible": "Toutes les releases sont déjà inscrites.",
+    "aucune_inscriptible": "Toutes les versions sont déjà inscrites.",
     "colonne": {
-      "release": "Release",
+      "release": "Version",
       "initiative": "Initiative · lot",
       "prevue": "MEP prévue",
       "documents": "Documents",
@@ -121,15 +121,15 @@
     "enregistrer": "Enregistrer la décision",
     "annuler": "Annuler",
     "option_release": "{version} · {initiative}",
-    "decider_release": "Décider de la release {version} ({initiative})"
+    "decider_release": "Décider de la version {version} ({initiative})"
   },
   "erreur": {
     "nc_bloquante_ouverte": "Une non-conformité bloquante est encore ouverte pour cette initiative : levez-la avant d'inscrire une nouvelle mise en production.",
     "version_deja_utilisee": "Cette version existe déjà pour cette initiative.",
     "url_invalide": "L'adresse doit commencer par https://.",
     "nc_obligatoire_au_rejet": "Un rejet enregistre une non-conformité : indiquez son intitulé.",
-    "release_decidee": "Cette release est déjà décidée : elle ne se réinscrit ni ne se redécide (une release reportée se réinscrit).",
-    "etat_incompatible": "Cette release n'est pas dans un état qui permet cette action (déjà inscrite ou déjà décidée).",
+    "release_decidee": "Cette version est déjà décidée : elle ne se réinscrit ni ne se redécide (une version reportée se réinscrit).",
+    "etat_incompatible": "Cette version n'est pas dans un état qui permet cette action (déjà inscrite ou déjà décidée).",
     "validation": "Saisie refusée : vérifiez les champs."
   }
 }

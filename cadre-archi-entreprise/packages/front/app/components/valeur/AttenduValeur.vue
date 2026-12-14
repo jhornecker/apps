@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Carte from '~/components/socle/Carte.vue'
 import { hauteurAuto } from '~/utils/personnes'
 import { basculerNature, NATURES_VALEUR } from '~/utils/valeur'
 
@@ -8,7 +9,7 @@ import { basculerNature, NATURES_VALEUR } from '~/utils/valeur'
  * Carte « Valeur attendue » de l'onglet Valeur (UX-E08-F03, RG-OVA-03, maquette écran 1) : natures en puces à choix multiple, description libre (pleine largeur,
  * grandit avec le texte puis défile ; hauteur par le CSSOM, jamais par un `style` en ligne), rappel « pas forcément en euros ». Hors droit d'écrire : lecture seule.
  */
-const props = defineProps<{ nature: readonly string[]; valeurAttendue: string; modifiable: boolean }>()
+const props = defineProps<{ nature: readonly string[]; valeurAttendue: string; modifiable: boolean; integre?: boolean }>()
 const emit = defineEmits<{ 'update:nature': [nature: string[]]; 'update:valeurAttendue': [texte: string] }>()
 const { t } = useI18n()
 const zone = ref<HTMLTextAreaElement | null>(null)
@@ -29,13 +30,16 @@ const basculer = (code: string): void => {
 </script>
 
 <template>
-  <Carte :titre="t('valeur.attendue.titre')">
+  <component
+    :is="integre ? 'div' : Carte"
+    :titre="integre ? undefined : t('valeur.attendue.titre')"
+  >
     <div class="corps">
       <div>
         <span
           id="valeur-natures"
           class="k"
-        >{{ t('valeur.attendue.nature') }}</span>
+        >{{ integre ? t('valeur.integre.nature') : t('valeur.attendue.nature') }}</span>
         <div
           class="puces"
           role="group"
@@ -58,7 +62,7 @@ const basculer = (code: string): void => {
         <label
           class="k"
           for="valeur-attendue"
-        >{{ t('valeur.attendue.description') }}</label>
+        >{{ integre ? t('valeur.integre.attendue') : t('valeur.attendue.description') }}</label>
         <textarea
           id="valeur-attendue"
           ref="zone"
@@ -69,11 +73,14 @@ const basculer = (code: string): void => {
           @input="emit('update:valeurAttendue', ($event.target as HTMLTextAreaElement).value)"
         />
       </div>
-      <p class="rappel">
+      <p
+        v-if="!integre"
+        class="rappel"
+      >
         {{ t('valeur.attendue.rappel') }}
       </p>
     </div>
-  </Carte>
+  </component>
 </template>
 
 <style scoped>

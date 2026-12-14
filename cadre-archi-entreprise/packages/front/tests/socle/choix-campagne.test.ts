@@ -14,6 +14,7 @@ const libelle = (code: string): string => ({ digital: 'Digital', data: 'Data', s
 const syntheses = (surcharge: Partial<SynthesesCampagnesApi> = {}): SynthesesCampagnesApi => ({
   exercice: 'EXE-2027',
   disponible: 2_205 * K,
+  budget: { disponible: 2_205 * K, enveloppes: 0, retenu: 0, projete: 0, arbitre: 0, ecart: { etat: 'dedans', depassement: 0, reste: 2_205 * K }, portefeuilles: [], portefeuillesEnDepassement: 0, nonRetenues: 0, entete: { initiatives: 0, enveloppe: null, engage: 0, projete: 0, atterrissage: 0, ecart: null } },
   campagnes: [
     { campagne: 'EXE-2027-A', periode: 'annuelle', nature: 'annuelle', etat: 'en_cours', trimestres: ['2027-T1', '2027-T2', '2027-T3', '2027-T4'], base: 2_205 * K, retenu: 1_900 * K, ecart: -305 * K,
       annuelle: { retenu: 1_200 * K, projete: 700 * K, resteAAffecter: 305 * K }, portefeuilles: [] },
@@ -48,7 +49,7 @@ const monter = async (modifiable: boolean) => {
 describe('choix de la campagne : premier écran', () => {
   it('liste les campagnes en cours, clôturée et prévue avec leurs gestes, sans mode caché', async () => {
     const w = await monter(true)
-    expect(w.find('[data-testid="creer-campagne"]').text()).toContain('Créer une campagne')
+    expect(w.find('[data-testid="creer-campagne"]').text()).toContain('Ouvrir une campagne')
     expect(w.find('[data-ouvrir-campagne="EXE-2027-A"]').exists()).toBe(true)
     expect(w.find('[data-consulter-campagne="EXE-2027-T1"]').exists()).toBe(true)
     expect(w.find('[data-ouvrir-periode="t3"]').exists()).toBe(true)
@@ -82,7 +83,7 @@ describe('choix de la campagne : fenêtre à trois champs', () => {
     expect(ecritures.at(-1)?.[0]).toBe('commandes/modifierCampagne')
     expect(w.emitted('change')?.[0]?.[0]).toContain('modifiée')
   })
-  it('« + Créer une campagne » ouvre nature, période et portefeuilles', async () => {
+  it('« + Ouvrir une campagne » ouvre nature, période et portefeuilles', async () => {
     const w = await monter(true)
     await w.get('[data-testid="creer-campagne"]').trigger('click')
     await flushPromises()

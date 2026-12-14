@@ -1,6 +1,7 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansIdeationVide, sansMepVide, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansDonneeMaitreVide, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansIdeationVide, sansMepVide, sansNotationVide, sansRevuesVides, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
+import { convertirCalendrierAncien } from './calendrier-ancien.ts'
 
 const DELIMITEUR = '---\n'
 
@@ -14,8 +15,9 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
  */
 const entete = (objet: Objet): Record<string, unknown> => {
   // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
-  const sansCorps = sansIdeationVide(sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))))
+  const sansCorps = sansDonneeMaitreVide(sansIdeationVide(sansRevuesVides(sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))))))
   // LLD enjeux-okr : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu tant qu'il est vide (aucune migration).
+  if (objet.type === 'initiative') return { ...sansCorps, valeur: sans(objet.valeur, (k, v) => k === 'cout' && v === null) }
   if (objet.type === 'gap') return sans(sansCorps, (k, v) => k === 'echeance' && v === null)
   if (objet.type === 'enjeu') return sans(sansCorps, (k, v) => k === 'resultatsCles' && Array.isArray(v) && v.length === 0)
   if (objet.type === 'decision') {
@@ -131,14 +133,15 @@ export const sansDerogation = (entete: Record<string, unknown>): Record<string, 
   return { ...entete, typeDecision: entete['typeDecision'] === 'derogation' ? 'arbitrage' : entete['typeDecision'], liens: [...convertis, ...nouveaux], ...(arbitrage === undefined ? {} : { arbitrage }) }
 }
 
-const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
+const tolerer = (entete: Record<string, unknown>, avecCout = false): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
   // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
   if (courant !== entete) return courant['type'] === 'decision' ? sansDerogation(courant) : courant
   if (entete['type'] === 'decision') return sansDerogation(entete)
   if (entete['type'] === 'exercice') return sansCadence(entete)
   if (entete['type'] !== 'initiative') return entete
-  const surCinq = sansAncienneEchelle(entete)
+  // UX-E20 : `echeance`, `taille`, `charge_jh` et `accompagnement_pct` de l'initiative sont retirés, le coût de valeur est repris dans le budget (migration `calendrier_initiative`).
+  const surCinq = sansAncienneEchelle(convertirCalendrierAncien(entete, avecCout).entete)
   // L4-E10 : une initiative d'avant le cycle de validation en reçoit un d'après son étape d'instruction (la migration le journalise).
   const avecValidation = surCinq['validation'] === undefined && typeof surCinq['statut'] === 'string' ? { ...surCinq, validation: validationDepuisStatut(surCinq['statut']) } : surCinq
   if (!('roadmaps' in avecValidation)) return avecValidation
@@ -148,7 +151,8 @@ const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
 }
 
 /** Lit un fichier : sépare l'en-tête et le corps, convertit la casse, valide par le schéma du domaine. */
-export const analyser = (texte: string): Result<Objet, string> => {
+/** `avecCout` : la migration `calendrier_initiative` reprend aussi `valeur.cout` dans le budget (la lecture courante le laisse, le schéma l'accepte encore). */
+export const analyser = (texte: string, avecCout = false): Result<Objet, string> => {
   const normalise = texte.replaceAll('\r\n', '\n')
   if (!normalise.startsWith(DELIMITEUR)) return err('en-tête manquant')
   const fin = normalise.indexOf(`\n${DELIMITEUR}`, DELIMITEUR.length - 1)
@@ -166,7 +170,7 @@ export const analyser = (texte: string): Result<Objet, string> => {
   const camel = versCamelCase(entete) as Record<string, unknown>
   const ancien = wsjfAncien(camel)
   if (ancien !== null && wsjfDepuisAncienneEchelle(ancien) === null) return err('wsjf : note hors de l\'ancienne échelle (1, 2, 3, 5, 8)')
-  const r = Objet.safeParse({ ...tolerer(camel), corps })
+  const r = Objet.safeParse({ ...tolerer(camel, avecCout), corps })
   if (!r.success) {
     const p = r.error.issues[0]
     return err(`${p?.path.join('.') ?? ''} : ${p?.message ?? 'invalide'}`)

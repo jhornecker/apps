@@ -1,5 +1,5 @@
 import {
-  apercuResteAFaire, montantRetenu, periodesAOuvrir, type ApercuResteAFaire, type PeriodeCampagne,
+  apercuResteAFaire, chiffresBudget, montantRetenu, periodesAOuvrir, type ApercuResteAFaire, type EnteteBudget, type PeriodeCampagne,
   apercuOuverture, aRevoir, atterrissageExercice, bilanDeCampagne, CampagneId, campagnesDePeriodeEnCours, CodeParametre, err, etApres, ExerciceId, idCampagne, lireCampagneId,
   NatureCampagne, ok, periodeDepuis, syntheseDeCampagne, trimestresPeriode,
   type ApercuOuvertureCampagne, type AtterrissageExercice, type BilanCampagne, type ClotureCampagne, type EtApres, type EtatCampagne, type IniId, type Result, type SyntheseDeCampagne,
@@ -12,7 +12,7 @@ import { empreinteObjet } from '../commandes/empreinte.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
 import { arrondi, chargerCampagne, r, type DepsCampagne } from './campagne.ts'
 import { arrondirApercuResteAFaire, contexteResteAFaire, proprietaireResteAFaire } from './reste-a-faire.ts'
-import { chargerPeriode, sortieAtterrissage, sortieSynthese } from './synthese-campagnes.ts'
+import { chargerPeriode, sortieAtterrissage, sortieChiffresBudget, sortieSynthese } from './synthese-campagnes.ts'
 
 // Aperçus de la clôture (UX-E04-F15, page Clôturer F19) et de l'ouverture d'une campagne (F16, dialogue). Le même calcul que les commandes, sans rien écrire.
 
@@ -59,6 +59,9 @@ export type BilanExercice = {
   readonly portefeuilles: readonly { readonly portefeuille: string; readonly enveloppe: number | null; readonly retenu: number; readonly atterrissage: number; readonly ecart: number | null }[]
   readonly reserve: { readonly enveloppe: number; readonly atterrissage: number | null; readonly ecart: number | null } | null
   readonly total: { readonly disponible: number | null; readonly retenu: number; readonly atterrissage: number | null; readonly ecart: number | null }
+  /** La ligne de pilotage de chaque portefeuille et de l'exercice, lue dans la synthèse budgétaire unique (même modèle que l'en-tête de la Roadmap). */
+  readonly entetes: readonly { readonly portefeuille: string; readonly entete: EnteteBudget }[]
+  readonly entete: EnteteBudget
 }
 
 const EntreeCampagne = z.strictObject({ campagne: CampagneId })
@@ -105,6 +108,7 @@ export const previsualiserCloture =
       }
     }
     const enCours = campagnesDePeriodeEnCours(cadre.exercice)
+    const chiffres = sortieChiffresBudget(chiffresBudget(cadre, lignes))
     const retenuParPortefeuille = (p: string | null): number => r(montantRetenu(cadre, lignes, p))
     return ok({
       synthese: sortieSynthese(s),
@@ -125,6 +129,8 @@ export const previsualiserCloture =
             ecart: atterrissage.reserveComptee === null ? null : r(atterrissage.reserveComptee - atterrissage.reserve),
           },
           total: { disponible: arrondi(atterrissage.disponible), retenu: r(montantRetenu(cadre, lignes)), atterrissage: arrondi(atterrissage.total), ecart: arrondi(atterrissage.ecart) },
+          entetes: chiffres.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, entete: p.entete })),
+          entete: chiffres.entete,
         },
         periodes: cadre.exercice.campagnes.filter((x) => x.periode !== 'annuelle').map((x) => ({
           campagne: idCampagne(cadre.exercice.id, x.periode), portefeuilles: [...x.portefeuilles], etat: x.etat, projection: x.cloture?.bilan.projection ?? null, atterrissage: x.cloture?.bilan.atterrissage ?? null,

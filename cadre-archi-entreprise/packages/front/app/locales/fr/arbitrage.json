@@ -8,7 +8,7 @@
   "jours": "{n} jour | {n} jours",
   "nature": {
     "dependance_non_tenue": "Dépendance non tenue",
-    "adherence_conflit": "Adhérence en conflit"
+    "adherence_conflit": "Dépendance en conflit"
   },
   "option": {
     "decaler": "Décaler",

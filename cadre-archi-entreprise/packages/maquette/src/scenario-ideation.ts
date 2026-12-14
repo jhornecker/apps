@@ -46,6 +46,9 @@ const IDEES: readonly Idee[] = [
   { titre: 'Connexion unique aux outils des magasins', corps: 'Se connecter une seule fois à tous les outils des magasins.', par: SONIA, jour: '2026-10-29', enjeux: ['ENJ-06'], votes: 7, issue: { type: 'incorporee', portefeuille: 'socle', categorie: 'evolution', jour: '2026-11-20' } },
   { titre: 'Bornes d\'information clients en magasin', corps: 'Installer des bornes pour consulter le stock et localiser un produit sans solliciter un vendeur.', par: CHLOE, jour: '2026-04-20', enjeux: ['ENJ-09'], votes: 3, archivee: 'expiration' },
   { titre: 'Doublon : portail des commandes distributeurs', corps: 'Même besoin que le suivi en ligne des commandes distributeurs, déposé par erreur une seconde fois.', par: SONIA, jour: '2026-11-03', enjeux: ['ENJ-03'], votes: 1, archivee: 'manuel' },
+  // Rapprochement des doublons (idées proches de IDE-007) : deux idées à l'étude, l'une très proche, l'autre un peu proche.
+  { titre: 'Prévoir les ruptures de rayon par prévision des ventes', corps: 'Anticiper les ventes pour commander plus tôt et éviter les rayons vides, par magasin et par famille de produits.', par: MARC, jour: '2026-11-30', enjeux: ['ENJ-01'], votes: 4, commentaires: [[SONIA, 'À rapprocher de l\'idée sur la prévision IA des ruptures ?']] },
+  { titre: 'Réassort automatique des rayons en magasin', corps: 'Déclencher le réassort des rayons dès que le stock passe sous un seuil, magasin par magasin.', par: SONIA, jour: '2026-11-30', enjeux: ['ENJ-01'], votes: 6 },
 ]
 
 type Commande = (identite: Identite, nom: string, corps: unknown) => Promise<unknown>

@@ -24,7 +24,7 @@ const LECTURES = [
   '/api/objets/INI-001/dependances',
   '/api/applications/APP-001/notation/synthese',
   '/api/applications/APP-001/notation/onglet',
-  '/api/applications/APP-001/evaluations/onglet',
+  '/api/applications/APP-001/adequation/technique',
   '/api/references?texte=app&types=application&limite=8',
   // Initiatives et Lots : liste, vue Lots, vue Portefeuilles, fiche et chacun de ses onglets
   '/api/objets?type=initiative&statut=en_instruction',
@@ -38,8 +38,8 @@ const LECTURES = [
   '/api/objets/INI-001/historique',
   '/api/objets/INI-001/alertes',
   '/api/jurisprudence/INI-001',
-  '/api/schemas/INI-001/c1',
-  '/api/schemas/INI-001/c2',
+  '/api/initiatives/INI-001/schemas/c1',
+  '/api/initiatives/INI-001/schemas/c2',
   '/api/references?texte=ini&types=initiative&limite=8',
   // Instances : agenda de toutes les séances (calendrier) et échéances des 30 prochains jours
   '/api/agenda',

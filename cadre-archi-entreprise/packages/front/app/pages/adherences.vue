@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, nextTick, onMounted, ref, useId, watch 
 import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import BandeauAdherences from '~/components/adherences/BandeauAdherences.vue'
+import ArbitragesEnCours from '~/components/adherences/ArbitragesEnCours.vue'
 import ConflitsPriorite from '~/components/adherences/ConflitsPriorite.vue'
 import FiltresAdherences from '~/components/adherences/FiltresAdherences.vue'
 import LegendeAdherences from '~/components/adherences/LegendeAdherences.vue'
@@ -240,6 +241,7 @@ const apresChangement = async (): Promise<void> => {
         />
         <LegendeAdherences />
         <ConflitsPriorite :conflits="conflits" />
+        <ArbitragesEnCours :arbitrages="matrice.arbitragesOuverts" />
       </template>
     </Carte>
     <PanneauAdherence

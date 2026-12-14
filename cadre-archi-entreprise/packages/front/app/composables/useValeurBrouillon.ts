@@ -15,6 +15,8 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
   const brouillon = reactive<BrouillonValeur>({ notes: { valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null }, taille: null, nature: [], valeurAttendue: '' })
   const initial = ref('')
   const apercu = ref<ApercuValeurApi | null>(null)
+  /** Aperçu de l'état enregistré (avant toute saisie) : sert au « était … » du calcul en direct. */
+  const apercuLu = ref<ApercuValeurApi | null>(null)
   const { erreur: erreurApercu, dire: direApercu } = useEnvoi()
   const enregistrement = useEnvoi()
   let numero = 0
@@ -37,6 +39,7 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
       const r = await api.lireApercuValeur({ id: id.value, requete: demandees })
       if (moi !== numero) return
       apercu.value = r
+      if (demandees === parametresApercuValeur(brouillonValeurDe(initiative.value))) apercuLu.value = r
       erreurApercu.value = ''
     } catch (e) {
       if (moi === numero) direApercu(e)
@@ -79,5 +82,13 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
     return enregistrement.executer(() => api.noterValeur(corpsNoterValeur(id.value, brouillon)))
   }
 
-  return { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler: reinitialiser, envoi: enregistrement.envoi, erreur: enregistrement.erreur }
+  /** Nombre de champs de valeur changés depuis l'état lu (une note, la taille, la nature, la valeur attendue : un chacun). */
+  const nbChangements = computed(() => {
+    if (initial.value === '') return 0
+    const lu = JSON.parse(initial.value) as BrouillonValeur
+    const notes = (Object.keys(brouillon.notes) as (keyof BrouillonValeur['notes'])[]).filter((k) => brouillon.notes[k] !== lu.notes[k]).length
+    return notes + (brouillon.taille !== lu.taille ? 1 : 0) + (JSON.stringify(brouillon.nature) !== JSON.stringify(lu.nature) ? 1 : 0) + (brouillon.valeurAttendue !== lu.valeurAttendue ? 1 : 0)
+  })
+
+  return { brouillon, apercu, apercuLu, nbChangements, apercuAJour, modifie, erreurApercu, enregistrer, annuler: reinitialiser, envoi: enregistrement.envoi, erreur: enregistrement.erreur }
 }

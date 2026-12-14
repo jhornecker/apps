@@ -28,11 +28,12 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   initiative: {
     bandeau: [code('categorie'), code('classement'), code('priorite', 'priorite_initiative'), { cle: 'completude', format: 'note10' }],
     attributs: [
-      { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, { cle: 'dateSouhaitee', format: 'echeance' }, nombre('dureeTrimestres'),
-      texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' },
+      { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' },
+      texte('sponsor'), texte('porteur'), { cle: 'classementEcheance', format: 'echeance' },
       texte('motifAbandon'), date('dateAbandon'),
-      // Extension Capacité (L5-E01) : absents de la réponse de l'API tant qu'elle est inactive, donc jamais affichés.
-      code('taille'), nombre('chargeJh'), code('confiance'), nombre('accompagnementPct'),
+      // Extension Capacité (L5-E01) : absente de la réponse de l'API tant qu'elle est inactive, donc jamais affichée. Début, durée et fin (calendrier),
+      // taille, charge et accompagnement (calcules) viennent du serveur par la fiche, pas par ces attributs.
+      code('confiance'),
     ],
     sections: [
       sortant('vise', ['gap'], [lien('niveau', 'lien_niveau')]),
@@ -65,10 +66,14 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   technologie: {
     bandeau: [],
     attributs: [texte('produitEndoflife')],
-    sections: [entrant('utilise', ['application'])],
+    sections: [entrant('utilise', ['application'], [{ cle: 'versions', format: 'liste' }])],
   },
-  // Évaluation d'architecture (UX-E10-F11) : son écran est /evaluations/:id (`lienFiche`) ; aucune fiche générique.
-  evaluation: { bandeau: [], attributs: [], sections: [] },
+  // Données maîtres : l'écran dédié (`pages/donnees-maitres/`) tient lieu de fiche générique.
+  donnee_maitre: {
+    bandeau: [],
+    attributs: [],
+    sections: [],
+  },
   regle: {
     bandeau: [code('famille'), code('niveau'), code('force')],
     attributs: [code('verification'), texte('critere'), { cle: 'applicabilite', format: 'liste' }, texte('source'), code('origine'), nombre('version')],
@@ -106,7 +111,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     bandeau: [code('nature'), code('hebergement'), code('time'), code('criticite')],
     attributs: [
       texte('domaine'), texte('responsableMetier'), texte('responsableIt'), texte('editeur'), texte('version'),
-      { cle: 'stack', format: 'liste' }, annee('finSupport'), { cle: 'adequationFonctionnelle', format: 'note5' }, { cle: 'santeTechnique', format: 'note5' },
+      { cle: 'stack', format: 'liste' }, annee('finSupport'),
     ],
     sections: [
       sortant('sert', ['capacite'], [lien('couverture', 'lien_couverture')], 'sortant_sert_capacite'),

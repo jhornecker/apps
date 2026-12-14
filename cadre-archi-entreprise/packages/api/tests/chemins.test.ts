@@ -1,0 +1,97 @@
+import { enRequete } from './requete-commande.ts'
+import {
+  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, type Utilisateur,
+  JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
+} from '@cadre/application'
+import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
+import type { FastifyInstance } from 'fastify'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { catalogueDe } from '../src/catalogue.ts'
+import { CHEMINS, estMigree, parametresDe } from '../src/chemins.ts'
+import { creerServeur } from '../src/index.ts'
+
+// UX-E18-F11 : chemins par ressource ; les anciens chemins /commandes/<nom> sont retirés (sauf fichiers et gros volumes).
+const UTILISATEURS: Record<string, Utilisateur> = { arch: { id: 'a.durand', roles: ['architecte'] }, lecteur: { id: 'l.petit', roles: ['lecteur'] } }
+let serveur: FastifyInstance
+const entetes = (j: string) => ({ authorization: `Bearer ${j}` })
+
+beforeEach(async () => {
+  const horloge = new HorlogeFixe()
+  serveur = await creerServeur({
+    authentifier: async (j) => UTILISATEURS[j],
+    application: {
+      depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
+      preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
+      notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+    },
+  })
+})
+
+describe('outils de chemin', () => {
+  it('les paramètres d’un chemin sont ceux qui suivent un deux-points', () => {
+    expect(parametresDe('/work-packages/:lot/change-status')).toEqual(['lot'])
+    expect(parametresDe('/initiatives/:initiative/work-packages')).toEqual(['initiative'])
+  })
+})
+
+describe('toute commande migrée', () => {
+  const migrees = () => catalogueDe(serveur).filter((e) => estMigree(e.operation))
+
+  it("a une route à son chemin par ressource, plus aucune à l'ancien chemin, et la table est entièrement enregistrée", () => {
+    expect(migrees().map((e) => e.operation).sort()).toEqual(Object.keys(CHEMINS).sort())
+    for (const e of migrees()) {
+      expect(serveur.hasRoute({ method: e.methode, url: e.chemin }), e.operation).toBe(true)
+      expect(serveur.hasRoute({ method: 'POST', url: `/commandes/${e.operation}` }), e.operation).toBe(false)
+    }
+  })
+
+  it('répond à une entrée vide sans erreur serveur', async () => {
+    const ecarts: string[] = []
+    for (const e of migrees()) {
+      const url = e.chemin.replaceAll(/:([A-Za-z_]+)/g, 'X')
+      const r = await serveur.inject({ method: e.methode, url, headers: entetes('arch'), ...(e.methode === 'DELETE' ? {} : { payload: {} }) })
+      if (r.statusCode === 500) ecarts.push(`${e.operation} ${e.methode} ${url}`)
+    }
+    expect(ecarts).toEqual([])
+  })
+})
+
+describe('chemins par ressource des lots', () => {
+  const creer = async () => {
+    const r = await serveur.inject({ ...enRequete('creerInitiative', { titre: 'Refonte CRM', categorie: 'evolution' }), headers: entetes('arch') })
+    return r.json<{ id: string }>().id
+  }
+  const corpsLot = { titre: 'Socle', livrables: null, dureeTrimestres: 1, demarrage: null, equipe: null }
+
+  it("l'ancien chemin n'existe plus : 404", async () => {
+    const ini = await creer()
+    const nouveau = await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/work-packages`, headers: entetes('arch'), payload: corpsLot })
+    const ancien = await serveur.inject({ method: 'POST', url: '/commandes/ajouterLot', headers: entetes('arch'), payload: { ...corpsLot, initiative: ini } })
+    expect(nouveau.statusCode).toBe(200)
+    expect(ancien.statusCode).toBe(404)
+  })
+
+  it('modifie, change le statut puis supprime un lot par son chemin', async () => {
+    const ini = await creer()
+    const lot = (await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/work-packages`, headers: entetes('arch'), payload: corpsLot })).json<{ lots: { id: string }[] }>().lots[0]?.id ?? ''
+    expect(lot).toMatch(/-L1$/)
+    expect((await serveur.inject({ method: 'PATCH', url: `/work-packages/${lot}`, headers: entetes('arch'), payload: { titre: 'Socle v2' } })).statusCode).toBe(200)
+    expect((await serveur.inject({ method: 'POST', url: `/work-packages/${lot}/change-status`, headers: entetes('arch'), payload: { vers: 'en_cours' } })).statusCode).toBeLessThan(500)
+    expect((await serveur.inject({ method: 'DELETE', url: `/work-packages/${lot}`, headers: entetes('arch') })).statusCode).toBe(200)
+  })
+
+  it("l'identifiant du chemin l'emporte sur celui du corps, et les droits restent ceux de la commande", async () => {
+    const ini = await creer()
+    const r = await serveur.inject({ method: 'POST', url: `/initiatives/${ini}/work-packages`, headers: entetes('lecteur'), payload: { ...corpsLot, initiative: 'INI-999' } })
+    expect(r.statusCode).toBe(403)
+    const autre = await serveur.inject({ method: 'PATCH', url: '/work-packages/pas-un-lot', headers: entetes('arch'), payload: {} })
+    expect(autre.statusCode).toBe(400)
+  })
+
+  it('le catalogue porte le chemin par ressource, sous le même nom d’opération', () => {
+    const e = catalogueDe(serveur).find((x) => x.operation === 'modifierLot')
+    expect(e).toMatchObject({ methode: 'PATCH', chemin: '/work-packages/:lot' })
+    for (const nom of Object.keys(CHEMINS)) expect(catalogueDe(serveur).filter((x) => x.operation === nom)).toHaveLength(1)
+  })
+})

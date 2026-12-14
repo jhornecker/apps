@@ -10,10 +10,15 @@ const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string, noms?:
   if (cle === 'modification') return `${String(source['champ'] ?? '')}|${typeof source['valeur'] === 'string' ? source['valeur'] : ''}`
   const v = source[cle]
   if (v === null || v === undefined) return undefined
+  // Responsable : un identifiant d'annuaire rend le nom ; un texte libre ou un identifiant inconnu reste tel quel.
+  // Auteur d'un geste (validée par, …) : son nom aussi (LLD annuaire-partout-suite § 2.1).
+  if (typeof v === 'string' && (cle.startsWith('responsable') || cle === 'validePar')) return nomAffiche(noms, v)
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
   // Personne désignée par l'annuaire : son nom (repli sur l'identifiant).
   if (estAnnuaire(v)) return nomAffiche(noms, v.annuaire)
   if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v
+  // Liste de personnes désignées (membres d'une instance) : chacune par son nom, le texte libre tel quel.
+  if (Array.isArray(v) && v.every((x) => typeof x === 'string' || estAnnuaire(x))) return v.map((x) => (estAnnuaire(x) ? nomAffiche(noms, x.annuaire) : x))
   return undefined
 }
 
@@ -22,7 +27,7 @@ const vide = (v: Valeur): boolean => v === undefined || v === null || v === '' |
 const champs = (config: readonly ChampConfig[], source: Readonly<Record<string, unknown>>, garderVides: boolean, noms?: NomsApi): ChampVue[] =>
   config.map((c) => ({ ...c, valeur: valeurDe(source, c.cle, noms) })).filter((c) => garderVides || !vide(c.valeur))
 
-const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: readonly ChampConfig[]): LigneLienVue => ({
+const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: readonly ChampConfig[], rendu?: { criticite?: string | null; time?: string | null }): LigneLienVue => ({
   id,
   type: cible?.type ?? typeDeId(id),
   titre: cible?.titre ?? null,
@@ -31,6 +36,7 @@ const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: rea
   lien,
   // Les colonnes d'attributs de lien gardent leurs vides : la cellule reste alignée.
   champs: champs(colonnes, lien, true),
+  ...(rendu !== undefined && (rendu.criticite !== undefined || rendu.time !== undefined) ? { application: { criticite: rendu.criticite ?? null, time: rendu.time ?? null } } : {}),
 })
 
 const correspond = (s: SectionConfig, lien: LienApi, type: TypeObjet | undefined): boolean =>
@@ -63,7 +69,7 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     const colonnes = s.colonnes ?? []
     const lignes =
       s.sens === 'sortant'
-        ? fiche.sortants.filter((x) => correspond(s, x.lien, x.cible?.type ?? typeDeId(x.lien.cible))).map((x) => ligne(x.cible, x.lien.cible, x.lien, colonnes))
+        ? fiche.sortants.filter((x) => correspond(s, x.lien, x.cible?.type ?? typeDeId(x.lien.cible))).map((x) => ligne(x.cible, x.lien.cible, x.lien, colonnes, x))
         : fiche.entrants.filter((x) => correspond(s, x.lien, x.source.type)).map((x) => ligne(x.source, x.source.id, x.lien, colonnes))
     const gerable = s.sens === 'sortant' ? gerables(s, fiche) : inverse(s, fiche)
     return { cle: s.cle, sens: s.sens, colonnes, lignes, ...(gerable === undefined ? {} : { gerable }) }
@@ -105,5 +111,9 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     empreinte: fiche.empreinte ?? null,
     noms: fiche.noms ?? {},
     hierarchie: fiche.hierarchie ?? null,
+    calendrier: fiche.calendrier ?? null,
+    calcules: fiche.calcules ?? {},
+    maturiteChiffrage: fiche.maturiteChiffrage ?? null,
+    qualificationDeduite: fiche.qualificationDeduite ?? {},
   }
 }

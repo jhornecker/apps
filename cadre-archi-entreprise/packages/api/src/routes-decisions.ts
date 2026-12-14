@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, IssuePorte, AvisArchitecture } from '@cadre/domaine'
+import { personneDesignee, PersonneDesignee, DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, AvisArchitecture } from '@cadre/domaine'
 import { z } from 'zod'
 import { commande } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -10,7 +10,7 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
   // Registre des décisions (L4-E07) : les ADR sont des décisions de type `adr`
   commande(serveur, deps, 'redigerBrouillonDecision', strict({
     typeDecision: optionnel(TypeDecision), typeInstance: optionnel(TypeInstance), portefeuille: optionnel(CodeParametre),
-    titre: z.string(), decideur: z.string(), corps: optionnel(z.string()),
+    titre: z.string(), decideur: PersonneDesignee, corps: optionnel(z.string()),
     initiative: optionnel(strict({ id: IniId, bloquant: z.boolean(), requisAvant: optionnel(RequisAvant) })),
     regles: optionnel(z.array(strict({ regle: RegId, action: z.enum(['cree', 'modifie']) }))),
   }), sortieObjet, (c, e) => c.redigerBrouillonDecision(e))
@@ -19,21 +19,21 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
     portefeuille: CodeParametre.nullable().optional(), decideur: optionnel(z.string().max(200)),
   }), z.object({ decision: Objet, corps: z.enum(['redige', 'vide']) }), (c, e) => c.proposerArbitrage(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'soumettreDecision', strict({ id: DecisionId, motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.soumettreDecision(e))
-  commande(serveur, deps, 'desinscrireAdr', strict({ revue: InstanceId, adr: DecisionId }), sortieObjet, (c, e) => c.desinscrireAdr(e))
+  commande(serveur, deps, 'desinscrireAdr', strict({ revue: InstanceId, id: DecisionId }), sortieObjet, (c, e) => c.desinscrireAdr(e))
   commande(serveur, deps, 'inscrireAdrARevue', strict({
     id: DecisionId, revue: InstanceId, ordre: optionnel(z.number().int().min(1)), dureeMin: optionnel(z.number().int().min(1)),
   }), sortieObjet, (c, e) => c.inscrireAdrARevue(e))
-  const tacheNouvelle = strict({ libelle: z.string().max(4000), responsable: z.string().max(200), echeance: DateIso })
+  const tacheNouvelle = strict({ libelle: z.string().max(4000), responsable: personneDesignee(200), echeance: DateIso })
   commande(serveur, deps, 'deciderAdr', strict({
     id: DecisionId, revue: optionnel(InstanceId), issue: IssueDecision, motif: z.string().max(4000), dateRevue: optionnel(DateIso), taches: optionnel(z.array(tacheNouvelle).max(20)),
-    issuePorte: optionnel(IssuePorte), avis: optionnel(AvisArchitecture),
+    avis: optionnel(AvisArchitecture),
   }), sortieObjet, (c, e) => c.deciderAdr({
     id: e.id, issue: e.issue, motif: e.motif, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.dateRevue === undefined ? {} : { dateRevue: e.dateRevue }), ...(e.taches === undefined ? {} : { taches: e.taches }),
-    ...(e.issuePorte === undefined ? {} : { issuePorte: e.issuePorte }), ...(e.avis === undefined ? {} : { avis: e.avis }),
+    ...(e.avis === undefined ? {} : { avis: e.avis }),
   }))
   commande(serveur, deps, 'gererTacheAdr', z.union([
     strict({ adr: DecisionId, operation: z.literal('ajouter'), tache: tacheNouvelle }),
-    strict({ adr: DecisionId, operation: z.literal('modifier'), id: z.string().max(10), tache: strict({ libelle: optionnel(z.string().max(4000)), responsable: optionnel(z.string().max(200)), echeance: optionnel(DateIso) }) }),
+    strict({ adr: DecisionId, operation: z.literal('modifier'), id: z.string().max(10), tache: strict({ libelle: optionnel(z.string().max(4000)), responsable: optionnel(personneDesignee(200)), echeance: optionnel(DateIso) }) }),
     strict({ adr: DecisionId, operation: z.literal('statut'), id: z.string().max(10), statut: z.enum(['todo', 'abandonnee', 'done']), motif: optionnel(z.string().max(4000)) }),
   ]), sortieObjet, (c, e) => c.gererTacheAdr(e as never))
   commande(serveur, deps, 'genererSlideDecision', strict({ id: DecisionId }), PieceJointe, (c, e) => c.genererSlideDecision({ adr: e.id }))

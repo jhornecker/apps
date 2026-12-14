@@ -3,16 +3,38 @@ import type { FicheVue } from './types'
 
 // Onglets de la fiche générique (sortis de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : quels onglets selon le type, lesquels s'ouvrent par l'URL.
 
-export type OngletFiche = { cle: string; libelle: string; compteur?: number }
+export type OngletFiche = { cle: string; libelle: string; compteur?: number; note?: number }
 type Traduire = (cle: string) => string
 
 /**
- * Onglets qu'on peut ouvrir par l'URL (`?onglet=`) : `budget` (lien « chiffrer » de l'étape Arbitrer, UX-E04-F17, et fiche latérale F20),
- * `notation` (liens « Noter » de la carte TIME et du parc, UX-E10-F08, F09), `evaluations` (fil d'une évaluation, UX-E10-F11), `valeur` (lien « Compléter » de la porte B
- * et « Noter » de la synthèse, UX-E08-F02, F03). Autre valeur ou absente : la synthèse.
+ * Tous les onglets s'ouvrent par l'URL (`?onglet=`), sans exception : retour arrière, rechargement et lien direct rouvrent le même onglet (UX-E19). `synthese` est l'onglet
+ * par défaut (sans paramètre). Une valeur inconnue ouvre la synthèse ; le composable `useOngletUrl` écarte aussi un onglet que l'objet n'a pas.
  */
-export const ONGLETS_URL = ['budget', 'notation', 'evaluations', 'valeur'] as const
-export const ongletDeUrl = (q: unknown): string => (typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese')
+export const ONGLETS_URL = [
+  'synthese', 'adequation-fonctionnelle', 'adequation-technique', 'qualification', 'valeur', 'lots', 'planning', 'budget', 'gouvernance', 'mep', 'schemas', 'decisions', 'seance',
+  'commentaires', 'documents', 'historique',
+  // Fiche initiative refondue (UX-E20) : sept onglets, dont six regroupent d'anciens onglets.
+  'qualification-valeur', 'planning-budget', 'realisation', 'architecture', 'echanges',
+] as const
+
+/** Fiche initiative : les anciens onglets (signets, liens d'autres écrans) sont redirigés vers l'onglet qui les regroupe (UX-E20, décision I11). */
+export const ONGLETS_ANCIENS_INITIATIVE: Readonly<Record<string, string>> = {
+  qualification: 'qualification-valeur', valeur: 'qualification-valeur',
+  planning: 'planning-budget', budget: 'planning-budget',
+  lots: 'realisation', mep: 'realisation',
+  decisions: 'gouvernance', seance: 'gouvernance',
+  schemas: 'architecture',
+  commentaires: 'echanges', documents: 'echanges',
+}
+export const ongletAncienInitiative = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS_INITIATIVE[q] ?? null) : null)
+/** Anciens liens (carte TIME, fil d'une évaluation, signets) : « Notation » et « Évaluations » disparaissent, leur lien est redirigé vers l'adéquation qui les remplace. */
+export const ONGLETS_ANCIENS: Readonly<Record<string, string>> = { notation: 'adequation-fonctionnelle', evaluations: 'adequation-technique' }
+export const ongletAncien = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS[q] ?? null) : null)
+export const ongletDeUrl = (q: unknown): string => {
+  const ancien = ongletAncien(q)
+  if (ancien !== null) return ancien
+  return typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese'
+}
 
 /** Propriétés de l'onglet Valeur (UX-E08-F03) tirées de la fiche : l'initiative telle que lue, son titre et son portefeuille. */
 export const propsOngletValeur = (fiche: FicheVue): { id: string; titre: string; portefeuille: string | null; initiative: InitiativeValeur } => ({
@@ -22,27 +44,29 @@ export const propsOngletValeur = (fiche: FicheVue): { id: string; titre: string;
   initiative: fiche.brut as InitiativeValeur,
 })
 
+/** Note retenue d'une adéquation, montrée en pastille sur l'onglet ; sans note, pas de pastille. */
+const note = (x: unknown): { note?: number } => (typeof x === 'number' ? { note: x } : {})
+
 const longueur = (x: unknown): number => (Array.isArray(x) ? x.length : 0)
+
+/** Décision de porte (UX-E21) ou d'arbitrage : seulement Synthèse et Échanges. */
+const estDecisionRefondue = (fiche: FicheVue): boolean => fiche.type === 'decision' && (fiche.brut['typeDecision'] === 'porte' || fiche.brut['typeDecision'] === 'arbitrage')
 
 /** Onglets propres à un type d'objet, entre la synthèse et les onglets communs. */
 const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] => {
   switch (fiche.type) {
     case 'initiative':
       return [
-        { cle: 'qualification', libelle: t('fiche.onglet.qualification') },
-        { cle: 'valeur', libelle: t('fiche.onglet.valeur') },
-        { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: longueur(fiche.brut['lots']) },
-        { cle: 'planning', libelle: t('fiche.onglet.planning') },
-        ...(budget ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []),
+        { cle: 'qualification-valeur', libelle: t('fiche.onglet.qualification_valeur') },
+        { cle: 'planning-budget', libelle: t(budget ? 'fiche.onglet.planning_budget' : 'fiche.onglet.planning') },
+        { cle: 'realisation', libelle: t('fiche.onglet.realisation'), compteur: longueur(fiche.brut['lots']) },
         { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') },
-        { cle: 'mep', libelle: t('fiche.onglet.mep') },
-        { cle: 'schemas', libelle: t('fiche.onglet.schemas') },
-        { cle: 'decisions', libelle: t('fiche.onglet.decisions') },
+        { cle: 'architecture', libelle: t('fiche.onglet.architecture') },
       ]
     case 'application':
       return [
-        { cle: 'notation', libelle: t('fiche.onglet.notation') },
-        { cle: 'evaluations', libelle: t('fiche.onglet.evaluations'), compteur: fiche.citePar.find((g) => g.type === 'evaluation')?.lignes.length ?? 0 },
+        { cle: 'adequation-fonctionnelle', libelle: t('adequation.onglet.fonctionnelle'), ...note(fiche.brut['adequationFonctionnelle']) },
+        { cle: 'adequation-technique', libelle: t('adequation.onglet.technique'), ...note(fiche.brut['santeTechnique']) },
       ]
     case 'instance':
       return [{ cle: 'seance', libelle: t('fiche.onglet.seance') }]
@@ -56,10 +80,17 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
 }
 
 /** Tous les onglets de la fiche : synthèse, onglets du type, commentaires, documents, historique. */
-export const ongletsFiche = (fiche: FicheVue | undefined, t: Traduire, budget: boolean): OngletFiche[] => [
-  { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-  ...(fiche === undefined ? [] : propres(fiche, t, budget)),
-  { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche?.commentaires.length ?? 0 },
-  { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche?.piecesJointes.length ?? 0 },
-  { cle: 'historique', libelle: t('fiche.onglet.historique') },
-]
+export const ongletsFiche = (fiche: FicheVue | undefined, t: Traduire, budget: boolean): OngletFiche[] =>
+  fiche?.type === 'initiative'
+    // Initiative : « Échanges » réunit commentaires et documents ; l'historique devient un lien en bas de la synthèse (l'onglet reste joignable par l'URL, sans être affiché).
+    ? [
+        { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
+        ...propres(fiche, t, budget),
+        { cle: 'echanges', libelle: t('fiche.onglet.echanges'), compteur: fiche.commentaires.length + fiche.piecesJointes.length },
+      ]
+    // Tous les autres objets suivent le même modèle (UX-E27) : Synthèse, onglets propres, puis « Échanges » (commentaires et documents) ; l'historique est un lien de la synthèse.
+    : [
+        { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
+        ...(fiche === undefined || estDecisionRefondue(fiche) ? [] : propres(fiche, t, budget)),
+        { cle: 'commentaires', libelle: t('fiche.onglet.echanges'), compteur: (fiche?.commentaires.length ?? 0) + (fiche?.piecesJointes.length ?? 0) },
+      ]

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { datesIsoEnTexte } from '~/utils/dates'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
@@ -14,7 +15,7 @@ const { libelleStatut } = useI18nStatut()
 
 const pastille = (p: PastilleFlash): string => {
   if (p.code.startsWith('statut:')) return libelleStatut('initiative', p.code.slice('statut:'.length))
-  return t(`flash.pastille.${p.code}`, { n: nombre(p.n ?? 0) })
+  return t(`flash.pastille.${p.code}${p.periode === undefined ? '' : '_periode'}`, { n: nombre(p.n ?? 0), periode: (p.periode ?? '').split('-').toReversed().join(' ') })
 }
 const texteLien = (l: LienFlash): string => t(`flash.lien.${l.cle}`)
 const colonnes = computed<Colonne[]>(() => [
@@ -76,6 +77,9 @@ const vide = computed(() => {
           :libelle="t(`flash.instance.${valeur}`)"
           couleur="accent"
         />
+      </template>
+      <template #cell-objet="{ valeur }">
+        {{ datesIsoEnTexte(String(valeur)) }}
       </template>
       <template #cell-preparer="{ valeur }">
         <Pill
@@ -213,7 +217,7 @@ const vide = computed(() => {
             v-if="l.id"
             :id="l.id"
           />
-          <span class="titre">{{ l.titre }}</span>
+          <span class="titre">{{ datesIsoEnTexte(l.titre) }}</span>
           <Pill
             v-if="l.pastille"
             :libelle="pastille(l.pastille)"

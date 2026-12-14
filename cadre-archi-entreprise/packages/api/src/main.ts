@@ -6,7 +6,7 @@ import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/a
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, RemplacementReferentielFichiers, reprendreChargements, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, DepotPairesRapprochementFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, RemplacementReferentielFichiers, reprendreChargements, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -20,6 +20,8 @@ import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
 import { creerServeur, journalAccesStructure } from './serveur.ts'
+import { swaggerDemande } from './swagger.ts'
+import { creerSecretsInternes, lireReglageProvenanceAutre } from './provenance.ts'
 
 /** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
 const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] === '1' && process.env['NODE_ENV'] !== 'production'
@@ -89,6 +91,7 @@ try {
     perimetres,
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),
     reactions: new DepotReactionsIdeesFichiers(configuration.racineReferentiel),
+    pairesRapprochement: new DepotPairesRapprochementFichiers(configuration.racineReferentiel),
     parametrageIdees,
     depot,
     index,
@@ -147,7 +150,19 @@ try {
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }
+  // Provenance (UX-E18-F05). Canal MCP (provenance `autre`) : seulement si `CADRE_MCP_AUDIENCE` est réglée, mêmes émetteur et groupes que l'API, audience distincte.
+  const audienceMcp = process.env['CADRE_MCP_AUDIENCE']
+  if (audienceMcp !== undefined && audienceMcp !== '' && audienceMcp === configuration.oidc.audience) throw new ErreurDemarrage('CADRE_MCP_AUDIENCE doit être distincte de CADRE_OIDC_AUDIENCE (un jeton de l’API ne doit pas servir au canal MCP)')
+  const authentifierMcp = audienceMcp === undefined || audienceMcp === '' ? undefined : creerVerificateurJetons({ emetteur: configuration.oidc.emetteur, audience: audienceMcp, claimGroupes: configuration.oidc.claimGroupes, groupes: configuration.groupes, domainesAutorises: configuration.domainesAutorises })
   const serveur = await creerServeur({
+    swagger: swaggerDemande(process.env),
+    ...(authentifierMcp === undefined ? {} : { authentifierMcp }),
+    provenanceAutre: lireReglageProvenanceAutre(process.env),
+    secretsInternes: creerSecretsInternes(),
+    // MCP unique dans l'API (UX-E18-F06) : `POST /mcp`, seulement si `CADRE_MCP_UNIQUE=actif` (le MCP séparé reste en place jusqu'à la bascule).
+    assistantMcp: process.env['CADRE_ASSISTANT_MCP'] === 'actif',
+    ...(process.env['CADRE_MCP_UNIQUE'] === 'actif' ? { mcp: { journaliser: (a: { outil: string; statut: string; provenance: string; dureeMs: number }) => journal.ecrire('info', 'mcp_appel', { ...a }) } } : {}),
+    refusProvenance: (e) => journal.ecrire('avertissement', 'provenance_non_permise', { ...e }),
     personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },
     authentifier: creerVerificateurJetons(
       {
@@ -172,11 +187,6 @@ try {
   // Synchronisation hebdomadaire des technologies : seulement si la source est active.
   demarrerSynchronisationTechnologies({ deps: application, journaliser: ecrireLigne })
   await serveur.listen({ host: configuration.hote, port: configuration.port })
-  // Écriture par le MCP (UX-E14) : montée dans ce processus (un seul écrivain), seulement si `CADRE_MCP_ECRITURE=actif`.
-  if (process.env['CADRE_MCP_ECRITURE'] === 'actif') {
-    const { demarrerMcpEcriture } = await import('./mcp-ecriture.ts')
-    await demarrerMcpEcriture(source, { depot, index, horloge: horlogeSysteme, journal: application.journal, lots: lotsEcriture, extensions: configuration.extensions, lienBase: configuration.notifications.lienBase, journaliser: ({ evenement, ...champs }) => journal.ecrire('info', String(evenement), champs) })
-  }
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)
 } catch (e) {
   if (e instanceof ErreurDemarrage) {

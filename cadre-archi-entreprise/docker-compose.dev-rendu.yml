@@ -1,0 +1,12 @@
+# Dev local seulement : publie le service de rendu sur 127.0.0.1:8000 pour une API lancée avec `pnpm dev`.
+# Jamais en production (ne pas le nommer docker-compose.override.yml : Docker le chargerait seul).
+# Le réseau `interne` est fermé : Docker n'y publie aucun port. Le service rejoint donc aussi un réseau de dev, d'où le port.
+#   docker compose -f docker-compose.yml -f docker-compose.dev-rendu.yml up -d rendu-python
+services:
+  rendu-python:
+    ports:
+      - '127.0.0.1:8000:8000'
+    networks: [interne, dev]
+
+networks:
+  dev: {}

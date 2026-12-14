@@ -18,9 +18,9 @@ import {
   type Regle,
   type Result,
   type AvisArchitecture,
-  type IssuePorte,
   type Initiative,
   type Objet,
+  type PersonneDesignee,
 } from '@cadre/domaine'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, inscriptionProchaineSeance, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -36,7 +36,7 @@ export type EntreeRedigerBrouillonDecision = {
   /** Type de la décision (`adr` par défaut : le MVP ne connaissait que lui). `adr` exige l'extension Architecture. */
   typeDecision?: TypeDecision | undefined
   titre: string
-  decideur: string
+  decideur: PersonneDesignee
   corps?: string | undefined
   /** Instance qui prend la décision (absent : celle du type de décision) et portefeuille concerné. */
   typeInstance?: TypeInstance | null | undefined
@@ -141,7 +141,7 @@ export const inscrireAdrARevue =
     })
   }
 
-export type EntreeDesinscrireAdr = { revue: InstanceId; adr: DecisionId }
+export type EntreeDesinscrireAdr = { revue: InstanceId; id: DecisionId }
 
 /**
  * Retire un ADR de l'ordre du jour d'une revue (le lien est porté par l'ADR : l'utilisateur n'a pas à le savoir). Possible tant que
@@ -150,13 +150,13 @@ export type EntreeDesinscrireAdr = { revue: InstanceId; adr: DecisionId }
 export const desinscrireAdr =
   (deps: DepsEcriture) =>
   async (entree: EntreeDesinscrireAdr): Promise<Result<Decision, ErreurCommande>> => {
-    const acces = autoriser(deps, 'desinscrireAdr', entree.adr)
+    const acces = autoriser(deps, 'desinscrireAdr', entree.id)
     if (!acces.ok) return acces
     return enEcriture(async () => {
       const revue = await charger(deps.depot, entree.revue, 'instance')
       if (!revue.ok) return revue
       if (revue.valeur.statut !== 'planifiee' && revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
-      const adr = await charger(deps.depot, entree.adr, 'decision')
+      const adr = await charger(deps.depot, entree.id, 'decision')
       if (!adr.ok) return adr
       const inscription = adr.valeur.liens.find((l) => l.type === 'inscrit_a' && l.cible === entree.revue)
       if (inscription === undefined) return err(validation('decision', 'lien_introuvable'))
@@ -177,8 +177,6 @@ export type EntreeDeciderAdr = {
   dateRevue?: DateIso | undefined
   /** Tâches d'instruction complémentaire : **au moins une** quand la décision est reportée ou qu'un complément est demandé. */
   taches?: readonly NouvelleTache[] | undefined
-  /** Décision de porte acceptée : issue tranchée par l'instance (go, go avec réserves, ajourné, no-go) ; absente : l'issue proposée dans le lien. */
-  issuePorte?: IssuePorte | undefined
   /** Avis d'architecture accepté : teneur de l'avis ; absente : l'avis proposé dans le lien. */
   avis?: AvisArchitecture | undefined
 }
@@ -256,13 +254,12 @@ const reglesEvoluees = async (deps: DepsEcriture, adr: Decision, issue: IssueDec
 }
 
 /**
- * L4-E10 : accepter une décision de porte fait avancer le cycle de validation de l'initiative ; accepter un avis d'architecture
- * remplit le prérequis de la porte B. Lu et validé avant la première écriture ; une cible disparue n'empêche pas la décision
+ * Accepter un avis d'architecture le rattache à la revue visée (prérequis de la porte B) ; la décision d'une revue se rend par `rendreDecisionRevue`. Lu et validé avant la première écriture ; une cible disparue n'empêche pas la décision
  * (alerte `porte_sans_effet` à la lecture).
  */
 const effetSurInitiative = async (deps: DepsEcriture, adr: Decision, issue: IssueDecision, entree: EntreeDeciderAdr, liens: Lien[], decideur: string): Promise<Result<{ initiative: Initiative | null; liens: Lien[] }, ErreurCommande>> => {
   if (issue !== 'accepte' || adr.statut !== 'soumise') return ok({ initiative: null, liens })
-  const effet = await effetValidation(deps, adr, { issuePorte: entree.issuePorte, avis: entree.avis })
+  const effet = await effetValidation(deps, adr, { avis: entree.avis })
   if (!effet.ok) return effet
   if (effet.valeur === null) return ok({ initiative: null, liens })
   const { lien, initiative } = effet.valeur
@@ -316,6 +313,8 @@ export const deciderAdr =
     return enEcriture(async () => {
       const adr = await charger(deps.depot, entree.id, 'decision')
       if (!adr.ok) return adr
+      // UX-E21 : une décision liée à une revue d'engagement se tranche par `rendreDecisionRevue` ; seul le report (reporte, complément demandé) reste ici.
+      if (!estReportee(issue) && adr.valeur.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) return err(validation('id', 'utiliser_rendre_decision'))
       const seance = await lireSeance(deps, entree, adr.valeur)
       if (!seance.ok) return seance
 

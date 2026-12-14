@@ -28,7 +28,8 @@ describe('maquette : personnes désignées', () => {
     const ligne = liste.find((l) => l.id === 'ENJ-01')
     expect(ligne?.extrait['porteur']).toBe('Inès Roux')
     expect(ligne?.designees).toEqual({ porteur: 'u-ines' })
-    // Les textes libres du jeu restent des textes.
-    expect(liste.find((l) => l.id === 'ENJ-02')?.designees).toEqual({})
+    // Les personnes du jeu sont en forme annuaire (nom en clair dans la liste) ; une direction du jeu reste un texte libre.
+    expect(liste.find((l) => l.id === 'ENJ-02')?.designees).toEqual({ porteur: 'k.leroy' })
+    expect(liste.find((l) => l.id === 'ENJ-02')?.extrait['porteur']).toBe('Karine Leroy')
   })
 })

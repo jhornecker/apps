@@ -30,3 +30,45 @@ export const nomsDesDesignees = (deps: DepsNoms, personnes: readonly (PersonneDe
 
 /** Nom affiché en clair d'une personne désignée (texte, nom d'annuaire, repli sur l'id), pour trier, filtrer, chercher ou exporter. */
 export const libellePersonne = (p: PersonneDesignee | null | undefined, noms: NomsAffiches): string | null => nomPersonneDesignee(p, noms)
+
+/**
+ * Champs qui portent l'identifiant d'une personne auteur d'un geste (famille A du LLD annuaire-partout) : `par`, `auteur`, `creePar`, `qualifiePar`…
+ * Les personnes désignées (famille B) passent par `nomsDesDesignees`.
+ */
+const CLES_AUTEUR: ReadonlySet<string> = new Set([
+  'par', 'auteur', 'creePar', 'modifiePar', 'cloturePar', 'validePar', 'valideePar', 'complexiteValidePar', 'ajoutePar', 'demandeePar', 'qualifiePar', 'importePar', 'inscritPar', 'decidePar', 'grapheValidePar',
+])
+
+/**
+ * Identifiants d'auteur cités par une sortie ou un objet (parcours de ses champs d'auteur, à toute profondeur) : ce que la lecture rend déjà, donc ce que l'appelant a le droit de lire.
+ * Un nom d'auteur absent de l'annuaire reste affiché tel quel par le front.
+ */
+export const auteursCites = (valeur: unknown, trouves: string[] = []): string[] => {
+  if (Array.isArray(valeur)) valeur.forEach((v) => auteursCites(v, trouves))
+  else if (valeur !== null && typeof valeur === 'object') {
+    for (const [cle, v] of Object.entries(valeur)) {
+      if (CLES_AUTEUR.has(cle) && typeof v === 'string') trouves.push(v)
+      else auteursCites(v, trouves)
+    }
+  }
+  return trouves
+}
+
+/** Ajoute `noms` à une sortie : les auteurs qu'elle cite (plus `en_plus`, par exemple les personnes d'une valeur d'historique), en un seul appel à l'annuaire. */
+export const avecNoms = async <T extends object>(deps: DepsNoms, sortie: T, enPlus: readonly (string | null | undefined)[] = []): Promise<T & { noms: NomsAffiches }> =>
+  ({ ...sortie, noms: await nomsDes(deps, [...auteursCites(sortie), ...enPlus]) })
+
+/** Champs dont la valeur est une personne (identifiant de session, d'annuaire, ou liste séparée par des virgules) : l'historique en rend le nom. */
+export const CHAMPS_PERSONNE: ReadonlySet<string> = new Set([
+  'porteur', 'responsable', 'responsableMetier', 'responsableIt', 'decideur', 'proprietaire', 'membres', 'creePar', 'validePar', 'complexiteValidePar', 'cloturePar',
+])
+const FORME_IDENTIFIANT = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$/
+
+/**
+ * Identifiants présents dans les valeurs avant et après des champs personne de l'historique. Un texte libre (espace, accent…) n'est jamais cherché dans l'annuaire :
+ * seuls les identifiants de forme valide partent.
+ */
+export const personnesDesChangements = (changements: readonly { readonly champ: string; readonly avant: unknown; readonly apres: unknown }[]): string[] =>
+  changements.filter((c) => CHAMPS_PERSONNE.has(c.champ)).flatMap((c) => [c.avant, c.apres])
+    .flatMap((v) => (typeof v === 'string' ? v.split(',') : []))
+    .filter((v) => FORME_IDENTIFIANT.test(v))

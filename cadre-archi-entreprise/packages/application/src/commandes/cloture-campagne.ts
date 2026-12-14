@@ -2,6 +2,7 @@ import {
   arbitrageBudgetaire, atterrissageExercice, bilanDeCampagne, Cliche as ClicheSchema, CampagneId, campagneDe, cloturer, controlerCloture, controlerClotureExercice, DecisionId, err, ExerciceId, idCampagne,
   InstanceId, lireCampagneId, ok, referenceActe, syntheseDeCampagne,
   type ArbitrageBudgetaire, type Cliche, type ClicheBudget, type ClotureCampagne, type DateIso, type Exercice, type Instance, type NatureCliche, type PeriodeCampagne, type Result, type SnapshotsActes,
+  designeeAuteur,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
@@ -115,7 +116,7 @@ const clichesFiges = async (deps: DepsClotureCampagne, exerciceId: Exercice['id'
 
 /** 3. Décision (RG-CLO-01, V15-5) : différentiel depuis la référence (RG-SNP-08), motif dans le corps. */
 const decisionDeCloture = (id: DecisionId, lu: Lue, auteur: string, seance: Instance | null, aujourdhui: DateIso, arbitrage: ArbitrageBudgetaire) => ({
-  id, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.titre, corps: corpsDecisionCloture(lu.motif), decideur: auteur,
+  id, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.titre, corps: corpsDecisionCloture(lu.motif), decideur: designeeAuteur(auteur),
   typeInstance: seance?.typeInstance ?? null, portefeuille: seance?.portefeuille ?? null, dateDecision: aujourdhui, arbitrageBudgetaire: arbitrage,
   liens: seance === null ? [] : [{ type: 'inscrit_a', cible: seance.id, ordre: null, dureeMin: null, issue: 'accepte' }],
   trace: [evenementDecision({ statut: 'brouillon' }, { date: aujourdhui, auteur }, { nature: 'issue', vers: 'acceptee', motif: '', issue: 'accepte', revue: seance?.id ?? null })],

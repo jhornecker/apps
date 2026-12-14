@@ -1,4 +1,4 @@
-import { cleTag, err, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, valeursDeFamille, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
+import { cleTag, err, finCalendrier, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, valeursDeFamille, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
@@ -21,8 +21,8 @@ export const COLONNES_LISTE = {
   instance: ['typeInstance', 'organe', 'portefeuille', 'date'],
   exercice: ['annee', 'debutMois'],
   technologie: ['categorie', 'produitEndoflife'],
-  evaluation: ['valideeLe'],
   idee: ['portefeuille'],
+  donnee_maitre: ['domaine'],
 } as const satisfies Record<TypeObjet, readonly string[]>
 
 /** `modifiable` : champs que cet utilisateur peut modifier sur place (cellule de la liste), dans l'état actuel de l'objet. */
@@ -36,7 +36,7 @@ export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & 
 }
 
 /** Colonnes de liste qui portent une personne désignée (texte libre ou annuaire). */
-const COLONNES_PERSONNE: ReadonlySet<string> = new Set(['porteur', 'responsable', 'responsableMetier'])
+const COLONNES_PERSONNE: ReadonlySet<string> = new Set(['porteur', 'responsable', 'responsableMetier', 'decideur'])
 const personneDe = (o: Objet, cle: string): PersonneDesignee | null => {
   if (!COLONNES_PERSONNE.has(cle)) return null
   const v: unknown = (o as Record<string, unknown>)[cle]
@@ -59,6 +59,8 @@ const extraire = (o: Objet, noms: NomsAffiches): { extrait: LigneListe['extrait'
   // Colonnes tirées des liens : règle violée et objet concerné d'une NC.
   const brut: Record<string, unknown> = {
     ...o,
+    // UX-E20-F06 : la colonne « échéance » d'une initiative est sa fin calculée (début + durée − 1), jamais un champ saisi.
+    ...(o.type === 'initiative' ? { echeance: finCalendrier(o) } : {}),
     ...(o.type === 'nc' ? { regle: o.liens.find((l) => l.type === 'viole')?.cible, concerne: o.liens.find((l) => l.type === 'concerne')?.cible } : {}),
   }
   const sortie: Record<string, string | number | null> = {}

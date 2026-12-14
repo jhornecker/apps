@@ -13,6 +13,7 @@ import { libellePersonne } from '~/utils/personnes'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
+import PointsSeance from '~/components/decision/PointsSeance.vue'
 import PropositionsTranscription from '~/components/fiches/PropositionsTranscription.vue'
 import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
@@ -47,7 +48,7 @@ const colonnesInscrits = computed(() => [
   { cle: 'issueTexte', libelle: t('fiche.champ.issue') },
 ])
 const lignesInscrits = computed(() =>
-  inscrits.value.map((l) => {
+  inscrits.value.filter((l) => cloturee.value || l.type !== 'decision' || typeof l.champs.find((c) => c.cle === 'issue')?.valeur === 'string').map((l) => {
     const issue = l.champs.find((c) => c.cle === 'issue')?.valeur
     return {
       id: l.id, titre: l.titre ?? '', statut: l.statut, atteignables: l.atteignables, type: l.type, ordre: l.champs.find((c) => c.cle === 'ordre')?.valeur ?? '',
@@ -70,7 +71,7 @@ const retirerInscrit = async (adr: string): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await apiInstances.desinscrireAdr({ revue: props.fiche.id, adr })
+    await apiInstances.desinscrireAdr({ revue: props.fiche.id, id: adr })
     emit('change')
   } catch (e) {
     erreur(e)
@@ -206,13 +207,20 @@ const decider = async (adr: string): Promise<void> => {
     <MessageErreur
       :message="message"
     />
+    <PointsSeance
+      v-if="!cloturee"
+      :ids="inscrits.filter((l) => l.type === 'decision').map((l) => l.id)"
+      :retrait="peutGerer && fiche.statut !== 'tenue'"
+      :occupe="occupe"
+      @retirer="retirerInscrit"
+    />
     <ListeGeree
       :titre="t('seance.odj')"
       :colonnes="colonnesInscrits"
       :lignes="lignesInscrits"
       cle-ligne="id"
       :ajout="peutGerer && !cloturee ? { libelle: t('seance.ajouter_sujet_bouton'), recherche: rechercheSujet } : undefined"
-      :vide="propositions.length === 0 ? { titre: t('seance.odj_vide'), texte: t('seance.odj_vide_texte') } : undefined"
+      :vide="propositions.length === 0 && inscrits.length === 0 ? { titre: t('seance.odj_vide'), texte: t('seance.odj_vide_texte') } : undefined"
       :deja-pris="[...inscrits.map((l) => l.id), ...propositions.map((x) => x.id)]"
       @choisi="ajoute"
     >
@@ -269,7 +277,7 @@ const decider = async (adr: string): Promise<void> => {
           :disabled="occupe"
           @click="retirerInscrit(String(ligne['id']))"
         >
-          {{ t('seance.action_supprimer') }}
+          {{ t('seance.sujet_retirer') }}
         </button>
       </template>
       <template v-if="peutGerer && !cloturee">

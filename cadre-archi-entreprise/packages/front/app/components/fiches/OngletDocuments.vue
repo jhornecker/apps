@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
-import GenererDossier from '~/components/fiches/GenererDossier.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe } from '~/utils/depot'
 import type { PieceJointeApi } from '~/utils/fiches/types'
@@ -29,8 +28,7 @@ const relire = (): void => { if (generation.aRelire.value) { generation.relue();
 watch(generation.aRelire, relire)
 onMounted(relire)
 const peutJoindre = computed(() => aRole('architecte', 'porteur'))
-const peutGenererDossier = computed(() => props.id.startsWith('INI-') && aRole('architecte'))
-const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
+const lien = (chemin: string): string => `/api/objects/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
 const octetsVersBase64 = (octets: Uint8Array): string => {
   let binaire = ''
@@ -71,11 +69,6 @@ const masquer = (cle: number): void => {
 
 <template>
   <div class="documents">
-    <GenererDossier
-      v-if="peutGenererDossier"
-      :id="id"
-      @change="emit('change')"
-    />
     <p
       v-if="generation.porteEnCours.value !== null"
       class="encours"

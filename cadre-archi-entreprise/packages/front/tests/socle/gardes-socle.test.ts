@@ -32,9 +32,16 @@ const TABLEAUX_NATIFS_ADMIS = [
   // Tableaux à mise en page propre, chacun pour une raison précise :
   // - HistoriqueExercice : lignes repliables par snapshot (ligne de synthèse avec bouton Déplier, lignes de détail, repères en cellule pleine largeur) et colonnes avant/après alignées à droite ;
   'components/budget/HistoriqueExercice.vue',
+  // - OptionsCoteACote : comparaison d'options (UX-E27) dont les en-têtes de colonne sont des boutons de choix et les colonnes « recommandée » et « choisie » sont teintées d'un bloc ;
+  'components/decision/OptionsCoteACote.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
+  'components/fiches/CeQueToucheApplication.vue',
+  'components/fiches/CeQueToucheInitiative.vue',
   'components/fiches/PropositionsTranscription.vue',
+  // Onglets Architecture et Gouvernance d'une initiative (UX-E20) : documents attendus avec état et lien par ligne ; décisions et séances en lignes courtes sans en-tête. À rapprocher de `Tableau` plus tard.
+  'components/mep/DocumentsGouvernance.vue',
+  'components/validation/OngletValidation.vue',
   // Paramétrage › Tags : familles et valeurs à cocher pour fusionner, avec un bouton de renommage par ligne.
   'components/parametrage/OngletTags.vue',
 ].sort()
@@ -76,7 +83,7 @@ const variables = (theme: string): Map<string, string> => {
   return new Map([...bloc.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1] ?? '', (m[2] ?? '').trim()]))
 }
 /** Communes à tous les thèmes par décision (« couleur fixe partout ») : définies dans le thème clair seulement. */
-const COMMUNE = /^--(statut-.+|couleur-sur-statut|priorite-\d)$/
+const COMMUNE = /^--(statut-.+|geste-.+|couleur-sur-statut|priorite-\d)$/
 /** Mise en page, sans rapport avec le thème : hauteurs, largeurs, polices, rayons, durées. */
 const MISE_EN_PAGE = /^--(rayon(-petit)?|police(-mono)?|menu-largeur(-ouvert|-rail)?|duree-effet|barre-hauteur)$/
 const estCouleur = (valeur: string): boolean => /#[0-9a-f]{3,8}\b|rgb\(/i.test(valeur)

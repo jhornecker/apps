@@ -29,7 +29,7 @@ const CODES_CONNUS = new Set([
 
 /** Refus d'une source tableau (UX-E13-L5) : le texte est `chat.question.refus_source.<code>` (les nombres du refus viennent en `parametres`). */
 export const CODES_REFUS_SOURCE = [
-  'types_melanges', 'source_illisible', 'source_vide', 'trop_de_lignes', 'aucune_colonne_utilisable', 'type_inconnu', 'en_tetes_introuvables', 'trop_de_lectures',
+  'types_melanges', 'source_illisible', 'source_vide', 'trop_de_lignes', 'aucune_colonne_utilisable', 'type_inconnu', 'en_tetes_introuvables', 'trop_de_lectures', 'fichier_retire',
 ] as const
 const REFUS_SOURCE = new Set<string>(CODES_REFUS_SOURCE)
 
@@ -358,6 +358,20 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
+  /** § 22 : retire un fichier de la conversation (le serveur efface les octets et annule ce qui en vient) ; relit la conversation pour afficher « fichier retiré ». */
+  const retirer = async (fichier: string): Promise<boolean> => {
+    if (courante.value === null) return false
+    erreur.value = null
+    try {
+      await outils.api.retirerFichierChat({ conversation: courante.value.id, fichier })
+      await recharger()
+      return true
+    } catch (e) {
+      erreur.value = codeDeErreurFetch(e)
+      return false
+    }
+  }
+
   const agirSurProposition = async (id: string, agir: (e: { conversation: string; proposition: string }) => Promise<unknown>, suivre = false): Promise<boolean> => {
     if (courante.value === null || occupees.value.includes(id)) return false
     erreur.value = null
@@ -378,6 +392,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
   /** « Oui, enregistrer » d'une modification : même jeton, même route que le « oui » tapé (le serveur reconnaît le mot ; le front ne l'interprète pas). */
   const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerModification({ ...e, jeton }))
   /** « Oui, appliquer les n lignes » : même jeton que le « oui » tapé ; le serveur applique par paquets, la session relit la progression. */
+  const confirmerCommande = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerCommande({ ...e, jeton }))
   const confirmerMasse = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerMasse({ ...e, jeton }), true)
   /** « Reprendre » une application interrompue : le serveur rejoue les lignes non tentées (les mêmes lignes, les mêmes valeurs). */
   const reprendreMasse = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.reprendreMasse(e), true)
@@ -429,7 +444,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, parametresErreur, degrade, chargement,
-    deposant, deposer, occupees, confirmer, confirmerModification, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
+    deposant, deposer, retirer, occupees, confirmer, confirmerModification, confirmerCommande, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
     brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, repondreQuestion, annuler, recharger, reprendre, listerConversations,
   }
 }

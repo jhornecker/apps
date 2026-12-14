@@ -23,11 +23,22 @@ const aRisque = computed(() => new Set(props.carte.alertes.criticiteARisque.map(
 const libelleTime = (time: string): string => t(`code.time.${time}`)
 const libelleGaps = (c: CelluleCarte): string => t(`capacites.legende.gaps.${niveauGaps(c.gapsOuverts)}`)
 const libelleCouverture = (c: CelluleCarte): string => t(`capacites.legende.couverture.${c.couverture}`)
+/** Charte des visualisations : un état se dit toujours avec un pictogramme et un mot, jamais par la couleur seule. */
+const PICTO = { conforme: '✓', attente: '▲', ecart: '⛔' } as const
+const etat = (c: CelluleCarte): string | null => {
+  const couleur = couleurCellule(props.mode, c)
+  return props.mode === 'time' || !(couleur in PICTO) ? null : `${PICTO[couleur as keyof typeof PICTO]}${props.mode === 'gaps' ? '' : ` ${libelleCouverture(c)}`}`
+}
 const mention = (c: CelluleCarte): string => {
+  const base = mentionDetail(c)
+  const e = etat(c)
+  return e === null ? base : props.mode === 'gaps' ? `${e} ${base}` : t('capacites.mention_etat', { etat: e, detail: base })
+}
+const mentionDetail = (c: CelluleCarte): string => {
   if (props.mode === 'time') return c.time === null ? t('capacites.sans_classement') : `${c.nbApplications} · ${libelleTime(c.time)}`
   if (props.mode === 'gaps') return t('capacites.gaps_ouverts', { n: c.gapsOuverts }, c.gapsOuverts)
-  if (c.couverture === 'redondante') return t('capacites.applis', { n: c.nbApplications })
-  return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${libelleTime(c.time)}` : String(c.nbApplications)
+  if (c.couverture === 'redondante') return t('capacites.redondante_applis', { n: c.nbApplications })
+  return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${libelleTime(c.time)}` : t('capacites.applis', { n: c.nbApplications }, c.nbApplications)
 }
 const description = (c: CelluleCarte): string => {
   if (props.mode === 'time') return `${c.titre} : ${c.time === null ? t('capacites.sans_classement') : libelleTime(c.time)}`
@@ -249,7 +260,9 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 }
 .cellule:hover { background: color-mix(in srgb, var(--cellule-couleur) 24%, var(--surface)); }
 .cellule--ilot { padding: 0.55rem 0.65rem; font-weight: 700; font-size: 0.9375rem; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
-.cellule--metier { padding: 0.35rem 0.55rem; font-weight: 600; font-size: 0.8125rem; }
+.cellule--metier { padding: 0.35rem 0.55rem; font-weight: 600; font-size: 0.8125rem; flex-wrap: wrap; min-width: 0; box-sizing: border-box; }
+.cellule--metier .cellule-titre { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
+.cellule--metier .cellule-mention { white-space: normal; margin-left: auto; text-align: right; }
 .cellule--conforme { --cellule-couleur: var(--statut-conforme); }
 .cellule--attente { --cellule-couleur: var(--statut-attente); }
 .cellule--ecart { --cellule-couleur: var(--statut-ecart); }

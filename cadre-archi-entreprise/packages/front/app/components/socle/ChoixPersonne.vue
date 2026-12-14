@@ -24,7 +24,7 @@ const props = defineProps<{
   invalide?: boolean
   decrit?: string | undefined
 }>()
-const emit = defineEmits<{ 'update:modelValue': [valeur: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [valeur: string]; retenue: [personne: PersonneTrouvee] }>()
 const { t } = useI18n()
 const api = useApiParametrage()
 
@@ -116,6 +116,7 @@ const choisir = (p: PersonneTrouvee): void => {
   arreter()
   suggestions.value = []
   actif.value = -1
+  emit('retenue', p)
   emit('update:modelValue', encoderPersonne({ annuaire: p.id }))
   void nextTick(() => retrait.value?.focus())
 }

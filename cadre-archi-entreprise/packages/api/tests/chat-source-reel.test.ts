@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   AleatoireFixe, AssistantFactice, ConnaissanceMemoire, DepotConversationsMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire,
   NotificationMemoire, ParametrageNotificationsMemoire, ParametragePortefeuillesMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
@@ -34,7 +35,7 @@ const demarrer = async (tours: readonly TourScripte[]) => {
       conversationnel: assistant, conversations, connaissance: new ConnaissanceMemoire(), aleatoire: new AleatoireFixe(), portefeuilles, ecrivainPortefeuilles: portefeuilles,
     },
   })
-  const post = (url: string, payload: unknown) => serveur.inject({ method: 'POST', url, headers: auth, payload: payload as object })
+  const post = (url: string, payload: unknown) => serveur.inject({ ...enRequete(url, payload), headers: auth })
   const get = (url: string) => serveur.inject({ method: 'GET', url, headers: auth })
   const initiatives = async (n: number): Promise<void> => {
     for (let i = 0; i < n; i++) await post('/commandes/creerInitiative', { titre: `Initiative ${String(i + 1)}`, categorie: 'evolution', portefeuille: 'digital' })

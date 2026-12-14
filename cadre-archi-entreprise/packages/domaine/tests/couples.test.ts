@@ -38,37 +38,34 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['initiative', 'adherence', 'initiative'],
   // UX-E10-F04 : une application utilise des versions de technologies.
   ['application', 'utilise', 'technologie'],
-  // UX-E10-F07 : l'évaluation porte sur une application ; l'ADR des points à trancher la cite.
-  ['evaluation', 'porte_sur', 'application'],
-  ['decision', 'cite', 'evaluation'],
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
-  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', exercice: 'EXE-2027', technologie: 'TEC-001', evaluation: 'EVA-001', idee: 'IDE-007',
+  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', exercice: 'EXE-2027', technologie: 'TEC-001', idee: 'IDE-007', donnee_maitre: 'DM-01',
 }
 
 /** Attributs minimaux valides de chaque type de lien. */
 const ATTRIBUTS: Record<string, Record<string, unknown>> = {
   sert: { couverture: 'totale' }, porte_sur: {}, vise: { niveau: 'reduit' }, touche: { nature: 'cree' }, evaluee_sur: { evaluation: 'ecart' },
   decide_pour: { bloquant: true }, inscrit_a: {}, agit_sur: { action: 'cree' }, modifie: { champ: 'time' },
-  accepte: { dateRevue: '2027-06-01' }, franchit: { porte: 'a' }, avis_sur: {}, depend_de: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' }, utilise: { versions: ['22'] }, cite: {},
+  accepte: { dateRevue: '2027-06-01' }, franchit: { revue: 'INI-009-E1' }, avis_sur: { revue: 'INI-009-E1' }, depend_de: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' }, utilise: { versions: ['22'] }, cite: {},
 }
 
 /** `null` : le schéma refuse déjà la cible (un lot ou une décision pour `depend_de`,), donc le lien est refusé. */
 const lien = (type: string, cible: string): Lien | null => { const r = Lien.safeParse({ type, cible, ...ATTRIBUTS[type] }); return r.success ? r.data : null }
 
 describe('table des couples', () => {
-  it('reprend exactement les 30 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(30)
+  it('reprend exactement les 28 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(28)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
   it('chaque type de lien du schéma figure dans la table', () => {
     for (const type of TYPES_LIEN) expect(COUPLES.some(([, l]) => l === type), type).toBe(true)
-    expect(TYPES_LIEN).toHaveLength(22)
+    expect(TYPES_LIEN).toHaveLength(21)
   })
 
-  it('n’autorise que les couples de la spec : 13 sources × 22 liens × 13 cibles', () => {
+  it('n’autorise que les couples de la spec : 12 sources × 21 liens × 12 cibles', () => {
     let autorises = 0
     for (const source of TYPES_OBJET) {
       for (const type of TYPES_LIEN) {
@@ -84,11 +81,11 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(30)
+    expect(autorises).toBe(28)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
-    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'avis_sur', 'cite', 'decide_pour', 'franchit', 'inscrit_a', 'modifie', 'remplace'])
+    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'avis_sur', 'decide_pour', 'franchit', 'inscrit_a', 'modifie', 'remplace'])
     expect(liensDeclarablesPar('regle')).toEqual([])
     expect(liensDeclarablesPar('enjeu')).toEqual([['enjeu', 'vise', 'capacite'], ['enjeu', 'repond_a', 'enjeu']])
     expect(liensDeclarablesPar('capacite')).toEqual([])

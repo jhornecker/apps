@@ -3,15 +3,13 @@ import type { SeuilsApi, CleNumerique, SaisieSeuils } from '~/api/notation-seuil
 export type { SeuilsApi, CleNumerique, EcranSeuilsApi, EffetSeuilsApi, ApercuSeuilsApi, SaisieSeuils } from '~/api/notation-seuils.types'
 
 
-export const CLES_SEUIL = ['adequationMax', 'utilisateursHaute', 'utilisateursMoyenne', 'delaiRevueMois', 'horizonFinSupportMois', 'synchronisationAuto'] as const
+export const CLES_SEUIL = ['adequationMax', 'delaiRevueMois', 'horizonFinSupportMois', 'synchronisationAuto'] as const
 export type CleSeuil = (typeof CLES_SEUIL)[number]
 
 
 
 export const saisieDe = (s: SeuilsApi): SaisieSeuils => ({
   adequationMax: String(s.prioriteRefonte.adequationMax),
-  utilisateursHaute: String(s.prioriteRefonte.utilisateursHaute),
-  utilisateursMoyenne: String(s.prioriteRefonte.utilisateursMoyenne),
   delaiRevueMois: String(s.delaiRevueMois),
   horizonFinSupportMois: String(s.horizonFinSupportMois),
   synchronisationAuto: s.synchronisationAuto,
@@ -33,7 +31,7 @@ export const requeteApercuSeuils = (saisie: SaisieSeuils): string => {
 /** Corps de `modifierSeuilsNotation` : seules les clés modifiées partent ; un texte non numérique part tel quel et le serveur le refuse. */
 export const corpsSeuils = (saisie: SaisieSeuils, cles: readonly CleSeuil[], motif: string): Record<string, unknown> => {
   const n = (c: CleNumerique): number | string => (/^-?\d+$/.test(saisie[c].trim()) ? Number(saisie[c].trim()) : saisie[c])
-  const prio = Object.fromEntries((['adequationMax', 'utilisateursHaute', 'utilisateursMoyenne'] as const).filter((c) => cles.includes(c)).map((c) => [c, n(c)]))
+  const prio = Object.fromEntries((['adequationMax'] as const).filter((c) => cles.includes(c)).map((c) => [c, n(c)]))
   const seuils: Record<string, unknown> = {}
   if (Object.keys(prio).length > 0) seuils['prioriteRefonte'] = prio
   if (cles.includes('delaiRevueMois')) seuils['delaiRevueMois'] = n('delaiRevueMois')

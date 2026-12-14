@@ -23,7 +23,7 @@ export const echelleCv = (points: readonly { cout: number }[]): EchelleCv => {
   const max = coutMax(points)
   return { max, x: (cout) => X0 + (cout / max) * (X1 - X0), y: (valeur) => Y1 - ((valeur - 1) / 4) * (Y1 - Y0) }
 }
-/** Graduations : valeurs 1 à 5 en ordonnée ; coûts tous les 500 K€ (1 000 K€ au-delà de 3 000 K€) en abscisse, en euros. */
+/** Graduations : valeurs 1 à 5 en ordonnée ; coûts tous les 500 k€ (1 000 k€ au-delà de 3 000 k€) en abscisse, en euros. */
 export const graduationsCv = (e: EchelleCv): { valeurs: { n: number; y: number }[]; couts: { euros: number; x: number }[] } => {
   const pas = (e.max > 3_000 * K ? 1_000 : 500) * K
   return {
@@ -47,6 +47,19 @@ export const reperesCv = (e: EchelleCv, mediane: number, seuil: number) => {
       { code: 'a_questionner', x: X1 - 8, y: Y1 - 8, ancre: 'end' },
     ] as const,
   }
+}
+
+/** Les quatre cases du nuage (charte des visualisations) : coupées à la médiane et au seuil, ou au milieu sans repère ; un filet blanc les sépare (jeu de 2 px). */
+export const quadrantsCv = (r: { xm: number; ym: number } | null): { code: string; x: number; y: number; largeur: number; hauteur: number }[] => {
+  const xm = r?.xm ?? (X0 + X1) / 2
+  const ym = r?.ym ?? (Y0 + Y1) / 2
+  const J = 1
+  return [
+    { code: 'quick_wins', x: X0, y: Y0, largeur: xm - X0 - J, hauteur: ym - Y0 - J },
+    { code: 'projets_majeurs', x: xm + J, y: Y0, largeur: X1 - xm - J, hauteur: ym - Y0 - J },
+    { code: 'petits_gains', x: X0, y: ym + J, largeur: xm - X0 - J, hauteur: Y1 - ym - J },
+    { code: 'a_questionner', x: xm + J, y: ym + J, largeur: X1 - xm - J, hauteur: Y1 - ym - J },
+  ]
 }
 
 /**

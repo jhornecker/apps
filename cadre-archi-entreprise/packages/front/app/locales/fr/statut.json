@@ -36,6 +36,6 @@
   },
   "nc": { "ouverte": "Ouverte", "acceptee": "Acceptée", "en_remediation": "En remédiation", "levee": "Levée" },
   "technologie": { "active": "Active", "retiree": "Retirée" },
-  "evaluation": { "brouillon": "Brouillon", "validee": "Validée" },
+  "donnee_maitre": { "active": "Active", "retiree": "Retirée" },
   "idee": { "a_l_etude": "À l'étude", "incorporee": "Incorporée", "ecartee": "Écartée", "archivee": "Archivée" }
 }

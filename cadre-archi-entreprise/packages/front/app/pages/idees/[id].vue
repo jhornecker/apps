@@ -12,6 +12,8 @@ import Infobulle from '~/components/socle/Infobulle.vue'
 import DialogueMenageIdee from '~/components/idees/DialogueMenageIdee.vue'
 import DialogueIncorporerIdee from '~/components/idees/DialogueIncorporerIdee.vue'
 import VisuelIdee from '~/components/idees/VisuelIdee.vue'
+import BandeauFusionIdee from '~/components/idees/BandeauFusionIdee.vue'
+import IdeesProchesFiche from '~/components/idees/IdeesProchesFiche.vue'
 
 /** Fiche d'une idée : description, gains, enjeux, documents, commentaires ; à droite le soutien et les gestes que le serveur annonce. */
 const { t } = useI18n()
@@ -157,8 +159,13 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
           />
         </span>
       </div>
+      <BandeauFusionIdee
+        v-if="fiche.idee.fusion"
+        :fiche="fiche"
+        @annulee="charger"
+      />
       <div
-        v-if="fiche.idee.archive"
+        v-else-if="fiche.idee.archive"
         class="bandeau"
         role="status"
       >
@@ -171,6 +178,11 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
       >
         <span>{{ t('ideation.fiche.expire_le', { date: date(fiche.idee.expiration, 'long') }) }}</span>
       </div>
+      <IdeesProchesFiche
+        v-if="fiche.idee.statut === 'a_l_etude'"
+        :fiche="fiche"
+        @decide="charger"
+      />
       <div class="colonnes">
         <div class="principal-col">
           <Carte :titre="t('ideation.fiche.description')">
@@ -239,6 +251,13 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
                 >
                   {{ doc.nom }}
                 </button>
+                <span
+                  v-if="doc.origine"
+                  class="quand"
+                > · {{ t('rapprochement.fiche.origine') }} <IdLink
+                  :id="doc.origine"
+                  en-ligne
+                /></span>
               </li>
               <li
                 v-for="l in fiche.idee.liensDocuments"
@@ -281,6 +300,13 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
                     <span class="quand">{{ relatif(c.date) }}</span>
                     <span class="sr-only">{{ date(c.date, 'long') }}</span>
                   </Infobulle>
+                  <span
+                    v-if="c.origine"
+                    class="quand"
+                  >{{ t('rapprochement.fiche.origine') }} <IdLink
+                    :id="c.origine"
+                    en-ligne
+                  /></span>
                 </p>
                 <p>{{ c.texte }}</p>
               </li>

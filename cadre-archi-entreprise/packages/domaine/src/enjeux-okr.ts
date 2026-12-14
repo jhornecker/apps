@@ -51,3 +51,23 @@ export const ParametrageEnjeux = z.strictObject({
 })
 export type ParametrageEnjeux = z.infer<typeof ParametrageEnjeux>
 export const PARAMETRAGE_ENJEUX_PAR_DEFAUT: ParametrageEnjeux = { maxStrategiques: MAX_STRATEGIQUES_DEFAUT }
+
+/**
+ * Code d'affichage de chaque enjeu actif (non abandonné) : `S1`… pour les stratégiques, `O1.1`… pour les opérationnels rattachés à l'un d'eux
+ * (rang dans l'ordre des identifiants). Un opérationnel non rattaché n'a pas de code. Calculé, jamais stocké (RG-ENJ-08) ; une seule définition,
+ * partagée par l'arbre des enjeux, les références et la recherche (UX-E20-F08, RG-INI-063).
+ */
+export const codesEnjeux = (enjeux: readonly Pick<Enjeu, 'id' | 'niveau' | 'statut' | 'liens'>[]): ReadonlyMap<string, string> => {
+  const parId = (a: Pick<Enjeu, 'id'>, b: Pick<Enjeu, 'id'>): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const actifs = enjeux.filter((e) => e.statut !== 'abandonne')
+  const strategiques = actifs.filter((e) => e.niveau === 'strategique').toSorted(parId)
+  const idsStrategiques = new Set<string>(strategiques.map((s) => s.id))
+  const parent = (e: Pick<Enjeu, 'liens'>): string | null => e.liens.find((l) => l.type === 'repond_a' && idsStrategiques.has(l.cible as string))?.cible ?? null
+  const operationnels = actifs.filter((e) => e.niveau === 'operationnel').toSorted(parId)
+  const codes = new Map<string, string>()
+  strategiques.forEach((s, i) => {
+    codes.set(s.id, `S${String(i + 1)}`)
+    operationnels.filter((o) => parent(o) === s.id).forEach((o, j) => codes.set(o.id, `O${String(i + 1)}.${String(j + 1)}`))
+  })
+  return codes
+}

@@ -1,0 +1,42 @@
+{
+  "titre": "À compléter",
+  "elements": "{n} élément | {n} éléments",
+  "rien": "Rien à compléter.",
+  "source_unique": "Les compteurs de cette carte sont ceux de la tuile Qualification et des attendus de porte : une seule source.",
+  "compter_qualif": "{n} réponse manquante sur 10 | {n} réponses manquantes sur 10",
+  "compter_attendus": "{fournis} attendus sur {total}",
+  "ligne": {
+    "qualification": "Qualification",
+    "attendus": "Attendus de la porte"
+  },
+  "completer": "Compléter",
+  "assistant": {
+    "bouton": "Proposer avec l'assistant",
+    "depuis_document": "Depuis un document",
+    "depuis_document_aide": "note de cadrage, expression de besoin, devis…",
+    "depuis_cadre": "Depuis ce que Cadre sait déjà",
+    "depuis_cadre_aide": "applications touchées, enjeux, lots, budget",
+    "nom_document": "Nom du document",
+    "document_defaut": "Note de cadrage.pdf",
+    "lancer": "Proposer",
+    "simule": "Simulé : aucune IA n'est appelée dans la maquette, les propositions sont fictives.",
+    "depuis": "Proposé depuis « {source} ». Chaque proposition cite son passage.",
+    "a_valider": "{n} proposition à valider | {n} propositions à valider",
+    "sans_proposition": "{n} sans proposition",
+    "rien_trouve": "Rien trouvé dans la source.",
+    "a_valider_court": "à valider",
+    "propose_page": "Proposé · page {page}",
+    "valider": "Valider",
+    "corriger": "Corriger",
+    "ecarter": "Écarter",
+    "tout_valider": "Tout valider",
+    "tout_ecarter": "Tout écarter",
+    "source_cadre": "Données de Cadre"
+  },
+  "etat": {
+    "calcule": "Calculé par Cadre",
+    "propose": "Proposé par l'assistant · à valider",
+    "saisi": "Saisi",
+    "valide_par": "Validé par {nom}, le {date}"
+  }
+}

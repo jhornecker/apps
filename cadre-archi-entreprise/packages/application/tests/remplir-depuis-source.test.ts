@@ -450,8 +450,8 @@ describe('refus rendus au modèle, sans rien proposer ni révéler', () => {
   it('plus de 12 valeurs lues (15) : trop_de_changements, aucune carte', async () => {
     const champs: [string, unknown, string][] = [
       ['titre', 'Référentiel unifié', 'Titre : Référentiel unifié'], ['sponsor', 'Direction commerciale', 'Sponsor : Direction commerciale'], ['porteur', 'm.martin', 'Porteur : m.martin'],
-      ['corps', 'refonte du référentiel client', 'Description : refonte du référentiel client'], ['tags', ['data', 'crm'], 'Étiquettes : data, crm'], ['dureeTrimestres', 4, 'Durée : 4 trimestres'],
-      ['demarrage', 'T3 2027', 'Démarrage : T3 2027'], ['dateSouhaitee', 'T2 2027', 'Date souhaitée : T2 2027'], ['echeance', '2028-T1', 'Échéance : 2028-T1'],
+      ['corps', 'refonte du référentiel client', 'Description : refonte du référentiel client'], ['tags', ['data', 'crm'], 'Étiquettes : data, crm'], ['categorie', 'evolution', 'Catégorie : évolution'],
+      ['demarrage', 'T3 2027', 'Démarrage : T3 2027'], ['natureValeur', ['productivite'], 'Nature de la valeur : productivité'], ['statutBudget', 'qualifiee', 'Statut budget : qualifiée'],
       ['valeurAttendue', 'Gain de temps pour les équipes', 'Gain de temps pour les équipes'], ['urgence', 4, 'Urgence : 4 sur 5'], ['valeurMetier', 3, 'Valeur métier : 3 sur 5'],
       ['effetLevier', 2, 'Effet de levier : 2 sur 5'], ['reductionRisque', 2, 'Réduction du risque : 2 sur 5'], ['taille', 3, 'Taille : 3'],
     ]

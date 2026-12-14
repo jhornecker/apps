@@ -26,7 +26,7 @@ const mois = computed(() => {
   return moisExercice(props.annee, props.debutMois).map((m) => f.format(m))
 })
 /** Étape « 1 · Arbitrer » de la campagne (UX-E04-F17). */
-const lienGrille = (campagne: string): string => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}&campagne=${encodeURIComponent(campagne)}&vue=grille`
+const lienGrille = (campagne: string): string => `/budget?exercice=${encodeURIComponent(props.exercice)}&etape=arbitrage&campagne=${encodeURIComponent(campagne)}&vue=grille`
 const annuelle = computed(() => props.lignes.find((l) => l.annuelle))
 const place = (l: LigneCampagne): string[] => {
   const p = placeDansFrise(l.trimestres, props.trimestres)

@@ -2,8 +2,11 @@
 import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import CoutValeurSvg from '~/components/budget/campagne/CoutValeurSvg.vue'
 import CoutValeurTableau from '~/components/budget/campagne/CoutValeurTableau.vue'
+import IconeInfo from '~/components/socle/IconeInfo.vue'
+import Infobulle from '~/components/socle/Infobulle.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import { marqueCv, traceCv, type CoutValeurApi } from '~/utils/cout-valeur'
 
@@ -14,7 +17,8 @@ import { marqueCv, traceCv, type CoutValeurApi } from '~/utils/cout-valeur'
  */
 const props = defineProps<{ campagne: string; version: object; portefeuille: string | null; nom: string; portee: string; libelle: (code: string) => string }>()
 const emit = defineEmits<{ portefeuille: [code: string | null]; ouvrir: [id: string] }>()
-const { t } = useI18n()
+const { t, n } = useI18n()
+const { formaterK } = useFormatBudget()
 const api = useApiBudget()
 const donnees = ref<CoutValeurApi | null>(null)
 const erreur = ref(false)
@@ -36,10 +40,17 @@ const TOUS = '__tous'
 const options = computed(() => [{ cle: TOUS, libelle: t('valeur.cout_valeur.tous') }, ...(donnees.value?.portefeuilles ?? []).map((p) => ({ cle: p, libelle: props.libelle(p) }))])
 const choisir = (cle: string): void => emit('portefeuille', cle === TOUS ? null : cle)
 const annuelle = computed(() => donnees.value?.nature === 'annuelle')
-const legende = computed(() => (donnees.value?.portefeuilles ?? []).map((p) => {
+/** Charte : une ligne, cinq éléments au plus. Quatre portefeuilles + « plein · contour » ; les autres portefeuilles, la médiane et le seuil passent dans l'infobulle « i ». */
+const LEGENDE_MAX = 4
+const marques = computed(() => (donnees.value?.portefeuilles ?? []).map((p) => {
   const m = marqueCv(donnees.value?.ordrePortefeuilles ?? [], p)
-  return { code: p, trace: traceCv(m.forme, 9, 9, 6), teinte: m.teinte }
+  return { code: p, trace: traceCv('rond', 9, 9, 6), teinte: m.teinte }
 }))
+const legende = computed(() => marques.value.slice(0, LEGENDE_MAX))
+const reste = computed(() => [
+  ...marques.value.slice(LEGENDE_MAX).map((l) => props.libelle(l.code)),
+  ...(donnees.value?.medianeCout == null ? [] : [t('valeur.cout_valeur.mediane', { montant: formaterK(donnees.value.medianeCout) }), t('valeur.cout_valeur.seuil', { seuil: n(donnees.value.seuilValeur, 'dixieme') })]),
+])
 const rond = traceCv('rond', 9, 9, 6)
 </script>
 
@@ -61,10 +72,19 @@ const rond = traceCv('rond', 9, 9, 6)
       v-if="donnees"
       class="corps"
     >
-      <div
-        class="legende"
-        aria-hidden="true"
+      <p
+        v-if="donnees.points.length === 0 && donnees.nonPlacees.length === 0"
+        class="discret"
       >
+        {{ t('valeur.cout_valeur.aucune') }}
+      </p>
+      <CoutValeurSvg
+        v-else
+        :donnees="donnees"
+        :libelle="libelle"
+        @ouvrir="(id) => emit('ouvrir', id)"
+      />
+      <div class="legende">
         <span
           v-for="l in legende"
           :key="l.code"
@@ -81,27 +101,26 @@ const rond = traceCv('rond', 9, 9, 6)
         ><path
           :d="rond"
           class="neutre plein"
-        /></svg>{{ t(annuelle ? 'valeur.cout_valeur.plein_annuelle' : 'valeur.cout_valeur.plein') }}</span>
-        <span><svg
+        /></svg>{{ t(annuelle ? 'valeur.cout_valeur.plein_annuelle' : 'valeur.cout_valeur.plein') }}{{ t('valeur.cout_valeur.separateur_legende') }}<svg
           viewBox="0 0 18 18"
           class="marque"
         ><path
           :d="rond"
           class="neutre creux"
         /></svg>{{ t(annuelle ? 'valeur.cout_valeur.creux_annuelle' : 'valeur.cout_valeur.creux') }}</span>
+        <Infobulle
+          v-if="reste.length > 0"
+          :titre="t('valeur.cout_valeur.legende_plus')"
+          :liste="reste"
+          position="bas"
+        >
+          <span
+            class="plus"
+            role="img"
+            :aria-label="t('valeur.cout_valeur.legende_plus')"
+          ><IconeInfo :taille="16" /></span>
+        </Infobulle>
       </div>
-      <p
-        v-if="donnees.points.length === 0 && donnees.nonPlacees.length === 0"
-        class="discret"
-      >
-        {{ t('valeur.cout_valeur.aucune') }}
-      </p>
-      <CoutValeurSvg
-        v-else
-        :donnees="donnees"
-        :libelle="libelle"
-        @ouvrir="(id) => emit('ouvrir', id)"
-      />
       <p class="non-placees">
         <template v-if="donnees.nonPlacees.length > 0">
           {{ t('valeur.cout_valeur.non_placees', donnees.nonPlacees.length) }}
@@ -144,9 +163,10 @@ const rond = traceCv('rond', 9, 9, 6)
 .legende > span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .marque { width: 18px; height: 18px; }
 .marque path { stroke-width: 2; }
-.teinte-0 { --cv: var(--texte-secondaire); }
-.teinte-1 { --cv: var(--cout-valeur-1); } .teinte-2 { --cv: var(--cout-valeur-2); } .teinte-3 { --cv: var(--cout-valeur-3); }
-.teinte-4 { --cv: var(--cout-valeur-4); } .teinte-5 { --cv: var(--cout-valeur-5); } .teinte-6 { --cv: var(--cout-valeur-6); }
+.teinte-0 { --cv: var(--portefeuille-0); }
+.teinte-1 { --cv: var(--portefeuille-1); } .teinte-2 { --cv: var(--portefeuille-2); } .teinte-3 { --cv: var(--portefeuille-3); }
+.teinte-4 { --cv: var(--portefeuille-4); } .teinte-5 { --cv: var(--portefeuille-5); } .teinte-6 { --cv: var(--portefeuille-6); }
+.plus { display: inline-flex; align-items: center; cursor: help; }
 .marque path[class*='teinte-'] { stroke: var(--cv); fill: var(--cv); }
 .neutre { stroke: var(--texte-secondaire); }
 .neutre.plein { fill: var(--texte-secondaire); }

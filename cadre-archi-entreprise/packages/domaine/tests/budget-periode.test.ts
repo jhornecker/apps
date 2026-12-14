@@ -15,7 +15,7 @@ const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}, portefeuille
 const campagne = (periode: PeriodeCampagne, portefeuilles: string[], etat: 'en_cours' | 'cloturee' = 'en_cours') => ({ periode, portefeuilles, etat, cloture: null })
 const DEPART: Campagnes = [campagne('annuelle', []), campagne('t1', ['dig', 'dat']), campagne('s1', ['fin'])]
 const ligne = (initiative: string, portefeuille: string | null, conso: number[], p: Partial<LignePeriode> = {}): LignePeriode => ({
-  initiative: initiative as IniId, portefeuille, retenue: true, finale: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
+  initiative: initiative as IniId, portefeuille, retenue: true, finale: false, nonRetenue: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
   runTrimestre: [0, 0, 0, 0], montantExercice: conso.reduce((a, b) => a + b, 0) * K, runExercice: 0, capexTrimestre: [0, 0, 0, 0], capexExercice: 0, ...p,
 })
 const LIGNES: LignePeriode[] = [
@@ -214,5 +214,15 @@ describe('arrondi des ETP (RG-PER-12)', () => {
     expect(r.total.arrondi).toBe(7.5)
     expect(r.total.calcule).toBeCloseTo(7.02, 9)
     expect(r.valeurs.map((x) => x.arrondi)).toEqual([5, 0.5, 2])
+  })
+})
+
+describe('atterrissage borné au retenu (décision porteur 13 déc.)', () => {
+  it('un portefeuille sans trimestre traité : l\'atterrissage ne descend jamais sous le retenu et peut dépasser l\'enveloppe', () => {
+    const c = cadre([campagne('annuelle', [])], {}, [ptf('dig', 1000)])
+    const l = [ligne('INI-001', 'dig', [600, 600, 600, 600])]
+    const a = atterrissagePortefeuille(c, l, 'dig')
+    expect(a.total).toBeGreaterThanOrEqual(2400 * K)
+    expect(kE(a.ecart)).toBe(1400)
   })
 })

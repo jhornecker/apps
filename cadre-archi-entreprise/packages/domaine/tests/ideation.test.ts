@@ -186,6 +186,24 @@ describe('durée de vie des idées (I5, § 5 bis.2)', () => {
     expect(ideesAExpirer(idees, { dureeVieJours: 0, rappelJours: 5 }, '2030-01-01')).toEqual([])
   })
 
+  it('fusion (idée et initiative) est omis tant que nul', () => {
+    expect(sansIdeationVide({ type: 'idee', fusion: null, titre: 'x' })).toEqual({ type: 'idee', titre: 'x' })
+    expect(sansIdeationVide({ type: 'idee', fusion: { dans: 'IDE-001' } })).toEqual({ type: 'idee', fusion: { dans: 'IDE-001' } })
+    expect(sansIdeationVide({ type: 'initiative', ideeOrigine: null, fusion: null })).toEqual({ type: 'initiative' })
+  })
+
+  it('fusion d’une idée : cohérente avec le statut archivé et le motif fusion', () => {
+    const base = { id: 'IDE-002', type: 'idee', titre: 'Une idée', creeLe: '2026-12-01', creePar: 'c.lefevre', modifieLe: '2026-12-01', modifiePar: 'c.lefevre' }
+    const fusion = { dans: 'IDE-001', par: 'a.durand', le: '2026-12-10', soutiensAjoutes: ['u-1'], enjeuxAjoutes: ['ENJ-02'] }
+    const archive = { motif: 'fusion', statutAvant: 'a_l_etude', par: 'a.durand', le: '2026-12-10' }
+    expect(Idee.safeParse({ ...base, statut: 'archivee', archive, fusion }).success).toBe(true)
+    expect(Idee.safeParse({ ...base, statut: 'a_l_etude', archive: null, fusion }).success).toBe(false)
+    expect(Idee.safeParse({ ...base, statut: 'archivee', archive }).success).toBe(false)
+    expect(Idee.safeParse({ ...base, statut: 'archivee', archive: { ...archive, motif: 'manuel' }, fusion }).success).toBe(false)
+    expect(Idee.safeParse({ ...base, statut: 'archivee', archive, fusion: { ...fusion, enjeuxAjoutes: Array.from({ length: 6 }, (_, i) => `ENJ-0${i}`) } }).success).toBe(false)
+    expect(Idee.parse({ ...base, statut: 'a_l_etude' }).fusion).toBeNull()
+  })
+
   it('repriseLe est omis du fichier tant que nul', () => {
     expect(sansIdeationVide({ type: 'idee', repriseLe: null, titre: 'x' })).toEqual({ type: 'idee', titre: 'x' })
     expect(sansIdeationVide({ type: 'idee', repriseLe: '2026-12-01' })).toEqual({ type: 'idee', repriseLe: '2026-12-01' })

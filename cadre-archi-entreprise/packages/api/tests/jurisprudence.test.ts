@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   AssistantFactice, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire, ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
 } from '@cadre/application'
@@ -35,7 +36,7 @@ const demarrer = async (assistant?: AssistantFactice) => {
   })
   return {
     get: (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) }),
-    post: (payload: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: '/commandes/proposerDecisionsComparables', headers: auth(qui), payload: payload as object }),
+    post: (payload: unknown, qui = 'arch') => serveur.inject({ ...enRequete('proposerDecisionsComparables', payload), headers: auth(qui) }),
   }
 }
 

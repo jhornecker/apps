@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import { DecisionId, InstanceId, IniId } from '../id.ts'
+import { DecisionId, InstanceId, IniId, OptionId } from '../id.ts'
+import { EcartBudgetDemande, PerimetreRevue } from '../revues-engagement.ts'
 import { ArbitrageBudgetaire } from '../budget-snapshots.ts'
 import { IssueDecision } from '../liens.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { DateIso } from '../temps.ts'
-import { champsCommuns, Personne } from './commun.ts'
+import { champsCommuns, CheminPieceJointe, Personne, PersonneDesignee, UrlHttps } from './commun.ts'
 import { TypeInstance } from './instance.ts'
 
 /**
@@ -50,7 +51,7 @@ export type StatutTache = z.infer<typeof StatutTache>
 export const TacheDecision = z.strictObject({
   id: z.string().regex(/^T-\d{2,}$/),
   libelle: z.string().trim().min(1).max(MOTIF_MAX),
-  responsable: Personne,
+  responsable: PersonneDesignee,
   echeance: DateIso,
   statut: StatutTache.default('todo'),
   revue: InstanceId.nullable().default(null),
@@ -89,12 +90,44 @@ export const ContexteArbitrage = z.strictObject({
 })
 export type ContexteArbitrage = z.infer<typeof ContexteArbitrage>
 
+/** Ce que demande une option d'une décision de revue : un périmètre et un écart au budget validé à ce jour (RG-REV-34). */
+export const DemandeOption = z.strictObject({
+  perimetre: PerimetreRevue,
+  ecart: EcartBudgetDemande,
+})
+export type DemandeOption = z.infer<typeof DemandeOption>
+
+/** Nombre maximal d'options d'une décision (RG-REV-32). */
+export const OPTIONS_MAX = 8
+
+/** Option d'une décision (§ 8.1) : `demande` nulle pour une option d'ADR, d'arbitrage ou d'avis (RG-REV-35). */
+export const OptionDecision = z.strictObject({
+  id: OptionId,
+  titre: z.string().trim().min(1).max(120),
+  resume: z.string().trim().max(300).default(''),
+  recommandee: z.boolean().default(false),
+  demande: DemandeOption.nullable().default(null),
+})
+export type OptionDecision = z.infer<typeof OptionDecision>
+
+/** Option retenue à la décision : une option, ou `aucune` ; nulle tant que la décision n'est pas rendue. */
+export const OptionRetenueDecision = z.union([OptionId, z.literal('aucune')])
+export type OptionRetenueDecision = z.infer<typeof OptionRetenueDecision>
+
+/** Document lié à la décision (§ 8.2) : un lien https, ou une pièce déjà jointe à la décision ; avec qui l'a posé et quand. */
+export const DocumentDecision = z.discriminatedUnion('nature', [
+  z.strictObject({ nature: z.literal('lien'), url: UrlHttps, libelle: z.string().trim().min(1).max(200), par: Personne, le: DateIso }),
+  z.strictObject({ nature: z.literal('fichier'), chemin: CheminPieceJointe, par: Personne, le: DateIso }),
+])
+export type DocumentDecision = z.infer<typeof DocumentDecision>
+
 export const Decision = z.strictObject({
   id: DecisionId,
   type: z.literal('decision'),
   typeDecision: TypeDecision,
   statut: StatutDecision,
-  decideur: z.string().trim().min(1),
+  /** Personne désignée (texte libre ou référence d'annuaire, TECH-E02-F09) qui préside ou a tranché ; nul : « décideur à désigner » (informatif, le droit de rendre reste le rôle décideur). */
+  decideur: PersonneDesignee.nullable().default(null),
   /** Instance qui prend la décision ; nul : l'instance par défaut du type de décision (`instanceParDefaut`). */
   typeInstance: TypeInstance.nullable().default(null),
   /** Portefeuille concerné (code paramétré, jamais refusé : un code inconnu est signalé). */
@@ -111,6 +144,13 @@ export const Decision = z.strictObject({
   arbitrage: ContexteArbitrage.nullable().default(null),
   /** Différentiel d'un snapshot acté (type `arbitrage_budgetaire` seulement, RG-SNP-09) ; nul sinon, omis du fichier (UX-E04-F04). */
   arbitrageBudgetaire: ArbitrageBudgetaire.nullable().default(null),
+  /** Options de la décision (0 à 8, vide par défaut) ; ids `O1`… jamais réutilisés (`compteurOptions`, jamais décrémenté). */
+  options: z.array(OptionDecision).max(OPTIONS_MAX).default([]),
+  compteurOptions: z.number().int().min(0).default(0),
+  /** Posée par le code quand la décision est rendue ; nulle avant. */
+  optionRetenue: OptionRetenueDecision.nullable().default(null),
+  /** Un seul document lié à la décision ; nul par défaut. */
+  document: DocumentDecision.nullable().default(null),
   ...champsCommuns,
 }).superRefine((d, ctx) => {
   if ((d.arbitrageBudgetaire !== null) !== (d.typeDecision === 'arbitrage_budgetaire')) ctx.addIssue({ code: 'custom', path: ['arbitrageBudgetaire'], message: 'arbitrage_budgetaire_incoherent' })

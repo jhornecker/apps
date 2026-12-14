@@ -67,6 +67,18 @@ describe('CarteTranscription', () => {
     expect(w.text()).toContain('Transcription importée : 1 segments.')
   })
 
+  it('montre le nom de la personne qui a importé la transcription (annuaire), son identifiant à défaut', async () => {
+    reponses['instances/REV-2026-12/transcription'] = { vue: { ...VUE, noms: { 'a.durand': { nom: 'Camille Durand', direction: null } } } }
+    const avec = monter()
+    await flushPromises()
+    expect(avec.text()).toContain('Camille Durand')
+    expect(avec.text()).not.toContain('a.durand')
+    reponses['instances/REV-2026-12/transcription'] = { vue: VUE }
+    const sans = monter()
+    await flushPromises()
+    expect(sans.text()).toContain('a.durand')
+  })
+
   it('échappe le contenu d\'une transcription (aucun HTML interprété)', async () => {
     reponses['instances/REV-2026-12/transcription'] = { vue: VUE }
     const w = monter()
@@ -173,11 +185,11 @@ describe('PropositionsTranscription', () => {
     expect(w.text()).toContain('1 action ajoutée à la revue.')
   })
 
-  it('« Commenter l\'ADR avec ce passage » importe le segment cité', async () => {
+  it('« Commenter la décision d\'architecture avec ce passage » importe le segment cité', async () => {
     const w = monterPropositions()
     await flushPromises()
     reponses['commandes/importerCommentaires'] = { importes: [{}], ignores: [] }
-    await w.findAll('button').find((b) => b.text() === 'Commenter l\'ADR avec ce passage')?.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Commenter la décision d\'architecture avec ce passage')?.trigger('click')
     await flushPromises()
     expect(appels[0]).toEqual({ url: 'commandes/importerCommentaires', corps: { revue: 'REV-2026-12', commentaires: [{ objet: 'ADR-001', segments: [2] }] } })
     expect(w.text()).toContain('Commentaire ajouté.')

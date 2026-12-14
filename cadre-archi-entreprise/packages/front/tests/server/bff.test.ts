@@ -201,6 +201,14 @@ describe('proxy : corps et téléchargements', () => {
   it('plafonne à 1 Mo, sauf le dépôt d\'un document qui suit la taille maximale (base64 compris)', () => {
     const MAX = 20 * 1024 * 1024
     expect(limiteCorps('commandes/creerInitiative', MAX)).toBe(1_048_576)
+    expect(limiteCorps('commandes/reconstruireSchemaDepuisFichier', MAX)).toBe(30 * 1024 * 1024)
+    // Chemin par ressource, celui qu'envoie réellement le transport du front
+    expect(limiteCorps('initiatives/INI-001/schemas/c2/rebuild-from-file', MAX)).toBe(30 * 1024 * 1024)
+    expect(limiteCorps('initiatives/INI-001/schemas/c2/propose-layout', MAX)).toBe(1_048_576)
+    // Import du graphe d'une donnée maître : mêmes deux formes de chemin, même plafond
+    expect(limiteCorps('commandes/reconstruireCirculationDepuisFichier', MAX)).toBe(30 * 1024 * 1024)
+    expect(limiteCorps('master-data/DM-01/circulation/import', MAX)).toBe(30 * 1024 * 1024)
+    expect(limiteCorps('master-data/DM-01/circulation/propose-layout', MAX)).toBe(1_048_576)
     expect(limiteCorps('commandes/joindreDocument', MAX)).toBeGreaterThan(MAX * 1.33)
     expect(limiteCorps('/commandes/joindreDocument/', MAX)).toBe(limiteCorps('commandes/joindreDocument', MAX))
     // Idéation : le document joint et le visuel d'une idée ont la même enveloppe que l'API (sinon 413 au-delà de 1 Mo dans le BFF).
@@ -274,6 +282,11 @@ describe('delaiAmont (proxy BFF)', () => {
   })
   it('garde le délai de l’API pour une lecture, même sous commandes/', () => {
     expect(delaiAmont(delais, 'GET', 'commandes/creerInitiative', false)).toBe(30_000)
-    expect(delaiAmont(delais, 'POST', 'objets/INI-001', false)).toBe(30_000)
+    expect(delaiAmont(delais, 'GET', 'objets/INI-001', false)).toBe(30_000)
+  })
+  it('donne aussi leur délai aux commandes sur un chemin par ressource (PATCH, DELETE, geste en POST)', () => {
+    expect(delaiAmont(delais, 'PATCH', 'objets/INI-001', false)).toBe(300_000)
+    expect(delaiAmont(delais, 'POST', 'decisions/adr/ADR-001/decide', false)).toBe(300_000)
+    expect(delaiAmont(delais, 'DELETE', 'work-packages/INI-001-L1', false)).toBe(300_000)
   })
 })

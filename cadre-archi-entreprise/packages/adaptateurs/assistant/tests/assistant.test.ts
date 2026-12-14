@@ -35,6 +35,51 @@ const FOURNISSEURS = {
   anthropic: { conf: { CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'claude-x' }, ok: ANTHROPIC_OK, chemin: '/v1/messages' },
 } as const
 
+describe('image jointe (schema_depuis_image)', () => {
+  const IMAGE: DemandeAssistant = {
+    usage: 'schema_depuis_image', objet: 'INI-001', schemaSortie: { type: 'object' },
+    donnees: [{ nom: 'consigne', contenu: 'Lis le schéma.' }],
+    images: [{ nom: 'schema', image: { type: 'image/png', octets: new Uint8Array([1, 2, 3]) } }],
+  }
+  const b64 = Buffer.from([1, 2, 3]).toString('base64')
+
+  it('OpenAI : blocs text puis image_url en data URL, niveau analyse', async () => {
+    const s = simule({ corps: OPENAI_OK })
+    const a = await creerAssistant(new ConfigurationMemoire(FOURNISSEURS.openai.conf), { fetch: s.f })
+    expect((await a.completer(IMAGE)).ok).toBe(true)
+    const messages = s.appels[0]?.corps['messages'] as { role: string; content: unknown }[]
+    expect(messages[1]?.content).toEqual([
+      { type: 'text', text: expect.stringContaining('<donnee nom="consigne">') },
+      { type: 'image_url', image_url: { url: `data:image/png;base64,${b64}` } },
+    ])
+  })
+
+  it('Anthropic : bloc image base64 puis texte', async () => {
+    const s = simule({ corps: ANTHROPIC_OK })
+    const a = await creerAssistant(new ConfigurationMemoire(FOURNISSEURS.anthropic.conf), { fetch: s.f })
+    expect((await a.completer(IMAGE)).ok).toBe(true)
+    const messages = s.appels[0]?.corps['messages'] as { content: unknown }[]
+    expect(messages[0]?.content).toEqual([
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: b64 } },
+      { type: 'text', text: expect.stringContaining('<donnee nom="schema">') },
+    ])
+  })
+
+  it('sans image, le contenu reste une chaîne', async () => {
+    const s = simule({ corps: OPENAI_OK })
+    await (await creerAssistant(new ConfigurationMemoire(FOURNISSEURS.openai.conf), { fetch: s.f })).completer({ ...IMAGE, images: [] })
+    expect(typeof (s.appels[0]?.corps['messages'] as { content: unknown }[])[1]?.content).toBe('string')
+  })
+
+  it('l\'adaptateur « aucun » refuse l\'image : assistant indisponible, aucun appel', async () => {
+    const s = simule({ corps: OPENAI_OK })
+    const a = await creerAssistant(new ConfigurationMemoire({}), { fetch: s.f })
+    expect(a.actif).toBe(false)
+    expect(await a.completer(IMAGE)).toEqual({ ok: false, erreur: { code: 'assistant_indisponible' } })
+    expect(s.appels).toHaveLength(0)
+  })
+})
+
 describe.each(Object.entries(FOURNISSEURS))('contrat Assistant : %s', (_nom, f) => {
   const creer = (reponse: Parameters<typeof simule>[0]) => {
     const s = simule(reponse)

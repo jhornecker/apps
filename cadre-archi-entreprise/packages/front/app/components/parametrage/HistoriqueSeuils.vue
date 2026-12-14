@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '~/composables/useFormat'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import type { CleSeuil, EcranSeuilsApi } from '~/utils/seuils'
 
 /** Historique des seuils (qui, quand, ancienne et nouvelle valeur, motif), le plus récent en tête : rendu tel que le serveur l'ordonne. */
-defineProps<{ historique: EcranSeuilsApi['historique'] }>()
+defineProps<{ historique: EcranSeuilsApi['historique']; noms?: NomsApi | undefined }>()
 const { t, d } = useI18n()
 const { nombre } = useFormat()
 const valeur = (cle: CleSeuil, v: number | boolean): string =>
@@ -24,7 +25,7 @@ const valeur = (cle: CleSeuil, v: number | boolean): string =>
         v-for="h in historique"
         :key="h.le"
       >
-        <span class="qui">{{ t('parametrage.seuils.historique.ligne', { le: d(new Date(h.le), 'heure'), par: h.par }) }}</span>
+        <span class="qui">{{ t('parametrage.seuils.historique.ligne', { le: d(new Date(h.le), 'heure'), par: nomAffiche(noms, h.par) }) }}</span>
         <span
           v-for="c in h.changements"
           :key="c.cle"

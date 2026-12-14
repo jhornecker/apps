@@ -13,6 +13,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'validation':
     case 'nc_obligatoire_au_rejet':
     case 'url_invalide':
+    case 'option_titre_double':
+    case 'piece_inconnue':
     case 'chemin_hors_racine':
     case 'piece_jointe_refusee':
       return erreur.code === 'piece_jointe_refusee' && erreur.raison === 'taille' ? 413 : 400
@@ -22,6 +24,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'etat_incompatible':
     case 'capacite_referencee':
     case 'conflit_modification':
+    case 'conflit_version':
     case 'snapshot_sans_budget':
     case 'annuelle_existante':
     case 'campagne_existante':
@@ -34,9 +37,15 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'snapshot_deja_acte':
     case 'nc_bloquante_ouverte':
     case 'version_deja_utilisee':
+    case 'decision_figee':
     case 'maximum_strategiques_atteint':
     case 'strategique_avec_operationnels':
+    case 'titre_deja_pris':
+    case 'plafond_donnees_maitres':
+    case 'paire_deja_decidee':
       return 409
+    case 'revue_refusee':
+      return 422
     case 'fichier_invalide':
     case 'transformation_interrompue':
       return 500
@@ -94,6 +103,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'accepte_hors_adr':
     case 'nc_remediation_sans_gap':
     case 'initiative_transitoire_sans_echeance':
+    case 'calendrier_incomplet':
+    case 'duree_hors_bornes':
       return 422
   }
 }

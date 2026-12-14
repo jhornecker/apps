@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -28,7 +29,7 @@ beforeEach(async () => {
   })
 })
 
-const post = (url: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url, headers: auth(qui), payload: corps as object })
+const post = (url: string, corps: unknown, qui = 'arch') => serveur.inject({ ...enRequete(url, corps), headers: auth(qui) })
 const commande = (usecase: string, corps: unknown, qui = 'arch') => post(`/commandes/${usecase}`, corps, qui)
 const get = (url: string, qui = 'lecteur') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
 

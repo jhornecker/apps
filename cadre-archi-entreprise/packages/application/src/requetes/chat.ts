@@ -162,7 +162,11 @@ export const vueMasse = (m: MasseProposee, statut: Proposition['statut'], repren
  * `modifiable` : vrai seulement pour une création d'avant L2 (sans `creation`) ; faux pour une collecte (le classeur fait foi), une
  * modification, une masse et toute création nouvelle (« Corriger » passe par le chat).
  */
-export type PropositionVue = Omit<Proposition, 'jeton' | 'objets' | 'modification' | 'creation' | 'masse'> & {
+/** Commande du catalogue proposée par l'assistant, telle que le client l'affiche : ni l'entrée de la route ni les empreintes. */
+export type CommandeVue = Omit<NonNullable<Proposition['commande']>, 'entree' | 'empreintes'>
+
+export type PropositionVue = Omit<Proposition, 'jeton' | 'objets' | 'modification' | 'creation' | 'masse' | 'commande'> & {
+  readonly commande: CommandeVue | null
   readonly jeton: string | null
   readonly modifiable: boolean
   readonly modification: ModificationVue | null
@@ -191,7 +195,8 @@ export type ConversationVue = {
 /** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
 export const vueProposition = (p: Proposition, maintenant: Instant): PropositionVue => ({
   id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
-  collecte: p.collecte, raisonAnnulation: p.raisonAnnulation, modifiable: p.collecte === null && p.modification === null && p.creation === null && p.masse === null, masse: p.masse === null ? null : vueMasse(p.masse, p.statut, masseReprenable(p, maintenant)), jeton: p.statut === 'en_attente' ? p.jeton : null,
+  collecte: p.collecte, raisonAnnulation: p.raisonAnnulation, modifiable: p.collecte === null && p.modification === null && p.creation === null && p.masse === null && p.commande === null,
+  commande: p.commande === null ? null : { commande: p.commande.commande, resume: p.commande.resume, sansApercu: p.commande.sansApercu, effets: p.commande.effets, differences: p.commande.differences, bilan: p.commande.bilan }, masse: p.masse === null ? null : vueMasse(p.masse, p.statut, masseReprenable(p, maintenant)), jeton: p.statut === 'en_attente' ? p.jeton : null,
   prealables: p.prealables, creation: p.creation === null ? null : { objets: p.creation.objets, bilan: p.creation.bilan },
   modification: p.modification === null ? null : { cible: p.modification.cible, type: p.modification.type, titre: p.modification.titre, lignes: p.modification.lignes, alertes: p.modification.alertes, infos: p.modification.infos, bilan: p.modification.bilan, source: p.modification.source },
 })

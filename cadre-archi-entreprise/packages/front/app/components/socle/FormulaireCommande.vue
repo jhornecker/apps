@@ -5,6 +5,7 @@ import { useApiObjets } from '~/api/objets'
 import { champVisible, construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
 import ReferenceRecherche from './ReferenceRecherche.vue'
 import ChoixPersonne from './ChoixPersonne.vue'
+import ChoixPersonnes from './ChoixPersonnes.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import type { NomsApi } from '~/utils/personnes'
@@ -153,6 +154,15 @@ const valider = async (): Promise<void> => {
       />
       <ChoixPersonne
         v-else-if="c.kind === 'personne'"
+        :id="`f-${nom(c.cle)}`"
+        :model-value="String(saisie[c.cle] ?? '')"
+        :noms="noms"
+        :invalide="Boolean(erreursChamp[c.cle])"
+        :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
+        @update:model-value="(v: string) => (saisie[c.cle] = v)"
+      />
+      <ChoixPersonnes
+        v-else-if="c.kind === 'personnes'"
         :id="`f-${nom(c.cle)}`"
         :model-value="String(saisie[c.cle] ?? '')"
         :noms="noms"

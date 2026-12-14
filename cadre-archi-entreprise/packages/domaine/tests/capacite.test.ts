@@ -18,12 +18,11 @@ describe('paramètres de dimensionnement (F01)', () => {
 })
 
 describe('schémas du modèle (ADR Capacité)', () => {
-  it('l’initiative porte taille, charge, confiance, accompagnement ; défauts nuls', () => {
+  it('l’initiative porte la confiance et les surcharges transverses ; taille, charge et accompagnement sont calculés (UX-E20-F07) ; défauts nuls', () => {
     const base = { id: 'INI-001', type: 'initiative', statut: 'brouillon', categorie: 'evolution', titre: 'x', creeLe: '2026-11-20', creePar: 'a', modifieLe: '2026-11-20', modifiePar: 'a' }
-    expect(Initiative.parse(base)).toMatchObject({ taille: null, chargeJh: null, confiance: null, accompagnementPct: null, chargeTransverse: [] })
-    expect(Initiative.safeParse({ ...base, taille: 'XXL' }).success).toBe(false)
-    expect(Initiative.safeParse({ ...base, accompagnementPct: 120 }).success).toBe(false)
-    expect(Initiative.parse({ ...base, taille: 'L', confiance: 'haute', accompagnementPct: 30 })).toMatchObject({ taille: 'L', accompagnementPct: 30 })
+    expect(Initiative.parse(base)).toMatchObject({ confiance: null, chargeTransverse: [] })
+    for (const retire of [{ taille: 'L' }, { chargeJh: 10 }, { accompagnementPct: 30 }]) expect(Initiative.safeParse({ ...base, ...retire }).success).toBe(false)
+    expect(Initiative.parse({ ...base, confiance: 'haute' })).toMatchObject({ confiance: 'haute' })
   })
   it('le paramétrage lit gabarits, enveloppe et paramètres ; défauts sans eux', () => {
     const p = ParametragePortefeuilles.parse({
@@ -40,7 +39,8 @@ describe('schémas du modèle (ADR Capacité)', () => {
   it('l’extension Capacité existe mais n’est pas active par défaut', () => {
     expect(EXTENSIONS).toContain('capacite')
     expect(EXTENSIONS_PAR_DEFAUT).not.toContain('capacite')
-    expect(CHAMPS_MODIFIABLES.initiative).toEqual(expect.arrayContaining(['taille', 'chargeJh', 'confiance', 'accompagnementPct']))
+    expect(CHAMPS_MODIFIABLES.initiative).toContain('confiance')
+    for (const retire of ['taille', 'chargeJh', 'accompagnementPct', 'echeance', 'dateSouhaitee', 'dureeTrimestres']) expect(CHAMPS_MODIFIABLES.initiative).not.toContain(retire)
   })
 })
 

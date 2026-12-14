@@ -15,6 +15,7 @@ import {
   type TypeInstance,
   type CodeParametre,
   type Result,
+  type PersonneDesignee,
 } from '@cadre/domaine'
 import { CORPS_MAX } from './modifier-objet.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdInstance, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -30,7 +31,7 @@ export type EntreePlanifierRevue = {
   portefeuille?: CodeParametre | null | undefined
   date: DateIso
   dureeMin: number
-  membres?: readonly string[] | undefined
+  membres?: readonly PersonneDesignee[] | undefined
   titre?: string | undefined
 }
 

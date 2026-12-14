@@ -37,6 +37,20 @@ export const decoderPersonne = (saisie: string): PersonneApi => {
   const id = idAnnuaireSaisi(saisie)
   return id === null ? saisie.trim() : { annuaire: id }
 }
+/** Caractère d'usage privé : sépare les personnes d'une saisie à choix multiple (membres d'une instance). */
+const SEPARATEUR_PERSONNES = '\uE001'
+/** Valeur de formulaire d'une liste de personnes désignées : les valeurs de `encoderPersonne`, séparées. */
+export const joindrePersonnes = (saisies: readonly string[]): string => saisies.join(SEPARATEUR_PERSONNES)
+/** Valeurs de formulaire (une par personne) d'une saisie à choix multiple, sans vide. */
+export const separerPersonnes = (saisie: string): string[] => saisie.split(SEPARATEUR_PERSONNES).map((s) => s.trim()).filter((s) => s !== '')
+/** Valeur à envoyer au serveur pour une saisie à choix multiple : personnes de l'annuaire ou textes libres, sans doublon. */
+export const decoderPersonnes = (saisie: string): PersonneApi[] => {
+  const vues = new Set<string>()
+  return separerPersonnes(saisie).filter((s) => (vues.has(s) ? false : (vues.add(s), true))).map(decoderPersonne)
+}
+/** Valeur de formulaire d'une liste de personnes désignées telle que l'API la sert (vide si absente). */
+export const encoderPersonnes = (liste: unknown): string => (Array.isArray(liste) ? joindrePersonnes(liste.map(encoderPersonne).filter((s) => s !== '')) : '')
+
 /** Nom affiché d'une personne désignée : le texte, ou le nom d'annuaire (repli sur l'identifiant). */
 export const libellePersonne = (p: unknown, noms: NomsApi | undefined): string => (estAnnuaire(p) ? nomAffiche(noms, p.annuaire) : typeof p === 'string' ? p : '')
 

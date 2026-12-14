@@ -89,7 +89,7 @@ export const construireProposition = async (
   if (objets.length === 0 || objets.length > LIMITES_CHAT.propositionObjets) return { erreur: { code: 'nombre_objets_invalide' } }
   const refusDroits = erreurDroits(c, objets)
   if (refusDroits !== undefined) return { erreur: refusDroits }
-  const connus = new Set(c.conversation.fichiers.map((f) => f.id))
+  const connus = new Set(c.conversation.fichiers.filter((f) => f.retireLe === null).map((f) => f.id))
   const refusFichier = erreurFichier(objets, connus)
   if (refusFichier !== undefined) return { erreur: refusFichier }
   const v = await verifierProposition(objets, c.deps)
@@ -102,7 +102,7 @@ export const construireProposition = async (
   }
   if (options.forme !== 'carte') {
     const synthese = await synthetiser(objets, v, { depot: c.deps.depot, extensions: c.deps.extensions, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
-    return { proposition: { ...commun, synthese, creation: null, masse: null, prealables: [] } }
+    return { proposition: { ...commun, synthese, creation: null, masse: null, commande: null, prealables: [] } }
   }
   const complements = options.complements ?? new Map<string, readonly ChangementNormalise[]>()
   const refusComplement = erreurComplements(c, objets, complements)

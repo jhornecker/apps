@@ -1,7 +1,9 @@
-import { composerUseCases, masquerExtensions, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
+import { composerUseCases, masquerExtensions, PERMISSIONS, type Action, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
 import { assainirChampsJournal, EXTENSIONS_PAR_DEFAUT, type Extension, type Result } from '@cadre/domaine'
-import type { FastifyInstance, FastifyReply } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { z } from 'zod'
+import { actionLue, decrire, type NatureRoute } from './catalogue.ts'
+import { CHEMINS, cheminAlias, parametresDe } from './chemins.ts'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 
 export type DepsRoutes = Omit<DepsApplication, 'identite'>
@@ -40,6 +42,19 @@ export const repondre = async <S>(
 
 export type Schema = z.ZodType<unknown>
 
+/** Nature écrite d'une commande (RG-CAT-02) : les exports en POST ne font que lire, les prévisualisations calculent sans écrire. */
+const natureDeCommande = (nom: string): NatureRoute => {
+  if (/^(exporter|telecharger)/.test(nom)) return 'lecture'
+  if (/^(previsualiser|apercu)/.test(nom)) return 'apercu'
+  return 'commande'
+}
+
+/** Action de droits d'une lecture : le nom du cas d'usage que son gestionnaire appelle, s'il est dans `PERMISSIONS`. */
+const actionDeLecture = (appeler: (cas: never, e: never) => unknown): Action | null => {
+  const nom = actionLue(appeler)
+  return nom !== null && nom in PERMISSIONS ? (nom as Action) : null
+}
+
 /**
  * Une route POST par commande : le corps est validé par zod, la route compose les use cases pour l'appelant
  * (son identité), appelle le use case et traduit le résultat. Aucune règle métier ici.
@@ -53,15 +68,29 @@ export const commande = <E extends Schema, S>(
   appeler: (cas: UseCases, e: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>,
   options: { bodyLimit?: number; config?: object } = {},
 ): void => {
-  serveur.post(`/commandes/${nom}`, { ...options }, async (req, reponse) => {
-    const lu = entree.safeParse(req.body)
+  const cible = CHEMINS[nom]
+  // Une commande sans chemin par ressource (fichiers et gros volumes) reste sur `POST /commandes/<nom>` ; les autres n'ont que leur chemin par ressource.
+  const repli = cheminAlias(nom)
+  decrire(serveur, {
+    methode: cible?.methode ?? 'POST', chemin: cible?.chemin ?? repli, operation: nom, nature: natureDeCommande(nom), action: nom in PERMISSIONS ? (nom as Action) : null, entree, sortie,
+  })
+  const gerer = (parametres: readonly string[]) => async (req: FastifyRequest, reponse: FastifyReply): Promise<FastifyReply> => {
+    // Un chemin par ressource : les valeurs du chemin sont reversées dans l'entrée et l'emportent sur le corps (RG-CAT-F11-4).
+    const params = req.params as Record<string, string>
+    const corps = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as object
+    const lu = entree.safeParse(parametres.length === 0 ? req.body : { ...corps, ...Object.fromEntries(parametres.map((p) => [p, params[p]])) })
     if (!lu.success) {
       const [p] = lu.error.issues
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
     const cas = composerUseCases({ ...deps, identite: req.identite })
     return repondre(reponse, await appeler(cas, lu.data), sortie, 200, deps.extensions)
-  })
+  }
+  if (cible === undefined) {
+    serveur.post(repli, { ...options }, gerer([]))
+    return
+  }
+  serveur.route({ method: cible.methode, url: cible.chemin, ...options, handler: gerer(parametresDe(cible.chemin)) })
 }
 
 /** Une route GET par requête : paramètres de chemin et de requête validés par zod, puis use case, puis sortie validée. */
@@ -73,6 +102,7 @@ export const lecture = <E extends Schema, S>(
   sortie: z.ZodType<S>,
   appeler: (cas: UseCases, e: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>,
 ): void => {
+  decrire(serveur, { methode: 'GET', chemin, nature: 'lecture', action: actionDeLecture(appeler), entree, sortie })
   serveur.get(chemin, async (req, reponse) => {
     const lu = entree.safeParse({ ...(req.query as object), ...(req.params as object) })
     if (!lu.success) {

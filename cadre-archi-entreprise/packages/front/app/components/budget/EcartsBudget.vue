@@ -10,7 +10,7 @@ import type { Ligne } from '~/utils/tableau'
 
 /**
  * Écarts d'une comparaison de la campagne (maquette 32) : enveloppes, initiatives, « créée après la photo » et total du build de
- * l'exercice, en K€ (l'unité est dans l'en-tête, jamais dans la cellule). Partagé par le panneau « Comparer » d'un snapshot et par le
+ * l'exercice, en k€ (l'unité est dans l'en-tête, jamais dans la cellule). Partagé par le panneau « Comparer » d'un snapshot et par le
  * différentiel d'une décision d'arbitrage budgétaire. Présentation seule : `avant`, `apres` et la synthèse viennent du serveur.
  */
 const props = defineProps<{
@@ -34,7 +34,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
 ])
 
 const ESPACE_CODE: Readonly<Record<string, string>> = { priorite: 'code.priorite_initiative.', statutBudget: 'budget.statut.' }
-/** Valeur d'une cellule : un montant en K€ sans unité, un code neutre traduit, « — » si la valeur manque. */
+/** Valeur d'une cellule : un montant en k€ sans unité, un code neutre traduit, « — » si la valeur manque. */
 const valeur = (champ: string, v: number | string | null): string => {
   if (v === null) return t('socle.cellule.vide')
   if (typeof v === 'number') return formaterK(v)

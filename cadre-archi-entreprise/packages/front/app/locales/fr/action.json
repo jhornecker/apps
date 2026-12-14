@@ -16,8 +16,6 @@
     "toucher_application": "Toucher une application",
     "evaluer_regle": "Évaluer une règle",
     "reactiver": "Réactiver l'initiative",
-    "rediger_adr": "Rédiger un ADR",
-    "rediger_adr_assistant": "Rédiger un ADR avec l'assistant",
     "ouvrir_nc": "Ouvrir une non-conformité",
     "ouvrir_exercice": "Ouvrir un exercice",
     "proposer": "Soumettre la décision",
@@ -28,7 +26,7 @@
     "remplacer": "Remplacer",
     "lever": "Lever la non-conformité",
     "rattacher_gap": "Transformer en gap (rattacher)",
-    "accepter_par_adr": "Accepter par un ADR",
+    "accepter_par_adr": "Accepter par une décision d'architecture",
     "modifier": "Modifier la règle",
     "mettre_a_jour": "Mettre à jour",
     "creer_initiative": "Nouvelle initiative",
@@ -43,7 +41,7 @@
     "matrice_retirer": "Retirer ce lien de la matrice",
     "import_corriger": "Corriger l'objet importé",
     "import_fusionner": "Fusionner avec un objet existant",
-    "inscrire_adr": "Inscrire un ADR à l'ordre du jour",
+    "inscrire_adr": "Inscrire une décision d'architecture à l'ordre du jour",
     "changer_statut_regle": "Changer le statut",
     "changer_statut_application": "Changer le statut",
     "lier_vise": "Viser un gap ou une capacité",
@@ -67,7 +65,7 @@
     "abandonner_tache": "Abandonner la tâche",
     "lier_accepte": "Ajouter une non-conformité acceptée",
     "creer_capacite": "Nouvelle capacité",
-    "prendre_snapshot": "Prendre un snapshot"
+    "prendre_snapshot": "Figer une image"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -88,7 +86,7 @@
     "revue": "Séance (ID)",
     "typeDecision": "Type de décision",
     "typeInstance": "Instance",
-    "organe": "Organe (revue d'architecture)",
+    "organe": "Organe (Design Authority)",
     "ordre": "Ordre",
     "dureeMin": "Durée (minutes)",
     "issue": "Issue",
@@ -143,8 +141,8 @@
     "ilot": "Îlot parent"
   },
   "aide": {},
-  "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
-  "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire.",
+  "adr_genere": "Brouillon de décision d'architecture rédigé par l'assistant : à relire et à valider.",
+  "adr_gabarit": "Assistant indisponible : décision d'architecture créée avec le gabarit, sections à écrire.",
   "libelle": {
     "ouvrir_exercice": {
       "annee": "Année",
@@ -157,7 +155,7 @@
       "pourcentage": "% du build"
     },
     "inscrire_adr": {
-      "id": "ADR à inscrire"
+      "id": "Décision d'architecture à inscrire"
     },
     "lier_vise": {
       "lien_cible": "Gap ou capacité à viser"
@@ -214,7 +212,7 @@
       "lien_dateRevue": "Date de revue de l'écart"
     },
     "prendre_snapshot": {
-      "nom": "Nom du snapshot"
+      "nom": "Nom de l'image figée"
     }
   },
   "lien": {
@@ -224,5 +222,8 @@
     "colonne_actions": "Actions",
     "erreur_retrait": "Le lien n’a pas pu être retiré.",
     "creer": "Créer : {objet}"
-  }
+  },
+  "preparer_porte": "Préparer la porte {porte}",
+  "autres": "Autres actions ▾",
+  "aucune_autre": "Aucune autre action pour le moment"
 }

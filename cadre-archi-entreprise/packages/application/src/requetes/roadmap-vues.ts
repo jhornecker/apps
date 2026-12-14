@@ -32,6 +32,8 @@ export const LigneRoadmap = z.object({
   teinte: z.number().int().min(0),
   debut: Trimestre, duree: z.number().int().min(1), fin: Trimestre, horsFenetre: z.boolean(),
   situation: SituationRoadmap.nullable(),
+  /** Build de l'exercice affiché (k€ arrondis), nul sans Budget ni exercice : le montant dit dans la barre. */
+  montantExercice: z.number().nullable(),
   dependances: z.object({ nombre: z.number().int().min(1), niveau: Niveau }).nullable(),
   lots: z.array(LotRoadmap),
 })
@@ -107,7 +109,7 @@ const Entree = z.strictObject({
 })
 export type EntreeRoadmapVues = z.input<typeof Entree>
 
-type Perimetre = { readonly i: Initiative; readonly situation: SituationRoadmap | null }
+type Perimetre = { readonly i: Initiative; readonly situation: SituationRoadmap | null; readonly montant: number | null }
 
 const horsDe = (debut: Trimestre, fin: Trimestre, trimestres: readonly Trimestre[]): boolean =>
   indexDe(fin) < indexDe(trimestres[0] ?? '0-T1') || indexDe(debut) > indexDe(trimestres[trimestres.length - 1] ?? '0-T1')
@@ -131,7 +133,7 @@ const capaciteRoadmap = (deps: DepsPortefeuilles, { exercice, parametrage, perim
   // l'initiative (`chargeBudgetEtp`) n'est pas branchée : le lien avec le Budget est prévu plus tard.
   const jh = capaciteActive(deps)
   const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => ({
-    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe, chargeJh: jh ? i.chargeJh : null,
+    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe,
     lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: jh ? l.chargeJh : null })),
   }))
   const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres)
@@ -180,9 +182,11 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   if (budgetActif(deps) && lu.data.exercice !== undefined && demande === undefined) return err({ code: 'objet_introuvable', id: lu.data.exercice })
   const exercice = demande ?? exerciceParDefaut(exercices)
 
-  const tous: readonly Perimetre[] = initiatives.map((i) => ({
-    i, situation: exercice === undefined ? null : situationDansExercice(i, montantsInitiative(i, contexteMontants(exercice, i.portefeuille)), exercice.id),
-  }))
+  const tous: readonly Perimetre[] = initiatives.map((i) => {
+    if (exercice === undefined) return { i, situation: null, montant: null }
+    const m = montantsInitiative(i, contexteMontants(exercice, i.portefeuille))
+    return { i, situation: situationDansExercice(i, m, exercice.id), montant: Math.round(m.buildExercice) }
+  })
   const dansLePerimetre = tous.filter((p) => p.situation === null || p.situation !== 'non_retenue' || nonRetenues)
   const nonRetenuesMasquees = exercice === undefined || nonRetenues ? 0 : tous.length - dansLePerimetre.length
 
@@ -209,12 +213,12 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   }
   const equipeIni = new Map(initiatives.map((i) => [i.id, i.equipe]))
 
-  const lignesBrutes = dansLePerimetre.flatMap(({ i, situation }): LigneRoadmap[] => {
+  const lignesBrutes = dansLePerimetre.flatMap(({ i, situation, montant }): LigneRoadmap[] => {
     const barre = barreInitiative(i)
     if (barre === null) return []
     return [{
       initiative: i.id, titre: i.titre, portefeuille: i.portefeuille, priorite: i.priorite, teinte: teinteDeRang(ordre, i.portefeuille),
-      debut: barre.debut, duree: barre.duree, fin: barre.fin, horsFenetre: horsDe(barre.debut, barre.fin, trimestres), situation, dependances: badge(i.id),
+      debut: barre.debut, duree: barre.duree, fin: barre.fin, horsFenetre: horsDe(barre.debut, barre.fin, trimestres), situation, montantExercice: montant, dependances: badge(i.id),
       lots: lotsDeLaRoadmap(i).map((l) => ({ ...l, equipe: etiquetteEquipe(l.equipe, i.equipe), horsFenetre: horsDe(l.debut, l.fin, trimestres) })),
     }]
   })

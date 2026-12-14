@@ -18,14 +18,6 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
     if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_initiatives: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
   }
   const commande = jouer(architecte)
-  /** Ajoute un lot et rend son identifiant (le compteur de l'initiative peut garder l'ID d'un lot supprimé). */
-  const ajouterLot = async (corps: Record<string, unknown>): Promise<string> => {
-    const r = await routeur.appeler('POST', '/commandes/ajouterLot', corps, architecte)
-    const lots = (r?.corps as { lots?: { id: string }[] } | undefined)?.lots
-    const id = lots?.at(-1)?.id
-    if (r === undefined || r.statut >= 400 || id === undefined) throw new Error(`scenario_maquette_initiatives: ajouterLot ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
-    return id
-  }
   const commandePorteur = jouer(porteur)
   const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
   const dep = (source: string, cible: string, nature: string, criticite: string, justification: string, livrableAttendu: string | null = null) =>
@@ -34,17 +26,83 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   // Portail distributeurs : lots chiffrés, dépendance tenue, notes de valeur, premiers échanges
   jour('2026-11-04')
   await commande('modifierLot', { lot: 'INI-001-L1', dureeTrimestres: 1 })
-  await commande('modifierLot', { lot: 'INI-001-L2', dureeTrimestres: 2, livrables: 'Suivi des livraisons, factures en ligne, relances automatiques' })
+  await commande('modifierLot', { lot: 'INI-001-L2', dureeTrimestres: 2, demarrage: null, livrables: 'Suivi des livraisons, factures en ligne, relances automatiques' })
   await commande('noterValeur', { id: 'INI-001', valeurMetier: 5, urgence: 4, reductionRisque: 2, effetLevier: 3, taille: 5, nature: ['croissance', 'productivite'], valeurAttendue: 'Réduction de 40 % des saisies de commandes' })
   await commandePorteur('ajouterCommentaire', { id: 'INI-001', texte: 'Les deux métiers concernés ont validé le périmètre en atelier ; reste à confirmer la date de mise en production avec la comptabilité.' })
   jour('2026-11-09')
   await commande('ajouterCommentaire', { id: 'INI-001', texte: 'À traiter avant la porte B : les flux partenaires du HLD (voir la fiche de l\'ERP, INI-002).' })
   await commande('joindreDocument', { id: 'INI-001', nom: 'Note-de-cadrage-v1-2.md', contenuBase64: base64('# Note de cadrage v1.2\n\nPortail self-service distributeurs : périmètre, utilisateurs, intégrations (document fictif de la maquette).\n') })
+  // Schéma C1 conservé de l'initiative (source markdown déposée comme pièce jointe) : l'aperçu se dessine sans service de rendu, « Ouvrir en grand » aussi.
+  const sourceC1 = {
+    niveau: 'c1', titre: 'C1 · Portail self-service distributeurs', origine: 'manuel', genereLe: '2026-11-09',
+    elements: [
+      { cle: 'distributeur', nom: 'Distributeurs', type: 'personne', description: 'Passent et suivent leurs commandes', application: null },
+      { cle: 'portail', nom: 'Portail self-service', type: 'systeme', description: 'Commandes, suivi des livraisons, factures', application: null },
+      { cle: 'erp', nom: 'ERP commandes', type: 'externe', description: 'Référentiel des commandes et des stocks', application: null },
+      { cle: 'facturation', nom: 'Facturation', type: 'externe', description: 'Émission des factures', application: null },
+    ],
+    relations: [
+      { de: 'distributeur', vers: 'portail', libelle: 'Commande et suit', technologie: 'Web' },
+      { de: 'portail', vers: 'erp', libelle: 'Lit et crée les commandes', technologie: 'API' },
+      { de: 'portail', vers: 'facturation', libelle: 'Récupère les factures', technologie: 'API' },
+    ],
+  }
+  await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c1-INI-001.source.md', contenuBase64: base64(`# ${sourceC1.titre}\n\nSource du schéma C1 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC1, null, 2)}\n\`\`\`\n`) })
+  // Schéma C2 de la même initiative, pour l'éditeur de schéma. Première version (assistant, sans position) déposée comme source, puis enregistrée à la main
+  // par la vraie commande `enregistrerSchema` : positions, technologies et modes d'échange, puis une cible enregistrée à part (écart actuel → cible, images 1 et 4).
+  const sourceC2 = {
+    niveau: 'c2', titre: 'C2 · Portail self-service distributeurs', origine: 'assistant', genereLe: '2026-11-09', face: 'actuel', genese: { origine: 'assistant', le: '2026-11-09' }, revision: 1,
+    elements: [
+      { cle: 'distributeur', nom: 'Distributeur', type: 'personne', description: 'Passe ses commandes', application: null },
+      { cle: 'portail_web', nom: 'Portail web', type: 'application', description: 'Interface distributeurs', application: 'APP-002' },
+      { cle: 'api_commandes', nom: 'API Commandes', type: 'composant', description: 'Règles de commande', application: null },
+      { cle: 'base_portail', nom: 'Base portail', type: 'base', description: 'PostgreSQL', application: null },
+      { cle: 'erp', nom: 'ERP Lumenor', type: 'externe', description: 'Facturation, stocks', application: 'APP-003' },
+      { cle: 'referentiel_client', nom: 'Référentiel client', type: 'externe', description: 'Fiches distributeurs', application: 'APP-001' },
+    ],
+    relations: [
+      { de: 'distributeur', vers: 'portail_web', libelle: 'Commande', technologie: 'HTTPS' },
+      { de: 'portail_web', vers: 'api_commandes', libelle: 'Appelle', technologie: 'REST / JSON' },
+      { de: 'api_commandes', vers: 'base_portail', libelle: 'Lit et écrit', technologie: 'JDBC' },
+      { de: 'api_commandes', vers: 'erp', libelle: 'Transmet les commandes', technologie: 'Kafka' },
+      { de: 'api_commandes', vers: 'referentiel_client', libelle: 'Lit les fiches client', technologie: 'REST / JSON' },
+    ],
+  }
+  await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c2-INI-001.source.md', contenuBase64: base64(`# ${sourceC2.titre}\n\nSource du schéma C2 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC2, null, 2)}\n\`\`\`\n`) })
   jour('2026-11-18')
+  const enregistrer = async (face: 'actuel' | 'cible', revision: number, contenu: unknown): Promise<void> => {
+    const r = await routeur.appeler('PATCH', '/initiatives/INI-001/schemas/c2', { face, revision, contenu }, architecte)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_initiatives: enregistrerSchema ${face} -> ${JSON.stringify(r?.corps)}`)
+  }
+  const boite = (cle: string, nom: string, type: string, description: string, application: string | null, technologies: string, x: number, y: number) => ({ cle, nom, type, description, application, technologies, x, y })
+  const flux = (de: string, vers: string, libelle: string, technologie: string, mode: string | null = null) => ({ de, vers, libelle, technologie, mode })
+  const boitesActuel = [
+    boite('distributeur', 'Distributeur', 'personne', 'Passe ses commandes', null, '', 40, 100),
+    boite('portail_web', 'Portail web', 'application', 'Interface distributeurs', 'APP-002', '', 330, 40),
+    boite('api_commandes', 'API Commandes', 'composant', 'Règles de commande', null, '', 330, 300),
+    boite('base_portail', 'Base portail', 'base', 'Base du portail', null, 'PostgreSQL', 330, 520),
+    boite('erp', 'ERP Lumenor', 'externe', 'Facturation, stocks', 'APP-003', '', 790, 150),
+    boite('referentiel_client', 'Référentiel client', 'externe', 'Fiches distributeurs', 'APP-001', '', 790, 410),
+  ]
+  const fluxActuel = [
+    flux('distributeur', 'portail_web', 'Commande', 'HTTPS'),
+    flux('portail_web', 'api_commandes', 'Appelle', 'REST / JSON'),
+    flux('api_commandes', 'base_portail', 'Lit et écrit', 'JDBC'),
+    flux('api_commandes', 'erp', 'Transmet les commandes', 'Kafka', 'evenement'),
+    flux('api_commandes', 'referentiel_client', 'Lit les fiches client', 'REST / JSON'),
+  ]
+  await enregistrer('actuel', 1, { elements: boitesActuel, relations: fluxActuel })
+  // Cible : le référentiel client disparaît, un cache des commandes arrive, l'écriture en base devient une réplique
+  await enregistrer('cible', 0, {
+    elements: [...boitesActuel.filter((x) => x.cle !== 'referentiel_client'), boite('cache_commandes', 'Cache commandes', 'base', 'Lectures fréquentes', null, 'Redis', 330, 680)],
+    relations: [...fluxActuel.filter((x) => x.libelle !== 'Lit les fiches client' && x.libelle !== 'Lit et écrit'), flux('api_commandes', 'base_portail', 'Lit et écrit (réplique)', 'JDBC', 'batch'), flux('api_commandes', 'cache_commandes', 'Met en cache', 'Redis')],
+  })
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale et ADV' } })
   // Le sponsor est ramené à l'intitulé de la direction : l'historique garde la modification, et la direction retrouve ses trois initiatives dans le Flash.
   jour('2026-11-19')
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale' } })
+  // Le porteur est une personne de l'annuaire (affichée par son nom, jamais par son identifiant).
+  await commande('modifierObjet', { id: 'INI-001', champs: { porteur: { annuaire: 'm.martin' } } })
 
   // Remplacement de l'ERP : trois lots enchaînés, dont la bascule qui attend le bus d'événements (INI-003)
   jour('2026-11-05')
@@ -67,8 +125,8 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await dep('INI-003-L2', 'INI-003-L1', 'fin_debut', 'bloquante', 'Les connecteurs utilisent la plateforme livrée')
   await commande('modifierLot', { lot: 'INI-004-L1', dureeTrimestres: 2, livrables: 'Format Factur-X en émission, transmission à la plateforme agréée' })
   await commande('modifierLot', { lot: 'INI-004-L2', dureeTrimestres: 2 })
-  const archivage = await ajouterLot({ initiative: 'INI-004', titre: 'Archivage légal des factures', livrables: 'Coffre-fort numérique, restitution à 10 ans', dureeTrimestres: 1, demarrage: '2027-T1' })
-  await dep(archivage, 'INI-004-L1', 'fin_debut', 'bloquante', 'On archive ce qui a été émis')
+  // Le lot d'archivage (INI-004-L4) vient des seeds : il est ajouté par la revue intermédiaire INI-004-E3 (UX-E21, § 3.1) ; le scénario ne pose que sa dépendance.
+  await dep('INI-004-L4', 'INI-004-L1', 'fin_debut', 'bloquante', 'On archive ce qui a été émis')
   jour('2026-11-23')
   await commande('ajouterCommentaire', { id: 'INI-004', texte: 'Retard de la plateforme agréée : la réception des factures fournisseurs ne démarrera pas au T2 comme prévu.' })
   await commande('joindreDocument', { id: 'INI-004', nom: 'Planning-facturation-electronique.md', contenuBase64: base64('# Planning\n\nÉmission puis réception puis archivage (document fictif de la maquette).\n') })
@@ -82,8 +140,7 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await dep('INI-007-L1', 'INI-006', 'fin_debut', 'bloquante', 'L\'alimentation s\'appuie sur le référentiel client unique')
   await dep('INI-007-L2', 'INI-007-L1', 'fin_debut', 'souhaitable', 'La vue client lit l\'entrepôt alimenté')
   await commande('ajouterCommentaire', { id: 'INI-007', texte: 'Dépendance au référentiel client unique (INI-006) : le planning actuel ne la tient pas, à arbitrer en comité Finance.' })
-  await commande('planifierPorte', { id: 'INI-007', porte: 'a', prevue: '2026-12-17', instance: 'comite_portefeuille' })
-  await commande('renseignerAttendu', { id: 'INI-007', porte: 'a', code: 'macro_chiffrage', statut: 'partiel', note: 'Fourchette en cours de rédaction' })
+  await commande('preparerRevue', { id: 'INI-007', type: 'a' })
 
   // Référentiel client unique et chantiers à qualifier
   jour('2026-11-13')
@@ -96,4 +153,30 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await commande('classerInitiative', { id: 'INI-006', classement: 'transitoire', echeance: '2028' })
 
   jour('2026-11-29')
+}
+
+/** Joué en dernier (les identifiants de décision des autres scénarios ne bougent pas) : la décision de la porte B de INI-001 est proposée au comité (UX-E21, R1), exemple de la fiche décision « à trancher ». */
+export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
+  horloge.regler('2026-11-20T09:00:00.000Z')
+  const archi = { utilisateur: () => ({ id: 'a.durand', roles: ['architecte'] as const }) }
+  const jouer = async (nom: string, corps: unknown): Promise<unknown> => {
+    const r = await routeur.appeler('POST', `/commandes/${nom}`, corps, archi)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_revue_engagement: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
+    return r.corps
+  }
+  // Entrepôt de données cloud : trois lots, porte B proposée au comité (décideur désigné à la décision)
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Socle et ingestion', livrables: 'Socle cloud, ingestion des sources', dureeTrimestres: 1, demarrage: null })
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Modèle et restitution', livrables: 'Modèle de données, premiers tableaux de bord', dureeTrimestres: 2, demarrage: null })
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Bascule des usages', livrables: 'Migration des usages, arrêt de l\'ancien entrepôt', dureeTrimestres: 2, demarrage: null })
+  await jouer('preparerRevue', { id: 'INI-007', type: 'b' })
+  const proposee = await jouer('proposerDecisionRevue', { id: 'INI-007', revue: 'INI-007-E2', issue: null, decideur: { annuaire: 'c.bernard' } }) as { id?: string } | undefined
+  const idDecision = proposee?.id
+  if (idDecision?.startsWith('DEC-')) await jouer('modifierObjet', { id: idDecision, champs: { titre: 'Porte B · Lancement · Entrepôt de données cloud' } })
+  if (idDecision === 'DEC-037') {
+    await jouer('definirOptionsDecision', { decision: idDecision, options: [
+      { id: 'O1', titre: 'Lancer les trois lots', resume: 'Toute la demande du projet, validée d\'un bloc.', recommandee: false },
+      { titre: 'Lancer le socle et l\'ingestion, décaler la suite', resume: 'Premier lot seul, le reste après la revue du premier trimestre.', demande: { perimetre: { portee: 'lots', lots: ['INI-007-L1'] }, ecart: { montant: 180000, dureeTrimestres: 1 } } },
+    ] })
+    await jouer('definirDocumentDecision', { decision: idDecision, document: { nature: 'lien', url: 'https://documents.exemple.fr/entrepot-donnees/dossier-de-decision.pdf', libelle: 'Dossier de décision de l\'entrepôt de données (fictif)' } })
+  }
 }

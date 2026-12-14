@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CarteCreation from '~/components/chat/CarteCreation.vue'
+import CarteCommande from '~/components/chat/CarteCommande.vue'
 import CarteMasse from '~/components/chat/CarteMasse.vue'
 import CarteQuestionTableau from '~/components/chat/CarteQuestionTableau.vue'
 import CarteCorrespondance from '~/components/chat/CarteCorrespondance.vue'
@@ -127,6 +128,13 @@ defineExpose({ journal })
                 <ResultatSaisie
                   v-if="b.type === 'resultat'"
                   :proposition="p"
+                />
+                <CarteCommande
+                  v-else-if="p.commande !== null"
+                  :proposition="p"
+                  :occupe="chat.occupees.value.includes(p.id)"
+                  @confirmer="chat.confirmerCommande(p.id, p.jeton ?? '')"
+                  @annuler="chat.annulerProposition(p.id)"
                 />
                 <CarteMasse
                   v-else-if="p.masse !== null"

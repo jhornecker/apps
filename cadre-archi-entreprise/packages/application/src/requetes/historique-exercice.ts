@@ -8,7 +8,7 @@ import { exigerBudget } from '../extensions.ts'
 import { clichesDeLExercice, transitionsDeLaCampagne, type DepsCampagne } from '../historique/campagne.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { lireExerciceIndex } from './budget-initiative.ts'
-import { nomsDes, type NomsAffiches } from './noms.ts'
+import { nomsDes, personnesDesChangements, type NomsAffiches } from './noms.ts'
 
 export const LIMITE_HISTORIQUE_EXERCICE = 500
 
@@ -70,5 +70,5 @@ export const listerHistoriqueExercice =
       .filter((c) => depuis === undefined || instantPhoto(c) > depuis)
       .map((c) => ({ snapshot: SchemaClicheId.parse(c.id), motif: c.motif, instant: instantPhoto(c) }))
       .toSorted((a, b) => (a.instant < b.instant ? 1 : a.instant > b.instant ? -1 : 0))
-    return ok({ lignes, total: filtrees.length, depuisDernierSnapshot: depuisDernier.length, reperes, titres, noms: await nomsDes(deps, lignes.map((l) => l.auteur)) })
+    return ok({ lignes, total: filtrees.length, depuisDernierSnapshot: depuisDernier.length, reperes, titres, noms: await nomsDes(deps, [...lignes.map((l) => l.auteur), ...personnesDesChangements(lignes)]) })
   }

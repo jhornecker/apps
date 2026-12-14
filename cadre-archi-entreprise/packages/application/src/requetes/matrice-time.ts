@@ -1,4 +1,4 @@
-import { ok, quadrantTime, type AppId, type Application, type ClassementTime, type Result } from '@cadre/domaine'
+import { etatQualificationApplication, nombreCriteresSaisis, ok, quadrantTime, type EtatQualification, type AppId, type Application, type ClassementTime, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
@@ -11,6 +11,8 @@ export type PointTime = {
   santeTechnique: number | null
   /** Les deux notes sont renseignées et leur quadrant diffère du classement enregistré (signalé, jamais corrigé). */
   ecart: boolean
+  /** État de qualification, LA définition du Flash et de la fiche d'adéquation (deux notes retenues : qualifiée). */
+  etat: EtatQualification
 }
 
 export type MatriceTime = {
@@ -25,6 +27,7 @@ const point = (a: Application): PointTime => ({
   titre: a.titre,
   adequationFonctionnelle: a.adequationFonctionnelle,
   santeTechnique: a.santeTechnique,
+  etat: etatQualificationApplication({ criteresSaisis: nombreCriteresSaisis(a.criteres), adequationFonctionnelle: a.adequationFonctionnelle, santeTechnique: a.santeTechnique }),
   ecart: a.time !== null && a.adequationFonctionnelle !== null && a.santeTechnique !== null && quadrantTime(a.adequationFonctionnelle, a.santeTechnique) !== a.time,
 })
 

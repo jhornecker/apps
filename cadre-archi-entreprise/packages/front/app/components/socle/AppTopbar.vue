@@ -112,7 +112,6 @@ const roleLibelle = computed(() => {
         <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
       </svg>
     </button>
-    <BasculeTheme />
     <div
       ref="conteneur"
       class="utilisateur"
@@ -154,6 +153,7 @@ const roleLibelle = computed(() => {
           >
             {{ roleLibelle }}
           </p>
+          <BasculeTheme class="theme-compte" />
           <button
             type="button"
             class="deconnexion"
@@ -190,7 +190,8 @@ const roleLibelle = computed(() => {
   background: var(--surface);
   border-bottom: 1px solid var(--bordure);
 }
-.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1; min-width: 0; }
+.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1 0 24rem; min-width: 0; }
+.utilisateur { flex: none; white-space: nowrap; }
 .fil { color: var(--texte-secondaire); white-space: nowrap; }
 .fil a { color: inherit; text-decoration: none; }
 .titre { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -231,4 +232,5 @@ const roleLibelle = computed(() => {
   .titres { flex-basis: 100%; }
   .qui { display: none; }
 }
+.theme-compte { margin: 0.4rem 0; }
 </style>

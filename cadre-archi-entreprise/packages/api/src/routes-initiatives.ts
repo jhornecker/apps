@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { PersonneDesignee, IniId, Lien, QUESTIONS_QUALIFICATION, RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse, CodeParametre, DateSouhaitee } from '@cadre/domaine'
+import { PersonneDesignee, IniId, Lien, QUESTIONS_QUALIFICATION, RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse, CodeParametre, DateSouhaitee, DureeTrimestres } from '@cadre/domaine'
 import { z } from 'zod'
 import { commande } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -8,11 +8,12 @@ import { sortieObjet, optionnel } from './routes-communs.ts'
 export const enregistrerRoutesInitiatives = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   const strict = z.strictObject
   // Initiatives
-  const valeur = Valeur.partial()
+  // UX-E20-F07 : plus de coût dans la valeur (le budget fait foi) : `cout` est refusé par le schéma strict.
+  const valeur = Valeur.omit({ cout: true }).partial()
   commande(serveur, deps, 'creerInitiative', strict({
     titre: z.string(), categorie: CategorieInitiative,
-    sponsor: optionnel(z.string()), porteur: optionnel(PersonneDesignee), echeance: optionnel(Echeance),
-    portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre), dateSouhaitee: optionnel(DateSouhaitee),
+    sponsor: optionnel(z.string()), porteur: optionnel(PersonneDesignee),
+    portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre), dateSouhaitee: optionnel(DateSouhaitee), dureeTrimestres: optionnel(DureeTrimestres),
     tags: optionnel(z.array(z.string())), corps: optionnel(z.string()), valeur: optionnel(valeur),
   }), sortieObjet, (c, e) => c.creerInitiative(e))
   commande(serveur, deps, 'repondreQualification', strict({

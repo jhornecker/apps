@@ -39,7 +39,7 @@ export const resultatCollecte = (lignes: readonly BilanLigne[]): Proposition['re
 
 const lireClasseur = async (deps: DepsChat, proprietaire: string, conv: Conversation, fichier: string): Promise<Uint8Array | undefined> => {
   const meta = conv.fichiers.find((f) => f.id === fichier)
-  if (meta?.format !== 'xlsx') return undefined
+  if (meta?.format !== 'xlsx' || meta.retireLe !== null) return undefined
   return deps.conversations?.lireFichier(proprietaire, conv.id, meta.id)
 }
 
@@ -64,7 +64,7 @@ export const apercuCollecte: OutilChat = {
     const p: Proposition = {
       id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
       statut: 'en_attente', fondeeSurDonnees: false, objets: [], synthese: syntheseCollecte(apercu.valeur.lignes), resultat: [], erreur: null,
-      collecte: { fichier, comptes: { ...comptes } }, modification: null, creation: null, masse: null, prealables: [], raisonAnnulation: null,
+      collecte: { fichier, comptes: { ...comptes } }, modification: null, creation: null, masse: null, commande: null, prealables: [], raisonAnnulation: null,
     }
     return {
       contenu: JSON.stringify({ ok: true, donnee: { proposition: p.id, comptes, consigne: "L'aperçu est affiché à l'utilisateur ; rien n'est écrit tant qu'il n'a pas confirmé. Donne les comptes en une phrase et attends." } }),

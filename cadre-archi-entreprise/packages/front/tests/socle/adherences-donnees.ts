@@ -22,6 +22,7 @@ export const matrice = (surcharge: Partial<MatriceAdherencesApi> = {}): MatriceA
   adherences: [adh()],
   dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: 'INI-001-L1', cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'non_tenue', nonTenue: true, conflitPriorite: false }],
   conflitsPriorite: [],
+  arbitragesOuverts: [],
   bandeau: { nonQualifiees: 1, dependancesNonTenues: 1, conflitsOuverts: 0, plusAdherentes: [{ id: 'INI-001', titre: 'Portail', score: 4 }] },
   ...surcharge,
 })

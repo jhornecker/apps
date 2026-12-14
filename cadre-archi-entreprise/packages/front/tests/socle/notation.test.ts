@@ -6,14 +6,16 @@ import CarteTimeSvg from '~/components/notation/CarteTimeSvg.vue'
 import CelluleNote from '~/components/notation/CelluleNote.vue'
 import ChoixNiveau from '~/components/notation/ChoixNiveau.vue'
 import ChampCritere from '~/components/notation/ChampCritere.vue'
+import ConformiteArchitecture from '~/components/notation/ConformiteArchitecture.vue'
+import SchemasApplication from '~/components/notation/SchemasApplication.vue'
 import LegendeCarteTime from '~/components/notation/LegendeCarteTime.vue'
-import OngletNotation from '~/components/notation/OngletNotation.vue'
+import OngletAdequation from '~/components/notation/OngletAdequation.vue'
 import PanneauResultat from '~/components/notation/PanneauResultat.vue'
 import PanneauxCarteTime from '~/components/notation/PanneauxCarteTime.vue'
 import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
 import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import TableauCarteTime from '~/components/notation/TableauCarteTime.vue'
-import { brouillonDe, parametresApercu } from '~/composables/useNotationBrouillon'
+import { brouillonAdequationDe, saisieAdequationDe } from '~/composables/useAdequationBrouillon'
 import { creerI18n } from '~/i18n/options'
 import PageParc from '~/pages/notation.vue'
 import { bulle, RAYON_INCONNU } from '~/utils/carte-time'
@@ -25,14 +27,12 @@ const onglet = F.onglet
 const ongletLecteur = F.ongletLecteur
 const parc = F.parc
 const carte = F.carte
-/** Aperçu d'APP-002 avec la santé forcée à 2 (proposée 4). */
-const apercuForce = F.apercuForce
 const synthese = F.synthese
 
 const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({ props: { to: { type: [String, Object], default: '#' } }, setup: (p, { slots }) => () => h('a', { href: typeof p.to === 'string' ? p.to : '#' }, slots['default']?.()) })
 const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink }, stubs: { Dialogue: { props: ['titre'], emits: ['ferme', 'soumet'], template: '<div class="dialogue" :data-titre="titre"><slot /><slot name="pied" /></div>' } } })
-const ecrire = vi.fn(async () => ({}))
+const ecrire = vi.fn<(c: string, m: string, corps: unknown) => Promise<unknown>>(async () => ({}))
 const navigateTo = vi.fn(async () => undefined)
 
 beforeEach(() => {
@@ -59,6 +59,18 @@ describe('composants partagés de la notation', () => {
     expect(mount(PastilleProvenance, { props: { provenance: 'calcul' }, global: global() }).find('.infobulle').exists()).toBe(false)
   })
 
+  it('la provenance d\'un critère montre le nom de l\'auteur (annuaire), l\'identifiant à défaut', async () => {
+    const noms = { 'a.durand': { nom: 'Camille Durand', direction: null } }
+    const trace = { valeur: 'moyenne', provenance: 'saisi' as const, par: 'a.durand', le: '2026-03-18' }
+    const avec = mount(ChampCritere, { props: { critere: 'dette', modelValue: 'moyenne', trace, modifiable: true, noms }, global: global() })
+    expect(avec.find('.auteur').text()).toContain('Camille Durand')
+    expect(avec.find('.auteur').text()).not.toContain('a.durand')
+    await avec.find('.infobulle').trigger('mouseenter')
+    expect(avec.find('[role="tooltip"]').text()).toContain('Camille Durand')
+    const sans = mount(ChampCritere, { props: { critere: 'dette', modelValue: 'moyenne', trace, modifiable: true }, global: global() })
+    expect(sans.find('.auteur').text()).toContain('a.durand')
+  })
+
   it('choix à trois crans : « — non renseigné » puis les niveaux, radios groupés et libellés ; la saisie remonte le code', async () => {
     const w = mount(ChampCritere, { props: { critere: 'dette', modelValue: 'moyenne', trace: onglet.notation.criteres.dette, modifiable: true }, global: global() })
     const radios = w.findAll('input[type="radio"]')
@@ -75,79 +87,119 @@ describe('composants partagés de la notation', () => {
   })
 })
 
-describe('onglet Notation (F08)', () => {
-  it('panneau résultat : options du serveur, motif demandé seulement quand la note est forcée, TIME et priorité de l’aperçu', async () => {
-    const brouillon = ref(brouillonDe(onglet))
-    const w = mount(PanneauResultat, { props: { apercu: onglet.apercu, modifiable: true, brouillon: brouillon.value }, global: global() })
+describe('onglets d\'adéquation (UX-E19)', () => {
+  const technique = F.adequationTechnique
+  const lectureAdequation = (c: string): unknown => (c.endsWith('/adequation/technique') ? technique : c.endsWith('/adequation/fonctionnelle') ? F.adequationFonctionnelle : onglet)
+
+  it('panneau résultat : options du serveur, motif demandé seulement quand la note est forcée', async () => {
+    const w = mount(PanneauResultat, { props: { apercu: technique.apercu, modifiable: true, axe: 'sante', titre: 'Note technique', retenue: '3', motif: 'Montée de version du socle planifiée en T1 2027 (INI-001)' }, global: global() })
     expect(w.findAll('#retenue-sante option').map((o) => o.text())).toEqual(['= proposée (4)', 'forcée à 1', 'forcée à 2', 'forcée à 3', 'forcée à 5'])
-    expect(w.find('#motif-sante').exists()).toBe(true)
-    expect(w.find('#motif-adequation').exists()).toBe(false)
     expect((w.find('#motif-sante').element as HTMLTextAreaElement).value).toBe('Montée de version du socle planifiée en T1 2027 (INI-001)')
-    expect(w.text()).toContain('Invest')
-    expect(w.text()).toContain('Haute')
-    await w.setProps({ apercu: { ...onglet.apercu, sante: { ...onglet.apercu.sante, motifDemande: false } } })
+    await w.setProps({ apercu: { ...technique.apercu, motifDemande: false } })
     expect(w.find('#motif-sante').exists()).toBe(false)
   })
 
-  it('bloc à revoir : signaux du serveur, revue planifiée, « Marquer comme revue » écrit ; lecteur : désactivé avec sa raison', async () => {
-    api(async () => ({}))
-    const w = mount(BlocARevoir, { props: { application: 'APP-002', revue: onglet.notation.revue, signaux: onglet.signaux, horizonMois: 6, geste: onglet.gestes.revue }, global: global() })
+  it('mise à jour de l\'onglet : date, prochaine mise à jour et signaux « à revoir » du serveur, sans geste à part', () => {
+    const w = mount(BlocARevoir, { props: { revue: technique.revue, avis: null }, global: global() })
+    expect(w.text()).toContain('18/03/2026')
+    expect(w.text()).toContain('18/03/2027')
     expect(w.text()).toContain('INI-014 livrée le 28/11/2026')
-    // M3 : la technologie en clair et les mois qui restent viennent du serveur.
+    // La technologie en clair et les mois qui restent viennent du serveur.
     expect(w.text()).toContain('fin de support Node.js 22 dans 4 mois')
     expect(w.text()).not.toContain('TEC-001')
-    expect(w.text()).toContain('prochaine le 18/03/2027')
-    await w.find('button').trigger('click')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/marquerNotationRevue', 'POST', { id: 'APP-002' })
-    expect(w.emitted('change')).toHaveLength(1)
-    const l = mount(BlocARevoir, { props: { application: 'APP-002', revue: onglet.notation.revue, signaux: onglet.signaux, horizonMois: 6, geste: ongletLecteur.gestes.revue }, global: global() })
-    expect(l.find('button').attributes('aria-disabled')).toBe('true')
-    expect(l.find('button').text()).toContain('Ton rôle ne permet pas ce geste.')
+    expect(w.find('button').exists()).toBe(false)
   })
 
-  it('brouillon : paramètres de l’aperçu, dernier appel gagnant ; enregistrer envoie une seule commande puis relit la fiche', async () => {
-    expect(parametresApercu(brouillonDe(onglet))).toBe('dette=moyenne&stabilite=bonne&completude=partielle&satisfaction=moyenne&contournements=&utilisateurs=1400&architecte=&familles=donnees%3A%2Cintegration%3A%2Cbuild%3A%2Csaas%3A%2Ccode%3A%2Csecurite%3A&sante=3&adequation=proposee')
+  it('conformité (relecture Opus) : « notées sur actives », barème et table des notes du serveur, boutons bascule annoncés', async () => {
+    const regle = (id: string, retiree = false) => ({ id, titre: id, niveau: 'principe', verification: 'entretien', critere: 'c', retiree, verdict: null })
+    const conformite = {
+      ...technique.conformite,
+      // Barème volontairement différent de 5 / 3 / 1 : le front doit suivre le serveur, pas un barème recopié.
+      bareme: { conforme: 4, moyennement_conforme: 3, non_conforme: 2 },
+      niveauxDesNotes: ['non_conforme', 'non_conforme', 'moyennement_conforme', 'moyennement_conforme', 'conforme'] as typeof technique.conformite.niveauxDesNotes,
+      familles: [{ famille: 'securite', regles: [regle('REG-SEC-01'), regle('REG-SEC-09', true)], notees: 0, actives: 1, calcule: null, effectif: null, etat: 'vide' as const, saisie: null }],
+    }
+    const brouillon = ref(brouillonAdequationDe({ ...technique, conformite }, 'technique'))
+    brouillon.value.globale = { note: '4', motif: '' }
+    const w = mount(ConformiteArchitecture, { props: { conformite, modifiable: true, application: 'APP-002', propositions: null, gestePropositions: { permis: true, raison: null }, brouillon: brouillon.value, 'onUpdate:brouillon': (v: typeof brouillon.value) => { brouillon.value = v } }, global: global() })
+    expect(w.find('.compte').text()).toContain('1')
+    expect(w.find('.compte').text()).not.toContain('2')
+    expect(w.findAll('[role="row"]').every((r) => r.findAll(':scope > *').every((c) => ['cell', 'columnheader'].includes(c.attributes('role') ?? '')))).toBe(true)
+    const conforme = w.findAll('.segments button').find((b) => b.text() === 'Conforme')
+    expect(conforme?.attributes('aria-pressed')).toBe('false')
+    expect(w.find('[role="radio"]').exists()).toBe(false)
+    await conforme?.trigger('click')
+    expect(brouillon.value.verdicts['REG-SEC-01']).toBe('conforme')
+    // Note globale 4 : la table du serveur dit « moyennement » ; valider « Conforme » pose la note du barème servi (4).
+    await w.find('.globale .stylo').trigger('click')
+    expect(w.find('.panneau button[aria-pressed="true"]').text()).toContain('Moyennement')
+    await w.findAll('.panneau button').find((b) => b.text() === 'Conforme')?.trigger('click')
+    await w.findAll('.panneau button').find((b) => b.classes('principal'))?.trigger('click')
+    expect(brouillon.value.globale.note).toBe('4')
+  })
+
+  it('schémas : « Valider le schéma » suit le geste servi par le serveur', () => {
+    const graphe = { ...technique.graphe, valide: false }
+    const gestes = { ...technique.gestes, validerGraphe: { permis: false, raison: 'contradictions' as const } }
+    api(async () => ({}))
+    const w = mount(SchemasApplication, { props: { id: 'APP-002', graphe, gestes }, global: global() })
+    const bouton = w.findAll('button').find((b) => b.text().includes('Valider le schéma'))
+    expect(bouton?.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('retenue : une note retenue égale à la proposée se range sous « = proposée »', () => {
+    const lu = { ...technique, choix: '3', apercu: { ...technique.apercu, options: [{ valeur: 'proposee', note: 3, mode: 'proposee' }, { valeur: '4', note: 4, mode: 'forcee' }] } } as unknown as typeof technique
+    expect(brouillonAdequationDe(lu, 'technique').retenue).toBe('proposee')
+  })
+
+  it('saisie : seuls les champs changés partent ; N/A sans raison envoyé tel quel (le serveur refuse)', () => {
+    const avant = brouillonAdequationDe(technique, 'technique')
+    expect(saisieAdequationDe(avant, avant, 'technique')).toEqual({ criteres: { dette: 'moyenne', stabilite: 'bonne' } })
+    const b = JSON.parse(JSON.stringify(avant)) as typeof avant
+    b.verdicts['REG-X-01'] = 'non_applicable'
+    b.familles['donnees'] = { niveau: 'moyennement_conforme', motif: ' ' }
+    b.globale = { note: '2', motif: '' }
+    expect(saisieAdequationDe(b, avant, 'technique')).toEqual({
+      criteres: { dette: 'moyenne', stabilite: 'bonne' },
+      verdicts: [{ regle: 'REG-X-01', niveau: 'non_applicable', raison: null }],
+      familles: [{ famille: 'donnees', niveau: 'moyennement_conforme', motif: null }],
+      globale: { note: 2, motif: null },
+    })
+  })
+
+  it('brouillon : aperçu du serveur après chaque changement, dernier appel gagnant ; enregistrer envoie une seule commande avec l\'avis puis relit la fiche', async () => {
     vi.useFakeTimers()
     const appels: string[] = []
-    api(async (c) => {
-      appels.push(c)
-      if (c.endsWith('/onglet')) return onglet
-      // Le premier aperçu (dette forte) répond après le second : il est ignoré.
-      if (c.includes('dette=forte')) { await new Promise((r) => setTimeout(r, 500)); return F.apercuDetteForte }
-      return apercuForce
-    })
-    const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
+    api(async (c) => { appels.push(c); return lectureAdequation(c) })
+    const apercus: unknown[] = []
+    ecrire.mockImplementation(async (c: string, _m: string, corps: unknown) => { apercus.push([c, corps]); return c.startsWith('commandes/apercu') ? F.apercuAdequationTechnique : {} })
+    const w = mount(OngletAdequation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
     await flushPromises()
-    expect(w.find('.etat-revue').text()).toContain('INI-014')
-    const dette = w.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === 'forte')
-    await dette?.setValue(true)
-    await vi.advanceTimersByTimeAsync(300)
-    const faible = w.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === 'faible')
+    expect(w.text()).toContain('INI-014')
+    const faible = w.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === 'forte')
     await faible?.setValue(true)
     await vi.advanceTimersByTimeAsync(300)
-    await vi.advanceTimersByTimeAsync(600)
     await flushPromises()
-    expect(appels.filter((c) => c.includes('/apercu?'))).toHaveLength(2)
-    expect(w.find('[data-proposee="sante"]').text()).toBe('4')
-    expect(w.find('#motif-sante').exists()).toBe(true)
-    const lectures = appels.filter((c) => c.endsWith('/onglet')).length
+    expect(apercus).toEqual([['commandes/apercuAdequationTechnique', { id: 'APP-002', criteres: { dette: 'forte', stabilite: 'bonne' } }]])
+    expect(w.find('[data-proposee="sante"]').exists()).toBe(true)
+    const lectures = appels.filter((c) => c.endsWith('/adequation/technique')).length
+    await w.find('textarea[required]').setValue('Avis général')
     await w.find('.pied .bouton.principal').trigger('click')
     await flushPromises()
-    expect(ecrire.mock.calls).toEqual([['commandes/noterApplication', 'POST', {
-      id: 'APP-002', criticite: 'haute', nombreUtilisateurs: 1400,
-      criteres: { dette: 'faible', stabilite: 'bonne', completude: 'partielle', satisfaction: 'moyenne', contournements: null },
-      architecte: null,
-      familles: ['donnees', 'integration', 'build', 'saas', 'code', 'securite'].map((cible) => ({ cible, avis: null })),
-      sante: { choix: '3', motif: 'Montée de version du socle planifiée en T1 2027 (INI-001)' },
-      adequation: { choix: 'proposee', motif: null },
-    }]])
-    expect(appels.filter((c) => c.endsWith('/onglet')).length).toBe(lectures + 1)
+    expect(apercus.at(-1)).toEqual(['commandes/noterAdequationTechnique', { id: 'APP-002', avis: 'Avis général', criteres: { dette: 'forte', stabilite: 'bonne' } }])
+    expect(appels.filter((c) => c.endsWith('/adequation/technique')).length).toBe(lectures + 1)
+  })
+
+  it('enregistrer reste grisé sans avis général', async () => {
+    api(async (c) => lectureAdequation(c))
+    const w = mount(OngletAdequation, { props: { id: 'APP-002', volet: 'fonctionnelle' }, global: global() })
+    await flushPromises()
+    expect((w.find('.pied .bouton.principal').element as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; assistant désactivé par le rôle', async () => {
-    api(async (c) => (c.endsWith('/onglet') ? ongletLecteur : ongletLecteur.apercu))
-    const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
+    api(async (c) => (c.endsWith('/adequation/technique') ? F.adequationTechniqueLecteur : ongletLecteur))
+    const w = mount(OngletAdequation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
     await flushPromises()
     expect(w.find('.pied').exists()).toBe(false)
     expect(w.find('.ajout').exists()).toBe(false)
@@ -155,17 +207,18 @@ describe('onglet Notation (F08)', () => {
     expect(w.findAll('input[type="radio"]').every((r) => r.attributes('disabled') !== undefined)).toBe(true)
   })
 
-  it('synthèse : utilisateurs, priorité, notes et motif de la forcée, TIME depuis les notes et décidé par DEC-016 ; « Noter → » ouvre l’onglet', async () => {
-    api(async () => synthese)
+  it('synthèse : utilisateurs, priorité, notes et motif de la forcée ; « Noter → » ouvre l’onglet', async () => {
+    api(async (c) => (c.endsWith('/adequation/synthese') ? F.syntheseAdequation : synthese))
     const w = mount(SyntheseNotation, { props: { id: 'APP-002' }, global: global() })
     await flushPromises()
     expect(w.text()).toContain('1\u202f400')
-    expect(w.text()).toContain('retenue ✎')
-    expect(w.text()).toContain('Forcée par a.durand')
-    expect(w.text()).toContain('DEC-016')
-    expect(w.text()).toContain('du 18/03/2026')
-    await w.find('.bouton.principal').trigger('click')
-    expect(w.emitted('noter')).toHaveLength(1)
+    expect(w.text()).toContain('forcée')
+    expect(w.text()).not.toContain('Classement TIME')
+    const noter = w.findAll('.bouton.principal')
+    expect(noter).toHaveLength(2)
+    await noter[0]?.trigger('click')
+    await noter[1]?.trigger('click')
+    expect(w.emitted('noter')).toEqual([['fonctionnelle'], ['technique']])
   })
 })
 
@@ -231,15 +284,17 @@ describe('carte TIME (F09)', () => {
     expect(b.etiquette.x).toBeGreaterThan(b.cx + b.r)
   })
 
-  it('SVG : une bulle par point en lien vers l’onglet Notation, anneau sur l’écart (détail à l’infobulle), point « à revoir », couleur par mode', async () => {
+  it('SVG : une bulle par point en lien vers l’onglet Notation, écart et « à revoir » dans l’infobulle, couleur par niveau', async () => {
     const w = mount(CarteTimeSvg, { props: { points: carte.points, mode: 'criticite' }, global: global() })
     expect(w.findAll('a.app-lien')).toHaveLength(8)
     const a001 = w.find('[data-app="APP-001"]')
     expect(a001.attributes('href')).toBe('/fiches/APP-001?onglet=notation')
-    expect(a001.find('.anneau').exists()).toBe(true)
-    expect(a001.find('title').text()).toContain('décidé Migrate')
+    expect(a001.find('.anneau').exists()).toBe(false)
+    expect(a001.find('title').text()).toContain('décidé Migrer')
     expect(a001.find('.ecart-lib').exists()).toBe(false)
-    expect(a001.find('.revoir').exists()).toBe(true)
+    expect(a001.find('.revoir').exists()).toBe(false)
+    expect(w.findAll('rect.q')).toHaveLength(4)
+    expect(w.find('linearGradient').exists()).toBe(true)
     expect(a001.find('.bulle').classes()).toContain('t-haute')
     expect(w.find('[data-app="APP-004"] .bulle').classes()).toContain('inconnu')
     expect(w.html()).not.toContain('style=')
@@ -249,13 +304,15 @@ describe('carte TIME (F09)', () => {
     expect(navigateTo).toHaveBeenCalledWith('/fiches/APP-001?onglet=notation')
   })
 
-  it('légende, tableau équivalent et panneaux : contenu rendu par le serveur', () => {
+  it('légende, tableau équivalent et panneaux : contenu rendu par le serveur', async () => {
     const l = mount(LegendeCarteTime, { props: { legende: carte.legende, mode: 'fin' }, global: global() })
     expect(l.text()).toContain('Fin de support ≤ 2027')
-    expect(l.text()).toContain('3\u202f000 utilisateurs')
-    // Légende à l'échelle du dessin : à 0,5, la bulle de 3 000 utilisateurs (rayon 30,1) mesure 31,1 px.
-    const petite = mount(LegendeCarteTime, { props: { legende: carte.legende, mode: 'fin', echelle: 0.5 }, global: global() })
-    expect(petite.findAll('svg.taille').at(-1)?.attributes('width')).toBe('31.1')
+    // Charte : une ligne, cinq éléments au plus ; tailles, contour, forcé et à revoir dans l'infobulle « i ».
+    expect(l.findAll('.couleurs > span').length + 1).toBeLessThanOrEqual(5)
+    expect(l.text()).toContain('taille de la bulle = nombre d\'utilisateurs')
+    await l.get('.infobulle').trigger('mouseenter')
+    expect(l.get('[role="tooltip"]').text()).toContain('3\u202f000 utilisateurs')
+    expect(l.get('[role="tooltip"]').text()).toContain('TIME forcé')
     const tab = mount(TableauCarteTime, { props: { points: carte.points, tranches: carte.legende.tranches }, global: global() })
     expect(tab.findAll('tbody tr')).toHaveLength(8)
     expect(tab.text()).toContain('s.o.')
@@ -269,8 +326,8 @@ describe('carte TIME (F09)', () => {
     const pan = mount(PanneauxCarteTime, { props: { carte }, global: global() })
     expect(pan.text()).toContain('Application mobile terrain')
     expect(pan.text()).toContain('proposée 4, à retenir')
-    expect(pan.text()).toContain('Proposé : Eliminate')
-    expect(pan.text()).toContain('Décidé : Migrate')
+    expect(pan.text()).toContain('Proposé : Décommissionner')
+    expect(pan.text()).toContain('Décidé : Migrer')
     // Audit M3 : une note proposée par l'assistant pour un axe manquant est celle qu'il reste à retenir.
     const avecAssistant = { ...carte, nonPlacees: carte.nonPlacees.slice(0, 1).map((p) => ({ ...p, manques: [{ axe: 'sante' as const, proposee: null, assistant: null }, { axe: 'adequation' as const, proposee: null, assistant: 4 }] })) }
     const texte = mount(PanneauxCarteTime, { props: { carte: avecAssistant }, global: global() }).text()

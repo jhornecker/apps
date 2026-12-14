@@ -1,5 +1,6 @@
 import type { creerRouteur } from './routeur.ts'
 import type { HorlogeMaquette } from './horloge.ts'
+import { designeeMaquette } from './donnees-utilisateurs.ts'
 
 /**
  * Enjeux en OKR (jeu « Brico Dépôt » de la maquette 08) : trois enjeux stratégiques, neuf enjeux opérationnels, leurs résultats clés et leurs gaps,
@@ -54,9 +55,9 @@ export const jouerScenarioEnjeux = async (routeur: Routeur, horloge: HorlogeMaqu
   }
   horloge.regler('2026-11-29T08:45:00.000Z')
   for (const s of strategiques) {
-    const strategique = await commande<{ id: string }>('creerEnjeu', { titre: s.titre, niveau: 'strategique', porteur: s.porteur, horizon: s.horizon })
+    const strategique = await commande<{ id: string }>('creerEnjeu', { titre: s.titre, niveau: 'strategique', porteur: designeeMaquette(s.porteur), horizon: s.horizon })
     for (const o of s.operationnels) {
-      const { id } = await commande<{ id: string }>('creerEnjeu', { titre: o.titre, origine: o.valide ? 'sdsi' : 'initiative', strategique: strategique.id, porteur: o.porteur, horizon: o.horizon })
+      const { id } = await commande<{ id: string }>('creerEnjeu', { titre: o.titre, origine: o.valide ? 'sdsi' : 'initiative', strategique: strategique.id, porteur: designeeMaquette(o.porteur), horizon: o.horizon })
       for (const r of o.resultatsCles) await commande('ajouterResultatCle', { enjeu: id, ...r })
       for (const g of o.gaps) await commande('creerGap', { titre: g.titre, priorite: g.priorite, etatActuel: g.actuel, etatCible: g.cible, echeance: `${String(o.horizon)}-12-31`, enjeu: id })
     }

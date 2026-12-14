@@ -67,6 +67,19 @@ export const contratDepotConversations = (nom: string, creer: FabriqueDepotConve
       expect(await depot.lireFichier('a.durand', c.id, 'F1')).toBeUndefined()
     })
 
+    it('efface les octets d\'un seul fichier, sans toucher aux autres ni à la conversation d\'un autre', async () => {
+      const c = await depot.creer('a.durand', T0)
+      await depot.ecrireFichier('a.durand', c.id, 'F1', new Uint8Array([1]))
+      await depot.ecrireFichier('a.durand', c.id, 'F2', new Uint8Array([2]))
+      await depot.supprimerFichier('b.petit', c.id, 'F1')
+      expect(await depot.lireFichier('a.durand', c.id, 'F1')).toBeDefined()
+      await depot.supprimerFichier('a.durand', c.id, 'F1')
+      expect(await depot.lireFichier('a.durand', c.id, 'F1')).toBeUndefined()
+      expect([...(await depot.lireFichier('a.durand', c.id, 'F2') ?? [])]).toEqual([2])
+      await depot.supprimerFichier('a.durand', c.id, 'F1')
+      expect(await depot.lire('a.durand', c.id)).toBeDefined()
+    })
+
     it('purge les conversations plus anciennes que la date donnée, de tous les utilisateurs', async () => {
       const vieille = await depot.creer('a.durand', T0)
       const autre = await depot.creer('b.petit', T0)

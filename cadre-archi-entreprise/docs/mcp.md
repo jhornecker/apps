@@ -51,6 +51,8 @@ Scopes : ils sont **annoncés** (`CADRE_MCP_SCOPES`, par exemple `cadre.lecture`
 
 ## Écriture par lots (V1, UX-E14)
 
+> **Retiré le 13 décembre 2026 (décision du porteur).** Le canal d'écriture externe (`CADRE_MCP_ECRITURE`, `preparer_lot`, `etat_lot`, `appliquer_lot`) n'existe plus : les clients externes ne font que lire. L'écriture passe par l'assistant de Cadre, avec confirmation. Le moteur de lots (page « Lots d'écriture ») reste, il sert l'assistant. Le texte ci-dessous est conservé comme historique.
+
 Désactivée par défaut. Avec `CADRE_MCP_ECRITURE=actif`, le point `/mcp` est servi **par le processus de l'API** (un seul écrivain) et offre trois outils aux jetons qui portent le scope `cadre.ecriture` : `preparer_lot` (simulation, rien n'est écrit), `etat_lot` et `appliquer_lot`.
 
 - Périmètre V1 : créer et modifier des **applications** et des **initiatives**, désignées par leur identifiant. Jamais de suppression. Le reste du LLD (références externes, correspondances, équipes, consommé réel, annulation) est refusé en simulation (`*_hors_v1`).

@@ -1,8 +1,11 @@
 import { composerUseCases, ContextePageEntree, EntreeLignesMasse, EntreeTelechargerArbitrage, LIMITES_CHAT, ReponseCorrespondance, ReponseQuestion, type ConversationVue, type EvenementChat } from '@cadre/application'
-import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, FichierId, IdTableau, Instant, LigneCreation, LigneLien, LigneMasse, ModificationProposee, OrigineMasseVue, PropositionBase, QuestionTableau, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
+import { assainirChampsJournal, BilanMasse, BlocChat, CommandeProposee, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, FichierId, IdTableau, Instant, LigneCreation, LigneLien, LigneMasse, ModificationProposee, OrigineMasseVue, PropositionBase, QuestionTableau, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
+import { decrire } from './catalogue.ts'
+import { creerCommandesCatalogue } from './commandes-assistant.ts'
+import { passerelleAssistantDe, registreViaMcp } from './registre-assistant.ts'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 
@@ -53,7 +56,8 @@ const SortieMasse = z.strictObject({
 /** Une page de lignes d'une masse (`GET /chat/conversations/:id/propositions/:proposition/lignes`). */
 const SortiePageLignesMasse = z.strictObject({ page: z.number().int().min(1), pages: z.number().int().min(1), total: z.number().int().min(0), lignes: z.array(LigneMasseSortie), creations: z.array(LigneCreationSortie) })
 
-const SortieProposition = PropositionBase.omit({ jeton: true, objets: true, modification: true, creation: true, masse: true }).extend({
+const SortieProposition = PropositionBase.omit({ jeton: true, objets: true, modification: true, creation: true, masse: true, commande: true }).extend({
+  commande: CommandeProposee.omit({ entree: true, empreintes: true }).nullable(),
   jeton: z.string().nullable(),
   modifiable: z.boolean(),
   modification: ModificationProposee.omit({ empreinte: true, changements: true }).nullable(),
@@ -93,13 +97,16 @@ export const formaterEvenement = (e: EvenementChat): string => `event: ${e.type}
  * ensuite le tour est mené jusqu'au bout, même si le client se déconnecte (le résultat est enregistré, reprise par la lecture
  * de la conversation).
  */
-export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes): void => {
-  lecture(serveur, deps, '/chat/etat', strict({}), SortieEtat, (c) => c.lireEtatChat())
+export const enregistrerRoutesChat = (serveur: FastifyInstance, depsBase: DepsRoutes): void => {
+  // UX-E18-F08 : avec l'assistant branché sur le catalogue, il peut proposer toute commande du catalogue (carte, confirmation).
+  const deps: DepsRoutes = passerelleAssistantDe(serveur) === undefined ? depsBase : { ...depsBase, commandes: creerCommandesCatalogue(serveur) }
+  lecture(serveur, deps, '/chat/state', strict({}), SortieEtat, (c) => c.lireEtatChat())
   lecture(serveur, deps, '/chat/conversations', strict({}), z.array(ResumeConversation), (c) => c.listerConversations())
   lecture(serveur, deps, '/chat/conversations/:id', strict({ id: ConvId }), SortieConversation, (c, e) => c.lireConversation(e))
-  lecture(serveur, deps, '/chat/conversations/:id/propositions/:proposition/lignes', EntreeLignesMasse, SortiePageLignesMasse, (c, e) => c.lireLignesMasse(e))
+  lecture(serveur, deps, '/chat/conversations/:id/proposals/:proposition/lines', EntreeLignesMasse, SortiePageLignesMasse, (c, e) => c.lireLignesMasse(e))
   // Fichier d'arbitrage d'une masse depuis une source (UX-E13-L5) : GET binaire, `attachment`, sa propre conversation seulement (introuvable sinon).
-  serveur.get('/chat/conversations/:id/propositions/:proposition/arbitrage.xlsx', async (req, reponse) => {
+  decrire(serveur, { methode: 'GET', chemin: '/chat/conversations/:id/proposals/:proposition/arbitrage.xlsx', operation: 'telechargerArbitrage', action: 'telechargerArbitrage', nature: 'lecture', sortie: 'fichier' })
+  serveur.get('/chat/conversations/:id/proposals/:proposition/arbitrage.xlsx', async (req, reponse) => {
     const lu = EntreeTelechargerArbitrage.safeParse(req.params)
     if (!lu.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: lu.error.issues[0]?.path.join('.') ?? '', detail: 'invalide' } })
     const r = await composerUseCases({ ...deps, identite: req.identite }).telechargerArbitrage(lu.data)
@@ -153,6 +160,11 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     (c, e) => c.confirmerModification(e), { config: limiteStricte(30, 60_000) },
   )
   // Mise à jour en masse (UX-E13-L4) : seul ce clic, ou le « oui » tapé reconnu par le code, écrit ; « Reprendre » rejoue les lignes non tentées.
+  // UX-E18-F08 : confirmation d'une commande du catalogue proposée par l'assistant ; rejoue la vraie commande avec l'identité de l'utilisateur.
+  commande(
+    serveur, deps, 'confirmerCommande', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
+    (c, e) => c.confirmerCommande(e), { config: limiteStricte(30, 60_000) },
+  )
   commande(
     serveur, deps, 'confirmerMasse', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
     (c, e) => c.confirmerMasse(e), { config: limiteStricte(10, 60_000) },
@@ -175,13 +187,18 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     SortieProposition, (c, e) => c.modifierProposition(e), { bodyLimit: 256 * 1024, config: limiteStricte(30, 60_000) },
   )
 
+  decrire(serveur, { methode: 'POST', chemin: '/chat/messages', operation: 'envoyerMessage', action: 'envoyerMessage', nature: 'commande', sortie: 'flux' })
   serveur.post('/chat/messages', { bodyLimit: 64 * 1024, config: limiteStricte(20, 60_000) }, async (req, reponse) => {
     const lu = EntreeMessage.safeParse(req.body)
     if (!lu.success) {
       const [p] = lu.error.issues
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
-    const pret = await composerUseCases({ ...deps, identite: req.identite }).envoyerMessage(lu.data)
+    // UX-E18-F07 : avec `CADRE_ASSISTANT_MCP=actif`, les outils de lecture de l'assistant sont ceux du MCP (jeton interne, provenance `assistant`).
+    const passerelle = passerelleAssistantDe(serveur)
+    const utilisateur = req.identite.utilisateur()
+    const registreOutils = passerelle === undefined || utilisateur === undefined ? undefined : registreViaMcp(serveur, passerelle, utilisateur, lu.data.conversation)
+    const pret = await composerUseCases({ ...deps, ...(registreOutils === undefined ? {} : { registreOutils }), identite: req.identite }).envoyerMessage(lu.data)
     if (!pret.ok) {
       reponse.code(statutHttp(pret.erreur))
       console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'commande_refusee', route: '/chat/messages', statut: reponse.statusCode, code: pret.erreur.code })))

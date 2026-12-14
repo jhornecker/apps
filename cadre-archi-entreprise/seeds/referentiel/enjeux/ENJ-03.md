@@ -38,7 +38,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Ouvrir un portail self-service aux distributeurs. Enjeu repris du schéma directeur et suivi par m.martin.
+Ouvrir un portail self-service aux distributeurs. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

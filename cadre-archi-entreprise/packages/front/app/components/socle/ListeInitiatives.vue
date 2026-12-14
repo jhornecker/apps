@@ -4,6 +4,7 @@ import { useApiEnjeux } from '~/api/enjeux'
 import { useApiObjets } from '~/api/objets'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useI18n } from 'vue-i18n'
+import BandeauDoublonsInitiatives from '~/components/socle/BandeauDoublonsInitiatives.vue'
 import ListeObjets from '~/components/socle/ListeObjets.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useTagsParc } from '~/composables/useTagsParc'
@@ -122,6 +123,8 @@ const exporter = async (format: 'csv' | 'xlsx'): Promise<void> => {
   declencherTelechargement(recu.nom, recu.type, octetsDepuisBase64(recu.contenuBase64))
   message.value = t('tags.liste.exporte', { nom: recu.nom }, recu.lignes)
 }
+/** Change après une fusion : la liste est relue (l'initiative absorbée en sort). */
+const version = ref(0)
 const CROIX = '×'
 const GLYPHE_COLONNES = '▦'
 const GLYPHE_EXPORT = '⭳'
@@ -129,7 +132,9 @@ const FLECHE = '▾'
 </script>
 
 <template>
+  <BandeauDoublonsInitiatives @fusionne="version += 1" />
   <ListeObjets
+    :key="version"
     rubrique="initiatives"
     :supplements="supplements"
     :ids-visibles="idsVisibles"

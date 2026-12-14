@@ -29,7 +29,7 @@ describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
     expect(l?.ajout.champs[0]).toMatchObject({ cle: 'id', kind: 'reference', types: ['decision'], statuts: ['soumise'], requis: true })
     expect(construireCorps(l?.ajout as ActionConfig, { id: 'adr-002' }, 'REV-2026-09').corps).toEqual({ id: 'ADR-002', revue: 'REV-2026-09' })
     expect(l?.commandeRetrait).toBe('desinscrireAdr')
-    expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', adr: 'ADR-002' })
+    expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', id: 'ADR-002' })
   })
   it('la liste est gérable sur la fiche d\'une revue dès que le serveur annonce des liens gérables, sans passer par « Modifier »', () => {
     const api = (liensGerables: { lien: string; cibles: ['initiative'] }[]) => construireFiche({ objet: { id: 'REV-2026-09', type: 'instance', titre: 'DA', statut: 'planifiee', date: '2026-12-03' }, sortants: [], entrants: [], liensGerables })
@@ -148,18 +148,20 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/redigerCompteRendu', 'POST', { revue: 'REV-2026-09', compteRendu: '## Décisions\n- ok\n- suite' })
     w.unmount()
   })
-  it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Supprimer » désinscrit l\'ADR (sans issue posée)', async () => {
+  it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Retirer de la séance » désinscrit la décision (sans issue posée)', async () => {
     const ligne = (id: string, issue: string | null) => ({ id, type: 'decision', titre: `Titre ${id}`, statut: 'soumise', champs: [{ cle: 'ordre', format: 'nombre', valeur: 1 }, { cle: 'issue', format: 'code', code: 'lien_issue', valeur: issue }] })
     const f = { id: 'REV-2026-09', type: 'instance', statut: 'planifiee', titre: 'DA', brut: {}, sections: [{ cle: 'entrant_inscrit_a_decision', sens: 'entrant', colonnes: [], lignes: [ligne('ADR-002', null), ligne('ADR-006', 'reporte')] }], onglets: [] } as never
     const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
-    const lignes = w.findAll('tbody tr')
-    expect(lignes).toHaveLength(2)
-    expect(lignes[0]?.text()).toContain('Titre ADR-002')
-    expect(lignes[1]?.text()).toContain('Reporté')
-    expect(lignes[1]?.find('button').exists()).toBe(false)
-    await w.find('[aria-label="Retirer ADR-002 de la liste"]').trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', adr: 'ADR-002' })
+    /* Un seul ordre du jour : les décisions à traiter sont les points de la séance (UX-E29), le tableau ne garde que celles déjà tranchées. */
+    const lignes = w.findAll('tbody tr')
+    expect(lignes).toHaveLength(1)
+    expect(lignes[0]?.text()).toContain('Reporté')
+    expect(lignes[0]?.find('button').exists()).toBe(false)
+    expect(w.find('[data-testid="points-seance"]').exists()).toBe(true)
+    await w.find('[aria-label="Retirer ADR-002 de la séance"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', id: 'ADR-002' })
     w.unmount()
   })
 })

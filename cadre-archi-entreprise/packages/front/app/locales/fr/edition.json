@@ -23,14 +23,51 @@
     "corps": "Description",
     "valeur_valeurAttendue": "Valeur attendue",
     "valeur_horizonMois": "Horizon (mois)",
-    "valeur_cout_build": "Coût de construction",
-    "valeur_cout_runAnnuel": "Coût annuel de fonctionnement",
-    "valeur_cout_devise": "Devise du coût"
+    "confiance": "Confiance du chiffrage",
+    "dateSouhaitee": "Début souhaité",
+    "dureeTrimestres": "Durée en trimestres"
   },
   "erreur": {
     "requis": "Ce champ est obligatoire.",
-    "nombre_invalide": "Saisissez un nombre.",
-    "cout_incomplet": "Renseignez les trois champs du coût, ou videz-les tous."
+    "nombre_invalide": "Saisissez un nombre."
   },
-  "conflit_generique": "Cet objet a été modifié par quelqu'un d'autre depuis l'ouverture de ce formulaire. Enregistrer remplace ces changements ; leur version reste dans l'historique."
+  "conflit_generique": "Cet objet a été modifié par quelqu'un d'autre depuis l'ouverture de ce formulaire. Enregistrer remplace ces changements ; leur version reste dans l'historique.",
+  "rubrique": {
+    "identite": "Identité",
+    "rattachement": "Rattachement",
+    "calendrier": "Calendrier",
+    "cout": "Coût et valeur"
+  },
+  "calendrier_aide": "On saisit le début et la durée, la fin se calcule.",
+  "calendrier_aide_fin": "On saisit la fin (et la durée si on la connaît), le début se calcule.",
+  "fin": "Fin",
+  "calculee": "calculée",
+  "calcule_par_cadre": "Calculé par Cadre, non saisi :",
+  "calcule": {
+    "taille": "taille",
+    "chargeInterneJh": "charge interne (j/h)",
+    "accompagnementPct": "accompagnement (%) · paramètre de l'exercice"
+  },
+  "mode": {
+    "etiquette": "Ce que l'on connaît",
+    "debut": "Je connais le début",
+    "fin": "Je connais la fin"
+  },
+  "fin_souhaitee": "Fin souhaitée",
+  "debut_calcule": "Début calculé",
+  "duree_budget": "durée déduite du budget : {n} trimestre | durée déduite du budget : {n} trimestres",
+  "exemple_fin": "2027-T4",
+  "calendrier_calcul": "Calcul en cours…",
+  "duree_facultative": "Facultative : sans durée, Cadre la déduit du coût de build quand l'équipe de l'initiative le permet.",
+  "calcule_vide": "rien à calculer tant que le coût n'est pas saisi dans Planning et budget",
+  "cout_budget": "Le coût de build et de run se saisit dans Planning et budget : le budget fait foi.",
+  "maturite": "Maturité du chiffrage",
+  "aide_maturite": "indicative, macro (± 30 %) ou ferme : déduite du chiffrage par Cadre",
+  "maturite_valeur": {
+    "indicative": "Indicative",
+    "macro": "Macro (± 30 %)",
+    "fermee": "Ferme"
+  },
+  "calendrier_ailleurs": "Le calendrier (début, durée, fin) se modifie à un seul endroit :",
+  "calendrier_ouvrir": "onglet Planning et budget"
 }

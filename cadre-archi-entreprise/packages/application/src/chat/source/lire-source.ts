@@ -20,7 +20,7 @@ export type SourceLue = {
   readonly empreinte: string
 }
 
-export type RefusSource = { readonly code: 'source_vide' | 'source_trop_longue' | 'format_source' | 'fichier_introuvable' | 'qualification_vide' | 'source_incompatible' }
+export type RefusSource = { readonly code: 'source_vide' | 'source_trop_longue' | 'format_source' | 'fichier_introuvable' | 'qualification_vide' | 'source_incompatible' | 'fichier_retire' }
 
 const refus = (code: RefusSource['code']): Result<SourceLue, RefusSource> => err({ code })
 
@@ -49,6 +49,7 @@ const lireTexteColle = (conversation: Conversation, rang: number): Result<Source
 const lireDocument = (conversation: Conversation, fichier: FichierId): Result<SourceLue, RefusSource> => {
   const f = conversation.fichiers.find((x) => x.id === fichier)
   if (f === undefined) return refus('fichier_introuvable')
+  if (f.retireLe !== null) return refus('fichier_retire')
   if (f.format === 'xlsx') return refus('format_source')
   const passages = f.passages.map((p) => ({ repere: { genre: 'passage' as const, repere: p.repere }, texte: p.texte }))
   return fermer({ genre: 'document', fichier: f.id, message: null, nom: f.nom, texte: passages.map((p) => p.texte).join('\n\n'), passages })

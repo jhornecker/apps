@@ -14,7 +14,7 @@ import { estChampCampagne, type HistoriqueExerciceApi, type LigneHistoriqueApi }
 /**
  * Historique de la campagne (maquette 33) : qui a changé quoi, quand, avec quel motif, tous objets confondus. Les lignes (valeurs avant
  * et après) sont calculées par le serveur ; l'écran filtre par objet, auteur et période, intercale les repères de snapshots et présente
- * les montants en K€ (unité dans l'en-tête). `dernierSnapshot` est l'instant du dernier snapshot (borne de la période). `actualisation` change quand l'écran a écrit : l'historique est relu.
+ * les montants en k€ (unité dans l'en-tête). `dernierSnapshot` est l'instant du dernier snapshot (borne de la période). `actualisation` change quand l'écran a écrit : l'historique est relu.
  */
 const props = defineProps<{ exercice: string; actualisation: number; dernierSnapshot: string | undefined; nomSnapshot: (id: string) => string | undefined; libelle: (code: string) => string }>()
 const { t, d } = useI18n()

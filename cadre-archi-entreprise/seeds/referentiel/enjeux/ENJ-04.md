@@ -38,7 +38,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Unifier la donnée client. Enjeu repris du schéma directeur et suivi par m.martin.
+Unifier la donnée client. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

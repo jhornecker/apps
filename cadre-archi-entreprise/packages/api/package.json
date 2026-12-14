@@ -16,7 +16,8 @@
     "metamodele:generer": "tsx scripts/generer-metamodele.ts",
     "adr:diagramme": "tsx scripts/generer-diagramme-adr.ts",
     "calibrer:notation": "tsx --env-file-if-exists=../../.env --import ./dev/md-texte.mjs scripts/calibrer-notation.ts",
-    "calibrer:source": "tsx --env-file-if-exists=../../.env --import ./dev/md-texte.mjs scripts/calibrer-source.ts"
+    "calibrer:source": "tsx --env-file-if-exists=../../.env --import ./dev/md-texte.mjs scripts/calibrer-source.ts",
+    "catalogue:api": "tsx --import ./dev/md-texte.mjs scripts/generer-catalogue.ts"
   },
   "dependencies": {
     "@cadre/adaptateur-annuaire": "workspace:*",
@@ -42,6 +43,7 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
+    "swagger-ui-dist": "^5.36.0",
     "tsx": "^4.23.15"
   }
 }
