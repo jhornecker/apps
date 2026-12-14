@@ -135,7 +135,7 @@
     }
   },
   "assistant": {
-    "bouton": "Remplir avec l'assistant",
+    "bouton": "Proposer avec l'assistant",
     "demande": "Remplis la valeur d'après la qualification."
   }
 }

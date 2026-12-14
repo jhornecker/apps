@@ -7,6 +7,7 @@ import { useApiObjets } from '~/api/objets'
 import { lireErreurApi } from '~/utils/actions'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 
 /** Les dix questions de qualification : réponse, source (document ou saisie), validation humaine. Ne bloque aucun passage d'étape. */
 type Reponse = { reponse: string | null; source?: string; valide: boolean }
@@ -291,11 +292,18 @@ defineExpose({ enregistrer, annuler, nbModifiees, modifieesNoms, nbValidees, enC
                 :placeholder="t('qualification.a_completer')"
                 @input="ajuster"
               />
-              <Pill
+              <PastilleEtatChamp
                 v-if="deduites?.[q] !== undefined && courant(q).reponse === deduites[q]"
                 class="deduit"
-                :libelle="t('qualification.deduit')"
-                couleur="conforme"
+                etat="calcule"
+              />
+              <PastilleEtatChamp
+                v-else-if="courant(q).reponse.trim() !== '' && !courant(q).valide && courant(q).source !== 'saisie'"
+                etat="propose"
+              />
+              <PastilleEtatChamp
+                v-else-if="courant(q).reponse.trim() !== '' && courant(q).valide"
+                etat="saisi"
               />
             </label>
             <label class="valide">

@@ -21,7 +21,7 @@ describe('RemplirValeurAssistant', () => {
   it('permis : un clic prépare la demande de la locale et n\'envoie rien', async () => {
     const w = monter(f.apercuPermis.remplirAssistant)
     const b = w.find('button')
-    expect(b.text()).toBe('Remplir avec l\'assistant')
+    expect(b.text()).toBe('Proposer avec l\'assistant')
     expect(b.attributes('aria-disabled')).toBeUndefined()
     expect(w.find('.raison').exists()).toBe(false)
     await b.trigger('click')

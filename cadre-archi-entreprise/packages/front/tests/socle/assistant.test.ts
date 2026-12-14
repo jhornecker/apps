@@ -91,7 +91,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirPropositionsNotation', 'POST', { id: 'APP-001' })
     ecrire.mockImplementation(async () => ({ degrade: false, resultats: [{ application: 'APP-001', statut: 'propose', propositions: 2, ecartees: 1 }], propositions: 2 }))
-    await w.findAll('.assistant button').find((b) => b.text() === 'Redemander à l\'assistant')?.trigger('click')
+    await w.findAll('.assistant button').find((b) => b.text() === 'Proposer à nouveau avec l\'assistant')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/demanderPropositionsNotation', 'POST', { applications: ['APP-001'] })
     expect(w.find('.assistant [role="status"]').text()).toContain('L\'assistant propose 2 valeurs. 1 proposition est écartée')
@@ -130,7 +130,7 @@ describe('UX-E10-F12, F14 : parc', () => {
     const w = mount(GestesParc, { props: { gestes: F.parc.gestes }, global: global() })
     // Le total vient du serveur (audit m6) : le front ne somme rien.
     ecrire.mockImplementation(async () => ({ degrade: false, resultats: [{ application: 'APP-002', statut: 'propose', propositions: 2, ecartees: 0 }], propositions: 5 }))
-    await w.findAll('button').find((b) => b.text().startsWith('Demander à l\'assistant'))?.trigger('click')
+    await w.findAll('button').find((b) => b.text().startsWith('Proposer avec l\'assistant'))?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/demanderPropositionsNotation', 'POST', { sansNote: true })
     expect(w.emitted('change')).toHaveLength(1)

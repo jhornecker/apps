@@ -172,7 +172,7 @@
     "revue_a_noter": "À noter",
     "assistant_titre": "Propositions de l'assistant",
     "assistant_texte": "depuis les documents de l'application · elles ne comptent qu'une fois retenues",
-    "assistant_bouton": "Demander à l'assistant",
+    "assistant_bouton": "Proposer avec l'assistant",
     "criticite_titre": "Criticité et poids",
     "criticite_sous": "ne font pas la note",
     "criticite": "Criticité",
@@ -321,7 +321,7 @@
     "aide": "clic sur un en-tête : trier ; clic sur une case : la changer ; ✓ retient la proposition de l'assistant",
     "exporter": "Exporter en xlsx",
     "importer": "Importer un xlsx rempli",
-    "assistant": "Demander à l'assistant (applications sans note)",
+    "assistant": "Proposer avec l'assistant (applications sans note)",
     "colonne": {
       "application": "Application",
       "criticite": "Criticité",
