@@ -238,6 +238,15 @@
 | GET | `/instances/:revue/transcription` | lecture | lireTranscriptionRevue | architecte, decideur |
 | GET | `/instances/:seance/production-releases` | lecture | lireComiteMep | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/license` | lecture | lireLicence | architecte |
+| GET | `/master-data` | lecture | listerDonneesMaitres | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/master-data` | commande | creerDonneeMaitre | architecte |
+| GET | `/master-data/:id` | lecture | lireDonneeMaitre | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/master-data/:id` | commande | modifierDonneeMaitre | architecte |
+| PATCH | `/master-data/:id/circulation` | commande | enregistrerCirculation | architecte |
+| POST | `/master-data/:id/circulation/propose-layout` | commande | proposerMiseEnPageCirculation | architecte |
+| DELETE | `/master-data/:id/circulation/target` | commande | retirerCibleCirculation | architecte |
+| POST | `/master-data/:id/restore` | commande | restaurerDonneeMaitre | architecte |
+| POST | `/master-data/:id/retire` | commande | retirerDonneeMaitre | architecte |
 | GET | `/me` | lecture | — | — |
 | POST | `/non-conformities` | commande | ouvrirNc | architecte |
 | POST | `/non-conformities/:nc/accept-by-adr` | commande | accepterNcParAdr | decideur |

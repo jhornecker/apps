@@ -40,6 +40,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'decision_figee':
     case 'maximum_strategiques_atteint':
     case 'strategique_avec_operationnels':
+    case 'titre_deja_pris':
+    case 'plafond_donnees_maitres':
     case 'paire_deja_decidee':
       return 409
     case 'revue_refusee':

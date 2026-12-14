@@ -261,6 +261,15 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   modifierProposition: M('/chat/conversations/:conversation/proposals/:proposition'),
   retirerFichierChat: D('/chat/conversations/:conversation/files/:fichier'),
 
+  // Données maîtres (UX-E23-F03) : chemins en anglais, gestes à l'infinitif en dernier segment
+  creerDonneeMaitre: P('/master-data'),
+  modifierDonneeMaitre: M('/master-data/:id'),
+  enregistrerCirculation: M('/master-data/:id/circulation'),
+  retirerCibleCirculation: D('/master-data/:id/circulation/target'),
+  proposerMiseEnPageCirculation: P('/master-data/:id/circulation/propose-layout'),
+  retirerDonneeMaitre: P('/master-data/:id/retire'),
+  restaurerDonneeMaitre: P('/master-data/:id/restore'),
+
   // Revues d'engagement (UX-E21-R4) : chemins en anglais, gestes à l'infinitif en dernier segment
   preparerRevue: P('/initiatives/:id/reviews'),
   modifierRevue: M('/initiatives/:id/reviews/:revue'),

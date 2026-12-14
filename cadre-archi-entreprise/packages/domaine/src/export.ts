@@ -25,6 +25,7 @@ export const DOSSIER_EXPORT_PAR_TYPE = {
   exercice: 'exercices',
   technologie: 'technologies',
   idee: 'idees',
+  donnee_maitre: 'donnees-maitres',
 } as const satisfies Record<(typeof TYPES_OBJET)[number], string>
 
 /** Documents écrits une fois, hors index (L4-E08) : comptés avec les objets. */
@@ -102,6 +103,8 @@ export type Manifeste = z.infer<typeof Manifeste>
 export const ManifesteLu = Manifeste.extend({
   versionFormat: z.number().int().min(1),
   versionModele: z.number().int().min(0).nullable().default(null),
+  /** Un export d'avant un nouveau type (ex. les données maîtres) ne le compte pas : les types absents valent zéro. */
+  objets: z.partialRecord(z.enum(CATEGORIES_EXPORT), z.number().int().min(0)),
 })
 export type ManifesteLu = z.infer<typeof ManifesteLu>
 

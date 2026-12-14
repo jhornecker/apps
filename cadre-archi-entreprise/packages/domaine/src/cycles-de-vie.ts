@@ -14,6 +14,7 @@ import { StatutInstance } from './objets/instance.ts'
 import { StatutExercice } from './objets/exercice.ts'
 import { StatutTechnologie } from './objets/technologie.ts'
 import { StatutIdee } from './objets/idee.ts'
+import { StatutDonneeMaitre } from './objets/donnee-maitre.ts'
 
 type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 
@@ -30,6 +31,7 @@ const SCHEMA_STATUT = {
   exercice: StatutExercice,
   technologie: StatutTechnologie,
   idee: StatutIdee,
+  donnee_maitre: StatutDonneeMaitre,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type StatutDe<T extends TypeObjet> = Statut<T>
@@ -105,6 +107,11 @@ export const TRANSITIONS = {
     archivee: ['a_l_etude', 'incorporee', 'ecartee'],
   },
   technologie: {
+    active: ['retiree'],
+    retiree: ['active'],
+  },
+  // UX-E23 : une donnée maître retirée reste lisible et se restaure ; pas de suppression en V1.
+  donnee_maitre: {
     active: ['retiree'],
     retiree: ['active'],
   },

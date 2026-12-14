@@ -33,6 +33,8 @@ export const typesInstanceDisponibles = (extensions: readonly Extension[]): read
 export const objetVisible = (objet: { readonly type: string; readonly typeDecision?: string; readonly typeInstance?: string }, extensions: readonly Extension[]): boolean => {
   if (objet.type === 'exercice') return extensions.includes('budget')
   if (objet.type === 'decision' && objet.typeDecision !== undefined && !extensions.includes('budget') && (TYPES_DECISION_BUDGET as readonly string[]).includes(objet.typeDecision)) return false
+  // UX-E23 : les données maîtres sont une rubrique de l'extension Architecture.
+  if (objet.type === 'donnee_maitre') return extensions.includes('architecture')
   if (extensions.includes('architecture')) return true
   if (objet.type === 'decision') return objet.typeDecision === undefined || !(TYPES_DECISION_ARCHITECTURE as readonly string[]).includes(objet.typeDecision)
   if (objet.type === 'instance') return objet.typeInstance === undefined || !(TYPES_INSTANCE_ARCHITECTURE as readonly string[]).includes(objet.typeInstance)

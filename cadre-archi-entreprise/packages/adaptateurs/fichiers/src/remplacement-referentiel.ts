@@ -103,11 +103,14 @@ const controler = (fichiers: readonly FichierJeu[]): Controle => {
 
 const total = (rejets: Partial<Record<CodeRejet, number>>): number => Object.values(rejets).reduce<number>((s, n) => s + (n ?? 0), 0)
 
-/** Manifeste : YAML en schéma `core` (alias plafonnés par défaut), converti en camelCase. Un YAML illisible rend un objet vide (refusé par `ManifesteLu`). */
+/** Manifeste : YAML en schéma `core` (alias plafonnés par défaut), converti en camelCase (sauf les clés de type de `objets`). Un YAML illisible rend un objet vide (refusé par `ManifesteLu`). */
 const lireManifeste = (contenu: Uint8Array): unknown => {
   try {
     const brut: unknown = parse(decodeur.decode(contenu), { schema: 'core' })
-    return estObjet(brut) ? versCamelCase(brut) : {}
+    if (!estObjet(brut)) return {}
+    // Les clés de `objets` sont des types d'objet (`donnee_maitre`), pas des champs : elles restent telles quelles.
+    const camel = versCamelCase(brut) as Record<string, unknown>
+    return 'objets' in brut ? { ...camel, objets: brut['objets'] } : camel
   } catch {
     return {}
   }
