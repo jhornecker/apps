@@ -10,6 +10,8 @@ import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-
 import { IDENTITE_SYSTEME } from '../../api/src/planificateur.ts'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
 import { enregistrerRoutesPersonnes } from '../../api/src/routes-personnes.ts'
+import { enregistrerRoutesSchemas } from '../../api/src/routes-schemas.ts'
+import { AssistantImportSimule, lireDiapositiveSimulee } from './import-simule.ts'
 import { creerAnnuaireMaquette, NOM_CLIENT_MAQUETTE } from './donnees-utilisateurs.ts'
 // Écrivains de fichiers du vrai back (xlsx et csv, seulement `fflate` : sans dépendance Node) : l'export de la liste produit de vrais fichiers.
 import { EcrivainCsv, EcrivainXlsx } from '../../adaptateurs/xlsx/src/index.ts'
@@ -117,6 +119,9 @@ export const composer = async () => {
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
+  // Import d'une image ou d'une diapo : la seule route qui tourne sur un assistant et une lecture de diapositive SIMULÉS (voir `import-simule.ts`).
+  const routeurImport = creerRouteur()
+  enregistrerRoutesSchemas(routeurImport.serveur, { ...deps, assistant: new AssistantImportSimule(), rendu: { ...deps.rendu, lireDiapositive: lireDiapositiveSimulee } })
   enregistrerRoutesPersonnes(routeur.serveur, { annuaire, horloge, journal: deps.journal, nomClient: NOM_CLIENT_MAQUETTE })
   await jouerScenario(routeur, horloge)
   await jouerScenarioInitiatives(routeur, horloge)
@@ -140,5 +145,5 @@ export const composer = async () => {
   const expiration = await composerUseCases({ ...deps, identite: IDENTITE_SYSTEME }).expirerIdees()
   if (!expiration.ok) throw new Error(`scenario_maquette_ideation: expirerIdees ${JSON.stringify(expiration.erreur)}`)
   horloge.regler('2026-11-29T10:00:00.000Z')
-  return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly Role[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
+  return { deps, routeur, routeurImport, portefeuilles, cas: (id: string, roles: readonly Role[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }
