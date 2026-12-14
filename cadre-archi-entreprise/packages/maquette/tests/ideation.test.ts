@@ -11,12 +11,12 @@ type Liste = { lignes: { id: string; titre: string; votes: number; statut: strin
 
 /** Idéation sur le faux serveur : les vrais use cases et routes, sur le jeu fictif rejoué par les vraies commandes. */
 describe('faux serveur : idées (UX-E17)', () => {
-  it('Chloé (sans rôle) voit les neuf idées à l\'étude, quatre incorporées, trois écartées', async () => {
+  it('Chloé (sans rôle) voit les onze idées à l\'étude, quatre incorporées, trois écartées', async () => {
     const s = creerFauxServeur('architecte', 'c.lefevre')
     expect(await s.fetcher('/api/moi')).toEqual({ id: 'c.lefevre', roles: [] })
     expect(await s.fetcher('/auth/session')).toMatchObject({ utilisateur: { nom: 'Chloé Lefèvre (maquette)' } })
     const liste = await s.fetcher<Liste>('/api/idees')
-    expect(liste.compteurs).toEqual({ a_l_etude: 9, incorporee: 4, ecartee: 3, archivee: 1 })
+    expect(liste.compteurs).toEqual({ a_l_etude: 11, incorporee: 4, ecartee: 3, archivee: 1 })
     expect(liste.peutDeposer).toBe(true)
     expect(liste.matchs).toBe(4)
     const premiere = liste.lignes.find((l) => l.statut === 'a_l_etude')
@@ -38,7 +38,7 @@ describe('faux serveur : idées (UX-E17)', () => {
     const ini = await s.fetcher<{ objet: { titre: string } }>(`/api/objets/${r.initiative}`)
     expect(ini.objet.titre).toBe('Tableau de bord commun des livraisons')
     const liste = await s.fetcher<Liste>('/api/idees')
-    expect(liste.compteurs).toEqual({ a_l_etude: 8, incorporee: 5, ecartee: 3, archivee: 2 })
+    expect(liste.compteurs).toEqual({ a_l_etude: 10, incorporee: 5, ecartee: 3, archivee: 2 })
   })
   it('le vote est fermé hors « à l\'étude » et un +1 se reprend', async () => {
     const s = creerFauxServeur('architecte', 'c.lefevre')

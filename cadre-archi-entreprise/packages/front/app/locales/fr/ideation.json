@@ -111,7 +111,8 @@
     "visuel_choisi": "Visuel retenu : {nom}",
     "visuel_refuse": "Format non accepté : {noms}",
     "annuler": "Annuler",
-    "valider": "Déposer l'idée"
+    "valider": "Déposer l'idée",
+    "sous_titre": "Tout est facultatif sauf le titre. Pas de budget, pas de roadmap."
   },
   "incorporer": {
     "titre": "Incorporer l'idée dans les initiatives",

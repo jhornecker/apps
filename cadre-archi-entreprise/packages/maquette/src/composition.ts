@@ -36,6 +36,7 @@ import { jouerScenarioTags } from './scenario-tags.ts'
 import { jouerScenarioLots } from './scenario-lots.ts'
 import { jouerScenarioMep } from './scenario-mep.ts'
 import { jouerScenarioIdeation } from './scenario-ideation.ts'
+import { jouerScenarioRapprochement } from './scenario-rapprochement.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
@@ -124,6 +125,7 @@ export const composer = async () => {
   await jouerScenarioMep(routeur, horloge)
   await jouerScenarioIdeation(routeur, horloge)
   await jouerScenarioRevueEngagement(routeur, horloge)
+  await jouerScenarioRapprochement(routeur, horloge)
   // Passage quotidien du planificateur (`systeme`) : archive les idées à l'étude dont la durée de vie est dépassée, sans route (ce n'est pas un geste de personne).
   horloge.regler('2026-11-29T09:00:00.000Z')
   const expiration = await composerUseCases({ ...deps, identite: IDENTITE_SYSTEME }).expirerIdees()
