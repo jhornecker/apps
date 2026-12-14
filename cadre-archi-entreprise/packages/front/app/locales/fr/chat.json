@@ -67,7 +67,7 @@
     "connexion_perdue": "La connexion a été interrompue. La réponse, si elle aboutit, apparaîtra ici.",
     "tour_en_cours": "L'assistant répond encore à votre précédent message. Patientez un instant.",
     "trop_de_messages": "Cette conversation a atteint sa limite de messages. Ouvrez une nouvelle conversation.",
-    "trop_de_conversations": "Vous avez atteint le nombre maximal de conversations. Supprimez-en une.",
+    "trop_de_conversations": "Vous avez atteint le nombre maximal de conversations. Ouvrez la liste des conversations et supprimez les plus anciennes.",
     "vide": "Le message est vide.",
     "trop_long": "Le message est trop long.",
     "non_autorise": "Votre rôle ne permet pas cette action.",

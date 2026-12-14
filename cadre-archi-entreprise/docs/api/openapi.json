@@ -15094,6 +15094,178 @@
         }
       }
     },
+    "/budget/fiscal-years/{id}/summary": {
+      "get": {
+        "operationId": "get_budget_fiscal_years_id_summary",
+        "summary": "Lire synthese exercice",
+        "tags": [
+          "budget"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireSyntheseExercice",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^EXE-\\d{4}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "exercice": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^EXE-\\d{4}$"
+                        },
+                        "titre": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "titre"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "unite": {
+                      "type": "string",
+                      "const": "EUR"
+                    },
+                    "enveloppeGlobale": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "fraisStructure": {
+                      "type": "number"
+                    },
+                    "runExistant": {
+                      "type": "number"
+                    },
+                    "reliquatsEngages": {
+                      "type": "number"
+                    },
+                    "disponible": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "enveloppesPortefeuilles": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "reserveNonAffectee": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "arbitre": {
+                      "type": "number"
+                    },
+                    "engage": {
+                      "type": "number"
+                    },
+                    "projete": {
+                      "type": "number"
+                    },
+                    "etat": {
+                      "type": "string",
+                      "enum": [
+                        "dedans",
+                        "depasse",
+                        "sans_enveloppe"
+                      ]
+                    },
+                    "etatLibelle": {
+                      "type": "string"
+                    },
+                    "resteAAffecter": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "depassement": {
+                      "type": "number"
+                    },
+                    "sommeRestesPortefeuilles": {
+                      "$ref": "#/components/schemas/S_e12c3c0b349e"
+                    },
+                    "portefeuillesEnDepassement": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "definitions": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "exercice",
+                    "unite",
+                    "enveloppeGlobale",
+                    "fraisStructure",
+                    "runExistant",
+                    "reliquatsEngages",
+                    "disponible",
+                    "enveloppesPortefeuilles",
+                    "reserveNonAffectee",
+                    "arbitre",
+                    "engage",
+                    "projete",
+                    "etat",
+                    "etatLibelle",
+                    "resteAAffecter",
+                    "depassement",
+                    "sommeRestesPortefeuilles",
+                    "portefeuillesEnDepassement",
+                    "definitions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/budget/initiatives/{id}/amounts": {
       "get": {
         "operationId": "get_budget_initiatives_id_amounts",
@@ -43046,7 +43218,9 @@
               "type": "string",
               "enum": [
                 "en_retard",
-                "hors_support"
+                "hors_support",
+                "porte_bloquee",
+                "sans_initiative_active"
               ]
             }
           },
@@ -43057,6 +43231,21 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "statutBudget",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "entrant_roadmap",
+                "qualifiee",
+                "engagee",
+                "non_retenue",
+                "aucun"
+              ]
             }
           }
         ],
@@ -43184,6 +43373,44 @@
                                 "code"
                               ],
                               "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "const": "porte_bloquee"
+                                },
+                                "motif": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ajournee",
+                                    "decision_bloquante",
+                                    "avis_manquant"
+                                  ]
+                                },
+                                "decision": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "motif"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "const": "sans_initiative_active"
+                                }
+                              },
+                              "required": [
+                                "code"
+                              ],
+                              "additionalProperties": false
                             }
                           ]
                         }
@@ -43204,6 +43431,27 @@
                           },
                           "atteinte": {
                             "type": "boolean"
+                          },
+                          "niveau": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "supportee",
+                                  "moins_de_2_ans",
+                                  "hors_support"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "niveauLibelle": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "technologie": {
                             "anyOf": [
@@ -43232,6 +43480,8 @@
                         "required": [
                           "le",
                           "atteinte",
+                          "niveau",
+                          "niveauLibelle",
                           "technologie"
                         ],
                         "additionalProperties": false
@@ -44687,6 +44937,83 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "finDeSupport": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "le": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "atteinte": {
+                              "type": "boolean"
+                            },
+                            "niveau": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "supportee",
+                                    "moins_de_2_ans",
+                                    "hors_support"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "niveauLibelle": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "technologie": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "titre": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "titre"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "le",
+                            "atteinte",
+                            "niveau",
+                            "niveauLibelle",
+                            "technologie"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -44702,7 +45029,8 @@
                     "calendrier",
                     "calcules",
                     "maturiteChiffrage",
-                    "qualificationDeduite"
+                    "qualificationDeduite",
+                    "finDeSupport"
                   ],
                   "additionalProperties": false
                 }
@@ -48471,7 +48799,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_dd706479e9dee31c"
+                  "$ref": "#/components/schemas/S_1d5e9ec214fedc6e"
                 }
               }
             }
@@ -48533,7 +48861,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_dd706479e9dee31c"
+                  "$ref": "#/components/schemas/S_1d5e9ec214fedc6e"
                 }
               }
             }
@@ -57203,6 +57531,12 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "niveauLibelle": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -57210,7 +57544,8 @@
                           "finRetenue",
                           "finAtteinte",
                           "niveau",
-                          "applications"
+                          "applications",
+                          "niveauLibelle"
                         ],
                         "additionalProperties": false
                       }
@@ -63439,6 +63774,13 @@
         ],
         "additionalProperties": false
       },
+      "S_1d5e9ec214fedc6e": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_215e307883195dbc"
+        }
+      },
       "S_1d9a973ef42d8856": {
         "modifier": {
           "$ref": "#/components/schemas/S_025983c95392"
@@ -63967,6 +64309,31 @@
             "equilibre"
           ]
         }
+      },
+      "S_215e307883195dbc": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_a3ec7785d3111292"
+        },
+        "required": [
+          "code",
+          "libelle",
+          "exercice",
+          "unite",
+          "budget",
+          "enveloppe",
+          "arbitre",
+          "engage",
+          "projete",
+          "atterrissage",
+          "etat",
+          "etatLibelle",
+          "reste",
+          "depassement",
+          "equipes",
+          "initiatives"
+        ],
+        "additionalProperties": false
       },
       "S_220b3a5970d6": {
         "type": "object",
@@ -64854,169 +65221,6 @@
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/S_d17fb4d261f5"
-          }
-        }
-      },
-      "S_25a19b041da4f08e": {
-        "code": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,39}$"
-        },
-        "libelle": {
-          "type": "string"
-        },
-        "exercice": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^EXE-\\d{4}$"
-                },
-                "titre": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "titre"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "unite": {
-          "type": "string",
-          "const": "EUR"
-        },
-        "budget": {
-          "type": "string",
-          "enum": [
-            "ok",
-            "non_autorise",
-            "sans_exercice",
-            "hors_exercice"
-          ]
-        },
-        "enveloppe": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "arbitre": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "engage": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "projete": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "atterrissage": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "etat": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "dedans",
-                "depasse",
-                "sans_enveloppe"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "reste": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "depassement": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "equipes": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "nombre": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "coutAnnuel": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "ecart": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "nombre",
-                "coutAnnuel",
-                "ecart"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "initiatives": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "statut": {
-                "type": "string"
-              },
-              "libelle": {
-                "type": "string"
-              },
-              "nombre": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "statut",
-              "libelle",
-              "nombre"
-            ],
-            "additionalProperties": false
           }
         }
       },
@@ -72763,30 +72967,6 @@
           }
         ]
       },
-      "S_688c4244275fc5d5": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_25a19b041da4f08e"
-        },
-        "required": [
-          "code",
-          "libelle",
-          "exercice",
-          "unite",
-          "budget",
-          "enveloppe",
-          "arbitre",
-          "engage",
-          "projete",
-          "atterrissage",
-          "etat",
-          "reste",
-          "depassement",
-          "equipes",
-          "initiatives"
-        ],
-        "additionalProperties": false
-      },
       "S_6904745f3432d666": {
         "type": "object",
         "properties": {
@@ -78851,6 +79031,186 @@
           "lots"
         ],
         "additionalProperties": false
+      },
+      "S_a3ec7785d3111292": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "libelle": {
+          "type": "string"
+        },
+        "exercice": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^EXE-\\d{4}$"
+                },
+                "titre": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "titre"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unite": {
+          "type": "string",
+          "const": "EUR"
+        },
+        "budget": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "non_autorise",
+            "sans_exercice",
+            "hors_exercice"
+          ]
+        },
+        "enveloppe": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "arbitre": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "engage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "projete": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "atterrissage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "etat": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "dedans",
+                "depasse",
+                "sans_enveloppe"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "etatLibelle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reste": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "depassement": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "equipes": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "coutAnnuel": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "ecart": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "trimestre": {
+                  "type": "string"
+                },
+                "ecartTrimestre": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "nombre",
+                "coutAnnuel",
+                "ecart",
+                "trimestre",
+                "ecartTrimestre"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initiatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "statut": {
+                "type": "string"
+              },
+              "libelle": {
+                "type": "string"
+              },
+              "nombre": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "statut",
+              "libelle",
+              "nombre"
+            ],
+            "additionalProperties": false
+          }
+        }
       },
       "S_a42299fdc5ef": {
         "type": "integer",
@@ -85310,13 +85670,6 @@
           "lien"
         ],
         "additionalProperties": false
-      },
-      "S_dd706479e9dee31c": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_688c4244275fc5d5"
-        }
       },
       "S_dd727cf3f52e": {
         "type": "object",

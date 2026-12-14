@@ -124,7 +124,7 @@ export type LectureTechnologieApi = {
   technologie: { id: string; titre: string; statut: 'active' | 'retiree'; categorie: CategorieTechnologie; produitEndoflife: string | null; versions: VersionApi[] } & Record<string, unknown>
   produitPropose: string | null
   synchroniseeLe: string | null
-  versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; applications: { id: string; titre: string }[] }[]
+  versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; niveauLibelle?: string | null; applications: { id: string; titre: string }[] }[]
 }
 /** Ligne du tableau du catalogue : un en-tête de catégorie (`groupe`), puis ses lignes dans l'ordre du serveur (aucun tri ici). */
 export type LigneTableauCatalogue = Record<string, unknown> & { cle: string; groupe: CategorieTechnologie | null; ligne: LigneCatalogue | null }
