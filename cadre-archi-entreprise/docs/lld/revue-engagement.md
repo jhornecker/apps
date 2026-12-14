@@ -523,6 +523,8 @@ Fichiers **communs** avec la fiche initiative (UX-E20), à prendre **après** el
 
 Fichiers propres à ce lot (la fiche initiative ne les touche pas) : `domaine/src/objets/decision.ts`, `revues-engagement.ts` (nouveau), `validation.ts`, `parametrage-validation.ts`, `decisions.ts`, `liens.ts`, `mises-en-production.ts` (déplacement de `UrlHttps`), `application/src/commandes/validation.ts`, `decisions.ts`, `dossier-porte.ts`, `deck-porte-b.ts`, `requetes/validation.ts`, `requetes/decision-revue.ts` (nouveau), `api/src/routes-dependances-validation.ts`, `routes-revues.ts` et `routes-decisions-revue.ts` (nouveaux), front `components/validation/*`, `utils/gouvernance-onglet.ts` et la fiche décision.
 
+**Branche (porteur, 14 décembre 2026, 7 h 46)** : le serveur de la revue d'engagement se développe **sur la branche de la refonte d'API** (`lot/catalogue-api`), une fois E05 fusionnée dans cette branche. Les routes s'écrivent donc directement dans le registre de la refonte ; les fichiers « réservés » ci-dessus le restent pour ce lot, sauf accord du fil de la refonte.
+
 **Ordre proposé** : 1) refonte d'API (en cours, `lot/catalogue-api`) ; 2) fiche initiative F1 à F6 ; 3) revue d'engagement R2 à R6 (§ 5.2), qui repart du résultat de 2). Un seul travail serveur à la fois. Seule exception possible, si le porteur veut gagner du temps : la partie de R2 limitée aux fichiers propres (schéma des options, du document et du décideur dans `objets/decision.ts`, `revues-engagement.ts`) peut se faire pendant F4-F5, sans toucher aux fichiers communs.
 
 ### 8.12 Questions au porteur (une à la fois)
