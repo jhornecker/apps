@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { EditeurSchemaEtat } from '~/composables/useEditeurSchema'
 import RechercheApplication from '~/components/schemas/RechercheApplication.vue'
@@ -22,7 +22,13 @@ const nom = (cle: string): string => e.courant.value.elements.find((x) => x.cle 
 const modeDe = (v: string): ModeEchangeApi | null => MODES_ECHANGE.find((m) => m === v) ?? null
 const brouillon = ref({ libelle: '', technologie: '', mode: '' })
 const refus = ref('')
-watch(nouveau, () => { brouillon.value = { libelle: '', technologie: '', mode: '' }; refus.value = '' })
+const champLibelle = ref<HTMLInputElement | null>(null)
+// Le flux tracé attend son libellé : le curseur y va tout de suite, sinon le tracé semble perdu.
+watch(nouveau, (n) => {
+  brouillon.value = { libelle: '', technologie: '', mode: '' }
+  refus.value = ''
+  if (n !== null) void nextTick(() => champLibelle.value?.focus())
+})
 const ajouter = (): void => {
   if (nouveau.value === null) return
   const code = e.ajouterFlux({ de: nouveau.value.de, vers: nouveau.value.vers, libelle: brouillon.value.libelle, technologie: brouillon.value.technologie }, modeDe(brouillon.value.mode))
@@ -113,6 +119,7 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
         {{ t('schemas.editeur.de_vers', { de: nom(nouveau.de), vers: nom(nouveau.vers) }) }}
       </p>
       <label><span>{{ t('schemas.editeur.libelle') }}</span><input
+        ref="champLibelle"
         v-model="brouillon.libelle"
         type="text"
         maxlength="80"
