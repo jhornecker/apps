@@ -6,6 +6,11 @@
   "deduit": "déduit",
   "titre_compact": "Qualification · {n} réponses sur 10",
   "a_completer": "à compléter",
+  "titre_court": "Qualification",
+  "reponses_sur": "{n} réponses sur 10",
+  "a_faire_liste": "à faire : {liste}",
+  "modifie": "modifié",
+  "modifications": "{n} modification | {n} modifications",
   "col": {
     "question": "Question",
     "etat": "État"

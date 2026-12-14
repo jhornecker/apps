@@ -36,6 +36,9 @@ const deduites = computed<Record<string, string>>(() => {
 })
 const peutEnregistrer = computed(() => valeur.value?.modifiable === true || qualification.value !== null)
 const aModifier = computed(() => (qualification.value?.nbModifiees ?? 0) > 0 || valeur.value?.modifie === true)
+const nbModifs = computed(() => (qualification.value?.nbModifiees ?? 0) + (valeur.value?.nbChangements ?? 0))
+const detailModifs = computed(() => [...(valeur.value?.modifie === true ? [t('valeur.integre.titre')] : []), ...(qualification.value?.modifieesNoms ?? [])].join(', '))
+const annulerTout = (): void => { valeur.value?.annuler(); qualification.value?.annuler() }
 /** Un seul bouton Enregistrer pour tout l'onglet : les réponses modifiées, puis les notes de valeur. */
 const enregistrerTout = async (): Promise<void> => {
   if (occupe.value) return
@@ -55,27 +58,42 @@ const enregistrerTout = async (): Promise<void> => {
       v-if="onglet === 'qualification-valeur'"
       class="qualif-valeur"
     >
-      <div class="deux-colonnes deux-colonnes--qualif">
-        <OngletQualification
-          :id="fiche.id"
-          ref="qualification"
-          integre
-          :qualification="(fiche.brut['qualification'] ?? {}) as never"
-          :completude="Number(fiche.brut['completude'] ?? 0)"
-          :deduites="deduites"
-          @change="emit('change')"
-        />
-        <OngletValeur
-          ref="valeur"
-          integre
-          v-bind="propsOngletValeur(fiche)"
-          @change="emit('change')"
-        />
-      </div>
+      <OngletValeur
+        ref="valeur"
+        integre
+        :qualifiees="qualification?.nbValidees ?? Number(fiche.brut['completude'] ?? 0)"
+        :qualifiees-avant="Number(fiche.brut['completude'] ?? 0)"
+        v-bind="propsOngletValeur(fiche)"
+        @change="emit('change')"
+      />
+      <OngletQualification
+        :id="fiche.id"
+        ref="qualification"
+        integre
+        :qualification="(fiche.brut['qualification'] ?? {}) as never"
+        :completude="Number(fiche.brut['completude'] ?? 0)"
+        :deduites="deduites"
+        @change="emit('change')"
+      />
       <div
-        v-if="peutEnregistrer"
+        v-if="peutEnregistrer && (aModifier || occupe)"
         class="actions-onglet"
       >
+        <p class="bilan-modifs">
+          <strong v-if="nbModifs > 0">{{ t('qualification.modifications', { n: nbModifs }, nbModifs) }}</strong>
+          <span
+            v-if="nbModifs > 0"
+            class="aide-modifs"
+          > · {{ detailModifs }}</span>
+        </p>
+        <button
+          type="button"
+          class="bouton"
+          :disabled="!aModifier || occupe"
+          @click="annulerTout"
+        >
+          {{ t('valeur.onglet.annuler') }}
+        </button>
         <button
           type="button"
           class="bouton principal"
@@ -84,14 +102,6 @@ const enregistrerTout = async (): Promise<void> => {
           @click="enregistrerTout"
         >
           {{ t('qualification.enregistrer') }}
-        </button>
-        <button
-          type="button"
-          class="bouton"
-          :disabled="!aModifier || occupe"
-          @click="valeur?.annuler()"
-        >
-          {{ t('valeur.onglet.annuler') }}
         </button>
       </div>
     </div>
@@ -181,8 +191,9 @@ const enregistrerTout = async (): Promise<void> => {
 h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
 
 .qualif-valeur { display: grid; gap: 1rem; }
-.actions-onglet { display: flex; gap: 0.6rem; }
-.deux-colonnes--qualif { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.actions-onglet { position: sticky; bottom: 0.5rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem; padding: 0.75rem 1.1rem; border: 1px solid var(--bordure); border-radius: 0.75rem; background: var(--surface); box-shadow: var(--ombre-panneau); }
+.bilan-modifs { margin: 0 auto 0 0; font-size: 0.9rem; }
+.aide-modifs { color: var(--texte-secondaire); }
 .deux-colonnes--architecture { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
 .carte-onglet { border: 1px solid var(--bordure); border-radius: 0.75rem; padding: 1rem 1.25rem; background: var(--surface); min-width: 0; }
