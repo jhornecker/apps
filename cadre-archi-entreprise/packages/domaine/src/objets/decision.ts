@@ -4,7 +4,7 @@ import { ArbitrageBudgetaire } from '../budget-snapshots.ts'
 import { IssueDecision } from '../liens.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { DateIso } from '../temps.ts'
-import { champsCommuns, Personne } from './commun.ts'
+import { champsCommuns, Personne, PersonneDesignee } from './commun.ts'
 import { TypeInstance } from './instance.ts'
 
 /**
@@ -50,7 +50,7 @@ export type StatutTache = z.infer<typeof StatutTache>
 export const TacheDecision = z.strictObject({
   id: z.string().regex(/^T-\d{2,}$/),
   libelle: z.string().trim().min(1).max(MOTIF_MAX),
-  responsable: Personne,
+  responsable: PersonneDesignee,
   echeance: DateIso,
   statut: StatutTache.default('todo'),
   revue: InstanceId.nullable().default(null),
@@ -94,7 +94,8 @@ export const Decision = z.strictObject({
   type: z.literal('decision'),
   typeDecision: TypeDecision,
   statut: StatutDecision,
-  decideur: z.string().trim().min(1),
+  /** Personne désignée : texte libre ou référence d'annuaire (TECH-E02-F09). */
+  decideur: PersonneDesignee,
   /** Instance qui prend la décision ; nul : l'instance par défaut du type de décision (`instanceParDefaut`). */
   typeInstance: TypeInstance.nullable().default(null),
   /** Portefeuille concerné (code paramétré, jamais refusé : un code inconnu est signalé). */

@@ -127,6 +127,10 @@ describe('RG-HIS-02 et RG-HIS-03 : changements suivis', () => {
   it('resumerValeur : une personne désignée par l\'annuaire se résume par son identifiant', () => {
     expect(resumerValeur('porteur', { annuaire: 'u-lea' })).toBe('u-lea')
     expect(resumerValeur('porteur', { annuaire: 42 })).toBeNull()
+    // Membres d'une instance : textes libres et références d'annuaire, triés (suite de l'annuaire partout).
+    expect(resumerValeur('membres', ['k.leroy', { annuaire: 'u-lea' }])).toBe('k.leroy,u-lea')
+    expect(resumerValeur('membres', [])).toBeNull()
+    expect(resumerValeur('membres', [{ annuaire: 42 }])).toBeNull()
   })
   it('resumerValeur : jamais d\'objet brut', () => {
     expect(resumerValeur('sousEnveloppes', [])).toBe(0)

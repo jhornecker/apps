@@ -69,8 +69,6 @@ const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
   ...objet.commentaires.map((c) => c.auteur),
   // Initiative : qui a validé la complexité, qui a créé et modifié la fiche (UX-E20-F08, S10).
   ...(objet.type === 'initiative' ? [objet.complexiteValidePar, objet.creePar, objet.modifiePar] : []),
-  // Responsables d'une application : un identifiant d'annuaire s'affiche par son nom, un texte libre reste tel quel.
-  ...(objet.type === 'application' ? [objet.responsableMetier, objet.responsableIt] : []),
   ...objet.piecesJointes.map((p) => p.ajoutePar),
   ...(objet.type === 'decision' ? [objet.validePar, ...objet.trace.map((e) => e.auteur), ...objet.taches.map((t) => t.cloturePar)] : []),
   // Personnes désignées par l'annuaire (porteur, responsable) : leur nom suit l'annuaire (LLD annuaire-partout § 4).
@@ -78,8 +76,10 @@ const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
     objet.type === 'initiative' || objet.type === 'enjeu' ? [objet.porteur]
       : objet.type === 'nc' ? [objet.responsable]
         : objet.type === 'capacite' ? [objet.responsableMetier]
-          : objet.type === 'instance' ? objet.actions.map((a) => a.responsable)
-            : [],
+          : objet.type === 'instance' ? [...objet.membres, ...objet.actions.map((a) => a.responsable)]
+            : objet.type === 'application' ? [objet.responsableMetier, objet.responsableIt]
+              : objet.type === 'decision' ? [objet.decideur, ...objet.taches.map((t) => t.responsable)]
+                : [],
   ),
 ]
 

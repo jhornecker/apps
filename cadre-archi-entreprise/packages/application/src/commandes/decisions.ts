@@ -21,6 +21,7 @@ import {
   type IssuePorte,
   type Initiative,
   type Objet,
+  type PersonneDesignee,
 } from '@cadre/domaine'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, inscriptionProchaineSeance, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -36,7 +37,7 @@ export type EntreeRedigerBrouillonDecision = {
   /** Type de la décision (`adr` par défaut : le MVP ne connaissait que lui). `adr` exige l'extension Architecture. */
   typeDecision?: TypeDecision | undefined
   titre: string
-  decideur: string
+  decideur: PersonneDesignee
   corps?: string | undefined
   /** Instance qui prend la décision (absent : celle du type de décision) et portefeuille concerné. */
   typeInstance?: TypeInstance | null | undefined

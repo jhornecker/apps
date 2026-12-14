@@ -1,11 +1,11 @@
-import { err, ok, typeDepuisId, type DecisionId, type Decision, type DateIso, type Result, type StatutTache, type TacheDecision } from '@cadre/domaine'
+import { err, ok, typeDepuisId, type PersonneDesignee, type DecisionId, type Decision, type DateIso, type Result, type StatutTache, type TacheDecision } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import { MOTIF_MAX, prochaineTache } from './trace-decision.ts'
 import { charger, enEcriture, enregistrer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 export type EntreeGererTacheAdr =
-  | { adr: DecisionId; operation: 'ajouter'; tache: { libelle: string; responsable: string; echeance: DateIso } }
-  | { adr: DecisionId; operation: 'modifier'; id: string; tache: { libelle?: string | undefined; responsable?: string | undefined; echeance?: DateIso | undefined } }
+  | { adr: DecisionId; operation: 'ajouter'; tache: { libelle: string; responsable: PersonneDesignee; echeance: DateIso } }
+  | { adr: DecisionId; operation: 'modifier'; id: string; tache: { libelle?: string | undefined; responsable?: PersonneDesignee | undefined; echeance?: DateIso | undefined } }
   | { adr: DecisionId; operation: 'statut'; id: string; statut: StatutTache; motif?: string | undefined }
 
 type EntreeModifier = Extract<EntreeGererTacheAdr, { operation: 'modifier' }>

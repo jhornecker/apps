@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { AppId } from '../id.ts'
-import { champsCommuns } from './commun.ts'
+import { champsCommuns, PersonneDesignee } from './commun.ts'
 import { champsNotationApplication } from '../notation-champs.ts'
 import { NotationConformite } from '../adequation.ts'
 
@@ -18,8 +18,9 @@ export const Application = z.strictObject({
   type: z.literal('application'),
   statut: StatutApplication,
   domaine: texteOuNull,
-  responsableMetier: texteOuNull,
-  responsableIt: texteOuNull,
+  /** Personnes désignées : texte libre ou référence d'annuaire (TECH-E02-F09). */
+  responsableMetier: PersonneDesignee.nullable().default(null),
+  responsableIt: PersonneDesignee.nullable().default(null),
   nature: NatureApplication,
   editeur: texteOuNull,
   version: texteOuNull,

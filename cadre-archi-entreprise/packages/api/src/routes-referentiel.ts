@@ -64,8 +64,8 @@ export const enregistrerRoutesReferentiel = (serveur: FastifyInstance, deps: Dep
   const texteOuNull = optionnel(z.string().nullable())
   const note = optionnel(z.number().int().nullable())
   commande(serveur, deps, 'mettreAJourApplication', strict({
-    id: AppId, titre: optionnel(z.string()), statut: optionnel(StatutApplication), domaine: texteOuNull, responsableMetier: texteOuNull,
-    responsableIt: texteOuNull, nature: optionnel(NatureApplication), editeur: texteOuNull, version: texteOuNull, stack: optionnel(z.array(z.string())),
+    id: AppId, titre: optionnel(z.string()), statut: optionnel(StatutApplication), domaine: texteOuNull, responsableMetier: optionnel(PersonneDesignee.nullable()),
+    responsableIt: optionnel(PersonneDesignee.nullable()), nature: optionnel(NatureApplication), editeur: texteOuNull, version: texteOuNull, stack: optionnel(z.array(z.string())),
     hebergement: optionnel(HebergementApplication), finSupport: note, time: optionnel(ClassementTime.nullable()), timeJustification: texteOuNull,
     criticite: optionnel(Criticite), adequationFonctionnelle: note, santeTechnique: note, corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.mettreAJourApplication(e))
