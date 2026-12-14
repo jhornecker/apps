@@ -13,7 +13,7 @@ const CAS: { nom: string; entree: unknown; lecteur: 403 | 404 }[] = [
   { nom: 'genererSchema', entree: { initiative: 'INI-001', niveau: 'c1' }, lecteur: 403 },
   { nom: 'regenererSchema', entree: { initiative: 'INI-001', niveau: 'c1', contenu: contenuC1 }, lecteur: 403 },
   { nom: 'genererDossier', entree: { initiative: 'INI-001', format: 'pptx' }, lecteur: 403 },
-  { nom: 'preparerDossierPorte', entree: { initiative: 'INI-001', porte: 'a' }, lecteur: 403 },
+  { nom: 'preparerDossierRevue', entree: { id: 'INI-007', revue: 'INI-007-E1' }, lecteur: 403 },
   { nom: 'exporterRoadmap', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideGaps', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideApplications', entree: {}, lecteur: 404 },
