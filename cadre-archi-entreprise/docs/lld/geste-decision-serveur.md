@@ -104,7 +104,7 @@ Rien de neuf dans le modèle : `inscrit_a.ordre` et `inscrit_a.dureeMin` existen
 `dossierDecision(decision, contexte) → { complet, presents, attendus, manquants: code[] }` :
 
 - **Porte** : les attendus de la revue (`revues-attendus.ts`), comme aujourd'hui.
-- **Arbitrage et autres** (proposition, à confirmer Q1) : décideur désigné ; au moins deux options ; une option recommandée ; chaque option avec effet a des effets calculables (initiatives trouvées, dates connues).
+- **Arbitrage et autres** (Q1 tranchée le 14 décembre : aucun document exigé) : décideur désigné ; au moins deux options ; une option recommandée ; chaque option avec effet a des effets calculables (initiatives trouvées, dates connues).
 
 Jamais bloquant : un dossier incomplet se tranche quand même, le manque est tracé dans l'événement de décision.
 
@@ -200,7 +200,7 @@ La lecture d'une phrase d'action (« avant le 15/01 », « sous 2 semaines », u
 
 ## 8. Questions ouvertes pour le porteur
 
-- **Q1 — Dossier complet d'un arbitrage.** Proposé : décideur désigné, au moins deux options, une recommandée, effets calculables. Faut-il aussi exiger un document ou un avis ?
+- **Q1 — Dossier complet d'un arbitrage.** **Tranchée (14 décembre)** : décideur désigné, au moins deux options, une recommandée, effets calculables ; aucun document ni avis exigé.
 - **Q2 — L'animateur peut-il rendre la décision ?** Le PNG dit « réservé à Paul Morel et à l'animateur de la séance ». Aujourd'hui seul le rôle décideur rend. Proposé : l'animateur (champ nouveau sur la séance, par défaut celui qui l'a planifiée) peut rendre **en séance seulement**, au nom du décideur, tracé « rendue par X pour Y ».
 - **Q3 — Décaler une initiative, et ses lots ?** Proposé : tous les lots non commencés glissent avec elle ; un lot déjà commencé ne bouge pas (signalé).
 - **Q4 — Point d'information (sans décision) dans la séance.** Il est sur le PNG mais pas dans la liste demandée. Proposé : hors de ce lot, noté pour plus tard.
