@@ -119,7 +119,9 @@ export const rapprochementIdee =
     const porteur = u.roles.includes('porteur')
     const decider = aLEtude && (gouvernePartout(u) || (porteur && (dansPerimetre(idee) || procheDansPerimetre)))
     const fusionner = aLEtude && vues.proches.length > 0 && (gouvernePartout(u) || (porteur && dansPerimetre(idee) && procheDansPerimetre))
-    return ok({ ...vues, liees, fusionnees, gestes: { decider, fusionner } })
+    // Les noms de ceux qui ont posé un lien s'ajoutent à ceux des déposants : l'écran ne montre jamais un identifiant brut quand l'annuaire connaît la personne.
+    const personnes = liees.length === 0 ? vues.personnes : { ...vues.personnes, ...(await personnesDe(deps, liees.map((l) => l.par))) }
+    return ok({ ...vues, personnes, liees, fusionnees, gestes: { decider, fusionner } })
   }
 
 export type CoupleDoublonVue = {

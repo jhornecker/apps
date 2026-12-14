@@ -1,5 +1,5 @@
 import {
-  clePaireRapprochement, err, fusionAnnulable, IniId as SchemaIniId, ok,
+  clePaireRapprochement, comparerIds, err, fusionAnnulable, IniId as SchemaIniId, ok,
   type BudgetRepris, type ClePaire, type DatesReprises, type DecisionId, type DecisionPaire, type Decision, type IniId, type Initiative, type Lien, type PieceJointe, type Result,
 } from '@cadre/domaine'
 import { abandonnerSansVerrou, reactiverSansVerrou } from '../commandes/abandon-initiative.ts'
@@ -84,7 +84,7 @@ export const lierInitiatives =
       const { cle, a, b } = lue.valeur
       const libre = await paireLibre(paires.valeur, cle)
       if (!libre.ok) return libre
-      const [petite, grande] = a.id <= b.id ? [a, b] : [b, a]
+      const [petite, grande] = comparerIds(a.id, b.id) <= 0 ? [a, b] : [b, a]
       const paire: Paire = { a, b, petite, grande }
       const evaluation = await evaluerPaireAdherence(deps, paire)
       if (!evaluation.ok) return evaluation

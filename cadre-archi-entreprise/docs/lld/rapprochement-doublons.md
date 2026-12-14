@@ -250,3 +250,14 @@ Aucune bloquante. Choix faits au plus simple et notés ici :
 - C1 : le porteur de portefeuille sépare ou lie si l'une des deux idées est dans son périmètre ; il fusionne si les deux y sont.
 - C2 : les enjeux réunis par une fusion d'idées restent plafonnés à 5 ; le surplus est dit à l'écran.
 - C3 : lots, revues et dépendances entrantes de l'initiative absorbée ne sont pas repris en V1.
+
+## 11. Écarts constatés au développement (14 décembre 2026)
+
+- `initiative_finale` est rendu en validation (400), pas en code propre.
+- Les écritures d'une fusion se suivent sous le verrou, **sans transaction** : un échec en cours de route laisse les écritures déjà faites (seules les copies de fichiers sont nettoyées) et aucun champ `fusion`, donc pas d'annulation possible par la commande. À reprendre si un cas réel se présente.
+- Un lien `sert` repris peut être refusé par les règles existantes (`enjeu_abandonne`, `deja_servi_via_gap`) : la fusion échoue alors avant toute écriture, avec cette erreur.
+- `GET /ideas/similar` et `GET /ideas/:id/similar` sont ouvertes aux personnes sans rôle (`routes-sans-role.ts`), comme les autres lectures d'idées.
+- `lireDocumentIdee` sert aussi les pièces des idées fusionnées dans l'idée lue (sinon les documents montrés ne se téléchargent pas).
+- L'idée revenue par annulation repart pour une durée de vie neuve (`repriseLe`), comme une restauration.
+- `rapprochementIdee` rend aussi le nom de ceux qui ont posé un lien (`personnes`).
+- Écarts aux PNG (captures `rapprochement/captures-serveur/`) : le total des soutiens réunis n'est connu qu'après la fusion ; la phrase « aujourd'hui seule une adhérence les relie » de la popin est retirée.
