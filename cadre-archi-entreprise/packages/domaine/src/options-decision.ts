@@ -1,7 +1,7 @@
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { OptionId } from './id.ts'
-import { OPTIONS_MAX, type Decision, type DemandeOption, type DocumentDecision, type OptionDecision } from './objets/decision.ts'
+import { OPTIONS_MAX, type Decision, type DemandeOption, type DocumentDecision, type EffetOption, type OptionDecision, type OrigineOption } from './objets/decision.ts'
 import { UrlHttps } from './objets/commun.ts'
 import type { DateIso } from './temps.ts'
 
@@ -23,7 +23,14 @@ export type SaisieOption = {
   readonly resume?: string | undefined
   readonly recommandee?: boolean | undefined
   readonly demande?: DemandeOption | null | undefined
+  /** UX-E29 : effet structuré, « ce qu'on accepte », origine. Non précisés sur une option existante : conservés. */
+  readonly effet?: EffetOption | null | undefined
+  readonly accepte?: string | undefined
+  readonly origine?: OrigineOption | undefined
 }
+
+/** Un effet qui vise une initiative en exige une ; `assumer` et `libre` n'en ont pas. */
+const effetCoherent = (e: EffetOption): boolean => (e.code === 'assumer' || e.code === 'libre' ? e.initiative === null : e.initiative !== null)
 
 export type OptionsDefinies = { readonly options: readonly OptionDecision[]; readonly compteurOptions: number }
 
@@ -59,7 +66,15 @@ export const definirOptions = (decision: DecisionFigeable & Pick<Decision, 'opti
       id = cree.data
     }
     vus.add(id)
-    options.push({ id, titre, resume: (saisie.resume ?? '').trim(), recommandee: saisie.recommandee ?? false, demande: saisie.demande ?? null })
+    const ancienne = saisie.id === undefined ? undefined : decision.options.find((o) => o.id === saisie.id)
+    const effet = saisie.effet === undefined ? (ancienne?.effet ?? null) : saisie.effet
+    if (effet !== null && !effetCoherent(effet)) return err(invalide('options.effet', 'effet_incoherent'))
+    const accepte = (saisie.accepte ?? ancienne?.accepte ?? '').replaceAll(/\p{Cc}/gu, ' ').trim()
+    if (accepte.length > 300) return err(invalide('options.accepte', 'trop_long'))
+    options.push({
+      id, titre, resume: (saisie.resume ?? '').trim(), recommandee: saisie.recommandee ?? false, demande: saisie.demande ?? null,
+      effet, accepte, origine: saisie.origine ?? ancienne?.origine ?? 'personne',
+    })
   }
   if (options.filter((o) => o.recommandee).length > 1) return err(invalide('options.recommandee', 'plusieurs_recommandees'))
   return ok({ options, compteurOptions: Math.max(compteur, decision.compteurOptions) })

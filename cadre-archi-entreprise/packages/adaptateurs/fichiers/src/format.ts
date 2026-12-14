@@ -13,7 +13,25 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
  * d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais) et `cloture` nulle (UX-E04-F15). Décision : `campagne` et `ecart_atterrissage` de
  * `arbitrage_budgetaire` omis tant qu'ils sont nuls (F15 V15-5 : une décision d'avant reste identique).
  */
-const entete = (objet: Objet): Record<string, unknown> => {
+/** UX-E29 : champs ajoutés au geste de décision, omis du fichier tant qu'ils sont vides (un fichier d'avant reste identique, aucune migration). */
+const sansAssumee = (liens: unknown): unknown =>
+  Array.isArray(liens) ? liens.map((l: unknown) => (l !== null && typeof l === 'object' && (l as { assumee?: unknown }).assumee === null ? sans(l, (k) => k === 'assumee') : l)) : liens
+
+const sansVideGeste = (o: Record<string, unknown>, objet: Objet): Record<string, unknown> => {
+  if (objet.type === 'decision') {
+    const options = objet.options.map((opt) => sans(opt, (k, v) => (k === 'effet' && v === null) || (k === 'accepte' && v === '') || (k === 'origine' && v === 'personne')))
+    const trace = objet.trace.map((e) => sans(e, (k, v) => k === 'pour' && v === null))
+    return { ...sans(o, (k, v) => k === 'application' && v === null), options, trace }
+  }
+  if (objet.type === 'instance') return sans(o, (k, v) => (k === 'demarreeLe' || k === 'animateur') && v === null)
+  if (objet.type === 'initiative') {
+    const lots = Array.isArray(o['lots']) ? o['lots'].map((l: unknown) => (l !== null && typeof l === 'object' ? { ...l, liens: sansAssumee((l as { liens?: unknown }).liens) } : l)) : o['lots']
+    return { ...o, liens: sansAssumee(o['liens']), lots }
+  }
+  return o
+}
+
+const enteteDeBase = (objet: Objet): Record<string, unknown> => {
   // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
   const sansCorps = sansDonneeMaitreVide(sansIdeationVide(sansRevuesVides(sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))))))
   // LLD enjeux-okr : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu tant qu'il est vide (aucune migration).
@@ -35,6 +53,8 @@ const entete = (objet: Objet): Record<string, unknown> => {
   }
   return compact
 }
+
+const entete = (objet: Objet): Record<string, unknown> => sansVideGeste(enteteDeBase(objet), objet)
 
 /** Texte du fichier : en-tête YAML (clés snake_case, ordre du schéma) puis corps markdown. */
 export const serialiser = (objet: Objet): string => {

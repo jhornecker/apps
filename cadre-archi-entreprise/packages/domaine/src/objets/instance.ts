@@ -38,6 +38,10 @@ export const Instance = z.strictObject({
   membres: z.array(personneDesignee()).default([]),
   ordreDuJourValideLe: DateIso.nullable().default(null),
   packEnvoyeLe: DateIso.nullable().default(null),
+  /** Jour où la séance a démarré (`demarrerSeance`, UX-E29) ; nul avant. */
+  demarreeLe: DateIso.nullable().default(null),
+  /** Qui anime la séance : peut y rendre une décision au nom du décideur (UX-E29, Q2). Nul : celui qui l'a planifiée. */
+  animateur: personneDesignee(200).nullable().default(null),
   actions: z.array(ActionRevue).default([]),
   ...champsCommuns,
 })
