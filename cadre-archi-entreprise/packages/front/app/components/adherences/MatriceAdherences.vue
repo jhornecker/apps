@@ -199,7 +199,7 @@ table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .c-port { width: 6.5rem; }
 .c-proj { width: 17rem; }
 .c-prio { width: 2.5rem; }
-thead th { background: var(--marine); color: var(--sur-marine); font-size: 0.75rem; padding: 0.5rem 0.3rem; vertical-align: middle; text-align: center; line-height: 1.2; height: 3.6rem; overflow-wrap: anywhere; }
+thead th { background: var(--tableau-entete); color: var(--texte); border-bottom: 1px solid var(--bordure-forte); font-size: 0.75rem; padding: 0.5rem 0.3rem; vertical-align: middle; text-align: center; line-height: 1.2; height: 3.6rem; overflow-wrap: anywhere; }
 thead th.gauche { text-align: left; padding-left: 0.8rem; font-size: 0.85rem; }
 thead th b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; font-weight: 700; }
 thead th span { display: block; font: 400 0.68rem var(--police-mono); opacity: 0.75; margin-top: 0.15rem; }

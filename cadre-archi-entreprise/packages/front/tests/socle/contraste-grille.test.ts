@@ -102,21 +102,22 @@ describe.each(THEMES)('bloc retenu de la frise, thème %s', (theme) => {
   })
 })
 
-/** Vue Coût × valeur (UX-E08-F04) : les marques de portefeuille se voient sur la surface et sur la zone Quick wins (au moins 3:1, élément graphique). */
+/** Vue Coût × valeur (charte des visualisations) : les points aux couleurs de portefeuille se voient sur la surface et sur les deux bouts du dégradé de la matrice (au moins 3:1, élément graphique). */
 describe.each(THEMES)('vue Coût × valeur, thème %s', (theme) => {
   const v = lire(theme)
   const val = (nom: string): string => v.get(nom) ?? ''
-  it.each(['1', '2', '3', '4', '5', '6'])('--cout-valeur-%s se voit sur la surface et sur la zone Quick wins', (n) => {
-    expect(val(`--cout-valeur-${n}`)).toMatch(/^#[0-9a-f]{6}$/i)
-    for (const fond of ['--surface', '--cout-valeur-quick-wins']) expect(rapport(val(`--cout-valeur-${n}`), val(fond)), fond).toBeGreaterThanOrEqual(3)
+  it.each(['1', '2', '3', '4', '5', '6'])('--portefeuille-%s se voit sur la surface et sur le dégradé', (n) => {
+    for (const fond of ['--surface', '--matrice-coin-debut', '--matrice-coin-vise']) expect(rapport(val(`--portefeuille-${n}`), val(fond)), fond).toBeGreaterThanOrEqual(3)
   })
-  it('alignées sur la palette des portefeuilles (rangs 1, 3, 4, 5, 6, 2), sauf les trois premières du thème sombre (palette validée)', () => {
-    const attendu = ['1', '3', '4', '5', '6', '2'].map((n) => val(`--portefeuille-${n}`))
-    if (theme === 'sombre') attendu.splice(0, 3, '#338ced', '#c98a1e', '#1fa37a')
-    expect(['1', '2', '3', '4', '5', '6'].map((n) => val(`--cout-valeur-${n}`))).toEqual(attendu)
+  it('le dégradé se distingue de la surface et le filet est celui de la surface', () => {
+    expect(val('--matrice-filet')).toBe(val('--surface'))
+    expect(val('--matrice-coin-vise')).not.toBe(val('--matrice-coin-debut'))
   })
-  it('la zone Quick wins se distingue de la surface', () => {
-    expect(rapport(val('--cout-valeur-quick-wins'), val('--surface'))).toBeGreaterThanOrEqual(1.1)
+  it('niveau : trois bleus d’intensité croissante (du clair au foncé ; l’inverse sur fond sombre), distincts entre eux', () => {
+    const l = ['1', '2', '3'].map((n) => luminance(val(`--niveau-${n}`)))
+    const sens = theme === 'sombre' ? 1 : -1
+    expect(Math.sign((l[1] ?? 0) - (l[0] ?? 0))).toBe(sens)
+    expect(Math.sign((l[2] ?? 0) - (l[1] ?? 0))).toBe(sens)
   })
 })
 

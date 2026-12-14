@@ -49,6 +49,19 @@ export const reperesCv = (e: EchelleCv, mediane: number, seuil: number) => {
   }
 }
 
+/** Les quatre cases du nuage (charte des visualisations) : coupées à la médiane et au seuil, ou au milieu sans repère ; un filet blanc les sépare (jeu de 2 px). */
+export const quadrantsCv = (r: { xm: number; ym: number } | null): { code: string; x: number; y: number; largeur: number; hauteur: number }[] => {
+  const xm = r?.xm ?? (X0 + X1) / 2
+  const ym = r?.ym ?? (Y0 + Y1) / 2
+  const J = 1
+  return [
+    { code: 'quick_wins', x: X0, y: Y0, largeur: xm - X0 - J, hauteur: ym - Y0 - J },
+    { code: 'projets_majeurs', x: xm + J, y: Y0, largeur: X1 - xm - J, hauteur: ym - Y0 - J },
+    { code: 'petits_gains', x: X0, y: ym + J, largeur: xm - X0 - J, hauteur: Y1 - ym - J },
+    { code: 'a_questionner', x: xm + J, y: ym + J, largeur: X1 - xm - J, hauteur: Y1 - ym - J },
+  ]
+}
+
 /**
  * Forme et teinte d'un portefeuille (RG-CXV-08) : son rang dans l'exercice (`teintePortefeuille`, comme la grille), stable d'une campagne à l'autre. Teinte
  * `--cout-valeur-N` (1 à 6) ; forme rond, triangle, carré, losange selon le même rang. Sans portefeuille (ou inconnu) : rond neutre, teinte 0.

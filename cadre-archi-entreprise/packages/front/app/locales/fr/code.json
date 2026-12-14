@@ -70,7 +70,8 @@
     "etude_opportunite": "Étude d'opportunité",
     "saisie": "Saisie",
     "evaluation": "Évaluation d'architecture",
-    "notation": "Notation de la fiche"
+    "notation": "Notation de la fiche",
+    "comite_mep": "Comité de mise en production"
   },
   "type_decision": {
     "arbitrage": "Arbitrage",

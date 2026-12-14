@@ -42,7 +42,7 @@ describe('liste : une modification sur place ne démonte pas le tableau', () => 
     await flushPromises()
     const tableau = w.find('table')
     expect(tableau.exists()).toBe(true)
-    await w.find('button.valeur').trigger('click')
+    await w.find('button.crayon').trigger('click')
     await w.find('td input').setValue('k.leroy')
     await w.find('td input').trigger('keydown', { key: 'Enter' })
     await flushPromises()
@@ -63,7 +63,7 @@ describe('CelluleChamp : un seul envoi', () => {
     vi.stubGlobal('useApi', () => ({ ecrire }))
     const nc = { id: 'NC-001', type: 'nc', titre: 'x', statut: 'ouverte', responsable: 'm.martin' } as never
     const w = mount(CelluleChamp, { props: { type: 'nc', objet: nc, modifiable: ['responsable'], cle: 'responsable', libelle: 'm.martin', valeur: 'm.martin' }, global: { plugins: [creerI18n()] }, attachTo: document.body })
-    await w.find('button.valeur').trigger('click')
+    await w.find('button.crayon').trigger('click')
     await w.find('input').setValue('k.leroy')
     await w.find('input').trigger('keydown', { key: 'Enter' })
     await w.find('input').trigger('blur')

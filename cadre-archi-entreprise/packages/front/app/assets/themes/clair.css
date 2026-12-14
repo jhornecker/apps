@@ -39,9 +39,11 @@
   --bordure-controle: #7d8798;
   --duree-effet: 150ms;
   --barre-hauteur: 4rem;
-  /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
+  /* Couleurs de statut et de geste : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
   --statut-conforme: #1f9d55;
   --statut-attente: #e08a00;
+  /* Teinte du geste « décision à rendre » : ambre, partout la même (charte des gestes, UX-E27). */
+  --geste-decision: #b45309;
   --statut-ecart: #c93c3c;
   --statut-nuance: #7c4dce;
   --statut-brouillon: #8a93a3;
@@ -61,11 +63,11 @@
   /* Teintes de portefeuille (L4-E09, plan de métro) : le rang du portefeuille choisit la teinte ; 0 = neutre. Bleu, ardoise, ocre (maquette 06), puis vert, violet, sarcelle. */
   --portefeuille-0: #8a93a3;
   --portefeuille-1: #2f5bea;
-  --portefeuille-2: #5d6678;
-  --portefeuille-3: #b9770e;
-  --portefeuille-4: #1f8a63;
+  --portefeuille-2: #d16618;
+  --portefeuille-3: #0e957e;
+  --portefeuille-4: #ad7c00;
   --portefeuille-5: #7a5acf;
-  --portefeuille-6: #0e8f8f;
+  --portefeuille-6: #5d6678;
   /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
   --bloc-retenu-texte: #ffffff;
   --bloc-retenu-voile: #00000040;
@@ -132,15 +134,6 @@
   --carte-time-tolerate: #f0f2f6;
   --carte-time-basse: #5d6678;
   --carte-time-sans-objet: #7d8798;
-  /* Vue Coût × valeur (UX-E08-F04) : teinte par rang du portefeuille dans l'exercice (`teintePortefeuille`), sur la palette des portefeuilles
-     (rangs 1, 3, 4, 5, 6 puis 2 : le gris en dernier, comme la maquette) ; ≥ 3:1 sur la surface et la zone Quick wins. */
-  --cout-valeur-1: #2f5bea;
-  --cout-valeur-2: #b9770e;
-  --cout-valeur-3: #1f8a63;
-  --cout-valeur-4: #7a5acf;
-  --cout-valeur-5: #0e8f8f;
-  --cout-valeur-6: #5d6678;
-  --cout-valeur-quick-wins: #e6f4ec;
   /* Calendrier des instances : jour du jour, jours des mois voisins, fond d'une séance, trait de gauche par type d'instance (≥ 3:1 sur la surface). */
   --calendrier-aujourdhui: #e3ecff;
   --calendrier-hors-mois: #eff1f5;
@@ -150,6 +143,18 @@
   --calendrier-comite-investissement: #a5601c;
   --calendrier-revue-architecture: #1f8a63;
   --calendrier-comite-mep: #9a5b00;
+  /* Charte des visualisations (UX-E28) : une couleur, un sens. Niveau = une teinte bleue, du clair au foncé (criticité, priorité, score) ; le rouge reste réservé aux états. */
+  --niveau-1: #9ec1f5;
+  --niveau-2: #3b82e6;
+  --niveau-3: #0f3f8f;
+  /* Matrices (carte TIME, coût × valeur) : dégradé continu, le coin le plus bleu est le coin visé ; filet entre les quatre cases. */
+  --matrice-coin-debut: #f4efe6;
+  --matrice-coin-vise: #e4edfd;
+  --matrice-filet: #ffffff;
+  /* Teintes des gestes : proposé par l'assistant, calculé par Cadre, recommandé (la décision à rendre est `--geste-decision`). */
+  --geste-assistant: #8a6fd6;
+  --geste-calcule: #d3d8e2;
+  --geste-recommande: #bfe6cf;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
 .bouton,
