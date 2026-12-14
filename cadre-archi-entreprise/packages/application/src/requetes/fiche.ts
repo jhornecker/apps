@@ -13,6 +13,7 @@ import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { lectureMontants } from './budget-initiative.ts'
+import { finSupportDe, type FinSupportLigne } from './fin-support.ts'
 import { auteursCites, idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
 
 type AppTouchee = Extract<Objet, { type: 'application' }>
@@ -58,6 +59,11 @@ export type Fiche = {
   maturiteChiffrage: MaturiteChiffrage | null
   /** Initiative seulement (§ 2.5, S9) : réponses de qualification déduites de la fiche (sponsor, code de la catégorie), non stockées. */
   qualificationDeduite: { sponsor?: string | undefined; nature?: string | undefined } | null
+  /**
+   * Application seulement : fin de support calculée à la date du jour, **la seule date de fin de support de l'application** (même calcul que la liste :
+   * version de technologie la plus proche, sinon repli sur l'année saisie). L'année `finSupport` de l'objet n'est qu'une note saisie. `null` sans aucune date.
+   */
+  finDeSupport: FinSupportLigne | null
 }
 
 export type CalculesInitiative = { chargeInterneJh?: number | undefined; taille?: TailleMacro | undefined; accompagnementPct?: number | undefined }
@@ -171,5 +177,6 @@ export const lireFiche =
       calcules: initiative === null ? null : await calculesDe(deps, initiative, acces.valeur),
       maturiteChiffrage: initiative === null ? null : maturiteChiffrageRevues(initiative),
       qualificationDeduite: initiative === null ? null : reponsesDeduites(initiative),
+      finDeSupport: objet.type === 'application' ? finSupportDe(objet, await tous(deps.index, 'technologie'), deps.horloge.aujourdhui()) : null,
     })
   }

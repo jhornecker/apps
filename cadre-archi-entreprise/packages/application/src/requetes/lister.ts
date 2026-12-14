@@ -7,6 +7,7 @@ import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/cha
 import { autoriser } from '../securite/autoriser.ts'
 import { estType, resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
+import { finSupportDe, type FinSupportLigne } from './fin-support.ts'
 import { parametrageValidation } from '../commandes/validation.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 
@@ -39,15 +40,6 @@ export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & 
   signaux?: readonly SignalLigne[] | undefined
   /** Applications, quand la liste est demandée avec `signal=hors_support` ou `finSupportAvant` : fin de support (RG-TEC-07) et technologie qui la fixe. */
   finSupport?: FinSupportLigne | undefined
-}
-
-export type FinSupportLigne = {
-  /** Date de fin retenue ; nulle quand la fin est atteinte sans date. */
-  readonly le: DateIso | null
-  /** Calculé à la date du jour : fin atteinte sans date, ou date de fin dépassée (jamais le seul drapeau stocké). */
-  readonly atteinte: boolean
-  /** Technologie dont une version fixe la fin ; nulle pour le repli sur l'année saisie. */
-  readonly technologie: { readonly id: string; readonly titre: string } | null
 }
 
 /** Signal d'une ligne : `en_retard` dit pourquoi (échéance ou lot) et depuis quel trimestre ; le lot est nommé pour `lot_en_retard`. */
@@ -146,14 +138,13 @@ type Evaluation = { readonly signaux: readonly SignalLigne[]; readonly finSuppor
 const evaluer = (o: Objet, entree: EntreeListerObjets, aujourdhui: DateIso, technologies: readonly Technologie[]): Evaluation | null => {
   if (o.type === 'application' && (entree.signal === 'hors_support' || entree.finSupportAvant !== undefined)) {
     const fin = finDeSupportApplication(o, technologies)
+    const finSupport = finSupportDe(o, technologies, aujourdhui)
     const hors = critereFinDeSupport(fin, aujourdhui) === 'hors_support'
     if (entree.signal === 'hors_support' && !hors) return null
     if (entree.finSupportAvant !== undefined && (fin === null || !(fin.atteinte || (fin.le !== null && fin.le <= entree.finSupportAvant)))) return null
-    const idTechnologie = fin?.ref?.split(':')[0]
-    const technologie = technologies.find((t) => t.id === idTechnologie)
     return {
       signaux: hors ? [{ code: 'hors_support' }] : [],
-      finSupport: { le: fin?.le ?? null, atteinte: hors, technologie: technologie === undefined ? null : { id: technologie.id, titre: technologie.titre } },
+      finSupport: finSupport ?? { le: null, atteinte: false, niveau: null, technologie: null },
     }
   }
   if (entree.signal !== 'en_retard') return { signaux: [] }

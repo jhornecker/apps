@@ -43260,6 +43260,21 @@
                           "atteinte": {
                             "type": "boolean"
                           },
+                          "niveau": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "supportee",
+                                  "moins_de_2_ans",
+                                  "hors_support"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "technologie": {
                             "anyOf": [
                               {
@@ -43287,6 +43302,7 @@
                         "required": [
                           "le",
                           "atteinte",
+                          "niveau",
                           "technologie"
                         ],
                         "additionalProperties": false
@@ -44742,6 +44758,76 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "finDeSupport": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "le": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "atteinte": {
+                              "type": "boolean"
+                            },
+                            "niveau": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "supportee",
+                                    "moins_de_2_ans",
+                                    "hors_support"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "technologie": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "titre": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "titre"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "le",
+                            "atteinte",
+                            "niveau",
+                            "technologie"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -44757,7 +44843,8 @@
                     "calendrier",
                     "calcules",
                     "maturiteChiffrage",
-                    "qualificationDeduite"
+                    "qualificationDeduite",
+                    "finDeSupport"
                   ],
                   "additionalProperties": false
                 }
