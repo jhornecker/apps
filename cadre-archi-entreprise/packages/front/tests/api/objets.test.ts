@@ -96,17 +96,9 @@ describe('client objets : commandes', () => {
   it('la validation d’une initiative : une fonction par commande', async () => {
     const t = transportMemoire()
     const api = creerApiObjets(t)
-    await api.planifierPorte({ id: 'INI-001', porte: 'a', prevue: null })
-    await api.renseignerAttendu({ id: 'INI-001', porte: 'a', code: 'c', statut: 'fourni' })
-    await api.proposerPorte({ id: 'INI-001', porte: 'a', issue: 'franchie' })
-    await api.demanderAvisArchitecture({ id: 'INI-001' })
     await api.proposerComplexite({ id: 'INI-001' })
     await api.validerComplexite({ id: 'INI-001', complexite: 'moyenne' })
-    await api.preparerDossierPorte({ initiative: 'INI-001', porte: 'b' })
-    expect(resume(t)).toEqual([
-      'POST commandes/planifierPorte', 'POST commandes/renseignerAttendu', 'POST commandes/proposerPorte', 'POST commandes/demanderAvisArchitecture',
-      'POST commandes/proposerComplexite', 'POST commandes/validerComplexite', 'POST commandes/preparerDossierPorte',
-    ])
+    expect(resume(t)).toEqual(['POST commandes/proposerComplexite', 'POST commandes/validerComplexite'])
   })
 
   it('executerCommande envoie la commande nommée par la configuration, et rend sa réponse', async () => {

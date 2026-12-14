@@ -4,22 +4,13 @@ import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import PastillesDepliables from '~/components/fiches/PastillesDepliables.vue'
 import { creerI18n } from '~/i18n/options'
 import { ONGLETS_ANCIENS_INITIATIVE, ONGLETS_URL } from '~/utils/fiches/onglets'
-import { resoudreCalendrier } from '~/utils/edition-rubriques'
-import type { PorteApi } from '~/utils/validation'
+import { revues } from './revues-fixtures'
 
 const global = { plugins: [creerI18n()] }
 
 describe('fiche initiative refondue (UX-E20)', () => {
   it('chaque ancien onglet redirige vers un onglet qui existe', () => {
     for (const cible of Object.values(ONGLETS_ANCIENS_INITIATIVE)) expect(ONGLETS_URL).toContain(cible)
-  })
-
-  describe('calendrier : plus de calcul simulé dans la fiche (le serveur calcule, voir calendrier-serveur.test.ts)', () => {
-    it('ne reste que la fin début + durée, réservée à l\'onglet Gouvernance (UX-E21)', () => {
-      const base = { mode: 'debut' as const, debut: '', fin: '', duree: '', build: '', coutTrimestriel: null }
-      expect(resoudreCalendrier({ ...base, debut: '2027-T3', duree: '2' }).fin).toBe('2027-T4')
-      expect(resoudreCalendrier({ ...base, debut: '2027-T3' }).fin).toBe('')
-    })
   })
 
   it('pastilles : une seule liste dépliée à la fois, une pastille en pointillé renvoie vers un onglet', async () => {
@@ -40,12 +31,11 @@ describe('fiche initiative refondue (UX-E20)', () => {
   })
 
   it('frise : « Vous êtes ici » sur l\'étape en cours ; une porte jamais passée alors que l\'initiative est plus loin est grisée, sans statut', () => {
-    const porte = (code: 'a' | 'b'): PorteApi => ({ code, libelle: '', etat: 'a_preparer', issue: null, issuesPermises: [], proposer: { permis: true } as never, issuesProposables: [], prevue: null, franchieLe: null, instance: 'comite_dsi', decision: null, decisionOuverte: null, attendus: [], score: { fournis: 0, total: 6, pourcent: 0 }, avis: null })
     const parcours = [
       { code: 'idee', etat: 'fait' }, { code: 'porte_a', etat: 'fait' }, { code: 'avant_projet', etat: 'fait' },
       { code: 'porte_b', etat: 'fait' }, { code: 'construction', etat: 'courant' }, { code: 'livree', etat: 'a_venir' },
     ] as const
-    const w = mount(ParcoursValidation, { props: { parcours, portes: [porte('a'), porte('b')], maturite: 'indicative', marquerIci: true, sansConfiance: true }, global })
+    const w = mount(ParcoursValidation, { props: { parcours, revues: revues([]), maturite: 'indicative', marquerIci: true, sansConfiance: true }, global })
     expect(w.findAll('[data-testid="vous-etes-ici"]')).toHaveLength(1)
     const grises = w.findAll('.etape--ignoree')
     expect(grises).toHaveLength(2)
