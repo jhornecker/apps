@@ -36,6 +36,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'instances', route: '/instances', groupe: 'architecture' },
   { cle: 'adherences', route: '/adherences', groupe: 'architecture' },
   { cle: 'capacites', route: '/capacites', groupe: 'architecture', extension: 'architecture' },
+  // Données maîtres (UX-E23) : 8 à 10 agrégats, leurs systèmes maîtres et leur circulation ; simulées dans la maquette.
+  { cle: 'donnees_maitres', route: '/donnees-maitres', groupe: 'architecture', extension: 'architecture' },
   { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'architecture', extension: 'architecture', badge: 'gapsSansInitiative' },
   { cle: 'regles', route: '/regles', groupe: 'architecture', extension: 'architecture', badge: 'reglesActives' },
   { cle: 'nc', route: '/nc', groupe: 'architecture', extension: 'architecture', badge: 'ncOuvertes' },

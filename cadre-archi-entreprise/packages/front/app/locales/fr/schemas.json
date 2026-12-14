@@ -88,7 +88,6 @@
     "exporter": "Exporter en image",
     "fermer": "Fermer sans enregistrer",
     "enregistrer": "Enregistrer",
-    "cible_simulee": "Le schéma cible s'enregistre à part : « Enregistrer » est inactif sur la cible.",
     "ajouter_boite": "Ajouter une boîte",
     "palette_aide": "Cliquer pour poser la boîte, puis la déplacer.",
     "depuis_referentiel": "Depuis le référentiel",
@@ -107,13 +106,14 @@
     "libelle": "Libellé du flux",
     "technologie": "Technologie",
     "mode": "Mode d'échange",
-    "mode_aide": "Même vocabulaire que l'onglet Échanges. Non enregistré dans cette maquette.",
+    "mode_aide": "Mode d'échange enregistré avec le flux, même vocabulaire que l'onglet Échanges. Non précisé tant que vous ne choisissez pas.",
     "ajouter_flux": "Ajouter le flux",
     "modes": {
-      "synchrone": "Synchrone",
-      "asynchrone": "Asynchrone",
-      "evenement": "Événement",
+      "utilisation": "Utilisation",
+      "api_synchrone": "Synchrone",
+      "api_asynchrone": "Asynchrone",
       "commande": "Commande",
+      "evenement": "Événement",
       "batch": "Lot"
     },
     "boite_type": "Boîte de type {type}",
@@ -127,7 +127,7 @@
     "supprimer_flux": "Supprimer le flux",
     "ecart": {
       "titre": "Écart actuel → cible",
-      "aide": "Cible comparée à l'actuel, sans rien enregistrer.",
+      "aide": "Cible comparée à l'actuel. La cible s'enregistre à part : l'actuel n'est pas touché.",
       "ajoutes": "boîte ajoutée : {noms} | boîtes ajoutées : {noms}",
       "retires": "boîte retirée : {noms} | boîtes retirées : {noms}",
       "flux_ajoute": "flux ajouté : {flux}",
@@ -140,10 +140,11 @@
       "calque_fin_support": "Date de fin de support lue sur la fiche de chaque application. Boîtes libres en gris.",
       "autres": "Autres calques",
       "autres_texte": "Criticité · Fin de support (couleur = proximité de la date).",
-      "simule": "Les calques lisent le référentiel, ils ne modifient rien. Le schéma cible s'enregistre à part du schéma actuel.",
       "plus": "+{n}",
       "moins": "−{n}",
-      "modifie": "~{n}"
+      "modifie": "~{n}",
+      "modifiees": "boîte modifiée : {noms} | boîtes modifiées : {noms}",
+      "calques_aide": "Les calques lisent le référentiel, ils ne modifient rien. Le schéma cible s'enregistre à part du schéma actuel."
     },
     "ia": {
       "titre": "Proposition de l'assistant",
@@ -151,16 +152,16 @@
       "consigne": "Consigne (facultatif)",
       "consigne_exemple": "Flux de gauche à droite, externes à droite",
       "fait": "Ce que l'assistant a fait",
-      "fait_0": "Utilisateurs à gauche, système étudié au centre, systèmes externes à droite, alignés en colonnes dans le sens des flux. Aucun flux ne croise une boîte. Libellés dégagés.",
-      "fait_1": "Rangées dans le sens des flux, de haut en bas : utilisateurs en haut, système au milieu, externes en bas. Libellés dégagés.",
       "intact": "Ce qu'il n'a pas touché",
       "intact_texte": "Boîtes, flux, libellés, liens au référentiel : seules les positions et la taille du cadre changent.",
-      "refusee": "Proposition refusée par Cadre : elle modifiait le contenu du schéma.",
       "appliquer": "Appliquer",
       "autre": "Autre proposition",
       "refuser": "Refuser",
       "sans_assistant": "Sans assistant disponible : la mise en page automatique classique (sans IA) reste proposée. Appliquer se défait avec « Annuler ».",
-      "assistant": "Assistant"
+      "assistant": "Assistant",
+      "en_cours": "✦ Proposition en cours…",
+      "degrade": "Mise en page automatique",
+      "degrade_texte": "L'assistant n'est pas disponible : la mise en page automatique classique est proposée. Seules les positions et la taille du cadre changent."
     },
     "erreur": {
       "cle_dupliquee": "Deux boîtes portent la même clé.",
@@ -172,12 +173,8 @@
       "trop_elements": "Trop de boîtes (40 au plus).",
       "trop_relations": "Trop de flux (80 au plus).",
       "relation_inconnue": "Un flux part d'une boîte ou arrive à une boîte absente.",
-      "relation_vers_soi": "Un flux ne peut pas relier une boîte à elle-même.",
-      "libelle_vide": "Chaque flux doit avoir un libellé.",
-      "relation_dupliquee": "Ce flux existe déjà avec le même libellé.",
-      "flux_existe": "Ces deux boîtes sont déjà reliées dans ce sens : modifiez le flux existant."
+      "libelle_vide": "Chaque flux doit avoir un libellé."
     },
-    "simule": "Maquette : les positions des boîtes, le schéma cible, le mode d'échange et la mise en page de l'assistant sont simulés ; l'enregistrement du contenu (boîtes et flux) passe par le vrai serveur, qui redessine le schéma.",
     "sym": {
       "moins": "−",
       "plus": "+",
@@ -195,18 +192,32 @@
     "garder_libre": "Garder « {nom} » comme boîte libre (sans fiche)",
     "libelle_complet": "Libellé complet",
     "libelle_complet_aide": "Le libellé s'affiche en entier sur le flux, à deux lignes au besoin.",
-    "flux_refuse": "Flux refusé",
     "lie_puce": "lié",
     "technologies": "Technologies (affichées dans la boîte)",
     "lie_aide": "Le nom, la criticité et la fin de support viennent de la fiche.",
     "ouvrir_fiche": "Ouvrir la fiche ↗",
     "delier": "Délier de la fiche",
-    "cible_enregistrement": "Le schéma cible s'enregistre à part : « Enregistrer » est inactif sur la cible.",
     "fait_editeur": "Ce que fait l'éditeur",
     "fait_liste": [
       "Les libellés de flux sont toujours lisibles, jamais coupés.",
-      "Contrôle de cohérence avant d'enregistrer : un seul système au C1, aucun flux vers une boîte absente, pas de doublon.",
+      "Contrôle de cohérence avant d'enregistrer : un seul système au C1, aucun flux vers une boîte absente.",
       "Le serveur vérifie vos droits (architecte) puis enregistre ; rien n'est écrit par l'assistant."
-    ]
+    ],
+    "mode_non_precise": "Non précisé",
+    "conflit_recharger": "Recharger la dernière version"
+  },
+  "version": {
+    "genese": {
+      "assistant": "Générée par l'assistant le {date}",
+      "faits": "Pré-remplie des faits le {date}",
+      "manuel": "Saisie à la main le {date}"
+    },
+    "derniere": {
+      "assistant": "régénérée par l'assistant le {date}",
+      "faits": "régénérée depuis les faits le {date}",
+      "manuel": "modifiée à la main le {date}"
+    },
+    "complet": "{genese}, {derniere} ({auteur}).",
+    "unique": "{genese} ({auteur})."
   }
 }

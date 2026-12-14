@@ -16,12 +16,12 @@ export const joindrePiecesGenerees = (
   type: TypeObjet,
   fichiers: readonly FichierGenere[],
   auteur: string,
-  avant?: (objet: Objet) => Result<null, ErreurCommande>,
+  avant?: (objet: Objet) => Result<null, ErreurCommande> | Promise<Result<null, ErreurCommande>>,
 ): Promise<Result<readonly PieceJointe[], ErreurCommande>> =>
   enEcriture(async () => {
     const objet = await charger(deps.depot, id, type)
     if (!objet.ok) return objet
-    const refus = avant?.(objet.valeur)
+    const refus = await avant?.(objet.valeur)
     if (refus !== undefined && !refus.ok) return refus
     const deposes: string[] = []
     const pieces: PieceJointe[] = []

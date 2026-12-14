@@ -11,7 +11,7 @@
     "non_retenues": "Initiatives non retenues",
     "capex_depasse": "CAPEX dépassé",
     "opex_depasse": "OPEX dépassé",
-    "non_retenues_dont": "{n} initiative au total, dont {nc} | {n} initiatives au total, dont {nc}",
+    "non_retenues_dont": "{n} non retenue, dont {nc} | {n} non retenues, dont {nc}",
     "reste_info": "Reste à affecter = budget de l’exercice moins retenus. Un dépassement de l’exercice se lit sur l’atterrissage, pas ici.",
     "non_chiffrees": "{n} non chiffrée, non comptée | {n} non chiffrées, non comptées",
     "periode": {

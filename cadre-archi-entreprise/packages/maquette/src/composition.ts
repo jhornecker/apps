@@ -3,7 +3,7 @@ import {
   StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, JournalChargementMemoire, RemplacementReferentielMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, DepotReactionsIdeesMemoire, DepotPairesRapprochementMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
-import type { Cliche, Extension, Objet, Role } from '@cadre/domaine'
+import { ok, type Cliche, type Extension, type Objet, type Role } from '@cadre/domaine'
 import { parse } from 'yaml'
 // Le dépôt de clichés en mémoire n'est pas exporté par l'index de l'application : import direct, pour ne pas toucher au code serveur.
 import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-documents-figes-memoire.ts'
@@ -55,9 +55,13 @@ const ADAPTATEURS_ABSENTS = {
   lecteur: { lire: () => absent('lecteur') } satisfies LecteurClasseur,
   lecteurDocuments: { lire: () => absent('lecteurDocuments') } satisfies LecteurDocuments,
   gabarits: { produire: () => absent('gabarits'), remplir: () => absent('gabarits') } satisfies FabriqueGabarits,
-  /** Rendu pptx / Word et dessin des schémas (service Python absent) : le rôle et l'entrée sont contrôlés d'abord, l'absence ne se révèle qu'au rendu. */
+  /**
+   * Rendu pptx / Word (service Python absent) : le rôle et l'entrée sont contrôlés d'abord, l'absence ne se révèle qu'au rendu.
+   * EXCEPTION (UX-E22-F05) : le dessin d'un schéma C1 / C2 rend un fichier de remplacement, pour que « Enregistrer » de l'éditeur aille au bout
+   * (le vrai serveur y joint un vrai pptx). La disposition lue par l'écran, elle, est celle du vrai code.
+   */
   rendu: {
-    schema: () => absent('rendu'), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), deckPorteB: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
+    schema: () => Promise.resolve(ok(new TextEncoder().encode('pptx-maquette'))), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), deckPorteB: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
     roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'), slideObjet: () => absent('rendu'),
   } satisfies RenduDocuments,
 }

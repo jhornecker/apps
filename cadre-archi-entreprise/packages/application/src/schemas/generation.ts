@@ -1,4 +1,4 @@
-import { err, ok, erreursSchema, ContenuSchema, type Application, type ContenuSchema as Contenu, type ElementSchema, type Initiative, type NiveauSchema, type Result } from '@cadre/domaine'
+import { err, ok, erreursSchema, ContenuSchema, type Application, type ContenuAssistant, type ContenuSchema as Contenu, type ElementSchema, type Initiative, type NiveauSchema, type Result } from '@cadre/domaine'
 import type { DonneeAssistant } from '../ports/assistant.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 
@@ -10,6 +10,8 @@ export type FaitsSchema = {
 }
 
 const couper = (t: string, max: number): string => (t.length > max ? `${t.slice(0, max - 1)}…` : t)
+/** Technologies d'une boîte liée à une application : la `stack` de la fiche, jointe par « · », coupée à 80. */
+const technologiesBoite = (a: Application): string => couper(a.stack.join(' · '), 80)
 const ligneApp = (a: Application): string => {
   const stack = a.stack.length > 0 ? `, ${a.stack.join('/')}` : ''
   return `${a.id} : ${a.titre} (${a.nature}, ${a.hebergement}${stack})`
@@ -44,8 +46,8 @@ export const donneesSchema = (niveau: NiveauSchema, faits: FaitsSchema, precisio
  * Éléments qui représentent une application : nom et description viennent du référentiel (faits), pas du modèle.
  * `connues` : applications du référentiel par ID.
  */
-export const ancrerApplications = (contenu: Contenu, connues: ReadonlyMap<string, Application>): Result<Contenu, ErreurCommande> => {
-  const elements: ElementSchema[] = []
+export const ancrerApplications = (contenu: ContenuAssistant, connues: ReadonlyMap<string, Application>): Result<Contenu, ErreurCommande> => {
+  const elements: ContenuAssistant['elements'] = []
   for (const e of contenu.elements) {
     if (e.application === null) {
       elements.push(e)
@@ -53,7 +55,11 @@ export const ancrerApplications = (contenu: Contenu, connues: ReadonlyMap<string
     }
     const app = connues.get(e.application)
     if (app === undefined) return err(validation('sortie', 'sortie_assistant_invalide'))
-    elements.push({ ...e, nom: couper(app.titre, 80), description: e.description === '' ? couper(`${app.nature} · ${app.hebergement}`, 240) : e.description })
+    const technologies = technologiesBoite(app)
+    elements.push({
+      ...e, nom: couper(app.titre, 80), description: e.description === '' ? couper(`${app.nature} · ${app.hebergement}`, 240) : e.description,
+      technologies: technologies === '' ? e.technologies : technologies,
+    })
   }
   const resultat = ContenuSchema.safeParse({ elements, relations: contenu.relations })
   return resultat.success ? ok(resultat.data) : err(validation('sortie', 'sortie_assistant_invalide'))
@@ -65,7 +71,7 @@ export const verifierContenu = (niveau: NiveauSchema, contenu: Contenu): Result<
 
 /** Squelette du mode dégradé : pré-rempli des faits, à compléter par l'architecte. */
 export const squelette = (niveau: NiveauSchema, faits: FaitsSchema): Contenu => {
-  const utilisateurs: ElementSchema = { cle: 'utilisateurs', nom: 'Utilisateurs', type: 'personne', description: '', application: null }
+  const utilisateurs: ElementSchema = { cle: 'utilisateurs', nom: 'Utilisateurs', type: 'personne', description: '', application: null, technologies: '', x: null, y: null }
   const cle = (n: number): string => `app_${String(n + 1)}`
   const decrit = (a: Application): string => {
     const stack = a.stack.length > 0 ? ` · ${a.stack.join(', ')}` : ''
@@ -75,23 +81,23 @@ export const squelette = (niveau: NiveauSchema, faits: FaitsSchema): Contenu => 
   if (niveau === 'c1') {
     const elements: ElementSchema[] = [
       utilisateurs,
-      { cle: 'systeme', nom: couper(faits.initiative.titre, 80), type: 'systeme', description: '', application: null },
-      ...apps.map((a, n): ElementSchema => ({ cle: cle(n), nom: couper(a.titre, 80), type: 'externe', description: decrit(a), application: a.id })),
+      { cle: 'systeme', nom: couper(faits.initiative.titre, 80), type: 'systeme', description: '', application: null, technologies: '', x: null, y: null },
+      ...apps.map((a, n): ElementSchema => ({ cle: cle(n), nom: couper(a.titre, 80), type: 'externe', description: decrit(a), application: a.id, technologies: technologiesBoite(a), x: null, y: null })),
     ]
     return {
       elements,
       relations: [
-        { de: 'utilisateurs', vers: 'systeme', libelle: 'utilise', technologie: '' },
-        ...apps.map((_, n) => ({ de: 'systeme', vers: cle(n), libelle: 'échange avec', technologie: '' })),
+        { de: 'utilisateurs', vers: 'systeme', libelle: 'utilise', technologie: '', mode: null },
+        ...apps.map((_, n) => ({ de: 'systeme', vers: cle(n), libelle: 'échange avec', technologie: '', mode: null })),
       ],
     }
   }
   const conteneurs: ElementSchema[] =
     apps.length === 0
-      ? [{ cle: 'solution', nom: couper(faits.initiative.titre, 80), type: 'composant', description: '', application: null }]
-      : apps.map((a, n): ElementSchema => ({ cle: cle(n), nom: couper(a.titre, 80), type: 'application', description: decrit(a), application: a.id }))
+      ? [{ cle: 'solution', nom: couper(faits.initiative.titre, 80), type: 'composant', description: '', application: null, technologies: '', x: null, y: null }]
+      : apps.map((a, n): ElementSchema => ({ cle: cle(n), nom: couper(a.titre, 80), type: 'application', description: decrit(a), application: a.id, technologies: technologiesBoite(a), x: null, y: null }))
   return {
     elements: [utilisateurs, ...conteneurs],
-    relations: conteneurs.map((c) => ({ de: 'utilisateurs', vers: c.cle, libelle: 'utilise', technologie: '' })),
+    relations: conteneurs.map((c) => ({ de: 'utilisateurs', vers: c.cle, libelle: 'utilise', technologie: '', mode: null })),
   }
 }

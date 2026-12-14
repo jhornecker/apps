@@ -2,25 +2,34 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiNotation } from '~/api/notation'
+import { useApiSchemas } from '~/api/schemas'
 import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import RechercheApplication from '~/components/schemas/RechercheApplication.vue'
-import { useEditeurSchema, type Selection } from '~/composables/useEditeurSchema'
+import { useEditeurSchema, type FaceAEnregistrer, type Selection } from '~/composables/useEditeurSchema'
+import { useEnvoi } from '~/composables/useEnvoi'
 import { HAUTEUR, LARGEUR, miseEnPage, TYPES_PALETTE, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
 import type { Reference } from '~/utils/references'
 import { NIVEAUX_SCHEMA, type Niveau, type VueSchemaApi } from '~/utils/schemas'
 
 /**
- * Éditeur de schéma C1 / C2 (maquette) : palette, toile, panneau, calques du référentiel, schéma cible, mise en page par
- * l'assistant. SIMULÉ en maquette : les positions des boîtes (le serveur redessine à l'enregistrement), le schéma cible
- * (jamais enregistré), le mode d'échange d'un flux, la mise en page « assistant » (calcul local, mêmes garde-fous).
- * Enregistre par la commande existante (contenu : boîtes et flux) ; le serveur revalide et contrôle le droit d'architecte.
+ * Éditeur de schéma C1 / C2 : palette, toile, panneau, calques du référentiel, schéma cible, mise en page par l'assistant.
+ * Tout ce qu'il montre vient du serveur (positions, technologies, modes, cible, écart, dernière version) et tout ce qu'il écrit
+ * part par `enregistrerSchema` (une face à la fois, avec sa révision) ; la mise en page de l'assistant vient de `proposerMiseEnPageSchema`.
+ * Le serveur revalide, contrôle le droit d'architecte et refuse `conflit_version` si le schéma a changé depuis l'ouverture.
  */
-const props = defineProps<{ vue: VueSchemaApi; niveau: Niveau; occupe: boolean; erreur: string; meta: string; initiative: string; titreInitiative: string; niveauxDispo: Readonly<Record<Niveau, boolean>> }>()
-const emit = defineEmits<{ enregistrer: [contenu: { elements: unknown[]; relations: unknown[] }]; fermer: []; niveau: [n: Niveau] }>()
+const props = defineProps<{
+  vue: VueSchemaApi; niveau: Niveau; occupe: boolean; erreur: string; meta: string; initiative: string; titreInitiative: string
+  niveauxDispo: Readonly<Record<Niveau, boolean>>; conflit?: boolean
+}>()
+const emit = defineEmits<{ enregistrer: [faces: FaceAEnregistrer[]]; fermer: []; niveau: [n: Niveau]; recharger: [] }>()
 const { t } = useI18n()
 const notation = useApiNotation()
-const e = useEditeurSchema(props.vue, props.niveau)
+const schemas = useApiSchemas()
+const { traduire } = useEnvoi()
+const e = useEditeurSchema(props.vue, props.niveau, (d) =>
+  schemas.proposerMiseEnPageSchema({ initiative: props.initiative, niveau: props.niveau, contenu: d.contenu, ...(d.consigne === '' ? {} : { consigne: d.consigne }), ...(d.precedente === null ? {} : { precedente: d.precedente }) }))
+const erreurIa = ref('')
 
 const calque = ref<Calque>('aucun')
 const donnees = ref<Record<string, DonneesCalque>>({})
@@ -66,23 +75,26 @@ const chargerCalque = async (c: Calque): Promise<void> => {
   }
 }
 
-const retires = computed(() => (e.face.value === 'cible' && e.cible.value ? e.actuel.value.elements.filter((a) => !e.cible.value?.elements.some((c) => c.cle === a.cle)) : []))
-const fluxRetires = computed(() => {
-  if (e.face.value !== 'cible' || e.cible.value === null) return []
-  const cle = (r: { de: string; vers: string; libelle: string }): string => `${r.de}>${r.vers}>${r.libelle}`
-  const gardes = new Set(e.cible.value.relations.map(cle))
-  return e.actuel.value.relations.filter((r) => !gardes.has(cle(r)))
+// Sur la face cible, l'écart (celui du serveur, ou l'aperçu de ce qui n'est pas encore enregistré) dit quoi dessiner en « Retiré » et « Nouveau ».
+const surCible = computed(() => (e.face.value === 'cible' ? e.ecart.value : null))
+const retires = computed(() => {
+  const cles = new Set(surCible.value?.boitesRetirees.map((b) => b.cle))
+  return e.actuel.value.elements.filter((a) => cles.has(a.cle))
 })
-const ajoutes = computed(() => new Set(e.face.value === 'cible' ? (e.ecart.value?.ajoutes ?? []) : []))
+const fluxRetires = computed(() => surCible.value?.fluxRetires ?? [])
+const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) => b.cle)))
 
 const messages = computed(() => e.erreurs.value.map((c) => t(`schemas.editeur.erreur.${c}`)))
-const enregistrer = (): void => { if (e.erreurs.value.length === 0 && e.face.value === 'actuel') emit('enregistrer', e.contenu()) }
+const enregistrer = (): void => { if (e.erreurs.value.length === 0 && e.modifie.value) emit('enregistrer', e.aEnregistrer()) }
 const ajouterReference = (r: Reference): void => {
   e.ajouterBoite(props.niveau === 'c2' ? 'application' : 'externe', { nom: r.titre, application: r.id })
   recherche.value = ''
 }
-const proposerIa = (): void => e.proposerMiseEnPage(0)
-const choisir = (sel: Selection): void => { e.refusDepose.value = null; e.selection.value = sel }
+const proposerIa = async (): Promise<void> => {
+  const echec = await e.proposerMiseEnPage(consigne.value)
+  erreurIa.value = echec === null ? '' : traduire(echec)
+}
+const choisir = (sel: Selection): void => { e.selection.value = sel }
 
 const exporter = (): void => {
   const svg = toile.value?.svg
@@ -110,7 +122,8 @@ let ajusteDeja = false
 const largeurDe = (els: readonly { x: number }[]): number => Math.max(960, ...els.map((x) => x.x + LARGEUR + 80))
 const ajuster = (): void => {
   // Un schéma dessiné par le serveur en une seule rangée serait trop petit : on le range par zones avant d'ajuster.
-  if (!ajusteDeja && largeurDe(e.courant.value.elements) > (defile.value?.clientWidth ?? 0)) e.actuel.value = miseEnPage(props.niveau, e.actuel.value)
+  // Un schéma servi sans position (généré) et trop large pour la fenêtre reçoit la mise en page classique, sans compter comme une modification.
+  if (!ajusteDeja && e.sansPosition && largeurDe(e.courant.value.elements) > (defile.value?.clientWidth ?? 0)) e.placerParDefaut(miseEnPage(props.niveau, e.actuel.value))
   ajusteDeja = true
   const largeur = Math.max(960, ...e.courant.value.elements.map((x) => x.x + LARGEUR + 80))
   const dispo = defile.value?.clientWidth ?? 0
@@ -246,9 +259,11 @@ const mini = computed(() => {
       <button
         type="button"
         class="bouton petit ia"
+        :disabled="e.enCours.value"
+        :aria-busy="e.enCours.value"
         @click="proposerIa"
       >
-        {{ t('schemas.editeur.mise_en_page_ia') }}
+        {{ e.enCours.value ? t('schemas.editeur.ia.en_cours') : t('schemas.editeur.mise_en_page_ia') }}
       </button>
       <button
         type="button"
@@ -267,8 +282,7 @@ const mini = computed(() => {
       <button
         type="button"
         class="bouton petit principal"
-        :disabled="occupe || e.face.value === 'cible' || e.erreurs.value.length > 0 || !e.modifie.value"
-        :title="e.face.value === 'cible' ? t('schemas.editeur.cible_simulee') : undefined"
+        :disabled="occupe || e.erreurs.value.length > 0 || !e.modifie.value"
         @click="enregistrer"
       >
         {{ occupe ? t('action.envoi') : t('schemas.editeur.enregistrer') }}
@@ -292,6 +306,22 @@ const mini = computed(() => {
       class="erreurs"
     >
       {{ erreur }}
+      <button
+        v-if="conflit"
+        type="button"
+        class="bouton petit"
+        @click="emit('recharger')"
+      >
+        {{ t('schemas.editeur.conflit_recharger') }}
+      </button>
+    </p>
+
+    <p
+      v-if="erreurIa && !e.proposition.value"
+      role="alert"
+      class="erreurs"
+    >
+      {{ erreurIa }}
     </p>
 
     <div class="corps">
@@ -407,11 +437,10 @@ const mini = computed(() => {
         :meta="meta"
         :calque="calque"
         :details="donnees"
+        :erreur-ia="erreurIa"
+        @autre="proposerIa"
       />
     </div>
-    <p class="aide pied">
-      {{ t('schemas.editeur.simule') }}
-    </p>
   </section>
 </template>
 
@@ -444,7 +473,6 @@ const mini = computed(() => {
 .entree--composant i { background: color-mix(in srgb, var(--couleur-accent) 70%, var(--surface)); }
 .entree--externe i { border-color: var(--texte-secondaire); background: var(--surface-douce); }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
-.pied { margin-top: 0.25rem; }
 .zone { position: relative; min-width: 0; background-image: radial-gradient(var(--bordure) 1px, transparent 1px); background-size: 20px 20px; }
 .defile { overflow: auto; max-height: 44rem; height: 100%; }
 .zoom { position: absolute; left: 0.75rem; bottom: 0.75rem; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.35rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); font-size: 0.875rem; }

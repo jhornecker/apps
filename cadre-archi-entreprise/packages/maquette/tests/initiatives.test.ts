@@ -33,7 +33,23 @@ describe('faux serveur : écrans Initiatives et Lots', () => {
       await s.fetcher(`/api/objets/${id}/validation`)
       await s.fetcher(`/api/objets/${id}/valeur/apercu`)
     }
-    expect((await s.fetcher<{ objet: { piecesJointes: unknown[] } }>('/api/objets/INI-001')).objet.piecesJointes).toHaveLength(3)
+    // note de cadrage, C1 (source), C2 (source, pptx de remplacement) et sa cible
+    expect((await s.fetcher<{ objet: { piecesJointes: unknown[] } }>('/api/objets/INI-001')).objet.piecesJointes).toHaveLength(5)
+  })
+
+  it('le C2 d\'INI-001 est positionné, avec technologies, modes et une cible à part qui donne l\'écart de l\'éditeur', async () => {
+    const s = creerFauxServeur()
+    const { schema } = await s.fetcher<{ schema: { revision: number; source: { origine: string; elements: { cle: string; x: number | null; technologies: string }[]; relations: { mode: string | null }[] }; derniereVersion: { genese: { origine: string }; origine: string; par: string }; cible: { revision: number } | null; ecart: { boitesAjoutees: { nom: string }[]; boitesRetirees: { nom: string }[]; fluxModifies: unknown[]; fluxRetires: unknown[] } } }>('/api/initiatives/INI-001/schemas/c2')
+    expect(schema.revision).toBe(2)
+    expect(schema.source.elements.every((e) => e.x !== null)).toBe(true)
+    expect(schema.source.elements.find((e) => e.cle === 'base_portail')?.technologies).toBe('PostgreSQL')
+    expect(schema.source.relations.some((r) => r.mode === 'evenement')).toBe(true)
+    expect(schema.derniereVersion).toMatchObject({ genese: { origine: 'assistant' }, origine: 'manuel', par: 'a.durand' })
+    expect(schema.cible?.revision).toBe(1)
+    expect(schema.ecart.boitesAjoutees.map((b) => b.nom)).toEqual(['Cache commandes'])
+    expect(schema.ecart.boitesRetirees.map((b) => b.nom)).toEqual(['Référentiel client'])
+    expect(schema.ecart.fluxModifies).toHaveLength(1)
+    expect(schema.ecart.fluxRetires).toHaveLength(1)
   })
 
   it('écrit par les vrais use cases : lot, dépendance, valeur, commentaire, statut, rattachement', async () => {

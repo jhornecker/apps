@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { FORMATS_DOSSIER } from '@cadre/application'
-import { IniId, PieceJointe, ContenuSchema, Disposition, NiveauSchema, SourceSchema, ok } from '@cadre/domaine'
+import { CleElement, IniId, PieceJointe, ContenuSchema, DateIso, Disposition, NiveauSchema, ModeEchange, OrigineSchema, SourceSchema, ok } from '@cadre/domaine'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -25,14 +25,53 @@ export const enregistrerRoutesSchemas = (serveur: FastifyInstance, deps: DepsRou
     (c, e) => c.regenererSchema({ initiative: e.initiative, niveau: e.niveau, ...(e.contenu === undefined ? {} : { contenu: e.contenu }) }),
     { bodyLimit: 256 * 1024, config: limiteStricte(20, 60_000) },
   )
-  lecture(
-    serveur, deps, '/schemas/:initiative/:niveau', strict({ initiative: IniId, niveau: NiveauSchema }),
-    z.object({ schema: z.object({ source: SourceSchema, disposition: Disposition, pptx: PieceJointe.nullable(), fichierSource: PieceJointe }).nullable() }),
-    async (c, e) => {
-      const r = await c.lireSchema(e)
-      return r.ok ? ok({ schema: r.valeur }) : r
-    },
+  // Éditeur de graphe (UX-E22) : enregistrer la face actuelle ou cible avec contrôle de version, retirer la cible
+  commande(
+    serveur, deps, 'enregistrerSchema',
+    strict({ initiative: IniId, niveau: NiveauSchema, face: SourceSchema.shape.face, revision: z.number().int().min(0), contenu: ContenuSchema }),
+    z.object({ source: SourceSchema, pieces: z.array(PieceJointe), revision: z.number().int() }),
+    (c, e) => c.enregistrerSchema(e),
+    { bodyLimit: 256 * 1024, config: limiteStricte(20, 60_000) },
   )
+  commande(
+    serveur, deps, 'retirerCibleSchema',
+    strict({ initiative: IniId, niveau: NiveauSchema }),
+    z.object({ ok: z.literal(true) }),
+    (c, e) => c.retirerCibleSchema(e),
+  )
+  // Lecture d'un niveau : chemin par ressource (cible) et ancien chemin gardé en alias déprécié tant que le front n'a pas migré
+  const Derniere = z.object({ genese: z.object({ origine: OrigineSchema, le: DateIso }), le: DateIso, origine: OrigineSchema, par: z.string() })
+  const Flux = z.object({ de: z.string(), vers: z.string(), deNom: z.string(), versNom: z.string(), libelle: z.string(), technologie: z.string(), mode: ModeEchange.nullable() })
+  const Boite = z.object({ cle: z.string(), nom: z.string() })
+  const Ecart = z.object({
+    boitesAjoutees: z.array(Boite), boitesRetirees: z.array(Boite),
+    boitesModifiees: z.array(Boite.extend({ champs: z.array(z.enum(['nom', 'type', 'application', 'technologies'])) })),
+    fluxAjoutes: z.array(Flux), fluxRetires: z.array(Flux), fluxModifies: z.array(z.object({ avant: Flux, apres: Flux })),
+  })
+  const sortieLecture = z.object({
+    schema: z.object({
+      source: SourceSchema, disposition: Disposition, pptx: PieceJointe.nullable(), fichierSource: PieceJointe,
+      revision: z.number().int(), derniereVersion: Derniere,
+      cible: z.object({ source: SourceSchema, disposition: Disposition, fichier: PieceJointe, revision: z.number().int(), derniereVersion: Derniere }).nullable(),
+      ecart: Ecart.nullable(),
+    }).nullable(),
+  })
+  const lireUnSchema = async (c: Parameters<Parameters<typeof lecture>[5]>[0], e: { initiative: IniId; niveau: NiveauSchema }) => {
+    const r = await c.lireSchema(e)
+    return r.ok ? ok({ schema: r.valeur }) : r
+  }
+  const entreeLecture = strict({ initiative: IniId, niveau: NiveauSchema })
+  // Mise en page par l'IA : propose des positions (rien n'est écrit), appel du modèle donc limite stricte comme la génération
+  const Position = z.object({ cle: z.string(), x: z.number().int(), y: z.number().int() })
+  commande(
+    serveur, deps, 'proposerMiseEnPageSchema',
+    strict({ initiative: IniId, niveau: NiveauSchema, contenu: ContenuSchema, consigne: optionnel(z.string().max(500)), precedente: optionnel(z.array(strict({ cle: CleElement, x: z.number().int().min(0).max(20_000), y: z.number().int().min(0).max(20_000) })).max(40)) }),
+    z.object({ degrade: z.boolean(), positions: z.array(Position), explication: z.string() }),
+    (c, e) => c.proposerMiseEnPageSchema({ initiative: e.initiative, niveau: e.niveau, contenu: e.contenu, consigne: e.consigne, precedente: e.precedente }),
+    { bodyLimit: 256 * 1024, config: limiteStricte(10, 60_000) },
+  )
+  lecture(serveur, deps, '/initiatives/:initiative/schemas/:niveau', entreeLecture, sortieLecture, lireUnSchema)
+  lecture(serveur, deps, '/schemas/:initiative/:niveau', entreeLecture, sortieLecture, lireUnSchema)
   // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
   commande(
     serveur, deps, 'genererDossier',

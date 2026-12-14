@@ -2,16 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { creerFauxServeur } from '../src/serveur.ts'
 
 const b64 = Buffer.from('x').toString('base64')
-const contenuC1 = { elements: [{ cle: 'sys', nom: 'Système', type: 'systeme' }], relations: [] }
 /** Les écritures sans adaptateur dans le navigateur, avec une entrée valide ; `lecteur` : réponse d'un lecteur (403, sauf si le rôle est permis à tous). */
 const CAS: { nom: string; entree: unknown; lecteur: 403 | 404 }[] = [
   { nom: 'exporterNotationParc', entree: {}, lecteur: 404 },
   { nom: 'previsualiserImportNotation', entree: { nom: 'a.xlsx', contenuBase64: b64 }, lecteur: 403 },
   { nom: 'appliquerImportNotation', entree: { nom: 'a.xlsx', contenuBase64: b64 }, lecteur: 403 },
-  { nom: 'exporterSchemaApplication', entree: { id: 'APP-002', niveau: 'c1' }, lecteur: 404 },
   { nom: 'synchroniserTechnologies', entree: {}, lecteur: 403 },
-  { nom: 'genererSchema', entree: { initiative: 'INI-001', niveau: 'c1' }, lecteur: 403 },
-  { nom: 'regenererSchema', entree: { initiative: 'INI-001', niveau: 'c1', contenu: contenuC1 }, lecteur: 403 },
   { nom: 'genererDossier', entree: { initiative: 'INI-001', format: 'pptx' }, lecteur: 403 },
   { nom: 'preparerDossierRevue', entree: { id: 'INI-007', revue: 'INI-007-E1' }, lecteur: 403 },
   { nom: 'exporterRoadmap', entree: {}, lecteur: 404 },
@@ -55,6 +51,12 @@ describe('écritures sans adaptateur dans le navigateur', () => {
     expect((await jouer('exporterRoadmap', { annee: 1999 }, 'architecte')).statut).toBe(400)
     expect((await jouer('exporterRoadmap', { annee: 1999 }, 'lecteur')).statut).toBe(400)
     expect(await jouer('exporterRoadmap', { annee: 2027 }, 'architecte')).toEqual({ statut: 404, erreur: 'maquette_non_disponible' })
+  })
+
+  it('le dessin des schémas (UX-E22-F05) est un fichier de remplacement : générer, régénérer et exporter vont au bout, le rôle étant contrôlé d\'abord', async () => {
+    expect(await jouer('genererSchema', { initiative: 'INI-001', niveau: 'c1' }, 'architecte')).toEqual({ statut: 200, erreur: undefined })
+    expect(await jouer('regenererSchema', { initiative: 'INI-001', niveau: 'c1' }, 'architecte')).toEqual({ statut: 200, erreur: undefined })
+    expect(await jouer('genererSchema', { initiative: 'INI-001', niveau: 'c1' }, 'lecteur')).toEqual({ statut: 403, erreur: 'non_autorise' })
   })
 
   it('une entrée invalide est refusée avant l\'absence de l\'adaptateur', async () => {
