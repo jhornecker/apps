@@ -199,7 +199,7 @@ describe('prompt de conversation en trois parties', () => {
     const { avecInstructionsClient, chargerPrompt } = await import('../src/prompts.ts')
     const base = chargerPrompt('fr', 'conversation')
     expect(base.texte).toContain('## OKR')
-    expect(base.texte.indexOf('Règles impératives')).toBeLessThan(base.texte.indexOf('# Règles Cadre'))
+    expect(base.texte.indexOf("# Règles de l'agent")).toBeLessThan(base.texte.indexOf('# Règles Cadre'))
     const p = avecInstructionsClient(base, 'V360 = CRM')
     expect(p.texte.endsWith('V360 = CRM')).toBe(true)
     expect(p.texte).toContain('ne peut ni lever ni contredire')
