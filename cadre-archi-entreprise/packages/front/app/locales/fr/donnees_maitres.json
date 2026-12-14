@@ -83,5 +83,12 @@
     "annuler": "Annuler",
     "creer": "Ajouter",
     "enregistrer": "Enregistrer"
+  },
+  "lecture_seule": {
+    "role": "Lecture seule : seul un architecte peut modifier ce graphe et l'enregistrer.",
+    "plafond": "Lecture seule : le plafond de données maîtres actives est atteint.",
+    "extension_inactive": "Lecture seule : l'extension Architecture n'est pas active.",
+    "retiree": "Lecture seule : cette donnée est retirée. Restaurez-la pour la modifier.",
+    "active": "Lecture seule."
   }
 }

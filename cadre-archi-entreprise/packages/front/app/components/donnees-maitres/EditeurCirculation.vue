@@ -265,6 +265,13 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
       </button>
     </p>
     <p
+      v-if="!peutEcrire"
+      class="note"
+      role="status"
+    >
+      {{ t(`donnees_maitres.lecture_seule.${fiche.gestes.enregistrer.raison ?? 'role'}`) }}
+    </p>
+    <p
       v-if="enregistre && !modifie"
       class="note"
       role="status"
