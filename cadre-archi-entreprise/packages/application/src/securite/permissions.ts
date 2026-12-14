@@ -265,6 +265,7 @@ export const PERMISSIONS = {
   retirerCibleSchema: ARCHITECTE,
   // Mise en page par l'IA : propose des positions, n'écrit rien
   proposerMiseEnPageSchema: ARCHITECTE,
+  reconstruireSchemaDepuisFichier: ARCHITECTE,
   lireSchema: TOUS,
   // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
   genererDossier: ARCHITECTE,
