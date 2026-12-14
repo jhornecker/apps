@@ -217,6 +217,8 @@
     "avec_reserves": "avec réserves",
     "montant_accorde": "Montant accordé",
     "duree_engagee": "Durée engagée",
+    "budget_suspension": "Budget du projet à la mise en pause",
+    "duree_suspension": "Durée du projet",
     "motif": "Motif",
     "motif_ph": "facultatif si tout est accordé",
     "enregistrer": "Enregistrer",

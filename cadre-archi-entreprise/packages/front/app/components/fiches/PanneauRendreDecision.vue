@@ -32,12 +32,30 @@ const preremplir = (): void => {
   montant.value = c.montant === null ? '' : String(c.montant)
   duree.value = c.duree === null ? '' : String(c.duree)
 }
+/**
+ * « Suspendu » ne s'accorde pas en écart : le serveur attend le **budget du projet à la mise en pause** (montant total et durée totale). Le panneau repart du budget actuel lu dans
+ * le volet servi (« budget avant »), jamais de l'écart demandé, qui écrirait un budget et une durée faux.
+ */
+const preremplirSuspension = (): void => {
+  const avant = props.vue.volet?.avant
+  montant.value = avant?.montant == null ? '' : String(avant.montant)
+  duree.value = avant?.dureeTrimestres == null ? '' : String(avant.dureeTrimestres)
+}
 preremplir()
-watch(option, preremplir)
+watch(option, () => { if (choix.value === 'suspendu') preremplirSuspension(); else preremplir() })
 const choisirOption = (id: string): void => { option.value = id }
+const choisir = (c: ChoixDecisionApi): void => {
+  const etait = choix.value
+  choix.value = c
+  if (c === 'suspendu' && etait !== 'suspendu') preremplirSuspension()
+  else if (c !== 'suspendu' && etait === 'suspendu') preremplir()
+}
 
 const permis = computed(() => props.vue.choix.filter((c) => c.geste.permis))
-const avecMontant = computed(() => props.vue.volet?.avant.montant != null || props.vue.prerempli?.montantAccorde != null)
+/** Seuls « Validé », « Validé en partie » et « Suspendu » portent un budget ; « Refusé », « Arrêté » et « Ajourner » n'envoient ni montant ni durée. */
+const avecBudget = computed(() => choix.value === 'valide' || choix.value === 'valide_en_partie' || choix.value === 'suspendu')
+const suspension = computed(() => choix.value === 'suspendu')
+const avecMontant = computed(() => avecBudget.value && (props.vue.volet?.avant.montant != null || props.vue.prerempli?.montantAccorde != null))
 const nombre = (texte: string): number | null => { const n = Number(texte.replaceAll(/[\s\u00a0\u202f]/g, '')); return texte.trim() === '' || !Number.isFinite(n) ? null : n }
 const peutReserves = computed(() => choix.value === 'valide' && props.vue.revue.type !== 'intermediaire' && props.vue.revue.gestes.issuesProposables.some((i) => i.issue === 'go_reserves'))
 
@@ -47,7 +65,8 @@ const enregistrer = async (): Promise<void> => {
       decision: props.vue.decision.id, optionRetenue: option.value, choix: choix.value,
       ...(peutReserves.value && reserves.value ? { avecReserves: true } : {}),
       ...(avecMontant.value ? { montantAccorde: nombre(montant.value) } : {}),
-      dureeAccordee: nombre(duree.value), ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }),
+      ...(avecBudget.value ? { dureeAccordee: nombre(duree.value) } : {}),
+      ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }),
     })
   })
   if (ok) emit('rendue')
@@ -101,7 +120,7 @@ const enregistrer = async (): Promise<void> => {
         type="button"
         :class="{ actif: choix === c.choix }"
         :aria-pressed="choix === c.choix"
-        @click="choix = c.choix"
+        @click="choisir(c.choix)"
       >
         {{ t(`revue.choix.${c.choix}`) }}
       </button>
@@ -114,13 +133,13 @@ const enregistrer = async (): Promise<void> => {
       > {{ t('revue.decision.avec_reserves') }}</label>
     </div>
     <div class="rang">
-      <label v-if="avecMontant">{{ t('revue.decision.montant_accorde') }} <input
+      <label v-if="avecMontant">{{ t(suspension ? 'revue.decision.budget_suspension' : 'revue.decision.montant_accorde') }} <input
         v-model="montant"
         type="text"
         inputmode="numeric"
         class="court"
       > {{ t('revue.decision.euro') }}</label>
-      <label>{{ t('revue.decision.duree_engagee') }} <input
+      <label v-if="avecBudget">{{ t(suspension ? 'revue.decision.duree_suspension' : 'revue.decision.duree_engagee') }} <input
         v-model="duree"
         type="text"
         inputmode="numeric"

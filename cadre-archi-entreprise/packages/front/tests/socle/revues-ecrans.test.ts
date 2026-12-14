@@ -110,6 +110,26 @@ describe('panneau « Rendre la décision »', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/rendreDecisionRevue', 'POST', expect.objectContaining({ decision: 'DEC-037', optionRetenue: 'O2', choix: 'valide_en_partie', dureeAccordee: 1 }))
     expect(w.emitted('rendue')).toHaveLength(1)
   })
+  it('« Refusé » n\'envoie ni montant ni durée ; « Suspendu » repart du budget actuel du projet, jamais de l\'écart demandé', async () => {
+    const w = mount(PanneauRendreDecision, { props: { vue: decisionRevue() }, global })
+    const boutons = w.findAll('[role="group"]')[1]?.findAll('button') ?? []
+    await boutons.find((b) => b.text() === 'Refusé')?.trigger('click')
+    expect(w.find('input[inputmode="numeric"]').exists()).toBe(false)
+    await w.find('[data-testid="enregistrer-decision"]').trigger('click')
+    await flushPromises()
+    const envoye = ecrire.mock.calls.at(-1)?.[2] as Record<string, unknown>
+    expect(envoye).toMatchObject({ choix: 'refuse' })
+    expect(envoye).not.toHaveProperty('montantAccorde')
+    expect(envoye).not.toHaveProperty('dureeAccordee')
+
+    const vue = decisionRevue()
+    const suspendu = mount(PanneauRendreDecision, {
+      props: { vue: { ...vue, revue: { ...vue.revue, type: 'intermediaire' }, choix: [{ choix: 'suspendu', issue: 'suspendu', geste: { permis: true, raison: null } }] } }, global,
+    })
+    await suspendu.findAll('[role="group"]')[1]?.find('button').trigger('click')
+    const champs = suspendu.findAll('input[inputmode="numeric"]').map((i) => (i.element as HTMLInputElement).value)
+    expect(champs).toEqual(['1200000', '4'])
+  })
   it('un refus du serveur s\'affiche et le panneau reste ouvert', async () => {
     ecrire.mockRejectedValueOnce({ data: { code: 'validation', detail: 'chiffre_manquant' }, statusCode: 400 })
     const w = mount(PanneauRendreDecision, { props: { vue: decisionRevue() }, global })
