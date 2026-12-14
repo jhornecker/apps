@@ -8,7 +8,8 @@ export const LIMITES_CHAT = {
   messagesUtilisateur: 60,
   /** Tours de modèle et appels d'outil par message de l'utilisateur. */
   toursModele: 6,
-  appelsOutils: 8,
+  // 12 depuis le rejeu du 14 décembre : 8 coupait des questions ordinaires (liste puis deux ou trois lectures groupées).
+  appelsOutils: 12,
   conversations: 50,
   /** Taille d'un résultat d'outil rendu au modèle (au-delà : tronqué et signalé). */
   resultatOutil: 12_000,

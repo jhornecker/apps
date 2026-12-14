@@ -366,6 +366,26 @@ describe('ListerObjets avec le signal en_retard (UX-E33-F04)', () => {
   })
 })
 
+describe('ListerObjets avec le signal porte_bloquee (rejeu du 14 décembre)', () => {
+  it('ajournée, ou décision bloquante encore ouverte : la porte attend ; une décision tranchée ne bloque plus', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.initiative({ id: 'INI-001', statut: 'en_realisation', validation: 'ajournee' }),
+      objets.initiative({ id: 'INI-002', statut: 'en_realisation' }),
+      objets.initiative({ id: 'INI-003', statut: 'en_realisation' }),
+      objets.initiative({ id: 'INI-004', statut: 'abandonnee', validation: 'ajournee' }),
+      objets.adr({ id: 'ADR-001', statut: 'soumise', liens: [{ type: 'decide_pour', cible: 'INI-002', bloquant: true, requisAvant: null }] }),
+      objets.adr({ id: 'ADR-002', statut: 'acceptee', liens: [{ type: 'decide_pour', cible: 'INI-003', bloquant: true, requisAvant: null }] }),
+    )
+    const r = await listerObjets(m.deps)({ type: 'initiative', signal: 'porte_bloquee' })
+    expect(r.ok && r.valeur.map((l) => [l.id, l.signaux])).toEqual([
+      ['INI-001', [{ code: 'porte_bloquee', motif: 'ajournee' }]],
+      ['INI-002', [{ code: 'porte_bloquee', motif: 'decision_bloquante', decision: 'ADR-001' }]],
+    ])
+    expect(await listerObjets(m.deps)({ type: 'application', signal: 'porte_bloquee' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+})
+
 describe('ListerObjets : fin de support des applications (UX-E33-F06)', () => {
   // Horloge fixe : 29 novembre 2026. Node 18 : fin de sécurité dépassée ; Node 22 : 2027-04-30 ; PHP : fin atteinte sans date.
   const technologie = (id: string, titre: string, versions: object[]) => objets.technologie({ id, titre, produitEndoflife: id === 'TEC-001' ? 'nodejs' : 'php', versions })

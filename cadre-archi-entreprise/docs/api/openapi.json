@@ -43046,7 +43046,8 @@
               "type": "string",
               "enum": [
                 "en_retard",
-                "hors_support"
+                "hors_support",
+                "porte_bloquee"
               ]
             }
           },
@@ -43182,6 +43183,31 @@
                               },
                               "required": [
                                 "code"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "const": "porte_bloquee"
+                                },
+                                "motif": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ajournee",
+                                    "decision_bloquante",
+                                    "avis_manquant"
+                                  ]
+                                },
+                                "decision": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "motif"
                               ],
                               "additionalProperties": false
                             }

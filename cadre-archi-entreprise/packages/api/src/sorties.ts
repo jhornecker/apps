@@ -45,6 +45,7 @@ export const SortieFiche = z.object({
 const SignalLigne = z.discriminatedUnion('code', [
   z.object({ code: z.literal('en_retard'), motif: z.enum(['echeance_depassee', 'lot_en_retard']), depuis: Trimestre, lot: LotIniId.optional() }),
   z.object({ code: z.literal('hors_support') }),
+  z.object({ code: z.literal('porte_bloquee'), motif: z.enum(['ajournee', 'decision_bloquante', 'avis_manquant']), decision: z.string().optional() }),
 ])
 
 export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()), signaux: z.array(SignalLigne).optional(), finSupport: z.object({ le: DateIso.nullable(), atteinte: z.boolean(), technologie: z.object({ id: z.string(), titre: z.string() }).nullable() }).optional() })) satisfies z.ZodType<readonly LigneListe[]>

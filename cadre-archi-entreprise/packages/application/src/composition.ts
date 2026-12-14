@@ -145,7 +145,7 @@ import { proposerDecisionsComparables } from './commandes/jurisprudence-assistan
 import { lireSchema } from './requetes/schema.ts'
 import { err, type Result } from '@cadre/domaine'
 import { validation, type ErreurCommande } from './commandes/commun.ts'
-import { creerRegistre } from './chat/registre.ts'
+import { combinerRegistres, creerRegistre } from './chat/registre.ts'
 import { creerOutilProposerCommande } from './chat/outils-commande.ts'
 import { confirmerCommande, type ExecuterCommande } from './commandes/chat-commande.ts'
 import { simulerAvec, type ResultatSimulation } from './simulation/jouer.ts'
@@ -217,7 +217,9 @@ import type { DepsApplication } from './deps-application.ts'
 export const composerUseCases = (deps: DepsApplication) => {
   const base = composerBase(deps)
   // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
-  const registre = deps.registreOutils ?? creerRegistre(base, extensionsActives(deps))
+  // Avec les tools du MCP, l'assistant garde du registre en processus les seuls outils sans équivalent (`OUTILS_GARDES_AVEC_MCP`).
+  const local = creerRegistre(base, extensionsActives(deps))
+  const registre = deps.registreOutils === undefined ? local : combinerRegistres(deps.registreOutils, local)
   // Cas d'usage appelés à la confirmation : chaque écriture porte la trace de la saisie de l'assistant (`canal`, `saisie`, UX-E13-L1).
   const casTraces = (trace: TraceSaisie) => composerBase({ ...deps, depot: tracerSaisie(deps.depot, trace) })
   // Le « oui » tapé : le code confirme la proposition en attente (création ou modification), canal `saisie`, sans appeler le modèle.

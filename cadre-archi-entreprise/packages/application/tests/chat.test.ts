@@ -106,7 +106,7 @@ describe('envoyerMessage : tour avec outils', () => {
     const conv = await lue(c, r.conv)
     expect(conv?.enCours).toBeNull()
 
-    const d = demarrer(['architecte'], [{ appels: Array(10).fill({ nom: 'flash' }) }, { texte: 'fin' }])
+    const d = demarrer(['architecte'], [{ appels: Array(LIMITES_CHAT.appelsOutils + 2).fill({ nom: 'flash' }) }, { texte: 'fin' }])
     const r2 = await jouer(d, 'Beaucoup')
     expect(r2.evenements.filter((e) => e.type === 'outil' && e.statut === 'en_cours')).toHaveLength(LIMITES_CHAT.appelsOutils)
     const msg = (await lue(d, r2.conv))?.messages.find((m) => m.role === 'outils')

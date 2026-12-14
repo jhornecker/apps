@@ -111,7 +111,7 @@ export const ARGS_CHERCHER_AGREGAT = z.strictObject({
     statut: z.string().max(60).optional(),
     enjeu: z.string().max(20).optional(),
     /** Signal calculé par le serveur (UX-E33) : `en_retard` pour une initiative. */
-    signal: z.enum(['en_retard', 'hors_support']).optional(),
+    signal: z.enum(['en_retard', 'hors_support', 'porte_bloquee']).optional(),
     /** Applications dont la fin de support tombe au plus tard ce jour-là (AAAA-MM-JJ, incluse). */
     finSupportAvant: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     egalite: z.record(z.string().max(40), z.string().max(200)).optional(),

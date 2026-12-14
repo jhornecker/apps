@@ -1,4 +1,4 @@
-import { cleTag, critereFinDeSupport, err, finCalendrier, finDeSupportApplication, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type Technologie, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
+import { alertesValidation, cleTag, critereFinDeSupport, err, finCalendrier, finDeSupportApplication, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type Technologie, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
@@ -7,6 +7,8 @@ import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/cha
 import { autoriser } from '../securite/autoriser.ts'
 import { estType, resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
+import { parametrageValidation } from '../commandes/validation.ts'
+import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 
 /** Colonnes de liste de chaque type (spec, Écrans) : seules ces clés peuvent servir de filtre. */
 export const COLONNES_LISTE = {
@@ -51,9 +53,17 @@ export type FinSupportLigne = {
 export type SignalLigne =
   | { readonly code: 'en_retard'; readonly motif: NonNullable<RetardInitiative['motif']>; readonly depuis: Trimestre; readonly lot?: LotIniId | undefined }
   | { readonly code: 'hors_support' }
+  | { readonly code: 'porte_bloquee'; readonly motif: MotifPorteBloquee; readonly decision?: string | undefined }
+
+/**
+ * « Bloquée à sa porte » (UX-E33, rejeu du 14 décembre) : la porte attend une décision ou un avis. Ajournée par sa dernière revue ; une décision
+ * bloquante liée encore ouverte (brouillon ou soumise) ; ou la porte B préparée sans l'avis d'architecture exigé (alerte rouge RG-GAT-02).
+ */
+export type MotifPorteBloquee = 'ajournee' | 'decision_bloquante' | 'avis_manquant'
+const STATUTS_DECISION_OUVERTS: ReadonlySet<string> = new Set(['brouillon', 'soumise'])
 
 /** Signaux demandables à la liste (`GET /objects?signal=`). */
-export const SIGNAUX_LISTE = ['en_retard', 'hors_support'] as const
+export const SIGNAUX_LISTE = ['en_retard', 'hors_support', 'porte_bloquee'] as const
 export type SignalListe = (typeof SIGNAUX_LISTE)[number]
 
 /** Colonnes de liste qui portent une personne désignée (texte libre ou annuaire). */
@@ -119,7 +129,7 @@ const erreurFiltres = (entree: EntreeListerObjets): ErreurCommande | null => {
   const autorises: readonly string[] = COLONNES_LISTE[entree.type]
   for (const cle of Object.keys(entree.filtres ?? {})) if (!autorises.includes(cle)) return validation(`filtres.${cle}`, 'filtre_inconnu')
   if (entree.enjeu !== undefined && entree.type !== 'gap' && entree.type !== 'initiative') return validation('enjeu', 'filtre_inconnu')
-  if (entree.signal === 'en_retard' && entree.type !== 'initiative') return validation('signal', 'filtre_inconnu')
+  if ((entree.signal === 'en_retard' || entree.signal === 'porte_bloquee') && entree.type !== 'initiative') return validation('signal', 'filtre_inconnu')
   if (entree.signal === 'hors_support' && entree.type !== 'application') return validation('signal', 'filtre_inconnu')
   if (entree.finSupportAvant !== undefined && entree.type !== 'application') return validation('finSupportAvant', 'filtre_inconnu')
   return null
@@ -146,6 +156,21 @@ const evaluer = (o: Objet, entree: EntreeListerObjets, aujourdhui: DateIso, tech
   const r = retardInitiative(o, aujourdhui)
   if (!r.enRetard || r.motif === null || r.depuis === null) return null
   return { signaux: [{ code: 'en_retard', motif: r.motif, depuis: r.depuis, ...(r.lot === undefined ? {} : { lot: r.lot }) }] }
+}
+
+/** Paramétrage des portes : la liste reçoit les dépendances de requête, le lecteur du paramétrage y est quand la composition le fournit. */
+const parametrageDe = (deps: DepsRequete): ReturnType<typeof parametrageValidation> => parametrageValidation(deps as DepsRequete & { portefeuilles?: LecteurParametragePortefeuilles })
+
+/** Signal « bloquée à sa porte » d'une initiative ; `null` si sa porte n'attend rien (ou si l'initiative est close ou abandonnée). */
+const porteBloquee = async (deps: DepsRequete, o: Objet, aujourdhui: DateIso, parametrage: Awaited<ReturnType<typeof parametrageValidation>>): Promise<SignalLigne | null> => {
+  if (o.type !== 'initiative' || o.statut === 'cloturee' || o.statut === 'abandonnee') return null
+  if (o.validation === 'ajournee') return { code: 'porte_bloquee', motif: 'ajournee' }
+  for (const e of await deps.index.liensEntrants(o.id)) {
+    if (e.sourceType !== 'decision' || e.lien.type !== 'decide_pour' || !e.lien.bloquant) continue
+    const d = await deps.index.lire(e.source as never)
+    if (d?.type === 'decision' && STATUTS_DECISION_OUVERTS.has(d.statut)) return { code: 'porte_bloquee', motif: 'decision_bloquante', decision: d.id }
+  }
+  return alertesValidation(o, { aujourdhui, parametrage }).includes('porte_b_sans_avis') ? { code: 'porte_bloquee', motif: 'avis_manquant' } : null
 }
 
 /** Identifiants des gaps (ou des initiatives) liés à l'enjeu. */
@@ -185,6 +210,7 @@ export const calculerListe = async (
   // Les technologies ne se lisent que pour calculer une fin de support.
   const technologies = entree.type === 'application' && (entree.signal === 'hors_support' || entree.finSupportAvant !== undefined) ? await tous(deps.index, 'technologie') : []
 
+  const parametrage = entree.signal === 'porte_bloquee' ? await parametrageDe(deps) : undefined
   const lignes: LigneEtObjet[] = []
   const visibles = await tousVisibles(deps, entree.type, entree.statut)
   const noms = await nomsDesDesignees(deps, visibles.flatMap(personnesDe))
@@ -192,7 +218,11 @@ export const calculerListe = async (
     if (retenus !== undefined && !retenus.has(o.id)) continue
     const { extrait, designees } = extraire(o, noms)
     if (!correspondAuxFiltres(o, extrait, entree, recherche)) continue
-    const evaluation = evaluer(o, entree, aujourdhui, technologies)
+    let evaluation: Evaluation | null
+    if (entree.signal === 'porte_bloquee') {
+      const signal = await porteBloquee(deps, o, aujourdhui, parametrage ?? await parametrageDe(deps))
+      evaluation = signal === null ? null : { signaux: [signal] }
+    } else evaluation = evaluer(o, entree, aujourdhui, technologies)
     if (evaluation === null) continue
     lignes.push({
       objet: o,
