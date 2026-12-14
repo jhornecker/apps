@@ -28,11 +28,12 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   initiative: {
     bandeau: [code('categorie'), code('classement'), code('priorite', 'priorite_initiative'), { cle: 'completude', format: 'note10' }],
     attributs: [
-      { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, { cle: 'dateSouhaitee', format: 'echeance' }, nombre('dureeTrimestres'),
-      texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' },
+      { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' },
+      texte('sponsor'), texte('porteur'), { cle: 'classementEcheance', format: 'echeance' },
       texte('motifAbandon'), date('dateAbandon'),
-      // Extension Capacité (L5-E01) : absents de la réponse de l'API tant qu'elle est inactive, donc jamais affichés.
-      code('taille'), nombre('chargeJh'), code('confiance'), nombre('accompagnementPct'),
+      // Extension Capacité (L5-E01) : absente de la réponse de l'API tant qu'elle est inactive, donc jamais affichée. Début, durée et fin (calendrier),
+      // taille, charge et accompagnement (calcules) viennent du serveur par la fiche, pas par ces attributs.
+      code('confiance'),
     ],
     sections: [
       sortant('vise', ['gap'], [lien('niveau', 'lien_niveau')]),

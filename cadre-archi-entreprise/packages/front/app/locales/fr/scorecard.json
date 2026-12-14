@@ -11,9 +11,7 @@
   "gouvernance_indisponible": "La gouvernance n'a pas pu être lue.",
   "etape_inconnue": "Étape non déterminée",
   "valeur": {
-    "titre": "Valeur et coût",
-    "build": "Coût de réalisation",
-    "run": "Coût de run annuel",
+    "titre": "Valeur",
     "nature": "Nature de la valeur",
     "attendue": "Valeur attendue",
     "horizon": "Horizon",

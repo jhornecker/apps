@@ -24,7 +24,7 @@ const vide = (v: Valeur): boolean => v === undefined || v === null || v === '' |
 const champs = (config: readonly ChampConfig[], source: Readonly<Record<string, unknown>>, garderVides: boolean, noms?: NomsApi): ChampVue[] =>
   config.map((c) => ({ ...c, valeur: valeurDe(source, c.cle, noms) })).filter((c) => garderVides || !vide(c.valeur))
 
-const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: readonly ChampConfig[]): LigneLienVue => ({
+const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: readonly ChampConfig[], rendu?: { criticite?: string | null; time?: string | null }): LigneLienVue => ({
   id,
   type: cible?.type ?? typeDeId(id),
   titre: cible?.titre ?? null,
@@ -33,6 +33,7 @@ const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: rea
   lien,
   // Les colonnes d'attributs de lien gardent leurs vides : la cellule reste alignée.
   champs: champs(colonnes, lien, true),
+  ...(rendu !== undefined && (rendu.criticite !== undefined || rendu.time !== undefined) ? { application: { criticite: rendu.criticite ?? null, time: rendu.time ?? null } } : {}),
 })
 
 const correspond = (s: SectionConfig, lien: LienApi, type: TypeObjet | undefined): boolean =>
@@ -65,7 +66,7 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     const colonnes = s.colonnes ?? []
     const lignes =
       s.sens === 'sortant'
-        ? fiche.sortants.filter((x) => correspond(s, x.lien, x.cible?.type ?? typeDeId(x.lien.cible))).map((x) => ligne(x.cible, x.lien.cible, x.lien, colonnes))
+        ? fiche.sortants.filter((x) => correspond(s, x.lien, x.cible?.type ?? typeDeId(x.lien.cible))).map((x) => ligne(x.cible, x.lien.cible, x.lien, colonnes, x))
         : fiche.entrants.filter((x) => correspond(s, x.lien, x.source.type)).map((x) => ligne(x.source, x.source.id, x.lien, colonnes))
     const gerable = s.sens === 'sortant' ? gerables(s, fiche) : inverse(s, fiche)
     return { cle: s.cle, sens: s.sens, colonnes, lignes, ...(gerable === undefined ? {} : { gerable }) }
@@ -107,5 +108,9 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     empreinte: fiche.empreinte ?? null,
     noms: fiche.noms ?? {},
     hierarchie: fiche.hierarchie ?? null,
+    calendrier: fiche.calendrier ?? null,
+    calcules: fiche.calcules ?? {},
+    maturiteChiffrage: fiche.maturiteChiffrage ?? null,
+    qualificationDeduite: fiche.qualificationDeduite ?? {},
   }
 }

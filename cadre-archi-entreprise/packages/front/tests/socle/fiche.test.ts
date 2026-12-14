@@ -14,7 +14,7 @@ const r = (id: string, type: ResumeApi['type'], titre = id, statut = 'brouillon'
 const fiche: FicheApi = {
   objet: {
     id: 'INI-009', type: 'initiative', titre: 'Portail', statut: 'en_instruction', categorie: 'nouveau_produit', classement: 'cible', priorite: 'p2', completude: 8,
-    sponsor: 'Direction commerciale', porteur: null, echeance: '2027-T3', corps: '## Contexte\nVoir ADR-034 et `INI-001`.',
+    sponsor: 'Direction commerciale', porteur: null, corps: '## Contexte\nVoir ADR-034 et `INI-001`.',
     commentaires: [{ auteur: 'a.durand', date: '2026-11-28', source: 'manuel', texte: 'À voir avec ADR-034' }],
     piecesJointes: [{ nom: 'edb.docx', chemin: 'documents/INI-009/x.docx', ajoutePar: 'a.durand', date: '2026-11-20' }],
   },
@@ -64,7 +64,7 @@ describe('construireFiche', () => {
   const v = construireFiche(fiche)
   it('bandeau et attributs : seuls les champs renseignés', () => {
     expect(v.bandeau.map((c) => c.cle)).toEqual(['categorie', 'classement', 'priorite', 'completude'])
-    expect(v.attributs.map((c) => c.cle)).toEqual(['sponsor', 'echeance']) // porteur null, classementEcheance absent
+    expect(v.attributs.map((c) => c.cle)).toEqual(['sponsor']) // porteur null, classementEcheance absent ; l'échéance n'existe plus (fin calculée par le serveur)
   })
   it('sections de liens sortants selon la configuration, attributs de lien en colonnes', () => {
     const vise = v.sections.find((s) => s.cle === 'sortant_vise')
