@@ -50,6 +50,8 @@ const fleche = `fleche-${useId()}`
 const svg = ref<SVGSVGElement | null>(null)
 
 /** Marge à droite et en bas : réduite quand l'habillage demande une toile ajustée aux boîtes (`compact`). */
+/** Titre d'une boîte : au-delà, coupé par « … » (titre complet au survol) pour tenir dans les 190 px, en gras 17 px. */
+const MAX_NOM = 18
 const marge = computed(() => (props.habillage?.compact ? 20 : 80))
 const largeur = computed(() => Math.max(props.habillage?.compact ? 0 : 960, ...props.etat.elements.map((e) => e.x + LARGEUR + marge.value)))
 const hauteur = computed(() => Math.max(props.habillage?.compact ? 0 : 620, ...props.etat.elements.map((e) => e.y + HAUTEUR + marge.value)))
@@ -237,14 +239,14 @@ defineExpose({ svg })
         :x="el.x + LARGEUR / 2"
         :y="el.y + 30"
         text-anchor="middle"
-      >{{ couper(el.nom, 22) }}</text>
+      >{{ couper(el.nom, MAX_NOM) }}</text>
       <text
         v-if="detail(el)"
         class="detail"
         :x="el.x + LARGEUR / 2"
         :y="el.y + 50"
         text-anchor="middle"
-      >{{ couper(detail(el), 28) }}</text>
+      >{{ couper(detail(el), 24) }}</text>
       <text
         class="detail"
         :x="el.x + LARGEUR / 2"
@@ -327,14 +329,14 @@ defineExpose({ svg })
         :x="el.x + LARGEUR / 2"
         :y="el.y + 30"
         text-anchor="middle"
-      >{{ el.nom === '' ? t('schemas.editeur.sans_nom') : couper(el.nom, 24) }}</text>
+      ><title>{{ el.nom }}</title>{{ el.nom === '' ? t('schemas.editeur.sans_nom') : couper(el.nom, MAX_NOM) }}</text>
       <text
         v-if="detail(el)"
         class="detail"
         :x="el.x + LARGEUR / 2"
         :y="el.y + 49"
         text-anchor="middle"
-      >{{ couper(detail(el), 28) }}</text>
+      >{{ couper(detail(el), 24) }}</text>
       <text
         class="detail"
         :x="el.x + LARGEUR / 2"

@@ -14,7 +14,7 @@ import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telecharge
  * Dessinés par `VueSchema` (la toile de l'éditeur C1/C2 en lecture, UX-E22-F06) à partir de la disposition du serveur. L'état du graphe (brouillon ou validé), ses contradictions ouvertes et
  * « Valider le schéma » sont des commandes immédiates, hors du brouillon de l'onglet : la fiche se relit ensuite.
  */
-const props = defineProps<{ id: string; graphe: AdequationTechniqueApi['graphe']; gestes: AdequationTechniqueApi['gestes'] }>()
+const props = defineProps<{ id: string; /** Nom de l'application : écrit sur le cadre « Système étudié ». */ nom?: string; graphe: AdequationTechniqueApi['graphe']; gestes: AdequationTechniqueApi['gestes'] }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -80,7 +80,7 @@ const exporter = async (): Promise<void> => {
       <VueSchema
         :disposition="disposition"
         :titre="t(`adequation.schemas.${niveau}`)"
-       
+        :systeme="nom ?? ''"
         :traits="graphe.traits[niveau]"
       />
     </div>
@@ -159,7 +159,7 @@ const exporter = async (): Promise<void> => {
         <VueSchema
           :disposition="disposition"
           :titre="t(`adequation.schemas.${niveau}`)"
-         
+          :systeme="nom ?? ''"
           :traits="graphe.traits[niveau]"
         />
       </div>
