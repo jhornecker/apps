@@ -201,6 +201,7 @@ describe('proxy : corps et téléchargements', () => {
   it('plafonne à 1 Mo, sauf le dépôt d\'un document qui suit la taille maximale (base64 compris)', () => {
     const MAX = 20 * 1024 * 1024
     expect(limiteCorps('commandes/creerInitiative', MAX)).toBe(1_048_576)
+    expect(limiteCorps('commandes/reconstruireSchemaDepuisFichier', MAX)).toBe(30 * 1024 * 1024)
     expect(limiteCorps('commandes/joindreDocument', MAX)).toBeGreaterThan(MAX * 1.33)
     expect(limiteCorps('/commandes/joindreDocument/', MAX)).toBe(limiteCorps('commandes/joindreDocument', MAX))
     // Idéation : le document joint et le visuel d'une idée ont la même enveloppe que l'API (sinon 413 au-delà de 1 Mo dans le BFF).
