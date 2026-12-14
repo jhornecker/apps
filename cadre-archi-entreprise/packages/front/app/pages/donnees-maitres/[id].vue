@@ -59,7 +59,9 @@ const recharger = async (): Promise<void> => {
 const etat = computed(() => etatSelon(maitres.value.length))
 const phrase = computed(() => (etat.value === 'plusieurs' ? t('donnees_maitres.maitre.phrase_plusieurs', { n: maitres.value.length }) : t(`donnees_maitres.maitre.phrase_${etat.value}`)))
 /** Refonte de la clé de l'éditeur : il repart de zéro quand la fiche change de donnée ou de révision. */
-const cleEditeur = computed(() => `${fiche.value?.id ?? ''}-${fiche.value?.titre ?? ''}-${String(fiche.value?.circulation.revision)}-${String(fiche.value?.cible?.revision ?? 'x')}`)
+/** « Fermer sans enregistrer » : l'éditeur est remonté sur la fiche servie, donc en consultation. */
+const generation = ref(0)
+const cleEditeur = computed(() => `${String(generation.value)}-${fiche.value?.id ?? ''}-${fiche.value?.titre ?? ''}-${String(fiche.value?.circulation.revision)}-${String(fiche.value?.cible?.revision ?? 'x')}`)
 const modifiee = (): void => {
   modification.value = false
   void charger()
@@ -162,6 +164,7 @@ const modifiee = (): void => {
       @maitres="maitres = $event"
       @enregistre="apresEnregistrement"
       @recharger="recharger"
+      @fermer="generation++"
     />
     <DialogueDonneeMaitre
       v-if="modification"

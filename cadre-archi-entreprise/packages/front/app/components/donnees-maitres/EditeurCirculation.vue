@@ -27,7 +27,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * Le maître se coche à la main sur la boîte choisie (porteur, 14 décembre). Le serveur revalide et refuse `conflit_version` si la donnée a changé.
  */
 const props = defineProps<{ fiche: FicheDonneeMaitreApi; enregistre?: boolean }>()
-const emit = defineEmits<{ maitres: [Maitre[]]; enregistre: []; recharger: [] }>()
+const emit = defineEmits<{ maitres: [Maitre[]]; enregistre: []; recharger: []; fermer: [] }>()
 const { t } = useI18n()
 const api = useApiDonneesMaitres()
 const { traduire } = useEnvoi()
@@ -57,6 +57,12 @@ const vueDe = (f: FicheDonneeMaitreApi): VueSchemaApi => {
 const e = useEditeurSchema(vueDe(props.fiche), 'c2')
 const maitres = ref<string[]>([...props.fiche.circulation.maitres])
 const peutEcrire = computed(() => props.fiche.gestes.enregistrer.permis)
+/**
+ * Consultation d'abord, comme les schémas C1/C2 : « Modifier le graphe » passe en édition ; « Enregistrer » réussi ou « Fermer sans enregistrer »
+ * y revient (la fiche remonte l'éditeur, qui repart en consultation sur ce que le serveur sert).
+ */
+const edition = ref(false)
+const ecrit = computed(() => peutEcrire.value && edition.value)
 // « Refaire depuis un fichier » : l'aperçu remplace la face courante, les maîtres lus sur l'image sont proposés cochés ; rien n'est écrit avant « Enregistrer ».
 const imp = useImportCirculation(e, props.fiche.id, maitres)
 const boutonImport = ref<HTMLButtonElement | null>(null)
@@ -102,7 +108,7 @@ watch(() => maitresDuGraphe(e.actuel.value, maitres.value), (m) => emit('maitres
 const occupe = ref(false)
 const erreur = ref('')
 const conflit = ref(false)
-const peutEnregistrer = computed(() => peutEcrire.value && !occupe.value && modifie.value && messages.value.length === 0)
+const peutEnregistrer = computed(() => ecrit.value && !occupe.value && modifie.value && messages.value.length === 0)
 /** Enregistre les faces modifiées, l'actuel d'abord, chacune avec la révision lue ; une case cochée seule enregistre aussi l'actuel. */
 const enregistrer = async (): Promise<void> => {
   if (!peutEnregistrer.value) return
@@ -124,7 +130,7 @@ const enregistrer = async (): Promise<void> => {
   }
 }
 const retirerCible = async (): Promise<void> => {
-  if (!peutEcrire.value || occupe.value) return
+  if (!ecrit.value || occupe.value) return
   occupe.value = true
   erreur.value = ''
   try {
@@ -194,7 +200,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
       </div>
       <span class="espace" />
       <button
-        v-if="e.face.value === 'cible' && fiche.cible !== null && peutEcrire"
+        v-if="e.face.value === 'cible' && fiche.cible !== null && ecrit"
         type="button"
         class="bouton petit"
         :disabled="occupe"
@@ -203,6 +209,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         {{ t('donnees_maitres.fiche.retirer_cible') }}
       </button>
       <button
+        v-if="edition"
         type="button"
         class="bouton petit"
         @click="e.miseEnPageClassique()"
@@ -210,10 +217,11 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         {{ t('schemas.editeur.mise_en_page') }}
       </button>
       <button
+        v-if="edition"
         ref="boutonImport"
         type="button"
         class="bouton petit importer"
-        :disabled="!peutEcrire || imp.assistantActif.value === false || imp.enCours.value || imp.proposition.value !== null"
+        :disabled="!ecrit || imp.assistantActif.value === false || imp.enCours.value || imp.proposition.value !== null"
         :title="imp.assistantActif.value === false ? t('schemas.editeur.import.bouton_inactif') : undefined"
         :aria-pressed="imp.ouvert.value"
         @click="imp.ouvert.value ? imp.fermer() : imp.ouvrir()"
@@ -228,6 +236,24 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         {{ t('schemas.editeur.exporter') }}
       </button>
       <button
+        v-if="peutEcrire && !edition"
+        type="button"
+        class="bouton petit principal"
+        @click="edition = true"
+      >
+        {{ t('donnees_maitres.fiche.modifier_graphe') }}
+      </button>
+      <button
+        v-if="edition"
+        type="button"
+        class="bouton petit"
+        :disabled="occupe"
+        @click="emit('fermer')"
+      >
+        {{ t('schemas.editeur.fermer') }}
+      </button>
+      <button
+        v-if="edition"
         type="button"
         class="bouton petit principal"
         :disabled="!peutEnregistrer"
@@ -292,7 +318,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
     </p>
     <div :class="['corps', { 'avec-panneau': e.selection.value !== null || imp.actif.value }]">
       <PaletteCirculation
-        :peut-ecrire="peutEcrire"
+        :peut-ecrire="ecrit"
         :details="donnees"
         :non-rattachees="nonRattachees"
         :choisie="choisie"
@@ -315,7 +341,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
           :zoom="1"
           :titre="fiche.titre"
           systeme=""
-          :lecture-seule="!peutEcrire"
+          :lecture-seule="!ecrit"
           :habillage="habillage"
           @choisir="choisir"
           @commencer="e.marquer()"
@@ -337,7 +363,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         :face="e.face.value"
       />
       <EditeurSchemaPanneau
-        v-else-if="e.selection.value !== null"
+        v-else-if="edition && e.selection.value !== null"
         v-model:consigne="consigne"
         :editeur="e"
         niveau="c2"

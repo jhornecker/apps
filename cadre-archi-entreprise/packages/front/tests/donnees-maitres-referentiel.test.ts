@@ -84,7 +84,12 @@ describe('éditeur de circulation : lien au référentiel', () => {
       ecrire: async () => ({}), flux: async () => new Response(), oublier: () => undefined,
     }))
   })
-  const monter = () => mount(EditeurCirculation, { global: { plugins: [i18n] }, props: { fiche: fiche() } })
+  /** L'éditeur s'ouvre en consultation : « Modifier le graphe » passe en édition (comme les schémas C1/C2). */
+  const monter = () => {
+    const w = mount(EditeurCirculation, { global: { plugins: [i18n] }, props: { fiche: fiche() } })
+    void w.findAll('button').find((b) => b.text().includes('Modifier le graphe'))?.trigger('click')
+    return w
+  }
 
   it('compte les boîtes non rattachées, les marque sur la toile et charge les titres du référentiel', async () => {
     const w = monter()
@@ -107,5 +112,18 @@ describe('éditeur de circulation : lien au référentiel', () => {
     await flushPromises()
     await w.findAll('button.entree')[0]?.trigger('click')
     expect(w.find('.alerte').text()).toContain('2 boîtes non rattachées au référentiel')
+  })
+  it('s\'ouvre en consultation ; « Modifier le graphe » passe en édition, « Fermer sans enregistrer » demande à la fiche de repartir de ce qu\'elle sert', async () => {
+    const w = mount(EditeurCirculation, { global: { plugins: [i18n] }, props: { fiche: fiche() } })
+    await flushPromises()
+    const textes = () => w.findAll('.barre button').map((b) => b.text())
+    expect(textes()).toContain('✎ Modifier le graphe')
+    expect(textes()).not.toContain('Enregistrer')
+    expect(textes()).not.toContain('⇪ Importer une image ou une diapo')
+    await w.findAll('.barre button').find((b) => b.text() === '✎ Modifier le graphe')?.trigger('click')
+    expect(textes()).toContain('Enregistrer')
+    expect(textes()).not.toContain('✎ Modifier le graphe')
+    await w.findAll('.barre button').find((b) => b.text() === 'Fermer sans enregistrer')?.trigger('click')
+    expect(w.emitted('fermer')).toHaveLength(1)
   })
 })
