@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { NiveauValeurApi } from '~/utils/valeur'
+import { reponsesValidees } from '~/utils/a-completer'
 
 /**
  * Quatre indicateurs en tête de la synthèse d'une initiative (UX-E20, PNG onglet-1) : qualification, valeur, décisions en attente, lots livrés.
@@ -26,7 +27,7 @@ onMounted(charger)
 watch(() => [props.fiche.id, props.fiche.empreinte], () => void charger())
 
 const lignes = (cle: string) => props.fiche.sections.find((s) => s.cle === cle)?.lignes ?? []
-const completude = computed(() => Number(props.fiche.brut['completude'] ?? 0))
+const completude = computed(() => reponsesValidees(props.fiche.brut))
 /** Une décision n'attend plus rien une fois acceptée, rejetée, remplacée ou dépréciée. */
 const EN_ATTENTE = ['brouillon', 'soumise'] as const
 const decisions = computed(() => lignes('entrant_decide_pour_decision').filter((d) => (EN_ATTENTE as readonly string[]).includes(d.statut ?? '')))

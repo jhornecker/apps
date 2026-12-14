@@ -2,6 +2,7 @@
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
+import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
 import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
@@ -80,6 +81,12 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :version="fiche.empreinte"
       :criticite="typeof fiche.brut['criticite'] === 'string' ? fiche.brut['criticite'] : null"
       @noter="emit('ouvrir', `adequation-${$event}`)"
+    />
+    <CarteACompleter
+      v-if="!edition && fiche.type === 'initiative'"
+      :fiche="fiche"
+      @change="emit('change')"
+      @ouvrir="emit('ouvrir', $event)"
     />
     <AlertesRattachement
       v-if="!edition && fiche.type === 'initiative'"

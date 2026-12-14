@@ -6,6 +6,7 @@ import { useApiRevues } from '~/api/revues'
 import type { RevuesApi } from '~/api/revues.types'
 import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import type { ValidationApi } from '~/utils/validation'
+import { prochaineRevue } from '~/utils/a-completer'
 
 /**
  * Frise « Vous êtes ici » en haut de la synthèse d'une initiative (UX-E20, décision G1) : l'étape en cours, la prochaine échéance
@@ -36,10 +37,7 @@ watch(() => props.id, () => { validation.value = undefined; revues.value = undef
 const phases = computed(() => (validation.value?.parcours ?? []).filter((e) => e.code !== 'porte_a' && e.code !== 'porte_b'))
 const courante = computed(() => phases.value.findIndex((e) => e.etat === 'courant'))
 /** Revue visée par la prochaine action annoncée par le serveur. */
-const prochaine = computed(() => {
-  const a = revues.value?.prochaineAction
-  return a === null || a === undefined ? undefined : revues.value?.revues.find((r) => r.id === a.revue)
-})
+const prochaine = computed(() => prochaineRevue(revues.value))
 const date = (iso: string): string => d(new Date(`${iso}T00:00:00`), 'court')
 const phrase = computed(() => {
   if (validation.value === undefined || courante.value < 0) return ''

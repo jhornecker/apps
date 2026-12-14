@@ -28,8 +28,8 @@
     "titre": "Propositions de l'assistant | {n} proposition de l'assistant | {n} propositions de l'assistant",
     "texte": "depuis les documents de l'application · elles ne comptent qu'une fois retenues",
     "depuis": "depuis {sources}, demandées le {le} · elles ne comptent qu'une fois retenues",
-    "demander": "Demander à l'assistant",
-    "redemander": "Redemander à l'assistant",
+    "demander": "Proposer avec l'assistant",
+    "redemander": "Proposer à nouveau avec l'assistant",
     "tout_retenir": "Tout retenir ({n})"
   },
   "resultat": {
@@ -100,7 +100,7 @@
     "titre": "Verdicts de l'assistant | {n} verdict proposé par l'assistant | {n} verdicts proposés par l'assistant",
     "texte": "depuis le graphe validé, les règles et les sources de l'application · ils ne comptent qu'une fois retenus",
     "demandes": "demandés le {le} · ils ne comptent qu'une fois retenus",
-    "demander": "Demander à l'assistant",
+    "demander": "Proposer avec l'assistant",
     "tout_retenir": "Tout retenir ({n})",
     "retenir": "Retenir",
     "rejeter": "Rejeter",
