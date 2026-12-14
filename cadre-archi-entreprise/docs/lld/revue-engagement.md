@@ -24,7 +24,7 @@ Une revue B ou intermédiaire porte un **périmètre** : l'initiative entière, 
 
 Ce qui ne change pas : le principe des deux portes A et B (codes fixes), la décision `porte` comme moyen de trancher, « rien ne bloque » (RG-GAT-04) avec deux exceptions nommées (« on n'engage pas sans valeur », RG-VPB-06, et « on n'engage pas sans chiffre », RG-REV-26), et **aucun calcul budgétaire nouveau** : l'écriture passe par la règle d'ajustement existante, les écrans relisent la synthèse budgétaire unique.
 
-Décisions du porteur : § 6 (D1 à D24). Deux relectures de cohérence (fil « Évaluer l'usabilité de Cadre », fichier projet `usabilite/relecture-revue-engagement.md`, remarques A1 à E3 puis S1 à S11) sont intégrées ; les décisions du porteur du 13 décembre à 20 h 04 en corrigent une partie (§ 6, D17 à D20). Toutes les questions sont tranchées (Q11, T1 et Q10 le 13 décembre à 21 h 02). Troisième relecture (T1 à T12) intégrée. **Complément du 14 décembre 2026 (§ 8)** : options de la décision, document unique, volet budgétaire partagé, « Validé en partie », décideur nommé, boutons, après la maquette R1 ; questions Q12 à Q15.
+Décisions du porteur : § 6 (D1 à D24). Deux relectures de cohérence (fil « Évaluer l'usabilité de Cadre », fichier projet `usabilite/relecture-revue-engagement.md`, remarques A1 à E3 puis S1 à S11) sont intégrées ; les décisions du porteur du 13 décembre à 20 h 04 en corrigent une partie (§ 6, D17 à D20). Toutes les questions sont tranchées (Q11, T1 et Q10 le 13 décembre à 21 h 02). Troisième relecture (T1 à T12) intégrée. **Complément du 14 décembre 2026 (§ 8)** : options de la décision, document unique, volet budgétaire partagé, « Validé en partie », décideur nommé, boutons, après la maquette R1 ; questions Q12 à Q15, toutes tranchées le 14 décembre (D31 à D34) : LLD close.
 
 ## 1. Inventaire de l'existant
 
@@ -318,6 +318,7 @@ Deck de revue intermédiaire (le dossier, lui, entre au § 8.7) ; revue d'engage
 - D28 (images figées) : « Validé en partie » est une décision du comité (§ 8.4) ; le décideur est une **personne**, nommée par l'annuaire (§ 8.8).
 - D29 (23 h 32, LLD fiche initiative Q1) : l'onglet Gouvernance de la fiche initiative se fait avec la revue d'engagement.
 - D30 (23 h 33, LLD fiche initiative Q2) : le budget fait foi comme coût de build.
+- D34 (14 décembre, 7 h 39, Q15) : case « avec réserves » sous « Validé » (motif requis), « Ajourner » dans « Autres actions ».
 - D33 (14 décembre, 7 h 38, Q14) : la **recommandation est libre** entre les options ; l'écart avec la demande du projet est signalé.
 - D32 (14 décembre, 7 h 36, Q13) : la nature de la demande (initiale ou supplémentaire) est **choisie par l'utilisateur** ; saisie en total ou en supplément maintenue.
 - D31 (14 décembre, 7 h 34, Q12) : la porte A peut valider un **budget d'études** facultatif (montant seul) ; le chiffrage reste macro.
@@ -533,6 +534,7 @@ Fichiers propres à ce lot (la fiche initiative ne les touche pas) : `domaine/sr
 - **Q14 — L'option recommandée est-elle toujours la demande du projet ?** Recommandé : oui (option 1) ; pour recommander autre chose, le projet change sa demande et garde l'ancienne comme option.
   *Tranchée par le porteur (14 décembre 2026, 7 h 38) : non, recommandation libre (D33).* Conséquences : `recommandee` se pose sur n'importe quelle option (une seule) par `definirOptionsDecision` ; `O1` reste la demande du projet, lue sur la revue ; la fiche décision montre les chiffres de l'option recommandée, et l'onglet Gouvernance ceux de la demande du projet. Quand les deux diffèrent, le serveur le dit sur les deux écrans (`recommandationDifferente: true`, « le projet demande l'option 1, l'option 2 est recommandée ») ; le panneau « Rendre la décision » est prérempli avec l'option recommandée.
 - **Q15 — « Avec réserves » et « Ajourner »** absents du panneau de l'image. Recommandé : une case « avec réserves » sous « Validé » (motif requis) et « Ajourner » dans « Autres actions ».
+  *Tranchée par le porteur (14 décembre 2026, 7 h 39) : comme recommandé (D34).* Toutes les questions du complément sont tranchées : **la LLD est close** et prête pour le développement serveur (R2 à R6), dans l'ordre du § 8.11.
 
 ### 8.13 Étapes (complètent le § 5.2)
 
