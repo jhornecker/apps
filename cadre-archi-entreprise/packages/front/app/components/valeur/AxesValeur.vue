@@ -57,7 +57,7 @@ const choisirTaille = (taille: number | null): void => {
           {{ t('valeur.note.effacer') }}
         </button>
       </span>
-      <small v-if="!compact">{{ t(`valeur.axe.${a}.aide`) }}</small>
+      <small>{{ t(`valeur.axe.${a}.aide`) }}</small>
     </div>
     <div class="axe">
       <b id="axe-taille">{{ t('valeur.taille.libelle') }}</b>
@@ -88,7 +88,7 @@ const choisirTaille = (taille: number | null): void => {
           {{ t('valeur.note.effacer') }}
         </button>
       </span>
-      <small v-if="!compact">{{ t('valeur.taille.aide', { wsjf: t('valeur.wsjf.sigle') }) }}</small>
+      <small>{{ t('valeur.taille.aide', { wsjf: t('valeur.wsjf.sigle') }) }}</small>
     </div>
   </div>
 </template>
@@ -104,7 +104,8 @@ const choisirTaille = (taille: number | null): void => {
 .notes button.effacer { width: auto; padding: 0 0.5rem; font-size: 0.78rem; color: var(--texte-secondaire); }
 .notes button:disabled { cursor: not-allowed; opacity: 0.6; }
 .notes button[aria-pressed='true']:disabled { opacity: 0.8; }
-.compact .axe { padding: 0.35rem 0; border-top: 0; grid-template-columns: minmax(8rem, 1fr) auto; }
+.compact .axe { padding: 0.35rem 0; border-top: 0; grid-template-columns: 11rem auto minmax(0, 1fr); }
+.compact .axe small { grid-column: auto; }
 .compact .axe b { font-weight: 500; color: var(--texte-secondaire); white-space: nowrap; }
-@media (max-width: 30rem) { .axe { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 30rem) { .axe, .compact .axe { grid-template-columns: minmax(0, 1fr); } }
 </style>
