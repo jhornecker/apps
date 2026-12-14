@@ -39,6 +39,7 @@
     "cout": "Coût et valeur"
   },
   "calendrier_aide": "On saisit le début et la durée, la fin se calcule.",
+  "calendrier_aide_fin": "On saisit la fin (et la durée si on la connaît), le début se calcule.",
   "fin": "Fin",
   "calculee": "calculée",
   "calcule_par_cadre": "Calculé par Cadre, non saisi :",

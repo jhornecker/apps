@@ -117,6 +117,13 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       :maturite="revue.instantane.maturite"
       :decideur="decideur"
     />
+    <p
+      v-else
+      class="note"
+      data-testid="porte-sans-volet"
+    >
+      {{ t('revue.porte.sans_volet') }}
+    </p>
   </details>
 
   <section
