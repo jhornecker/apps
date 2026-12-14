@@ -44,10 +44,11 @@ const UNE_NATURE: VentilationAnnuelleApi = {
 const rouge = (w: ReturnType<typeof monter>, cle: string, selecteur: string): boolean => caseDe(w, cle).get(selecteur).classes().includes('rouge')
 
 describe('BandeauCampagnePeriode : annuelle ventilée', () => {
-  it('la tuile « Reste à affecter » porte un « i » qui la distingue du dépassement d\'atterrissage', () => {
+  it('la tuile « Reste à affecter » porte un « i » qui la distingue du dépassement d\'atterrissage et montre le calcul', async () => {
     const w = monter(avec(DANS_LES_LIMITES))
     const info = caseDe(w, 'reste').get('[data-testid="reste-info"]')
-    expect(info.attributes('title')).toContain('atterrissage')
+    await info.trigger('mouseenter')
+    expect(info.get('[role="tooltip"]').text()).toContain('atterrissage')
     expect(caseDe(w, 'retenus').find('[data-testid="reste-info"]').exists()).toBe(false)
   })
 

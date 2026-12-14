@@ -16,8 +16,9 @@ objets:
   exercice: 1
   technologie: 6
   idee: 5
+  donnee_maitre: 4
   cliche: 0
-total_objets: 151
+total_objets: 155
 pieces: 0
 versions_historique: 0
 ignores: 0
@@ -229,6 +230,18 @@ fichiers:
   - chemin: decisions/DEC-023.md
     taille: 1380
     sha256: 75dce068d1c42ef8d3d815a16eaabc2f8a7bc8ab095543f94c658a59216f7de5
+  - chemin: donnees-maitres/DM-01.md
+    taille: 2833
+    sha256: 4891f869f4cb8fa281fc5389b564a9d34d76a4b2db9b808460139a6341693e50
+  - chemin: donnees-maitres/DM-02.md
+    taille: 2535
+    sha256: 70ac4b3d62b866df6b245369cc38800d528a78765a1cd0bcce10c72a492bfe99
+  - chemin: donnees-maitres/DM-03.md
+    taille: 1908
+    sha256: f9ecf1ba358e51c4dd8d5e2386152977576b3ac061482123e70bcd7cc49b5001
+  - chemin: donnees-maitres/DM-04.md
+    taille: 1867
+    sha256: 44dfdf3e2000a2c63b906d01062f329c21ca7f4a1a72eb2aff1e3e14f51fb0c2
   - chemin: enjeux/ENJ-01.md
     taille: 447
     sha256: 8f3578d97d7f512625a039621ffd0c634de5e84e7586edef5327d1e7cda76d19

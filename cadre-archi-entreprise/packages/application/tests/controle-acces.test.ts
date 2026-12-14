@@ -54,7 +54,7 @@ const jeuAcces = async (identite: Identite, journal: JournalAccesMemoire) => {
 }
 
 import { definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
-import { apercuCalendrier, creerExercice, definirCalendrier, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
+import { apercuCalendrier, creerExercice, definirCalendrier, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, lireSynthesePortefeuilles, lireTotauxInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
 import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire } from '../src/index.ts'
@@ -548,6 +548,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirParametresPortefeuilleExercice: async (i, j) => definirParametresPortefeuilleExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, portefeuille: 'digital', enveloppe: 1_000 }),
   definirFonctionTransverse: async (i, j) => definirFonctionTransverse({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, code: 'pmo', pourcentage: 3 }),
   lireMontantsInitiative: async (i, j) => lireMontantsInitiative({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
+  lireTotauxInitiative: async (i, j) => lireTotauxInitiative({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
+  lireSynthesePortefeuilles: async (i, j) => lireSynthesePortefeuilles({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({}),
   listerMontantsExercice: async (i, j) => listerMontantsExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   definirSousEnveloppes: async (i, j) => definirSousEnveloppes({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, sousEnveloppes: [{ libelle: null, montant: 100, nature: 'capex', source: 'interne' }] }),
   definirRunInitiative: async (i, j) => definirRunInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, run: { annuel: 10, debut: 'livraison', nature: 'tma' } }),

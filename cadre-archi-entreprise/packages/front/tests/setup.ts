@@ -13,5 +13,5 @@ beforeEach(() => {
   // Menu épinglé par défaut (état d'origine) ; le test du menu latéral re-stubbe `useMenu`.
   vi.stubGlobal('useMenu', () => ({ epingle: ref(true), ouvert: computed(() => true), survol: ref(false), basculer: () => undefined, ouvrir: () => undefined, fermer: () => undefined }))
   vi.stubGlobal('usePleinEcran', () => ({ actif: ref(false), basculer: () => undefined, quitter: () => undefined }))
-  vi.stubGlobal('useExtensions', () => ({ actives: computed(() => ['architecture']), charger: async () => undefined, active: (e: string) => e === 'architecture' }))
+  vi.stubGlobal('useExtensions', () => ({ actives: computed(() => ['architecture']), chargees: computed(() => true), charger: async () => undefined, active: (e: string) => e === 'architecture' }))
 })

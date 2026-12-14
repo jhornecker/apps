@@ -79,7 +79,7 @@ export const cleDe = (nom: string, existantes: ReadonlySet<string>): string => {
 export const aimanter = (v: number): number => Math.round(v / PAS) * PAS
 
 type Rect = { x: number; y: number }
-const bord = (r: Rect, cx: number, cy: number): [number, number] => {
+export const bord = (r: Rect, cx: number, cy: number): [number, number] => {
   const mx = r.x + LARGEUR / 2
   const my = r.y + HAUTEUR / 2
   const dx = cx - mx

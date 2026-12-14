@@ -142,6 +142,7 @@ const cree = async (resultat: unknown): Promise<void> => {
   gap: 1rem;
   min-width: 0;
 }
+.instances > :first-child { justify-self: start; }
 .calendrier {
   display: grid;
   gap: 1rem;

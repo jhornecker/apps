@@ -14,6 +14,8 @@ declare module 'fastify' {
 }
 
 export type OptionsServeurMcp = {
+  /** Texte `instructions` de l'initialisation MCP (règles Cadre et client) ; à défaut, le socle de lecture seule. */
+  readonly instructions?: string | undefined
   /** Vérifie un jeton (signature, émetteur, audience MCP, expiration) ; `undefined` si invalide. Le même vérificateur que l'API. */
   readonly authentifier: (jeton: string) => Promise<Utilisateur | undefined>
   /** Registre d'outils lié aux use cases composés pour cette identité (et seulement elle). */
@@ -145,6 +147,7 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
       utilisateur: porteur,
       registre: options.fabriqueRegistre(identite),
       perimetre,
+      instructions: options.instructions,
       journaliser: (a: AppelJournalise) => journaliser({ evenement: 'mcp_appel', ...a }),
     })
     if (sortie.corps === undefined) return reponse.code(sortie.statut).send()

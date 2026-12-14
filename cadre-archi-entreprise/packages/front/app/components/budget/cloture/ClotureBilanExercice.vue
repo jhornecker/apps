@@ -15,7 +15,7 @@ import { trierAvecFixes, type Ligne, type Sens } from '~/utils/tableau'
  * portefeuille enveloppe, retenu, atterrissage et écart, puis la réserve non affectée et l'exercice (lignes fixes en bas) ; les campagnes de période,
  * leur portée, leur état et la projection tracée à leur clôture (RG-VCL-07). Les deux tableaux se trient (RG-VCL-08). Tout chiffre vient du serveur.
  */
-const props = defineProps<{ annuelle: ClotureAnnuelleApi; annee: number; libelle: (code: string) => string }>()
+const props = defineProps<{ annuelle: ClotureAnnuelleApi; annee: number; libelle: (code: string) => string; cloturee?: boolean }>()
 const { t } = useI18n()
 const f = useFormatBudget()
 const triPeriodes = ref<{ cle: string; sens: Sens } | null>(null)
@@ -40,7 +40,7 @@ const lignesPeriodes = computed<Ligne[]>(() => trierAvecFixes(props.annuelle.per
     data-testid="cloture-bilan-exercice"
   >
     <p class="aide">
-      {{ t(annuelle.definitif ? 'budget.cloture.annuelle.definitif' : 'budget.cloture.annuelle.provisoire') }}
+      {{ t(annuelle.definitif ? (cloturee === true ? 'budget.cloture.annuelle.definitif' : 'budget.cloture.annuelle.pret') : 'budget.cloture.annuelle.provisoire') }}
     </p>
     <div
       class="lignes-bilan"

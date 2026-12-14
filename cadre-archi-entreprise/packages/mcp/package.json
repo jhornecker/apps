@@ -7,11 +7,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "dev": "tsx watch --env-file-if-exists=../../.env --import ../api/dev/md-texte.mjs src/main.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "esbuild src/main.ts --bundle --external:better-sqlite3 --platform=node --format=esm --target=node22 --outfile=dist/main.mjs --banner:js=\"import { createRequire as __creerRequire } from 'node:module'; const require = __creerRequire(import.meta.url);\""
+    "build": "esbuild src/main.ts --bundle --external:better-sqlite3 --loader:.md=text --platform=node --format=esm --target=node22 --outfile=dist/main.mjs --banner:js=\"import { createRequire as __creerRequire } from 'node:module'; const require = __creerRequire(import.meta.url);\""
   },
   "dependencies": {
+    "@cadre/adaptateur-assistant": "workspace:*",
     "@cadre/adaptateur-configuration": "workspace:*",
     "@cadre/adaptateur-fichiers": "workspace:*",
     "@cadre/adaptateur-identite": "workspace:*",

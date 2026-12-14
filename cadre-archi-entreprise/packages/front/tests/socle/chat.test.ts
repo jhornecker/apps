@@ -244,7 +244,7 @@ describe('session du chat', () => {
     const d = outilsDeTest()
     const s = creerSessionChat(enOutils(d.outils))
     await s.ouvrir()
-    expect(JSON.parse(d.stockage.get(CLE_STOCKAGE_CHAT) ?? '{}')).toEqual({ ouvert: true, conversation: ID })
+    expect(JSON.parse(d.stockage.get(CLE_STOCKAGE_CHAT) ?? '{}')).toEqual({ ouvert: true, conversation: ID, sujet: 'autre' })
     s.fermer()
     expect(JSON.parse(d.stockage.get(CLE_STOCKAGE_CHAT) ?? '{}')).toMatchObject({ ouvert: false })
     d.stockage.set(CLE_STOCKAGE_CHAT, JSON.stringify({ ouvert: true, conversation: ID }))

@@ -19,6 +19,9 @@ const BAS = '▾'
 const FLECHE = '→'
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
+declare const __MAQUETTE__: boolean | undefined
+/** Mention « simulé » : seulement dans la maquette. */
+const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
 const { t } = useI18n()
 const api = useApiObjets()
 const apiRevues = useApiRevues()
@@ -130,7 +133,6 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
           v-if="nbElements > 0 && propositions.length === 0"
           class="nombre"
         >{{ t('a_completer.elements', { n: nbElements }, nbElements) }}</span>
-        {{ t('a_completer.source_unique') }}
       </p>
       <form
         v-if="demandeDocument"
@@ -179,7 +181,7 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
           </button>
         </div>
         <p class="aide">
-          {{ t('a_completer.assistant.depuis', { source }) }} <em>{{ t('a_completer.assistant.simule') }}</em>
+          {{ t('a_completer.assistant.depuis', { source }) }} <em v-if="enMaquette">{{ t('a_completer.assistant.simule') }}</em>
         </p>
         <ul class="lignes">
           <li

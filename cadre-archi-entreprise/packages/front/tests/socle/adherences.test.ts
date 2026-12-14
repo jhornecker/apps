@@ -157,7 +157,7 @@ describe('MatriceAdherences', () => {
     expect(nomPortefeuille('digital')).toBe('Digital')
     expect(nomPortefeuille('')).toBe('')
   })
-  it('priorités : P0 noir, P1 rouge, P2 bleu par des variables propres à la matrice', () => {
+  it('priorités : P1 noir, P2 rouge, P3 bleu par des variables propres à la matrice', () => {
     const css = readFileSync(resolve(__dirname, '../../app/assets/themes/clair.css'), 'utf8')
     for (const v of ['--matrice-p0', '--matrice-p1', '--matrice-p2']) expect(css).toContain(`${v}:`)
     const src = readFileSync(resolve(__dirname, '../../app/components/adherences/MatriceAdherences.vue'), 'utf8')
@@ -236,7 +236,7 @@ describe('BandeauAdherences et FiltresAdherences', () => {
   it('bloc rosé des conflits de priorité : chaque couple cité avec ses priorités ; absent sans conflit', () => {
     const w = monter(ConflitsPriorite, { conflits: [{ source: 'INI-003', cible: 'INI-001', prioriteSource: 'p1', prioriteCible: 'p3' }] })
     expect(w.text()).toContain('Conflits de priorité :')
-    expect(w.text()).toContain('INI-003 (P0) dépend de INI-001 (P2)')
+    expect(w.text()).toContain('INI-003 (P1) dépend de INI-001 (P3)')
     expect(i18n.global.t('adherences.conflits_tiret')).toBe('—')
     expect(i18n.global.t('adherences.conflits_separateur')).toBe('·')
     expect(w.text()).toContain('chaque conflit se traite par un arbitrage de priorité ou en relevant la priorité du prérequis')
@@ -501,8 +501,8 @@ describe('priorités', () => {
   it('les priorités s\'affichent P0, P1, P2', () => {
     const m = matrice({ initiatives: matrice().initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)) })
     const w = monter(MatriceAdherences, { matrice: m, unites: unites(m, 'initiatives'), mode: 'initiatives', filtres: FILTRES_VIDES, selection: null })
-    expect(w.find('.priorite.prio-p1').text()).toBe('P0')
-    expect(w.find('.priorite.prio-p3').text()).toBe('P2')
+    expect(w.find('.priorite.prio-p1').text()).toBe('P1')
+    expect(w.find('.priorite.prio-p3').text()).toBe('P3')
     w.unmount()
   })
 })

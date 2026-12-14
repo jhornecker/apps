@@ -1,6 +1,7 @@
-import { inject, provide } from 'vue'
+import { inject, provide, watch } from 'vue'
 import { useApiChat } from '~/api/chat'
 import { fournirContextePage } from '~/composables/useContextePage'
+import { sujetDeContexte } from '~/utils/contexte-page'
 import { creerSessionChat, type SessionChat } from '~/utils/chat-session'
 
 const CLE = Symbol('chat')
@@ -25,6 +26,11 @@ export const fournirChat = (): SessionChat => {
     signaler: (objet) => { page.enregistre.value = { objet, n: page.enregistre.value.n + 1 } },
     api: useApiChat(),
     stockage: import.meta.client ? stockageSur() : undefined,
+  })
+  // Entre deux pages, l'ancienne retire sa déclaration avant que la nouvelle pose la sienne : le contexte passe un instant par « autre ».
+  // On ne réagit donc qu'à une page qui déclare un sujet ; une page sans déclaration est traitée à l'ouverture du panneau et à l'envoi.
+  watch(() => sujetDeContexte(page.courant.value?.declaration.contexte ?? { page: 'autre' }), (sujet) => {
+    if (sujet !== 'autre') session.surChangementDePage()
   })
   provide(CLE, session)
   return session

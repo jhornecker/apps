@@ -44,3 +44,16 @@ export const cleContexte = (vue: VueContexte): string => {
     case 'autre': return 'chat.contexte.aucun'
   }
 }
+
+/**
+ * Clé de sujet d'une page : ce qui fait qu'une conversation « parle de la même chose ». Fiche : l'objet (l'onglet ne compte pas) ;
+ * liste : le type ; campagne : son identifiant ; sinon `autre`.
+ */
+export const sujetDeContexte = (c: ContextePageApi): string => {
+  switch (c.page) {
+    case 'fiche': return `fiche:${c.objet}`
+    case 'liste': return `liste:${c.type}`
+    case 'campagne': return `campagne:${c.campagne}`
+    default: return 'autre'
+  }
+}

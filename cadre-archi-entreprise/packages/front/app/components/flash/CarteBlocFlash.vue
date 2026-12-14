@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { datesIsoEnTexte } from '~/utils/dates'
+import { titreLisible } from '~/utils/dates'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
@@ -79,7 +79,7 @@ const vide = computed(() => {
         />
       </template>
       <template #cell-objet="{ valeur }">
-        {{ datesIsoEnTexte(String(valeur)) }}
+        {{ titreLisible(String(valeur)) }}
       </template>
       <template #cell-preparer="{ valeur }">
         <Pill
@@ -217,7 +217,7 @@ const vide = computed(() => {
             v-if="l.id"
             :id="l.id"
           />
-          <span class="titre">{{ datesIsoEnTexte(l.titre) }}</span>
+          <span class="titre">{{ titreLisible(l.titre) }}</span>
           <Pill
             v-if="l.pastille"
             :libelle="pastille(l.pastille)"
@@ -226,7 +226,7 @@ const vide = computed(() => {
           <span
             v-if="l.indication"
             class="indication"
-          >{{ l.indication }}</span>
+          >{{ titreLisible(l.indication) }}</span>
           <NuxtLink
             class="sans-coupure"
             :to="l.lien.chemin"

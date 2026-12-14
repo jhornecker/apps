@@ -2,7 +2,6 @@
   "titre": "À compléter",
   "elements": "{n} élément | {n} éléments",
   "rien": "Rien à compléter.",
-  "source_unique": "Les compteurs de cette carte sont ceux de la tuile Qualification et des attendus de porte : une seule source.",
   "compter_qualif": "{n} réponse manquante sur 10 | {n} réponses manquantes sur 10",
   "compter_attendus": "{fournis} attendus sur {total}",
   "ligne": {

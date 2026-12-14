@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import IconeInfo from '~/components/socle/IconeInfo.vue'
+import InfoCalcul from '~/components/socle/InfoCalcul.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
 
@@ -16,6 +16,22 @@ const { t } = useI18n()
 const { formaterK } = useFormatBudget()
 const engageProjete = computed(() => t('budget.roadmap.entete.engage') + ' ' + formaterK(props.synthese.entete.engage) + ' · ' + t('budget.roadmap.entete.projete') + ' ' + formaterK(props.synthese.entete.projete))
 const k = (v: number | null): string => (v === null ? t('socle.cellule.vide') : formaterK(v))
+const ligneInfo = (cle: string, v: number | null): { libelle: string; valeur: string } => ({ libelle: t(`definitions_budget.ligne.${cle}`), valeur: k(v) })
+/** Définition d'une phrase et calcul en détail de chaque case, avec les montants du serveur (le front n'additionne rien : chaque ligne est un montant servi). */
+const infos = computed(() => {
+  const { synthese: s, bandeau } = props.synthese
+  const v = bandeau.ventilation ?? null
+  const enveloppe = v?.budget.total ?? s.base
+  const retenus = v?.retenus.total ?? s.retenu
+  const reste = v?.reste.total ?? s.annuelle?.resteAAffecter ?? null
+  const e = props.synthese.entete
+  return {
+    budget: { definition: t('definitions_budget.enveloppe'), lignes: v === null ? [] : [...(v.budget.capex === null ? [] : [ligneInfo('capex', v.budget.capex)]), ...(v.budget.opex === null ? [] : [ligneInfo('opex', v.budget.opex)])] },
+    retenus: { definition: t('definitions_budget.retenus'), lignes: [ligneInfo('engage', e.engage), ligneInfo('plus_projete', e.projete), ligneInfo('egal_retenus', retenus)] },
+    reste: { definition: t('definitions_budget.reste'), lignes: [ligneInfo('enveloppe', enveloppe), ligneInfo('moins_retenus', retenus), ligneInfo('egal_reste', reste)] },
+    non_retenues: { definition: t('definitions_budget.non_retenues'), lignes: [] },
+  } as Record<string, { definition: string; lignes: readonly { libelle: string; valeur: string }[] }>
+})
 
 type LigneCase = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
 type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null; detail?: string }
@@ -65,14 +81,13 @@ const cases = computed<readonly CaseBandeau[]>(() => {
       :data-testid="`case-${c.cle}`"
     >
       <span class="k">{{ c.titre }}
-        <span
-          v-if="c.cle === 'reste'"
-          class="info"
-          role="img"
-          :title="t('budget_ventile.bandeau.reste_info')"
-          :aria-label="t('budget_ventile.bandeau.reste_info')"
-          data-testid="reste-info"
-        ><IconeInfo :taille="14" /></span>
+        <InfoCalcul
+          :definition="infos[c.cle]?.definition ?? ''"
+          :lignes="infos[c.cle]?.lignes"
+          :etiquette="t('definitions_budget.etiquette', { terme: c.titre })"
+          :alignement="c.cle === 'non_retenues' ? 'droite' : 'gauche'"
+          :data-testid="c.cle === 'reste' ? 'reste-info' : undefined"
+        />
       </span>
       <p
         class="grand"
@@ -113,7 +128,6 @@ const cases = computed<readonly CaseBandeau[]>(() => {
 .cartouche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
 .case { padding: 0.75rem 1.1rem 0.9rem; border-left: 1px solid var(--bordure); min-width: 0; }
 .case:first-child { border-left: 0; }
-.info { display: inline-flex; vertical-align: middle; margin-left: 0.25rem; cursor: help; color: var(--texte-secondaire); }
 .douce { background: var(--surface-douce); }
 .k { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .grand { margin: 0.15rem 0 0.6rem; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }

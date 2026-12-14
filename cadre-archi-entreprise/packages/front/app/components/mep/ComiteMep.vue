@@ -79,7 +79,17 @@ const apresDecision = async (): Promise<void> => {
 
 <template>
   <div class="comite">
-    <label class="choix">{{ t('mep.comite.seance') }}
+    <p
+      v-if="seances.length === 0 && erreurLecture === ''"
+      class="aucune-seance"
+      data-testid="comite-sans-seance"
+    >
+      {{ t('mep.comite.aucune_seance') }}
+    </p>
+    <label
+      v-else
+      class="choix"
+    >{{ t('mep.comite.seance') }}
       <select v-model="choisie">
         <option
           v-for="s in seances"

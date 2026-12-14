@@ -41,6 +41,11 @@ describe.each(['hopital-helianthe', 'assurance-lumenor'])('jeu %s', (jeu) => {
     await s.fetcher('/api/commandes/chargerJeuDonnees', { method: 'POST', body: { nom: `${jeu}.zip`, contenuBase64, sauvegarde: false } })
 
     const lister = (type: string) => s.fetcher<Objet[]>(`/api/objets?type=${type}`)
+    // Données maîtres de l'hôpital (Patient, Séjour, Prescription, Agent) : chargées, chacune avec un seul système maître.
+    if (jeu === 'hopital-helianthe') {
+      const dm = await s.fetcher<{ lignes: { titre: string; etat: string }[] }>('/api/master-data')
+      expect(dm.lignes.map((l) => [l.titre, l.etat]).sort()).toEqual([['Agent', 'unique'], ['Patient', 'unique'], ['Prescription', 'unique'], ['Séjour', 'unique']])
+    }
     const decisions = (await lister('decision')).filter((d) => (d['extrait'] as Record<string, unknown>)['typeDecision'] === 'porte' && d['statut'] === 'acceptee')
     const seances = await lister('instance')
     expect(decisions.length).toBeGreaterThan(0)

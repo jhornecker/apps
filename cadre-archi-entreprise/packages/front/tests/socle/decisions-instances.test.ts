@@ -108,7 +108,7 @@ describe('AgendaInstances', () => {
     expect(cartes[0]?.findAll('.seances li')).toHaveLength(2)
     expect(cartes[0]?.text()).toContain('2 décisions')
     expect(cartes[0]?.text()).toContain('Planifiée')
-    expect(cartes[0]?.text()).toContain('Close')
+    expect(cartes[0]?.text()).toContain('Clôturée')
     expect(cartes[1]?.text()).toContain('1 décision')
   })
   it('sans séance à venir : le dit, sans erreur ; l\'instance du portefeuille est un lien vers l\'objet', async () => {
@@ -175,7 +175,7 @@ describe('AppMenu : l\'extension Architecture', () => {
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('useRoute', () => ({ path: '/flash' }))
     vi.stubGlobal('useBadges', () => ({ badges: ref({}) }))
-    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => actives), charger: async () => undefined }))
+    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => actives), chargees: computed(() => true), charger: async () => undefined }))
     return mount(AppMenu, { global })
   }
   afterEach(() => vi.unstubAllGlobals())

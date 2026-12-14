@@ -8,7 +8,7 @@ import { ConversationJournalisee } from './conversation-journalisee.ts'
 import { ConversationCompatibleOpenAi } from './conversation-openai.ts'
 import { DELAI_DEFAUT_MS, type Fetch } from './http.ts'
 import { AssistantCompatibleOpenAi } from './openai.ts'
-import { chargerPrompt } from './prompts.ts'
+import { avecInstructionsClient, chargerPrompt } from './prompts.ts'
 
 const URL_OPENAI = 'https://api.openai.com/v1'
 const URL_ANTHROPIC = 'https://api.anthropic.com'
@@ -90,11 +90,11 @@ export const creerAssistant = async (configuration: Configuration, options: { fe
  * Même choix pour le port conversationnel (L3-E01) : mêmes réglages `CADRE_ASSISTANT_*`, même mode dégradé. L'événement
  * `assistant_actif` est écrit une seule fois, par `creerAssistant`.
  */
-export const creerConversationnel = async (configuration: Configuration, options: { fetch?: Fetch; langue?: string; journaliser?: Journaliser } = {}): Promise<AssistantConversationnel> => {
+export const creerConversationnel = async (configuration: Configuration, options: { fetch?: Fetch; langue?: string; journaliser?: Journaliser; instructionsClient?: string | undefined } = {}): Promise<AssistantConversationnel> => {
   const r = await lireReglages(configuration)
   if ('inactif' in r) return new ConversationAucune()
   const { fournisseur, cle, url, modeles, delaiMs, maxJetons, sansReflexion } = r
-  const prompt = chargerPrompt(options.langue ?? 'fr', 'conversation')
+  const prompt = avecInstructionsClient(chargerPrompt(options.langue ?? 'fr', 'conversation'), options.instructionsClient)
   const fetcher = options.fetch ?? fetch
   const conversation: AssistantConversationnel = fournisseur === 'anthropic'
     ? new ConversationAnthropic({ url, modele: modeles[NIVEAU_USAGE.conversation], cle: cle as string, delaiMs, maxJetons, sansReflexion, fetch: fetcher, prompt })

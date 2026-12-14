@@ -174,15 +174,17 @@ export const creerAnalyseurSse = (): ((morceau: string) => EvenementFlux[]) => {
 // --- État du panneau mémorisé -------------------------------------------------------------------------------------
 
 export const CLE_STOCKAGE_CHAT = 'cadre_chat'
-export type EtatPanneau = { ouvert: boolean; conversation: string | null }
+/** `sujet` : la clé de sujet de la conversation mémorisée (`sujetDeContexte`) ; absent dans un ancien état. */
+export type EtatPanneau = { ouvert: boolean; conversation: string | null; sujet?: string }
 
 /** Lecture tolérante : le stockage peut manquer ou lever (navigation privée, stockage bloqué) ; valeur par défaut alors. */
 export const lireEtatPanneau = (stockage: Pick<Storage, 'getItem'> | undefined): EtatPanneau => {
   try {
     const brut = stockage?.getItem(CLE_STOCKAGE_CHAT)
     if (brut === null || brut === undefined) return { ouvert: false, conversation: null }
-    const v = JSON.parse(brut) as { ouvert?: unknown; conversation?: unknown }
-    return { ouvert: v.ouvert === true, conversation: typeof v.conversation === 'string' && /^CNV-[0-9a-f]{12}$/.test(v.conversation) ? v.conversation : null }
+    const v = JSON.parse(brut) as { ouvert?: unknown; conversation?: unknown; sujet?: unknown }
+    const sujet = typeof v.sujet === 'string' && /^[A-Za-z0-9:_.-]{1,80}$/.test(v.sujet) ? v.sujet : undefined
+    return { ouvert: v.ouvert === true, conversation: typeof v.conversation === 'string' && /^CNV-[0-9a-f]{12}$/.test(v.conversation) ? v.conversation : null, ...(sujet === undefined ? {} : { sujet }) }
   } catch {
     return { ouvert: false, conversation: null }
   }

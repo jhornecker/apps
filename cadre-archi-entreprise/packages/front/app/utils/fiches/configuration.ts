@@ -76,7 +76,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   },
   regle: {
     bandeau: [code('famille'), code('niveau'), code('force')],
-    attributs: [code('verification'), texte('critere'), { cle: 'applicabilite', format: 'liste' }, texte('source'), code('origine'), nombre('version')],
+    attributs: [code('verification'), texte('critere'), { cle: 'applicabilite', format: 'liste', code: 'categorie' }, texte('source'), code('origine'), nombre('version')],
     sections: [
       entrant('evaluee_sur', ['initiative'], [lien('evaluation', 'lien_evaluation')]),
       entrant('viole', ['nc']),
