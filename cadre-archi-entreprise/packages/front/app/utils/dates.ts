@@ -57,3 +57,6 @@ export const dateRelative = (iso: string, maintenant: Date, langue: string): str
   if (absolu < 365) return l.format(signe * Math.max(1, Math.floor(absolu / 30)), 'month')
   return l.format(signe * Math.floor(absolu / 365), 'year')
 }
+
+/** Les dates ISO d'un texte (`Instance technique du 2026-12-02`) dites au format de l'application (`02/12/2026`) ; le reste du texte est inchangé. */
+export const datesIsoEnTexte = (texte: string): string => texte.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (m, a: string, mo: string, j: string) => (dateIsoVersDate(m) === null ? m : `${j}/${mo}/${a}`))

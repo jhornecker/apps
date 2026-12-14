@@ -144,7 +144,21 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"
         @rendre="rendre++"
-      />
+      >
+        <template
+          v-if="parentCapacite"
+          #autres
+        >
+          <GestesCapacite
+            v-if="parentCapacite"
+            :capacite="parentCapacite"
+            :orpheline="orpheline"
+            :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
+            @change="charger"
+            @supprimee="navigateTo('/capacites')"
+          />
+        </template>
+      </ActionsFiche>
     </div>
     <TuilesDecisionPorte
       v-if="fichePorte && decisionRevue.vue.value && !edition"
@@ -156,14 +170,6 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :libelle="t('export.slide_instance')"
       :corps="{ revue: fiche.id }"
       testid="exporter-slide-instance"
-    />
-    <GestesCapacite
-      v-if="!edition && parentCapacite"
-      :capacite="parentCapacite"
-      :orpheline="orpheline"
-      :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
-      @change="charger"
-      @supprimee="navigateTo('/capacites')"
     />
     <EnteteBudgetInitiative
       v-if="!edition && fiche.type === 'initiative' && extensionActive('budget')"
