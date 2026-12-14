@@ -70,7 +70,7 @@ describe('EditeurSchema : refaire depuis un fichier', () => {
   const monter = async (ecrire: (...a: unknown[]) => unknown, lire: (...a: unknown[]) => unknown = async () => ({ actif: true })) => {
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     const { default: EditeurSchema } = await import('~/components/schemas/EditeurSchema.vue')
-    return mount(EditeurSchema, { props: { vue: vue(), niveau: 'c2', occupe: false, erreur: '', meta: '', initiative: 'INI-001', titreInitiative: 'Portail', niveauxDispo: { c1: true, c2: true } }, global: { plugins: [creerI18n()], stubs: { RechercheApplication: true } } })
+    return mount(EditeurSchema, { props: { vue: vue(), niveau: 'c2', occupe: false, erreur: '', meta: '', objet: 'INI-001', titreObjet: 'Portail', niveauxDispo: { c1: true, c2: true } }, global: { plugins: [creerI18n()], stubs: { RechercheApplication: true } } })
   }
   const bouton = (w: Awaited<ReturnType<typeof monter>>, texte: string) => w.findAll('button').filter((b) => b.text() === texte)[0] ?? w.get('nope')
   const deposer = async (w: Awaited<ReturnType<typeof monter>>, fichier: File) => {

@@ -38,7 +38,10 @@
     "annuelle": "Mise à jour annuelle préconisée (délai réglable dans Paramétrage).",
     "jamais": "jamais",
     "enregistre": "Notation enregistrée : la date de mise à jour est tracée.",
-    "a_revoir": "À revoir"
+    "a_revoir": "À revoir",
+    "marquer": "Marquer comme revue",
+    "sans_changement": "revu sans changement par {nom}, le {le}",
+    "marquer_erreur": "La revue n'a pas pu être enregistrée."
   },
   "nc": {
     "gravite": "Gravité des non-conformités à ouvrir",
@@ -145,7 +148,13 @@
     "tranchee": "tranchée",
     "valider": "Valider le schéma",
     "valider_bloque": "Tranchez d'abord les contradictions ouvertes.",
-    "aucune": "Aucune contradiction ouverte."
+    "aucune": "Aucune contradiction ouverte.",
+    "modifier": "Modifier le schéma",
+    "version": "Dernière version : {version}",
+    "absents": "{n} flux du référentiel absent du schéma | {n} flux du référentiel absents du schéma",
+    "absents_aide": "Le référentiel a changé depuis la dernière version du schéma : rien n'est ajouté sans votre clic.",
+    "ajouter_absents": "Ajouter au schéma",
+    "calcule_par": "référentiel"
   },
   "fonctionnelle": {
     "metier": "Évaluation métier",

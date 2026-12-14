@@ -172,7 +172,7 @@ const noterOnglet = async (
     app = onglet === 'fonctionnelle' ? { ...app, avisFonctionnel: pose } : { ...app, avisTechnique: pose }
     // Rien de changé (avis compris) : rien d'écrit, la date de l'onglet ne bouge pas.
     if (JSON.stringify(app) === JSON.stringify(avant)) return ok(avant)
-    app = onglet === 'fonctionnelle' ? { ...app, revueFonctionnelLe: le } : { ...app, revueTechniqueLe: le }
+    app = onglet === 'fonctionnelle' ? { ...app, revueFonctionnelLe: le, confirmationFonctionnelle: null } : { ...app, revueTechniqueLe: le, confirmationTechnique: null }
     const ecrit = await enregistrer(deps, app, par, noteAction(action, { motif: motifEcriture(motifs) }))
     return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
   })

@@ -60,7 +60,7 @@ const calculEcart = computed(() => {
     <span v-if="entete.ecart !== null"><b
       :class="entete.ecart > 0 ? 'depasse' : 'reste'"
       data-testid="entete-ecart"
-    >{{ f.resteOuDepassement(entete.ecart) }}</b><InfoCalcul
+    >{{ f.resteOuDepassement(entete.ecart) }} {{ t('budget.format.a_l_atterrissage') }}</b><InfoCalcul
       :definition="t('definitions_budget.ecart')"
       :lignes="calculEcart"
       :etiquette="etiquette(t('budget.roadmap.entete.atterrissage'))"

@@ -131,6 +131,7 @@ import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, qualifierDepuisEdb } from './commandes/assistant.ts'
 import { proposerMiseEnPageSchema } from './commandes/schemas-mise-en-page.ts'
 import { reconstruireSchemaDepuisFichier } from './commandes/schemas-import.ts'
+import { enregistrerSchemaApplication, proposerMiseEnPageSchemaApplication, reconstruireSchemaApplicationDepuisFichier } from './commandes/schemas-application.ts'
 import { enregistrerSchema, genererSchema, regenererSchema, retirerCibleSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
 import { importerTranscription } from './commandes/transcription.ts'
@@ -175,6 +176,7 @@ import { exporterSchemaApplication } from './requetes/exporter-schema-applicatio
 import { importerGrapheMarkdownApplication, modifierGrapheApplication, trancherContradictionApplication, validerGrapheApplication } from './commandes/graphe-application.ts'
 import { noterAdequationFonctionnelle, noterAdequationTechnique } from './commandes/noter-adequation.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
+import { marquerAdequationRevue } from './commandes/marquer-adequation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
 import { creerDonneeMaitre } from './commandes/creer-donnee-maitre.ts'
@@ -499,10 +501,14 @@ const composerBase = (deps: DepsApplication) => {
     retenirVerdictsProposesApplication: retenirVerdictsProposesApplication(deps),
     ecarterVerdictProposeApplication: ecarterVerdictProposeApplication(deps),
     exporterSchemaApplication: exporterSchemaApplication(deps),
+    enregistrerSchemaApplication: enregistrerSchemaApplication(deps),
+    proposerMiseEnPageSchemaApplication: proposerMiseEnPageSchemaApplication(deps),
+    reconstruireSchemaApplicationDepuisFichier: reconstruireSchemaApplicationDepuisFichier(deps),
     importerGrapheMarkdownApplication: importerGrapheMarkdownApplication(deps),
     trancherContradictionApplication: trancherContradictionApplication(deps),
     validerGrapheApplication: validerGrapheApplication(deps),
     marquerNotationRevue: marquerNotationRevue(deps),
+    marquerAdequationRevue: marquerAdequationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),
     // Référentiel des technologies et endoflife.date (UX-E10-L2)

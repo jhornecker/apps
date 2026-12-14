@@ -209,6 +209,11 @@ describe('proxy : corps et téléchargements', () => {
     expect(limiteCorps('commandes/reconstruireCirculationDepuisFichier', MAX)).toBe(30 * 1024 * 1024)
     expect(limiteCorps('master-data/DM-01/circulation/import', MAX)).toBe(30 * 1024 * 1024)
     expect(limiteCorps('master-data/DM-01/circulation/propose-layout', MAX)).toBe(1_048_576)
+    // Schéma propre à une application (UX-E22-F08) : mêmes deux formes de chemin, même plafond
+    expect(limiteCorps('commandes/reconstruireSchemaApplicationDepuisFichier', MAX)).toBe(30 * 1024 * 1024)
+    expect(limiteCorps('applications/APP-002/schemas/c2/rebuild-from-file', MAX)).toBe(30 * 1024 * 1024)
+    expect(limiteCorps('applications/APP-002/schemas/c2/propose-layout', MAX)).toBe(1_048_576)
+    expect(limiteCorps('applications/APP-002/schemas/c2', MAX)).toBe(1_048_576)
     expect(limiteCorps('commandes/joindreDocument', MAX)).toBeGreaterThan(MAX * 1.33)
     expect(limiteCorps('/commandes/joindreDocument/', MAX)).toBe(limiteCorps('commandes/joindreDocument', MAX))
     // Idéation : le document joint et le visuel d'une idée ont la même enveloppe que l'API (sinon 413 au-delà de 1 Mo dans le BFF).

@@ -110,6 +110,7 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration (Q3) : le dossier `evaluations/` n'est plus lu ni exporté ; les jeux de démo et les fixtures ont été réécrits au nouveau format.
 - Clés de l'application, **omises tant qu'elles sont vides** : `conformite` (`verdicts`, `familles`, `globale`, `graphe`, `propositions_verdicts`), `avis_fonctionnel`, `avis_technique` (`{ texte, par, le }`), `revue_fonctionnel_le`, `revue_technique_le`.
+- Schéma C1/C2 propre à l'application (UX-E22-F08) : pièce jointe `schema-<niveau>-<APP>.source.md`, même format que la source d'un schéma d'initiative (bloc `json` d'une `SourceSchema`, avec `fluxReferentiel` : empreintes des flux du référentiel connus à la dernière écriture) ; aucun pptx stocké ; aucune migration. Ce nom est refusé à un dépôt manuel sur une application.
 - Notes d'écriture sur l'application : `noterAdequationFonctionnelle`, `noterAdequationTechnique` (une écriture par onglet ; rien de changé, avis compris : aucune écriture et la date ne bouge pas), `modifierGrapheApplication`, `importerGrapheMarkdownApplication`, `trancherContradictionApplication`, `validerGrapheApplication`, `ouvrirNcDepuisVerdict`, `proposerVerdictsApplication`, `retenirVerdictsProposesApplication`, `ecarterVerdictProposeApplication`.
 
 ## Note d'architecture et évaluation datée (UX-E10-L3) — retiré par UX-E19

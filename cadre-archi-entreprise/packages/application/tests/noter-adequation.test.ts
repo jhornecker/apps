@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Application, ObjetId } from '@cadre/domaine'
-import { noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
+import { marquerAdequationRevue, noterAdequationFonctionnelle, noterAdequationTechnique } from '../src/index.ts'
 import { mondeParc } from './parc-fictif.ts'
 import { objets } from './outils.ts'
 
@@ -163,5 +163,39 @@ describe('noterAdequationTechnique', () => {
       niveau: 'moyennement_conforme', explication: 'Question de l\'assistant : la plateforme est-elle utilisée ?', preuve: { source: 'archi.pptx' }, provenance: 'saisi',
     })
     expect(c.verdicts.find((x) => x.regle === 'REG-DON-01')).toMatchObject({ niveau: 'non_applicable', raison: 'Aucune donnée client', le: '2026-12-01' })
+  })
+})
+
+describe('marquerAdequationRevue', () => {
+  const noter = async (m: Monde): Promise<void> => {
+    await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Bon', criteres: { completude: 'complete' }, retenue: { choix: 'proposee' } })
+  }
+
+  it('date l\'onglet, garde qui et quand, ne touche ni aux notes ni à l\'avis ni à l\'autre onglet', async () => {
+    const m = await monde()
+    await noter(m)
+    const avant = await lire(m)
+    const r = await marquerAdequationRevue(m.deps)({ id: 'APP-002', onglet: 'fonctionnelle' })
+    expect(r.ok).toBe(true)
+    const app = await lire(m)
+    expect(app.confirmationFonctionnelle).toMatchObject({ le: '2026-12-06' })
+    expect(app.revueFonctionnelLe).toBe('2026-12-06')
+    expect({ ...app, confirmationFonctionnelle: null, revueFonctionnelLe: avant.revueFonctionnelLe, modifieLe: avant.modifieLe, modifiePar: avant.modifiePar }).toMatchObject({ adequationFonctionnelle: avant.adequationFonctionnelle, avisFonctionnel: avant.avisFonctionnel, revueTechniqueLe: avant.revueTechniqueLe })
+    expect(app.confirmationTechnique).toBeNull()
+  })
+
+  it('refuse un onglet sans note et un onglet inconnu', async () => {
+    const m = await monde()
+    await m.poser(objets.application({ id: 'APP-090', santeTechnique: null, adequationFonctionnelle: null }))
+    expect(await marquerAdequationRevue(m.deps)({ id: 'APP-090', onglet: 'technique' })).toMatchObject({ ok: false, erreur: { detail: 'onglet_non_note' } })
+    expect(await marquerAdequationRevue(m.deps)({ id: 'APP-002', onglet: 'autre' as never })).toMatchObject({ ok: false, erreur: { chemin: 'onglet' } })
+  })
+
+  it('une nouvelle saisie de l\'onglet efface la confirmation', async () => {
+    const m = await monde()
+    await noter(m)
+    await marquerAdequationRevue(m.deps)({ id: 'APP-002', onglet: 'fonctionnelle' })
+    await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Avis revu', criteres: { completude: 'complete' } })
+    expect((await lire(m)).confirmationFonctionnelle).toBeNull()
   })
 })

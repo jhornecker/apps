@@ -16,6 +16,7 @@
 | GET | `/applications/:id/adequacy/functional` | lecture | lireAdequationFonctionnelle | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/adequacy/functional/preview` | apercu | apercuAdequationFonctionnelle | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/adequacy/functional/rate` | commande | noterAdequationFonctionnelle | architecte |
+| POST | `/applications/:id/adequacy/mark-reviewed` | commande | marquerAdequationRevue | architecte |
 | GET | `/applications/:id/adequacy/summary` | lecture | lireSyntheseAdequation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/adequacy/technical` | lecture | lireAdequationTechnique | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/adequacy/technical/preview` | apercu | apercuAdequationTechnique | architecte, decideur, porteur, lecteur, responsable_production |
@@ -32,6 +33,9 @@
 | GET | `/applications/:id/rating/tab` | lecture | lireOngletNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/resolve-contradiction` | commande | trancherContradictionApplication | architecte |
 | POST | `/applications/:id/schema/export` | lecture | exporterSchemaApplication | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/applications/:id/schemas/:niveau` | commande | enregistrerSchemaApplication | architecte |
+| POST | `/applications/:id/schemas/:niveau/propose-layout` | commande | proposerMiseEnPageSchemaApplication | architecte |
+| POST | `/applications/:id/schemas/:niveau/rebuild-from-file` | commande | reconstruireSchemaApplicationDepuisFichier | architecte |
 | POST | `/applications/:id/select-proposals` | commande | retenirPropositionsNotation | architecte |
 | POST | `/applications/:id/select-ratings` | commande | retenirNotes | architecte |
 | GET | `/applications/:id/stack-matches` | lecture | lireCorrespondancesStack | architecte, decideur, porteur, lecteur, responsable_production |
