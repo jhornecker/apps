@@ -9,7 +9,7 @@ export const REFERENCES_MAX = 20
 export const REFERENCES_DEFAUT = 10
 
 /** Suggestion d'un champ de recherche d'objet lié. `date` et `instance` : revues seulement (elles se retrouvent par leur date). */
-export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefined; readonly instance?: string | undefined; readonly code?: string | undefined }
+export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefined; readonly instance?: string | undefined; readonly code?: string | undefined; /** Recherche par synonyme du client : `V360 → CRM` (F03). */ readonly via?: string | undefined }
 
 /** Codes calculés des enjeux (S1, O1.1…), par identifiant : une seule définition, celle du domaine (UX-E20-F08, RG-INI-063). */
 export const codesEnjeuxIndex = async (deps: DepsRequete): Promise<ReadonlyMap<string, string>> => codesEnjeux(await tous(deps.index, 'enjeu'))

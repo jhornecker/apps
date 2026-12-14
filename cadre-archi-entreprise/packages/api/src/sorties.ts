@@ -14,7 +14,7 @@ const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statu
 const ResumeModifiable = Resume.extend({ statutsAtteignables: z.array(z.string()) })
 
 /** Résumé d'objet ; un enjeu porte son code calculé (S1, O1.1). */
-const ResumeAvecCode = Resume.extend({ code: z.string().optional() })
+const ResumeAvecCode = Resume.extend({ code: z.string().optional(), /** Trouvé par un synonyme du client : `V360 → CRM` (UX-E33-F03). */ via: z.string().optional() })
 
 export const SortieResumes = z.array(ResumeAvecCode)
 

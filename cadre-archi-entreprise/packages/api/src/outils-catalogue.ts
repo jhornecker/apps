@@ -48,7 +48,7 @@ export type Outil = { readonly name: string; readonly description: string; reado
 export const OUTILS: readonly Outil[] = [
   {
     name: 'rechercher',
-    description: "Recherche globale en plein texte dans tous les objets de Cadre (initiatives, applications, décisions, enjeux…). Sert à savoir « de quoi parle-t-on » : rend au plus 50 résultats avec identifiant, type et titre. Exemple : rechercher({ texte: \"CRM\" }), puis lire les objets trouvés avec appeler_operation.",
+    description: "Recherche globale en plein texte dans tous les objets de Cadre (initiatives, applications, décisions, enjeux…). Sert à savoir « de quoi parle-t-on » : rend au plus 50 résultats avec identifiant, type et titre. Les synonymes déclarés par le client (ex. « base client », « V360 » pour CRM) sont cherchés aussi : un résultat trouvé ainsi porte `via` (ex. \"V360 → CRM\"). Exemple : rechercher({ texte: \"CRM\" }), puis lire les objets trouvés avec appeler_operation.",
     inputSchema: { type: 'object', properties: { texte: { type: 'string', minLength: 1, maxLength: 200, description: 'Mot ou expression à chercher.' } }, required: ['texte'], additionalProperties: false },
   },
   {

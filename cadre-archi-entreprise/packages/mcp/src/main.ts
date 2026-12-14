@@ -5,7 +5,7 @@ import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-confi
 import { DepotFichiers, lireInstructionsClient } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
-import { assainirChampsJournal, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { analyserSynonymes, assainirChampsJournal, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { fabriqueRegistre } from './composition.ts'
 import { ErreurDemarrageMcp, evenementDemarrage, lireConfigurationMcp } from './configuration.ts'
 import { outilsExposes } from './outils.ts'
@@ -44,7 +44,8 @@ try {
     reindexer().catch(() => console.warn(JSON.stringify({ evenement: 'mcp_reindex_echec' })))
   }, c.reindexationS * 1000).unref()
 
-  const fabrique = fabriqueRegistre({ depot, index, horloge, journal: journalAcces, extensions: c.extensions })
+  const instructionsClient = await lireInstructionsClient(c.racineReferentiel)
+  const fabrique = fabriqueRegistre({ depot, index, horloge, journal: journalAcces, extensions: c.extensions, synonymes: analyserSynonymes(instructionsClient) })
   // UX-E15-F08 : même filtre de domaines que l'API. Une adresse hors domaines est refusée comme un jeton invalide (401 : le serveur MCP n'a qu'un refus) ; le refus est journalisé sans l'adresse.
   const verifier = creerVerificateurJetons(
     { emetteur: c.emetteur, audience: c.audience, claimGroupes: c.claimGroupes, groupes: c.groupes, domainesAutorises: c.domainesAutorises },
@@ -68,7 +69,7 @@ try {
     perimetre: PERIMETRE_V1,
     debit: c.debit,
     origines: c.origines,
-    instructions: instructionsServeurMcp(INSTRUCTIONS, await lireInstructionsClient(c.racineReferentiel)),
+    instructions: instructionsServeurMcp(INSTRUCTIONS, instructionsClient),
   })
   const outils = outilsExposes(fabrique({ utilisateur: () => undefined }).outils, PERIMETRE_V1)
   console.info(JSON.stringify(evenementDemarrage(etat, outils.map((o) => o.nom))))

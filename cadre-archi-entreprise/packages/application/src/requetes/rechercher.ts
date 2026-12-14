@@ -1,4 +1,4 @@
-import { err, objetVisible, ok, type Result } from '@cadre/domaine'
+import { alternativesDeRecherche, err, objetVisible, ok, type GroupeSynonymes, type Result } from '@cadre/domaine'
 import { extensionsActives } from '../extensions.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
@@ -8,15 +8,29 @@ import { codesEnjeuxIndex, type ResumeReference } from './references.ts'
 
 export const RESULTATS_MAX = 50
 
+/** Synonymes du client (UX-E33-F03) : analysés au démarrage depuis `parametrage/assistant.md` ; absents, la recherche reste exacte. */
+export type DepsSynonymes = { synonymes?: readonly GroupeSynonymes[] | undefined }
+
 /** Recherche plein texte (titre, corps, ID) ; entrée bornée, résultats plafonnés. */
 export const rechercher =
-  (deps: DepsRequete) =>
+  (deps: DepsRequete & DepsSynonymes) =>
   async (entree: { texte: string }): Promise<Result<readonly ResumeReference[], ErreurCommande>> => {
     const acces = autoriser(deps, 'rechercher')
     if (!acces.ok) return acces
     const texte = entree.texte.trim()
     if (texte.length < 2 || texte.length > 200) return err(validation('texte', 'longueur_invalide'))
-    const trouvesIndex = await deps.index.rechercher(texte)
+    const exacts = await deps.index.rechercher(texte)
+    // Synonymes du client (F03) : le texte, puis les autres termes du groupe qui le contient. Un résultat déjà trouvé garde sa première trace ;
+    // seul un résultat apporté par un synonyme porte `via`. La visibilité se décide plus bas, sur tous les résultats.
+    const trouvesIndex: ResumeReference[] = [...exacts]
+    const dejaIndex = new Set<string>(exacts.map((r) => r.id))
+    for (const alt of alternativesDeRecherche(deps.synonymes ?? [], texte)) {
+      for (const r of await deps.index.rechercher(alt.terme)) {
+        if (dejaIndex.has(r.id)) continue
+        dejaIndex.add(r.id)
+        trouvesIndex.push({ ...r, via: alt.via })
+      }
+    }
     // Enjeux : le code calculé (O1.1) se cherche comme un titre et accompagne le résultat (UX-E20-F08, S12).
     const codes = await codesEnjeuxIndex(deps)
     const q = texte.toLowerCase()

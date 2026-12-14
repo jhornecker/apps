@@ -1,4 +1,4 @@
-import { Objet, type DecisionId, type EnjId, type ObjetId } from '@cadre/domaine'
+import { analyserSynonymes, Objet, type DecisionId, type EnjId, type ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { decisionsEnAttente, flash, lireFiche, listerObjets, matriceGaps, soumettreDecision, rechercher } from '../src/index.ts'
 import { enjeu, gap } from '../src/contrats/index.ts'
@@ -310,5 +310,29 @@ describe('audit L3', () => {
     )
     const f = await flash(m.deps)()
     expect(f.ok && f.valeur.dette).toEqual({ assumee: 2, subie: 0, enResorption: 1 })
+  })
+})
+
+describe('Rechercher par synonymes du client (UX-E33-F03)', () => {
+  const synonymes = analyserSynonymes('## Synonymes\n- CRM : base client, V360')
+  it('cherche aussi les synonymes du groupe, sans doublon, et marque ce qui vient d\'un synonyme', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.application({ id: 'APP-001', titre: 'CRM Grands comptes' }), objets.application({ id: 'APP-002', titre: 'Portail V360' }), objets.application({ id: 'APP-003', titre: 'Compta' }))
+    const r = await rechercher({ ...m.deps, synonymes })({ texte: 'base client' })
+    expect(r.ok && r.valeur.map((x) => [x.id, x.via])).toEqual([['APP-001', 'CRM'], ['APP-002', 'V360 → CRM']])
+    const direct = await rechercher({ ...m.deps, synonymes })({ texte: 'crm' })
+    expect(direct.ok && direct.valeur.map((x) => [x.id, x.via])).toEqual([['APP-001', undefined], ['APP-002', 'V360 → CRM']])
+  })
+  it('sans synonymes déclarés, la recherche reste exacte', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.application({ id: 'APP-002', titre: 'Portail V360' }))
+    const r = await rechercher(m.deps)({ texte: 'base client' })
+    expect(r.ok && r.valeur).toEqual([])
+  })
+  it('la visibilité ne change pas : un objet masqué par une extension inactive reste masqué même trouvé par synonyme', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.adr({ id: 'ADR-001', titre: 'Choix V360' }), objets.application({ id: 'APP-002', titre: 'Portail V360' }))
+    const r = await rechercher({ ...m.deps, extensions: ['budget'], synonymes })({ texte: 'base client' })
+    expect(r.ok && r.valeur.map((x) => x.id)).toEqual(['APP-002'])
   })
 })

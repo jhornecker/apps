@@ -14,7 +14,7 @@ import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
-import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { analyserSynonymes, assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { NomsPersonnesAnnuaire } from '@cadre/application'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
@@ -84,6 +84,7 @@ try {
   const parametrageEnjeux = new ParametrageEnjeuxFichiers(configuration.racineReferentiel)
   const perimetres = new ParametragePerimetresFichiers(configuration.racineReferentiel)
   const parametrageIdees = new ParametrageIdeesFichiers(configuration.racineReferentiel)
+  const instructionsClient = await lireInstructionsClient(configuration.racineReferentiel)
   const application = {
     correspondancePersonnes,
     ...(annuaire.actif ? { nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) } : {}),
@@ -112,7 +113,9 @@ try {
     assistant: await creerAssistant(source, { journaliser: ecrireLigne }),
     traces: new JournalIaObservable(new JournalIaFichier(configuration.fichierTracesIa), telemetrie),
     // Chat assistant (L3-E01) : même fournisseur et mêmes réglages que `assistant`, conversations par utilisateur hors du référentiel.
-    conversationnel: await creerConversationnel(source, { journaliser: ecrireLigne, instructionsClient: await lireInstructionsClient(configuration.racineReferentiel) }),
+    conversationnel: await creerConversationnel(source, { journaliser: ecrireLigne, instructionsClient }),
+    // Synonymes du client (UX-E33-F03) : section `## Synonymes` du même fichier, analysée une fois.
+    synonymes: analyserSynonymes(instructionsClient),
     conversations,
     // Lots d'écriture (UX-E14) : hors du référentiel, par utilisateur ; sans variable, les routes /lots répondent « fonction inactive ».
     lots: lotsEcriture,
