@@ -180,6 +180,7 @@ import { creerDonneeMaitre } from './commandes/creer-donnee-maitre.ts'
 import { modifierDonneeMaitre } from './commandes/modifier-donnee-maitre.ts'
 import { enregistrerCirculation, retirerCibleCirculation } from './commandes/enregistrer-circulation.ts'
 import { proposerMiseEnPageCirculation } from './commandes/proposer-mise-en-page-circulation.ts'
+import { reconstruireCirculationDepuisFichier } from './commandes/reconstruire-circulation.ts'
 import { restaurerDonneeMaitre, retirerDonneeMaitre } from './commandes/retirer-donnee-maitre.ts'
 import { listerDonneesMaitres, lireDonneeMaitre } from './requetes/donnees-maitres.ts'
 import { modifierTechnologie } from './commandes/modifier-technologie.ts'
@@ -598,6 +599,7 @@ const composerBase = (deps: DepsApplication) => {
     enregistrerCirculation: enregistrerCirculation(deps),
     retirerCibleCirculation: retirerCibleCirculation(deps),
     proposerMiseEnPageCirculation: proposerMiseEnPageCirculation(deps),
+    reconstruireCirculationDepuisFichier: reconstruireCirculationDepuisFichier(deps),
     retirerDonneeMaitre: retirerDonneeMaitre(deps),
     restaurerDonneeMaitre: restaurerDonneeMaitre(deps),
     // Notifications

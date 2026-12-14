@@ -21,7 +21,7 @@ const etatPage = ref<'chargement' | 'erreur' | 'introuvable' | 'pret'>('chargeme
 const fiche = ref<FicheDonneeMaitreApi | null>(null)
 const enregistre = ref(false)
 const modification = ref(false)
-const depuisFiche = (f: FicheDonneeMaitreApi): Maitre[] => f.maitres.map((m) => ({ cle: m.application ?? m.titre ?? '', nom: m.titre ?? m.application ?? '', application: m.application }))
+const depuisFiche = (f: FicheDonneeMaitreApi): Maitre[] => f.maitres.map((m) => ({ cle: m.application ?? m.titre ?? '', nom: m.titre ?? m.application ?? '', application: m.application, nonRattachee: m.application === null }))
 /** Les maîtres suivent les cases cochées dans l'éditeur, avant même l'enregistrement. */
 const maitres = ref<Maitre[]>([])
 let numero = 0
@@ -134,6 +134,10 @@ const modifiee = (): void => {
                 v-if="m.application"
                 class="id"
               >{{ m.application }}</span>
+              <span
+                v-else-if="m.nonRattachee"
+                class="id non-rattachee"
+              >{{ t('donnees_maitres.fiche.non_rattachee') }}</span>
             </li>
           </ul>
           <PastilleMaitre
@@ -187,6 +191,7 @@ const modifiee = (): void => {
 .maitres .nom { font-weight: 700; color: var(--texte); text-decoration: none; }
 .maitres .nom:hover { text-decoration: underline; }
 .maitres .id { font-family: var(--police-mono); font-size: 0.8125rem; padding: 0.05rem 0.4rem; border-radius: var(--rayon-petit); background: var(--surface-douce); border: 1px solid var(--bordure); }
+.maitres .non-rattachee { font-family: inherit; color: var(--texte-secondaire); border-style: dashed; }
 .phrase { display: block; margin-top: 0.3rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .point { display: inline-block; flex: none; width: 0.7rem; height: 0.7rem; border-radius: 3px; vertical-align: -1px; background: var(--statut-brouillon); }
 .point.unique { background: var(--statut-conforme); }
