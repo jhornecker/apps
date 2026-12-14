@@ -85,7 +85,7 @@ describe('RoadmapLignes : vues Simple et Détaillée', () => {
     expect(w.findAll('.barre.lot.suite')).toHaveLength(lots.filter((l) => l.aLaSuite).length)
     const alerte = w.find('.barre.lot.alerte')
     expect(alerte.exists()).toBe(true)
-    expect(alerte.text()).toContain('Socle')
+    expect(alerte.attributes('title')).toContain('Socle')
     expect(alerte.attributes('aria-label')).toContain('Avant le démarrage de l\'initiative')
   })
   it('sans Budget : bandes par priorité, barre pleine, portefeuille dans la barre, aucune situation', () => {

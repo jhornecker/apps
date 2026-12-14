@@ -89,6 +89,7 @@
     "fil": "Instances",
     "seance": "Séance",
     "seance_option": "{id} · {date}",
+    "aucune_seance": "Aucune séance du comité n'est planifiée pour le moment. Planifiez-en une depuis le calendrier des instances.",
     "a_valider": "Mises en production à valider",
     "ajouter": "+ Ajouter une MEP à valider",
     "choisir": "Version à inscrire",

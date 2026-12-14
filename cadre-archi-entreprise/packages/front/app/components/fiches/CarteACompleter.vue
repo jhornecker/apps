@@ -130,7 +130,6 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
           v-if="nbElements > 0 && propositions.length === 0"
           class="nombre"
         >{{ t('a_completer.elements', { n: nbElements }, nbElements) }}</span>
-        {{ t('a_completer.source_unique') }}
       </p>
       <form
         v-if="demandeDocument"
