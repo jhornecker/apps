@@ -23,7 +23,7 @@ const ouvrir = async (): Promise<void> => {
 
 <template>
   <div
-    v-if="gestes.ouvrirNc.raison !== 'extension_inactive'"
+    v-if="gestes.ouvrirNc.raison !== 'extension_inactive' && gestes.ncAOuvrir > 0"
     class="nc"
   >
     <label for="gravite-nc">{{ t('adequation.nc.gravite') }}</label>

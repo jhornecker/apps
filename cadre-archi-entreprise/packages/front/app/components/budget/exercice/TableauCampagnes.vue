@@ -23,7 +23,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ ouvrir: [periode: PeriodeCampagneApi] }>()
 const { t, locale } = useI18n()
-const { formaterK, ecartK } = useFormatBudget()
+const { formaterK, resteOuDepassement } = useFormatBudget()
 
 // RG-VEX-08 : tri par le `Tableau` (clic sur l'en-tête) sur les valeurs portées par chaque ligne ; gestes non triables.
 const colonnes = computed<Colonne[]>(() => (['campagne', 'portee', 'periode', 'etat', 'base', 'retenu', 'ecart', 'gestes'] as const).map((cle) => ({
@@ -113,7 +113,7 @@ const lienCloture = (campagne: string): string => `/arbitrage?exercice=${encodeU
         v-else
         class="n"
         :class="sensEcartCampagne(ligneDe(ligne)?.ecart ?? null)"
-      >{{ ecartK(ligneDe(ligne)?.ecart ?? null) }}</span>
+      >{{ resteOuDepassement(ligneDe(ligne)?.ecart ?? null) }}</span>
     </template>
     <template #cell-gestes="{ ligne }">
       <span

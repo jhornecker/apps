@@ -38,7 +38,9 @@
   "format": {
     "montant_m": "{valeur} M€",
     "montant_k": "{valeur} k€",
-    "montant_e": "{valeur} €"
+    "montant_e": "{valeur} €",
+    "depassement": "dépassement {valeur}",
+    "reste": "reste {valeur}"
   },
   "unite": {
     "k_euros": "k€",

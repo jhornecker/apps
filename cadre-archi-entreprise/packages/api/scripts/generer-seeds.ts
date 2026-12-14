@@ -661,6 +661,14 @@ const conformiteApp002 = {
   // REG-DON-01 (maître des contacts distributeurs : le portail ou le CRM ?) reste non notée : question à poser en revue.
   familles: [{ famille: 'donnees', niveau: 'moyennement_conforme', motif: 'Maître des contacts à confirmer en revue.', par: ARCHI, le: '2026-12-04' }],
   globale: { note: 3, motif: 'Écarts connus sur l\'intégration à l\'ERP.', provenance: 'saisi', par: ARCHI, le: '2026-12-04' },
+  // Demande à l'assistant du 5 décembre : deux règles non notées, une proposée conforme (avec sa preuve), l'autre « à confirmer » (la règle reste non notée).
+  propositionsVerdicts: {
+    demandeeLe: '2026-12-05', demandeePar: ARCHI, modele: 'assistant-demo', versionPrompt: '1',
+    propositions: [
+      { regle: 'REG-BLD-01', statut: 'conforme', explication: 'Les builds passent par la chaîne CI/CD commune.', preuve: preuve(PPTX, 'diapositive 5', 'Pipeline : chaîne CI/CD commune'), etat: 'propose' },
+      { regle: 'REG-DON-01', statut: 'a_confirmer', question: 'Le maître des contacts distributeurs est-il le portail ou le CRM ?', etat: 'propose' },
+    ],
+  },
 }
 const app002 = brut.find((o) => o['id'] === 'APP-002')
 if (app002 === undefined) throw new Error('APP-002 absente')

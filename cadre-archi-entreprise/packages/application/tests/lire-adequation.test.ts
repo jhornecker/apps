@@ -35,6 +35,31 @@ describe('lectures de l\'adéquation', () => {
     if (t.ok) expect(t.valeur.conformite.familles.map((f) => f.famille)).toEqual(['donnees', 'integration'])
   })
 
+  it('propositions de verdicts de l\'assistant : seules celles en attente sont lues, avec le niveau que prendrait le verdict retenu', async () => {
+    const m = await monde()
+    await m.poser(objets.application({
+      id: 'APP-050',
+      conformite: {
+        propositionsVerdicts: {
+          demandeeLe: '2026-12-05', demandeePar: 'a.durand', modele: 'm', versionPrompt: '1',
+          propositions: [
+            { regle: 'REG-INT-01', statut: 'conforme', explication: 'Appels par API.' },
+            { regle: 'REG-INT-02', statut: 'ecart', gravite: 'majeure', explication: 'Fichier plat nocturne.' },
+            { regle: 'REG-DON-01', statut: 'a_confirmer', question: 'Qui est le maître ?' },
+          ],
+        },
+      },
+    }))
+    const t = await lireAdequationTechnique(m.deps)({ id: 'APP-050' })
+    expect(t.ok).toBe(true)
+    if (!t.ok) return
+    expect(t.valeur.propositionsVerdicts).toMatchObject({ demandeeLe: '2026-12-05', enAttente: 3 })
+    expect(t.valeur.propositionsVerdicts?.propositions.map((p) => [p.regle, p.niveau])).toEqual([['REG-INT-01', 'conforme'], ['REG-INT-02', 'non_conforme'], ['REG-DON-01', null]])
+    // Sans demande à l'assistant : aucun bloc.
+    const sans = await lireAdequationTechnique(m.deps)({ id: 'APP-002' })
+    expect(sans).toMatchObject({ ok: true, valeur: { propositionsVerdicts: null, gestes: { propositions: { permis: true } } } })
+  })
+
   it('après écriture : avis, date de l\'onglet, cascade et comptes ; la règle retirée qui porte un verdict reste visible', async () => {
     const m = await monde()
     await noterAdequationTechnique(m.deps)({

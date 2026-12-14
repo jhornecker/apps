@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import IconeInfo from '~/components/socle/IconeInfo.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
 
@@ -13,10 +14,11 @@ import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
 const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
+const engageProjete = computed(() => t('budget.roadmap.entete.engage') + ' ' + formaterK(props.synthese.entete.engage) + ' · ' + t('budget.roadmap.entete.projete') + ' ' + formaterK(props.synthese.entete.projete))
 const k = (v: number | null): string => (v === null ? t('socle.cellule.vide') : formaterK(v))
 
 type LigneCase = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
-type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null }
+type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null; detail?: string }
 
 const ligne = (nature: 'capex' | 'opex', montant: number | null, rouge = false, libelle = t(`budget_ventile.nature.${nature}`)): readonly LigneCase[] =>
   montant === null ? [] : [{ nature, libelle, montant: formaterK(montant), rouge }]
@@ -42,7 +44,7 @@ const cases = computed<readonly CaseBandeau[]>(() => {
     { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(v.budget.total), rouge: false, douce: true, lignes: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)], note: null },
     {
       cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(v.retenus.total), rouge: depasse, douce: false,
-      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null,
+      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null, detail: engageProjete.value,
     },
     { cle: 'reste', titre: t(depasse ? 'budget_ventile.bandeau.depassement' : 'budget_ventile.bandeau.reste'), total: k(v.reste.total), rouge: depasse, douce: false, lignes: [...reste('capex'), ...reste('opex')], note: null },
     {
@@ -62,7 +64,16 @@ const cases = computed<readonly CaseBandeau[]>(() => {
       :class="{ douce: c.douce }"
       :data-testid="`case-${c.cle}`"
     >
-      <span class="k">{{ c.titre }}</span>
+      <span class="k">{{ c.titre }}
+        <span
+          v-if="c.cle === 'reste'"
+          class="info"
+          role="img"
+          :title="t('budget_ventile.bandeau.reste_info')"
+          :aria-label="t('budget_ventile.bandeau.reste_info')"
+          data-testid="reste-info"
+        ><IconeInfo :taille="14" /></span>
+      </span>
       <p
         class="grand"
         :class="{ rouge: c.rouge }"
@@ -81,6 +92,13 @@ const cases = computed<readonly CaseBandeau[]>(() => {
         <span class="montant">{{ l.montant }}</span>
       </p>
       <p
+        v-if="c.detail"
+        class="note"
+        data-testid="engage-projete"
+      >
+        {{ c.detail }}
+      </p>
+      <p
         v-if="c.note !== null"
         class="note"
         data-testid="non-chiffrees"
@@ -95,6 +113,7 @@ const cases = computed<readonly CaseBandeau[]>(() => {
 .cartouche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
 .case { padding: 0.75rem 1.1rem 0.9rem; border-left: 1px solid var(--bordure); min-width: 0; }
 .case:first-child { border-left: 0; }
+.info { display: inline-flex; vertical-align: middle; margin-left: 0.25rem; cursor: help; color: var(--texte-secondaire); }
 .douce { background: var(--surface-douce); }
 .k { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .grand { margin: 0.15rem 0 0.6rem; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
