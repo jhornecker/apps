@@ -40,8 +40,21 @@ const charger = async (): Promise<void> => {
     nbTechnologies.value = 0
   }
 }
-onMounted(charger)
-watch(() => [props.fiche.id, props.fiche.empreinte], () => { void charger() })
+// Îlot de chaque capacité servie (image : colonne « Îlot ») : le parent direct, lu sur la fiche de la capacité.
+const ilots = ref<Readonly<Record<string, string>>>({})
+const chargerIlots = async (): Promise<void> => {
+  const ids = (section(SECTIONS.capacites)?.lignes ?? []).map((l) => l.id)
+  const lus = await Promise.all(ids.map(async (id) => {
+    try {
+      const anc = (await api.lireFiche({ id })).hierarchie?.ancetres ?? []
+      const parent = anc[anc.length - 1]
+      return [id, parent === undefined ? '' : parent.titre] as const
+    } catch { return [id, ''] as const }
+  }))
+  ilots.value = Object.fromEntries(lus)
+}
+onMounted(() => { void charger(); void chargerIlots() })
+watch(() => [props.fiche.id, props.fiche.empreinte], () => { void charger(); void chargerIlots() })
 
 const peutGerer = computed(() => aRole('architecte'))
 const gerable = (cle: string): boolean => peutGerer.value && section(cle)?.gerable !== undefined && section(cle)?.gerable?.inverse !== true
@@ -130,7 +143,7 @@ const termine = (): void => { fermerAjout(); emit('change') }
               {{ t(`fiche.touche_app.colonne.${cle}`) }}
             </th>
             <th scope="col">
-              {{ t('fiche.touche.colonne.statut') }}
+              {{ cle === SECTIONS.capacites ? t('fiche.touche.colonne.ilot') : t('fiche.touche.colonne.statut') }}
             </th>
             <th
               v-for="c in section(cle)!.colonnes"
@@ -148,7 +161,10 @@ const termine = (): void => { fermerAjout(); emit('change') }
             :key="l.id"
           >
             <td><IdLink :id="l.id" /> {{ l.titre }}</td>
-            <td>
+            <td v-if="cle === SECTIONS.capacites">
+              {{ ilots[l.id] ?? '' }}
+            </td>
+            <td v-else>
               <Pill
                 v-if="l.type !== undefined && l.statut !== null"
                 :type="l.type"
