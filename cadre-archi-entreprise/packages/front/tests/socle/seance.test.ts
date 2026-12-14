@@ -148,7 +148,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/redigerCompteRendu', 'POST', { revue: 'REV-2026-09', compteRendu: '## Décisions\n- ok\n- suite' })
     w.unmount()
   })
-  it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Supprimer » désinscrit l\'ADR (sans issue posée)', async () => {
+  it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Retirer de la séance » désinscrit la décision (sans issue posée)', async () => {
     const ligne = (id: string, issue: string | null) => ({ id, type: 'decision', titre: `Titre ${id}`, statut: 'soumise', champs: [{ cle: 'ordre', format: 'nombre', valeur: 1 }, { cle: 'issue', format: 'code', code: 'lien_issue', valeur: issue }] })
     const f = { id: 'REV-2026-09', type: 'instance', statut: 'planifiee', titre: 'DA', brut: {}, sections: [{ cle: 'entrant_inscrit_a_decision', sens: 'entrant', colonnes: [], lignes: [ligne('ADR-002', null), ligne('ADR-006', 'reporte')] }], onglets: [] } as never
     const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
@@ -157,7 +157,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(lignes[0]?.text()).toContain('Titre ADR-002')
     expect(lignes[1]?.text()).toContain('Reporté')
     expect(lignes[1]?.find('button').exists()).toBe(false)
-    await w.find('[aria-label="Retirer ADR-002 de la liste"]').trigger('click')
+    await w.find('[aria-label="Retirer ADR-002 de la séance"]').trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', id: 'ADR-002' })
     w.unmount()

@@ -12,7 +12,7 @@ import { lienFiche } from '~/utils/ids'
 import { decoderPersonne } from '~/utils/personnes'
 
 /**
- * « Nouvelle décision à rendre » (UX-E27-F01, PNG `formulaire-decision`) : trois choses à écrire (la décision, qui décide, les options en une phrase chacune), Cadre déduit le
+ * « Nouvelle décision à rendre » (UX-E29-F01, PNG `formulaire-decision`) : trois choses à écrire (la décision, qui décide, les options en une phrase chacune), Cadre déduit le
  * reste. SIMULÉ : la ligne grise « Cadre a compris » (`comprendrePhrase`) et « Proposer avec l'assistant » (`proposerOptions`) ; les phrases d'option partent dans le corps de la
  * décision (liste « Options », la recommandée en tête de ligne), le serveur ne les lit pas encore. Ce qui est VRAIMENT écrit : le brouillon d'arbitrage puis sa soumission.
  */

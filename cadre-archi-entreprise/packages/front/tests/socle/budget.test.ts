@@ -317,18 +317,17 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
 describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed (INI-012, 664 k€)', () => {
   beforeEach(() => vi.unstubAllGlobals())
 
-  it('l\'en-tête porte le cartouche : 664 k€, 332 k€, 332 k€, 45 k€/an, 3,6 ETP', async () => {
+  it('l\'en-tête porte quatre tuiles : 664 k€, 332 k€ (report en précision), 45 k€/an, 3,6 ETP', async () => {
     installerApi()
     const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
     const dd = (cle: string): string => texte(w.get(`[data-chiffre="${cle}"] dd`))
     expect(dd('cout')).toBe('664 k€')
     expect(dd('part')).toBe('332 k€')
-    expect(dd('report')).toBe('332 k€')
+    expect(w.find('[data-chiffre="report"]').exists()).toBe(false)
     expect(dd('run')).toBe('45 k€/an')
     expect(dd('run')).not.toContain('k€k€')
     expect(dd('charge')).toBe('3,6 ETP')
-    expect(texte(w.get('[data-chiffre="report"] dt'))).toBe('Report 2028')
-    expect(texte(w.get('[data-chiffre="part"] .precision'))).toBe('T3 2027 → T4 2027 · build')
+    expect(texte(w.get('[data-chiffre="part"] .precision'))).toBe('T3 2027 → T4 2027 · build · report 2028 : 332 k€')
     expect(texte(w.get('[data-chiffre="run"] .precision'))).toBe('licences dès T3 2028 · 0 € sur 2027')
     expect(texte(w.get('[data-chiffre="cout"] .precision'))).toBe('4 sous-enveloppes + accompagnement · alloué 664 k€')
   })

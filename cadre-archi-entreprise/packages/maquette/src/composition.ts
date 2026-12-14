@@ -10,6 +10,8 @@ import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-
 import { IDENTITE_SYSTEME } from '../../api/src/planificateur.ts'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
 import { enregistrerRoutesPersonnes } from '../../api/src/routes-personnes.ts'
+import { enregistrerRoutesSchemas } from '../../api/src/routes-schemas.ts'
+import { AssistantImportSimule, lireDiapositiveSimulee } from './import-simule.ts'
 import { creerAnnuaireMaquette, NOM_CLIENT_MAQUETTE } from './donnees-utilisateurs.ts'
 // Écrivains de fichiers du vrai back (xlsx et csv, seulement `fflate` : sans dépendance Node) : l'export de la liste produit de vrais fichiers.
 import { EcrivainCsv, EcrivainXlsx } from '../../adaptateurs/xlsx/src/index.ts'
@@ -26,6 +28,7 @@ import { jouerScenarioAdherences } from './scenario-adherences.ts'
 import { jouerScenarioGaps } from './scenario-gaps.ts'
 import { jouerScenarioInitiatives, jouerScenarioRevueEngagement } from './scenario-initiatives.ts'
 import { jouerScenarioInstances } from './scenario-instances.ts'
+import { jouerScenarioDonneesMaitres } from './scenario-donnees-maitres.ts'
 import { jouerScenarioEquipes } from './scenario-equipes.ts'
 import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
@@ -62,7 +65,7 @@ const ADAPTATEURS_ABSENTS = {
    */
   rendu: {
     schema: () => Promise.resolve(ok(new TextEncoder().encode('pptx-maquette'))), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), deckPorteB: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
-    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'), slideObjet: () => absent('rendu'),
+    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'), slideObjet: () => absent('rendu'), lireDiapositive: () => absent('rendu'),
   } satisfies RenduDocuments,
 }
 
@@ -75,7 +78,10 @@ const LECTEUR_JEU = {
   manifeste: (texte: string): unknown => {
     try {
       const brut: unknown = parse(texte, { schema: 'core' })
-      return typeof brut === 'object' && brut !== null && !Array.isArray(brut) ? versCamelCase(brut) : {}
+      if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return {}
+      // Les clés de `objets` sont des types d'objet (`donnee_maitre`) : elles restent telles quelles, comme dans le vrai adaptateur.
+      const camel = versCamelCase(brut) as Record<string, unknown>
+      return 'objets' in brut ? { ...camel, objets: (brut as Record<string, unknown>)['objets'] } : camel
     } catch {
       return {}
     }
@@ -113,6 +119,9 @@ export const composer = async () => {
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
+  // Import d'une image ou d'une diapo : la seule route qui tourne sur un assistant et une lecture de diapositive SIMULÉS (voir `import-simule.ts`).
+  const routeurImport = creerRouteur()
+  enregistrerRoutesSchemas(routeurImport.serveur, { ...deps, assistant: new AssistantImportSimule(), rendu: { ...deps.rendu, lireDiapositive: lireDiapositiveSimulee } })
   enregistrerRoutesPersonnes(routeur.serveur, { annuaire, horloge, journal: deps.journal, nomClient: NOM_CLIENT_MAQUETTE })
   await jouerScenario(routeur, horloge)
   await jouerScenarioInitiatives(routeur, horloge)
@@ -128,6 +137,7 @@ export const composer = async () => {
   await jouerScenarioLots(routeur, horloge)
   await jouerScenarioMep(routeur, horloge)
   await jouerScenarioIdeation(routeur, horloge)
+  await jouerScenarioDonneesMaitres(routeur, horloge)
   await jouerScenarioRevueEngagement(routeur, horloge)
   await jouerScenarioRapprochement(routeur, horloge)
   // Passage quotidien du planificateur (`systeme`) : archive les idées à l'étude dont la durée de vie est dépassée, sans route (ce n'est pas un geste de personne).
@@ -135,5 +145,5 @@ export const composer = async () => {
   const expiration = await composerUseCases({ ...deps, identite: IDENTITE_SYSTEME }).expirerIdees()
   if (!expiration.ok) throw new Error(`scenario_maquette_ideation: expirerIdees ${JSON.stringify(expiration.erreur)}`)
   horloge.regler('2026-11-29T10:00:00.000Z')
-  return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly Role[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
+  return { deps, routeur, routeurImport, portefeuilles, cas: (id: string, roles: readonly Role[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

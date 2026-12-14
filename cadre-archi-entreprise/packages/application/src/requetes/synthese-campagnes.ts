@@ -107,7 +107,7 @@ export const bandeauPeriode = (s: SyntheseDeCampagne, lignes: readonly LignePeri
  * UX-E04-F21 : la ventilation de l'annuelle. Les non retenues chiffrées sont le groupe « ni retenues ni projetées » de `perimetreAnnuelle` (relu, jamais
  * recopié : la grille et le bandeau ne divergent pas) ; les non chiffrées, `sansBudget` de l'annuelle.
  */
-const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeriode, lignes: readonly LignePeriode[]): VentilationAnnuelle => {
+export const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeriode, lignes: readonly LignePeriode[]): VentilationAnnuelle => {
   const retenues: LigneRetenue[] = charge.lignes.flatMap((l) => {
     const i = charge.initiatives.get(l.initiative)
     return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]

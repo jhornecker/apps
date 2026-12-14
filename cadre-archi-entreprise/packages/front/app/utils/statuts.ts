@@ -2,6 +2,9 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 
 /** Les cinq couleurs de statut de la spec (identiques dans tous les thèmes) et `accent`, la couleur d'accent du thème (pastille « officiel » d'un snapshot). */
 export type CouleurStatut = 'conforme' | 'attente' | 'ecart' | 'nuance' | 'brouillon' | 'accent'
+/** Couleur d'une pastille : un état (`CouleurStatut`) ou un niveau (criticité, priorité, score) en une teinte bleue du clair au foncé (charte des visualisations). */
+export type CouleurNiveau = 'niveau-1' | 'niveau-2' | 'niveau-3'
+export type CouleurPastille = CouleurStatut | CouleurNiveau
 
 /**
  * Couleur d'un niveau d'alerte ou de gravité, la même partout : rouge ou critique → écart, orange ou avertissement → attente, le reste
@@ -31,6 +34,7 @@ const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
   instance: { planifiee: 'attente', ordre_du_jour_valide: 'attente', tenue: 'conforme', close: 'conforme' },
   exercice: { ouvert: 'attente', clos: 'conforme' },
   technologie: { active: 'conforme', retiree: 'brouillon' },
+  donnee_maitre: { active: 'conforme', retiree: 'brouillon' },
   nc: { ouverte: 'ecart', acceptee: 'nuance', en_remediation: 'attente', levee: 'conforme' },
 }
 

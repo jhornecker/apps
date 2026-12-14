@@ -11,7 +11,7 @@ import type { FicheVue } from '~/utils/fiches/types'
 import { nomAffiche } from '~/utils/personnes'
 
 /**
- * « Rendre la décision » et ses suites (UX-E27-F03, PNG `fiche-decision`). À gauche, ce que Cadre appliquerait tout seul (SIMULÉ : affiché, jamais écrit ; décocher une ligne la
+ * « Rendre la décision » et ses suites (UX-E29-F03, PNG `fiche-decision`). À gauche, ce que Cadre appliquerait tout seul (SIMULÉ : affiché, jamais écrit ; décocher une ligne la
  * passe « à la main ») ; à droite, les actions « à faire à la main » proposées par l'assistant (SIMULÉ) : on les garde ou on les retire, on en ajoute une par une phrase dont
  * Cadre tire qui et quand. Ce qui est VRAIMENT écrit : les actions gardées (`gererTacheAdr`) puis la décision (`deciderAdr`, issue « accepte », l'option retenue dans le motif).
  */

@@ -7,7 +7,7 @@ import { actionsProposees, ajouterJours, comprendreAction, comprendrePhrase, opt
 import { messages } from '~/i18n/messages'
 import type { FicheVue } from '~/utils/fiches/types'
 
-/** Le geste de décision (UX-E27, maquette) : options calculées par le serveur, effets simulés, écritures réelles (tâches puis décision). */
+/** Le geste de décision (UX-E29, maquette) : options calculées par le serveur, effets simulés, écritures réelles (tâches puis décision). */
 const ARBITRAGE: ArbitrageBrut = {
   nature: 'dependance_non_tenue', ecartJours: 45,
   options: [

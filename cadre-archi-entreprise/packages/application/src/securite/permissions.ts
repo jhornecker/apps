@@ -265,6 +265,7 @@ export const PERMISSIONS = {
   retirerCibleSchema: ARCHITECTE,
   // Mise en page par l'IA : propose des positions, n'écrit rien
   proposerMiseEnPageSchema: ARCHITECTE,
+  reconstruireSchemaDepuisFichier: ARCHITECTE,
   lireSchema: TOUS,
   // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
   genererDossier: ARCHITECTE,
@@ -510,6 +511,16 @@ export const PERMISSIONS = {
   expirerIdees: ARCHITECTE,
   lireParametrageIdees: ARCHITECTE,
   modifierParametrageIdees: ARCHITECTE,
+  // Données maîtres (UX-E23, LLD § 3.1) : lecture pour tout rôle reconnu, écriture par l'architecte ; l'extension Architecture est exigée dans chaque use case.
+  listerDonneesMaitres: TOUS,
+  lireDonneeMaitre: TOUS,
+  creerDonneeMaitre: ARCHITECTE,
+  modifierDonneeMaitre: ARCHITECTE,
+  enregistrerCirculation: ARCHITECTE,
+  retirerCibleCirculation: ARCHITECTE,
+  proposerMiseEnPageCirculation: ARCHITECTE,
+  retirerDonneeMaitre: ARCHITECTE,
+  restaurerDonneeMaitre: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

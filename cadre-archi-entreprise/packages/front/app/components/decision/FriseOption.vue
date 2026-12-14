@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { BARRES_AUJOURDHUI, libelleFrise, type BarreFrise } from '~/utils/geste-decision'
 
-/** Calendrier de l'option choisie (UX-E27-F02) : huit trimestres, l'initiative d'aujourd'hui puis avec l'option. SIMULÉ : positions d'exemple (voir `utils/geste-decision.ts`). */
+/** Calendrier de l'option choisie (UX-E29-F02) : huit trimestres, l'initiative d'aujourd'hui puis avec l'option. SIMULÉ : positions d'exemple (voir `utils/geste-decision.ts`). */
 const props = defineProps<{ barres: readonly BarreFrise[]; nomA: string; nomB: string }>()
 const { t } = useI18n()
 const colonnes = Array.from({ length: 8 }, (_, i) => i)

@@ -1,5 +1,5 @@
 import type { CodeTime } from '~/utils/capacites'
-import type { CouleurStatut } from '~/utils/statuts'
+import type { CouleurNiveau, CouleurStatut } from '~/utils/statuts'
 import type { Criticite, Priorite, CritereSaisi, OngletNotationApi, CritereProposable, PropositionNotationApi } from '~/api/notation.types'
 
 export type { Criticite, Provenance, ModeNote, Priorite, NiveauFin, CritereSaisi, Axe, OptionRetenue, Trace, SignalRevue, SignalEcran, Marques, TimeLigne, Proposition, AxeNotation, NotationApplication, AxeApercu, ApercuNotation, TechnologieUtilisee, OngletNotationApi, CritereProposable, SourcePropositionApi, CitationNotationApi, PropositionNotationApi, PropositionsNotationApi, ResultatDemandeNotationApi, ValeurImport, LigneImportNotationApi, ApercuImportNotationApi, ResultatImportNotationApi, SyntheseNotationApi, AxeParc, LigneParc, NotationParcApi, Tranche, PointCarte, CarteTimeApi } from '~/api/notation.types'
@@ -39,9 +39,10 @@ export const CRITICITES: readonly Criticite[] = ['basse', 'moyenne', 'haute']
 export const AVIS_FAMILLE = ['conforme', 'ecarts_mineurs', 'ecart_majeur'] as const
 
 /** Couleur de statut d'un classement TIME (pastilles, quadrants) : même code couleur que la maquette 02. */
-export const COULEUR_TIME: Readonly<Record<CodeTime, CouleurStatut>> = { invest: 'conforme', migrate: 'attente', eliminate: 'ecart', tolerate: 'brouillon' }
-export const COULEUR_PRIORITE: Readonly<Record<Priorite, CouleurStatut>> = { haute: 'ecart', moyenne: 'attente', basse: 'brouillon' }
-export const COULEUR_CRITICITE: Readonly<Record<Criticite, CouleurStatut>> = { haute: 'ecart', moyenne: 'attente', basse: 'brouillon' }
+/** Charte des visualisations : le classement TIME est une étiquette, pas un état ; rouge, orange et vert restent réservés aux états. */
+export const COULEUR_TIME: Readonly<Record<CodeTime, CouleurStatut>> = { invest: 'brouillon', migrate: 'brouillon', eliminate: 'brouillon', tolerate: 'brouillon' }
+export const COULEUR_PRIORITE: Readonly<Record<Priorite, CouleurNiveau>> = { haute: 'niveau-3', moyenne: 'niveau-2', basse: 'niveau-1' }
+export const COULEUR_CRITICITE: Readonly<Record<Criticite, CouleurNiveau>> = { haute: 'niveau-3', moyenne: 'niveau-2', basse: 'niveau-1' }
 
 /** Lien vers l'onglet Notation d'une application. */
 export const lienNotation = (id: string): string => `/fiches/${encodeURIComponent(id)}?onglet=notation`

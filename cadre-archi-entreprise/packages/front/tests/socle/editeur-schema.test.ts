@@ -329,6 +329,6 @@ describe('EditeurSchema (composant)', () => {
   it('l\'en-tête dit quel schéma on modifie', async () => {
     const w = await monter(vue())
     expect(w.get('header').text()).toContain('INI-001 · Portail')
-    expect(w.findAll('[role=tab]').map((b) => b.text())).toEqual(['C1 · Contexte', 'C2 · Conteneurs'])
+    expect(w.findAll('[role=tab]').map((b) => b.text())).toEqual(['Schéma général', 'Schéma détaillé'])
   })
 })

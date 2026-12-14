@@ -157,6 +157,7 @@
     "compteur": "{n} revue | {n} revues",
     "perimetre": "lots {lots}",
     "en_cours": "revue en cours",
+    "seance_du": "demandée · séance du {date}",
     "derniere": "dernière revue : {issue} le {date}"
   },
   "decision": {

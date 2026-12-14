@@ -42,6 +42,8 @@ export const CHAMPS_MODIFIABLES = {
   // UX-E10-F07 : graphe et verdicts passent par leurs commandes ; une évaluation validée n'est plus modifiable.
   // UX-E17 : une idée se modifie par `modifierIdee` seulement (le demandeur ou l'architecte, tant qu'elle est à l'étude).
   idee: [],
+  // UX-E23 : le graphe de circulation passe par `enregistrerCirculation`, jamais par la modification de la fiche.
+  donnee_maitre: ['titre', 'domaine', 'description', 'resume'],
   instance: ['titre', 'typeInstance', 'organe', 'portefeuille', 'date', 'dureeMin', 'membres', 'tags', 'corps'],
   // Commandes dédiées (`modifierRegle`, `mettreAJourApplication`) ; listés ici pour que le formulaire ait une seule source.
   regle: ['titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'],
@@ -65,6 +67,7 @@ export const STATUTS_MODIFIABLES = {
   exercice: ['ouvert'],
   technologie: ['active'],
   idee: [],
+  donnee_maitre: ['active'],
   regle: ['brouillon', 'active'],
   application: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'],
 } as const satisfies Record<TypeObjet, readonly string[]>

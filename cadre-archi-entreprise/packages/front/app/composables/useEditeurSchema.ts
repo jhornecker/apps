@@ -159,6 +159,20 @@ export const useEditeurSchema = (vue: VueSchemaApi, niveau: Niveau, proposer?: (
     passe.value.pop()
     proposition.value = null
   }
+  /** Remplace la face courante par `etat` (import d'un fichier) et rend l'état d'avant ; un seul pas d'historique, donc « Annuler » le défait. */
+  const remplacer = (etat: EtatSchema): EtatSchema => {
+    const avant = copie(courant.value)
+    marquer()
+    courant.value = etat
+    selection.value = null
+    return avant
+  }
+  /** Annule un remplacement refusé : l'état d'avant revient sans laisser de pas d'historique. */
+  const retirerRemplacement = (avant: EtatSchema): void => {
+    courant.value = avant
+    passe.value.pop()
+    selection.value = null
+  }
   const miseEnPageClassique = (): void => { marquer(); courant.value = miseEnPage(niveau, courant.value, 0) }
 
   /** Contrôles immédiats des faces à enregistrer (l'actuel, et la cible si elle est modifiée). */
@@ -187,7 +201,7 @@ export const useEditeurSchema = (vue: VueSchemaApi, niveau: Niveau, proposer?: (
     actuel, cible, face, courant, selection, proposition, enCours, modifie, modifieActuel, modifieCible, erreurs, ecart, cadre, typesPermis, aEnregistrer, sansPosition,
     peutAnnuler: computed(() => passe.value.length > 0), peutRetablir: computed(() => futur.value.length > 0),
     basculer, annuler, retablir, marquer, ajouterBoite, majBoite, deplacer, supprimerSelection, proposerFlux, ajouterFlux, majFlux, placerParDefaut,
-    proposerMiseEnPage, appliquerProposition, refuserProposition, miseEnPageClassique,
+    proposerMiseEnPage, appliquerProposition, refuserProposition, miseEnPageClassique, remplacer, retirerRemplacement,
   }
 }
 export type EditeurSchemaEtat = ReturnType<typeof useEditeurSchema>

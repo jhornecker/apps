@@ -1,32 +1,79 @@
 <script setup lang="ts">
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiDonneesMaitres } from '~/api/donnees-maitres'
+import type { FicheDonneeMaitreApi } from '~/api/donnees-maitres.types'
+import DialogueDonneeMaitre from '~/components/donnees-maitres/DialogueDonneeMaitre.vue'
 import EditeurCirculation from '~/components/donnees-maitres/EditeurCirculation.vue'
 import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
-import { applicationsDe, comptesRoles, etatSelon, maitresDe, trouverDonnee, type Maitre } from '~/utils/donnees-maitres-simule'
+import { lireErreurApi } from '~/utils/actions'
+import { etatSelon, type Maitre } from '~/utils/donnees-maitres'
 
-/** Fiche d'une donnée maître (UX-E23-F02, PNG 02 et 02b) : description, domaine, systèmes maîtres, graphe de circulation. Données SIMULÉES. */
+/**
+ * Fiche d'une donnée maître (UX-E23-F02, PNG 02 et 02b) : description, domaine, systèmes maîtres, graphe de circulation. Tout vient du serveur
+ * (maîtres, état, comptes, nombre d'applications, gestes) ; les maîtres suivent ensuite les cases cochées dans l'éditeur, avant même l'enregistrement.
+ */
 const { t } = useI18n()
 const route = useRoute()
-const donnee = computed(() => trouverDonnee(String(route.params['id'])))
+const api = useApiDonneesMaitres()
+const id = computed(() => String(route.params['id']))
+const etatPage = ref<'chargement' | 'erreur' | 'introuvable' | 'pret'>('chargement')
+const fiche = ref<FicheDonneeMaitreApi | null>(null)
+const enregistre = ref(false)
+const modification = ref(false)
+const depuisFiche = (f: FicheDonneeMaitreApi): Maitre[] => f.maitres.map((m) => ({ cle: m.application ?? m.titre ?? '', nom: m.titre ?? m.application ?? '', application: m.application }))
+/** Les maîtres suivent les cases cochées dans l'éditeur, avant même l'enregistrement. */
+const maitres = ref<Maitre[]>([])
+let numero = 0
+const charger = async (): Promise<void> => {
+  numero += 1
+  const moi = numero
+  try {
+    const lu = await api.lireDonneeMaitre({ id: id.value })
+    if (moi !== numero) return
+    fiche.value = lu
+    maitres.value = depuisFiche(lu)
+    etatPage.value = 'pret'
+  } catch (e) {
+    if (moi !== numero) return
+    const code = lireErreurApi(e).code
+    etatPage.value = code === 'objet_introuvable' || code === 'id_invalide' ? 'introuvable' : 'erreur'
+  }
+}
+watch(id, () => { enregistre.value = false; etatPage.value = 'chargement'; void charger() }, { immediate: true })
 watchEffect(() => {
   definirEcran({
-    titre: donnee.value?.nom ?? t('donnees_maitres.titre'),
+    titre: fiche.value?.titre ?? t('donnees_maitres.titre'),
     fil: [{ libelle: t('donnees_maitres.titre'), to: '/donnees-maitres' }],
   })
 })
-/** Les maîtres suivent les cases cochées dans l'éditeur, avant même l'enregistrement. */
-const maitres = ref<Maitre[]>([])
-watch(donnee, (d) => { maitres.value = d === undefined ? [] : maitresDe(d) }, { immediate: true })
+/** Après un enregistrement du graphe : la fiche est relue (révisions, écart, maîtres) et l'éditeur repart de ce que le serveur sert. */
+const apresEnregistrement = async (): Promise<void> => {
+  enregistre.value = true
+  await charger()
+}
+const recharger = async (): Promise<void> => {
+  enregistre.value = false
+  await charger()
+}
 const etat = computed(() => etatSelon(maitres.value.length))
-const comptes = computed(() => (donnee.value === undefined ? { cree: 0, modifie: 0, lit: 0 } : comptesRoles(donnee.value)))
 const phrase = computed(() => (etat.value === 'plusieurs' ? t('donnees_maitres.maitre.phrase_plusieurs', { n: maitres.value.length }) : t(`donnees_maitres.maitre.phrase_${etat.value}`)))
-const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicationsDe(donnee.value)))
+/** Refonte de la clé de l'éditeur : il repart de zéro quand la fiche change de donnée ou de révision. */
+const cleEditeur = computed(() => `${fiche.value?.id ?? ''}-${fiche.value?.titre ?? ''}-${String(fiche.value?.circulation.revision)}-${String(fiche.value?.cible?.revision ?? 'x')}`)
+const modifiee = (): void => {
+  modification.value = false
+  void charger()
+}
 </script>
 
 <template>
+  <Chargement v-if="etatPage === 'chargement'" />
+  <Erreur
+    v-else-if="etatPage === 'erreur' || !fiche"
+    @reessayer="charger"
+  />
   <div
-    v-if="donnee"
+    v-else-if="etatPage === 'pret'"
     class="fiche"
   >
     <div class="titre">
@@ -34,19 +81,36 @@ const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicat
         couleur="nuance"
         :libelle="t('donnees_maitres.agregat')"
       />
-      <span class="resume">{{ t('donnees_maitres.fiche.resume', { applications: t('donnees_maitres.applications', { n: nbApplications }, nbApplications), ...comptes }) }}</span>
+      <Pill
+        v-if="fiche.statut === 'retiree'"
+        couleur="brouillon"
+        :libelle="t('donnees_maitres.fiche.retiree')"
+      />
+      <span class="resume">{{ t('donnees_maitres.fiche.resume', { applications: t('donnees_maitres.applications', { n: fiche.applications }, fiche.applications), ...fiche.comptes }) }}</span>
     </div>
     <Carte>
       <div class="bandeau">
         <section>
-          <h2>{{ t('donnees_maitres.fiche.description') }}</h2>
-          <p>{{ donnee.description }}</p>
+          <h2>
+            {{ t('donnees_maitres.fiche.description') }}
+            <button
+              v-if="fiche.gestes.modifier.permis"
+              type="button"
+              class="stylo"
+              :aria-label="t('donnees_maitres.fiche.modifier')"
+              :title="t('donnees_maitres.fiche.modifier')"
+              @click="modification = true"
+            >
+              {{ t('donnees_maitres.fiche.stylo') }}
+            </button>
+          </h2>
+          <p>{{ fiche.description }}</p>
         </section>
         <section>
           <h2>{{ t('donnees_maitres.fiche.domaine') }}</h2>
           <Pill
             couleur="brouillon"
-            :libelle="donnee.domaine"
+            :libelle="fiche.domaine"
           />
         </section>
         <section>
@@ -85,16 +149,23 @@ const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicat
       class="alerte"
       role="note"
     >
-      {{ t('donnees_maitres.fiche.alerte_plusieurs', { n: maitres.length, nom: donnee.nom }) }}
+      {{ t('donnees_maitres.fiche.alerte_plusieurs', { n: maitres.length, nom: fiche.titre }) }}
     </p>
     <EditeurCirculation
-      :key="donnee.id"
-      :donnee="donnee"
+      :key="cleEditeur"
+      :fiche="fiche"
+      :enregistre="enregistre"
       @maitres="maitres = $event"
+      @enregistre="apresEnregistrement"
+      @recharger="recharger"
     />
-    <p class="simulee">
-      {{ t('donnees_maitres.simulee') }}
-    </p>
+    <DialogueDonneeMaitre
+      v-if="modification"
+      :domaines="[]"
+      :donnee="fiche"
+      @ferme="modification = false"
+      @enregistre="modifiee"
+    />
   </div>
   <Carte v-else>
     <p>{{ t('donnees_maitres.fiche.introuvable') }}</p>
@@ -121,6 +192,7 @@ const nbApplications = computed(() => (donnee.value === undefined ? 0 : applicat
 .point.unique { background: var(--statut-conforme); }
 .point.plusieurs { background: var(--statut-attente); }
 .alerte { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
-.simulee { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); font-style: italic; }
+.stylo { margin-inline-start: 0.4rem; padding: 0 0.35rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); font: inherit; text-transform: none; letter-spacing: normal; cursor: pointer; }
+.stylo:hover { border-color: var(--couleur-accent); }
 @media (max-width: 760px) { .bandeau { grid-template-columns: 1fr; } }
 </style>

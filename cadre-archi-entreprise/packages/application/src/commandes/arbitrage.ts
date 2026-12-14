@@ -102,7 +102,7 @@ export const creerArbitrage = async (
     'decision',
     (id) => ({
       id, type: 'decision', typeDecision: 'arbitrage', statut: 'brouillon', titre: `Arbitrage ${a} / ${b}`,
-      decideur: entree.decideur?.trim() || 'comite_portefeuille', portefeuille: entree.portefeuille ?? null, corps: texte, arbitrage,
+      decideur: entree.decideur?.trim() || 'Comité de portefeuille', portefeuille: entree.portefeuille ?? null, corps: texte, arbitrage,
       liens: [...[a, b].map((cible) => ({ type: 'decide_pour', cible, bloquant: false, requisAvant: null })), ...inscription],
       generePar: redige ? 'assistant' : null, creeLe: deps.horloge.aujourdhui(), creePar: auteur,
     }),

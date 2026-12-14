@@ -5,7 +5,7 @@ import TexteAvecIds from '~/components/socle/TexteAvecIds.vue'
 import { LIGNES_EFFET, type OptionGeste } from '~/utils/geste-decision'
 
 /**
- * Les options d'un arbitrage, côte à côte (UX-E27-F02, PNG `fiche-decision`) : recommandée en vert léger, choisie en contour ambre, un clic sur une colonne la choisit.
+ * Les options d'un arbitrage, côte à côte (UX-E29-F02, PNG `fiche-decision`) : recommandée en vert léger, choisie en contour ambre, un clic sur une colonne la choisit.
  * Les chiffres sont des effets d'exemple (SIMULÉ, `utils/geste-decision.ts`) ; la colonne « Aujourd'hui » est un état d'exemple.
  */
 const props = defineProps<{ options: readonly OptionGeste[]; autres: readonly OptionGeste[]; choisie: string | null; figee: boolean }>()

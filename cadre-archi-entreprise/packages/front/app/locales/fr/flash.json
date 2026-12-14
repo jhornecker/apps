@@ -1,7 +1,7 @@
 {
   "pourcentage": "{n} %",
   "jours": "{n} j",
-  "dette_assumee": "assumée (non-conformités acceptées par ADR)",
+  "dette_assumee": "assumée (non-conformités acceptées par décision d'architecture)",
   "dette_subie": "subie (NC ouvertes)",
   "dette_resorption": "en résorption",
   "profil": {
@@ -125,7 +125,7 @@
   "instance": {
     "comite_portefeuille": "Comité de portefeuille",
     "comite_dsi": "Comité DSI",
-    "revue_architecture": "Revue d'architecture",
+    "revue_architecture": "Design Authority",
     "comite_investissement": "Comité d'investissement"
   },
   "echeance": {

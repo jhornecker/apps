@@ -22,10 +22,10 @@
     "libelle": "Effort relatif",
     "choisir": "Taille {note}",
     "effacer_taille": "Effacer la taille",
-    "aide": "Effort relatif pour la réaliser (1 petite, 8 très grosse) : elle divise le coût du retard dans le score {wsjf}."
+    "aide": "Effort relatif pour la réaliser (1 petite, 8 très grosse) : elle divise le coût du retard dans le score de priorité."
   },
   "wsjf": {
-    "sigle": "WSJF*",
+    "sigle": "Score de priorité",
     "traduction": "Weighted Shortest Job First : priorité au travail le plus court, pondérée par le coût du retard",
     "renvoi": "* {traduction}"
   },
@@ -52,12 +52,12 @@
     "qualification": "Qualification (réponses validées)",
     "sur_dix": "{n} / 10",
     "valeur": "Valeur (moyenne des notes saisies)",
-    "cout_du_retard": "Coût du retard {wsjf} (valeur métier + urgence + risque)",
+    "cout_du_retard": "Coût du retard (valeur métier + urgence + risque)",
     "taille": "Effort relatif",
     "cout_du_retard_court": "Coût du retard (valeur + urgence + risque)",
     "score_court": "Score de priorité proposé (coût du retard ÷ effort)",
     "moyenne_de": "Valeur (moyenne des {n} notes saisies) | Valeur (moyenne de la note saisie) | Valeur (moyenne des {n} notes saisies)",
-    "score": "Score {wsjf} proposé",
+    "score": "Score de priorité proposé",
     "sur_cinq": "{valeur} / 5",
     "partielles": "Aucune note sur 4 : la valeur n'est pas calculée. | {n} note sur 4 : la moyenne porte sur les notes saisies. | {n} notes sur 4 : la moyenne porte sur les notes saisies.",
     "toutes": "Les quatre notes sont saisies.",
@@ -92,10 +92,12 @@
     "filtre": "Portefeuille",
     "tous": "Tous",
     "sans_portefeuille": "Sans portefeuille",
-    "plein": "plein : planifiée",
+    "separateur_legende": " ; ",
+    "legende_plus": "Dans le nuage : autres portefeuilles, médiane et seuil",
+    "plein": "plein : retenue",
     "plein_annuelle": "plein : retenue ou planifiée",
-    "creux": "creux : non retenue",
-    "creux_annuelle": "creux : ni retenue ni planifiée",
+    "creux": "contour : non retenue",
+    "creux_annuelle": "contour : ni retenue ni planifiée",
     "svg_titre": "Initiatives de la campagne placées par coût total (abscisse) et valeur sur 5 (ordonnée)",
     "axe_cout": "Coût total (k€)",
     "axe_valeur": "Valeur (sur 5)",
@@ -103,7 +105,7 @@
     "seuil": "valeur {seuil}",
     "quadrant_effectif": "{nom} ({n})",
     "quadrant": {
-      "quick_wins": "Quick wins",
+      "quick_wins": "Gains rapides",
       "projets_majeurs": "Projets majeurs",
       "petits_gains": "Petits gains",
       "a_questionner": "À questionner"

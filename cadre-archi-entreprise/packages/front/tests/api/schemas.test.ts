@@ -29,10 +29,12 @@ describe('client schémas : éditeur', () => {
     await api.enregistrerSchema({ initiative: 'INI-001', niveau: 'c2', face: 'cible', revision: 4, contenu })
     await api.retirerCibleSchema({ initiative: 'INI-001', niveau: 'c2' })
     await api.proposerMiseEnPageSchema({ initiative: 'INI-001', niveau: 'c2', contenu, consigne: 'à droite', precedente: [{ cle: 'a', x: 10, y: 20 }] })
+    await api.reconstruireSchemaDepuisFichier({ initiative: 'INI-001', niveau: 'c2', fichier: 'iVBORw==', diapositive: 3, consigne: 'sans légendes' })
     expect(t.appels.map((a) => [a.methode, a.chemin, a.corps])).toEqual([
       ['PATCH', 'initiatives/INI-001/schemas/c2', { face: 'cible', revision: 4, contenu }],
       ['DELETE', 'initiatives/INI-001/schemas/c2/target', undefined],
       ['POST', 'commandes/proposerMiseEnPageSchema', { initiative: 'INI-001', niveau: 'c2', contenu, consigne: 'à droite', precedente: [{ cle: 'a', x: 10, y: 20 }] }],
+      ['POST', 'commandes/reconstruireSchemaDepuisFichier', { initiative: 'INI-001', niveau: 'c2', fichier: 'iVBORw==', diapositive: 3, consigne: 'sans légendes' }],
     ])
   })
 })

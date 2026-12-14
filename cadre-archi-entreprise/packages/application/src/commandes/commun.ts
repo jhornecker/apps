@@ -207,7 +207,7 @@ export const inscriptionProchaineSeance = async (deps: DepsEcriture, decision: P
 export const prochainId = async (depot: DepotObjets, type: Exclude<TypeObjet, 'instance' | 'regle'>): Promise<string> => {
   let max = 0
   for (const o of await depot.lister(type)) max = Math.max(max, numeroFinal(o.id))
-  const largeur = type === 'gap' || type === 'enjeu' || type === 'capacite' ? 2 : 3
+  const largeur = type === 'gap' || type === 'enjeu' || type === 'capacite' || type === 'donnee_maitre' ? 2 : 3
   return `${PREFIXE_PAR_TYPE[type]}-${String(max + 1).padStart(largeur, '0')}`
 }
 

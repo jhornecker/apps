@@ -23,7 +23,18 @@ const aRisque = computed(() => new Set(props.carte.alertes.criticiteARisque.map(
 const libelleTime = (time: string): string => t(`code.time.${time}`)
 const libelleGaps = (c: CelluleCarte): string => t(`capacites.legende.gaps.${niveauGaps(c.gapsOuverts)}`)
 const libelleCouverture = (c: CelluleCarte): string => t(`capacites.legende.couverture.${c.couverture}`)
+/** Charte des visualisations : un état se dit toujours avec un pictogramme et un mot, jamais par la couleur seule. */
+const PICTO = { conforme: '✓', attente: '▲', ecart: '⛔' } as const
+const etat = (c: CelluleCarte): string | null => {
+  const couleur = couleurCellule(props.mode, c)
+  return props.mode === 'time' || !(couleur in PICTO) ? null : `${PICTO[couleur as keyof typeof PICTO]}${props.mode === 'gaps' ? '' : ` ${libelleCouverture(c)}`}`
+}
 const mention = (c: CelluleCarte): string => {
+  const base = mentionDetail(c)
+  const e = etat(c)
+  return e === null ? base : props.mode === 'gaps' ? `${e} ${base}` : t('capacites.mention_etat', { etat: e, detail: base })
+}
+const mentionDetail = (c: CelluleCarte): string => {
   if (props.mode === 'time') return c.time === null ? t('capacites.sans_classement') : `${c.nbApplications} · ${libelleTime(c.time)}`
   if (props.mode === 'gaps') return t('capacites.gaps_ouverts', { n: c.gapsOuverts }, c.gapsOuverts)
   if (c.couverture === 'redondante') return t('capacites.redondante_applis', { n: c.nbApplications })

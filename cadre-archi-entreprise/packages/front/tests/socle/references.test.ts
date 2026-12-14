@@ -180,7 +180,7 @@ describe('ReferenceRecherche', () => {
     const w = monter({ types: ['instance'], statuts: ['planifiee'] })
     await taper(w, '3 décembre')
     expect(w.find('[role="option"]').text()).toContain('3 décembre 2026')
-    expect(w.find('[role="option"]').text()).toContain('Design authority')
+    expect(w.find('[role="option"]').text()).toContain('Design Authority')
     w.unmount()
   })
 

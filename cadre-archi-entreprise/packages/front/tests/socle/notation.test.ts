@@ -284,15 +284,17 @@ describe('carte TIME (F09)', () => {
     expect(b.etiquette.x).toBeGreaterThan(b.cx + b.r)
   })
 
-  it('SVG : une bulle par point en lien vers l’onglet Notation, anneau sur l’écart (détail à l’infobulle), point « à revoir », couleur par mode', async () => {
+  it('SVG : une bulle par point en lien vers l’onglet Notation, écart et « à revoir » dans l’infobulle, couleur par niveau', async () => {
     const w = mount(CarteTimeSvg, { props: { points: carte.points, mode: 'criticite' }, global: global() })
     expect(w.findAll('a.app-lien')).toHaveLength(8)
     const a001 = w.find('[data-app="APP-001"]')
     expect(a001.attributes('href')).toBe('/fiches/APP-001?onglet=notation')
-    expect(a001.find('.anneau').exists()).toBe(true)
-    expect(a001.find('title').text()).toContain('décidé Migrate')
+    expect(a001.find('.anneau').exists()).toBe(false)
+    expect(a001.find('title').text()).toContain('décidé Migrer')
     expect(a001.find('.ecart-lib').exists()).toBe(false)
-    expect(a001.find('.revoir').exists()).toBe(true)
+    expect(a001.find('.revoir').exists()).toBe(false)
+    expect(w.findAll('rect.q')).toHaveLength(4)
+    expect(w.find('linearGradient').exists()).toBe(true)
     expect(a001.find('.bulle').classes()).toContain('t-haute')
     expect(w.find('[data-app="APP-004"] .bulle').classes()).toContain('inconnu')
     expect(w.html()).not.toContain('style=')
@@ -302,13 +304,15 @@ describe('carte TIME (F09)', () => {
     expect(navigateTo).toHaveBeenCalledWith('/fiches/APP-001?onglet=notation')
   })
 
-  it('légende, tableau équivalent et panneaux : contenu rendu par le serveur', () => {
+  it('légende, tableau équivalent et panneaux : contenu rendu par le serveur', async () => {
     const l = mount(LegendeCarteTime, { props: { legende: carte.legende, mode: 'fin' }, global: global() })
     expect(l.text()).toContain('Fin de support ≤ 2027')
-    expect(l.text()).toContain('3\u202f000 utilisateurs')
-    // Légende à l'échelle du dessin : à 0,5, la bulle de 3 000 utilisateurs (rayon 30,1) mesure 31,1 px.
-    const petite = mount(LegendeCarteTime, { props: { legende: carte.legende, mode: 'fin', echelle: 0.5 }, global: global() })
-    expect(petite.findAll('svg.taille').at(-1)?.attributes('width')).toBe('31.1')
+    // Charte : une ligne, cinq éléments au plus ; tailles, contour, forcé et à revoir dans l'infobulle « i ».
+    expect(l.findAll('.couleurs > span').length + 1).toBeLessThanOrEqual(5)
+    expect(l.text()).toContain('taille de la bulle = nombre d\'utilisateurs')
+    await l.get('.infobulle').trigger('mouseenter')
+    expect(l.get('[role="tooltip"]').text()).toContain('3\u202f000 utilisateurs')
+    expect(l.get('[role="tooltip"]').text()).toContain('TIME forcé')
     const tab = mount(TableauCarteTime, { props: { points: carte.points, tranches: carte.legende.tranches }, global: global() })
     expect(tab.findAll('tbody tr')).toHaveLength(8)
     expect(tab.text()).toContain('s.o.')
@@ -322,8 +326,8 @@ describe('carte TIME (F09)', () => {
     const pan = mount(PanneauxCarteTime, { props: { carte }, global: global() })
     expect(pan.text()).toContain('Application mobile terrain')
     expect(pan.text()).toContain('proposée 4, à retenir')
-    expect(pan.text()).toContain('Proposé : Eliminate')
-    expect(pan.text()).toContain('Décidé : Migrate')
+    expect(pan.text()).toContain('Proposé : Décommissionner')
+    expect(pan.text()).toContain('Décidé : Migrer')
     // Audit M3 : une note proposée par l'assistant pour un axe manquant est celle qu'il reste à retenir.
     const avecAssistant = { ...carte, nonPlacees: carte.nonPlacees.slice(0, 1).map((p) => ({ ...p, manques: [{ axe: 'sante' as const, proposee: null, assistant: null }, { axe: 'adequation' as const, proposee: null, assistant: 4 }] })) }
     const texte = mount(PanneauxCarteTime, { props: { carte: avecAssistant }, global: global() }).text()

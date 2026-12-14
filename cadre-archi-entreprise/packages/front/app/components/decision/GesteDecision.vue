@@ -10,7 +10,7 @@ import { optionsDeLArbitrage, type ArbitrageBrut } from '~/utils/geste-decision'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
- * Le geste de décision sur la fiche d'un arbitrage (UX-E27-F02 et F03, PNG `fiche-decision`) : bandeau ambre, options côte à côte, calendrier de l'option choisie, avis et
+ * Le geste de décision sur la fiche d'un arbitrage (UX-E29-F02 et F03, PNG `fiche-decision`) : bandeau ambre, options côte à côte, calendrier de l'option choisie, avis et
  * document, puis « Rendre la décision » avec ses suites. Les options viennent du serveur (`arbitrage.options`) ; leurs effets sont SIMULÉS (`utils/geste-decision.ts`).
  */
 const props = defineProps<{ fiche: FicheVue }>()

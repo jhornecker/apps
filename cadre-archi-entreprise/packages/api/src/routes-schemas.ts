@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { FORMATS_DOSSIER } from '@cadre/application'
+import { FORMATS_DOSSIER, PPTX_MAX_OCTETS } from '@cadre/application'
 import { CleElement, IniId, PieceJointe, ContenuSchema, DateIso, Disposition, NiveauSchema, ModeEchange, OrigineSchema, SourceSchema, ok } from '@cadre/domaine'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
@@ -69,6 +69,15 @@ export const enregistrerRoutesSchemas = (serveur: FastifyInstance, deps: DepsRou
     z.object({ degrade: z.boolean(), positions: z.array(Position), explication: z.string() }),
     (c, e) => c.proposerMiseEnPageSchema({ initiative: e.initiative, niveau: e.niveau, contenu: e.contenu, consigne: e.consigne, precedente: e.precedente }),
     { bodyLimit: 256 * 1024, config: limiteStricte(10, 60_000) },
+  )
+  // Refaire le schéma depuis une image ou une diapositive (§ 2.9) : fichier en base64 dans le corps (30 Mo, propre à la route), jamais stocké,
+  // rien n'est écrit ; appel du modèle d'analyse, donc 5 par minute
+  commande(
+    serveur, deps, 'reconstruireSchemaDepuisFichier',
+    strict({ initiative: IniId, niveau: NiveauSchema, fichier: z.string().min(1).max(Math.ceil((PPTX_MAX_OCTETS * 4) / 3) + 8), diapositive: optionnel(z.number().int().min(1).max(1000)), consigne: optionnel(z.string().max(500)) }),
+    z.object({ contenu: ContenuSchema, marques: z.record(z.string(), z.array(z.string())), rapprochees: z.array(z.string()), explication: z.string() }),
+    (c, e) => c.reconstruireSchemaDepuisFichier({ initiative: e.initiative, niveau: e.niveau, fichier: e.fichier, diapositive: e.diapositive, consigne: e.consigne }),
+    { bodyLimit: 30 * 1024 * 1024, config: limiteStricte(5, 60_000) },
   )
   lecture(serveur, deps, '/initiatives/:initiative/schemas/:niveau', entreeLecture, sortieLecture, lireUnSchema)
   lecture(serveur, deps, '/schemas/:initiative/:niveau', entreeLecture, sortieLecture, lireUnSchema)

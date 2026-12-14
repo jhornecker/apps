@@ -8,7 +8,7 @@ import { lienFiche } from '~/utils/ids'
 import { libellePersonne } from '~/utils/personnes'
 
 /**
- * Les points de la séance, un par décision à rendre (UX-E27-F04, PNG `seance`) : la question, qui tranche, les options et la recommandée, avec « Rendre la décision » (ouvre la
+ * Les points de la séance, un par décision à rendre (UX-E29-F04, PNG `seance`) : la question, qui tranche, les options et la recommandée, avec « Rendre la décision » (ouvre la
  * fiche, où se tranche) et « Retirer de la séance ». Lecture des fiches par `lireFiche` ; les options sont celles du serveur, leurs effets SIMULÉS ne sont pas montrés ici.
  * Durée par point, « Démarrer la séance » et dossier complet ou incomplet n'existent pas encore (non montrés).
  */

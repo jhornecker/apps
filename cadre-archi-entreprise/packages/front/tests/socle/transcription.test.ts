@@ -185,11 +185,11 @@ describe('PropositionsTranscription', () => {
     expect(w.text()).toContain('1 action ajoutée à la revue.')
   })
 
-  it('« Commenter l\'ADR avec ce passage » importe le segment cité', async () => {
+  it('« Commenter la décision d\'architecture avec ce passage » importe le segment cité', async () => {
     const w = monterPropositions()
     await flushPromises()
     reponses['commandes/importerCommentaires'] = { importes: [{}], ignores: [] }
-    await w.findAll('button').find((b) => b.text() === 'Commenter l\'ADR avec ce passage')?.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Commenter la décision d\'architecture avec ce passage')?.trigger('click')
     await flushPromises()
     expect(appels[0]).toEqual({ url: 'commandes/importerCommentaires', corps: { revue: 'REV-2026-12', commentaires: [{ objet: 'ADR-001', segments: [2] }] } })
     expect(w.text()).toContain('Commentaire ajouté.')

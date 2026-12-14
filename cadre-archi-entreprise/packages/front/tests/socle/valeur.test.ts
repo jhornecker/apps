@@ -128,12 +128,12 @@ describe('taille WSJF', () => {
     expect(l.emitted('taille')).toBeUndefined()
     expect(l.find('[aria-labelledby="axe-taille"]').findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
   })
-  it('l\'astérisque de WSJF renvoie à sa traduction, dans la carte Calculé et dans l\'aide de la taille', () => {
+  it('le score de priorité s\'écrit en clair, dans la carte Calculé et dans l\'aide de la taille', () => {
     const w = mount(CalculValeur, { props: { apercu: F.apercu, taille: 3 }, global: global() })
-    expect(w.findAll('dt').map((d) => d.text())).toEqual(['Valeur (moyenne des notes saisies)', 'Coût du retard WSJF* (valeur métier + urgence + risque)', 'Effort relatif', 'Score WSJF* proposé'])
-    expect(w.find('.renvoi').text()).toBe('* Weighted Shortest Job First : priorité au travail le plus court, pondérée par le coût du retard')
+    expect(w.findAll('dt').map((d) => d.text())).toEqual(['Valeur (moyenne des notes saisies)', 'Coût du retard (valeur métier + urgence + risque)', 'Effort relatif', 'Score de priorité proposé'])
+    expect(w.find('.renvoi').exists()).toBe(false)
     const a = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, taille: 3, modifiable: true }, global: global() })
-    expect(a.text()).toContain('dans le score WSJF*.')
+    expect(a.text()).toContain('dans le score de priorité.')
   })
 })
 

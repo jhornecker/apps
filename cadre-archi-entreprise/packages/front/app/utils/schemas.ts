@@ -40,6 +40,8 @@ export type ResultatSchemaApi = { degrade: boolean; source: SourceApi; pieces: P
 export type ResultatEnregistrementApi = { source: SourceApi; pieces: PieceApi[]; revision: number }
 export type PositionApi = { cle: string; x: number; y: number }
 export type PropositionMiseEnPageApi = { degrade: boolean; positions: PositionApi[]; explication: string }
+/** Schéma refait depuis une image ou une diapositive : contenu complet (boîtes positionnées, flux), marques demandées (aucune ici), clés rapprochées du référentiel par le serveur. Rien n'est écrit. */
+export type PropositionImportApi = { contenu: { elements: ElementApi[]; relations: RelationApi[] }; marques: Record<string, string[]>; rapprochees: string[]; explication: string }
 
 /** Texte coupé à `max` caractères avec « … » (les formes du schéma ont une largeur fixe). */
 export const couper = (texte: string, max: number): string => (texte.length > max ? `${texte.slice(0, max - 1)}…` : texte)

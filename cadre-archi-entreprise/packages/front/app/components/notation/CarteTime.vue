@@ -4,6 +4,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
+import IconeInfo from '~/components/socle/IconeInfo.vue'
+import Infobulle from '~/components/socle/Infobulle.vue'
 import CarteTimeSvg from '~/components/notation/CarteTimeSvg.vue'
 import LegendeCarteTime from '~/components/notation/LegendeCarteTime.vue'
 import PanneauxCarteTime from '~/components/notation/PanneauxCarteTime.vue'
@@ -132,6 +134,20 @@ const changerMode = (cle: string): void => {
     </div>
     <div class="grille">
       <Carte :titre="t('notation.carte.titre')">
+        <template #action>
+          <Infobulle
+            :titre="t('notation.carte.time_bulle_titre')"
+            :liste="[t('notation.time_bulle.invest'), t('notation.time_bulle.migrate'), t('notation.time_bulle.tolerate'), t('notation.time_bulle.eliminate')]"
+            alignement="droite"
+          >
+            <span
+              class="time-info"
+              :aria-label="t('notation.carte.time_bulle_titre')"
+            >
+              <IconeInfo :taille="16" />
+            </span>
+          </Infobulle>
+        </template>
         <p class="aide">
           {{ t('notation.carte.titre_aide') }}
         </p>

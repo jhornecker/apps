@@ -1,5 +1,5 @@
 /**
- * Le geste de décision (UX-E27, PNG figés le 14 décembre 2026, dossier projet `usabilite/geste-decision/`) : SIMULÉ dans la maquette.
+ * Le geste de décision (UX-E29, PNG figés le 14 décembre 2026, dossier projet `usabilite/geste-decision/`) : SIMULÉ dans la maquette.
  *
  * Le serveur calcule déjà la liste des options d'un arbitrage (`arbitrage.options`), pas leurs effets. Ce module fabrique, à partir de ce que la fiche
  * contient (nature, écart, options, initiatives), les effets d'exemple, la lecture d'une phrase d'option, les actions proposées par l'assistant et le

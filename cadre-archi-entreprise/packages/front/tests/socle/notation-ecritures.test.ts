@@ -136,16 +136,18 @@ describe('carte TIME et navigation (m10, g)', () => {
     expect(definirEcran).toHaveBeenLastCalledWith({})
   })
 
-  it('bascule Carte / Liste : l’URL porte ?vue=liste et la liste remplace la carte', async () => {
+  it('bascule Liste / Carte : s’ouvre sur la liste, l’URL porte ?vue=carte et la carte remplace la liste', async () => {
     api(async () => carte)
     const w = mount(PageApplications, { global: global() })
     await flushPromises()
-    expect(w.find('svg.carte-time').exists()).toBe(true)
-    await w.findAll('[role="radio"]').find((r) => r.text() === 'Liste')?.trigger('click')
-    await flushPromises()
-    expect(navigateTo).toHaveBeenCalledWith({ query: { vue: 'liste' } }, { replace: true })
+    expect(w.find('svg.carte-time').exists()).toBe(false)
     expect(w.find('.liste-objets').exists()).toBe(true)
-    expect(w.text()).toContain('Un changement de classement TIME passe par un ADR.')
+    expect(w.text()).toContain('Un changement de classement TIME passe par une décision d\'architecture.')
+    expect(w.findAll('[role="radio"]').map((r) => r.text())).toEqual(['Liste', 'Carte TIME'])
+    await w.findAll('[role="radio"]').find((r) => r.text() === 'Carte TIME')?.trigger('click')
+    await flushPromises()
+    expect(navigateTo).toHaveBeenCalledWith({ query: { vue: 'carte' } }, { replace: true })
+    expect(w.find('svg.carte-time').exists()).toBe(true)
   })
 
   it('?onglet=notation et ?onglet=evaluations sont redirigés vers l’adéquation ; autre valeur : la synthèse', () => {

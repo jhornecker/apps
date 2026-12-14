@@ -44,7 +44,6 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
 <template>
   <div class="bandeau">
     <span
-      v-if="avecTitre !== true"
       class="type"
     >{{ t(`fiche.type.${fiche.type}`) }}</span>
     <IdLink :id="fiche.id" />
@@ -97,7 +96,7 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       />
     </template>
     <PastilleChamp
-      v-for="c in etiquettesLecture ? [] : fiche.bandeau.filter((x) => avecTitre !== true || x.format !== 'note10')"
+      v-for="c in etiquettesLecture ? [] : fiche.bandeau.filter((x) => !(fiche.type === 'initiative' || fiche.type === 'decision') || x.format !== 'note10')"
       :key="c.cle"
       :type="fiche.type"
       :objet="fiche.brut"

@@ -7,7 +7,7 @@ import type { FicheVue } from '~/utils/fiches/types'
 import { libellePersonne } from '~/utils/personnes'
 
 /**
- * Bandeau ambre d'une décision à rendre (UX-E27-F02, PNG `fiche-decision`) : la question, qui tranche, quand, ce que ça touche. Tout vient de la fiche ;
+ * Bandeau ambre d'une décision à rendre (UX-E29-F02, PNG `fiche-decision`) : la question, qui tranche, quand, ce que ça touche. Tout vient de la fiche ;
  * la teinte ambre est celle de « une décision à rendre ». Une fois rendue, le bandeau se fige et dit ce qui a été décidé (`retenue`).
  */
 const props = defineProps<{ fiche: FicheVue; /** Phrase de l'option retenue, quand la décision est rendue. */ retenue?: string | undefined }>()

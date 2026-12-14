@@ -277,7 +277,7 @@ const decider = async (adr: string): Promise<void> => {
           :disabled="occupe"
           @click="retirerInscrit(String(ligne['id']))"
         >
-          {{ t('seance.retirer_de_la_seance') }}
+          {{ t('seance.sujet_retirer') }}
         </button>
       </template>
       <template v-if="peutGerer && !cloturee">

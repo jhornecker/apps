@@ -16,7 +16,7 @@
   "vide_titre": "Comment puis-je vous aider ?",
   "vide_texte": "Posez-moi une question sur vos initiatives, vos décisions ou vos règles, ou sur le fonctionnement de Cadre.",
   "suggestions": {
-    "adr": "Quelles ADR attendent une décision ?",
+    "adr": "Quelles décisions d'architecture attendent d'être tranchées ?",
     "initiatives": "Quelles initiatives sont en instruction ?",
     "time": "À quoi sert le classement TIME ?"
   },
@@ -35,8 +35,8 @@
     "matrice_gaps": "matrice des gaps",
     "carte_capacites": "carte des capacités",
     "matrice_time": "matrice TIME",
-    "adr_en_attente": "ADR en attente",
-    "lire_jurisprudence": "jurisprudence",
+    "adr_en_attente": "Décision d'architecture en attente",
+    "lire_jurisprudence": "décisions comparables",
     "lire_schema": "schéma",
     "lister_versions": "historique",
     "consulter_connaissance": "documentation",
@@ -263,7 +263,7 @@
       "collecte_autre": "Ligne refusée ({detail})."
     },
     "erreur_code": {
-      "adr_bloquant_non_tranche": "Un ADR bloquant ne peut pas viser une initiative déjà décidée.",
+      "adr_bloquant_non_tranche": "Une décision d'architecture bloquante ne peut pas viser une initiative déjà décidée.",
       "non_autorise": "Votre rôle ne permet pas cette création.",
       "validation": "Une valeur est refusée par les règles de l'application.",
       "objet_introuvable": "Un objet référencé n'existe plus.",

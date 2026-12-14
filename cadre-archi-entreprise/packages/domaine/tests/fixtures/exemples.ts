@@ -256,6 +256,28 @@ export const IDEE = {
   commentaires: [{ auteur: 'a.durand', date: '2026-12-01', source: 'manuel', texte: 'À creuser avec le commerce.', role: 'architecte' }],
 }
 
+export const DONNEE_MAITRE = {
+  ...communs,
+  id: 'DM-01',
+  type: 'donnee_maitre',
+  titre: 'Client',
+  statut: 'active',
+  description: 'Le client assuré, son identité et ses coordonnées.',
+  resume: 'Identité et coordonnées du client',
+  domaine: 'Distribution',
+  circulation: {
+    elements: [
+      { cle: 'donnee', nom: 'Client', type: 'systeme' },
+      { cle: 'crm', nom: 'CRM', type: 'application', application: 'APP-001' },
+      { cle: 'portail', nom: 'Portail', type: 'application', application: 'APP-002' },
+    ],
+    relations: [{ de: 'crm', vers: 'donnee', libelle: 'Crée' }, { de: 'donnee', vers: 'portail', libelle: 'Lit' }],
+    revision: 1,
+    genese: { le: '2026-12-01', par: 'a.durand' },
+    maitres: ['crm'],
+  },
+}
+
 export const EXEMPLES = {
   regle: REGLE,
   enjeu: ENJEU,
@@ -269,4 +291,5 @@ export const EXEMPLES = {
   exercice: EXERCICE,
   technologie: TECHNOLOGIE,
   idee: IDEE,
+  donnee_maitre: DONNEE_MAITRE,
 } as const

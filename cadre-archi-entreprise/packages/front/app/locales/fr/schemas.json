@@ -1,13 +1,13 @@
 {
   "perimetre": "Système étudié",
-  "carte_c1": "Contexte C1",
-  "ouvrir": "Ouvrir C1 / C2 →",
+  "carte_c1": "Schéma général",
+  "ouvrir": "Ouvrir les schémas →",
   "c1": {
-    "titre": "C1 · Contexte",
+    "titre": "Schéma général",
     "aide": "Le système étudié, ses utilisateurs et les systèmes voisins."
   },
   "c2": {
-    "titre": "C2 · Conteneurs",
+    "titre": "Schéma détaillé",
     "aide": "Les applications, bases et composants du système étudié, et leurs échanges."
   },
   "type": {
@@ -39,7 +39,7 @@
   "telecharger_source": "Télécharger la source",
   "dossier": {
     "titre": "Dossier d'architecture",
-    "aide": "Génère une photographie datée et versionnée de l'initiative : faits du référentiel, schémas C1 et C2, narration rédigée par l'assistant (brouillon à relire). Chaque génération ajoute une version.",
+    "aide": "Génère une photographie datée et versionnée de l'initiative : faits du référentiel, schémas général et détaillé, narration rédigée par l'assistant (brouillon à relire). Chaque génération ajoute une version.",
     "generer_pptx": "Générer le dossier (pptx)",
     "generer_docx": "Générer le dossier (docx)",
     "genere": "Version {version} générée : {nom}. Elle figure dans la liste des documents.",
@@ -168,8 +168,8 @@
       "type_interdit": "Ce type de boîte n'existe pas à ce niveau.",
       "application_interdite": "Une personne ne se lie pas à une application.",
       "nom_vide": "Chaque boîte doit avoir un nom.",
-      "systeme_unique": "Le C1 comporte un seul système étudié.",
-      "aucun_conteneur": "Le C2 comporte au moins une application, une base ou un composant.",
+      "systeme_unique": "Le schéma général comporte un seul système étudié.",
+      "aucun_conteneur": "Le schéma détaillé comporte au moins une application, une base ou un composant.",
       "trop_elements": "Trop de boîtes (40 au plus).",
       "trop_relations": "Trop de flux (80 au plus).",
       "relation_inconnue": "Un flux part d'une boîte ou arrive à une boîte absente.",
@@ -179,7 +179,8 @@
       "moins": "−",
       "plus": "+",
       "ajuste": "⤢",
-      "plus_boite": "+"
+      "plus_boite": "+",
+      "croix": "×"
     },
     "de_vers": "{de} → {vers}",
     "fil": "Architecture › Modifier le schéma",
@@ -200,11 +201,62 @@
     "fait_editeur": "Ce que fait l'éditeur",
     "fait_liste": [
       "Les libellés de flux sont toujours lisibles, jamais coupés.",
-      "Contrôle de cohérence avant d'enregistrer : un seul système au C1, aucun flux vers une boîte absente.",
+      "Contrôle de cohérence avant d'enregistrer : un seul système au schéma général, aucun flux vers une boîte absente.",
       "Le serveur vérifie vos droits (architecte) puis enregistre ; rien n'est écrit par l'assistant."
     ],
     "mode_non_precise": "Non précisé",
-    "conflit_recharger": "Recharger la dernière version"
+    "conflit_recharger": "Recharger la dernière version",
+    "import": {
+      "bouton": "⇪ Importer une image ou une diapo",
+      "bouton_inactif": "L'assistant n'est pas disponible : l'import d'un fichier est grisé.",
+      "titre": "Refaire depuis un fichier",
+      "aide": "L'assistant lit le schéma et propose un graphe propre. Rien n'est changé tant que vous n'avez pas appliqué.",
+      "fichier": "Fichier",
+      "depot_image": "Déposez une image (png, jpg · {mo} Mo)",
+      "depot_pptx": "ou une présentation (pptx · {mo} Mo)",
+      "choisir": "ou choisissez un fichier",
+      "retirer": "Retirer le fichier",
+      "genre": {
+        "png": "PNG",
+        "jpeg": "JPG",
+        "pptx": "PPTX"
+      },
+      "taille_mo": "{valeur} Mo",
+      "taille_ko": "{valeur} Ko",
+      "diapositives_nombre": "{n} diapositive | {n} diapositives",
+      "diapositive": "Diapositive",
+      "consigne": "Consigne (facultatif)",
+      "consigne_exemple": "Ex. : ignorer les légendes, garder les couleurs comme technologies",
+      "lire": "Lire et proposer",
+      "en_cours": "✦ Lecture en cours…",
+      "fermer": "Fermer",
+      "non_conserve": "Le fichier n'est pas conservé : il est lu puis oublié. La proposition remplacera la face {face} du {niveau} si vous l'appliquez.",
+      "niveau": {
+        "c1": "C1",
+        "c2": "C2"
+      },
+      "proposition": "Proposition de l'assistant",
+      "annonce": "Proposition de l'assistant prête : {boites} boîtes, {flux} flux, en aperçu sur le schéma.",
+      "lu_image": "Lu dans {fichier}.",
+      "lu_diapo": "Lu dans {fichier}, diapositive {n}.",
+      "apercu": "Aperçu sur le schéma, rien n'est enregistré.",
+      "a_lu": "Ce que l'assistant a lu",
+      "compte": "{boites} boîtes, {flux} flux.",
+      "rapprochees": "Rapprochées du référentiel",
+      "rapprochee": "{nom} → {application}",
+      "libres": "Boîtes libres",
+      "libre": "{nom} : aucune application de ce nom. À relier ou laisser libre.",
+      "remplace": "Ce qui sera remplacé",
+      "remplace_texte": "La face {face} du {niveau} : {boites} et {flux} aujourd'hui.",
+      "nb_boites": "{n} boîte | {n} boîtes",
+      "nb_flux": "{n} flux | {n} flux",
+      "apres": "Appliquer se défait avec « Annuler ». Puis « Enregistrer » pour écrire. Sans assistant disponible, le bouton d'import est grisé.",
+      "erreur": {
+        "format": "Ce format n'est pas pris en charge : choisissez une image png ou jpg, ou une présentation pptx.",
+        "trop_gros": "Ce fichier dépasse {mo} Mo.",
+        "lecture": "Ce fichier n'a pas pu être lu par le navigateur."
+      }
+    }
   },
   "version": {
     "genese": {

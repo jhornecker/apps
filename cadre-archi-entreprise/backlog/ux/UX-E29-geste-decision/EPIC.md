@@ -1,4 +1,4 @@
-# UX-E27 · Le geste de décision
+# UX-E29 · Le geste de décision
 
 > **Demandé par le porteur le 14 décembre 2026.** PNG validés : dossier projet `usabilite/geste-decision/` (`formulaire-decision`, `fiche-decision`, `seance`, `proposition`). Étape actuelle : **maquette Vue** (simulée côté front). Le serveur se fera après validation de la maquette et une LLD Opus.
 

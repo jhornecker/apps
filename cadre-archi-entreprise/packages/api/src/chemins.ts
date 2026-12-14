@@ -229,6 +229,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   regenererSchema: P('/initiatives/:initiative/schemas/:niveau/regenerate'),
   enregistrerSchema: M('/initiatives/:initiative/schemas/:niveau'),
   proposerMiseEnPageSchema: P('/initiatives/:initiative/schemas/:niveau/propose-layout'),
+  reconstruireSchemaDepuisFichier: P('/initiatives/:initiative/schemas/:niveau/rebuild-from-file'),
   retirerCibleSchema: D('/initiatives/:initiative/schemas/:niveau/target'),
   genererDossier: P('/initiatives/:initiative/generate-file'),
 
@@ -260,6 +261,15 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   confirmerProposition: P('/chat/conversations/:conversation/proposals/:proposition/confirm'),
   modifierProposition: M('/chat/conversations/:conversation/proposals/:proposition'),
   retirerFichierChat: D('/chat/conversations/:conversation/files/:fichier'),
+
+  // Données maîtres (UX-E23-F03) : chemins en anglais, gestes à l'infinitif en dernier segment
+  creerDonneeMaitre: P('/master-data'),
+  modifierDonneeMaitre: M('/master-data/:id'),
+  enregistrerCirculation: M('/master-data/:id/circulation'),
+  retirerCibleCirculation: D('/master-data/:id/circulation/target'),
+  proposerMiseEnPageCirculation: P('/master-data/:id/circulation/propose-layout'),
+  retirerDonneeMaitre: P('/master-data/:id/retire'),
+  restaurerDonneeMaitre: P('/master-data/:id/restore'),
 
   // Revues d'engagement (UX-E21-R4) : chemins en anglais, gestes à l'infinitif en dernier segment
   preparerRevue: P('/initiatives/:id/reviews'),

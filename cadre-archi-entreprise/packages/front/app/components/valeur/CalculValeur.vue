@@ -101,12 +101,6 @@ const notes = computed(() => (props.apercu.niveau.comptees === props.apercu.nive
     >
       {{ notes }}
     </p>
-    <p
-      v-if="!compact"
-      class="renvoi"
-    >
-      {{ t('valeur.wsjf.renvoi', { traduction: t('valeur.wsjf.traduction') }) }}
-    </p>
   </div>
 </template>
 
@@ -124,5 +118,4 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-spa
 .chiffre .etait { margin: 0; }
 .etait { margin-left: 0.4rem; font-size: 0.75rem; font-weight: 600; color: var(--statut-attente, #9a6700); }
 .notes { margin: 0.5rem 0 0; color: var(--texte-secondaire); font-size: 0.84rem; }
-.renvoi { margin: 0.4rem 0 0; color: var(--texte-secondaire); font-size: 0.8rem; }
 </style>

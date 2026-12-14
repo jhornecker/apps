@@ -68,6 +68,12 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     attributs: [texte('produitEndoflife')],
     sections: [entrant('utilise', ['application'], [{ cle: 'versions', format: 'liste' }])],
   },
+  // Données maîtres : l'écran dédié (`pages/donnees-maitres/`) tient lieu de fiche générique.
+  donnee_maitre: {
+    bandeau: [],
+    attributs: [],
+    sections: [],
+  },
   regle: {
     bandeau: [code('famille'), code('niveau'), code('force')],
     attributs: [code('verification'), texte('critere'), { cle: 'applicabilite', format: 'liste' }, texte('source'), code('origine'), nombre('version')],

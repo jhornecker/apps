@@ -10,7 +10,7 @@ import { nomLisible } from '~/utils/geste-decision'
 import { libellePersonne } from '~/utils/personnes'
 
 /**
- * Le geste de décision dans le Flash (UX-E27-F04, PNG `proposition` § 3) : « Mes décisions à rendre » (vue du décideur) ou « À faire trancher » (vue de l'architecte), en tête, en ambre.
+ * Le geste de décision dans le Flash (UX-E29-F04, PNG `proposition` § 3) : « Mes décisions à rendre » (vue du décideur) ou « À faire trancher » (vue de l'architecte), en tête, en ambre.
  * Les décisions en attente viennent de `GET /decisions-en-attente` (existant) ; le titre, qui tranche et la séance de la fiche. Rien n'est calculé ici. Le bloc est omis pour les autres profils.
  */
 type Ligne = { id: string; type: string; titre: string; qui: string; seance: string | undefined; jours: number }
