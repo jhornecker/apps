@@ -147,7 +147,7 @@ describe('chercher les applications en fin de support (UX-E33-F06)', () => {
   })
   it('signal hors_support : seules les applications hors support, avec la fin de support', async () => {
     const r = await lignes({ signal: 'hors_support' })
-    expect(r.lignes).toMatchObject([{ id: 'APP-001', signaux: [{ code: 'hors_support' }], finSupport: { le: '2024-12-31', atteinte: false, technologie: null } }])
+    expect(r.lignes).toMatchObject([{ id: 'APP-001', signaux: [{ code: 'hors_support' }], finSupport: { le: '2024-12-31', atteinte: true, technologie: null } }])
   })
   it('finSupportAvant : fin au plus tard à la date ; sans date de fin connue, exclue', async () => {
     expect((await lignes({ finSupportAvant: '2030-12-31' })).lignes.map((l) => l.id)).toEqual(['APP-001', 'APP-002'])

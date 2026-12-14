@@ -44,6 +44,7 @@ export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & 
 export type FinSupportLigne = {
   /** Date de fin retenue ; nulle quand la fin est atteinte sans date. */
   readonly le: DateIso | null
+  /** Calculé à la date du jour : fin atteinte sans date, ou date de fin dépassée (jamais le seul drapeau stocké). */
   readonly atteinte: boolean
   /** Technologie dont une version fixe la fin ; nulle pour le repli sur l'année saisie. */
   readonly technologie: { readonly id: string; readonly titre: string } | null
@@ -152,7 +153,7 @@ const evaluer = (o: Objet, entree: EntreeListerObjets, aujourdhui: DateIso, tech
     const technologie = technologies.find((t) => t.id === idTechnologie)
     return {
       signaux: hors ? [{ code: 'hors_support' }] : [],
-      finSupport: { le: fin?.le ?? null, atteinte: fin?.atteinte ?? false, technologie: technologie === undefined ? null : { id: technologie.id, titre: technologie.titre } },
+      finSupport: { le: fin?.le ?? null, atteinte: hors, technologie: technologie === undefined ? null : { id: technologie.id, titre: technologie.titre } },
     }
   }
   if (entree.signal !== 'en_retard') return { signaux: [] }

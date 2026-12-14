@@ -1348,7 +1348,7 @@ export const technologieNode: LectureTechnologieApi = {
     {
       "cycle": "20",
       "finRetenue": "2026-04-30",
-      "finAtteinte": false,
+      "finAtteinte": true,
       "niveau": "hors_support",
       "applications": []
     }

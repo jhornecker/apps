@@ -443,9 +443,9 @@ describe('ListerObjets : fin de support des applications (UX-E33-F06)', () => {
     const m = await monde6()
     const r = await listerObjets(m.deps)({ type: 'application', signal: 'hors_support' })
     expect(r.ok && r.valeur.map((l) => [l.id, l.signaux, l.finSupport])).toEqual([
-      ['APP-001', [{ code: 'hors_support' }], { le: '2025-04-30', atteinte: false, technologie: { id: 'TEC-001', titre: 'Node.js' } }],
+      ['APP-001', [{ code: 'hors_support' }], { le: '2025-04-30', atteinte: true, technologie: { id: 'TEC-001', titre: 'Node.js' } }],
       ['APP-003', [{ code: 'hors_support' }], { le: null, atteinte: true, technologie: { id: 'TEC-002', titre: 'PHP' } }],
-      ['APP-004', [{ code: 'hors_support' }], { le: '2024-12-31', atteinte: false, technologie: null }],
+      ['APP-004', [{ code: 'hors_support' }], { le: '2024-12-31', atteinte: true, technologie: null }],
     ])
   })
   it('finSupportAvant : fin au plus tard à cette date (incluse), fin atteinte comprise, sans date exclue ; la ligne porte la fin sans signal', async () => {
