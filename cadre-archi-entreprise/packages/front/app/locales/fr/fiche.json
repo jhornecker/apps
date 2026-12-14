@@ -338,7 +338,8 @@
       "direct": "Direct",
       "via_gap": "Via un gap"
     },
-    "renvoi": "{libelle} → {onglet}"
+    "renvoi": "{libelle} → {onglet}",
+    "titre_application": "Ce que touche l'application"
   },
   "annuaire": "annuaire",
   "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",
@@ -383,5 +384,22 @@
     "charge_transverse_valeur": "{jh} j/h",
     "detail_transverse": "Détail de la charge transverse",
     "repartition_tout": "{n} trimestres en {annee} = {part}."
+  },
+  "touche_app": {
+    "capacites": "{n} capacité servie | {n} capacités servies",
+    "initiatives": "{n} initiative qui la touche | {n} initiatives qui la touchent",
+    "gaps": "{n} gap qui y porte | {n} gaps qui y portent",
+    "decisions": "{n} décision qui la modifie | {n} décisions qui la modifient",
+    "technologies": "{n} technologie | {n} technologies",
+    "nc": "{n} non-conformité | {n} non-conformités",
+    "colonne": {
+      "sortant_sert_capacite": "Capacité",
+      "entrant_touche_initiative": "Initiative",
+      "entrant_porte_sur_gap": "Gap",
+      "entrant_modifie_decision": "Décision",
+      "entrant_concerne_nc": "Non-conformité"
+    },
+    "lecture_seule": "Le lien se pose depuis l'autre fiche.",
+    "rattacher": "+ Rattacher une capacité"
   }
 }
