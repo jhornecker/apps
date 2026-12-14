@@ -11,8 +11,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 /** Les dix questions de qualification : réponse, source (document ou saisie), validation humaine. Ne bloque aucun passage d'étape. */
 type Reponse = { reponse: string | null; source?: string; valide: boolean }
 const QUESTIONS = ['enjeu', 'sponsor', 'nature', 'perimetre', 'donnees', 'utilisateurs', 'realisation', 'integrations', 'contraintes', 'dureeDeVie'] as const
-const SOURCES = ['edb', 'etude_opportunite', 'saisie'] as const
-const props = defineProps<{ id: string; qualification: Readonly<Record<string, Reponse | undefined>>; completude: number }>()
+const props = defineProps<{ id: string; qualification: Readonly<Record<string, Reponse | undefined>>; completude: number; integre?: boolean; deduites?: Readonly<Record<string, string>> }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
@@ -30,6 +29,7 @@ const doc = ref({ nom: '', nature: 'edb' as (typeof NATURES)[number], texte: '' 
 const resultat = ref<Resultat | undefined>(undefined)
 const erreurAssistant = ref('')
 const proposition = ref(false)
+const assistantOuvert = ref(false)
 const proposer = async (): Promise<void> => {
   if (proposition.value || doc.value.texte.trim() === '') return
   proposition.value = true
@@ -50,36 +50,77 @@ const courant = (q: string) => {
   const r = props.qualification[q]
   const existant = brouillons.value[q]
   if (existant !== undefined) return existant
-  const cree = { reponse: r?.reponse ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false }
+  const cree = { reponse: props.deduites?.[q] ?? r?.reponse ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false }
   brouillons.value[q] = cree
   return cree
 }
-const enregistrer = async (q: string): Promise<void> => {
-  const b = courant(q)
-  enCours.value = q
+/** Une réponse a changé quand son brouillon diffère de ce que la fiche porte. */
+const modifiee = (q: string): boolean => {
+  const b = brouillons.value[q]
+  const r = props.qualification[q]
+  // Une réponse déduite par Cadre et laissée telle quelle n'est pas une modification.
+  if (props.deduites?.[q] !== undefined && b?.reponse === props.deduites[q]) return b.source === (r?.source ?? 'saisie') && b.valide === (r?.valide ?? false) ? false : b.valide !== (r?.valide ?? false)
+  return b !== undefined && (b.reponse.trim() !== (r?.reponse ?? '') || b.source !== (r?.source ?? 'saisie') || b.valide !== (r?.valide ?? false))
+}
+const nbModifiees = computed(() => QUESTIONS.filter(modifiee).length)
+/** Un seul bouton pour toutes les questions : chaque réponse modifiée part, une par une, puis la fiche se relit (même si l'une d'elles échoue). */
+const enregistrer = async (): Promise<void> => {
+  if (enCours.value !== '') return
   erreur.value = ''
+  enCours.value = 'toutes'
   try {
-    await api.repondreQualification({ id: props.id, question: q, reponse: b.reponse.trim() === '' ? null : b.reponse.trim(), source: b.source, valide: b.valide })
+    for (const q of QUESTIONS.filter(modifiee)) {
+      const b = courant(q)
+      try {
+        await api.repondreQualification({ id: props.id, question: q, reponse: b.reponse.trim() === '' ? null : b.reponse.trim(), source: b.source, valide: b.valide })
+      } catch (e) {
+        const cle = `erreur.${lireErreurApi(e).code}`
+        erreur.value = te(cle) ? t(cle, { champ: t(`qualification.question.${q}`) }) : t('erreur.generique')
+        break
+      }
+    }
     emit('change')
-  } catch (e) {
-    const cle = `erreur.${lireErreurApi(e).code}`
-    erreur.value = te(cle) ? t(cle, { champ: q }) : t('erreur.generique')
   } finally {
     enCours.value = ''
   }
 }
+/** Un seul bouton pour l'onglet entier (voir OngletsInitiative) : ces membres le pilotent. */
+function ajuster(e: Event) {
+  const el = e.target as HTMLTextAreaElement
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight}px`
+}
+
+defineExpose({ enregistrer, nbModifiees, enCours })
 </script>
 
 <template>
-  <Carte :titre="t('qualification.titre', { n: completude })">
-    <p class="aide">
+  <Carte :titre="integre ? t('qualification.titre_compact', { n: completude }) : t('qualification.titre', { n: completude })">
+    <p
+      v-if="!integre"
+      class="aide"
+    >
       {{ t('qualification.aide') }}
     </p>
     <MessageErreur
       :message="erreur"
     />
-    <section
+    <p
       v-if="peutRepondre"
+      class="barre-assistant"
+    >
+      <button
+        type="button"
+        class="bouton"
+        :aria-expanded="assistantOuvert"
+        data-testid="proposer-depuis-document"
+        @click="assistantOuvert = !assistantOuvert"
+      >
+        {{ t('qualification.assistant.ouvrir') }}
+      </button>
+    </p>
+    <section
+      v-if="peutRepondre && assistantOuvert"
       class="assistant"
       :aria-label="t('qualification.assistant.titre')"
     >
@@ -168,70 +209,79 @@ const enregistrer = async (q: string): Promise<void> => {
         </template>
       </div>
     </section>
-    <ol class="questions">
+    <ul class="questions">
+      <li class="question question--entete">
+        <span>{{ t('qualification.col.question') }}</span>
+        <span>{{ t('qualification.reponse') }}</span>
+        <span>{{ t('qualification.col.etat') }}</span>
+      </li>
       <li
-        v-for="(q, i) in QUESTIONS"
+        v-for="q in QUESTIONS"
         :key="q"
         class="question"
         :class="{ 'question--validee': qualification[q]?.valide }"
       >
-        <header class="question-tete">
-          <span class="numero">{{ i + 1 }}</span>
-          <h3>{{ t(`qualification.question.${q}`) }}</h3>
-          <Pill
-            v-if="qualification[q]?.valide"
-            :libelle="t('qualification.valide')"
-            couleur="conforme"
-          />
-        </header>
+        <span
+          class="question-titre"
+          :title="t(`qualification.question.${q}`)"
+        >{{ t(`qualification.court.${q}`) }}</span>
         <template v-if="peutRepondre">
-          <label>
+          <label class="reponse">
             <span class="visuel-cache">{{ t('qualification.reponse') }}</span>
             <textarea
               v-model="courant(q).reponse"
-              rows="2"
+              rows="1"
+              class="champ-ligne champ-multi"
+              :placeholder="t('qualification.a_completer')"
+              @input="ajuster"
+            />
+            <Pill
+              v-if="deduites?.[q] !== undefined && courant(q).reponse === deduites[q]"
+              class="deduit"
+              :libelle="t('qualification.deduit')"
+              couleur="conforme"
             />
           </label>
-          <div class="ligne pied">
-            <label>
-              <span class="legende">{{ t('qualification.source') }}</span>
-              <select
-                v-model="courant(q).source"
-                class="selecteur"
-              >
-                <option
-                  v-for="s in SOURCES"
-                  :key="s"
-                  :value="s"
-                >
-                  {{ t(`code.source.${s}`) }}
-                </option>
-              </select>
-            </label>
-            <label class="valide">
-              <input
-                v-model="courant(q).valide"
-                type="checkbox"
-              >
-              {{ t('qualification.valide') }}
-            </label>
-            <button
-              type="button"
-              class="bouton"
-              :disabled="enCours === q"
-              @click="enregistrer(q)"
+          <label class="valide">
+            <input
+              v-model="courant(q).valide"
+              type="checkbox"
+              class="visuel-cache"
+              :aria-label="t('qualification.valide')"
             >
-              {{ t('qualification.enregistrer') }}
-            </button>
-          </div>
+            <Pill
+              :libelle="courant(q).valide ? t('qualification.valide') : t('qualification.a_faire')"
+              :couleur="courant(q).valide ? 'conforme' : 'brouillon'"
+            />
+          </label>
         </template>
         <template v-else>
-          <p class="lecture">
-            {{ qualification[q]?.reponse ?? t('qualification.sans_reponse') }}
-          </p>
+          <span class="lecture">{{ qualification[q]?.reponse ?? t('qualification.sans_reponse') }}</span>
+          <Pill
+            :libelle="qualification[q]?.valide ? t('qualification.valide') : t('qualification.a_faire')"
+            :couleur="qualification[q]?.valide ? 'conforme' : 'brouillon'"
+          />
         </template>
       </li>
-    </ol>
+    </ul>
+    <div
+      v-if="peutRepondre && !integre"
+      class="enregistrer-tout"
+    >
+      <button
+        type="button"
+        class="bouton principal"
+        data-testid="enregistrer-qualification"
+        :disabled="enCours !== '' || nbModifiees === 0"
+        @click="enregistrer"
+      >
+        {{ t('qualification.enregistrer') }}
+      </button>
+      <span
+        v-if="nbModifiees > 0"
+        class="aide"
+      >{{ t('qualification.modifiees', { n: nbModifiees }, nbModifiees) }}</span>
+    </div>
   </Carte>
 </template>
 
@@ -244,19 +294,20 @@ const enregistrer = async (q: string): Promise<void> => {
 .assistant .ligne > label { display: grid; gap: 0.3rem; font-size: 0.8125rem; font-weight: 600; color: var(--texte-secondaire); }
 .proposer { justify-self: start; }
 .champ { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.65rem; min-width: 16rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
-.questions { margin: 0; padding: 0; list-style: none; display: grid; gap: 1rem; }
-.question { padding: 1rem 1.25rem 1.1rem; border: 1px solid var(--bordure); border-left: 4px solid var(--bordure-forte); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 0.7rem; }
-.question--validee { border-left-color: var(--statut-conforme); }
-.question-tete { display: flex; align-items: center; gap: 0.75rem; }
-.question-tete h3 { margin: 0; flex: 1; font-size: 1rem; }
-.numero { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--surface-douce); border: 1px solid var(--bordure-controle); font-size: 0.8125rem; font-weight: 700; color: var(--texte-secondaire); }
+.barre-assistant { margin: 0 0 1rem; }
+.questions { margin: 0; padding: 0; list-style: none; display: grid; }
+.question { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--bordure); }
+.question--entete { border-top: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
+.question-titre { font-size: 0.92rem; font-weight: 600; }
+.champ-multi { resize: none; overflow: hidden; field-sizing: content; min-height: 2rem; line-height: 1.35; }
+.champ-ligne { font: inherit; font-size: 0.9rem; width: 100%; box-sizing: border-box; padding: 0.35rem 0.55rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
+.reponse { display: flex; align-items: center; gap: 0.4rem; }
+.valide { cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
 .lecture { margin: 0; }
-textarea { font: inherit; font-size: 0.9375rem; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); resize: vertical; }
 .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.pied { padding-top: 0.7rem; border-top: 1px solid var(--bordure); }
-.pied label { display: flex; align-items: center; gap: 0.5rem; }
-.pied .valide { margin-left: auto; }
-.pied .bouton { margin-left: 0; }
+textarea { font: inherit; font-size: 0.9375rem; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); resize: vertical; }
+.enregistrer-tout { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; }
+.enregistrer-tout .aide { margin: 0; }
 .legende { font-size: 0.8125rem; font-weight: 600; color: var(--texte-secondaire); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

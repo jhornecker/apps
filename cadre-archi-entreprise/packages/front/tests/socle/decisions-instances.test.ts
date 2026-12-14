@@ -57,11 +57,10 @@ describe('extension Architecture : actions, créations, filtres', () => {
     // La configuration d'origine n'est pas modifiée.
     expect(CREATIONS['decision']?.champs.find((c) => c.cle === 'typeDecision')?.options).toContain('adr')
   })
-  it('inactive : les actions d\'ADR d\'une initiative sont masquées', () => {
+  it('une initiative ne propose plus de rédiger un ADR (UX-E20) : seule « Ouvrir une non-conformité » reste', () => {
     const ini = { id: 'INI-001', type: 'initiative' as const, titre: 't', statut: 'brouillon' }
-    expect(actionsVisibles('initiative', ini, ['architecte'], ['architecture']).map((a) => a.cle)).toEqual(expect.arrayContaining(['rediger_adr', 'rediger_adr_assistant']))
-    expect(actionsVisibles('initiative', ini, ['architecte'], []).map((a) => a.cle)).toEqual(['ouvrir_nc'])
-    expect(ACTIONS.initiative.filter((a) => a.extension === 'architecture').map((a) => a.cle)).toEqual(['rediger_adr', 'rediger_adr_assistant'])
+    expect(actionsVisibles('initiative', ini, ['architecte'], ['architecture']).map((a) => a.cle)).toEqual(['ouvrir_nc'])
+    expect(ACTIONS.initiative.filter((a) => a.extension === 'architecture')).toEqual([])
   })
   it('listes : filtres par type de décision et d\'instance, options traduites, réservées déclarées', () => {
     const f = LISTES['decisions']?.filtres.find((x) => x.cle === 'typeDecision')

@@ -163,5 +163,7 @@
       "annuler": "Annuler",
       "rattacher": "Enregistrer"
     }
-  }
+  },
+  "a_rattacher_court": "à rattacher",
+  "identifiant_technique": "Identifiant technique : {id}"
 }

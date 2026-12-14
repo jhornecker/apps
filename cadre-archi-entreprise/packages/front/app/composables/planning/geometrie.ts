@@ -8,7 +8,7 @@ import type { PlanningDonnees } from './donnees'
  * Géométrie de l'onglet Planning : fenêtre de trimestres, placement des lots et des projets liés, barre de l'initiative, reste à
  * découper. Tout vient du serveur ou de `utils/planning-initiative.ts` ; ici on ne fait que placer.
  */
-export const usePlanningGeometrie = ({ lots, deps }: PlanningDonnees) => {
+export const usePlanningGeometrie = ({ lots, deps }: PlanningDonnees, compact = false) => {
   const aujourdhui = new Date().toISOString().slice(0, 10)
   /** Ancrage de la fenêtre et du bloc fantôme : le démarrage de l'initiative (aucun lot n'en dépend au repos), à défaut le trimestre courant. */
   const departBase = computed(() => {
@@ -63,8 +63,8 @@ export const usePlanningGeometrie = ({ lots, deps }: PlanningDonnees) => {
   // Rangées : 0 initiative, 1..n lots, puis « nouveau lot », puis les autres projets.
   const rangeeLot = (i: number): number => 1 + i
   const rangeeNouveau = computed(() => 1 + placement.value.length)
-  const rangeeExterne = (cle: string): number => rangeeNouveau.value + 1 + lignes.value.findIndex((x) => x.cle === cle)
-  const nbRangees = computed(() => Math.max(3, rangeeNouveau.value + 1 + lignes.value.length))
+  const rangeeExterne = (cle: string): number => rangeeNouveau.value + (compact ? 0 : 1) + lignes.value.findIndex((x) => x.cle === cle)
+  const nbRangees = computed(() => Math.max(compact ? 2 : 3, rangeeNouveau.value + (compact ? 0 : 1) + lignes.value.length))
 
   const place = (debut: string, d: number) => placeDansFenetre(fenetre.value, debut, d)
   /** Emplacement d'un lot dans la fenêtre ; `null` : lot à dater (sans barre) ou hors de la période affichée. */

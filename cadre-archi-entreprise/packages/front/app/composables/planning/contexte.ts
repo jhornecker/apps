@@ -15,9 +15,9 @@ export type LigneTableau = { cle: string; sens: 'depend' | 'requis'; lot: string
  * lisent. Les lots se succèdent dans l'ordre, les autres projets liés sont des lignes en pointillé ; tout est calculé par le serveur ou par
  * `utils/planning-initiative.ts`, ce contexte ne fait que placer et relayer les gestes.
  */
-export const creerPlanning = (id: () => string, surChange: () => void) => {
+export const creerPlanning = (id: () => string, surChange: () => void, compact?: { titre: string }) => {
   const donnees = usePlanningDonnees(id, surChange)
-  const geo = usePlanningGeometrie(donnees)
+  const geo = usePlanningGeometrie(donnees, compact !== undefined)
   const liens = usePlanningLiens(id, donnees, geo)
   const ed = usePlanningEdition(id, donnees, geo)
   const lien = usePlanningLien(id, donnees, ed)
@@ -47,7 +47,7 @@ export const creerPlanning = (id: () => string, surChange: () => void) => {
     lien.annulerLien()
     void donnees.charger()
   })
-  return { identifiant: computed(id), ...donnees, ...geo, liens, ...ed, ...lien, grille, ...tirages, tableau, nbNonTenues }
+  return { compact, identifiant: computed(id), ...donnees, ...geo, liens, ...ed, ...lien, grille, ...tirages, tableau, nbNonTenues }
 }
 export type Planning = ReturnType<typeof creerPlanning>
 

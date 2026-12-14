@@ -6,7 +6,7 @@ import PlanningBlocs from './PlanningBlocs.vue'
 import PlanningEtiquettes from './PlanningEtiquettes.vue'
 
 /** Graphique du planning : la grille des trimestres, ses étiquettes, les traits de liaison et les blocs. */
-const { annee, fenetre, nbRangees, liens, grille } = lirePlanning()
+const { annee, fenetre, nbRangees, liens, grille, compact } = lirePlanning()
 const grilleLocale = ref<InstanceType<typeof GrilleTemps> | null>(null)
 watchEffect(() => { grille.value = grilleLocale.value })
 </script>
@@ -19,6 +19,7 @@ watchEffect(() => { grille.value = grilleLocale.value })
       :trimestres="fenetre"
       :lignes="nbRangees"
       etiquettes
+      :sans-mois="compact !== undefined"
     >
       <template #etiquettes>
         <PlanningEtiquettes />

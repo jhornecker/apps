@@ -17,7 +17,8 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * comparables (suggestion affichée, jamais enregistrée). Tout contenu est affiché par interpolation (aucun HTML).
  */
 
-const props = defineProps<{ id: string }>()
+/** `compact` (onglet Gouvernance d'une initiative) : une seule ligne « Décision comparable », sans les règles ni l'assistant. */
+const props = defineProps<{ id: string; compact?: boolean }>()
 const MAX_AFFICHEES = 50
 const { t } = useI18n()
 const { aRole } = useSession()
@@ -93,7 +94,22 @@ const proposer = async (): Promise<void> => {
 </script>
 
 <template>
-  <Carte :titre="t('jurisprudence.titre')">
+  <p
+    v-if="compact"
+    class="aide"
+  >
+    <template v-if="vue && vue.comparables.length > 0 && vue.comparables[0]">
+      {{ t('validation.onglet.comparable') }}<IdLink
+        :id="vue.comparables[0].adr"
+        :titre="vue.comparables[0].titre"
+        en-ligne
+      />
+    </template>
+  </p>
+  <Carte
+    v-else
+    :titre="t('jurisprudence.titre')"
+  >
     <p class="aide">
       {{ aide }}
     </p>
@@ -271,6 +287,7 @@ const proposer = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.aide :deep(.ref) { display: inline-flex; gap: 0.4rem; align-items: baseline; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .erreur { margin: 0.5rem 0; }
 .groupe { margin-top: 1rem; }

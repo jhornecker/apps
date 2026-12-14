@@ -4,7 +4,7 @@ import { lirePlanning } from '~/composables/planning/contexte'
 
 /** Colonne d'étiquettes du graphique : l'initiative, ses lots, « nouveau lot », puis les autres projets liés (cibles du mode « lier »). */
 const { t } = useI18n()
-const { identifiant, englobe, placement, lignes, modifiable, modeLien, rangeeLot, rangeeNouveau, rangeeExterne, libelleDuree, ouvrirNouveau, choisirCible } = lirePlanning()
+const { compact, identifiant, englobe, placement, lignes, modifiable, modeLien, rangeeLot, rangeeNouveau, rangeeExterne, libelleDuree, ouvrirNouveau, choisirCible } = lirePlanning()
 </script>
 
 <template>
@@ -12,8 +12,8 @@ const { identifiant, englobe, placement, lignes, modifiable, modeLien, rangeeLot
     class="etiquette-ligne"
     :style="{ gridRow: '1' }"
   >
-    <strong><IdLink :id="identifiant" /></strong>
-    <span>{{ englobe ? t('planning.initiative', { debut: englobe.debut, fin: englobe.fin }) : t('planning.sans_lot') }}</span>
+    <strong><IdLink :id="identifiant" /><template v-if="compact !== undefined"> {{ compact.titre }}</template></strong>
+    <span v-if="compact === undefined">{{ englobe ? t('planning.initiative', { debut: englobe.debut, fin: englobe.fin }) : t('planning.sans_lot') }}</span>
   </div>
   <div
     v-for="(l, i) in placement"
@@ -22,8 +22,9 @@ const { identifiant, englobe, placement, lignes, modifiable, modeLien, rangeeLot
     :style="{ gridRow: String(rangeeLot(i) + 1) }"
     :title="`${l.id} · ${l.titre}`"
   >
-    <strong><IdLink :id="l.id" /> {{ l.titre }}</strong>
-    <span>{{ libelleDuree(l.duree) }}{{ l.debut === null ? ' · ' + t('planning.a_dater') : i > 0 ? ' · ' + t('planning.apres', { lot: placement[i - 1]?.id.split('-').pop() ?? '' }) : '' }}</span>
+    <strong v-if="compact !== undefined">{{ l.id.slice(l.id.lastIndexOf('-') + 1) }} · {{ l.titre }}</strong>
+    <strong v-else><IdLink :id="l.id" /> {{ l.titre }}</strong>
+    <span v-if="compact === undefined">{{ libelleDuree(l.duree) }}{{ l.debut === null ? ' · ' + t('planning.a_dater') : i > 0 ? ' · ' + t('planning.apres', { lot: placement[i - 1]?.id.split('-').pop() ?? '' }) : '' }}</span>
   </div>
   <div
     v-if="modifiable"

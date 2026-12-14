@@ -7,6 +7,8 @@ import { champsEnEdition, commandeEdition, construireModification, racineDe, val
 import type { FicheVue } from '~/utils/fiches/types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
+import { libelleTrimestre, resoudreCalendrier, rubriquesInitiative, CHAMPS_CALCULES_INITIATIVE, type ModeCalendrier } from '~/utils/edition-rubriques'
+import { useApiParametrage } from '~/api/parametrage'
 
 /**
  * Modification sur place d'une fiche : les champs que le serveur annonce modifiables passent en saisie, tous les autres
@@ -20,6 +22,26 @@ const { date } = useFormat()
 const api = useApiObjets()
 
 const champs = computed(() => champsEnEdition(props.fiche.type, props.fiche.modifiable))
+/** Initiative : quatre rubriques ; les autres types gardent la liste à plat (une rubrique sans titre). */
+const rubriques = computed(() => (props.fiche.type === 'initiative' ? rubriquesInitiative(champs.value) : [{ cle: '', champs: champs.value }]))
+const calcules = computed(() => (props.fiche.type === 'initiative' ? CHAMPS_CALCULES_INITIATIVE.filter((c) => props.fiche.brut[c] !== undefined && props.fiche.brut[c] !== null).map((c) => ({ cle: c, valeur: String(props.fiche.brut[c]) })) : []))
+/** Calendrier saisi par le début ou par la fin (J6) : calcul simulé, voir `resoudreCalendrier`. */
+const mode = ref<ModeCalendrier>('debut')
+const finSaisie = ref('')
+const coutTrimestriel = ref<number | null>(null)
+const calendrier = computed(() => resoudreCalendrier({ mode: mode.value, debut: saisie.value['dateSouhaitee'] ?? '', fin: finSaisie.value, duree: saisie.value['dureeTrimestres'] ?? '', build: saisie.value['valeur.cout.build'] ?? '', coutTrimestriel: coutTrimestriel.value }))
+/** Coût trimestriel retenu pour passer du budget à une durée : moyenne des équipes du portefeuille de l'initiative, à défaut de toutes (SIMULÉ : « coût moyen paramétré »). */
+const chargerCoutEquipe = async (): Promise<void> => {
+  try {
+    const groupes = (await useApiParametrage().lireEquipes()).groupes
+    const coutsDe = (portefeuille: string | null | undefined): number[] => groupes.filter((g) => portefeuille === undefined || g.portefeuille === portefeuille).flatMap((g) => g.equipes).filter((e) => e.active && e.coutTrimestriel !== null).map((e) => e.coutTrimestriel as number)
+    const propres = coutsDe(typeof props.fiche.brut['portefeuille'] === 'string' ? props.fiche.brut['portefeuille'] : null)
+    const couts = propres.length > 0 ? propres : coutsDe(undefined)
+    coutTrimestriel.value = couts.length === 0 ? null : couts.reduce((a, b) => a + b, 0) / couts.length
+  } catch {
+    coutTrimestriel.value = null
+  }
+}
 const { parametrage, charger: chargerParametrage } = useParametrage()
 /** Options d'un choix : figées (`options`) ou paramétrées ; la valeur actuelle reste proposée même si elle n'est plus au paramétrage (code inconnu). */
 const optionsDe = (c: ChampEdition): readonly string[] | undefined => {
@@ -36,6 +58,21 @@ const conflit = ref<{ auteur?: string; date?: string } | undefined>(undefined)
 const envoi = ref(false)
 const racine = ref<HTMLElement | null>(null)
 
+/** Début souhaité : liste de trimestres (de l'an dernier à dans cinq ans), la valeur actuelle y reste toujours. */
+const trimestres = computed(() => {
+  const an = new Date().getFullYear()
+  const liste = Array.from({ length: 7 * 4 }, (_, i) => `${an - 1 + Math.floor(i / 4)}-T${(i % 4) + 1}`)
+  const actuelle = saisie.value['dateSouhaitee'] ?? ''
+  return actuelle !== '' && !liste.includes(actuelle) ? [actuelle, ...liste] : liste
+})
+/** Montants : « 450 000 € » hors saisie, chiffres bruts pendant la saisie. */
+const MONTANTS = ['valeur.cout.build', 'valeur.cout.runAnnuel']
+const montantEnSaisie = ref('')
+const montantAffiche = (cle: string): string => {
+  const brut = saisie.value[cle] ?? ''
+  if (montantEnSaisie.value === cle || brut === '' || Number.isNaN(Number(brut))) return brut
+  return `${Number(brut).toLocaleString('fr-FR').replaceAll(/\s/g, '\u00a0')}\u00a0€`
+}
 const nom = (cle: string): string => cle.replaceAll('.', '_')
 const id = (c: ChampEdition): string => `e-${nom(c.cle)}`
 const libelle = (c: ChampEdition): string => {
@@ -59,6 +96,7 @@ const affichageFige = (cle: string, valeur: string): string => {
 
 onMounted(() => {
   void chargerParametrage()
+  if (props.fiche.type === 'initiative') void chargerCoutEquipe()
   const premier = racine.value?.querySelector<HTMLElement>('input, select, textarea')
   premier?.focus()
 })
@@ -75,6 +113,18 @@ const enregistrer = async (forcer = false): Promise<void> => {
   if (envoi.value) return
   message.value = ''
   conflit.value = undefined
+  // Calendrier saisi par la fin : le début se déduit, sinon la saisie est refusée en disant ce qui manque (J6).
+  if (props.fiche.type === 'initiative' && mode.value === 'fin') {
+    const c = calendrier.value
+    if (c.manque !== null || c.duree === null) {
+      message.value = t(`edition.calendrier_manque.${c.manque ?? 'duree'}`)
+      return
+    }
+    saisie.value['dateSouhaitee'] = c.debut
+    saisie.value['dureeTrimestres'] = String(c.duree)
+  }
+  // Devise fixée à l'euro (UX-E20, I5) : plus saisie ; si un coût est renseigné sans devise, elle part en EUR.
+  if (props.fiche.type === 'initiative' && ((saisie.value['valeur.cout.build'] ?? '') !== '' || (saisie.value['valeur.cout.runAnnuel'] ?? '') !== '') && (saisie.value['valeur.cout.devise'] ?? '') === '') saisie.value['valeur.cout.devise'] = 'EUR'
   const { corps, erreurs: erreursLocales, vide } = construireModification(props.fiche.type, champs.value, saisie.value, props.fiche.brut, forcer ? null : props.fiche.empreinte)
   erreurs.value = Object.fromEntries(erreursLocales.map((e) => [e.cle, t(`edition.erreur.${e.code}`)]))
   if (erreursLocales.length > 0) {
@@ -122,7 +172,10 @@ const enregistrer = async (forcer = false): Promise<void> => {
       novalidate
       @submit.prevent="enregistrer(false)"
     >
-      <dl class="figes">
+      <dl
+        v-if="fiche.type !== 'initiative'"
+        class="figes"
+      >
         <template
           v-for="f in figes"
           :key="f.cle"
@@ -134,75 +187,186 @@ const enregistrer = async (forcer = false): Promise<void> => {
         </template>
       </dl>
 
-      <div
-        v-for="c in champs"
-        :key="c.cle"
-        class="champ"
+      <component
+        :is="r.cle === '' ? 'div' : 'fieldset'"
+        v-for="r in rubriques"
+        :key="r.cle"
+        class="rubrique"
+        :class="{ 'rubrique--titree': r.cle !== '' }"
+        :data-testid="r.cle === '' ? undefined : `rubrique-${r.cle}`"
       >
-        <label :for="id(c)">{{ libelle(c) }}<span v-if="c.requis"> *</span></label>
-        <select
-          v-if="c.kind === 'choix' && optionsDe(c) && c.espace"
-          :id="id(c)"
-          v-model="saisie[c.cle]"
-          :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
-          :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
-        >
-          <option
-            v-if="c.nullable"
-            value=""
-          >
-            {{ t('edition.choisir') }}
-          </option>
-          <option
-            v-for="o in optionsDe(c)"
-            :key="o"
-            :value="o"
-          >
-            {{ option(c.espace, o) }}
-          </option>
-        </select>
-        <ChoixPersonne
-          v-else-if="c.kind === 'personne'"
-          :id="id(c)"
-          :model-value="saisie[c.cle] ?? ''"
-          :noms="fiche.noms"
-          :invalide="Boolean(erreurs[c.cle])"
-          :decrit="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
-          @update:model-value="(v: string) => (saisie[c.cle] = v)"
-        />
-        <textarea
-          v-else-if="c.kind === 'long'"
-          :id="id(c)"
-          v-model="saisie[c.cle]"
-          :rows="c.cle === 'corps' ? 10 : 4"
-          :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
-          :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
-        />
-        <input
-          v-else
-          :id="id(c)"
-          v-model="saisie[c.cle]"
-          :type="c.kind === 'date' ? 'date' : 'text'"
-          :inputmode="c.kind === 'nombre' ? 'decimal' : undefined"
-          :placeholder="c.exemple"
-          :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
-          :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : c.kind === 'liste' ? `${id(c)}-aide` : undefined"
-        >
+        <legend v-if="r.cle !== ''">
+          {{ t(`edition.rubrique.${r.cle}`) }}
+        </legend>
         <p
-          v-if="c.kind === 'liste'"
-          :id="`${id(c)}-aide`"
+          v-if="r.cle === 'calendrier'"
           class="aide"
         >
-          {{ t('edition.aide_liste') }}
+          {{ t('edition.calendrier_aide') }}
+        </p>
+        <div
+          v-if="r.cle === 'calendrier'"
+          class="mode"
+          role="radiogroup"
+          :aria-label="t('edition.mode.etiquette')"
+        >
+          <label><input
+            v-model="mode"
+            type="radio"
+            value="debut"
+            data-testid="mode-debut"
+          > {{ t('edition.mode.debut') }}</label>
+          <label><input
+            v-model="mode"
+            type="radio"
+            value="fin"
+            data-testid="mode-fin"
+          > {{ t('edition.mode.fin') }}</label>
+        </div>
+        <div
+          v-if="r.cle === 'calendrier' && mode === 'fin'"
+          class="champ"
+        >
+          <label for="e-fin-souhaitee">{{ t('edition.fin_souhaitee') }}</label>
+          <input
+            id="e-fin-souhaitee"
+            v-model="finSaisie"
+            type="text"
+            :placeholder="t('edition.exemple_fin')"
+          >
+        </div>
+        <div
+          v-for="c in r.champs.filter((x) => !(mode === 'fin' && x.cle === 'dateSouhaitee'))"
+          :key="c.cle"
+          class="champ"
+          :class="`champ--${nom(c.cle)}`"
+        >
+          <label :for="id(c)">{{ libelle(c) }}<span v-if="c.requis"> *</span></label>
+          <select
+            v-if="c.kind === 'choix' && optionsDe(c) && c.espace"
+            :id="id(c)"
+            v-model="saisie[c.cle]"
+            :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
+            :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+          >
+            <option
+              v-if="c.nullable"
+              value=""
+            >
+              {{ t('edition.choisir') }}
+            </option>
+            <option
+              v-for="o in optionsDe(c)"
+              :key="o"
+              :value="o"
+            >
+              {{ option(c.espace, o) }}
+            </option>
+          </select>
+          <select
+            v-else-if="c.cle === 'dateSouhaitee' && fiche.type === 'initiative'"
+            :id="id(c)"
+            v-model="saisie[c.cle]"
+          >
+            <option value="">
+              {{ t('edition.choisir') }}
+            </option>
+            <option
+              v-for="q in trimestres"
+              :key="q"
+              :value="q"
+            >
+              {{ libelleTrimestre(q) }}
+            </option>
+          </select>
+          <input
+            v-else-if="MONTANTS.includes(c.cle)"
+            :id="id(c)"
+            :value="montantAffiche(c.cle)"
+            type="text"
+            inputmode="numeric"
+            @focus="montantEnSaisie = c.cle"
+            @blur="montantEnSaisie = ''"
+            @input="saisie[c.cle] = ($event.target as HTMLInputElement).value.replaceAll(/[^\d]/g, '')"
+          >
+          <ChoixPersonne
+            v-else-if="c.kind === 'personne'"
+            :id="id(c)"
+            :model-value="saisie[c.cle] ?? ''"
+            :noms="fiche.noms"
+            :invalide="Boolean(erreurs[c.cle])"
+            :decrit="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+            @update:model-value="(v: string) => (saisie[c.cle] = v)"
+          />
+          <textarea
+            v-else-if="c.kind === 'long'"
+            :id="id(c)"
+            v-model="saisie[c.cle]"
+            :rows="c.cle === 'corps' ? 10 : 4"
+            :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
+            :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+          />
+          <input
+            v-else
+            :id="id(c)"
+            v-model="saisie[c.cle]"
+            :type="c.kind === 'date' ? 'date' : 'text'"
+            :inputmode="c.kind === 'nombre' ? 'decimal' : undefined"
+            :placeholder="c.exemple"
+            :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
+            :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : c.kind === 'liste' ? `${id(c)}-aide` : undefined"
+          >
+          <p
+            v-if="c.cle === 'confiance'"
+            class="aide"
+          >
+            {{ t('edition.aide_confiance') }}
+          </p>
+          <p
+            v-if="c.kind === 'liste'"
+            :id="`${id(c)}-aide`"
+            class="aide"
+          >
+            {{ t('edition.aide_liste') }}
+          </p>
+          <p
+            v-if="erreurs[c.cle]"
+            :id="`${id(c)}-erreur`"
+            class="erreur"
+          >
+            {{ erreurs[c.cle] }}
+          </p>
+        </div>
+        <p
+          v-if="r.cle === 'calendrier'"
+          class="calcule"
+          data-testid="fin-calculee"
+        >
+          <template v-if="mode === 'debut'">
+            {{ t('edition.fin') }} :
+            <strong>{{ calendrier.fin === '' ? '—' : libelleTrimestre(calendrier.fin) }}</strong>
+            <span v-if="calendrier.fin !== ''"> · {{ t('edition.calculee') }}</span>
+          </template>
+          <template v-else>
+            {{ t('edition.debut_calcule') }} :
+            <strong>{{ calendrier.debut === '' ? '—' : libelleTrimestre(calendrier.debut) }}</strong>
+            <span v-if="calendrier.origineDuree === 'budget'"> · {{ t('edition.duree_budget', { n: calendrier.duree ?? 0 }) }}</span>
+            <span v-if="calendrier.manque !== null"> · {{ t(`edition.calendrier_manque.${calendrier.manque}`) }}</span>
+          </template>
         </p>
         <p
-          v-if="erreurs[c.cle]"
-          :id="`${id(c)}-erreur`"
-          class="erreur"
+          v-if="r.cle === 'cout' && fiche.type === 'initiative'"
+          class="calcule"
+          data-testid="calcule-par-cadre"
         >
-          {{ erreurs[c.cle] }}
+          {{ t('edition.calcule_par_cadre') }}
+          <span
+            v-for="(x, i) in calcules"
+            :key="x.cle"
+          ><template v-if="i > 0"> · </template> {{ t(`edition.calcule.${x.cle}`) }} <strong>{{ x.valeur }}</strong></span>
+          <span v-if="calcules.length === 0"> {{ t('edition.calcule_vide') }}</span>
         </p>
-      </div>
+      </component>
 
       <MessageErreur
         :message="message"
@@ -246,7 +410,18 @@ const enregistrer = async (forcer = false): Promise<void> => {
 .figes { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: 0.35rem 1.5rem; margin: 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--bordure); }
 .figes dt { color: var(--texte-secondaire); }
 .figes dd { margin: 0; color: var(--texte-secondaire); overflow-wrap: anywhere; }
-.champ { display: grid; gap: 0.3rem; }
+.champ { display: grid; gap: 0.3rem; align-content: start; grid-column: span 6; }
+.rubrique { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rubrique > :not(.champ) { grid-column: 1 / -1; }
+.champ--categorie, .champ--origine { grid-column: span 3; }
+.champ--portefeuille, .champ--porteur, .champ--sponsor, .champ--dateSouhaitee, .champ--dureeTrimestres, .champ--valeur_cout_build, .champ--valeur_cout_runAnnuel, .champ--confiance { grid-column: span 2; }
+@media (max-width: 800px) { .champ { grid-column: 1 / -1 !important; } }
+.rubrique { display: grid; gap: 0.75rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.rubrique--titree { padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
+legend { font-weight: 700; font-size: 1.0625rem; padding: 0 0.4rem; }
+.mode { display: flex; gap: 1.25rem; }
+.mode label { font-weight: 400; }
+.calcule { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); font-size: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
 input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--statut-ecart); }

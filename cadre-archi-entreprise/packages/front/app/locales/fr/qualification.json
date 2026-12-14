@@ -2,6 +2,14 @@
   "titre": "Qualification ({n}/10 validées)",
   "aide": "La complétude est indicative : elle ne bloque aucun passage d'étape.",
   "reponse": "Réponse",
+  "a_faire": "À faire",
+  "deduit": "déduit",
+  "titre_compact": "Qualification · {n} réponses sur 10",
+  "a_completer": "à compléter",
+  "col": {
+    "question": "Question",
+    "etat": "État"
+  },
   "source": "Source",
   "valide": "Validée",
   "enregistrer": "Enregistrer",
@@ -19,6 +27,7 @@
     "dureeDeVie": "Quelle durée de vie attendue ?"
   },
   "assistant": {
+    "ouvrir": "Proposer des réponses depuis un document",
     "titre": "Proposer des réponses depuis un document",
     "aide": "Collez le texte d'une expression de besoin ou d'une étude d'opportunité. L'assistant propose des réponses, non validées, avec leur source ; une réponse déjà validée n'est jamais remplacée.",
     "nature": "Nature du document",
@@ -30,5 +39,18 @@
     "ignorees": "{n} question(s) déjà validée(s) n'ont pas été modifiées.",
     "contradictions": "Contradictions signalées :",
     "extrait": "{source} : « {extrait} »"
+  },
+  "modifiees": "{n} réponse modifiée | {n} réponses modifiées",
+  "court": {
+    "enjeu": "Enjeu servi",
+    "sponsor": "Sponsor",
+    "nature": "Nature du besoin",
+    "perimetre": "Périmètre",
+    "donnees": "Données manipulées",
+    "utilisateurs": "Utilisateurs",
+    "realisation": "Mode de réalisation",
+    "integrations": "Systèmes intégrés",
+    "contraintes": "Contraintes",
+    "dureeDeVie": "Durée de vie attendue"
   }
 }

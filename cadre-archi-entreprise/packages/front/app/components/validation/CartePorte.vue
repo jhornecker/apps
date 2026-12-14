@@ -1,228 +1,321 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Carte from '~/components/socle/Carte.vue'
-import Pill from '~/components/socle/Pill.vue'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
+import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
 import ProposerPorte from '~/components/validation/ProposerPorte.vue'
-import { avisManquant, couleurAvis, couleurEtatPorte, STATUTS_ATTENDU, symboleAttendu, type PorteApi } from '~/utils/validation'
+import { attendusAffiches, compteAttendus, type DocumentsInitiative } from '~/utils/gouvernance-onglet'
+import { avisManquant, type PorteApi } from '~/utils/validation'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
 /**
- * Carte d'une porte (maquette 10) : titre, pastille d'état ou d'issue, score indicatif et barre, attendus (coche, points, cercle ;
- * croix rouge pour l'avis manquant), avis de la design authority (porte B), date prévue, décision. Les gestes (déclarer un attendu,
- * planifier, demander l'avis) ne sont proposés que si le serveur dit que l'initiative est modifiable ; « Proposer la décision » suit le geste annoncé
- * par le serveur. La « Valeur déclarée » (porte B, UX-E08-F02) montre son détail, qu'elle est requise pour franchir la porte B (RG-VPB-06), et un lien
- * « Compléter » vers l'onglet Valeur.
+ * Carte d'une porte (onglet « Gouvernance », UX-E20) : une porte déjà tranchée est repliée sur une ligne, la prochaine est dépliée ; une porte
+ * jamais passée est grisée, sans statut. Séance choisie dans le calendrier (jamais saisie), avis préalable de la Design Authority, attendus cochés
+ * tout seuls quand Cadre les constate (badge « auto · source »). Aucune règle ici : tout vient du serveur.
  */
-const props = defineProps<{ porte: PorteApi; modifiable: boolean; occupe: boolean; valeurDeclaree?: ValeurDeclareeApi | null }>()
+export type SeanceChoix = { id: string; date: string; titre: string }
+const props = defineProps<{
+  porte: PorteApi; modifiable: boolean; occupe: boolean; ignoree?: boolean; deplie?: boolean; valeurDeclaree?: ValeurDeclareeApi | null
+  seances: readonly SeanceChoix[]; documents: DocumentsInitiative; complexite?: string | null; dossierEnCours?: boolean; maturite?: string
+  /** Base des chiffres simulés du volet budgétaire (UX-E21) : coût de build, lots et début de l'initiative. */
+  budget?: { build: number; lots: readonly string[]; debut: string; dateA?: string } | null
+}>()
 const emit = defineEmits<{
   planifier: [porte: string, date: string | null]
   attendu: [porte: string, code: string, statut: string]
   proposer: [porte: string, issue: string | null]
   demanderAvis: []
+  preparerDossier: []
 }>()
 const { t, te } = useI18n()
+const { date: formaterDate } = useFormat()
 
-const titreAttendu = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)
-const libellePastille = computed(() => (props.porte.issue === null ? t(`validation.porte.etat.${props.porte.etat}`) : t(`validation.porte.issue.${props.porte.issue}`)))
-const libelleAvis = computed(() => {
-  const a = props.porte.avis
-  if (a === null) return ''
-  if (a.decision !== null) return t('validation.avis.rendu', { avis: a.avis === null ? '' : t(`validation.avis.${a.avis}`), decision: a.decision })
-  if (a.demande !== null) return t('validation.avis.demande', { decision: a.demande.id })
-  return t('validation.avis.non_demande')
-})
-const seance = computed(() => {
-  const s = props.porte.avis?.prochaineSeance
-  return s === null || s === undefined ? t('validation.avis.aucune_seance') : t('validation.avis.prochaine_revue', { date: s.date })
-})
-const changerDate = (e: Event): void => {
-  const v = (e.target as HTMLInputElement).value
-  emit('planifier', props.porte.code, v === '' ? null : v)
-}
-const changerStatut = (code: string, e: Event): void => emit('attendu', props.porte.code, code, (e.target as HTMLSelectElement).value)
 const tranchee = computed(() => props.porte.issue !== null)
+const titre = computed(() => t('validation.porte.titre', { porte: t(`validation.porte.${props.porte.code}`), libelle: props.porte.libelle }))
+const titreAttendu = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)
+const attendus = computed(() => attendusAffiches(props.porte, props.documents))
+const compte = computed(() => compteAttendus(attendus.value))
+
+const seanceChoisie = computed(() => props.seances.find((s) => s.date === props.porte.prevue)?.id ?? '')
+const libelleSeance = (s: SeanceChoix): string => t('validation.onglet.seance_option', { instance: t('revue.instance_investissement'), date: formaterDate(s.date) })
+const choisirSeance = (e: Event): void => {
+  const id = (e.target as HTMLSelectElement).value
+  emit('planifier', props.porte.code, props.seances.find((s) => s.id === id)?.date ?? null)
+}
+const cocher = (code: string, e: Event): void => emit('attendu', props.porte.code, code, (e.target as HTMLInputElement).checked ? 'fourni' : 'non_demarre')
+
+const avis = computed(() => props.porte.avis)
+const etatAvis = computed(() => {
+  const a = avis.value
+  if (a === null) return ''
+  if (a.decision !== null) return t('validation.onglet.avis_rendu')
+  return a.demande !== null ? t('validation.onglet.avis_demande') : t('validation.onglet.avis_non_demande')
+})
+const dateAvis = computed(() => avis.value?.prochaineSeance?.date ?? null)
+const perimetreLibelle = ref('')
+const libelleComplexite = (c: string): string => (te(`validation.complexite.niveau.${c}`) ? t(`validation.complexite.niveau.${c}`) : c)
+/** Portes A et B : séance du comité d'investissement (UX-E21, SIMULÉ : l'instance du serveur est encore le comité DSI ou portefeuille). */
+/** Porte B tranchée en partie : « Validé en partie » (vocabulaire de la revue d'engagement). */
+const issueLibelle = (issue: string | null): string => (issue === 'go_reserves' ? t('revue.budget.valide_en_partie') : t(`validation.porte.issue.${issue ?? ''}`))
+const instance = computed(() => t('revue.instance_investissement'))
 </script>
 
 <template>
-  <Carte class="porte">
-    <header class="tete">
-      <span
-        class="losange"
-        :class="{ plein: porte.etat === 'franchie' }"
-        aria-hidden="true"
-      />
-      <h2>{{ t('validation.porte.titre', { porte: t(`validation.porte.${porte.code}`), libelle: porte.libelle }) }}</h2>
-      <Pill
-        :couleur="couleurEtatPorte(porte.etat)"
-        :libelle="libellePastille"
-      />
-      <span class="score">{{ t('validation.porte.attendus_score', porte.score) }}</span>
-    </header>
-    <progress
-      :value="porte.score.pourcent"
-      max="100"
-      :aria-label="t('validation.porte.attendus_score', porte.score)"
-    >
-      {{ porte.score.pourcent }} %
-    </progress>
-    <p class="indicatif">
-      {{ t('validation.porte.score_indicatif') }}
-    </p>
-
-    <p
-      v-if="porte.attendus.length === 0"
-      class="vide"
-    >
-      {{ t('validation.vide_porte') }}
-    </p>
-    <ul
-      v-else
-      class="attendus"
-      :aria-label="t('validation.porte.attendus', { porte: t(`validation.porte.${porte.code}`) })"
-    >
-      <li
-        v-for="a in porte.attendus"
-        :key="a.code"
-        :class="`attendu attendu--${a.statut}`"
-      >
-        <span
-          class="symbole"
-          :class="`symbole--${symboleAttendu(a.statut)}`"
-          aria-hidden="true"
-        />
-        <span class="texte">
-          <strong>{{ titreAttendu(a.code) }}</strong>
-          <span class="meta">
-            {{ t(`validation.attendu.statut.${a.statut}`) }}<template v-if="a.calcule"> · {{ t('validation.attendu.calcule') }}</template>
-            <template v-if="a.note"> · {{ a.note }}</template>
-          </span>
-          <DetailValeurDeclaree
-            v-if="a.code === 'valeur_declaree' && valeurDeclaree"
-            :detail="valeurDeclaree"
-          />
-        </span>
-        <NuxtLink
-          v-if="a.code === 'valeur_declaree'"
-          class="completer"
-          :to="{ query: { onglet: 'valeur' } }"
-        >
-          {{ t('validation.valeur.completer') }}
-        </NuxtLink>
-        <select
-          v-if="modifiable && !a.calcule && !tranchee"
-          :value="a.statut"
-          :disabled="occupe"
-          :aria-label="t('validation.attendu.etat', { attendu: titreAttendu(a.code) })"
-          @change="changerStatut(a.code, $event)"
-        >
-          <option
-            v-for="s in STATUTS_ATTENDU"
-            :key="s"
-            :value="s"
-          >
-            {{ t(`validation.attendu.statut.${s}`) }}
-          </option>
-        </select>
-      </li>
-      <li
-        v-if="porte.avis"
-        class="attendu avis"
-        :class="{ 'avis--manquant': avisManquant(porte) }"
-      >
-        <span
-          class="symbole"
-          :class="avisManquant(porte) ? 'symbole--croix' : porte.avis.decision !== null ? 'symbole--coche' : 'symbole--cercle'"
-          aria-hidden="true"
-        />
-        <span class="texte">
-          <strong>{{ t('validation.avis.titre') }}</strong>
-          <span class="meta">
-            {{ libelleAvis }} · {{ seance }}
-            <Pill
-              v-if="porte.avis.avis"
-              :couleur="couleurAvis(porte.avis.avis)"
-              :libelle="t(`validation.avis.${porte.avis.avis}`)"
-            />
-          </span>
-        </span>
-        <button
-          v-if="modifiable && porte.avis.decision === null && porte.avis.demande === null"
-          type="button"
-          :disabled="occupe"
-          :aria-label="t('validation.avis.demander_titre')"
-          @click="emit('demanderAvis')"
-        >
-          {{ t('validation.avis.demander') }}
-        </button>
-      </li>
-    </ul>
-
-    <dl class="faits">
-      <dt>{{ t('validation.porte.decision') }}</dt>
-      <dd>
+  <details
+    v-if="tranchee || ignoree || !deplie"
+    :open="tranchee && porte.code === 'b'"
+    class="porte porte--repliee"
+    :class="{ 'porte--ignoree': ignoree }"
+  >
+    <summary>
+      <strong>{{ titre }}</strong>
+      <template v-if="!ignoree && !tranchee">
+        <span class="note">{{ porte.prevue ? t('validation.parcours.prevue', { date: formaterDate(porte.prevue) }) : t('validation.parcours.a_preparer') }}</span>
+      </template>
+      <template v-else-if="!ignoree">
+        <span class="issue">{{ porte.franchieLe ? t('validation.onglet.issue_le', { issue: issueLibelle(porte.issue), date: formaterDate(porte.franchieLe) }) : issueLibelle(porte.issue) }}</span>
+        <span>{{ porte.decision ? t('validation.onglet.instance_decision', { instance }) : instance }}</span>
         <IdLink
           v-if="porte.decision"
           :id="porte.decision"
         />
-        <template v-else-if="porte.decisionOuverte">
-          {{ t('validation.porte.decision_en_cours') }} · <IdLink :id="porte.decisionOuverte.id" />
-        </template>
-        <template v-else>
-          —
-        </template>
-        · {{ t(`validation.porte.instance.${porte.instance}`) }}
-      </dd>
-      <dt>{{ t('validation.porte.date_prevue') }}</dt>
-      <dd>
-        <input
-          v-if="modifiable && !tranchee"
-          type="date"
-          :value="porte.prevue ?? ''"
-          :disabled="occupe"
-          :aria-label="t('validation.porte.date_prevue')"
-          @change="changerDate"
-        >
-        <template v-else>
-          {{ porte.prevue ?? '—' }}
-        </template>
-      </dd>
-    </dl>
-
-    <ProposerPorte
-      v-if="porte.proposer.permis && !tranchee && !porte.decisionOuverte"
-      :porte="porte"
-      :occupe="occupe"
-      @proposer="(p, i) => emit('proposer', p, i)"
+        <span class="note">{{ t('validation.onglet.porte_repliee') }}</span>
+      </template>
+      <span
+        v-else-if="ignoree"
+        class="note"
+      >{{ t('validation.onglet.porte_ignoree') }}</span>
+    </summary>
+    <p
+      v-if="!ignoree && tranchee"
+      class="detail"
+    >
+      {{ porte.prevue ? t('revue.porte.seance_du', { date: formaterDate(porte.prevue) }) : '—' }}
+    </p>
+    <VoletBudgetRevue
+      v-if="!ignoree && tranchee && budget"
+      variante="porte"
+      figee
+      :validee-le="porte.franchieLe ? formaterDate(porte.franchieLe) : undefined"
+      :porte-a="porte.code === 'a'"
+      :accorde="porte.issue === 'no_go' ? 'refuse' : porte.issue === 'go_reserves' ? 'partie' : 'total'"
+      :build="budget.build"
+      :lots="budget.lots"
+      :debut="budget.debut"
     />
-  </Carte>
+  </details>
+
+  <section
+    v-else
+    class="porte porte--ouverte"
+  >
+    <header class="tete">
+      <h2>{{ titre }}</h2>
+      <span class="pastille pastille--verte">{{ t('revue.porte.prochaine') }}</span>
+      <span
+        v-if="budget && perimetreLibelle"
+        class="pastille"
+      >{{ t('revue.porte.perimetre', { lots: perimetreLibelle }) }}</span>
+    </header>
+    <div class="corps">
+      <div class="gauche">
+        <dl class="faits">
+          <dt>{{ t('validation.onglet.seance') }}</dt>
+          <dd>
+            <select
+              v-if="modifiable"
+              :value="seanceChoisie"
+              :disabled="occupe"
+              :aria-label="t('validation.onglet.seance')"
+              @change="choisirSeance"
+            >
+              <option value="">
+                {{ seances.length === 0 ? t('validation.onglet.seance_aucune') : t('validation.onglet.seance_choisir') }}
+              </option>
+              <option
+                v-for="s in seances"
+                :key="s.id"
+                :value="s.id"
+              >
+                {{ libelleSeance(s) }}
+              </option>
+            </select>
+            <template v-else>
+              {{ porte.prevue ? formaterDate(porte.prevue) : '—' }}
+            </template>
+            <span
+              v-if="modifiable"
+              class="note"
+            >{{ t('validation.onglet.seance_aide') }}</span>
+          </dd>
+          <template v-if="avis">
+            <dt>{{ t('validation.onglet.avis_prealable') }}</dt>
+            <dd :class="{ manquant: avisManquant(porte) }">
+              <template v-if="dateAvis">
+                {{ t('revue.porte.avis_da', { date: formaterDate(dateAvis) }) }} ·
+              </template>
+              <strong>{{ etatAvis }}</strong>
+              <span
+                v-if="dateAvis"
+                class="avant"
+              >{{ t('revue.porte.avant_porte') }}</span>
+              <button
+                v-if="modifiable && avis.decision === null && avis.demande === null"
+                type="button"
+                class="petit"
+                :disabled="occupe"
+                @click="emit('demanderAvis')"
+              >
+                {{ t('validation.avis.demander') }}
+              </button>
+              <span
+                v-if="!dateAvis"
+                class="note"
+              >{{ t('validation.onglet.seance_aucune_min') }}</span>
+            </dd>
+          </template>
+          <template v-if="porte.code === 'b'">
+            <dt>{{ t('validation.onglet.complexite') }}</dt>
+            <dd>
+              <template v-if="complexite">
+                {{ libelleComplexite(complexite) }}
+              </template>
+              <template v-else>
+                {{ t('validation.complexite.non_renseignee') }}
+              </template>
+              <slot name="complexite" />
+            </dd>
+          </template>
+        </dl>
+      </div>
+
+      <div class="droite">
+        <p class="score">
+          <strong>{{ t('validation.onglet.attendus', { fournis: compte.fournis, total: compte.total }) }}</strong>
+          <progress
+            :value="compte.pourcent"
+            max="100"
+            :aria-label="t('validation.onglet.attendus', { fournis: compte.fournis, total: compte.total })"
+          />
+        </p>
+        <p
+          v-if="porte.attendus.length === 0"
+          class="note"
+        >
+          {{ t('validation.vide_porte') }}
+        </p>
+        <ul
+          v-else
+          class="attendus"
+          :aria-label="t('validation.porte.attendus', { porte: t(`validation.porte.${porte.code}`) })"
+        >
+          <li
+            v-for="a in attendus"
+            :key="a.code"
+          >
+            <label>
+              <input
+                type="checkbox"
+                :checked="a.coche"
+                :indeterminate.prop="a.partiel"
+                :disabled="!modifiable || a.auto || occupe"
+                @change="cocher(a.code, $event)"
+              >
+              {{ titreAttendu(a.code) }}
+            </label>
+            <span
+              v-if="a.auto && a.source"
+              class="badge"
+            >{{ t('validation.onglet.auto') }} · {{ t(`validation.onglet.source.${a.source}`) }}<template v-if="a.simule"> · {{ t('validation.onglet.simule') }}</template></span>
+            <span
+              v-else-if="a.code === 'chiffrage_ferme' && maturite"
+              class="note"
+            >{{ t('validation.onglet.confiance_actuelle', { valeur: t(`validation.confiance.${maturite}`) }) }}</span>
+            <span
+              v-else-if="!a.coche"
+              class="note"
+            >{{ t('validation.onglet.a_fournir') }}<template v-if="a.note"> · {{ a.note }}</template></span>
+            <span
+              v-else-if="a.note"
+              class="note"
+            >{{ a.note }}</span>
+            <NuxtLink
+              v-if="a.code === 'valeur_declaree'"
+              class="completer"
+              :to="{ query: { onglet: 'qualification-valeur' } }"
+            >
+              {{ t('validation.valeur.completer') }}
+            </NuxtLink>
+            <DetailValeurDeclaree
+              v-if="a.code === 'valeur_declaree' && valeurDeclaree"
+              :detail="valeurDeclaree"
+            />
+          </li>
+        </ul>
+      </div>
+    </div>
+    <VoletBudgetRevue
+      v-if="budget && porte.code === 'b'"
+      variante="porte"
+      :date-a="budget.dateA"
+      :build="budget.build"
+      :lots="budget.lots"
+      :debut="budget.debut"
+      @perimetre="(v) => { perimetreLibelle = v }"
+    />
+    <div class="gestes">
+      <button
+        v-if="modifiable"
+        type="button"
+        class="principal"
+        :disabled="occupe || dossierEnCours"
+        :aria-busy="dossierEnCours"
+        @click="emit('preparerDossier')"
+      >
+        {{ dossierEnCours ? t('validation.action.dossier_en_cours_bouton') : t('validation.onglet.dossier', { porte: porte.code.toUpperCase() }) }}
+      </button>
+      <ProposerPorte
+        v-if="porte.proposer.permis && !porte.decisionOuverte"
+        :porte="porte"
+        :occupe="occupe"
+        @proposer="(p, i) => emit('proposer', p, i)"
+      />
+    </div>
+  </section>
 </template>
 
 <style scoped>
-.tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.porte { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); padding: 0.75rem 1rem; }
+.porte--repliee summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+.porte--repliee .note { margin-left: auto; }
+.porte--ignoree { background: color-mix(in srgb, var(--texte-secondaire) 8%, var(--surface)); color: var(--texte-secondaire); }
+.issue { color: var(--statut-conforme); font-weight: 600; }
+.detail { margin: 0.5rem 0 0; color: var(--texte-secondaire); }
+.tete { display: flex; align-items: center; gap: 0.6rem; }
 .tete h2 { margin: 0; font-size: 1.05rem; }
-.score { margin-left: auto; color: var(--texte-secondaire); font-size: 0.875rem; }
-.losange { width: 0.8rem; height: 0.8rem; transform: rotate(45deg); border: 2px solid var(--statut-attente); border-radius: 2px; }
-.losange.plein { background: var(--statut-conforme); border-color: var(--statut-conforme); }
-progress { width: 100%; height: 0.5rem; margin: 0.6rem 0 0.2rem; accent-color: var(--statut-attente); }
-.indicatif { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
-.vide { color: var(--texte-secondaire); }
-.attendus { list-style: none; margin: 0; padding: 0; }
-.attendu { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; gap: 0.6rem; padding: 0.55rem 0.25rem; border-top: 1px solid var(--bordure); }
-.texte { display: grid; }
-.meta { color: var(--texte-secondaire); font-size: 0.8125rem; }
-.symbole { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--bordure); position: relative; }
-.symbole--coche { background: color-mix(in srgb, var(--statut-conforme) 20%, var(--surface)); border-color: var(--statut-conforme); }
-.symbole--coche::after { content: ''; position: absolute; left: 0.28rem; top: 0.05rem; width: 0.28rem; height: 0.55rem; border: solid var(--statut-conforme); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.symbole--points { border-color: var(--statut-attente); background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); }
-.symbole--points::after { content: '…'; position: absolute; inset: -0.35rem 0 0; text-align: center; color: var(--statut-attente); font-weight: 700; }
-.symbole--croix { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 15%, var(--surface)); }
-.symbole--croix::after { content: '×'; position: absolute; inset: -0.2rem 0 0; text-align: center; color: var(--texte-ecart); font-weight: 700; }
-.avis--manquant { background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); border-radius: var(--rayon-petit); }
-.faits { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.75rem 0 0; }
+.tete .note { margin-left: auto; }
+.pastille { font-size: 0.8125rem; padding: 0.1rem 0.65rem; border-radius: 999px; background: color-mix(in srgb, var(--texte-secondaire) 12%, var(--surface)); color: var(--texte-secondaire); }
+.pastille--verte { background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); color: var(--statut-conforme); font-weight: 600; }
+.corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; margin-top: 0.6rem; }
+.faits { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0 0 0.75rem; }
 .faits dt { color: var(--texte-secondaire); } .faits dd { margin: 0; }
-button, select, input[type='date'] { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.avant { color: var(--statut-conforme); }
+.manquant { color: var(--texte-ecart); }
+.vert { color: var(--statut-conforme); font-weight: 600; }
+.note { color: var(--texte-secondaire); font-size: 0.875rem; }
+.faits dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin: 0; }
+.faits .note { white-space: normal; }
+.gestes { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
+.gestes :deep(.proposer) { margin-top: 0; }
+.score { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.5rem; }
+progress { width: 12rem; height: 0.5rem; accent-color: var(--couleur-accent); }
+.attendus { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.attendus li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.completer { padding: 0.1rem 0.6rem; border: 1px solid var(--bordure); border-radius: 99px; font-size: 0.82rem; white-space: nowrap; }
+.badge { padding: 0.05rem 0.5rem; border-radius: 99px; font-size: 0.8125rem; background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); color: var(--statut-conforme); }
+button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
-.completer { padding: 0.2rem 0.6rem; border: 1px solid var(--bordure-controle); border-radius: 99px; font-size: 0.82rem; white-space: nowrap; }
+.principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.petit { margin-left: 0.5rem; }
+@media (max-width: 1100px) { .corps { grid-template-columns: 1fr; } }
 </style>

@@ -7,19 +7,23 @@ import { AXES_VALEUR, type AxeValeur, type NotesValeurApi } from '~/utils/valeur
  * Les quatre axes de valeur de l'onglet Valeur (UX-E08-F03, RG-OVA-02, maquette écran 1) : libellé, boutons 1 à 5 (`aria-pressed`, « Urgence 3 sur 5 »),
  * « effacer », aide d'une ligne ; puis la taille WSJF (UX-E12-L4 : boutons 1, 2, 3, 5, 8 et « effacer », même présentation). Hors droit d'écrire : boutons grisés. Le composant ne fait qu'émettre la note choisie.
  */
-const props = defineProps<{ notes: NotesValeurApi; taille: number | null; modifiable: boolean }>()
+const props = defineProps<{ notes: NotesValeurApi; taille: number | null; modifiable: boolean; compact?: boolean }>()
 const emit = defineEmits<{ noter: [axe: AxeValeur, note: number | null]; taille: [taille: number | null] }>()
 const { t } = useI18n()
 const choisir = (axe: AxeValeur, note: number | null): void => {
-  if (props.modifiable) emit('noter', axe, note)
+  // Compact : un clic sur la note déjà choisie l'efface (pas de bouton « effacer »).
+  if (props.modifiable) emit('noter', axe, props.compact === true && props.notes[axe] === note ? null : note)
 }
 const choisirTaille = (taille: number | null): void => {
-  if (props.modifiable) emit('taille', taille)
+  if (props.modifiable) emit('taille', props.compact === true && props.taille === taille ? null : taille)
 }
 </script>
 
 <template>
-  <div class="axes">
+  <div
+    class="axes"
+    :class="{ compact }"
+  >
     <div
       v-for="a in AXES_VALEUR"
       :key="a"
@@ -43,6 +47,7 @@ const choisirTaille = (taille: number | null): void => {
           {{ n }}
         </button>
         <button
+          v-if="!compact"
           type="button"
           class="effacer"
           :aria-label="t('valeur.note.effacer_axe', { axe: t(`valeur.axe.${a}.libelle`) })"
@@ -52,7 +57,7 @@ const choisirTaille = (taille: number | null): void => {
           {{ t('valeur.note.effacer') }}
         </button>
       </span>
-      <small>{{ t(`valeur.axe.${a}.aide`) }}</small>
+      <small v-if="!compact">{{ t(`valeur.axe.${a}.aide`) }}</small>
     </div>
     <div class="axe">
       <b id="axe-taille">{{ t('valeur.taille.libelle') }}</b>
@@ -73,6 +78,7 @@ const choisirTaille = (taille: number | null): void => {
           {{ n }}
         </button>
         <button
+          v-if="!compact"
           type="button"
           class="effacer"
           :aria-label="t('valeur.taille.effacer_taille')"
@@ -82,7 +88,7 @@ const choisirTaille = (taille: number | null): void => {
           {{ t('valeur.note.effacer') }}
         </button>
       </span>
-      <small>{{ t('valeur.taille.aide', { wsjf: t('valeur.wsjf.sigle') }) }}</small>
+      <small v-if="!compact">{{ t('valeur.taille.aide', { wsjf: t('valeur.wsjf.sigle') }) }}</small>
     </div>
   </div>
 </template>
@@ -98,5 +104,7 @@ const choisirTaille = (taille: number | null): void => {
 .notes button.effacer { width: auto; padding: 0 0.5rem; font-size: 0.78rem; color: var(--texte-secondaire); }
 .notes button:disabled { cursor: not-allowed; opacity: 0.6; }
 .notes button[aria-pressed='true']:disabled { opacity: 0.8; }
+.compact .axe { padding: 0.35rem 0; border-top: 0; grid-template-columns: minmax(8rem, 1fr) auto; }
+.compact .axe b { font-weight: 500; color: var(--texte-secondaire); white-space: nowrap; }
 @media (max-width: 30rem) { .axe { grid-template-columns: minmax(0, 1fr); } }
 </style>

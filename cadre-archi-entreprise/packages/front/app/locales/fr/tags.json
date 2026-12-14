@@ -5,6 +5,7 @@
   "retirer": "Retirer le tag {tag}",
   "saisie": {
     "etiquette": "Ajouter un tag",
+    "ajouter": "+ tag",
     "placeholder": "famille : valeur",
     "existantes": "Familles et valeurs existantes",
     "creer": "Créer « {tag} »",

@@ -34,17 +34,35 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   // Portail distributeurs : lots chiffrés, dépendance tenue, notes de valeur, premiers échanges
   jour('2026-11-04')
   await commande('modifierLot', { lot: 'INI-001-L1', dureeTrimestres: 1 })
-  await commande('modifierLot', { lot: 'INI-001-L2', dureeTrimestres: 2, livrables: 'Suivi des livraisons, factures en ligne, relances automatiques' })
+  await commande('modifierLot', { lot: 'INI-001-L2', dureeTrimestres: 2, demarrage: null, livrables: 'Suivi des livraisons, factures en ligne, relances automatiques' })
   await commande('noterValeur', { id: 'INI-001', valeurMetier: 5, urgence: 4, reductionRisque: 2, effetLevier: 3, taille: 5, nature: ['croissance', 'productivite'], valeurAttendue: 'Réduction de 40 % des saisies de commandes' })
   await commandePorteur('ajouterCommentaire', { id: 'INI-001', texte: 'Les deux métiers concernés ont validé le périmètre en atelier ; reste à confirmer la date de mise en production avec la comptabilité.' })
   jour('2026-11-09')
   await commande('ajouterCommentaire', { id: 'INI-001', texte: 'À traiter avant la porte B : les flux partenaires du HLD (voir la fiche de l\'ERP, INI-002).' })
   await commande('joindreDocument', { id: 'INI-001', nom: 'Note-de-cadrage-v1-2.md', contenuBase64: base64('# Note de cadrage v1.2\n\nPortail self-service distributeurs : périmètre, utilisateurs, intégrations (document fictif de la maquette).\n') })
+  // Schéma C1 conservé de l'initiative (source markdown déposée comme pièce jointe) : l'aperçu se dessine sans service de rendu, « Ouvrir en grand » aussi.
+  const sourceC1 = {
+    niveau: 'c1', titre: 'C1 · Portail self-service distributeurs', origine: 'manuel', genereLe: '2026-11-09',
+    elements: [
+      { cle: 'distributeur', nom: 'Distributeurs', type: 'personne', description: 'Passent et suivent leurs commandes', application: null },
+      { cle: 'portail', nom: 'Portail self-service', type: 'systeme', description: 'Commandes, suivi des livraisons, factures', application: null },
+      { cle: 'erp', nom: 'ERP commandes', type: 'externe', description: 'Référentiel des commandes et des stocks', application: null },
+      { cle: 'facturation', nom: 'Facturation', type: 'externe', description: 'Émission des factures', application: null },
+    ],
+    relations: [
+      { de: 'distributeur', vers: 'portail', libelle: 'Commande et suit', technologie: 'Web' },
+      { de: 'portail', vers: 'erp', libelle: 'Lit et crée les commandes', technologie: 'API' },
+      { de: 'portail', vers: 'facturation', libelle: 'Récupère les factures', technologie: 'API' },
+    ],
+  }
+  await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c1-INI-001.source.md', contenuBase64: base64(`# ${sourceC1.titre}\n\nSource du schéma C1 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC1, null, 2)}\n\`\`\`\n`) })
   jour('2026-11-18')
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale et ADV' } })
   // Le sponsor est ramené à l'intitulé de la direction : l'historique garde la modification, et la direction retrouve ses trois initiatives dans le Flash.
   jour('2026-11-19')
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale' } })
+  // Le porteur est une personne de l'annuaire (affichée par son nom, jamais par son identifiant).
+  await commande('modifierObjet', { id: 'INI-001', champs: { porteur: { annuaire: 'm.martin' } } })
 
   // Remplacement de l'ERP : trois lots enchaînés, dont la bascule qui attend le bus d'événements (INI-003)
   jour('2026-11-05')
@@ -96,4 +114,23 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await commande('classerInitiative', { id: 'INI-006', classement: 'transitoire', echeance: '2028' })
 
   jour('2026-11-29')
+}
+
+/** Joué en dernier (les identifiants de décision des autres scénarios ne bougent pas) : la décision de la porte B de INI-001 est proposée au comité (UX-E21, R1), exemple de la fiche décision « à trancher ». */
+export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
+  horloge.regler('2026-11-20T09:00:00.000Z')
+  const archi = { utilisateur: () => ({ id: 'a.durand', roles: ['architecte'] as const }) }
+  const jouer = async (nom: string, corps: unknown): Promise<unknown> => {
+    const r = await routeur.appeler('POST', `/commandes/${nom}`, corps, archi)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_revue_engagement: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
+    return r.corps
+  }
+  // Entrepôt de données cloud : trois lots, porte B proposée au comité (décideur = une personne)
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Socle et ingestion', livrables: 'Socle cloud, ingestion des sources', dureeTrimestres: 1, demarrage: null })
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Modèle et restitution', livrables: 'Modèle de données, premiers tableaux de bord', dureeTrimestres: 2, demarrage: null })
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Bascule des usages', livrables: 'Migration des usages, arrêt de l\'ancien entrepôt', dureeTrimestres: 2, demarrage: null })
+  await jouer('planifierPorte', { id: 'INI-007', porte: 'b', prevue: '2027-01-21', instance: 'comite_dsi' })
+  const proposee = await jouer('proposerPorte', { id: 'INI-007', porte: 'b', issue: null, decideur: 'c.bernard' }) as { id?: string; decision?: string } | undefined
+  const idDecision = proposee?.decision ?? proposee?.id
+  if (idDecision?.startsWith('DEC-')) await jouer('modifierObjet', { id: idDecision, champs: { titre: 'Porte B · Lancement · Entrepôt de données cloud' } })
 }
