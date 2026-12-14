@@ -44,11 +44,8 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
     },
     {
       cle: 'part', libelle: t('budget.initiative.cartouche.part', { annee: e.annee }), valeur: formaterMontant(m.buildExercice),
-      precision: fourchette(c.phasage.bornes.exercice, 'budget.initiative.cartouche.part_precision', t('budget.initiative.cartouche.part_vide')),
-    },
-    {
-      cle: 'report', libelle: t('budget.initiative.cartouche.report', { annee: e.annee + 1 }), valeur: formaterMontant(m.report),
-      precision: fourchette(c.phasage.bornes.report, 'budget.initiative.cartouche.report_precision', t('budget.initiative.cartouche.report_vide')),
+      precision: fourchette(c.phasage.bornes.exercice, 'budget.initiative.cartouche.part_precision', t('budget.initiative.cartouche.part_vide'))
+        + (m.report > 0 ? t('budget.initiative.cartouche.part_report', { annee: e.annee + 1, montant: formaterMontant(m.report) }) : ''),
     },
     {
       cle: 'run', libelle: t('budget.initiative.cartouche.run'),

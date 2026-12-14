@@ -128,13 +128,11 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :orpheline="orpheline"
       :titre="fiche.titre"
     />
-    <div
-      :class="{ 'entete-ini': fiche.type === 'initiative' || fichePorte }"
-    >
+    <div class="entete-ini">
       <FicheBandeau
         :fiche="fiche"
         :figee="edition"
-        :avec-titre="fiche.type === 'initiative' || fichePorte || fiche.type === 'technologie'"
+        :avec-titre="true"
         @change="charger"
       />
       <ActionsFiche
