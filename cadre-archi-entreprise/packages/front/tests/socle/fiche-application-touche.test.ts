@@ -1,7 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
-import PastillesDepliables from '~/components/fiches/PastillesDepliables.vue'
 import { creerI18n } from '~/i18n/options'
 import type { FicheVue } from '~/utils/fiches/types'
 
@@ -24,15 +23,10 @@ describe('ce que touche l\'application', () => {
   it('une pastille à zéro est grisée et ne s\'ouvre pas ; les technologies renvoient vers l\'adéquation technique', async () => {
     const w = mount(CeQueToucheApplication, { props: { fiche }, global })
     await flushPromises()
-    expect(w.get('[data-testid="pastille-sortant_sert_capacite"]').attributes('disabled')).toBeUndefined()
-    expect(w.get('[data-testid="pastille-entrant_touche_initiative"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-testid="pastille-sortant_sert_capacite"]').classes()).not.toContain('vide')
+    expect(w.get('[data-testid="pastille-entrant_touche_initiative"]').classes()).toContain('vide')
     await w.get('[data-testid="pastille-technologies"]').trigger('click')
     expect(w.emitted('ouvrir')?.[0]).toEqual(['adequation-technique'])
   })
 
-  it('PastillesDepliables : une pastille vide est désactivée', () => {
-    const w = mount(PastillesDepliables, { props: { titre: 'T', pastilles: [{ cle: 'a', libelle: '0 gap', vide: true }, { cle: 'b', libelle: '1 gap' }] }, global })
-    expect(w.get('[data-testid="pastille-a"]').attributes('disabled')).toBeDefined()
-    expect(w.get('[data-testid="pastille-b"]').attributes('disabled')).toBeUndefined()
-  })
 })

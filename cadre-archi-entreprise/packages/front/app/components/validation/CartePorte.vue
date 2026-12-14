@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
+import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
 import ProposerPorte from '~/components/validation/ProposerPorte.vue'
-import { apresAujourdhui, attendusAffiches, compteAttendus, type DocumentsInitiative } from '~/utils/gouvernance-onglet'
+import { attendusAffiches, compteAttendus, type DocumentsInitiative } from '~/utils/gouvernance-onglet'
 import { avisManquant, type PorteApi } from '~/utils/validation'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
@@ -16,6 +17,8 @@ export type SeanceChoix = { id: string; date: string; titre: string }
 const props = defineProps<{
   porte: PorteApi; modifiable: boolean; occupe: boolean; ignoree?: boolean; deplie?: boolean; valeurDeclaree?: ValeurDeclareeApi | null
   seances: readonly SeanceChoix[]; documents: DocumentsInitiative; complexite?: string | null; dossierEnCours?: boolean; maturite?: string
+  /** Base des chiffres simulés du volet budgétaire (UX-E21) : coût de build, lots et début de l'initiative. */
+  budget?: { build: number; lots: readonly string[]; debut: string; dateA?: string } | null
 }>()
 const emit = defineEmits<{
   planifier: [porte: string, date: string | null]
@@ -34,7 +37,7 @@ const attendus = computed(() => attendusAffiches(props.porte, props.documents))
 const compte = computed(() => compteAttendus(attendus.value))
 
 const seanceChoisie = computed(() => props.seances.find((s) => s.date === props.porte.prevue)?.id ?? '')
-const libelleSeance = (s: SeanceChoix): string => t('validation.onglet.seance_option', { instance: s.titre, date: formaterDate(s.date) })
+const libelleSeance = (s: SeanceChoix): string => t('validation.onglet.seance_option', { instance: t('revue.instance_investissement'), date: formaterDate(s.date) })
 const choisirSeance = (e: Event): void => {
   const id = (e.target as HTMLSelectElement).value
   emit('planifier', props.porte.code, props.seances.find((s) => s.id === id)?.date ?? null)
@@ -48,14 +51,19 @@ const etatAvis = computed(() => {
   if (a.decision !== null) return t('validation.onglet.avis_rendu')
   return a.demande !== null ? t('validation.onglet.avis_demande') : t('validation.onglet.avis_non_demande')
 })
-const dateAvis = computed(() => { const d = avis.value?.prochaineSeance?.date; return apresAujourdhui(d) ? (d ?? null) : null })
+const dateAvis = computed(() => avis.value?.prochaineSeance?.date ?? null)
+const perimetreLibelle = ref('')
 const libelleComplexite = (c: string): string => (te(`validation.complexite.niveau.${c}`) ? t(`validation.complexite.niveau.${c}`) : c)
-const instance = computed(() => t(`validation.porte.instance.${props.porte.instance}`))
+/** Portes A et B : séance du comité d'investissement (UX-E21, SIMULÉ : l'instance du serveur est encore le comité DSI ou portefeuille). */
+/** Porte B tranchée en partie : « Validé en partie » (vocabulaire de la revue d'engagement). */
+const issueLibelle = (issue: string | null): string => (issue === 'go_reserves' ? t('revue.budget.valide_en_partie') : t(`validation.porte.issue.${issue ?? ''}`))
+const instance = computed(() => t('revue.instance_investissement'))
 </script>
 
 <template>
   <details
     v-if="tranchee || ignoree || !deplie"
+    :open="tranchee && porte.code === 'b'"
     class="porte porte--repliee"
     :class="{ 'porte--ignoree': ignoree }"
   >
@@ -65,7 +73,7 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
         <span class="note">{{ porte.prevue ? t('validation.parcours.prevue', { date: formaterDate(porte.prevue) }) : t('validation.parcours.a_preparer') }}</span>
       </template>
       <template v-else-if="!ignoree">
-        <span class="issue">{{ porte.franchieLe ? t('validation.onglet.issue_le', { issue: t(`validation.porte.issue.${porte.issue}`), date: formaterDate(porte.franchieLe) }) : t(`validation.porte.issue.${porte.issue}`) }}</span>
+        <span class="issue">{{ porte.franchieLe ? t('validation.onglet.issue_le', { issue: issueLibelle(porte.issue), date: formaterDate(porte.franchieLe) }) : issueLibelle(porte.issue) }}</span>
         <span>{{ porte.decision ? t('validation.onglet.instance_decision', { instance }) : instance }}</span>
         <IdLink
           v-if="porte.decision"
@@ -82,8 +90,19 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
       v-if="!ignoree && tranchee"
       class="detail"
     >
-      {{ t('validation.porte.date_prevue') }} : {{ porte.prevue ? formaterDate(porte.prevue) : '—' }}
+      {{ porte.prevue ? t('revue.porte.seance_du', { date: formaterDate(porte.prevue) }) : '—' }}
     </p>
+    <VoletBudgetRevue
+      v-if="!ignoree && tranchee && budget"
+      variante="porte"
+      figee
+      :validee-le="porte.franchieLe ? formaterDate(porte.franchieLe) : undefined"
+      :porte-a="porte.code === 'a'"
+      :accorde="porte.issue === 'no_go' ? 'refuse' : porte.issue === 'go_reserves' ? 'partie' : 'total'"
+      :build="budget.build"
+      :lots="budget.lots"
+      :debut="budget.debut"
+    />
   </details>
 
   <section
@@ -92,7 +111,11 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
   >
     <header class="tete">
       <h2>{{ titre }}</h2>
-      <span class="note vert">{{ t('validation.onglet.porte_prochaine') }}</span>
+      <span class="pastille pastille--verte">{{ t('revue.porte.prochaine') }}</span>
+      <span
+        v-if="budget && perimetreLibelle"
+        class="pastille"
+      >{{ t('revue.porte.perimetre', { lots: perimetreLibelle }) }}</span>
     </header>
     <div class="corps">
       <div class="gauche">
@@ -128,7 +151,14 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
           <template v-if="avis">
             <dt>{{ t('validation.onglet.avis_prealable') }}</dt>
             <dd :class="{ manquant: avisManquant(porte) }">
+              <template v-if="dateAvis">
+                {{ t('revue.porte.avis_da', { date: formaterDate(dateAvis) }) }} ·
+              </template>
               <strong>{{ etatAvis }}</strong>
+              <span
+                v-if="dateAvis"
+                class="avant"
+              >{{ t('revue.porte.avant_porte') }}</span>
               <button
                 v-if="modifiable && avis.decision === null && avis.demande === null"
                 type="button"
@@ -138,7 +168,10 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
               >
                 {{ t('validation.avis.demander') }}
               </button>
-              <span class="note"> {{ dateAvis ? t('validation.onglet.avis_prochaine', { date: formaterDate(dateAvis) }) : t('validation.onglet.seance_aucune_min') }}</span>
+              <span
+                v-if="!dateAvis"
+                class="note"
+              >{{ t('validation.onglet.seance_aucune_min') }}</span>
             </dd>
           </template>
           <template v-if="porte.code === 'b'">
@@ -154,24 +187,6 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
             </dd>
           </template>
         </dl>
-        <div class="gestes">
-          <button
-            v-if="modifiable"
-            type="button"
-            class="principal"
-            :disabled="occupe || dossierEnCours"
-            :aria-busy="dossierEnCours"
-            @click="emit('preparerDossier')"
-          >
-            {{ dossierEnCours ? t('validation.action.dossier_en_cours_bouton') : t('validation.onglet.dossier', { porte: porte.code.toUpperCase() }) }}
-          </button>
-          <ProposerPorte
-            v-if="porte.proposer.permis && !porte.decisionOuverte"
-            :porte="porte"
-            :occupe="occupe"
-            @proposer="(p, i) => emit('proposer', p, i)"
-          />
-        </div>
       </div>
 
       <div class="droite">
@@ -239,6 +254,33 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
         </ul>
       </div>
     </div>
+    <VoletBudgetRevue
+      v-if="budget && porte.code === 'b'"
+      variante="porte"
+      :date-a="budget.dateA"
+      :build="budget.build"
+      :lots="budget.lots"
+      :debut="budget.debut"
+      @perimetre="(v) => { perimetreLibelle = v }"
+    />
+    <div class="gestes">
+      <button
+        v-if="modifiable"
+        type="button"
+        class="principal"
+        :disabled="occupe || dossierEnCours"
+        :aria-busy="dossierEnCours"
+        @click="emit('preparerDossier')"
+      >
+        {{ dossierEnCours ? t('validation.action.dossier_en_cours_bouton') : t('validation.onglet.dossier', { porte: porte.code.toUpperCase() }) }}
+      </button>
+      <ProposerPorte
+        v-if="porte.proposer.permis && !porte.decisionOuverte"
+        :porte="porte"
+        :occupe="occupe"
+        @proposer="(p, i) => emit('proposer', p, i)"
+      />
+    </div>
   </section>
 </template>
 
@@ -252,9 +294,12 @@ const instance = computed(() => t(`validation.porte.instance.${props.porte.insta
 .tete { display: flex; align-items: center; gap: 0.6rem; }
 .tete h2 { margin: 0; font-size: 1.05rem; }
 .tete .note { margin-left: auto; }
+.pastille { font-size: 0.8125rem; padding: 0.1rem 0.65rem; border-radius: 999px; background: color-mix(in srgb, var(--texte-secondaire) 12%, var(--surface)); color: var(--texte-secondaire); }
+.pastille--verte { background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); color: var(--statut-conforme); font-weight: 600; }
 .corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; margin-top: 0.6rem; }
 .faits { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0 0 0.75rem; }
 .faits dt { color: var(--texte-secondaire); } .faits dd { margin: 0; }
+.avant { color: var(--statut-conforme); }
 .manquant { color: var(--texte-ecart); }
 .vert { color: var(--statut-conforme); font-weight: 600; }
 .note { color: var(--texte-secondaire); font-size: 0.875rem; }

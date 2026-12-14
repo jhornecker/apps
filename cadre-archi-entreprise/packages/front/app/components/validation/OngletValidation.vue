@@ -5,6 +5,7 @@ import { useApiObjets } from '~/api/objets'
 import Carte from '~/components/socle/Carte.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CartePorte from './CartePorte.vue'
+import VoletBudgetRevue from './VoletBudgetRevue.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import { useApiInstances } from '~/api/instances'
 import { useApiMep } from '~/api/mep'
@@ -38,7 +39,23 @@ const apiMep = useApiMep()
 const { date: formaterDate } = useFormat()
 const agendas = ref<{ typeInstance: string; seances: readonly { id: string; titre: string; date: string; statut: string }[] }[]>([])
 const documents = ref<{ hld?: boolean; securite?: boolean; conformite?: boolean }>({})
+/** Base des chiffres simulés du volet budgétaire (UX-E21, R1) : coût de build, lots et début de l'initiative. */
+const budget = ref<{ build: number; lots: readonly string[]; debut: string } | null>(null)
+/** Date de la porte A franchie, reprise par le volet budgétaire (« déjà validé · porte A du … »). */
+const dateA = computed(() => { const d = donnees.value?.portes.find((p) => p.code === 'a')?.franchieLe; return d ? formaterDate(d) : undefined })
+const chargerBudget = async (): Promise<void> => {
+  try {
+    const o = (await api.lireFiche({ id: props.id })).objet
+    const valeur = o['valeur'] as { cout?: { build?: number } } | undefined
+    const build = valeur?.cout?.build
+    const lots = Array.isArray(o['lots']) ? (o['lots'] as { id: string }[]).map((l) => l.id) : []
+    budget.value = typeof build === 'number' && build > 0 ? { build, lots, debut: typeof o['dateSouhaitee'] === 'string' ? o['dateSouhaitee'] : '' } : null
+  } catch {
+    budget.value = null
+  }
+}
 const chargerContexte = async (): Promise<void> => {
+  void chargerBudget()
   try { const lu = await apiInstances.lireAgenda(); agendas.value = Array.isArray(lu) ? lu : [] } catch { agendas.value = [] }
   try {
     const v = await apiMep.lireMisesEnProduction({ id: props.id })
@@ -49,7 +66,7 @@ const chargerContexte = async (): Promise<void> => {
 const seancesDe = (instance: string): { id: string; date: string; titre: string }[] =>
   (agendas.value.find((a) => a.typeInstance === instance)?.seances ?? [])
     .filter((s) => s.statut === 'planifiee')
-    .map((s) => ({ id: s.id, date: s.date, titre: t(`validation.porte.instance.${instance}`) }))
+    .map((s) => ({ id: s.id, date: s.date, titre: t('revue.instance_investissement') }))
     .toSorted((a, b) => a.date.localeCompare(b.date))
 
 const charger = async (): Promise<void> => {
@@ -63,12 +80,15 @@ const charger = async (): Promise<void> => {
 onMounted(() => { void charger(); void chargerContexte() })
 watch(() => props.id, () => { etat.value = 'chargement'; void charger(); void chargerContexte() })
 
-const libellesInstance = (code: string): string => t(`validation.porte.instance.${code}`)
+/** Séances des portes : « Comité d'investissement » (UX-E21, SIMULÉ : l'instance du serveur est encore le comité DSI ou portefeuille). */
+const libellesInstance = (code: string): string => (code === 'comite_dsi' || code === 'comite_portefeuille' ? t('revue.instance_investissement') : t(`validation.porte.instance.${code}`))
+const perimetreInter = ref('')
+const simuleInter = (): void => { message.value = t('revue.intermediaire.simule') }
 /** Décisions de l'initiative lues sur ses portes et son avis préalable (statuts annoncés par le serveur). */
 const decisions = computed(() => {
   const l: { id: string; libelle: string; statut: string; date: string }[] = []
   for (const p of donnees.value?.portes ?? []) {
-    if (p.decision !== null) l.push({ id: p.decision, libelle: t('validation.onglet.decision_porte', { porte: p.code.toUpperCase(), libelle: p.libelle }), statut: p.issue === 'no_go' ? 'refusee' : p.issue === 'ajourne' ? 'ajournee' : 'acceptee', date: p.franchieLe === null ? '' : formaterDate(p.franchieLe) })
+    if (p.decision !== null) l.push({ id: p.decision, libelle: t('validation.onglet.decision_porte', { porte: p.code.toUpperCase(), libelle: p.libelle }), statut: p.issue === 'no_go' ? 'refusee' : p.issue === 'ajourne' ? 'ajournee' : p.issue === 'go_reserves' ? 'partielle' : 'acceptee', date: p.franchieLe === null ? '' : formaterDate(p.franchieLe) })
     const a = p.avis
     if (a === null) continue
     const id = a.decision ?? a.demande?.id
@@ -82,6 +102,7 @@ const seancesLiees = computed(() => {
   for (const p of donnees.value?.portes ?? []) {
     const a = p.avis?.prochaineSeance
     if (a && apresAujourdhui(a.date)) l.push({ date: a.date, instance: t('validation.onglet.avis_da_sans_date'), usage: t('validation.onglet.seance_avis') })
+    if (p.issue !== null && p.franchieLe !== null) l.push({ date: p.franchieLe, instance: libellesInstance(p.instance), usage: t('validation.onglet.seance_porte', { porte: p.code.toUpperCase() }) })
     if (p.prevue !== null && p.issue === null) l.push({ date: p.prevue, instance: libellesInstance(p.instance), usage: t('validation.onglet.seance_porte', { porte: p.code.toUpperCase() }) })
   }
   return l.toSorted((a, b) => a.date.localeCompare(b.date))
@@ -180,6 +201,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       :maturite="donnees.maturiteChiffrage"
       :dossier-en-cours="generation.porteEnCours.value !== null"
       :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
+      :budget="budget ? { ...budget, dateA: dateA } : null"
       @planifier="planifier"
       @attendu="attendu"
       @proposer="proposer"
@@ -251,6 +273,44 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         </details>
       </template>
     </CartePorte>
+
+    <!-- Revue intermédiaire (UX-E21, R1) : même volet budgétaire, seulement pour un projet lancé. SIMULÉE : exemple affiché une fois la porte B franchie. -->
+    <section
+      v-if="budget && donnees.portes.some((p) => p.code === 'b' && p.issue !== null)"
+      class="revue-intermediaire"
+      data-testid="revue-intermediaire"
+    >
+      <h2>
+        {{ t('revue.intermediaire.titre') }}
+        <span class="pastille-orange">{{ t('revue.intermediaire.demandee') }}</span>
+        <span class="pastille-grise">{{ t('revue.intermediaire.perimetre', { lots: perimetreInter }) }}</span>
+      </h2>
+      <VoletBudgetRevue
+        variante="intermediaire"
+        :build="budget.build"
+        :lots="budget.lots"
+        :debut="budget.debut"
+        @perimetre="(v) => { perimetreInter = v }"
+      />
+      <p class="inter-seance">
+        {{ t('revue.intermediaire.seance_a_choisir') }}
+      </p>
+      <div class="gestes-inter">
+        <button
+          type="button"
+          class="principal"
+          @click="simuleInter"
+        >
+          {{ t('revue.intermediaire.preparer') }}
+        </button>
+        <button
+          type="button"
+          @click="simuleInter"
+        >
+          {{ t('revue.porte.proposer') }}
+        </button>
+      </div>
+    </section>
 
     <AlertesValidation
       :alertes="donnees.alertes"
@@ -330,4 +390,11 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
 @media (max-width: 1100px) { .bas { grid-template-columns: 1fr; } }
+.revue-intermediaire { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); padding: 0.75rem 1rem; display: grid; gap: 0.6rem; }
+.revue-intermediaire h2 { margin: 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.pastille-orange, .pastille-grise { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; }
+.pastille-orange { background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); color: var(--texte); }
+.pastille-grise { background: color-mix(in srgb, var(--texte-secondaire) 12%, var(--surface)); color: var(--texte-secondaire); }
+.inter-seance { margin: 0.6rem 0 0; color: var(--texte-secondaire); font-size: 0.85rem; }
+.gestes-inter { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
 </style>

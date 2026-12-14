@@ -115,3 +115,22 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
 
   jour('2026-11-29')
 }
+
+/** Joué en dernier (les identifiants de décision des autres scénarios ne bougent pas) : la décision de la porte B de INI-001 est proposée au comité (UX-E21, R1), exemple de la fiche décision « à trancher ». */
+export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
+  horloge.regler('2026-11-20T09:00:00.000Z')
+  const archi = { utilisateur: () => ({ id: 'a.durand', roles: ['architecte'] as const }) }
+  const jouer = async (nom: string, corps: unknown): Promise<unknown> => {
+    const r = await routeur.appeler('POST', `/commandes/${nom}`, corps, archi)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_revue_engagement: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
+    return r.corps
+  }
+  // Entrepôt de données cloud : trois lots, porte B proposée au comité (décideur = une personne)
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Socle et ingestion', livrables: 'Socle cloud, ingestion des sources', dureeTrimestres: 1, demarrage: null })
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Modèle et restitution', livrables: 'Modèle de données, premiers tableaux de bord', dureeTrimestres: 2, demarrage: null })
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Bascule des usages', livrables: 'Migration des usages, arrêt de l\'ancien entrepôt', dureeTrimestres: 2, demarrage: null })
+  await jouer('planifierPorte', { id: 'INI-007', porte: 'b', prevue: '2027-01-21', instance: 'comite_dsi' })
+  const proposee = await jouer('proposerPorte', { id: 'INI-007', porte: 'b', issue: null, decideur: 'c.bernard' }) as { id?: string; decision?: string } | undefined
+  const idDecision = proposee?.decision ?? proposee?.id
+  if (idDecision?.startsWith('DEC-')) await jouer('modifierObjet', { id: idDecision, champs: { titre: 'Porte B · Lancement · Entrepôt de données cloud' } })
+}

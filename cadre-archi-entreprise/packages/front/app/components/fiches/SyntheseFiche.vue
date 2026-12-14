@@ -24,7 +24,7 @@ import { nomAffiche } from '~/utils/personnes'
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
-const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean }>()
+const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number }>()
 
 /**
  * Initiative (UX-E20) : les « Caractéristiques » ne gardent que ce que l'en-tête et les autres blocs ne disent pas. « Échéance » et « Date souhaitée »
@@ -41,6 +41,8 @@ const calendrier = computed(() => {
   const plage = `${debut === '' ? '—' : libelleTrimestre(debut)} → ${fin === '' ? '—' : libelleTrimestre(fin)}`
   return duree === '' ? plage : t('fiche.calendrier_valeur', { plage, n: Number(duree) }, Number(duree))
 })
+/** Décision de porte (UX-E21) : la fiche refondue remplace description, caractéristiques, arbre et jurisprudence. */
+const decisionPorte = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte')
 const attributsInitiative = computed(() => {
   const gardes = props.fiche.attributs.filter((a) => !(RETIRES_INITIATIVE as readonly string[]).includes(a.cle))
   const lignes = gardes.map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), texte: formater(a), annuaire: a.cle === 'porteur' && typeof a.valeur === 'string' && props.fiche.noms?.[a.valeur] !== undefined, nom: a.cle === 'porteur' ? nomAffiche(props.fiche.noms, typeof a.valeur === 'string' ? a.valeur : null) : null }))
@@ -82,6 +84,11 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
       :empreinte="fiche.empreinte ?? undefined"
+    />
+    <FicheDecisionPorte
+      v-if="!edition && fiche.type === 'decision' && fiche.brut['typeDecision'] === 'porte'"
+      :fiche="fiche"
+      :rendre="rendre"
     />
     <AlertesDecision
       v-if="!edition && fiche.type === 'decision'"
@@ -131,13 +138,13 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       </Carte>
     </div>
     <Carte
-      v-if="!edition && fiche.type !== 'initiative' && fiche.corps"
+      v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && fiche.corps"
       :titre="t('fiche.synthese.corps')"
     >
       <Markdown :source="sansTitreRedondant(fiche.corps)" />
     </Carte>
     <div
-      v-if="fiche.type !== 'initiative'"
+      v-if="fiche.type !== 'initiative' && !decisionPorte"
       class="bloc"
     >
       <Carte
@@ -182,29 +189,29 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @ouvrir="emit('ouvrir', $event)"
     />
     <ArbreLiens
-      v-if="!edition && fiche.type !== 'initiative' && fiche.type !== 'application' && afficheEnArbre(fiche.type, fiche.sections.length)"
+      v-if="!edition && fiche.type !== 'initiative' && fiche.type !== 'application' && !decisionPorte && afficheEnArbre(fiche.type, fiche.sections.length)"
       :fiche="fiche"
       @change="emit('change')"
       @ouvrir="emit('ouvrir', $event)"
     />
     <SectionLiens
-      v-for="s in fiche.type === 'initiative' || fiche.type === 'application' || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
+      v-for="s in fiche.type === 'initiative' || fiche.type === 'application' || decisionPorte || afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
       :key="s.cle"
       :section="s"
       :id-objet="fiche.id"
       @change="emit('change')"
     />
     <BlocJurisprudence
-      v-if="!edition && (fiche.type === 'regle' || fiche.type === 'decision')"
+      v-if="!edition && !decisionPorte && (fiche.type === 'regle' || fiche.type === 'decision')"
       :id="fiche.id"
     />
     <CitePar
-      v-if="fiche.type !== 'initiative' && fiche.type !== 'application'"
+      v-if="fiche.type !== 'initiative' && fiche.type !== 'application' && !decisionPorte"
       :groupes="fiche.citePar"
       @change="emit('change')"
     />
     <p
-      v-if="!edition && fiche.type === 'initiative'"
+      v-if="!edition && (fiche.type === 'initiative' || decisionPorte)"
       class="lien-historique"
     >
       <NuxtLink :to="{ query: { onglet: 'historique' } }">

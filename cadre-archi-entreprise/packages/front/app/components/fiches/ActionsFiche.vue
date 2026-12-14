@@ -9,7 +9,7 @@ import type { ValidationApi } from '~/utils/validation'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
 const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean }>()
-const emit = defineEmits<{ change: []; modifier: []; ouvrir: [onglet: string] }>()
+const emit = defineEmits<{ change: []; modifier: []; ouvrir: [onglet: string]; rendre: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
 const api = useApiObjets()
@@ -34,6 +34,10 @@ watch(
  * le reste passe sous « Autres actions ». Les autres types gardent leurs boutons.
  */
 const estInitiative = computed(() => props.objet.type === 'initiative')
+/** Décision de porte (UX-E21) : même en-tête que l'initiative, bouton principal « Rendre la décision » tant qu'elle n'est pas tranchée. */
+const decisionPorte = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'porte')
+const groupee = computed(() => estInitiative.value || decisionPorte.value)
+const ouverteDecision = computed(() => decisionPorte.value && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 const prochaine = ref<'a' | 'b' | undefined>(undefined)
 const chargerProchaine = async (): Promise<void> => {
   if (!estInitiative.value) return
@@ -74,7 +78,7 @@ const fait = (resultat?: unknown): void => {
 
 <template>
   <div
-    v-if="visibles.length > 0 || peutModifier || (estInitiative && prochaine !== undefined)"
+    v-if="visibles.length > 0 || peutModifier || (estInitiative && prochaine !== undefined) || ouverteDecision"
     class="actions"
     role="group"
     :aria-label="t('action.actions')"
@@ -89,6 +93,15 @@ const fait = (resultat?: unknown): void => {
       {{ t('action.preparer_porte', { porte: prochaine.toUpperCase() }) }}
     </button>
     <button
+      v-if="ouverteDecision && !enEdition"
+      type="button"
+      class="principal"
+      data-testid="action-principale"
+      @click="emit('rendre')"
+    >
+      {{ t('revue.decision.rendre') }}
+    </button>
+    <button
       v-if="peutModifier"
       ref="boutonModifier"
       type="button"
@@ -98,7 +111,7 @@ const fait = (resultat?: unknown): void => {
       {{ t('edition.bouton') }}
     </button>
     <div
-      v-if="estInitiative && visibles.length > 0"
+      v-if="groupee && visibles.length > 0"
       class="autres"
     >
       <button
@@ -127,7 +140,7 @@ const fait = (resultat?: unknown): void => {
         </li>
       </ul>
     </div>
-    <template v-else-if="!estInitiative">
+    <template v-else-if="!groupee">
       <button
         v-for="a in visibles"
         :key="a.cle"
