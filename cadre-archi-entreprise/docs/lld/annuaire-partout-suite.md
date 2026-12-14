@@ -40,7 +40,7 @@ Passent en `PersonneDesignee` (annuaire ou texte libre, aucune migration, les te
 - `Decision.decideur`, `TacheDecision.responsable` ;
 - `Instance.membres` (liste : chaque membre est une personne désignée ; le front devient un choix multiple de `ChoixPersonne`) ;
 - `Application.responsableMetier`, `Application.responsableIt` ;
-- `Portefeuille.proprietaire`.
+- `Portefeuille.proprietaire` : **laissé en texte à l'étape N3** (c'est un champ du paramétrage `portefeuilles.yaml`, pas d'un objet : sa lecture, son écran de paramétrage et ses commandes n'ont pas de `noms` ; à reprendre dans un fil à part si le porteur le veut).
 
 **Reste en texte** : `Initiative.sponsor`. Le Flash compare le sponsor aux **directions** déclarées du directeur hors DSI (`sponsorDansDirections`) : c'est une direction, pas une personne.
 
@@ -58,9 +58,9 @@ Inchangée : seuls le nom et la direction sont rendus, seulement pour des identi
 
 | Étape | Contenu | Tests ciblés |
 |---|---|---|
-| N1 | jeu de la maquette : annuaire complété, personnes désignées en forme annuaire | jeu : toute personne citée est dans l'annuaire |
-| N2 | famille A : `noms` dans les lectures du § 2.1, `noter` dans les gestes hors objet, valeurs de l'historique ; front `NomPersonne` sur ces écrans (dont Caractéristiques de la décision et tâches) | requêtes touchées : nom rendu, identifiant inconnu rendu tel quel ; composants touchés |
-| N3 | famille B élargie : domaine (5 champs), lecture (`noms`, `extrait`, `designees`), front (`ChoixPersonne`, choix multiple pour les membres), assistant et exports en clair | schémas (texte, objet), fiche et liste d'une décision, d'une instance, d'une application ; composant choix multiple |
+| N1 (fait) | jeu de la maquette : annuaire complété, personnes désignées en forme annuaire | jeu : toute personne citée est dans l'annuaire |
+| N2 (fait) | famille A : `noms` dans les lectures du § 2.1, `noter` dans les gestes hors objet, valeurs de l'historique ; front `NomPersonne` sur ces écrans (dont Caractéristiques de la décision et tâches) | requêtes touchées : nom rendu, identifiant inconnu rendu tel quel ; composants touchés |
+| N3 (fait, 14 déc.) | famille B élargie : domaine (5 champs), lecture (`noms`, `extrait`, `designees`), front (`ChoixPersonne`, choix multiple pour les membres), assistant et exports en clair | schémas (texte, objet), fiche et liste d'une décision, d'une instance, d'une application ; composant choix multiple |
 | N4 | contrôle : nouveau parcours de toute la maquette, zéro identifiant affiché ; captures | le parcours lui-même |
 
 Fichiers partagés avec d'autres fils (`chemins.ts`, `serveur.ts`, `commandes-assistant.ts`) : pas touchés (aucune route nouvelle ; l'assistant écrit déjà du texte, valide dans le nouveau schéma). Si une étape doit y toucher, le coordinateur est prévenu avant.

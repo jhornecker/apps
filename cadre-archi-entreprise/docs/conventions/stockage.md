@@ -214,7 +214,7 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 ## Personnes désignées (TECH-E02-F09, LLD `docs/lld/annuaire-partout.md` § 4)
 
 - Dans le fichier `.md`, un porteur ou un responsable s'écrit `porteur: Inès Roux` (texte libre, comme avant) ou `porteur: { annuaire: u-ines }` (bloc YAML, qui se réécrit `porteur:` puis `annuaire: u-ines` sur la ligne suivante). **Aucune migration** : les textes existants restent valides ; une forme invalide rend le fichier illisible (comme toute valeur hors schéma).
-- Champs concernés : `porteur` (initiative, enjeu), `responsable` (NC, action d'une revue), `responsable_metier` (capacité). Le sponsor reste un texte.
+- Champs concernés : `porteur` (initiative, enjeu), `responsable` (NC, action d'une revue, tâche d'une décision), `responsable_metier` (capacité, application), `responsable_it` (application), `decideur` (décision), `membres` (instance : liste dont chaque élément est un texte ou un bloc `{ annuaire }`). **Inchangés** : le sponsor (texte, c'est une direction) et le propriétaire d'un portefeuille (`parametrage/portefeuilles.yaml`, texte).
 - Le nom n'est **jamais stocké** : il vient de l'annuaire à la lecture (il suit les changements de l'annuaire). L'index SQLite (dérivé) garde l'en-tête en JSON : la forme objet y passe telle quelle, et la recherche plein texte (FTS5, identifiant, titre, description) ne porte pas sur ces champs.
 - L'export du référentiel (archive) copie les fichiers tels quels : un `{ annuaire }` y reste une référence, relisible sans l'outil à condition d'avoir l'annuaire du client.
 
