@@ -17,6 +17,8 @@ const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string, noms?:
   // Personne désignée par l'annuaire : son nom (repli sur l'identifiant).
   if (estAnnuaire(v)) return nomAffiche(noms, v.annuaire)
   if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v
+  // Liste de personnes désignées (membres d'une instance) : chacune par son nom, le texte libre tel quel.
+  if (Array.isArray(v) && v.every((x) => typeof x === 'string' || estAnnuaire(x))) return v.map((x) => (estAnnuaire(x) ? nomAffiche(noms, x.annuaire) : x))
   return undefined
 }
 

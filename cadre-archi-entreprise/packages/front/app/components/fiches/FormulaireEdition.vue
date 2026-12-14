@@ -7,6 +7,7 @@ import { champsEnEdition, commandeEdition, construireModification, racineDe, val
 import type { FicheVue } from '~/utils/fiches/types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
+import ChoixPersonnes from '~/components/socle/ChoixPersonnes.vue'
 import CalendrierSaisie from '~/components/fiches/CalendrierSaisie.vue'
 import { rubriquesInitiative } from '~/utils/edition-rubriques'
 import type { SaisieCalendrierApi } from '~/api/objets.types'
@@ -36,10 +37,10 @@ const { parametrage, charger: chargerParametrage } = useParametrage()
 const optionsDe = (c: ChampEdition): readonly string[] | undefined => {
   if (c.parametre === undefined) return c.options
   const codes = c.parametre === 'portefeuilles' ? parametrage.value.portefeuilles.map((p) => p.code) : parametrage.value.origines
-  const actuelle = valeurInitiale(props.fiche.brut, c.cle)
+  const actuelle = valeurInitiale(props.fiche.brut, c.cle, c.kind)
   return actuelle === '' || codes.includes(actuelle) ? codes : [...codes, actuelle]
 }
-const saisie = ref<Record<string, string>>(Object.fromEntries(champs.value.map((c) => [c.cle, valeurInitiale(props.fiche.brut, c.cle)])))
+const saisie = ref<Record<string, string>>(Object.fromEntries(champs.value.map((c) => [c.cle, valeurInitiale(props.fiche.brut, c.cle, c.kind)])))
 const erreurs = ref<Record<string, string>>({})
 const message = ref('')
 /** `auteur` et `date` seulement quand la détection par date les connaît (commandes dédiées) ; sinon message générique. */
@@ -202,6 +203,15 @@ const enregistrer = async (forcer = false): Promise<void> => {
           </select>
           <ChoixPersonne
             v-else-if="c.kind === 'personne'"
+            :id="id(c)"
+            :model-value="saisie[c.cle] ?? ''"
+            :noms="fiche.noms"
+            :invalide="Boolean(erreurs[c.cle])"
+            :decrit="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+            @update:model-value="(v: string) => (saisie[c.cle] = v)"
+          />
+          <ChoixPersonnes
+            v-else-if="c.kind === 'personnes'"
             :id="id(c)"
             :model-value="saisie[c.cle] ?? ''"
             :noms="fiche.noms"

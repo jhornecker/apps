@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiParametrage } from '~/api/parametrage'
 import { codeLot, dejaValidePorteA, demandePorteB, perimetres } from '~/utils/revue-engagement-simulee'
-import { nomAffiche } from '~/utils/personnes'
+import { estAnnuaire, nomAffiche } from '~/utils/personnes'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { ValidationApi } from '~/utils/validation'
 
@@ -44,6 +44,9 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
   const titreInitiative = computed(() => (typeof initiative.value?.['titre'] === 'string' ? initiative.value['titre'] : idInitiative.value))
   const porte = computed(() => validation.value?.portes.find((p) => p.code === porteCode.value))
   const decideur = computed(() => {
+    // Personne de l'annuaire : son nom (repli sur l'identifiant) ; un texte libre passe par la lecture ci-dessous.
+    const brut = fiche.value.brut['decideur']
+    if (estAnnuaire(brut)) return nomAffiche(fiche.value.noms, brut.annuaire)
     const d = typeof fiche.value.brut['decideur'] === 'string' ? fiche.value.brut['decideur'] : null
     return d !== null && fiche.value.noms?.[d] === undefined && te(`validation.porte.instance.${d}`) ? t('revue.instance_investissement') : (d !== null && annuaire.value[d]) || nomAffiche(fiche.value.noms, d)
   })
