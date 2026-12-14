@@ -8,7 +8,7 @@ import {
 import { z } from 'zod'
 
 // Sorties des lectures de revues (UX-E21-R4). Liées au type du use case (`satisfies`) : un champ ajouté côté application échoue ici à la compilation.
-// À la bascule, `SortieValidation` (sorties.ts) reprendra `SortieRevue` pour exposer `revues` dans la lecture de validation.
+// `SortieValidation` (sorties.ts) reprend `SortieRevue` pour exposer `revues` dans la lecture de validation (R5).
 
 const Geste = z.object({ permis: z.boolean(), raison: z.string().nullable() })
 const Lot = z.object({ id: LotIniId, titre: z.string() })
@@ -76,7 +76,7 @@ export const SortieDecisionRevue = z.object({
   initiative: z.object({ id: IniId, titre: z.string() }),
   revue: SortieRevue,
   seance: Seance.nullable(),
-  decideur: PersonneDesignee,
+  decideur: PersonneDesignee.nullable(),
   noms: SortieNoms,
   demande: Demande,
   options: z.array(z.object({

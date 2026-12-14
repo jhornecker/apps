@@ -40,7 +40,6 @@ describe('seeds : revues d\'engagement', () => {
     expect(franchit.length).toBe(3)
     for (const { d, l } of franchit) {
       expect(l.revue !== undefined && ids.has(l.revue), d.id).toBe(true)
-      expect(l.porte, d.id).toBeUndefined()
       expect(d.typeInstance, d.id).toBe('comite_investissement')
       expect(typeof d.decideur, d.id).toBe('object')
     }

@@ -1,7 +1,8 @@
 import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
-import { SortieNoms, LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, Geste, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
-import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
+import { SortieNoms, LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
+import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, TypeRevue, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
 import { z } from 'zod'
+import { SortieRevues } from './routes-revues-sorties.ts'
 
 /**
  * Schémas de sortie des requêtes. Une partie est liée au type du use case par `satisfies z.ZodType<…>` : si le type
@@ -194,35 +195,27 @@ export const SortieChargementJeu = z.object({ charges: z.number().int(), supprim
 export const SortieExportRoadmap = z.object({ nom: z.string(), type: z.string(), contenuBase64: z.string() })
 
 // --- Validation (L4-E10) --------------------------------------------------------------------------------------------------
-const StatutAttenduSortie = z.enum(['fourni', 'partiel', 'non_demarre'])
-const RefDecision = z.object({ id: DecisionId, statut: z.string() })
 export const SortieValidation = z.object({
   initiative: IniId,
   validation: ValidationInitiative,
   modifiable: z.boolean(),
   complexite: z.object({ valeur: z.string().nullable(), proposee: z.string().nullable(), validePar: z.string().nullable(), choix: z.array(z.string()) }),
-  maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE),
   parcours: z.array(z.object({ code: z.enum(['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree']), etat: z.enum(['fait', 'courant', 'a_venir']) })),
-  portes: z.array(z.object({
-    code: CodePorte, libelle: z.string(), etat: z.enum(ETATS_PORTE), issue: IssuePorte.nullable(), issuesPermises: z.array(IssuePorte),
-    proposer: Geste, issuesProposables: z.array(z.object({ issue: IssuePorte, geste: Geste })),
-    prevue: DateIso.nullable(), franchieLe: DateIso.nullable(), instance: TypeInstance, decision: DecisionId.nullable(), decisionOuverte: RefDecision.nullable(),
-    attendus: z.array(z.object({ code: z.string(), statut: StatutAttenduSortie, calcule: z.boolean(), note: z.string().nullable() })),
-    score: z.object({ fournis: z.number().int(), total: z.number().int(), pourcent: z.number().int() }),
-    avis: z.object({
-      requis: z.boolean(), decision: DecisionId.nullable(), avis: AvisArchitecture.nullable(), demande: RefDecision.nullable(),
-      prochaineSeance: z.object({ id: InstanceId, date: DateIso }).nullable(),
-    }).nullable(),
-  })),
   alertes: z.array(z.object({ code: z.enum([...ALERTES_VALIDATION, ...ALERTES_DEPENDANCE]), niveau: z.enum(['rouge', 'orange']), cible: z.string().optional() })),
   gouvernance: z.object({
     etape: z.enum(CODES_ETAPE_PARCOURS).nullable(),
-    prochaine: z.object({ porte: CodePorte, date: DateIso, jours: z.number().int(), pourcent: z.number().int() }).nullable(),
+    prochaine: z.object({ porte: TypeRevue, date: DateIso, jours: z.number().int(), pourcent: z.number().int() }).nullable(),
     meteo: MeteoCode,
     raison: RaisonMeteo,
   }),
   noms: SortieNoms,
   valeurDeclaree: z.object({ valeur: z.number().nullable(), comptees: z.number().int(), total: z.number().int(), decrite: z.boolean() }),
+  // Revues d'engagement (UX-E21) : cartes de l'onglet Gouvernance, lots couverts, maturité, phrase de situation, prochaine action de la frise.
+  revues: SortieRevues.shape.revues,
+  lotsCouverts: SortieRevues.shape.lotsCouverts,
+  maturite: SortieRevues.shape.maturite,
+  situation: SortieRevues.shape.situation,
+  prochaineAction: SortieRevues.shape.prochaineAction,
 }) satisfies z.ZodType<ValidationVue>
 
 // --- Dépendances (L4-E02) ----------------------------------------------------------------------------------------------------

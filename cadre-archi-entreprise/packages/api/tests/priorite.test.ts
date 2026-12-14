@@ -94,6 +94,5 @@ describe('valeur (UX-E08-F01, F02) : noterValeur, aperçu, porte B', () => {
     expect((await get('/objets/INI-001/valeur/apercu?taille=4')).statusCode).toBe(400)
     const v = (await get('/objets/INI-001/validation')).json()
     expect(v.valeurDeclaree).toEqual({ valeur: 3.5, comptees: 4, total: 4, decrite: true })
-    expect(v.portes[1].attendus.find((x: { code: string }) => x.code === 'valeur_declaree')).toMatchObject({ statut: 'fourni', calcule: true })
   })
 })

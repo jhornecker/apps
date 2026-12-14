@@ -360,7 +360,7 @@ const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'da
  *   - INI-004 : porte A avec budget d'études (80 k€), porte B « validée en partie » sur les lots L1 et L2 (80 + 210 = 290 k€, DEC-016, avis DEC-017), revue intermédiaire confirmée
  *     qui ajoute le lot L4 avec un budget relevé (290 + 540 = 830 k€, le coût alloué de l'initiative).
  *   - INI-007 : complexité proposée, non validée (aucune revue : le scénario de la maquette prépare sa porte B).
- * Les autres initiatives gardent le cycle déduit de leur étape. Le champ `portes` reste vide : il disparaît avec la bascule R4.
+ * Les autres initiatives gardent le cycle déduit de leur étape. Le champ `portes` n'existe plus (R5) : les portes franchies sont les revues.
  */
 type RevueDef = Record<string, unknown> & { id: string }
 /** Ce que la décision a accordé quand c'est moins que la demande, pour l'instantané (écart au budget avant). */
@@ -416,17 +416,11 @@ const BUDGET_AVANT: Record<string, { montant: number | null; dureeTrimestres: nu
   'INI-004-E2': { montant: 80_000, dureeTrimestres: null },
   'INI-004-E3': { montant: 290_000, dureeTrimestres: 4 },
 }
-/**
- * `portes` (ancien champ) : seuls les marqueurs « franchie » (issue et date) restent écrits, parce que du code d'avant la bascule R4 les lit encore (`statutBudgetCoherent` pour le
- * statut budget « qualifiée », l'étape de migration `validation` et son signalement `portes_non_tracees`). Aucune décision, aucun attendu, aucune instance : la vérité est dans `revues`.
- * Le champ disparaît avec la bascule ; on le retirera alors de ce tableau. `go_partiel` n'existe pas à l'ancienne porte : la porte B d'INI-004 y est un `go`.
- */
-const franchie = (issue: 'go', date: string) => ({ issue, franchieLe: date, prevue: date })
 const VALIDATION_INI: Record<string, Record<string, unknown>> = {
-  'INI-001': { complexite: 'complexe', complexiteProposee: 'complexe', complexiteValidePar: ARCHI, portes: { a: franchie('go', '2026-09-15') } },
+  'INI-001': { complexite: 'complexe', complexiteProposee: 'complexe', complexiteValidePar: ARCHI },
   // Bus d'événements décidé, porte B franchie : le projet est lancé (une revue intermédiaire suppose « en réalisation », RG-REV-03) ; la porte A est « non passée » (J4).
-  'INI-003': { validation: 'en_realisation', portes: { b: franchie('go', '2026-06-18') } },
-  'INI-004': { complexite: 'moyenne', complexiteProposee: 'moyenne', complexiteValidePar: ARCHI, portes: { a: franchie('go', '2026-03-12'), b: franchie('go', '2026-05-21') } },
+  'INI-003': { validation: 'en_realisation' },
+  'INI-004': { complexite: 'moyenne', complexiteProposee: 'moyenne', complexiteValidePar: ARCHI },
   'INI-007': { complexiteProposee: 'moyenne' },
 }
 const INITIATIVES: IniDef[] = [

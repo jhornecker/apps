@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, IssuePorte, AvisArchitecture } from '@cadre/domaine'
+import { DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, AvisArchitecture } from '@cadre/domaine'
 import { z } from 'zod'
 import { commande } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -26,10 +26,10 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
   const tacheNouvelle = strict({ libelle: z.string().max(4000), responsable: z.string().max(200), echeance: DateIso })
   commande(serveur, deps, 'deciderAdr', strict({
     id: DecisionId, revue: optionnel(InstanceId), issue: IssueDecision, motif: z.string().max(4000), dateRevue: optionnel(DateIso), taches: optionnel(z.array(tacheNouvelle).max(20)),
-    issuePorte: optionnel(IssuePorte), avis: optionnel(AvisArchitecture),
+    avis: optionnel(AvisArchitecture),
   }), sortieObjet, (c, e) => c.deciderAdr({
     id: e.id, issue: e.issue, motif: e.motif, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.dateRevue === undefined ? {} : { dateRevue: e.dateRevue }), ...(e.taches === undefined ? {} : { taches: e.taches }),
-    ...(e.issuePorte === undefined ? {} : { issuePorte: e.issuePorte }), ...(e.avis === undefined ? {} : { avis: e.avis }),
+    ...(e.avis === undefined ? {} : { avis: e.avis }),
   }))
   commande(serveur, deps, 'gererTacheAdr', z.union([
     strict({ adr: DecisionId, operation: z.literal('ajouter'), tache: tacheNouvelle }),

@@ -53,6 +53,16 @@ const adr = (a: DonneesAdr) => ({
   regles_en_ecart: a.reglesEnEcart.slice(0, REGLES_MAX).map((r) => ({ id: r.id, titre: couper(r.titre, TITRE_MAX) })),
 })
 
+/** Revue intermédiaire du dossier (UX-E21-R5) : textes coupés aux bornes du service, listes bornées. */
+const revueRendue = (r: NonNullable<DonneesDossierPorte['revue']>) => ({
+  id: r.id, motif: r.motif, precision: r.precision === null ? null : couper(r.precision, 500), nature: r.nature,
+  lots: { tous: r.lots.tous, lots: r.lots.lots.slice(0, 100).map((l) => ({ id: l.id, titre: couper(l.titre, TITRE_MAX) })) },
+  volet: r.volet === null ? null : {
+    avant: { montant: r.volet.avant.montant, duree_trimestres: r.volet.avant.dureeTrimestres }, demande: { montant: r.volet.demande.montant, duree_trimestres: r.volet.demande.dureeTrimestres },
+    apres: { montant: r.volet.apres.montant, duree_trimestres: r.volet.apres.dureeTrimestres }, inchange: r.volet.inchange, decision: r.volet.decision,
+  },
+})
+
 /** Client HTTP du service de rendu Python. Aucune erreur ne porte l'URL ni le corps. */
 export class RenduDocumentsHttp implements RenduDocuments {
   readonly #o: Required<Omit<OptionsRendu, 'fetch'>> & { fetch: Fetch }
@@ -108,6 +118,7 @@ export class RenduDocumentsHttp implements RenduDocuments {
       score: d.score,
       attendus: d.attendus.slice(0, 50).map((a) => ({ code: a.code, statut: a.statut, note: a.note === null ? null : couper(a.note, 2000) })),
       alertes: d.alertes.slice(0, 50), avis: d.avis,
+      ...(d.revue === undefined ? {} : { revue: revueRendue(d.revue) }),
     })
   }
 
