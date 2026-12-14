@@ -2,9 +2,7 @@
 export type NomsApi = Readonly<Record<string, { readonly nom: string; readonly direction: string | null }>>
 
 /** Nom à afficher d'une personne : celui de l'annuaire, sinon son identifiant tel quel (jamais d'erreur). */
-/** Identifiant lisible (`p.morel`) : deux mots minuscules séparés par `.`, `_` ou `-` ; même règle que le serveur. */
-const lisible = (id: string): string => (/^(?!u[._-])[a-z]+(?:[._-][a-z]{2,})+$/.test(id) ? id.split(/[._-]/).map((m) => (m.length === 1 ? `${m.toUpperCase()}.` : `${m.charAt(0).toUpperCase()}${m.slice(1)}`)).join(' ') : id)
-export const nomAffiche = (noms: NomsApi | undefined, id: string | null | undefined): string => noms?.[id ?? '']?.nom ?? lisible(id ?? '')
+export const nomAffiche = (noms: NomsApi | undefined, id: string | null | undefined): string => noms?.[id ?? '']?.nom ?? id ?? ''
 
 /** Initiales d'un identifiant de personne (`a.durand` → `AD`, `Anne Durand` → `AD`) ; `?` si rien d'exploitable. */
 export const initiales = (identifiant: string | null | undefined): string => {
@@ -31,7 +29,7 @@ const PREFIXE_ANNUAIRE = '\uE000'
 export const estAnnuaire = (p: unknown): p is { readonly annuaire: string } => typeof p === 'object' && p !== null && typeof (p as { annuaire?: unknown }).annuaire === 'string'
 
 /** Valeur de formulaire d'une personne désignée : le texte, ou le préfixe suivi de l'identifiant d'annuaire ; vide si nulle. */
-export const encoderPersonne = (p: unknown): string => (estAnnuaire(p) ? `${PREFIXE_ANNUAIRE}${p.annuaire}` : typeof p === 'string' ? nomAffiche(noms, p) : '')
+export const encoderPersonne = (p: unknown): string => (estAnnuaire(p) ? `${PREFIXE_ANNUAIRE}${p.annuaire}` : typeof p === 'string' ? p : '')
 /** Identifiant d'annuaire d'une valeur de formulaire, ou `null` pour un texte libre. */
 export const idAnnuaireSaisi = (saisie: string): string | null => (saisie.startsWith(PREFIXE_ANNUAIRE) ? saisie.slice(PREFIXE_ANNUAIRE.length) : null)
 /** Valeur à envoyer au serveur pour une saisie : `{ annuaire }` ou le texte rogné. */
