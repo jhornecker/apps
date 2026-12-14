@@ -180,7 +180,7 @@ quand le bouton est le premier geste (`premierGeste: 'proposer' | 'saisir'`), le
 | --- | --- | --- |
 | Porte A | aucun (le budget d'études n'a pas de chiffrage propre) | aucune |
 | Porte B, toute l'initiative | **coût demandé** (`coutTotalDemande`, accompagnement compris) | taille de l'initiative (`dureeTrimestres`, à défaut somme des lots) |
-| Porte B, des lots | coût demandé de l'initiative (les lots n'ont pas de chiffrage propre ; LLD revue § 2.2 « sinon le coût actuel »), signalé « chiffrage de toute l'initiative » (Q4) | somme des durées des lots du périmètre (`dureeDesLots`) |
+| Porte B, des lots | coût demandé de l'initiative (les lots n'ont pas de chiffrage propre ; LLD revue § 2.2 « sinon le coût actuel »), signalé « chiffrage de toute l'initiative, à ajuster » (Q4 tranchée, D4) | somme des durées des lots du périmètre (`dureeDesLots`) |
 | Intermédiaire | coût demandé, **seulement s'il dépasse** le déjà validé | aucune |
 
 L'**écart proposé** = total proposé − déjà validé. « Déjà validé » = ce qu'une revue ou un arbitrage a **réellement** alloué (`i.coutTotalAlloue`
@@ -329,6 +329,7 @@ noms et saisie » et le lot « geste de décision » touchent `front/app/compone
   *Tranchée par le porteur (14 décembre 2026, 17 h 56) : sur bouton, en premier geste (D3).*
 - **Q4 — Porte B sur une partie des lots.** Les lots n'ont pas de chiffrage propre. On propose le chiffrage de toute l'initiative, signalé « à
   ajuster » (recommandé), ou on ne propose pas de montant dans ce cas ?
+  *Tranchée par le porteur (14 décembre 2026, 17 h 57) : chiffrage complet, signalé « à ajuster » (D4).*
 - **Q5 — Compte rendu et clôture.** Clore une séance sans compte rendu reste permis (recommandé), ou on l'exige quand une transcription existe ?
 - **Q6 — Données d'avant.** Pour les réponses déjà validées, on retrouve qui et quand dans l'historique (recommandé), ou on affiche « Saisi » sans nom ?
 
