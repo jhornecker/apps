@@ -40,6 +40,10 @@ const sousTitre = computed(() => {
   const parties = [t(`flash.profil.${f.profil}`), perimetre(f), f.lectureSeule ? t('flash.lecture_seule') : '', t('flash.derniere_visite', { date: date(f.derniereVisite, 'long') })]
   return parties.filter((x) => x !== '').join(t('flash.separateur'))
 })
+/** « À faire trancher » et « Mes décisions à rendre » listent déjà les décisions en attente : le bloc du serveur qui les redit est omis pour ces profils. */
+const { etat: sessionFlash } = useSession()
+const BLOCS_DOUBLON = ['decisions_en_attente', 'decisions_a_arbitrer']
+const blocsAffiches = computed(() => (sessionFlash.value.roles.includes('decideur') || sessionFlash.value.roles.includes('architecte') ? (flash.value?.blocs ?? []).filter((b) => !BLOCS_DOUBLON.includes(b.code)) : (flash.value?.blocs ?? [])))
 onMounted(charger)
 </script>
 
@@ -68,7 +72,7 @@ onMounted(charger)
     </div>
     <div class="grille">
       <CarteBlocFlash
-        v-for="bloc in flash.blocs"
+        v-for="bloc in blocsAffiches"
         :key="bloc.code"
         :bloc="bloc"
         :class="`l-${largeurBloc(bloc.largeur)}`"

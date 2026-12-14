@@ -6,8 +6,7 @@ import { useApiObjets } from '~/api/objets'
 import Pill from '~/components/socle/Pill.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import { lienFiche } from '~/utils/ids'
-import { nomLisible } from '~/utils/geste-decision'
-import { libellePersonne } from '~/utils/personnes'
+import { nomDecideur } from '~/utils/geste-decision'
 
 /**
  * Le geste de décision dans le Flash (UX-E29-F04, PNG `proposition` § 3) : « Mes décisions à rendre » (vue du décideur) ou « À faire trancher » (vue de l'architecte), en tête, en ambre.
@@ -30,12 +29,14 @@ onMounted(async () => {
     const attente = toutes.filter((a, i) => toutes.findIndex((b) => b.adr === a.adr) === i).sort((a, b) => b.attenteJours - a.attenteJours).slice(0, MAX)
     const lus: Ligne[] = []
     for (const a of attente) {
-      const o = (await objets.lireFiche({ id: a.adr })).objet
+      const fiche = await objets.lireFiche({ id: a.adr })
+      const o = fiche.objet
+      const noms = fiche.noms
       const liens = Array.isArray(o['liens']) ? (o['liens'] as { type?: string; cible?: string }[]) : []
       const d = o['decideur']
       lus.push({
         id: a.adr, type: String(o['typeDecision'] ?? ''), titre: String(o['titre'] ?? a.adr), jours: a.attenteJours, seance: liens.find((l) => l.type === 'inscrit_a')?.cible,
-        qui: libellePersonne(d, undefined) || (typeof d === 'object' && d !== null ? nomLisible(String((d as { annuaire?: string }).annuaire ?? '')) : ''),
+        qui: nomDecideur(d, noms),
       })
     }
     lignes.value = lus
