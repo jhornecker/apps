@@ -12,18 +12,21 @@ const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statu
 
 const ResumeModifiable = Resume.extend({ statutsAtteignables: z.array(z.string()) })
 
-export const SortieResumes = z.array(Resume)
+/** Résumé d'objet ; un enjeu porte son code calculé (S1, O1.1). */
+const ResumeAvecCode = Resume.extend({ code: z.string().optional() })
+
+export const SortieResumes = z.array(ResumeAvecCode)
 
 /** Suggestion d'un champ de recherche d'objet lié : `date` et `instance` pour une revue seulement. */
 export const SortieReferences = z.array(
-  Resume.extend({ date: DateIso.optional(), instance: z.string().optional() }),
+  ResumeAvecCode.extend({ date: DateIso.optional(), instance: z.string().optional() }),
 ) satisfies z.ZodType<readonly ResumeReference[]>
 
 const ResumeCapacite = z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite, statut: StatutCapacite })
 
 export const SortieFiche = z.object({
   objet: Objet,
-  sortants: z.array(z.object({ lien: Lien, cible: ResumeModifiable.nullable() })),
+  sortants: z.array(z.object({ lien: Lien, cible: ResumeModifiable.nullable(), criticite: Criticite.optional(), time: ClassementTime.nullable().optional() })),
   entrants: z.array(z.object({ source: ResumeModifiable, lien: Lien })),
   modifiable: z.array(z.string()),
   statutsAtteignables: z.array(z.string()),
@@ -31,6 +34,10 @@ export const SortieFiche = z.object({
   hierarchie: z.object({ ancetres: z.array(ResumeCapacite), enfants: z.array(ResumeCapacite), orpheline: z.boolean() }).nullable(),
   empreinte: z.string(),
   noms: SortieNoms,
+  calendrier: z.object({ debut: Trimestre.nullable(), duree: z.number().int(), fin: Trimestre.nullable(), provisoire: z.boolean(), lotsFinissentLe: Trimestre.nullable() }).nullable(),
+  calcules: z.object({ chargeInterneJh: z.number().optional(), taille: TailleMacro.optional(), accompagnementPct: z.number().optional() }).nullable(),
+  maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE).nullable(),
+  qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
 }) satisfies z.ZodType<Fiche>
 
 export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()) })) satisfies z.ZodType<readonly LigneListe[]>

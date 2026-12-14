@@ -2,14 +2,13 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
-import { formaterMontantDevise } from '~/utils/budget'
 import type { NiveauValeurApi } from '~/utils/valeur'
 
 /**
- * Valeur et coût d'une initiative : les champs du chiffrage (coût de build et de run, nature, valeur attendue, horizon) et, depuis UX-E08-F03 (RG-OVA-07),
+ * Valeur d'une initiative : nature, valeur attendue, horizon (le coût est dans Planning et budget : le budget fait foi) et, depuis UX-E08-F03 (RG-OVA-07),
  * le niveau de valeur sur 5 rendu par l'aperçu serveur (« 3,5 / 5 (4 notes sur 4) ») avec un lien « Noter → » vers l'onglet Valeur. Un aperçu en échec affiche « Niveau indisponible », distinct de « Aucune note » (audit m5).
  */
-type Valeur = { cout: { build: number; runAnnuel: number; devise: string } | null; nature: readonly string[]; valeurAttendue: string | null; horizonMois: number | null }
+type Valeur = { nature: readonly string[]; valeurAttendue: string | null; horizonMois: number | null }
 const props = defineProps<{ id: string; valeur: Valeur | undefined; version: string | null }>()
 const { t, te, n } = useI18n()
 const api = useApiObjets()
@@ -26,7 +25,6 @@ const lire = async (): Promise<void> => {
 }
 onMounted(lire)
 watch(() => [props.id, props.version], lire)
-const montant = (v: number, devise: string): string => formaterMontantDevise(v, devise, n)
 const natures = computed(() => (props.valeur?.nature ?? []).map((c) => (te(`priorisation.nature.${c}`) ? t(`priorisation.nature.${c}`) : c)).join(', '))
 const texteNiveau = computed(() => {
   const v = niveau.value
@@ -48,12 +46,6 @@ const texteNiveau = computed(() => {
       <dd :class="{ indisponible: echec }">
         {{ texteNiveau }}
       </dd>
-      <template v-if="valeur?.cout">
-        <dt>{{ t('scorecard.valeur.build') }}</dt>
-        <dd>{{ montant(valeur.cout.build, valeur.cout.devise) }}</dd>
-        <dt>{{ t('scorecard.valeur.run') }}</dt>
-        <dd>{{ montant(valeur.cout.runAnnuel, valeur.cout.devise) }}</dd>
-      </template>
       <template v-if="natures">
         <dt>{{ t('scorecard.valeur.nature') }}</dt>
         <dd>{{ natures }}</dd>

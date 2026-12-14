@@ -5,7 +5,7 @@ import { monde, objets } from './outils.ts'
 
 const registreDe = async (extensions?: readonly Extension[]) => {
   const m = monde(['architecte'])
-  await m.poser(objets.initiative({ taille: 'L', chargeJh: 777, accompagnementPct: 33 }))
+  await m.poser(objets.initiative({ confiance: 'haute', chargeTransverse: [{ equipe: 'archi', pourcentage: 33, jours: null, justification: 'Cadrage' }] }))
   const cas = composerUseCases({ ...m.deps, extensions }) as unknown as CasOutils
   return creerRegistre(cas, extensions)
 }
@@ -23,13 +23,13 @@ describe('registre d\'outils (chat et MCP) : extension Capacité inactive, aucun
     for (const extensions of [undefined, ['architecture'] as const]) {
       const contenu = await sortie(extensions, outil, entree)
       expect(contenu).toContain('INI-001')
-      for (const cle of ['chargeJh', 'accompagnementPct', '"taille"', '777']) expect(contenu).not.toContain(cle)
+      for (const cle of ['chargeJh', 'accompagnementPct', '"taille"', '"confiance"', 'chargeTransverse']) expect(contenu).not.toContain(cle)
     }
   })
 
   it('lire_fiche rend les champs de capacité quand l\'extension est active (rien n\'est supprimé)', async () => {
     const contenu = await sortie(['architecture', 'capacite'], 'lire_fiche', { id: 'INI-001' })
-    expect(contenu).toContain('"chargeJh":777')
-    expect(contenu).toContain('"accompagnementPct":33')
+    expect(contenu).toContain('"confiance":"haute"')
+    expect(contenu).toContain('chargeTransverse')
   })
 })

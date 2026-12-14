@@ -120,7 +120,6 @@ export type InitiativeACharger = {
   readonly dureeTrimestres: number | null
   /** Code de l'équipe affectée à l'initiative ; ses lots en héritent, sauf ceux qui la remplacent. */
   readonly equipe: string | null
-  readonly chargeJh: number | null
   readonly lots: readonly LotACharger[]
   /**
    * Avec Budget : la charge ETP de l'initiative par trimestre de la fenêtre (même ordre), répartie entre ses lots actifs. `null` ou absent :
@@ -172,7 +171,8 @@ export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equ
   for (const i of initiatives) {
     const placements = placementsDeInitiative({ ...i, lots: i.lots })
     const explicites = i.lots.map((l) => ({ cle: l.id as string, statut: l.statut, equipe: l.equipe, chargeJh: l.chargeJh }))
-    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: i.chargeJh }]
+    // UX-E20-F07 : la charge de l'initiative est calculée (budget), plus saisie : sans lot, le lot implicite n'a pas d'estimation (1 ETP, ou la charge budgétaire).
+    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: null }]
     trimestres.forEach((q, k) => {
       const actifs = lots.flatMap((l) => {
         const p = placements[l.cle]

@@ -1,4 +1,4 @@
-import { disposer, nomPersonneDesignee, objetCible, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
+import { coutsInitiative, disposer, finCalendrier, nomPersonneDesignee, objetCible, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
 import { lireSource } from '../commandes/schemas.ts'
 import type { DepsSchemas } from '../commandes/schemas.ts'
 import type { DonneesDossier } from '../ports/rendu-documents.ts'
@@ -47,6 +47,12 @@ const lireSchemas = async (deps: DepsSchemas, i: Initiative): Promise<DonneesDos
 }
 
 /** Faits d'un dossier : tout vient du dépôt, rien n'est écrit par l'assistant. Un lien cassé est ignoré. */
+/** UX-E20-F07 : un seul coût, celui du budget (sous-enveloppes saisies et run), en euros ; nul si l'initiative n'est pas chiffrée. */
+const coutDossier = (i: Initiative): DonneesDossier['valeur']['cout'] => {
+  const c = coutsInitiative(i)
+  return c.chiffre ? { build: c.build ?? 0, runAnnuel: c.runAnnuel ?? 0, devise: 'EUR' } : null
+}
+
 export const rassemblerFaits = async (
   deps: DepsSchemas & DepsNoms,
   i: Initiative,
@@ -60,7 +66,7 @@ export const rassemblerFaits = async (
   const schemas = await lireSchemas(deps, i)
   return {
     initiative: {
-      id: i.id, titre: i.titre, categorie: i.categorie, statut: i.statut, classement: i.classement, echeance: i.echeance, sponsor: i.sponsor, porteur: nomPersonneDesignee(i.porteur, noms), completude: i.completude,
+      id: i.id, titre: i.titre, categorie: i.categorie, statut: i.statut, classement: i.classement, echeance: finCalendrier(i), sponsor: i.sponsor, porteur: nomPersonneDesignee(i.porteur, noms), completude: i.completude,
     },
     photographie,
     // Seules les réponses validées par un humain entrent dans le dossier (hypothèse 9).
@@ -68,7 +74,7 @@ export const rassemblerFaits = async (
       const r = i.qualification[q]
       return r.valide && r.reponse !== null ? [{ question: q, reponse: r.reponse }] : []
     }),
-    valeur: { cout: i.valeur.cout, nature: i.valeur.nature, valeurAttendue: i.valeur.valeurAttendue, horizonMois: i.valeur.horizonMois },
+    valeur: { cout: coutDossier(i), nature: i.valeur.nature, valeurAttendue: i.valeur.valeurAttendue, horizonMois: i.valeur.horizonMois },
     enjeux: [...enjeux].map(([id, titre]) => ({ id, titre })),
     gaps: gaps.map((g) => ({ id: g.id, titre: g.titre, niveau: niveaux.get(g.id) ?? null, priorite: g.priorite })),
     applications: applications.map(({ app, effet }) => ({ id: app.id, titre: app.titre, nature: app.nature, hebergement: app.hebergement, time: app.time, effet })),

@@ -14,25 +14,11 @@ describe('fiche initiative refondue (UX-E20)', () => {
     for (const cible of Object.values(ONGLETS_ANCIENS_INITIATIVE)) expect(ONGLETS_URL).toContain(cible)
   })
 
-  describe('calendrier saisi par le début ou par la fin (J6, simulé)', () => {
-    const base = { mode: 'debut' as const, debut: '', fin: '', duree: '', build: '', coutTrimestriel: null }
-    it('début + durée : la fin est calculée', () => {
-      expect(resoudreCalendrier({ ...base, debut: '2027-T3', duree: '2' })).toMatchObject({ fin: '2027-T4', manque: null })
-      expect(resoudreCalendrier({ ...base, debut: '2027-T4', duree: '3' })).toMatchObject({ fin: '2028-T2' })
-    })
-    it('fin + durée : le début est calculé', () => {
-      expect(resoudreCalendrier({ ...base, mode: 'fin', fin: '2027-T4', duree: '2' })).toMatchObject({ debut: '2027-T3', origineDuree: 'saisie' })
-    })
-    it('fin + budget : durée = coût de build ÷ coût trimestriel, arrondie au trimestre supérieur', () => {
-      const r = resoudreCalendrier({ ...base, mode: 'fin', fin: '2027-T4', build: '300000', coutTrimestriel: 150000 })
-      expect(r).toMatchObject({ duree: 2, debut: '2027-T3', origineDuree: 'budget' })
-      expect(resoudreCalendrier({ ...base, mode: 'fin', fin: '2027-T4', build: '310 000', coutTrimestriel: 150000 })).toMatchObject({ duree: 3, debut: '2027-T2' })
-    })
-    it('sans début retrouvable, la saisie est refusée en disant ce qui manque', () => {
-      expect(resoudreCalendrier({ ...base, mode: 'fin', fin: '2027-T4' }).manque).toBe('duree')
-      expect(resoudreCalendrier({ ...base, mode: 'fin', fin: '2027-T4', build: '300000' }).manque).toBe('cout_equipe')
-      expect(resoudreCalendrier({ ...base, mode: 'fin', duree: '2' }).manque).toBe('fin')
-      expect(resoudreCalendrier({ ...base, mode: 'fin', fin: 'demain', duree: '2' }).manque).toBe('format')
+  describe('calendrier : plus de calcul simulé dans la fiche (le serveur calcule, voir calendrier-serveur.test.ts)', () => {
+    it('ne reste que la fin début + durée, réservée à l\'onglet Gouvernance (UX-E21)', () => {
+      const base = { mode: 'debut' as const, debut: '', fin: '', duree: '', build: '', coutTrimestriel: null }
+      expect(resoudreCalendrier({ ...base, debut: '2027-T3', duree: '2' }).fin).toBe('2027-T4')
+      expect(resoudreCalendrier({ ...base, debut: '2027-T3' }).fin).toBe('')
     })
   })
 

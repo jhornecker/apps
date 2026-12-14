@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  AMBIGUITES_SAISIE, CATALOGUE_SAISIE, champMassable, CHAMPS_GENERIQUES, CHAMPS_HORS_MASSE, champSaisie, champsRemplissables, CHAMPS_HORS_SOURCE, CHAMPS_VALEUR_QUALIFICATION, CHAMPS_CAPACITE, CHAMPS_MODIFIABLES, codeDepuisLibelle, COMMANDE_CREATION_PARAMETRE, COMMANDES_PREALABLES, COMMANDES_SAISIE, COMPLEMENTS_CREATION, ChampSaisie, CodeParametre,
+  AMBIGUITES_SAISIE, CATALOGUE_SAISIE, champMassable, CHAMPS_GENERIQUES, CHAMPS_HORS_MASSE, champSaisie, champsRemplissables, CHAMPS_HORS_SOURCE, CHAMPS_VALEUR_QUALIFICATION, CHAMPS_CAPACITE_INITIATIVE, CHAMPS_MODIFIABLES, codeDepuisLibelle, COMMANDE_CREATION_PARAMETRE, COMMANDES_PREALABLES, COMMANDES_SAISIE, COMPLEMENTS_CREATION, ChampSaisie, CodeParametre,
   familleListe, ORDRE_COMMANDES, TYPES_SAISIE,
 } from '../src/index.ts'
 
@@ -10,8 +10,8 @@ describe('catalogue des champs saisissables (UX-E13-L1, RG-MOD-01)', () => {
       if (type === 'lot') continue
       const attendue = type === 'regle' ? 'modifierRegle' : type === 'application' ? 'mettreAJourApplication' : 'modifierObjet'
       for (const nom of CHAMPS_MODIFIABLES[type]) {
-        // `valeur` de l'initiative passe par `noterValeur` ; `taille` (Capacité) cède son nom à la taille de la valeur (une clé, une commande).
-        if (type === 'initiative' && (nom === 'valeur' || nom === 'taille')) continue
+        // `valeur` de l'initiative passe par `noterValeur` ; la taille de l'extension Capacité n'est plus modifiable (UX-E20-F07).
+        if (type === 'initiative' && nom === 'valeur') continue
         expect(champSaisie(type, nom), `${type}.${nom}`).toMatchObject({ commande: attendue })
       }
     }
@@ -34,8 +34,8 @@ describe('catalogue des champs saisissables (UX-E13-L1, RG-MOD-01)', () => {
     const utilisees = new Set(TYPES_SAISIE.flatMap((t) => CATALOGUE_SAISIE[t].map((c) => c.commande)))
     expect([...utilisees].sort()).toEqual([...COMMANDES_SAISIE].sort())
   })
-  it('les champs de l\'extension Capacité (hors taille, voir plus haut) portent `capacite` ; le budget porte `budget`', () => {
-    for (const nom of CHAMPS_CAPACITE.filter((n) => n !== 'taille')) expect(champSaisie('initiative', nom)?.extension).toBe('capacite')
+  it('les champs de l\'extension Capacité encore modifiables (la confiance) portent `capacite` ; le budget porte `budget`', () => {
+    for (const nom of CHAMPS_CAPACITE_INITIATIVE) expect(champSaisie('initiative', nom)?.extension).toBe('capacite')
     for (const nom of ['sousEnveloppes', 'run', 'statutBudget']) expect(champSaisie('initiative', nom)?.extension).toBe('budget')
     expect(champSaisie('initiative', 'demarrage')?.extension).toBeNull()
   })

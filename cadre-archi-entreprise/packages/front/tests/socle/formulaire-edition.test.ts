@@ -99,8 +99,8 @@ describe('FormulaireEdition', () => {
     await w.find('#e-titre').setValue('Ma version')
     await w.find('form').trigger('submit')
     await flushPromises()
-    // Seule la lecture des équipes (coût du calendrier) est permise : la fiche n'est pas relue.
-    expect(lire.mock.calls.filter((a) => a[0] !== 'equipes')).toEqual([])
+    // La fiche n'est pas relue.
+    expect(lire.mock.calls).toEqual([])
     expect(w.find('.conflit').text()).toContain('modifié par quelqu\'un d\'autre')
     expect(w.emitted('enregistre')).toBeUndefined()
     expect((w.find('#e-titre').element as HTMLInputElement).value).toBe('Ma version')

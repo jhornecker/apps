@@ -37,8 +37,6 @@ const { erreur, executer, envoi: occupe } = useEnvoi({ generique: 'environnement
 const enjeux = ref<readonly LigneEnjeuServi[] | undefined>(undefined)
 const dependances = ref<readonly DependanceApi[]>([])
 const nbDependances = computed(() => dependances.value.length)
-/** Criticité et classement TIME des applications touchées (lus sur chaque application, tolérant : absents si la lecture échoue). */
-const detailsApplications = ref<Record<string, { criticite: string | null; time: string | null }>>({})
 
 /** Séances déjà posées sur une porte (à venir) : elles comptent avec celles qui ont traité l'initiative. */
 const seancesPrevues = ref<readonly { porte: string; date: string }[]>([])
@@ -63,19 +61,6 @@ const charger = async (): Promise<void> => {
   } catch {
     dependances.value = []
   }
-  await chargerApplications()
-}
-const chargerApplications = async (): Promise<void> => {
-  const lignes = section('sortant_touche')?.lignes ?? []
-  const lues = await Promise.all(lignes.map(async (l) => {
-    try {
-      const b = (await api.lireFiche({ id: l.id })).objet
-      return [l.id, { criticite: typeof b['criticite'] === 'string' ? b['criticite'] : null, time: typeof b['time'] === 'string' ? b['time'] : null }] as const
-    } catch {
-      return [l.id, { criticite: null, time: null }] as const
-    }
-  }))
-  detailsApplications.value = Object.fromEntries(lues)
 }
 onMounted(charger)
 watch(() => [props.fiche.id, props.fiche.empreinte], () => { void charger() })
@@ -304,8 +289,8 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
               :key="c"
             >
               <template v-if="c === 'criticite' || c === 'time'">
-                <template v-if="detailsApplications[l.id]?.[c] != null">
-                  {{ t(`code.${c}.${detailsApplications[l.id]![c]}`) }}
+                <template v-if="l.application?.[c] != null">
+                  {{ t(`code.${c}.${l.application[c]}`) }}
                 </template>
               </template>
               <template v-else>

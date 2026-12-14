@@ -1,5 +1,5 @@
 import {
-  critereFinDeSupport, finDeSupportApplication, MAX_STRATEGIQUES_DEFAUT, ok, progressionResultat,
+  codesEnjeux, critereFinDeSupport, finDeSupportApplication, MAX_STRATEGIQUES_DEFAUT, ok, progressionResultat,
   type Application, type PersonneDesignee, type CodeCalcul, type Enjeu, type ModeMesure, type Result, type Technologie, type UniteResultat,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -127,13 +127,15 @@ export const lireArbreEnjeux =
       const n = nbGaps.get(e.id) ?? 0
       return { id: e.id, titre: e.titre, porteur: e.porteur, horizon: e.horizon, statut: e.statut, nbGaps: n, resultatsCles: krs, alertes: alertes(e, krs, n, rattache) }
     }
+    const codes = codesEnjeux(actifs)
+    const codeDe = (e: Enjeu): string => codes.get(e.id) ?? ''
     const max = (await deps.parametrageEnjeux?.lire())?.parametrage.maxStrategiques ?? MAX_STRATEGIQUES_DEFAUT
     const noms = await nomsDesDesignees(deps, actifs.map((e) => e.porteur))
     return ok({
       maxStrategiques: max,
-      strategiques: strategiques.map((s, i) => ({
-        code: `S${i + 1}`, id: s.id, titre: s.titre, porteur: s.porteur, horizon: s.horizon, statut: s.statut,
-        operationnels: operationnels.filter((o) => parent(o) === s.id).map((o, j) => ({ code: `O${i + 1}.${j + 1}`, ...lecture(o, true) })),
+      strategiques: strategiques.map((s) => ({
+        code: codeDe(s), id: s.id, titre: s.titre, porteur: s.porteur, horizon: s.horizon, statut: s.statut,
+        operationnels: operationnels.filter((o) => parent(o) === s.id).map((o) => ({ code: codeDe(o), ...lecture(o, true) })),
       })),
       nonRattaches: operationnels.filter((o) => parent(o) === null).map((o) => lecture(o, false)),
       noms,

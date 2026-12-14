@@ -75,7 +75,11 @@ export type Qualification = z.infer<typeof Qualification>
 
 const montant = z.number().int().min(0)
 
-/** ROI sous toute forme : coût, nature de la valeur et valeur attendue. */
+/**
+ * ROI sous toute forme : coût, nature de la valeur et valeur attendue.
+ * UX-E20-F07 : `cout` est **obsolète** (le budget fait foi : sous-enveloppes et run, `coutsInitiative`). Plus aucun lecteur hors `validation.ts` ; la migration
+ * `calendrierInitiative` le vide dans les fichiers. Il sera retiré du schéma avec ses trois derniers lecteurs, réservés à UX-E21 (LLD § 4).
+ */
 export const Valeur = z.strictObject({
   cout: z
     .strictObject({
@@ -101,7 +105,6 @@ export const Initiative = z.strictObject({
   classementEcheance: Echeance.nullable().default(null),
   sponsor: z.string().trim().min(1).nullable().default(null),
   porteur: PersonneDesignee.nullable().default(null),
-  echeance: Echeance.nullable().default(null),
   /** Portefeuille (code du paramétrage) : un seul. Nul tant que l'initiative est « à rattacher » (jamais bloquant). */
   portefeuille: CodeParametre.nullable().default(null),
   /** Équipe affectée (code du référentiel des équipes) ; ses lots en héritent, un lot peut la remplacer. Omise du fichier tant que nulle. */
@@ -110,7 +113,7 @@ export const Initiative = z.strictObject({
   origine: CodeParametre.nullable().default(null),
   /** Trimestre demandé (`2027-T3`), avant tout arbitrage. */
   dateSouhaitee: DateSouhaitee.nullable().default(null),
-  /** Taille en trimestres : durée proposée quand l'initiative (ou un de ses lots sans taille propre) est placée. Nulle : un trimestre. */
+  /** Durée en trimestres : durée proposée quand l'initiative (ou un de ses lots sans durée propre) est placée. Nulle : un trimestre. La fin est calculée (`calendrierDe`), jamais stockée. */
   dureeTrimestres: DureeTrimestres.nullable().default(null),
   /** Trimestre de démarrage (`2027-T2`) : la seule date de l'initiative (UX-E12-F01). Nul : « à dater ». Omis du fichier tant que nul. */
   demarrage: Trimestre.nullable().default(null),
@@ -139,7 +142,7 @@ export const Initiative = z.strictObject({
   ...champsMisesEnProduction,
   /** Cycle de validation, portes A et B et complexité (L4-E10, ADR projet « cycle de validation, portes et avis »). */
   ...champsValidation,
-  /** Taille, charge, confiance, % d'accompagnement et surcharges transverses (extension Capacité, L5-E01, ADR projet « Capacité »). */
+  /** Confiance et surcharges transverses (extension Capacité, L5-E01) ; taille, charge et accompagnement sont calculés (UX-E20-F07). */
   ...champsCapaciteInitiative,
   /** Sous-enveloppes, coût alloué, run, démarrage, statut budget (extension Budget, UX-E04-F02) : omis du fichier tant que vides. */
   ...champsBudgetInitiative,

@@ -52,6 +52,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   deciderRelease: ['POST', 'releases/{release}:decider'],
   declarerDependance: ['POST', 'initiatives/{source}/dependances'],
   definirAnnotationArbitrage: ['PATCH', 'budget/initiatives/{id}/annotation-arbitrage'],
+  definirCalendrier: ['PATCH', 'initiatives/{id}/calendrier'],
   definirDemarrage: ['PATCH', 'budget/initiatives/{id}/demarrage'],
   definirDocumentGouvernance: ['POST', 'initiatives/{initiative}/documents-gouvernance'],
   definirEtalement: ['PATCH', 'budget/initiatives/{id}/etalement'],

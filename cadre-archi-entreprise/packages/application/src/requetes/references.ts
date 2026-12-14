@@ -1,15 +1,18 @@
-import { err, objetVisible, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
+import { codesEnjeux, err, objetVisible, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
 import { estDecidable, validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import type { DepsRequete } from './commun.ts'
+import { tous, type DepsRequete } from './commun.ts'
 import { extensionsActives } from '../extensions.ts'
 
 export const REFERENCES_MAX = 20
 export const REFERENCES_DEFAUT = 10
 
 /** Suggestion d'un champ de recherche d'objet lié. `date` et `instance` : revues seulement (elles se retrouvent par leur date). */
-export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefined; readonly instance?: string | undefined }
+export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefined; readonly instance?: string | undefined; readonly code?: string | undefined }
+
+/** Codes calculés des enjeux (S1, O1.1…), par identifiant : une seule définition, celle du domaine (UX-E20-F08, RG-INI-063). */
+export const codesEnjeuxIndex = async (deps: DepsRequete): Promise<ReadonlyMap<string, string>> => codesEnjeux(await tous(deps.index, 'enjeu'))
 
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'] as const
 
@@ -69,9 +72,15 @@ const estEcarte = async (
 }
 
 /** Candidat à classer ; une revue porte sa date, son organe et les formes de date sous lesquelles on la retrouve. */
-const candidatDe = async (deps: DepsRequete, type: TypeObjet, r: ResumeObjet): Promise<Candidat> => {
+const candidatDe = async (deps: DepsRequete, type: TypeObjet, r: ResumeObjet, codes: ReadonlyMap<string, string>): Promise<Candidat> => {
   let resume: ResumeReference = r
   let autres: string[] = []
+  // Enjeu : son code (O1.1) s'affiche avec son titre et se cherche comme un libellé.
+  const code = type === 'enjeu' ? codes.get(r.id) : undefined
+  if (code !== undefined) {
+    resume = { ...r, code }
+    autres = [normaliser(code)]
+  }
   if (type === 'instance') {
     const revue = await deps.index.lire(r.id)
     if (revue?.type === 'instance') {
@@ -126,11 +135,12 @@ export const chercherReferences =
     const q = normaliser(texte)
     const aujourdhui = deps.horloge.aujourdhui()
 
+    const codes = entree.types.includes('enjeu') ? await codesEnjeuxIndex(deps) : new Map<string, string>()
     const candidats: Candidat[] = []
     for (const type of entree.types) {
       for (const r of await deps.index.lister(type)) {
         if (await estEcarte(deps, type, r, statuts, entree)) continue
-        candidats.push(await candidatDe(deps, type, r))
+        candidats.push(await candidatDe(deps, type, r, codes))
       }
     }
 

@@ -9,8 +9,28 @@ import type { TypeObjet } from './id.ts'
 /** Champs de l'extension Capacité (L5-E01) : modifiables seulement avec l'extension active (contrôlé par `modifierObjet`). */
 export const CHAMPS_CAPACITE = ['taille', 'chargeJh', 'confiance', 'accompagnementPct'] as const
 
+/**
+ * UX-E20-F07 : seule la confiance de l'extension Capacité reste modifiable sur l'initiative. Taille, charge et accompagnement sont calculés
+ * (`calcules` de la fiche) ; les lots gardent les leurs.
+ */
+export const CHAMPS_CAPACITE_INITIATIVE = ['confiance'] as const
+
+/**
+ * Champs retirés de la modification d'une initiative (UX-E20-F06, F07) et opération qui les remplace (`null` : calculé, rien à saisir).
+ * `modifierObjet` les refuse (`champ_non_modifiable`) en nommant l'opération dans le détail. `valeur.cout` : le coût passe par le budget.
+ */
+export const CHAMPS_INITIATIVE_REMPLACES: Readonly<Record<string, string | null>> = {
+  echeance: 'definirCalendrier',
+  dateSouhaitee: 'definirCalendrier',
+  dureeTrimestres: 'definirCalendrier',
+  taille: null,
+  chargeJh: null,
+  accompagnementPct: null,
+  'valeur.cout': 'definirSousEnveloppes',
+}
+
 export const CHAMPS_MODIFIABLES = {
-  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'portefeuille', 'origine', 'dateSouhaitee', 'dureeTrimestres', 'valeur', 'corps', ...CHAMPS_CAPACITE],
+  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'portefeuille', 'origine', 'valeur', 'corps', ...CHAMPS_CAPACITE_INITIATIVE],
   decision: ['titre', 'decideur', 'typeInstance', 'portefeuille', 'tags', 'corps'],
   gap: ['titre', 'priorite', 'etatActuel', 'etatCible', 'echeance', 'tags', 'corps'],
   enjeu: ['titre', 'origine', 'porteur', 'horizon', 'tags', 'corps'],

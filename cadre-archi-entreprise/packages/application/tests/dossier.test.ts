@@ -19,7 +19,8 @@ const poserTout = async (m: ReturnType<typeof monde>) => {
     objets.initiative({
       completude: 3, sponsor: 'Direction commerciale',
       qualification: { enjeu: { reponse: 'Distribution', source: 'saisie', valide: true }, sponsor: { reponse: 'brouillon IA', source: 'edb', valide: false } },
-      valeur: { cout: { build: 420000, runAnnuel: 60000, devise: 'EUR' }, nature: ['productivite'], valeurAttendue: '-35 % de temps', horizonMois: 18 },
+      sousEnveloppes: [{ montant: 420000, nature: 'capex', source: 'interne' }], run: { annuel: 60000, debut: 'livraison', nature: 'autre' },
+      valeur: { nature: ['productivite'], valeurAttendue: '-35 % de temps', horizonMois: 18 },
       liens: [
         { type: 'vise', cible: 'G-03', niveau: 'reduit' }, { type: 'touche', cible: 'APP-001', nature: 'modifie' },
         { type: 'evaluee_sur', cible: 'REG-SAAS-02', evaluation: 'ecart' },

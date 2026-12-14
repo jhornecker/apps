@@ -25,14 +25,10 @@ const { t } = useI18n()
 const qualification = ref<InstanceType<typeof OngletQualification> | null>(null)
 const valeur = ref<InstanceType<typeof OngletValeur> | null>(null)
 const occupe = ref(false)
-/** Réponses déjà connues de Cadre (simulé : sponsor et catégorie de la fiche) : affichées « déduit », jamais ressaisies. */
+/** Réponses que le serveur déduit de la fiche (`qualificationDeduite`, jamais stockées) : affichées « déduit ». Le code de la catégorie se traduit ici. */
 const deduites = computed<Record<string, string>>(() => {
-  const resultat: Record<string, string> = {}
-  const sponsor = props.fiche.brut['sponsor']
-  if (typeof sponsor === 'string' && sponsor !== '') resultat['sponsor'] = sponsor
-  const categorie = props.fiche.brut['categorie']
-  if (typeof categorie === 'string' && categorie !== '') resultat['nature'] = t(`code.categorie.${categorie}`)
-  return resultat
+  const { sponsor, nature } = props.fiche.qualificationDeduite ?? {}
+  return { ...(sponsor === undefined ? {} : { sponsor }), ...(nature === undefined ? {} : { nature: t(`code.categorie.${nature}`) }) }
 })
 const peutEnregistrer = computed(() => valeur.value?.modifiable === true || qualification.value !== null)
 const aModifier = computed(() => (qualification.value?.nbModifiees ?? 0) > 0 || valeur.value?.modifie === true)

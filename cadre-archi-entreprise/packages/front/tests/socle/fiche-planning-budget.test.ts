@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import BarreCalendrier from '~/components/fiches/planning-budget/BarreCalendrier.vue'
 import TableauCout from '~/components/fiches/planning-budget/TableauCout.vue'
 import { creerI18n } from '~/i18n/options'
@@ -26,12 +27,38 @@ describe('onglet Planning et budget : tableau du coût', () => {
 })
 
 describe('onglet Planning et budget : barre du calendrier', () => {
-  it('début + durée : la fin est calculée (T3 2027 + 4 trimestres → T2 2028)', () => {
-    const w = monter(BarreCalendrier, { demarrage: '2027-T3', duree: 4, annee: 2027, modifiable: true })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const calendrier = { debut: '2027-T3', duree: 4, fin: '2028-T2', provisoire: false, lotsFinissentLe: null }
+  const props = { id: 'INI-012', calendrier, annee: 2027, modifiable: true }
+  it('début + durée : la fin est celle que le serveur a calculée (T3 2027 + 4 trimestres → T2 2028)', () => {
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
+    const w = monter(BarreCalendrier, props)
     expect(texte(w.get('[data-testid="fin-calculee"]'))).toBe('T2 2028')
   })
   it('sans droit : pas de choix début / fin', () => {
-    const w = monter(BarreCalendrier, { demarrage: '2027-T3', duree: 4, annee: 2027, modifiable: false })
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
+    const w = monter(BarreCalendrier, { ...props, modifiable: false })
     expect(w.findAll('button.mode')).toHaveLength(0)
+  })
+  it('« Je connais la fin » : le début vient de l\'aperçu du serveur, puis la saisie est annoncée pour definirCalendrier', async () => {
+    const lire = vi.fn(async () => ({ calendrier: { ...calendrier, debut: '2027-T1', duree: 4, fin: '2027-T4' }, origineDuree: 'saisie' }))
+    vi.stubGlobal('useApi', () => ({ lire, ecrire: vi.fn() }))
+    const w = mount(BarreCalendrier, { props, global: { plugins: [i18n] } })
+    await w.findAll('button.mode')[1]?.trigger('click')
+    await (w.vm as unknown as { choisirFin: (v: string) => void }).choisirFin('2027-T4')
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('initiatives/INI-012/calendrier/apercu?mode=fin&fin=2027-T4&duree=4')
+    expect(texte(w.get('[data-testid="debut-calcule"]'))).toBe('T1 2027')
+    expect(w.emitted('changer')?.[0]).toEqual([{ mode: 'fin', fin: '2027-T4', duree: 4 }])
+  })
+  it('refus du serveur : son message est affiché, rien n\'est annoncé', async () => {
+    const lire = vi.fn(async () => { throw { statusCode: 422, data: { erreur: { code: 'calendrier_incomplet', manque: 'duree' } } } })
+    vi.stubGlobal('useApi', () => ({ lire, ecrire: vi.fn() }))
+    const w = mount(BarreCalendrier, { props: { ...props, calendrier: { ...calendrier, debut: null, fin: null } }, global: { plugins: [i18n] } })
+    await w.findAll('button.mode')[1]?.trigger('click')
+    await (w.vm as unknown as { choisirFin: (v: string) => void }).choisirFin('2027-T4')
+    await flushPromises()
+    expect(w.get('[data-testid="refus-calendrier"]').text()).toContain('sans équipe, Cadre ne peut pas la déduire du budget')
+    expect(w.emitted('changer')).toBeUndefined()
   })
 })

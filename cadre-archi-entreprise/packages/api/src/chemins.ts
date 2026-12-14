@@ -34,6 +34,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   reactiverInitiative: P('/initiatives/:initiative::reactiver'),
   noterValeur: M('/initiatives/:id/valeur'),
   definirPriorite: M('/initiatives/:id/priorite'),
+  definirCalendrier: M('/initiatives/:id/calendrier'),
   noterWsjf: M('/initiatives/:id/wsjf'),
   marquerInitiativeLivree: P('/initiatives/:id::marquer-livree'),
   proposerComplexite: P('/initiatives/:id::proposer-complexite'),

@@ -37,16 +37,18 @@ export const SurchargeTransverse = z.strictObject({
 })
 export type SurchargeTransverse = z.infer<typeof SurchargeTransverse>
 
-/** Champs de capacité de l'initiative. */
+/**
+ * Champs de capacité de l'initiative. UX-E20-F07 : `taille`, `chargeJh` et `accompagnementPct` n'y sont plus (calculés à la lecture :
+ * `calcules` de la fiche) ; les lots gardent `taille` et `chargeJh`.
+ */
 export const champsCapaciteInitiative = {
-  ...champsChargeLot,
-  /** Part projetée en « faire faire » (0 à 100) ; nul : le défaut du portefeuille. Utilisé seulement dans le recrutement et le coût. */
-  accompagnementPct: AccompagnementPct.nullable().default(null),
+  confiance: champsChargeLot.confiance,
   /** Surcharges des besoins des équipes transverses (F06). */
   chargeTransverse: z.array(SurchargeTransverse).max(20).default([]),
 } as const
 
 /** Clés retirées des lectures quand l'extension est inactive (initiative, lot). */
+/** (Les trois clés calculées restent listées : tout reste d'un ancien fichier ou d'une ancienne réponse est masqué aussi.) */
 export const CLES_CAPACITE_INITIATIVE = ['taille', 'chargeJh', 'confiance', 'accompagnementPct', 'chargeTransverse'] as const
 export const CLES_CAPACITE_LOT = ['taille', 'chargeJh', 'confiance'] as const
 
@@ -63,6 +65,15 @@ export const TaillesJh = z.strictObject({
   XL: entier(1, 100_000).default(1000),
 })
 export type TaillesJh = z.infer<typeof TaillesJh>
+
+/**
+ * Taille déduite d'une charge (UX-E20-F07, RG-INI-050) : la plus petite taille dont `tailles_jh` couvre la charge en jours-homme ; au-delà de XL, XL.
+ * Nulle sans charge.
+ */
+export const tailleDepuisCharge = (chargeJh: number | null, tailles: TaillesJh): TailleMacro | null => {
+  if (chargeJh === null || chargeJh <= 0) return null
+  return TAILLES.find((t) => chargeJh <= tailles[t]) ?? 'XL'
+}
 
 const BASE_CAF = {
   devNominal: entier(1, 20),

@@ -98,7 +98,7 @@ const initiatives: FeuilleGabarit = {
   colonnes: [
     col('id', 'id', true), col('titre', 'texte', true), code('categorie', CategorieInitiative.options, true), code('statut', StatutInitiative.options),
     code('classement', ClassementInitiative.options), col('classementEcheance', 'echeance'), col('sponsor', 'texte'), col('porteur', 'texte'),
-    col('echeance', 'echeance'),
+    // UX-E20-F06 : plus de colonne `echeance` pour l'initiative (la fin est calculée depuis `dateSouhaitee` et `dureeTrimestres`).
     col('portefeuille', 'param', false, { parametre: 'portefeuilles', listeDepuis: 'portefeuilles' }), col('origine', 'param', false, { parametre: 'origines' }),
     col('dateSouhaitee', 'trimestre'),
     // UX-E11-F02 (RG-COL-10) : durée, coût (extension Budget), valeur. Chaque colonne écrit un champ qui existe déjà (voir `collecte.ts`).

@@ -1,4 +1,4 @@
-import { cleTag, err, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, valeursDeFamille, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
+import { cleTag, err, finCalendrier, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, valeursDeFamille, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
@@ -58,6 +58,8 @@ const extraire = (o: Objet, noms: NomsAffiches): { extrait: LigneListe['extrait'
   // Colonnes tirées des liens : règle violée et objet concerné d'une NC.
   const brut: Record<string, unknown> = {
     ...o,
+    // UX-E20-F06 : la colonne « échéance » d'une initiative est sa fin calculée (début + durée − 1), jamais un champ saisi.
+    ...(o.type === 'initiative' ? { echeance: finCalendrier(o) } : {}),
     ...(o.type === 'nc' ? { regle: o.liens.find((l) => l.type === 'viole')?.cible, concerne: o.liens.find((l) => l.type === 'concerne')?.cible } : {}),
   }
   const sortie: Record<string, string | number | null> = {}

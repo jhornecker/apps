@@ -52,10 +52,10 @@ describe('formats portefeuille et origine', () => {
 })
 
 describe('configuration', () => {
-  it('la fiche d\'une initiative affiche portefeuille, origine et date souhaitée ; vides, ils ne sont pas listés', () => {
-    const fiche: FicheApi = { objet: { id: 'INI-001', type: 'initiative', titre: 'P', statut: 'brouillon', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' }, sortants: [], entrants: [] }
+  it('la fiche d\'une initiative affiche portefeuille et origine (le calendrier vient du serveur) ; vides, ils ne sont pas listés', () => {
+    const fiche: FicheApi = { objet: { id: 'INI-001', type: 'initiative', titre: 'P', statut: 'brouillon', portefeuille: 'digital', origine: 'metier' }, sortants: [], entrants: [] }
     const v = construireFiche(fiche)
-    expect(v.attributs.map((a) => a.cle).slice(0, 3)).toEqual(['portefeuille', 'origine', 'dateSouhaitee'])
+    expect(v.attributs.map((a) => a.cle).slice(0, 3)).toEqual(['portefeuille', 'origine'])
     const sans = construireFiche({ ...fiche, objet: { ...fiche.objet, portefeuille: null, origine: null, dateSouhaitee: null } })
     expect(sans.attributs.map((a) => a.cle)).not.toContain('portefeuille')
     expect(configurationDe('initiative').attributs.length).toBeGreaterThan(3)
@@ -148,13 +148,13 @@ describe('FormulaireEdition : portefeuille et origine', () => {
   it('un choix paramétré propose les codes du paramétrage, plus la valeur actuelle si elle n\'y est plus', () => {
     const fiche = construireFiche({
       objet: { id: 'INI-001', type: 'initiative', titre: 'P', statut: 'brouillon', portefeuille: 'data', origine: 'metier', dateSouhaitee: null, creePar: 'a', creeLe: '2026-11-20', modifiePar: 'a', modifieLe: '2026-11-28' },
-      sortants: [], entrants: [], modifiable: ['titre', 'portefeuille', 'origine', 'dateSouhaitee'], empreinte: 'e',
+      sortants: [], entrants: [], modifiable: ['titre', 'portefeuille', 'origine'], empreinte: 'e',
     })
     const w = mount(FormulaireEdition, { props: { fiche }, global: { plugins: [i18n], components: { Carte } } })
     const portefeuille = w.findAll('#e-portefeuille option').map((o) => o.text())
     expect(portefeuille).toEqual(expect.arrayContaining(['Digital', 'Finance', 'data']))
     expect(w.findAll('#e-origine option').map((o) => o.text())).toEqual(expect.arrayContaining(['Métier', 'Réglementaire']))
-    expect(w.find('#e-dateSouhaitee').exists()).toBe(true)
+    expect(w.find('#e-debut').exists()).toBe(true)
     w.unmount()
   })
 })

@@ -18,6 +18,8 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi } from '~/utils/budget'
 import type { SaisieInitiative } from '~/api/budget.types'
+import type { SaisieCalendrierApi } from '~/api/objets.types'
+import type { CalendrierApi } from '~/utils/fiches/types'
 import { lireTrimestre } from '~/utils/trimestres'
 import BarreCalendrier from './planning-budget/BarreCalendrier.vue'
 import TableauCout from './planning-budget/TableauCout.vue'
@@ -26,8 +28,8 @@ import PlanningGrille from './planning/PlanningGrille.vue'
 /**
  * Onglet « Planning et budget » de la fiche initiative (UX-E20) : le calendrier se saisit ici, une seule fois ; dessous, les lots dans le temps
  * (en lecture : ils se créent dans Réalisation), le coût en k€ en cinq lignes, la répartition dans le temps et la charge des équipes.
- * Tous les chiffres viennent de la synthèse du serveur (`GET /budget/initiatives/:id/montants`) ; rien n'est recalculé ici, sauf la fin
- * du calendrier (simulée, J6). Les montants se modifient dans un volet qu'ouvre « Modifier les montants ».
+ * Tous les chiffres viennent de la synthèse du serveur (`GET /budget/initiatives/:id/montants`) ; rien n'est recalculé ici, y compris la fin du
+ * calendrier (calculée et aperçue par le serveur, `definirCalendrier`). Les montants se modifient dans un volet qu'ouvre « Modifier les montants ».
  */
 const props = withDefaults(defineProps<{ id: string; budget?: boolean; exerciceId?: string | undefined }>(), { budget: true, exerciceId: undefined })
 const emit = defineEmits<{ change: [] }>()
@@ -47,6 +49,8 @@ const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercice = ref<ResumeExerciceApi | undefined>(undefined)
 const lecture = ref<LectureMontantsInitiativeApi | undefined>(undefined)
 const objet = ref<Record<string, unknown>>({})
+const calendrier = ref<CalendrierApi | null>(null)
+const empreinteFiche = ref<string | undefined>(undefined)
 const montantsOuverts = ref(false)
 const transverseOuverte = ref(false)
 const occupe = ref(false)
@@ -55,8 +59,6 @@ const { libelle, charger: chargerParametrage } = useParametrage()
 const droitChiffrer = computed(() => lecture.value?.complements.droits.chiffrer === true)
 const sousEnveloppes = computed<readonly SousEnveloppeApi[]>(() => (Array.isArray(objet.value['sousEnveloppes']) ? (objet.value['sousEnveloppes'] as SousEnveloppeApi[]) : []))
 const run = computed<RunApi | null>(() => (objet.value['run'] as RunApi | null | undefined) ?? null)
-const demarrage = computed<string | null>(() => (typeof objet.value['demarrage'] === 'string' ? objet.value['demarrage'] : null))
-const duree = computed<number | null>(() => (typeof objet.value['dureeTrimestres'] === 'number' ? objet.value['dureeTrimestres'] : null))
 const surcharges = computed<Record<string, number>>(() => (objet.value['transversesPct'] ?? {}) as Record<string, number>)
 const portefeuille = computed(() => (typeof objet.value['portefeuille'] === 'string' ? libelle(objet.value['portefeuille']) : ''))
 const sansBudget = computed(() => lecture.value !== undefined && lecture.value.montants.coutTotalDemande === 0)
@@ -68,6 +70,8 @@ const lire = async (): Promise<void> => {
   exercice.value = lu.exercice
   lecture.value = lu.lecture
   objet.value = fiche.objet
+  calendrier.value = fiche.calendrier ?? null
+  empreinteFiche.value = fiche.empreinte
   etat.value = 'pret'
 }
 const charger = async (): Promise<void> => {
@@ -93,9 +97,23 @@ const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
       case 'definirSousEnveloppes': await api.definirSousEnveloppes({ ...cible, ...chiffrage, ...saisie[1] }); break
       case 'definirRunInitiative': await api.definirRunInitiative({ ...cible, ...chiffrage, ...saisie[1] }); break
       case 'definirTransversesInitiative': await api.definirTransversesInitiative({ ...cible, ...chiffrage, ...saisie[1] }); break
-      case 'definirDemarrage': await api.definirDemarrage({ ...cible, ...saisie[1] }); break
       default: break
     }
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+  try { await lire() } catch { etat.value = 'erreur' }
+  emit('change')
+}
+/** Une seule commande pour le calendrier (`definirCalendrier`) : le serveur calcule la fin ou le début et refuse ce qui est incomplet. */
+const ecrireCalendrier = async (saisie: SaisieCalendrierApi): Promise<void> => {
+  if (occupe.value) return
+  occupe.value = true
+  message.value = ''
+  try {
+    await apiObjets.definirCalendrier({ id: props.id, saisie, ...(empreinteFiche.value === undefined ? {} : { empreinte: empreinteFiche.value }) })
   } catch (e) {
     dire(e)
   } finally {
@@ -139,11 +157,11 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
       />
       <BarreCalendrier
         v-if="lecture && exercice"
-        :demarrage="demarrage"
-        :duree="duree"
+        :id="id"
+        :calendrier="calendrier"
         :annee="exercice.annee"
         :modifiable="droitChiffrer"
-        @changer="(d, n) => ecrire('definirDemarrage', { demarrage: d, dureeTrimestres: n })"
+        @changer="ecrireCalendrier"
       />
 
       <Carte

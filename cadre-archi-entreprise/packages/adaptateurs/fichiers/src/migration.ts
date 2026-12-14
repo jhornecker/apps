@@ -4,6 +4,8 @@ import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
 import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
+import { versCamelCase } from './casse.ts'
+import { convertirCalendrierAncien } from './calendrier-ancien.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
 import { ParametragePortefeuillesFichiers } from './parametrage-portefeuilles.ts'
@@ -130,6 +132,38 @@ export const etapeInitiatives: EtapeMigration = {
   appliquer: async (ctx) => {
     const dossier = dossierOuRefus(ctx.racine, 'initiatives')
     return parcourir('initiatives', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterInitiative(ctx))
+  },
+}
+
+const traiterCalendrier = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'calendrier_initiative'
+  const conversion = convertirCalendrierAncien(versCamelCase(brut) as Record<string, unknown>)
+  if (!conversion.aConvertir) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migree' })
+    return
+  }
+  const lu = analyser(texte, true)
+  if (!lu.ok || lu.valeur.type !== 'initiative') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) entrees.push(erreur(etape, id, echec))
+  else entrees.push(...conversion.notes.map((n) => ({ etape, id, action: n.action, detail: n.detail })))
+}
+
+/**
+ * UX-E20-F06 et F07 (LLD fiche-initiative-serveur § 3) : `echeance` n'existe plus (la fin est calculée depuis le début et la durée), le coût de `valeur.cout` rejoint le
+ * budget (sous-enveloppe par défaut, run), `taille`, `charge_jh` et `accompagnement_pct` de l'initiative sont retirés (calculés). Sur l'**en-tête brut** : la conversion est celle de la lecture
+ * tolérante (`calendrier-ancien.ts`), l'écriture passe par le dépôt (atomique, historique, auteur `migration`). Journal : `modifie` (`echeance_vers_duree:N`, `echeance_vers_debut`,
+ * `cout_vers_sous_enveloppe`, `cout_vers_run`, `echeance_retiree`, `cout_retire`), `ignore` (`echeance_redondante`, `cout_valeur_different`, `champ_calcule:…`), `a_saisir` (`calendrier`, `devise`).
+ * Première étape de la liste : les autres réécrivent par la lecture tolérante, qui convertit déjà, mais c'est ici que le journal le dit. Idempotente : un fichier sans clé retirée est ignoré. À blanc, rien n'est écrit.
+ */
+export const etapeCalendrierInitiative: EtapeMigration = {
+  code: 'calendrier_initiative',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'initiatives')
+    return parcourir('calendrier_initiative', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterCalendrier(ctx))
   },
 }
 
@@ -737,8 +771,8 @@ export const etapeCapaciteEquipes: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes` (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes]
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

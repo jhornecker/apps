@@ -39,7 +39,7 @@ describe('RenduDocumentsHttp', () => {
       initiative: { id: 'INI-001', titre: 'T', categorie: 'evolution', statut: 'brouillon', classement: null, echeance: null, sponsor: null, porteur: null, completude: 2 },
       photographie: { date: '2026-11-29', version: 3 }, narrationParIa: true,
       narration: { synthese: 'x'.repeat(7000), contexte: 'c', solution: 's', risques: 'r', recommandation: 'q' },
-      qualification: [], valeur: { cout: { build: 1, runAnnuel: 2, devise: 'EUR' }, nature: [], valeurAttendue: null, horizonMois: 12 },
+      qualification: [], valeur: { cout: { build: 1, runAnnuel: 2, devise: 'EUR' as const }, nature: [], valeurAttendue: null, horizonMois: 12 },
       enjeux: [], gaps: [], applications: [], regles: Array.from({ length: 150 }, (_, k) => ({ id: `REG-A-${String(k + 10)}`, titre: 'R', force: 'obligatoire', evaluation: 'ecart' })),
       nonConformites: [], adrs: [], schemas: [],
     }

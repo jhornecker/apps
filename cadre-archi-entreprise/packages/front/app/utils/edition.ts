@@ -38,14 +38,10 @@ const CORPS: ChampEdition = { ...long('corps'), nullable: false, videEnChaine: t
 export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>> = {
   initiative: [
     texte('titre', true), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']), texte('sponsor'), personne('porteur'),
-    { ...texte('echeance'), exemple: '2027-T3' }, parametre('portefeuille', 'portefeuilles'), parametre('origine', 'origines'),
-    { ...texte('dateSouhaitee'), exemple: '2027-T3' }, nombre('dureeTrimestres'),
-    // Extension Capacité (L5-E01) : le serveur ne les annonce modifiables que si elle est active.
-    choix('taille', 'taille', ['XS', 'S', 'M', 'L', 'XL'], false), nombre('chargeJh'), choix('confiance', 'confiance', ['faible', 'moyenne', 'haute'], false), nombre('accompagnementPct'),
+    parametre('portefeuille', 'portefeuilles'), parametre('origine', 'origines'),
+    // Ni échéance, ni début, ni durée (`definirCalendrier`), ni taille, charge, accompagnement (calculés), ni coût ni devise (le budget fait foi), ni confiance (maturité servie).
     TAGS,
     sous('valeur.valeurAttendue', long('valeur.valeurAttendue')), sous('valeur.horizonMois', nombre('valeur.horizonMois')),
-    sous('valeur.cout.build', nombre('valeur.cout.build')), sous('valeur.cout.runAnnuel', nombre('valeur.cout.runAnnuel')),
-    { ...sous('valeur.cout.devise', texte('valeur.cout.devise')), exemple: 'EUR' },
     CORPS,
   ],
   decision: [texte('titre', true), texte('decideur', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture'], false), parametre('portefeuille', 'portefeuilles'), TAGS, CORPS],
@@ -106,7 +102,7 @@ export const valeurInitiale = (objet: ObjetApi, cle: string): string => {
 }
 
 export type SaisieEdition = Readonly<Record<string, string>>
-export type ErreurEdition = { cle: string; code: 'requis' | 'nombre_invalide' | 'cout_incomplet' }
+export type ErreurEdition = { cle: string; code: 'requis' | 'nombre_invalide' }
 
 const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code: ErreurEdition['code'] } => {
   const t = brut.trim()
@@ -126,35 +122,15 @@ const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code:
   return { valeur: t }
 }
 
-/** Le coût se saisit en entier (build, run annuel, devise) : `null` s'il est vidé, sinon on signale ce qui manque ou ce qui n'est pas un nombre. */
-const lireCout = (saisie: SaisieEdition, erreurs: ErreurEdition[]): Record<string, unknown> | null | undefined => {
-  const parties = ['build', 'runAnnuel', 'devise'].map((k) => [k, (saisie[`valeur.cout.${k}`] ?? '').trim()] as const)
-  const remplies = parties.filter(([, v]) => v !== '')
-  if (remplies.length === 0) return null
-  if (remplies.length < parties.length) {
-    for (const [k, v] of parties) {
-      if (v === '') erreurs.push({ cle: `valeur.cout.${k}`, code: 'cout_incomplet' })
-    }
-    return undefined
-  }
-  const [b, r, d] = parties.map(([, v]) => v) as [string, string, string]
-  const [nb, nr] = [Number(b), Number(r)]
-  if (!Number.isFinite(nb)) erreurs.push({ cle: 'valeur.cout.build', code: 'nombre_invalide' })
-  if (!Number.isFinite(nr)) erreurs.push({ cle: 'valeur.cout.runAnnuel', code: 'nombre_invalide' })
-  return { build: nb, runAnnuel: nr, devise: d.toUpperCase() }
-}
-
 /** `valeur` reconstruite à partir de la valeur actuelle (le serveur remplace l'objet en entier) avec les sous-champs modifiés. */
 const modifierValeur = (sousChamps: readonly ChampEdition[], saisie: SaisieEdition, objet: ObjetApi, erreurs: ErreurEdition[]): Record<string, unknown> => {
   const valeur: Record<string, unknown> = { ...(objet['valeur'] as Record<string, unknown> | undefined) }
-  for (const c of sousChamps.filter((x) => !x.cle.startsWith('valeur.cout.'))) {
+  // `valeur.cout` est retiré du modèle (le budget fait foi) : jamais renvoyé, le serveur le refuse.
+  delete valeur['cout']
+  for (const c of sousChamps) {
     const r = convertir(c, saisie[c.cle] ?? '')
     if ('code' in r) erreurs.push({ cle: c.cle, code: r.code })
     else valeur[c.cle.slice('valeur.'.length)] = r.valeur
-  }
-  if (sousChamps.some((x) => x.cle.startsWith('valeur.cout.'))) {
-    const cout = lireCout(saisie, erreurs)
-    if (cout !== undefined) valeur['cout'] = cout
   }
   return valeur
 }

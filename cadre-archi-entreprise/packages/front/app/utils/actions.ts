@@ -222,6 +222,8 @@ export type ErreurApi = {
   statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined; id?: string | undefined; raison?: string | undefined
   /** Objets bloquants d'une suppression refusée (`capacite_referencee`). */
   references?: readonly ReferenceBloquante[] | undefined
+  /** Ce qui manque pour calculer un calendrier (`calendrier_incomplet` : `duree`, `cout_build`, `cout_equipe`). */
+  manque?: string | undefined
 }
 
 const lireReferences = (v: unknown): readonly ReferenceBloquante[] | undefined =>
@@ -234,7 +236,7 @@ const lireReferences = (v: unknown): readonly ReferenceBloquante[] | undefined =
 
 /** Lit l'erreur d'un appel (FetchError) : code neutre du corps `{ erreur: { code, chemin? } }`, sinon `inconnue`. */
 export const lireErreurApi = (e: unknown): ErreurApi => {
-  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown; id?: unknown; raison?: unknown; references?: unknown } } } | null
+  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown; id?: unknown; raison?: unknown; references?: unknown; manque?: unknown } } } | null
   const corps = x?.data?.erreur
   return {
     statut: x?.statusCode ?? x?.status,
@@ -243,6 +245,7 @@ export const lireErreurApi = (e: unknown): ErreurApi => {
     id: typeof corps?.id === 'string' ? corps.id : undefined,
     raison: typeof corps?.raison === 'string' ? corps.raison : undefined,
     references: lireReferences(corps?.references),
+    manque: typeof corps?.manque === 'string' ? corps.manque : undefined,
     chemin: typeof corps?.chemin === 'string' && corps.chemin !== '' ? corps.chemin : undefined,
   }
 }
