@@ -64,7 +64,7 @@ describe('F02 : synthèse budgétaire par portefeuille', () => {
     const tous = (await h.get('/portfolios/summaries', 'porteur')).json<Synthese[]>()
     expect(tous.map((p) => p.code)).toEqual(['soins', 'finance'])
     const soins = tous[0]
-    expect(soins).toMatchObject({ libelle: 'Soins et médico-technique', unite: 'EUR', budget: 'ok', exercice: { id: 'EXE-2027' }, enveloppe: 900_000, etat: 'dedans' })
+    expect(soins).toMatchObject({ libelle: 'Soins et médico-technique', unite: 'EUR', budget: 'ok', exercice: { id: 'EXE-2027' }, enveloppe: 900_000, etat: 'dedans', etatLibelle: "dans l'enveloppe" })
     expect(soins?.arbitre).toBeGreaterThan(0)
     expect((soins?.arbitre ?? 0) + (soins?.reste ?? 0)).toBe(900_000)
     expect(soins?.initiatives).toEqual([{ statut: 'brouillon', libelle: 'brouillon', nombre: 1 }])
@@ -80,7 +80,7 @@ describe('F02 : synthèse budgétaire par portefeuille', () => {
     await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'soins', enveloppe: 300_000 })
     await h.post('definirStatutBudget', { id: 'INI-001', statut: 'engagee' }, 'decideur')
     const [soins] = (await h.get('/portfolios/soins/summary', 'porteur')).json<Synthese[]>()
-    expect(soins).toMatchObject({ etat: 'depasse', reste: 0 })
+    expect(soins).toMatchObject({ etat: 'depasse', etatLibelle: "au-dessus de l'enveloppe", reste: 0 })
     expect(soins?.depassement).toBe((soins?.arbitre ?? 0) - 300_000)
     expect(soins?.depassement).toBeGreaterThan(0)
   })
@@ -116,5 +116,35 @@ describe('F02 : synthèse budgétaire par portefeuille', () => {
     expect(r.lignes[0]).toMatchObject({ id: 'PTF:soins', titre: 'Soins et médico-technique', statut: 'dedans', colonnes: { enveloppe: 900_000 } })
     const tous = await h.outil('arch', 'chercher', { agregat: 'portefeuille' }) as { total: number }
     expect(tous.total).toBe(2)
+  })
+})
+
+describe('lire EXE : total unique de l\'exercice calculé par le serveur (rejeu du 14 décembre)', () => {
+  type Total = {
+    exercice: { id: string }; enveloppeGlobale: number | null; disponible: number | null; enveloppesPortefeuilles: number | null; reserveNonAffectee: number | null
+    arbitre: number; engage: number; projete: number; etat: string; resteAAffecter: number | null; sommeRestesPortefeuilles: number | null; definitions: Record<string, string>
+  }
+  it('disponible = enveloppe − frais − run existant ; il dépasse la somme des enveloppes de portefeuille de la réserve ; reste à affecter = disponible − arbitré', async () => {
+    const h = await preparer()
+    await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 2_000_000, fraisStructure: 100_000, runExistant: 200_000 })
+    await h.post('definirStatutBudget', { id: 'INI-001', statut: 'engagee' }, 'decideur')
+    const t = (await h.get('/budget/fiscal-years/EXE-2027/summary', 'porteur')).json<Total>()
+    expect(t).toMatchObject({ exercice: { id: 'EXE-2027' }, enveloppeGlobale: 2_000_000, enveloppesPortefeuilles: 900_000, etat: 'dedans', etatLibelle: "dans l'enveloppe" })
+    expect(t.disponible).toBe(2_000_000 - 100_000 - 200_000 - 0)
+    expect(t.reserveNonAffectee).toBe((t.disponible ?? 0) - 900_000)
+    expect(t.arbitre).toBe(t.engage + t.projete)
+    expect(t.arbitre).toBeGreaterThan(0)
+    expect(t.resteAAffecter).toBe((t.disponible ?? 0) - t.arbitre)
+    // Même chiffre que la synthèse du portefeuille : une seule source.
+    const [soins] = (await h.get('/portfolios/soins/summary', 'porteur')).json<Synthese[]>()
+    expect(soins?.arbitre).toBe(t.arbitre)
+    expect(t.definitions['disponible']).toContain('réserve')
+    // `lire EXE-2027` rend le total en première partie.
+    const [g] = await h.outil('arch', 'lire', { ids: ['EXE-2027'] }) as { parties: { partie: string; etat: string; donnee?: Total }[] }[]
+    expect(g?.parties.find((x) => x.partie === 'synthese')).toMatchObject({ etat: 'ok', donnee: { disponible: t.disponible, arbitre: t.arbitre } })
+  })
+  it('extension Budget inactive : refusé, sans chiffre', async () => {
+    const h = await demarrer(['architecture'])
+    expect((await h.get('/budget/fiscal-years/EXE-2027/summary', 'porteur')).statusCode).toBe(422)
   })
 })

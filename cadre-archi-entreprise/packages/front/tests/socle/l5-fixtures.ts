@@ -1336,21 +1336,24 @@ export const technologieNode: LectureTechnologieApi = {
           "id": "APP-002",
           "titre": "Portail distributeurs"
         }
-      ]
+      ],
+      "niveauLibelle": "fin de support dans moins de 2 ans"
     },
     {
       "cycle": "24",
       "finRetenue": "2028-04-30",
       "finAtteinte": false,
       "niveau": "moins_de_2_ans",
-      "applications": []
+      "applications": [],
+      "niveauLibelle": "fin de support dans moins de 2 ans"
     },
     {
       "cycle": "20",
       "finRetenue": "2026-04-30",
-      "finAtteinte": false,
+      "finAtteinte": true,
       "niveau": "hors_support",
-      "applications": []
+      "applications": [],
+      "niveauLibelle": "hors support"
     }
   ],
   "synchroniseeLe": null

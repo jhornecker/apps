@@ -147,7 +147,7 @@ describe('chercher les applications en fin de support (UX-E33-F06)', () => {
   })
   it('signal hors_support : seules les applications hors support, avec la fin de support', async () => {
     const r = await lignes({ signal: 'hors_support' })
-    expect(r.lignes).toMatchObject([{ id: 'APP-001', signaux: [{ code: 'hors_support' }], finSupport: { le: '2024-12-31', atteinte: false, technologie: null } }])
+    expect(r.lignes).toMatchObject([{ id: 'APP-001', signaux: [{ code: 'hors_support' }], finSupport: { le: '2024-12-31', atteinte: true, technologie: null } }])
   })
   it('finSupportAvant : fin au plus tard à la date ; sans date de fin connue, exclue', async () => {
     expect((await lignes({ finSupportAvant: '2030-12-31' })).lignes.map((l) => l.id)).toEqual(['APP-001', 'APP-002'])
@@ -160,6 +160,44 @@ describe('chercher les applications en fin de support (UX-E33-F06)', () => {
     expect((await get('/objects?type=application&finSupportAvant=2027-02-28')).statusCode).toBe(200)
     expect((await get('/objects?type=application&signal=en_retard')).statusCode).toBe(400)
     expect((await outil('mcp-arch', 'chercher', { agregat: 'application', criteres: { finSupportAvant: 'bientot' } })).rpc?.code).toBe(-32602)
+  })
+})
+
+describe('chercher : porte bloquée, sans initiative active, statut budget (rejeu du 14 décembre)', () => {
+  const commande = (nom: string, charge: Record<string, unknown>) => serveur.inject({ ...enRequete(nom, charge), headers: { authorization: 'Bearer arch' } })
+  const get = (url: string) => serveur.inject({ method: 'GET', url, headers: { authorization: 'Bearer arch' } })
+  it('porte_bloquee passe par chercher (aucune initiative bloquée dans ce jeu) ; sur une application, l\'API refuse', async () => {
+    const r = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { signal: 'porte_bloquee' } })).texte) as { total: number; lignes: unknown[] }
+    expect(r).toMatchObject({ total: 0, lignes: [] })
+    expect((await outil('mcp-arch', 'chercher', { agregat: 'application', criteres: { signal: 'porte_bloquee' } })).erreur).toBe(true)
+  })
+  it('sans_initiative_active : les applications qu\'aucune initiative active ne touche, avec le signal ; refusé hors application', async () => {
+    await commande('creerApplication', { titre: 'Archivage', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute' })
+    const r = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'application', criteres: { signal: 'sans_initiative_active' } })).texte) as { total: number; lignes: { id: string; signaux?: { code: string }[] }[] }
+    expect(r.lignes).toMatchObject([{ id: 'APP-001', signaux: [{ code: 'sans_initiative_active' }] }])
+    expect((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { signal: 'sans_initiative_active' } })).erreur).toBe(true)
+  })
+  it('statutBudget : paramètre nommé de la liste, valeur validée ; refusé hors initiative et sans l\'extension Budget', async () => {
+    expect((await get('/objects?type=initiative&statutBudget=bizarre')).statusCode).toBe(400)
+    expect((await get('/objects?type=application&statutBudget=engagee')).statusCode).toBe(400)
+    expect((await get('/objects?type=initiative&statutBudget=engagee')).statusCode).toBe(400)
+    expect((await outil('mcp-arch', 'chercher', { agregat: 'initiative', criteres: { statutBudget: 'bizarre' } })).rpc?.code).toBe(-32602)
+  })
+})
+
+describe('appeler_operation : réponse longue paginée, jamais coupée (rejeu du 14 décembre)', () => {
+  it('une liste trop longue sort en pages avec le reste ; limite et décalage donnent la suite ; une réponse courte est intacte', async () => {
+    for (let i = 0; i < 40; i++) await serveur.inject({ ...enRequete('creerInitiative', { titre: `Initiative de masse ${String(i)} ${'x'.repeat(60)}`, categorie: 'evolution' }), headers: { authorization: 'Bearer arch' } })
+    const p1 = JSON.parse((await outil('mcp-arch', 'appeler_operation', { operation: 'get_objects', parametres: { type: 'initiative' } })).texte) as { pagination: { total: number; retournes: number; reste: number; suivant: number | null }; donnees: { id: string }[] }
+    expect(p1.pagination.total).toBe(42)
+    expect(p1.pagination.retournes).toBe(p1.donnees.length)
+    expect(p1.pagination.reste).toBe(42 - p1.pagination.retournes)
+    const p2 = JSON.parse((await outil('mcp-arch', 'appeler_operation', { operation: 'get_objects', parametres: { type: 'initiative' }, decalage: p1.pagination.suivant ?? 0, limite: 5 })).texte) as { pagination: { decalage: number; retournes: number }; donnees: { id: string }[] }
+    expect(p2.pagination).toMatchObject({ decalage: p1.pagination.retournes, retournes: 5 })
+    expect(p2.donnees[0]?.id).not.toBe(p1.donnees[0]?.id)
+    const court = JSON.parse((await outil('mcp-arch', 'appeler_operation', { operation: 'get_objects', parametres: { type: 'enjeu' } })).texte) as unknown
+    expect(court).toEqual([])
+    expect((await outil('mcp-arch', 'appeler_operation', { operation: 'get_objects', limite: 0 })).rpc?.code).toBe(-32602)
   })
 })
 

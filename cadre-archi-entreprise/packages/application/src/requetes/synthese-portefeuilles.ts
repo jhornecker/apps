@@ -9,6 +9,7 @@ import { exerciceDuJour } from './budget-initiative.ts'
 import { chargerCampagne } from './campagne.ts'
 import { tousVisibles } from './commun.ts'
 import { lireEcartEquipes } from './ecart-equipes.ts'
+import { libelleEtatEnveloppe } from './libelles-sortie.ts'
 import { lirePortefeuilles, type DepsPortefeuilles } from './portefeuilles.ts'
 import { chargerPeriode, sortieChiffresBudget } from './synthese-campagnes.ts'
 
@@ -32,9 +33,12 @@ export type SynthesePortefeuille = {
   readonly projete: number | null
   readonly atterrissage: number | null
   readonly etat: 'dedans' | 'depasse' | 'sans_enveloppe' | null
+  /** L'état en clair (« dans l'enveloppe », « au-dessus de l'enveloppe », « sans enveloppe ») : à citer à la place du code. */
+  readonly etatLibelle: string | null
   readonly reste: number | null
   readonly depassement: number | null
-  readonly equipes: { readonly nombre: number; readonly coutAnnuel: number | null; readonly ecart: number | null } | null
+  /** `ecart` est ANNUEL (capacité annuelle − coût annuel) ; `ecartTrimestre` est celui du trimestre `trimestre` (le quart de la capacité), le chiffre que le Flash montre : ne divisez jamais l'écart annuel vous-même. */
+  readonly equipes: { readonly nombre: number; readonly coutAnnuel: number | null; readonly ecart: number | null; readonly trimestre: string; readonly ecartTrimestre: number | null } | null
   readonly initiatives: readonly { readonly statut: string; readonly libelle: string; readonly nombre: number }[]
 }
 
@@ -72,15 +76,16 @@ export const lireSynthesePortefeuilles =
       const base = {
         code: p.code, libelle: p.libelle, unite: 'EUR' as const,
         exercice: charge?.ok === true ? { id: charge.valeur.exercice.id, titre: charge.valeur.exercice.titre } : null,
-        equipes: e === undefined ? null : { nombre: equipesDeclarees.filter((x) => x.active && x.portefeuille === p.code).length, coutAnnuel: e.coutAnnuel, ecart: e.ecartAnnuel },
+        equipes: e === undefined ? null : { nombre: equipesDeclarees.filter((x) => x.active && x.portefeuille === p.code).length, coutAnnuel: e.coutAnnuel, ecart: e.ecartAnnuel, trimestre: ecarts.ok ? ecarts.valeur.trimestre : '', ecartTrimestre: e.ecart },
         initiatives: [...parStatut].map(([statut, nombre]) => ({ statut, libelle: libelleValeur(statut), nombre })).toSorted((a, b) => a.statut.localeCompare(b.statut)),
       }
       if (c === undefined) {
-        return { ...base, budget: !budgetActif ? 'non_autorise' : chiffres === undefined ? 'sans_exercice' : 'hors_exercice', enveloppe: null, arbitre: null, engage: null, projete: null, atterrissage: null, etat: null, reste: null, depassement: null }
+        return { ...base, budget: !budgetActif ? 'non_autorise' : chiffres === undefined ? 'sans_exercice' : 'hors_exercice', enveloppe: null, arbitre: null, engage: null, projete: null, atterrissage: null, etat: null, etatLibelle: null, reste: null, depassement: null }
       }
+      const etat = c.ecart.etat === 'sans_reference' ? 'sans_enveloppe' : c.ecart.etat
       return {
         ...base, budget: 'ok', enveloppe: c.enveloppe, arbitre: c.arbitre, engage: c.retenu, projete: c.projete, atterrissage: c.entete.atterrissage,
-        etat: c.ecart.etat === 'sans_reference' ? 'sans_enveloppe' : c.ecart.etat, reste: c.ecart.reste, depassement: c.ecart.depassement,
+        etat, etatLibelle: libelleEtatEnveloppe(etat), reste: c.ecart.reste, depassement: c.ecart.depassement,
       }
     }))
   }
