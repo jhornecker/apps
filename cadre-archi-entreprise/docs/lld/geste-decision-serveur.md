@@ -126,7 +126,7 @@ Décision gagne `application: { le, lignes: { cle, objet, avant, apres }[], reti
 | Créer une décision à rendre, définir ses options | architecte, porteur (comme `redigerBrouillonDecision` élargi, `definirOptionsDecision`) | Le porteur seulement sur les initiatives de son périmètre. |
 | Lire la fiche, les effets, l'à-savoir | qui peut lire la décision | Les montants et la charge d'une initiative ou d'un portefeuille hors périmètre du lecteur sont **masqués** (« non visible »), jamais servis. |
 | Régler un point, démarrer la séance | architecte (comme `validerOrdreDuJour`) | Séance ni tenue (réglage) ni close. |
-| Rendre la décision (`rendreDecision`) | décideur (rôle) ; l'animateur de la séance : voir Q2 | Décision soumise, inscrite à la séance quand une séance est donnée, pas déjà rendue. |
+| Rendre la décision (`rendreDecision`) | décideur (rôle) ; l'animateur de la séance, **en séance seulement** (Q2) | Décision soumise, inscrite à la séance quand une séance est donnée, pas déjà rendue. |
 | Effets appliqués aux initiatives | le **code**, au nom de la décision | Seulement les initiatives liées à la décision ; refus si l'une a changé depuis la lecture (`conflit_version`, 409). |
 | Suites à la main | comme `gererTacheAdr` | Responsable = personne de l'annuaire. |
 | Propositions de l'assistant | qui peut créer ou rendre | N'écrivent rien ; données envoyées = celles que l'appelant peut lire. |
@@ -201,6 +201,6 @@ La lecture d'une phrase d'action (« avant le 15/01 », « sous 2 semaines », u
 ## 8. Questions ouvertes pour le porteur
 
 - **Q1 — Dossier complet d'un arbitrage.** **Tranchée (14 décembre)** : décideur désigné, au moins deux options, une recommandée, effets calculables ; aucun document ni avis exigé.
-- **Q2 — L'animateur peut-il rendre la décision ?** Le PNG dit « réservé à Paul Morel et à l'animateur de la séance ». Aujourd'hui seul le rôle décideur rend. Proposé : l'animateur (champ nouveau sur la séance, par défaut celui qui l'a planifiée) peut rendre **en séance seulement**, au nom du décideur, tracé « rendue par X pour Y ».
+- **Q2 — L'animateur peut-il rendre la décision ?** **Tranchée (14 décembre) : oui, en séance seulement.** Instance gagne `animateur` (personne désignée, par défaut celui qui a planifié la séance, omis quand nul) ; il rend au nom du décideur, tracé « rendue par X pour Y » (`EvenementDecision` gagne `pour: PersonneDesignee | null`). Hors séance, seul le rôle décideur rend.
 - **Q3 — Décaler une initiative, et ses lots ?** Proposé : tous les lots non commencés glissent avec elle ; un lot déjà commencé ne bouge pas (signalé).
 - **Q4 — Point d'information (sans décision) dans la séance.** Il est sur le PNG mais pas dans la liste demandée. Proposé : hors de ce lot, noté pour plus tard.
