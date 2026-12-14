@@ -374,6 +374,9 @@ const diagnostiquerOutil = (deps: DepsChat, outil: string, dureeMs: number, stat
   }
 }
 
+/** Outils de découverte (chercher l'opération à appeler) : gratuits, ils ne comptent pas dans le plafond d'appels. */
+const OUTILS_DECOUVERTE: readonly string[] = ['chercher_operation']
+
 type LotAppels = {
   resultats: ResultatOutilModele[]
   blocs: BlocChat[]
@@ -394,7 +397,7 @@ const executerAppels = async (
       lot.resultats.push({ appel: appel.id, nom: appel.nom, contenu: erreurOutil('plafond_appels').contenu, erreur: true })
       continue
     }
-    lot.appelsTotal++
+    if (!OUTILS_DECOUVERTE.includes(appel.nom)) lot.appelsTotal++
     dire({ type: 'outil', nom: appel.nom, statut: 'en_cours' })
     const debut = Date.now()
     const fait = await executerAppel(deps, registre, extras, utilisateur, conv, appel, lot.donneesLues)

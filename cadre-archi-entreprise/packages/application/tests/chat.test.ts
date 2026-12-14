@@ -2,7 +2,7 @@ import type { Extension, Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   AssistantFactice, composerUseCases, ConnaissanceMemoire, creerRegistre, DepotConversationsMemoire, envoyerMessage, JournalIaMemoire, LIMITES_CHAT, outilsDisponibles, PERMISSIONS,
-  type CasOutils, type ErreurAssistant, type EvenementChat, type TourScripte,
+  type CasOutils, type Registre, type ErreurAssistant, type EvenementChat, type TourScripte,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -111,6 +111,20 @@ describe('envoyerMessage : tour avec outils', () => {
     expect(r2.evenements.filter((e) => e.type === 'outil' && e.statut === 'en_cours')).toHaveLength(LIMITES_CHAT.appelsOutils)
     const msg = (await lue(d, r2.conv))?.messages.find((m) => m.role === 'outils')
     expect(msg?.role === 'outils' && msg.resultats.filter((x) => x.contenu.includes('plafond_appels'))).toHaveLength(2)
+  })
+
+  it('chercher_operation (découverte) ne compte pas dans le plafond d\'appels', async () => {
+    const c = demarrer(['architecte'], [{ appels: Array(LIMITES_CHAT.appelsOutils + 2).fill({ nom: 'chercher_operation', entree: {} }) }, { texte: 'fin' }])
+    const registre: Registre = {
+      outils: [],
+      definitions: () => [{ nom: 'chercher_operation', description: 'découverte', schemaEntree: {} }],
+      executer: async () => ({ ok: true, contenu: 'ok', code: null }),
+    }
+    const conv = val(await c.cas.creerConversation())?.id ?? ''
+    const pret = await envoyerMessage(c.deps, { registre })({ conversation: conv, texte: 'Découvre' })
+    if (pret.ok) await pret.valeur.executer(() => undefined)
+    const msg = (await lue(c, conv))?.messages.find((m) => m.role === 'outils')
+    expect(msg?.role === 'outils' && msg.resultats.filter((x) => x.contenu.includes('plafond_appels'))).toHaveLength(0)
   })
 
   it('rend à l\'outil inconnu ou aux arguments invalides une erreur que le modèle peut corriger', async () => {
