@@ -679,7 +679,7 @@
       "annotation": "Annotation d'arbitrage",
       "glyphe_annotation": "✎",
       "deplacer_clavier": "flèches gauche et droite pour décaler d'un trimestre",
-      "etat_a_placer": " · à placer",
+      "etat_a_placer": " · non retenue",
       "etat_projetee": " · retenue"
     },
     "trimestre_court": "T{n} {an}",
@@ -1213,8 +1213,8 @@
   },
   "planifier": {
     "titre": "Planifier : {nom}",
-    "aide_simplifiee": "regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · {portee} · en k€",
-    "aide_simplifiee_edition": "regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · en k€ · glisser (ou flèches ← →) pour changer le démarrage ; dater ne retient pas",
+    "aide_simplifiee": "regroupée par portefeuille · pleines : planifiées ; contour : retenues ; pointillés : non retenues · {portee} · en k€",
+    "aide_simplifiee_edition": "regroupée par portefeuille · pleines : planifiées ; contour : retenues ; pointillés : non retenues · en k€ · glisser (ou flèches ← →) pour changer le démarrage ; dater ne retient pas",
     "aide_budget": "build de l'exercice des retenues, par trimestre et par portefeuille, face à la base de chaque trimestre · en k€ · clic, survol ou focus sur un trimestre : détail dans le panneau",
     "aide_budget_annuelle": "build de l'exercice des retenues, plus les projetées en clair, par trimestre et par portefeuille, face à la base de chaque trimestre · en k€ · clic, survol ou focus sur un trimestre : détail dans le panneau",
     "aide_capacitaire": "besoin en ETP des retenues, par trimestre et par portefeuille, face à la capacité · arrondi au demi-ETP supérieur en gras, valeur calculée en petit · clic, survol ou focus sur un trimestre : détail dans le panneau",

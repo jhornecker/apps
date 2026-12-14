@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
 import BlocCampagne from '~/components/budget/roadmap/BlocCampagne.vue'
+import LegendeBarres from '~/components/socle/LegendeBarres.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -17,7 +18,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
 /**
  * Roadmap de campagne, vue Simplifiée (F09, UX-E04-F18) : une bande par portefeuille de la campagne (ceux de la période ; tous dans l'annuelle), son en-tête de
  * pilotage (initiatives, enveloppe, engagé, projeté, atterrissage : chiffres du serveur), puis une rangée par initiative, son ID et son titre à gauche, dans
- * l'ordre du serveur. Bloc plein : retenue ; contour : projetée ; pointillé : à placer (à son trimestre souhaité). Les trimestres de la campagne sont en évidence.
+ * l'ordre du serveur. Barre unique du socle : pleine = planifiée ; contour = retenue ; pointillé = non retenue ou à placer (à son trimestre souhaité). Les trimestres de la campagne sont en évidence.
  * En édition, un bloc `deplacable` se glisse ou se décale aux flèches : commande `definirDemarrage`, revalidée par le serveur ; la vue et la page sont relues.
  */
 const props = defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string; version: number }>()
@@ -144,6 +145,7 @@ const libelleAtterrissage = (atterrissage: number, ecart: number | null): string
           </template>
         </PisteTrimestres>
       </div>
+      <LegendeBarres />
     </template>
   </div>
 </template>

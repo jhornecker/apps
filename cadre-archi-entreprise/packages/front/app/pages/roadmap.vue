@@ -171,11 +171,6 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
     <template v-if="enLignes">
       <Carte>
         <div class="corps">
-          <LegendeRoadmap
-            :detail="vue === 'detaillee'"
-            :avec-budget="lecture.budget !== null"
-            :portefeuilles="portefeuilles"
-          />
           <div class="defile">
             <RoadmapLignes
               :ecarts="ecartsEquipes"
@@ -189,6 +184,11 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
               @equipes="equipesOuvertes = $event"
             />
           </div>
+          <LegendeRoadmap
+            :detail="vue === 'detaillee'"
+            :avec-budget="lecture.budget !== null"
+            :portefeuilles="portefeuilles"
+          />
           <PopinEquipesPortefeuille
             v-if="equipesOuvertes !== null && trimestreEcart !== undefined"
             :portefeuille="equipesOuvertes"
