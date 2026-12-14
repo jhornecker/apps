@@ -226,7 +226,7 @@ const vide = computed(() => {
           <span
             v-if="l.indication"
             class="indication"
-          >{{ l.indication }}</span>
+          >{{ datesIsoEnTexte(l.indication) }}</span>
           <NuxtLink
             class="sans-coupure"
             :to="l.lien.chemin"

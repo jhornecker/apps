@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { datesIsoEnTexte } from '~/utils/dates'
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useApiNotation } from '~/api/notation'
@@ -51,7 +52,7 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       v-if="avecTitre === true"
       class="titre"
     >
-      {{ fiche.titre }}
+      {{ datesIsoEnTexte(fiche.titre) }}
     </h1>
     <Pill
       v-if="aTrancher"

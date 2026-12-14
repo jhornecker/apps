@@ -12,7 +12,7 @@ import { couleurNiveauAlerte } from '~/utils/statuts'
  * Santé de l'outil (L5-E02) : page réservée à l'administrateur (l'architecte). Tout chiffre vient du serveur
  * (`GET /observabilite/sante`) : cette page ne fait que présenter. Les mesures sont celles du processus, depuis son démarrage.
  */
-const { t, n, d } = useI18n()
+const { t, n, d, te } = useI18n()
 const api = useApiSante()
 const etat = ref<'chargement' | 'erreur' | 'refuse' | 'pret'>('chargement')
 const vue = ref<VueSanteApi | undefined>(undefined)
@@ -310,7 +310,7 @@ definirEcran({ titre: t('sante.titre') })
           cle-ligne="cle"
         >
           <template #cell-code="{ ligne }">
-            <code>{{ ligne['code'] }}</code>
+            {{ te(`sante.erreurs.code.${String(ligne['code'])}`) ? t(`sante.erreurs.code.${String(ligne['code'])}`) : ligne['code'] }}
           </template>
         </Tableau>
       </Carte>
