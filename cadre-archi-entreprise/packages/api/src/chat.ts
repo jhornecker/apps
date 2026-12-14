@@ -100,13 +100,13 @@ export const formaterEvenement = (e: EvenementChat): string => `event: ${e.type}
 export const enregistrerRoutesChat = (serveur: FastifyInstance, depsBase: DepsRoutes): void => {
   // UX-E18-F08 : avec l'assistant branché sur le catalogue, il peut proposer toute commande du catalogue (carte, confirmation).
   const deps: DepsRoutes = passerelleAssistantDe(serveur) === undefined ? depsBase : { ...depsBase, commandes: creerCommandesCatalogue(serveur) }
-  lecture(serveur, deps, '/chat/etat', strict({}), SortieEtat, (c) => c.lireEtatChat())
+  lecture(serveur, deps, '/chat/state', strict({}), SortieEtat, (c) => c.lireEtatChat())
   lecture(serveur, deps, '/chat/conversations', strict({}), z.array(ResumeConversation), (c) => c.listerConversations())
   lecture(serveur, deps, '/chat/conversations/:id', strict({ id: ConvId }), SortieConversation, (c, e) => c.lireConversation(e))
-  lecture(serveur, deps, '/chat/conversations/:id/propositions/:proposition/lignes', EntreeLignesMasse, SortiePageLignesMasse, (c, e) => c.lireLignesMasse(e))
+  lecture(serveur, deps, '/chat/conversations/:id/proposals/:proposition/lines', EntreeLignesMasse, SortiePageLignesMasse, (c, e) => c.lireLignesMasse(e))
   // Fichier d'arbitrage d'une masse depuis une source (UX-E13-L5) : GET binaire, `attachment`, sa propre conversation seulement (introuvable sinon).
-  decrire(serveur, { methode: 'GET', chemin: '/chat/conversations/:id/propositions/:proposition/arbitrage.xlsx', operation: 'telechargerArbitrage', action: 'telechargerArbitrage', nature: 'lecture', sortie: 'fichier' })
-  serveur.get('/chat/conversations/:id/propositions/:proposition/arbitrage.xlsx', async (req, reponse) => {
+  decrire(serveur, { methode: 'GET', chemin: '/chat/conversations/:id/proposals/:proposition/arbitrage.xlsx', operation: 'telechargerArbitrage', action: 'telechargerArbitrage', nature: 'lecture', sortie: 'fichier' })
+  serveur.get('/chat/conversations/:id/proposals/:proposition/arbitrage.xlsx', async (req, reponse) => {
     const lu = EntreeTelechargerArbitrage.safeParse(req.params)
     if (!lu.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: lu.error.issues[0]?.path.join('.') ?? '', detail: 'invalide' } })
     const r = await composerUseCases({ ...deps, identite: req.identite }).telechargerArbitrage(lu.data)

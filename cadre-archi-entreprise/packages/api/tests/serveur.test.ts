@@ -62,18 +62,18 @@ describe('authentification des appels', () => {
     const r = await serveur.inject({ method: 'GET', url: '/moi', headers: bearer('jeton-sans-role') })
     expect(r.statusCode).toBe(200)
     expect(r.json()).toEqual({ id: 'u-0', roles: [] })
-    for (const url of ['/moi', '/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs', '/idees/IDE-001', '/idees/IDE-001/documents'])
+    for (const url of ['/me', '/ideas', '/ideas/stakes', '/ideas/matcher', '/ideas/my-matches', '/ideas/IDE-001', '/ideas/IDE-001/documents'])
       expect(routeSansRole('GET', url), url).toBe(true)
-    for (const url of ['/commandes/deposerIdee', '/commandes/soutenirIdee', '/idees/IDE-001/soutenir', '/idees/IDE-001/passer', '/idees/IDE-001/commenter'])
+    for (const url of ['/commandes/deposerIdee', '/commandes/soutenirIdee', '/ideas/IDE-001/support', '/ideas/IDE-001/pass', '/ideas/IDE-001/comment'])
       expect(routeSansRole('POST', url), url).toBe(true)
   })
 
   it('sans rôle : la méthode compte (pas de DELETE sur une idée, pas de geste réservé, pas de commande en GET)', async () => {
-    for (const [m, url] of [['DELETE', '/idees/IDE-001'], ['PATCH', '/idees/IDE-001'], ['POST', '/idees/IDE-001'], ['GET', '/idees/IDE-001/soutenir'], ['GET', '/commandes/soutenirIdee'],
-      ['POST', '/idees/IDE-001/ecarter'], ['POST', '/idees/IDE-001/incorporer'], ['POST', '/idees/IDE-001/restaurer'], ['POST', '/idees/archiver'], ['PATCH', '/idees/parametrage'],
-      ['POST', '/idees/IDE-001%2Fsoutenir'], ['POST', '/idees/IDE-001/soutenir/']] as const)
+    for (const [m, url] of [['DELETE', '/ideas/IDE-001'], ['PATCH', '/ideas/IDE-001'], ['POST', '/ideas/IDE-001'], ['GET', '/ideas/IDE-001/support'], ['GET', '/commandes/soutenirIdee'],
+      ['POST', '/ideas/IDE-001/dismiss'], ['POST', '/ideas/IDE-001/incorporate'], ['POST', '/ideas/IDE-001/restore'], ['POST', '/ideas/archive'], ['PATCH', '/ideas/settings'],
+      ['POST', '/ideas/IDE-001%2Fsupport'], ['POST', '/ideas/IDE-001/support/']] as const)
       expect(routeSansRole(m, url), `${m} ${url}`).toBe(false)
-    const r = await serveur.inject({ method: 'DELETE', url: '/idees/IDE-001', headers: bearer('jeton-sans-role') })
+    const r = await serveur.inject({ method: 'DELETE', url: '/ideas/IDE-001', headers: bearer('jeton-sans-role') })
     expect(r.statusCode).toBe(403)
     expect(r.json()).toEqual({ erreur: 'aucun_role' })
   })

@@ -39,7 +39,7 @@ export const enregistrerRoutesTranscription = (serveur: FastifyInstance, deps: D
   )
   lecture(serveur, deps, '/instances/:revue/invitation', strict({ revue: InstanceId }), z.object({ sujet: z.string(), texte: z.string() }), (c, e) => c.lireInvitationRevue(e))
   lecture(
-    serveur, deps, '/transcriptions/fournisseurs', strict({}),
+    serveur, deps, '/transcriptions/providers', strict({}),
     z.object({ fournisseurs: z.array(FournisseurTranscription), defaut: FournisseurTranscription }),
     (c) => c.lireFournisseursTranscription(),
   )
@@ -76,7 +76,7 @@ export const enregistrerRoutesTranscription = (serveur: FastifyInstance, deps: D
     (c, e) => c.appliquerIssuesRetenues(e),
   )
   lecture(
-    serveur, deps, '/instances/:revue/propositions', strict({ revue: InstanceId }),
+    serveur, deps, '/instances/:revue/proposals', strict({ revue: InstanceId }),
     z.object({ vue: z.object({ propositions: PropositionsRevue, piece: PieceJointe, obsolete: z.boolean() }).nullable() }),
     async (c, e) => {
       const r = await c.lirePropositionsRevue(e)
@@ -97,7 +97,7 @@ export const enregistrerRoutesTranscription = (serveur: FastifyInstance, deps: D
     (c, e) => c.importerCommentaires({ revue: e.revue, commentaires: e.commentaires.map((x) => ({ objet: x.objet, segments: x.segments, ...(x.note === undefined ? {} : { note: x.note }) })) }),
   )
   // Jurisprudence (L2-E06) : lecture ouverte, proposition de l'assistant réservée à l'architecte (limite stricte)
-  lecture(serveur, deps, '/jurisprudence/:id', strict({ id: Id }), Jurisprudence, (c, e) => c.lireJurisprudence(e))
+  lecture(serveur, deps, '/case-law/:id', strict({ id: Id }), Jurisprudence, (c, e) => c.lireJurisprudence(e))
   commande(
     serveur, deps, 'proposerDecisionsComparables', strict({ initiative: IniId }), ComparablesProposes,
     (c, e) => c.proposerDecisionsComparables(e),

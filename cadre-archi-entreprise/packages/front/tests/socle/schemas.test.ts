@@ -79,7 +79,7 @@ describe('OngletSchemas', () => {
     await flushPromises()
     expect(w.findAll('svg.schema')).toHaveLength(1)
     const liens = w.findAll('a').map((a) => a.attributes('href'))
-    expect(liens).toContain('/api/objets/INI-001/documents?chemin=documents%2FINI-001%2F0001.pptx')
+    expect(liens).toContain('/api/objects/INI-001/documents?chemin=documents%2FINI-001%2F0001.pptx')
     expect(w.text()).toContain('Aucun schéma pour l\'instant')
     expect(w.text()).toContain('Régénérer avec l\'assistant')
     expect(w.text()).toContain('Générer')
@@ -99,24 +99,18 @@ describe('OngletSchemas', () => {
     expect(w.emitted('change')).toHaveLength(1)
   })
 
-  it('redessine sans IA, et modifie la source (JSON invalide refusé sans appel)', async () => {
+  it('redessine sans IA, et ouvre l\'éditeur graphique du schéma', async () => {
     reponses['commandes/regenererSchema'] = { degrade: false, source: SOURCE, pieces: [] }
     const w = monter()
     await flushPromises()
     await w.findAll('button').find((b) => b.text() === 'Redessiner depuis la source')?.trigger('click')
     await flushPromises()
     expect(appels[0]).toEqual({ url: 'commandes/regenererSchema', corps: { initiative: 'INI-001', niveau: 'c1' } })
-    await w.findAll('button').find((b) => b.text() === 'Modifier la source')?.trigger('click')
-    const json = w.find('textarea.json')
-    await json.setValue('{oops')
-    await w.findAll('button').find((b) => b.text() === 'Enregistrer et redessiner')?.trigger('click')
+    // La source ne se saisit plus en JSON : l'éditeur graphique s'ouvre (le contenu enregistré est testé dans editeur-schema.test.ts).
+    await w.findAll('button').find((b) => b.text() === 'Modifier le schéma')?.trigger('click')
     await flushPromises()
-    expect(appels).toHaveLength(1)
-    expect(w.find('[role="alert"]').text()).toContain('illisible ou incohérente')
-    await json.setValue('{"elements":[],"relations":[]}')
-    await w.findAll('button').find((b) => b.text() === 'Enregistrer et redessiner')?.trigger('click')
-    await flushPromises()
-    expect(appels[1]?.corps).toEqual({ initiative: 'INI-001', niveau: 'c1', contenu: { elements: [], relations: [] } })
+    expect(w.find('[role="dialog"]').exists()).toBe(true)
+    expect(w.find('textarea.json').exists()).toBe(false)
   })
 
   it('affiche l\'erreur du serveur traduite', async () => {

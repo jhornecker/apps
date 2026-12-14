@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   AssistantFactice, JournalIaMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, RenduFactice, SourceTranscriptionsMemoire, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
 } from '@cadre/application'
@@ -30,7 +31,7 @@ const demarrer = async (avecTeams = true, assistant?: AssistantFactice) => {
       transcriptions: { manuel: new TranscriptionsManuelle(), ...(avecTeams ? { teams } : {}) }, fournisseurDefaut: 'teams',
     },
   })
-  const post = (usecase: string, payload: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: payload as object })
+  const post = (usecase: string, payload: unknown, qui = 'arch') => serveur.inject({ ...enRequete(usecase, payload as object), headers: auth(qui) })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
   const revue = (await post('planifierRevue', { organe: 'design_authority', date: '2026-12-03', dureeMin: 90 })).json().id as string
   return { post, get, revue, depot }

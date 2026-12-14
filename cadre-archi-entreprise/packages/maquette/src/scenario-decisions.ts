@@ -73,11 +73,11 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   jour('2026-11-26')
   const inscrite = await brouillon({ typeDecision: 'arbitrage', portefeuille: 'socle', titre: 'Arbitrer la charge de l\'équipe Plateforme', corps: 'La charge dépasse la capacité de l\'équipe sur deux trimestres.' })
   await soumettre(inscrite)
-  await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', adr: inscrite })
+  await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', id: inscrite })
   await appeler(architecte, 'inscrireAdrARevue', { id: inscrite, revue: 'INS-03', ordre: 1, dureeMin: 20 })
   const retiree = await brouillon({ typeDecision: 'arbitrage', portefeuille: 'socle', titre: 'Assumer le report de la rotation des clés de l\'annuaire', corps: 'La rotation annuelle des clés est repoussée le temps de la migration.' })
   await soumettre(retiree)
-  await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', adr: retiree })
+  await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', id: retiree })
 
   // Une séance dont l'ordre du jour est validé : une décision y est reportée, avec ses tâches
   jour('2026-11-27')

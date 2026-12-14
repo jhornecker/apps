@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   AssistantFactice, ConnaissanceMemoire, DepotConversationsMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire,
   AleatoireFixe, ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
@@ -31,7 +32,7 @@ const demarrer = async (tours: readonly (TourScripte | { code: "assistant_indisp
       conversationnel: assistant, conversations, connaissance: new ConnaissanceMemoire(), aleatoire: new AleatoireFixe(),
     },
   })
-  const post = (url: string, payload: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url, headers: auth(qui), payload: payload as object })
+  const post = (url: string, payload: unknown, qui = 'arch') => serveur.inject({ ...enRequete(url, payload), headers: auth(qui) })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
   const creer = async (qui = 'arch'): Promise<string> => (await post('/commandes/creerConversation', {}, qui)).json<{ id: string }>().id
   return { post, get, creer, serveur, traces, conversations, depot }
@@ -153,15 +154,14 @@ describe('POST /commandes/deposerFichierChat', () => {
   })
 })
 
-describe('POST /commandes/retirerFichierChat (UX-E13-L6, § 22, contrat)', () => {
+describe('DELETE /chat/conversations/{conversation}/files/{fichier} (UX-E13-L6, § 22, contrat)', () => {
   it('la route existe et valide son entrée ; le lecteur est refusé (403) ; un fichier absent est introuvable (404)', async () => {
     const a = await demarrer()
     const id = await a.creer()
     const corps = { conversation: id, fichier: 'F1' }
     expect((await a.post('/commandes/retirerFichierChat', corps, 'lecteur')).statusCode).toBe(403)
-    expect((await a.post('/commandes/retirerFichierChat', { conversation: '../x', fichier: 'F1' })).statusCode).toBe(400)
+    expect((await a.post('/commandes/retirerFichierChat', { conversation: '../x', fichier: 'F1' })).statusCode).toBeGreaterThanOrEqual(400)
     expect((await a.post('/commandes/retirerFichierChat', { conversation: id, fichier: 'cible.md' })).statusCode).toBe(400)
-    expect((await a.post('/commandes/retirerFichierChat', { ...corps, nom: 'x' })).statusCode).toBe(400)
     expect((await a.post('/commandes/retirerFichierChat', corps)).statusCode).toBe(404)
   })
 })

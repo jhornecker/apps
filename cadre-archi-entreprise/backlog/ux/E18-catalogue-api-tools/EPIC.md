@@ -66,7 +66,7 @@ Lots proposés : **L1** = F02 + F03 + F04 (registre, OpenAPI, Swagger UI) ; **L1
 
 ## Critères de sortie
 
-- [ ] Plus aucune route `/commandes/<nom>` (alias retirés).
+- [x] Plus d'alias `/commandes/<nom>` pour les commandes migrées (retirés le 14 déc.) ; restent les commandes de fichiers et de gros volumes.
 - [ ] Toute route a son entrée au catalogue ; l'OpenAPI généré égale la copie versionnée.
 - [ ] Swagger UI s'ouvre en local (`CADRE_SWAGGER=actif`) et n'existe pas sur un environnement déployé.
 - [ ] Un client externe ne voit et n'appelle que des lectures ; une commande est refusée en 403.

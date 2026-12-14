@@ -61,6 +61,15 @@ export const lireBudgetInitiative = async (
   return { exercice, lecture }
 }
 
+/**
+ * LA lecture du budget d'une initiative pour la revue d'engagement (porte, décision) : le coût total demandé de la synthèse budgétaire, celui de l'en-tête
+ * de la fiche initiative. Jamais `valeur.cout.build` (déprécié) ; `null` pour une initiative non chiffrée.
+ */
+export const lireCoutTotalDemande = async (api: Parameters<typeof lireBudgetInitiative>[0], id: string): Promise<number | null> => {
+  const lu = await lireBudgetInitiative(api, id)
+  return lu !== null && lu.lecture.montants.chiffree ? lu.lecture.montants.coutTotalDemande : null
+}
+
 // --- Codes neutres affichés en pastilles et listes (libellés dans `budget.*`) ---
 
 export const NATURES_MONTANT: readonly NatureMontant[] = ['capex', 'opex']

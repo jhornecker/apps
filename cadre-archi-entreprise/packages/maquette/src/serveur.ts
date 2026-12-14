@@ -1,3 +1,4 @@
+import { traduireAncienChemin } from '../../api/src/anciens-chemins.ts'
 import { ROLES, type Role } from '@cadre/domaine'
 import { routeSansRole } from '../../api/src/routes-sans-role.ts'
 import { AdaptateurAbsent, composer } from './composition.ts'
@@ -30,7 +31,7 @@ const corpsOuErreur = (r: ReponseRouteur, methode: string, chemin: string): unkn
   if (r === undefined) throw erreurHttp(404, { code: 'maquette_non_disponible' })
   if (r.statut >= 400) {
     const erreur = (r.corps as { erreur?: { code?: string; raison?: string; detail?: string } } | undefined)?.erreur
-    const nom = chemin === '/api/technologies/synchroniser' ? 'synchroniserTechnologies' : methode === 'POST' && chemin.startsWith('/api/commandes/') ? chemin.slice('/api/commandes/'.length) : ''
+    const nom = chemin === '/api/technologies/synchronize' ? 'synchroniserTechnologies' : methode === 'POST' && chemin.startsWith('/api/commandes/') ? chemin.slice('/api/commandes/'.length) : ''
     if (erreur !== undefined && REPONSES_PORT_ABSENT[nom]?.(erreur) === true) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     throw erreurHttp(r.statut, (r.corps as { erreur?: unknown } | undefined)?.erreur ?? r.corps)
   }
@@ -76,7 +77,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
   const manuelles: Record<string, (options: Options, url: string) => unknown> = {
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: nomDe(personne) } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
-    'GET /api/moi': () => ({ id: personne, roles: rolesDe(personne) }),
+    'GET /api/me': () => ({ id: personne, roles: rolesDe(personne) }),
   }
   /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
   const routes = async (): Promise<{ manuelles: string[]; reelles: string[] }> => ({
@@ -85,8 +86,10 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
   })
 
   /** Équivalent de `$fetch` : les chemins `/auth/*` sont ceux du BFF, `/api/*` ceux de l'API. */
-  const fetcher = async <T>(url: string, options: Options = {}): Promise<T> => {
+  const fetcher = async <T>(urlDemandee: string, options: Options = {}): Promise<T> => {
     const methode = (options.method ?? 'GET').toUpperCase()
+    // Un appel écrit à l'ancien nom (`/api/objets/…`, tests et scénarios) part sur le chemin anglais de la route.
+    const url = urlDemandee.startsWith('/api/') ? `/api${traduireAncienChemin(urlDemandee.slice('/api'.length))}` : urlDemandee
     const chemin = url.split('?')[0] ?? url
     await Promise.resolve()
     // Assistant simulé (exception signalée, voir `chat-simule.ts`) : conversation, dépôt et retrait de fichiers.
@@ -109,8 +112,9 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
   /**
    * Réponses brutes : le téléchargement d'une pièce jointe (octets du faux serveur) ; les flux (SSE) de l'assistant n'existent pas en maquette.
    */
-  const brut = async (url: string, init?: { method?: string }): Promise<Response> => {
-    if ((init?.method ?? 'GET').toUpperCase() === 'GET' && (url.startsWith('/api/objets/') || url.startsWith('/api/idees/'))) {
+  const brut = async (urlDemandee: string, init?: { method?: string }): Promise<Response> => {
+    const url = urlDemandee.startsWith('/api/') ? `/api${traduireAncienChemin(urlDemandee.slice('/api'.length))}` : urlDemandee
+    if ((init?.method ?? 'GET').toUpperCase() === 'GET' && (url.startsWith('/api/objects/') || url.startsWith('/api/ideas/'))) {
       const { routeur } = await etat
       const r = await routeur.appeler('GET', url.slice('/api'.length), undefined, { utilisateur })
       if (r !== undefined) {

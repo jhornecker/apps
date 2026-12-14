@@ -20,12 +20,10 @@ export type EntreeCatalogue = {
   readonly resume: string
   readonly entree?: z.ZodType
   readonly sortie?: z.ZodType | 'fichier' | 'flux'
-  /** Ancien chemin (déprécié, même gestionnaire) pendant la migration vers les chemins par ressource (UX-E18-F11). */
-  readonly alias?: string
 }
 
 /** Les trois routes sans action de droits (LLD § 1.2) : sonde, identité, ouverture de l'écran Utilisateurs. */
-export const ROUTES_SANS_ACTION: readonly string[] = ['GET /sante', 'GET /moi', 'GET /parametrage/personnes/acces']
+export const ROUTES_SANS_ACTION: readonly string[] = ['GET /sante', 'GET /me', 'GET /settings/people/access']
 
 /** Commandes dont la méthode est POST mais qui ne font que lire (exports) : nature écrite, jamais déduite de la méthode (RG-CAT-02). */
 export const COMMANDES_EN_LECTURE: ReadonlySet<string> = new Set([
@@ -40,9 +38,9 @@ const etatDe = (serveur: object): Etat => {
   return e
 }
 
-/** Routes que le catalogue annonce, anciens chemins compris (`POST /commandes/<nom>` en alias déprécié) : doit égaler les routes réellement enregistrées. */
+/** Routes que le catalogue annonce, doit égaler les routes réellement enregistrées. */
 export const routesDeclareesDe = (serveur: object): readonly string[] =>
-  etatDe(serveur).entrees.flatMap((e) => [`${e.methode} ${e.chemin}`, ...(e.alias === undefined ? [] : [`POST ${e.alias}`])])
+  etatDe(serveur).entrees.map((e) => `${e.methode} ${e.chemin}`)
 
 export const catalogueDe = (serveur: object): readonly EntreeCatalogue[] => etatDe(serveur).entrees
 
@@ -84,7 +82,6 @@ export type DescriptionRoute = {
   readonly resume?: string
   readonly entree?: z.ZodType
   readonly sortie?: z.ZodType | 'fichier' | 'flux'
-  readonly alias?: string
 }
 
 /** Inscrit une route au catalogue. À appeler à côté de chaque route écrite à la main (`routeDecrite`) ; `commande()` et `lecture()` le font seules. */
@@ -101,7 +98,6 @@ export const decrire = (serveur: object, d: DescriptionRoute): void => {
     resume: d.resume ?? phrase(mots(d.operation ?? d.action ?? operation)),
     ...(d.entree === undefined ? {} : { entree: d.entree }),
     ...(d.sortie === undefined ? {} : { sortie: d.sortie }),
-    ...(d.alias === undefined ? {} : { alias: d.alias }),
   })
 }
 
@@ -111,12 +107,3 @@ export const noterRouteFastify = (serveur: object, methode: string, chemin: stri
   etatDe(serveur).fastify.push(`${methode} ${chemin}`)
 }
 export const routesFastifyDe = (serveur: object): readonly string[] => etatDe(serveur).fastify
-
-/** Compteur d'appels par ancien chemin (UX-E18-F11) : sans argument ni identité, il dit quand plus personne n'appelle un alias. */
-const appelsAlias = new WeakMap<object, Map<string, number>>()
-export const compterAlias = (serveur: object, alias: string): void => {
-  const m = appelsAlias.get(serveur) ?? new Map<string, number>()
-  appelsAlias.set(serveur, m)
-  m.set(alias, (m.get(alias) ?? 0) + 1)
-}
-export const compteursAlias = (serveur: object): ReadonlyMap<string, number> => appelsAlias.get(serveur) ?? new Map()

@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, type Utilisateur,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
@@ -26,8 +27,8 @@ beforeEach(async () => {
     },
     mcp: {},
   })
-  await serveur.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: { authorization: 'Bearer arch' }, payload: { titre: 'Refonte CRM', categorie: 'evolution' } })
-  await serveur.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: { authorization: 'Bearer arch' }, payload: { titre: 'Portail client', categorie: 'evolution' } })
+  await serveur.inject({ ...enRequete('creerInitiative', { titre: 'Refonte CRM', categorie: 'evolution' }), headers: { authorization: 'Bearer arch' } })
+  await serveur.inject({ ...enRequete('creerInitiative', { titre: 'Portail client', categorie: 'evolution' }), headers: { authorization: 'Bearer arch' } })
 })
 
 const outil = async (jeton: string, nom: string, args: Record<string, unknown>) => {

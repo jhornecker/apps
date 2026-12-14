@@ -314,7 +314,7 @@ const bilan = computed(() => ({
               v-for="g in GABARITS"
               :key="g"
             >
-              <a :href="`/api/gabarits/${g}?langue=fr`">{{ t(`import.gabarit.${g}`) }}</a>
+              <a :href="`/api/templates/${g}?langue=fr`">{{ t(`import.gabarit.${g}`) }}</a>
             </li>
           </ul>
         </Carte>

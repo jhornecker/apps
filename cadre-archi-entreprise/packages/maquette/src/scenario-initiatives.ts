@@ -56,6 +56,26 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
     ],
   }
   await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c1-INI-001.source.md', contenuBase64: base64(`# ${sourceC1.titre}\n\nSource du schéma C1 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC1, null, 2)}\n\`\`\`\n`) })
+  // Schéma C2 de la même initiative (même principe), pour l'éditeur de schéma : boîtes de chaque type, flux étiquetés.
+  const sourceC2 = {
+    niveau: 'c2', titre: 'C2 · Portail self-service distributeurs', origine: 'manuel', genereLe: '2026-11-09',
+    elements: [
+      { cle: 'distributeur', nom: 'Distributeur', type: 'personne', description: 'Passe ses commandes', application: null },
+      { cle: 'portail_web', nom: 'Portail web', type: 'application', description: 'Interface distributeurs', application: 'APP-002' },
+      { cle: 'api_commandes', nom: 'API Commandes', type: 'composant', description: 'Règles de commande', application: null },
+      { cle: 'base_portail', nom: 'Base portail', type: 'base', description: 'PostgreSQL', application: null },
+      { cle: 'erp', nom: 'ERP commandes', type: 'externe', description: 'Facturation, stocks', application: 'APP-001' },
+      { cle: 'referentiel_client', nom: 'Référentiel client', type: 'externe', description: 'Fiches distributeurs', application: 'APP-003' },
+    ],
+    relations: [
+      { de: 'distributeur', vers: 'portail_web', libelle: 'Commande', technologie: 'HTTPS' },
+      { de: 'portail_web', vers: 'api_commandes', libelle: 'Appelle', technologie: 'REST / JSON' },
+      { de: 'api_commandes', vers: 'base_portail', libelle: 'Lit et écrit', technologie: 'JDBC' },
+      { de: 'api_commandes', vers: 'erp', libelle: 'Transmet les commandes', technologie: 'Kafka' },
+      { de: 'api_commandes', vers: 'referentiel_client', libelle: 'Lit les fiches client', technologie: 'REST / JSON' },
+    ],
+  }
+  await commande('joindreDocument', { id: 'INI-001', nom: 'schema-c2-INI-001.source.md', contenuBase64: base64(`# ${sourceC2.titre}\n\nSource du schéma C2 (régénérable) :\n\n\`\`\`json\n${JSON.stringify(sourceC2, null, 2)}\n\`\`\`\n`) })
   jour('2026-11-18')
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale et ADV' } })
   // Le sponsor est ramené à l'intitulé de la direction : l'historique garde la modification, et la direction retrouve ses trois initiatives dans le Flash.

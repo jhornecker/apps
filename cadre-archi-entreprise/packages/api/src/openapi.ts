@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { PERMISSIONS } from '@cadre/application'
 import { z } from 'zod'
 import type { EntreeCatalogue } from './catalogue.ts'
-import { parametresDe } from './chemins.ts'
+import { ANCIENS_CHEMINS } from './anciens-chemins.ts'
+import { cheminAlias, estMigree, parametresDe } from './chemins.ts'
 
 /**
  * Générateur OpenAPI 3.1 du catalogue d'API (UX-E18-F03, LLD `catalogue-api-tools` § 2.2). Le document est tiré du registre et des schémas zod des routes :
@@ -87,7 +88,7 @@ const jsonSchema = (schema: z.ZodType, io: 'input' | 'output', global: Definitio
   }
 }
 
-/** `/objets/:id` → `/objets/{id}`. */
+/** `/objects/:id` → `/objects/{id}`. */
 export const cheminOpenApi = (chemin: string): string => chemin.replaceAll(/:([A-Za-z]+)/g, '{$1}')
 const parametresDeChemin = parametresDe
 
@@ -194,13 +195,6 @@ export const genererOpenApi = (catalogue: readonly EntreeCatalogue[]): Json => {
   for (const e of tries) {
     const chemin = cheminOpenApi(e.chemin)
     paths[chemin] = { ...(paths[chemin] ?? {}), [e.methode.toLowerCase()]: operationDe(e, global, racines) }
-    // Ancien chemin (UX-E18-F11) : même gestionnaire, marqué déprécié ; tout est dans le corps.
-    if (e.alias !== undefined) {
-      const ancien: Json = operationDe({ ...e, methode: 'POST', chemin: e.alias, operation: `${e.operation}_ancien_chemin` }, global, racines)
-      ancien['deprecated'] = true
-      ancien['summary'] = `${e.resume} (ancien chemin : utiliser ${e.methode} ${chemin})`
-      paths[e.alias] = { ...(paths[e.alias] ?? {}), post: ancien }
-    }
   }
   const doc: Json = {
     openapi: '3.1.0',
@@ -235,22 +229,24 @@ const typeDeCommande = (e: EntreeCatalogue): (typeof TYPES)[number] => {
   if (e.methode === 'DELETE') return 'Retirer'
   if (e.methode === 'PATCH') return 'Modifier'
   const dernier = e.chemin.split('/').at(-1) ?? ''
-  return /(er|ir|re|apercu)$/.test(dernier.split('-')[0] ?? '') ? 'Geste' : 'Créer'
+  return /(er|ir|re|apercu|delete)$/.test(dernier.split('-')[0] ?? '') ? 'Geste' : 'Créer'
 }
 
-/** Table « ancienne → nouvelle » des chemins (`docs/api/chemins.md`), rangée par ressource cible puis par type (créer, modifier, retirer, gestes), relue par le porteur avant le retrait des alias (UX-E18-F11). */
+/** Table « ancienne → nouvelle » des chemins (`docs/api/chemins.md`), rangée par ressource cible puis par type (créer, modifier, retirer, gestes), les anciens chemins sont retirés (UX-E18-F11). */
 export const genererChemins = (catalogue: readonly EntreeCatalogue[]): string => {
-  const migrees = catalogue.filter((e) => e.alias !== undefined)
+  const migrees = catalogue.filter((e) => estMigree(e.operation))
   const parRessource = new Map<string, EntreeCatalogue[]>()
   for (const e of migrees) parRessource.set(ressourceDe(e.chemin), [...(parRessource.get(ressourceDe(e.chemin)) ?? []), e])
   const sections = [...parRessource.entries()].sort(([a], [b]) => a.localeCompare(b)).flatMap(([ressource, entrees]) => {
     const lignes = [...entrees]
       .sort((a, b) => TYPES.indexOf(typeDeCommande(a)) - TYPES.indexOf(typeDeCommande(b)) || a.chemin.localeCompare(b.chemin) || a.methode.localeCompare(b.methode))
-      .map((e) => `| ${typeDeCommande(e)} | ${e.methode} \`${cheminOpenApi(e.chemin)}\` | \`POST ${e.alias}\` | ${e.operation} |`)
+      .map((e) => `| ${typeDeCommande(e)} | ${e.methode} \`${cheminOpenApi(e.chemin)}\` | \`POST ${cheminAlias(e.operation)}\` | ${e.operation} |`)
     return [`## \`${ressource}\` (${String(entrees.length)})`, '', '| Type | Nouveau chemin | Ancien chemin | Opération |', '| --- | --- | --- | --- |', ...lignes, '']
   })
   return ['# Chemins des commandes par ressource', '', `Généré du catalogue (\`pnpm catalogue:api\`) : ${String(migrees.length)} commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).`,
-    'Un geste est le dernier segment du chemin, à l\'infinitif. Les anciens chemins `/commandes/<nom>` restent en alias déprécié pendant la migration.', '', ...sections].join('\n')
+    'Chemins en anglais (les noms d\'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l\'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.', '',
+    '**Lire les paramètres de chemin** : `{id}` est l\'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d\'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d\'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).', '', ...sections, '## Lectures et routes écrites à la main (ancien → nouveau chemin)', '', 'Les lectures `GET` et les routes écrites à la main sont aussi en anglais ; les noms d\'opérations restent en français. `/sante` (sonde) ne change pas.', '',
+    '| Ancien chemin | Nouveau chemin |', '| --- | --- |', ...Object.entries(ANCIENS_CHEMINS).map(([a, n]) => `| \`${a}\` | \`${n}\` |`), ''].join('\n')
 }
 
 /**
@@ -259,9 +255,11 @@ export const genererChemins = (catalogue: readonly EntreeCatalogue[]): string =>
  */
 export const genererCheminsFront = (catalogue: readonly EntreeCatalogue[]): string => {
   const lignes = catalogue
-    .filter((e) => e.alias !== undefined)
+    .filter((e) => estMigree(e.operation))
     .sort((a, b) => a.operation.localeCompare(b.operation))
     .map((e) => `  ${e.operation}: ['${e.methode}', '${cheminOpenApi(e.chemin).replace(/^\//, '')}'],`)
   return ['// Généré par `pnpm catalogue:api` (packages/api) depuis le catalogue d\'API : ne pas modifier à la main.', '// nom d\'opération → [verbe, chemin]. UX-E18-F13.',
-    "export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATCH' | 'DELETE', string]>> = {", ...lignes, '}', ''].join('\n')
+    "export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATCH' | 'DELETE', string]>> = {", ...lignes, '}', '',
+    '// Anciens chemins (lectures et routes écrites à la main) → chemins anglais : les clients écrivent l\'ancien nom, le transport envoie le nouveau.',
+    'export const CHEMINS_ANCIENS: Readonly<Record<string, string>> = {', ...Object.entries(ANCIENS_CHEMINS).map(([a, n]) => `  '${a.replace(/^\//, '')}': '${n.replace(/^\//, '')}',`), '}', ''].join('\n')
 }

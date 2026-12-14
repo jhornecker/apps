@@ -134,7 +134,7 @@ describe('OngletDocuments', () => {
     const types = w.findAll('.type').map((t) => t.text())
     expect(types).toEqual(['pdf', 'xlsx'])
     expect(w.find('.type--tableur').exists()).toBe(true)
-    expect(w.find('a').attributes('href')).toContain('/api/objets/INI-001/documents?chemin=')
+    expect(w.find('a').attributes('href')).toContain('/api/objects/INI-001/documents?chemin=')
   })
   it('dossier de porte en construction : indicateur, puis relecture de la liste à la fin', async () => {
     const { useGenerationDossier } = await import('~/composables/useGenerationDossier')

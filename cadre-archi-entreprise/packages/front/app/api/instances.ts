@@ -32,7 +32,7 @@ export const creerApiInstances = (t: TransportApi) => ({
   proposerOrdreDuJour: (e: { revue: string }): Promise<ResultatProposerOrdreDuJourApi> => t.ecrire<ResultatProposerOrdreDuJourApi>('commandes/proposerOrdreDuJour', 'POST', e),
   validerOrdreDuJour: (e: { revue: string; sujets: { id: string; ordre: number }[] }): Promise<ResultatValiderOrdreDuJourApi> =>
     t.ecrire<ResultatValiderOrdreDuJourApi>('commandes/validerOrdreDuJour', 'POST', e),
-  desinscrireAdr: (e: { revue: string; adr: string }): Promise<void> => t.ecrire<undefined>('commandes/desinscrireAdr', 'POST', e),
+  desinscrireAdr: (e: { revue: string; id: string }): Promise<void> => t.ecrire<undefined>('commandes/desinscrireAdr', 'POST', e),
   gererActionRevue: (e: EntreeGererActionRevue): Promise<void> => t.ecrire<undefined>('commandes/gererActionRevue', 'POST', e),
   redigerCompteRendu: (e: { revue: string; compteRendu: string }): Promise<void> => t.ecrire<undefined>('commandes/redigerCompteRendu', 'POST', e),
   cloreRevue: (e: { revue: string; actions: [] }): Promise<void> => t.ecrire<undefined>('commandes/cloreRevue', 'POST', e),

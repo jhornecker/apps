@@ -1,8 +1,12 @@
+import { requeteDeCommande } from '../../api/src/chemins.ts'
 import { describe, expect, it } from 'vitest'
 import { creerFauxServeur } from '../src/serveur.ts'
 
 type Fetcher = ReturnType<typeof creerFauxServeur>['fetcher']
-const ecrire = (s: { fetcher: Fetcher }, nom: string, corps: unknown) => s.fetcher(`/api/commandes/${nom}`, { method: 'POST', body: corps })
+const ecrire = (s: { fetcher: Fetcher }, nom: string, corps: unknown) => {
+  const r = requeteDeCommande(nom, corps)
+  return s.fetcher(`/api${r.url}`, { method: r.methode, ...(r.corps === undefined ? {} : { body: r.corps }) })
+}
 type Liste = { lignes: { id: string; titre: string; votes: number; statut: string; archive?: { motif: string; par: string } | null }[]; compteurs: { a_l_etude: number; incorporee: number; ecartee: number; archivee: number }; personnes: Record<string, { nom: string; direction: string | null }>; ongletArchivees: boolean; matchs: number; peutDeposer: boolean }
 
 /** Idéation sur le faux serveur : les vrais use cases et routes, sur le jeu fictif rejoué par les vraies commandes. */

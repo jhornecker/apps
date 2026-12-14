@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, type Utilisateur,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
@@ -30,7 +31,7 @@ beforeEach(async () => {
 })
 
 const post = (usecase: string, corps: object, qui: keyof typeof UTILISATEURS = 'sansRole') =>
-  serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps })
+  serveur.inject({ ...enRequete(usecase, corps), headers: auth(qui) })
 
 const ideeAvecDocument = async (): Promise<{ id: string; chemin: string }> => {
   const depot = await post('deposerIdee', { titre: 'Bornes de retrait en magasin' })
@@ -69,19 +70,19 @@ describe('gestes sur une idée par leur chemin par ressource (UX-E18-F11), perso
   it('soutenir, passer et commenter sont ouverts ; supprimer, écarter, incorporer restent refusés avant le use case', async () => {
     const depot = await post('deposerIdee', { titre: 'Bornes de retrait en magasin' })
     const id = (depot.json() as { id: string }).id
-    const geste = (g: string, corps: object = {}) => serveur.inject({ method: 'POST', url: `/idees/${id}/${g}`, headers: auth('autre'), payload: corps })
+    const geste = (g: string, corps: object = {}) => serveur.inject({ method: 'POST', url: `/ideas/${id}/${g}`, headers: auth('autre'), payload: corps })
     // Les réactions ne sont pas branchées dans ce serveur de test : le geste passe le filtre des rôles et c'est le use case qui répond.
-    for (const [g, corps] of [['soutenir', {}], ['passer', {}], ['commenter', { texte: 'Bonne idée' }]] as const) {
+    for (const [g, corps] of [['support', {}], ['pass', {}], ['comment', { texte: 'Bonne idée' }]] as const) {
       const r = await geste(g, corps)
       expect(r.statusCode, `${g} ${r.body}`).toBeLessThan(500)
       expect(r.body, g).not.toContain('aucun_role')
     }
-    for (const g of ['ecarter', 'incorporer', 'restaurer']) {
+    for (const g of ['dismiss', 'incorporate', 'restore']) {
       const r = await geste(g, { motif: 'x' })
       expect(r.statusCode, g).toBe(403)
       expect(r.json(), g).toEqual({ erreur: 'aucun_role' })
     }
-    const suppr = await serveur.inject({ method: 'DELETE', url: `/idees/${id}`, headers: auth('sansRole') })
+    const suppr = await serveur.inject({ method: 'DELETE', url: `/ideas/${id}`, headers: auth('sansRole') })
     expect(suppr.statusCode).toBe(403)
     expect(suppr.json()).toEqual({ erreur: 'aucun_role' })
   })

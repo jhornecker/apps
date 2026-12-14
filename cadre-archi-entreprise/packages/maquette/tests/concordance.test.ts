@@ -1,3 +1,5 @@
+import { traduireAncienChemin } from '../../api/src/anciens-chemins.ts'
+import { CHEMINS, requeteDeCommande } from '../../api/src/chemins.ts'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -93,7 +95,13 @@ const creerVraiServeur = async (equipes = false) => {
 }
 const vraiServeur = async (equipes = false): Promise<Joueur> => {
   const serveur = await creerVraiServeur(equipes)
-  return async (methode, chemin, corps, role = 'architecte') => {
+  return async (methodeDemandee, cheminDemande, corpsDemande, role = 'architecte') => {
+    // Le scénario parle par nom de commande (`POST /commandes/<nom>`) : le vrai serveur la reçoit sur son chemin par ressource.
+    const nom = methodeDemandee === 'POST' && cheminDemande.startsWith('/commandes/') ? cheminDemande.slice('/commandes/'.length) : ''
+    const c = nom in CHEMINS ? requeteDeCommande(nom, corpsDemande) : undefined
+    const methode = c?.methode ?? methodeDemandee
+    const chemin = c?.url ?? cheminDemande
+    const corps = c === undefined ? corpsDemande : c.corps
     const r = await serveur.inject({ method: methode, url: chemin, headers: { authorization: `Bearer ${JETONS[role].jeton}` }, ...(corps === undefined ? {} : { payload: corps as object }) })
     return { statut: r.statusCode, corps: r.json() }
   }
@@ -616,7 +624,7 @@ const formeDe = (vrai: unknown): z.ZodType => {
   return vrai === null ? z.null() : z.custom((x) => typeof x === typeof vrai)
 }
 const ROUTES_SOCLE: Socle[] = [
-  { methode: 'GET', chemin: '/api/moi', schema: formeDe },
+  { methode: 'GET', chemin: '/api/me', schema: formeDe },
   { methode: 'GET', chemin: '/api/chat/etat', schema: formeDe },
   // BFF du front : le vrai serveur de l'API ne les porte pas ; leur contrat est celui que lit le front (`utils/session.ts`, `useSession`).
   { methode: 'GET', chemin: '/auth/session', schema: () => z.object({ connecte: z.boolean(), csrf: z.string(), utilisateur: z.object({ nom: z.string() }) }).strict() },
@@ -677,7 +685,14 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien', 'POST /api/commandes/analyserJeuDonnees', 'POST /api/commandes/chargerJeuDonnees']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien', 'POST /api/commandes/analyserJeuDonnees', 'POST /api/commandes/chargerJeuDonnees'].map((r) => {
+  // Une commande est rejouée sur son chemin par ressource (gabarit de la table des chemins).
+  const c = /^POST \/api\/commandes\/(\w+)$/.exec(r)
+  const cible = c?.[1] === undefined ? undefined : CHEMINS[c[1]]
+  if (cible !== undefined) return `${cible.methode} /api${cible.chemin}`
+  const [methode = '', chemin = ''] = r.split(' ')
+  return `${methode} /api${traduireAncienChemin(chemin.slice('/api'.length))}`
+})
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.

@@ -107,25 +107,25 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     (c, e) => c.previsualiserImportNotation({ nom: e.nom, contenu: octets(e.contenuBase64) }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096, config: limiteStricte(5, 60_000) })
   commande(serveur, deps, 'appliquerImportNotation', strict({ ...fichier, retenus: z.array(AppId).max(2000).optional() }), z.object({ appliquees: entier, ecartees: entier, applications: z.array(z.string()), echecs: z.array(z.object({ application: z.string(), code: z.string() })) }),
     (c, e) => c.appliquerImportNotation({ nom: e.nom, contenu: octets(e.contenuBase64), retenus: e.retenus }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096 + 2000 * 12, config: limiteStricte(5, 60_000) })
-  lecture(serveur, deps, '/applications/:id/notation', z.object({ id: AppId }), NotationApplication, (c, e) => c.lireNotationApplication(e))
+  lecture(serveur, deps, '/applications/:id/rating', z.object({ id: AppId }), NotationApplication, (c, e) => c.lireNotationApplication(e))
   // Écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : une requête par écran.
   const court = (max: number) => z.string().max(max).optional()
-  lecture(serveur, deps, '/notation/parc', z.object({ tri: court(20), sens: court(4) }), NotationParc, (c, e) => c.lireNotationParc(e))
-  lecture(serveur, deps, '/notation/carte-time', z.object({ domaine: court(200), criticite: court(10) }), CarteTime, (c, e) => c.lireCarteTime(e))
-  lecture(serveur, deps, '/applications/:id/notation/onglet', z.object({ id: AppId }), OngletNotation, (c, e) => c.lireOngletNotation(e))
+  lecture(serveur, deps, '/rating/estate', z.object({ tri: court(20), sens: court(4) }), NotationParc, (c, e) => c.lireNotationParc(e))
+  lecture(serveur, deps, '/rating/time-map', z.object({ domaine: court(200), criticite: court(10) }), CarteTime, (c, e) => c.lireCarteTime(e))
+  lecture(serveur, deps, '/applications/:id/rating/tab', z.object({ id: AppId }), OngletNotation, (c, e) => c.lireOngletNotation(e))
   // Fiche application, onglets d'adéquation (UX-E19-F02)
-  lecture(serveur, deps, '/applications/:id/adequation/synthese', z.object({ id: AppId }), SyntheseAdequation, (c, e) => c.lireSyntheseAdequation(e))
-  lecture(serveur, deps, '/applications/:id/adequation/fonctionnelle', z.object({ id: AppId }), AdequationFonctionnelle, (c, e) => c.lireAdequationFonctionnelle(e))
-  lecture(serveur, deps, '/applications/:id/adequation/technique', z.object({ id: AppId }), AdequationTechnique, (c, e) => c.lireAdequationTechnique(e))
-  lecture(serveur, deps, '/applications/:id/notation/synthese', z.object({ id: AppId }), SyntheseNotation, (c, e) => c.lireSyntheseNotation(e))
-  lecture(serveur, deps, '/applications/:id/notation/apercu', z.object({
+  lecture(serveur, deps, '/applications/:id/adequacy/summary', z.object({ id: AppId }), SyntheseAdequation, (c, e) => c.lireSyntheseAdequation(e))
+  lecture(serveur, deps, '/applications/:id/adequacy/functional', z.object({ id: AppId }), AdequationFonctionnelle, (c, e) => c.lireAdequationFonctionnelle(e))
+  lecture(serveur, deps, '/applications/:id/adequacy/technical', z.object({ id: AppId }), AdequationTechnique, (c, e) => c.lireAdequationTechnique(e))
+  lecture(serveur, deps, '/applications/:id/rating/summary', z.object({ id: AppId }), SyntheseNotation, (c, e) => c.lireSyntheseNotation(e))
+  lecture(serveur, deps, '/applications/:id/rating/preview', z.object({
     id: AppId, dette: court(20), stabilite: court(20), completude: court(20), satisfaction: court(20), contournements: court(20),
     utilisateurs: court(12), sante: court(10), adequation: court(10),
   }), ApercuNotation, (c, e) => c.apercuNotation(e))
-  lecture(serveur, deps, '/parametrage/notation', z.object({}), EtatSeuilsNotation, (c) => c.lireSeuilsNotation())
+  lecture(serveur, deps, '/settings/rating', z.object({}), EtatSeuilsNotation, (c) => c.lireSeuilsNotation())
   // Écran des seuils (maquette 08) et aperçu de l'effet sur le parc avant d'enregistrer.
-  lecture(serveur, deps, '/parametrage/notation/ecran', z.object({}), EcranSeuils, (c) => c.lireEcranSeuils())
-  lecture(serveur, deps, '/parametrage/notation/apercu', z.object({
+  lecture(serveur, deps, '/settings/rating/screen', z.object({}), EcranSeuils, (c) => c.lireEcranSeuils())
+  lecture(serveur, deps, '/settings/rating/preview', z.object({
     adequationMax: court(4), delaiRevueMois: court(4), horizonFinSupportMois: court(4),
   }), ApercuSeuils, (c, e) => c.apercuSeuilsNotation(e))
 }

@@ -18,9 +18,9 @@ export const enregistrerRoutesAdministration = (serveur: FastifyInstance, deps: 
   // Administration et historique
   commande(serveur, deps, 'reindexer', strict({}), z.object({ objets: z.number() }), (c) => c.reindexer())
   // Page de santé (L5-E02) : lecture seule, réservée à l'administrateur (l'architecte, contrôlé dans le use case) ; fenêtre en minutes validée par le use case
-  lecture(serveur, deps, '/observabilite/sante', z.object({ fenetre: optionnel(z.coerce.number().int()) }), VueSante, (c, e) => c.lireSante({ fenetre: e.fenetre }))
+  lecture(serveur, deps, '/observability/health', z.object({ fenetre: optionnel(z.coerce.number().int()) }), VueSante, (c, e) => c.lireSante({ fenetre: e.fenetre }))
   // Comptage des contributeurs pour la licence (L6-E01) : lecture seule, aucune entrée, réservé à l'administrateur (contrôlé dans le use case) ; sortie validée : agrégats seulement, aucun identifiant de personne
-  lecture(serveur, deps, '/licence', z.object({}), VueLicence, (c) => c.lireLicence())
+  lecture(serveur, deps, '/license', z.object({}), VueLicence, (c) => c.lireLicence())
   // Export complet du référentiel (L4-E06-F01, RG-TRV-02) : aucune entrée (aucun chemin ne vient du client), réservé à l'architecte, débit strict ; archive zip en base64 dans la réponse, rien n'est stocké
   commande(serveur, deps, 'exporterReferentiel', strict({}), SortieExportReferentiel, async (c) => {
     const r = await c.exporterReferentiel()

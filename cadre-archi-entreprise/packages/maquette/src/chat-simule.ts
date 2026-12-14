@@ -45,7 +45,7 @@ export const creerChatSimule = (maintenant: () => string) => {
   /** `undefined` : la route n'est pas du chat simulé. */
   const appeler = (methode: string, chemin: string, corps: unknown, personne: string, role: string | null): ReponseSimulee | undefined => {
     const convs = de(personne)
-    if (methode === 'GET' && chemin === '/api/chat/etat') return { statut: 200, corps: { actif: true, limites: limitesAffichees() } }
+    if (methode === 'GET' && chemin === '/api/chat/state') return { statut: 200, corps: { actif: true, limites: limitesAffichees() } }
     if (methode === 'GET' && chemin === '/api/chat/conversations') return { statut: 200, corps: convs.map(resume) }
     const m = /^\/api\/chat\/conversations\/([^/]+)$/.exec(chemin)
     if (methode === 'GET' && m !== null) {

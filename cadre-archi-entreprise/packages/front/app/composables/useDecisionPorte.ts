@@ -1,6 +1,8 @@
 import { computed, onMounted, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
+import { useApiBudget } from '~/api/budget'
+import { lireCoutTotalDemande } from '~/utils/budget'
 import { useApiParametrage } from '~/api/parametrage'
 import { codeLot, dejaValidePorteA, demandePorteB, perimetres } from '~/utils/revue-engagement-simulee'
 import { estAnnuaire, nomAffiche } from '~/utils/personnes'
@@ -15,6 +17,8 @@ import type { ValidationApi } from '~/utils/validation'
 export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
   const { t, te } = useI18n()
   const api = useApiObjets()
+  const apiBudget = useApiBudget()
+  const coutDemande = ref(0)
   const apiPersonnes = useApiParametrage()
   /** Noms de l'annuaire (SIMULÉ : le serveur ne sert pas encore `noms` pour le décideur d'une décision de porte). */
   const annuaire = ref<Record<string, string>>({})
@@ -26,6 +30,7 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
   const charger = async (): Promise<void> => {
     if (idInitiative.value === '') return
     try { initiative.value = (await api.lireFiche({ id: idInitiative.value })).objet } catch { initiative.value = null }
+    try { coutDemande.value = (await lireCoutTotalDemande(apiBudget, idInitiative.value)) ?? 0 } catch { coutDemande.value = 0 }
     try { validation.value = await api.lireValidation({ id: idInitiative.value }) } catch { validation.value = null }
   }
   const chargerAnnuaire = async (): Promise<void> => {
@@ -35,10 +40,8 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
   watch(() => fiche.value.id, charger)
 
   const tranchee = computed(() => fiche.value.statut !== 'brouillon' && fiche.value.statut !== 'soumise')
-  const build = computed(() => {
-    const v = initiative.value?.['valeur'] as { cout?: { build?: number } } | undefined
-    return typeof v?.cout?.build === 'number' ? v.cout.build : 0
-  })
+  /** Le coût total demandé de la synthèse budgétaire (même source que l'en-tête de la fiche initiative). */
+  const build = computed(() => coutDemande.value)
   const lots = computed(() => (Array.isArray(initiative.value?.['lots']) ? (initiative.value?.['lots'] as { id: string }[]).map((l) => l.id) : []))
   const debut = computed(() => (typeof initiative.value?.['dateSouhaitee'] === 'string' ? initiative.value['dateSouhaitee'] : ''))
   const titreInitiative = computed(() => (typeof initiative.value?.['titre'] === 'string' ? initiative.value['titre'] : idInitiative.value))
@@ -58,7 +61,8 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
   const optionsChiffrees = computed(() => {
     const n = nbLots.value
     const codes = lots.value.map(codeLot)
-    const partiel = n >= 2
+    // Porte A : un montant seul, sans périmètre de lots (D31).
+    const partiel = n >= 2 && porteCode.value !== 'a'
     const lotsPartiels = partiel ? codes.slice(0, -1) : codes
     const montantPartiel = partiel ? Math.round((demandeTotale.value * (n - 1)) / n / 10_000) * 10_000 : demandeTotale.value
     const libelle = (l: readonly string[]): string => (l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} et ${l.at(-1) ?? ''}`)
@@ -67,6 +71,6 @@ export const useDecisionPorte = (fiche: Ref<FicheVue>) => {
       { lots: codes, libelleLots: libelle(codes), montant: demandeTotale.value, duree: partiel ? 5 : 3, horsDemande: [] as string[] },
     ]
   })
-  const perimetreCarte = computed(() => (optionsChiffrees.value[0]?.lots.length ? optionsChiffrees.value[0].libelleLots : perimetres(lots.value).at(-1)?.libelle ?? ''))
+  const perimetreCarte = computed(() => (porteCode.value === 'a' ? '' : optionsChiffrees.value[0]?.lots.length ? optionsChiffrees.value[0].libelleLots : perimetres(lots.value).at(-1)?.libelle ?? ''))
   return { idInitiative, porteCode, initiative, validation, tranchee, build, lots, debut, titreInitiative, porte, decideur, seance, optionsChiffrees, perimetreCarte, demandeTotale }
 }
