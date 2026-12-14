@@ -394,8 +394,8 @@ defineExpose({ svg })
       <line
         :x1="(parCle.get(trace.de)?.x ?? 0) + LARGEUR"
         :y1="(parCle.get(trace.de)?.y ?? 0) + HAUTEUR / 2"
-        :x2="trace.x"
-        :y2="trace.y"
+        :x2="cibleTrace ? (trace.x < cibleTrace.x + LARGEUR / 2 ? cibleTrace.x : cibleTrace.x + LARGEUR) : trace.x"
+        :y2="cibleTrace ? cibleTrace.y + HAUTEUR / 2 : trace.y"
         :marker-end="`url(#${fleche})`"
       />
       <g v-if="cibleTrace">
