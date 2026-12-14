@@ -51,6 +51,10 @@ const optionsDe = (c: ChampEdition): readonly string[] | undefined => {
   return actuelle === '' || codes.includes(actuelle) ? codes : [...codes, actuelle]
 }
 const saisie = ref<Record<string, string>>(Object.fromEntries(champs.value.map((c) => [c.cle, valeurInitiale(props.fiche.brut, c.cle)])))
+/** Cycle de vie d'une application (choix A du porteur) : changé ici, plus dans l'en-tête ; le serveur dit lesquels sont atteignables (mêmes droits qu'avant). */
+const optionsStatut = computed(() => (props.fiche.type === 'application' && (props.fiche.statutsAtteignables ?? []).length > 0 ? [props.fiche.statut, ...(props.fiche.statutsAtteignables ?? [])] : []))
+const statutSaisi = ref(props.fiche.statut)
+const statutChange = computed(() => optionsStatut.value.length > 0 && statutSaisi.value !== props.fiche.statut)
 const erreurs = ref<Record<string, string>>({})
 const message = ref('')
 /** `auteur` et `date` seulement quand la détection par date les connaît (commandes dédiées) ; sinon message générique. */
@@ -133,7 +137,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
     racine.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
-  if (vide) {
+  if (vide && !statutChange.value) {
     message.value = t('edition.aucune_modification')
     return
   }
@@ -148,7 +152,8 @@ const enregistrer = async (forcer = false): Promise<void> => {
         return
       }
     }
-    await api.executerCommande(commandeEdition(props.fiche.type).commande, corps)
+    if (!vide) await api.executerCommande(commandeEdition(props.fiche.type).commande, corps)
+    if (statutChange.value) await api.changerStatut({ id: props.fiche.id, vers: statutSaisi.value })
     emit('enregistre')
   } catch (e) {
     if (lireErreurApi(e).code === 'conflit_modification') {
@@ -180,8 +185,28 @@ const enregistrer = async (forcer = false): Promise<void> => {
           v-for="f in figes"
           :key="f.cle"
         >
-          <dt>{{ t(`edition.fige.${f.cle}`) }}</dt>
-          <dd :title="t('edition.non_modifiable')">
+          <dt>{{ f.cle === 'statut' && optionsStatut.length > 0 ? t('fiche.champ.cycle_vie') : t(`edition.fige.${f.cle}`) }}</dt>
+          <dd
+            v-if="f.cle === 'statut' && optionsStatut.length > 0"
+            data-testid="cycle-vie"
+          >
+            <select
+              v-model="statutSaisi"
+              :aria-label="t('fiche.champ.cycle_vie')"
+            >
+              <option
+                v-for="o in optionsStatut"
+                :key="o"
+                :value="o"
+              >
+                {{ affichageFige('statut', o) }}
+              </option>
+            </select>
+          </dd>
+          <dd
+            v-else
+            :title="t('edition.non_modifiable')"
+          >
             {{ affichageFige(f.cle, f.valeur) }}
           </dd>
         </template>
