@@ -11,6 +11,7 @@ const props = defineProps<{ fiche: FicheVue; /** Initiative (UX-E20) : le titre 
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
+const { libelleStatut } = useI18nStatut()
 const { parametrage, charger: chargerParametrage } = useParametrage()
 onMounted(() => { void chargerParametrage() })
 /** Origine d'une initiative : sa pastille est colorée par le rang de l'origine dans le paramétrage. */
@@ -58,12 +59,18 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       couleur="attente"
       :libelle="t('revue.decision.a_trancher')"
     />
+    <Pill
+      v-else-if="etiquettesLecture"
+      :type="fiche.type"
+      :code="fiche.statut"
+      :libelle="`${t('fiche.champ.cycle_vie')} : ${libelleStatut(fiche.type, fiche.statut)}`"
+      data-test="etiquette-cycle-vie"
+    />
     <MenuStatut
       v-else
       :id="fiche.id"
       :type="fiche.type"
       :statut="fiche.statut"
-      :prefixe="etiquettesLecture ? t('fiche.champ.cycle_vie') : undefined"
       :atteignables="figee ? [] : fiche.statutsAtteignables"
       :empreinte="fiche.empreinte"
       @change="emit('change')"
