@@ -47,7 +47,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(Object.keys(versionne).filter((chemin) => versionne[chemin] !== genere[chemin]), 'fichiers suivis qui s\'écartent du générateur').toEqual([])
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(156)
+      expect(Object.keys(versionne)).toHaveLength(161)
       // UX-E12-L4 : ni décision de priorisation (DEC-011), ni lien `priorise`, ni `rang` dans une initiative ou un cliché.
       expect(Object.keys(versionne)).not.toContain('decisions/DEC-011.md')
       for (const [chemin, texte] of Object.entries(versionne)) {
@@ -82,7 +82,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       for (const type of TYPES_OBJET) {
         const r = await get(`/objets?type=${type}`)
         expect(r.statusCode, type).toBe(200)
-        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 14 : type === 'nc' ? 11 : type === 'enjeu' ? 13 : type === 'idee' ? 0 : 10)
+        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 19 : type === 'nc' ? 11 : type === 'enjeu' ? 13 : type === 'idee' ? 0 : 10)
       }
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)
@@ -96,8 +96,8 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect((await get('/objets/INI-010/alertes')).json()).toEqual({ alertes: ['portefeuille_manquant'] })
       expect((await get('/objets/INI-001/alertes')).json()).toEqual({ alertes: [] })
       expect((await get('/objets?type=initiative&portefeuille=finance')).json().map((l: { id: string }) => l.id)).toEqual(['INI-004', 'INI-007', 'INI-009'])
-      expect((await get('/lots')).json().map((l: { id: string }) => l.id)).toEqual(['INI-001-L1', 'INI-001-L2', 'INI-003-L1', 'INI-004-L1', 'INI-004-L2'])
-      expect((await get('/lots?initiative=INI-004')).json()).toHaveLength(2)
+      expect((await get('/lots')).json().map((l: { id: string }) => l.id)).toEqual(['INI-001-L1', 'INI-001-L2', 'INI-003-L1', 'INI-004-L1', 'INI-004-L2', 'INI-004-L4'])
+      expect((await get('/lots?initiative=INI-004')).json()).toHaveLength(3)
       expect((await get('/flash')).statusCode).toBe(200)
       expect((await get('/matrice-gaps')).statusCode).toBe(200)
       const carte = await get('/carte-capacites')

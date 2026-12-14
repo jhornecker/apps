@@ -18,14 +18,6 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
     if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_initiatives: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
   }
   const commande = jouer(architecte)
-  /** Ajoute un lot et rend son identifiant (le compteur de l'initiative peut garder l'ID d'un lot supprimé). */
-  const ajouterLot = async (corps: Record<string, unknown>): Promise<string> => {
-    const r = await routeur.appeler('POST', '/commandes/ajouterLot', corps, architecte)
-    const lots = (r?.corps as { lots?: { id: string }[] } | undefined)?.lots
-    const id = lots?.at(-1)?.id
-    if (r === undefined || r.statut >= 400 || id === undefined) throw new Error(`scenario_maquette_initiatives: ajouterLot ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
-    return id
-  }
   const commandePorteur = jouer(porteur)
   const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
   const dep = (source: string, cible: string, nature: string, criticite: string, justification: string, livrableAttendu: string | null = null) =>
@@ -85,8 +77,8 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await dep('INI-003-L2', 'INI-003-L1', 'fin_debut', 'bloquante', 'Les connecteurs utilisent la plateforme livrée')
   await commande('modifierLot', { lot: 'INI-004-L1', dureeTrimestres: 2, livrables: 'Format Factur-X en émission, transmission à la plateforme agréée' })
   await commande('modifierLot', { lot: 'INI-004-L2', dureeTrimestres: 2 })
-  const archivage = await ajouterLot({ initiative: 'INI-004', titre: 'Archivage légal des factures', livrables: 'Coffre-fort numérique, restitution à 10 ans', dureeTrimestres: 1, demarrage: '2027-T1' })
-  await dep(archivage, 'INI-004-L1', 'fin_debut', 'bloquante', 'On archive ce qui a été émis')
+  // Le lot d'archivage (INI-004-L4) vient des seeds : il est ajouté par la revue intermédiaire INI-004-E3 (UX-E21, § 3.1) ; le scénario ne pose que sa dépendance.
+  await dep('INI-004-L4', 'INI-004-L1', 'fin_debut', 'bloquante', 'On archive ce qui a été émis')
   jour('2026-11-23')
   await commande('ajouterCommentaire', { id: 'INI-004', texte: 'Retard de la plateforme agréée : la réception des factures fournisseurs ne démarrera pas au T2 comme prévu.' })
   await commande('joindreDocument', { id: 'INI-004', nom: 'Planning-facturation-electronique.md', contenuBase64: base64('# Planning\n\nÉmission puis réception puis archivage (document fictif de la maquette).\n') })
