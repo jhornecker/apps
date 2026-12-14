@@ -3,7 +3,7 @@ import type { FaitsPorteB } from '../dossier/faits-porte-b.ts'
 import type { RecitPorteB, SlideLibreResolue } from '../dossier/sortie-deck-porte-b.ts'
 
 /** `rendu_indisponible` : service absent, réseau, délai. `rendu_refuse` : entrée refusée ou erreur du service. */
-export type ErreurRendu = { readonly code: 'rendu_indisponible' } | { readonly code: 'rendu_refuse' }
+export type ErreurRendu = { readonly code: 'rendu_indisponible' } | { readonly code: 'rendu_refuse'; readonly raison?: 'pptx_illisible' | 'diapositive_inconnue' }
 
 /** Faits d'un ADR pour une slide : textes et codes neutres (le service traduit), aucun objet du domaine. */
 export type DonneesAdr = {
@@ -202,6 +202,19 @@ export type DonneesSlideObjet = {
   readonly date?: string
 }
 
+/** Boîte d'une forme ou d'une image de diapositive, en EMU dans le repère de la diapositive. */
+export type BoiteDiapositive = { readonly x: number; readonly y: number; readonly l: number; readonly h: number }
+
+/** Ce que le service lit dans une diapositive (UX-E22, § 2.9) : rien n'est dessiné. `depart` et `arrivee` : `id` d'une forme lue, ou nul. */
+export type DiapositiveLue = {
+  readonly largeur: number
+  readonly hauteur: number
+  readonly nombreDiapositives: number
+  readonly formes: readonly (BoiteDiapositive & { readonly id: number; readonly texte: string; readonly forme: string })[]
+  readonly connecteurs: readonly { readonly depart: number | null; readonly arrivee: number | null; readonly texte: string }[]
+  readonly images: readonly (BoiteDiapositive & { readonly type: string; readonly octets: Uint8Array })[]
+}
+
 /** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx (ou docx pour un dossier). */
 export interface RenduDocuments {
   schema(donnees: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>>
@@ -219,4 +232,6 @@ export interface RenduDocuments {
   packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>>
   /** Une slide par objet (portefeuille, budget, gap, enjeux…) : pptx, faits seulement. */
   slideObjet(donnees: DonneesSlideObjet): Promise<Result<Uint8Array, ErreurRendu>>
+  /** Lit une diapositive d'un pptx (formes, connecteurs, images incrustées) sans rien dessiner ni conserver (numéro à partir de 1). */
+  lireDiapositive(donnees: { readonly pptx: Uint8Array; readonly diapositive: number }): Promise<Result<DiapositiveLue, ErreurRendu>>
 }

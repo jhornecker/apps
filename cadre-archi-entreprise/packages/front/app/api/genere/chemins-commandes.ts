@@ -168,6 +168,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   rattacherNcAGap: ['POST', 'non-conformities/{nc}/attach-to-gap'],
   rattacherTechnologie: ['POST', 'technologies/{id}/attach'],
   reactiverInitiative: ['POST', 'initiatives/{initiative}/reactivate'],
+  reconstruireSchemaDepuisFichier: ['POST', 'initiatives/{initiative}/schemas/{niveau}/rebuild-from-file'],
   redigerBrouillonDecision: ['POST', 'decisions/adr/draft'],
   redigerCompteRendu: ['POST', 'reviews/{revue}/draft-minutes'],
   refuserLot: ['POST', 'write-batches/{id}/refuse'],

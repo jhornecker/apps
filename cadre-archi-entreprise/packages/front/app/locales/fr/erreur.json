@@ -215,7 +215,16 @@
     "schema_absent": "La cible se pose sur un schéma actuel enregistré : enregistrez d'abord l'actuel.",
     "maitre_inconnu": "Une case « maître » désigne une boîte absente du graphe.",
     "maitre_sur_donnee": "La donnée au centre ne peut pas être cochée comme système maître.",
-    "maitres_invalides": "La liste des systèmes maîtres est invalide."
+    "maitres_invalides": "La liste des systèmes maîtres est invalide.",
+    "assistant_inactif": "L'assistant n'est pas disponible : un schéma ne se refait pas sans lecture. Rien n'a été écrit.",
+    "fichier_non_pris_en_charge": "Ce fichier n'est ni une image png ou jpg, ni une présentation pptx.",
+    "fichier_trop_gros": "Ce fichier est trop gros (5 Mo pour une image, 20 Mo pour une présentation).",
+    "fichier_illisible": "Ce fichier est illisible : vérifiez qu'il n'est pas abîmé.",
+    "diapositive_inconnue": "Cette diapositive n'existe pas dans la présentation.",
+    "diapositive_invalide": "Le numéro de diapositive est invalide.",
+    "diapositive_sans_schema": "Cette diapositive ne contient ni formes à lire ni image : choisissez-en une autre.",
+    "consigne_trop_longue": "La consigne dépasse 500 caractères.",
+    "marques_invalides": "Les marques demandées sont invalides."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

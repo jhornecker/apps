@@ -121,6 +121,38 @@ describe('mise en page par l\'IA (API)', () => {
   })
 })
 
+describe('refaire un schéma depuis un fichier (API)', () => {
+  const png = (octets: number): string => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(octets)]).toString('base64')
+  const boites = [{ cle: 's', nom: 'Portail', type: 'systeme', description: '', technologies: '', position: null }, { cle: 'u', nom: 'Distributeur', type: 'personne', description: '', technologies: '', position: null }]
+  const SORTIE_IMAGE = JSON.stringify({ boites, flux: [{ de: 'u', vers: 's', libelle: 'utilise', technologie: '', mode: null }], marques: [], explication: 'Deux boîtes.' })
+
+  it('POST rebuild-from-file : proposition sans écriture, corps de 2 Mo accepté (plafond propre à la route), 403, 400, 404, assistant inactif', async () => {
+    const { post, get, rendu } = await demarrer(new AssistantFactice([SORTIE_IMAGE]))
+    const r = await post('reconstruireSchemaDepuisFichier', { initiative: 'INI-001', niveau: 'c1', fichier: png(2 * 1024 * 1024), consigne: 'Garde les noms' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ rapprochees: [], marques: {}, explication: 'Deux boîtes.', contenu: { elements: [{ cle: 's' }, { cle: 'u' }] } })
+    expect((await get('/schemas/INI-001/c1')).json()).toEqual({ schema: null })
+    expect(rendu.schemas).toHaveLength(0)
+    expect((await post('reconstruireSchemaDepuisFichier', { initiative: 'INI-001', niveau: 'c1', fichier: png(10) }, 'porteur')).statusCode).toBe(403)
+    for (const corps of [{ initiative: 'INI-001', niveau: 'c1', fichier: png(10), extra: 1 }, { initiative: 'INI-001', niveau: 'c1', fichier: png(10), consigne: 'x'.repeat(501) }, { initiative: 'INI-001', niveau: 'c1', fichier: '' }, { initiative: 'INI-001', niveau: 'c9', fichier: png(10) }, { initiative: 'INI-001', niveau: 'c1', fichier: png(10), diapositive: 0 }]) {
+      expect((await post('reconstruireSchemaDepuisFichier', corps)).statusCode, JSON.stringify(corps)).toBe(400)
+    }
+    expect((await post('reconstruireSchemaDepuisFichier', { initiative: 'INI-099', niveau: 'c1', fichier: png(10) })).statusCode).toBe(404)
+    const sans = await demarrer()
+    const refus = await sans.post('reconstruireSchemaDepuisFichier', { initiative: 'INI-001', niveau: 'c1', fichier: png(10) })
+    expect(refus.statusCode).toBe(400)
+    expect(refus.json()).toMatchObject({ erreur: { detail: 'assistant_inactif' } })
+  })
+
+  it('corps au-delà de 30 Mo : 413 ; image au-delà de 5 Mo : 400 fichier_trop_gros', async () => {
+    const { post } = await demarrer(new AssistantFactice([SORTIE_IMAGE]))
+    expect((await post('reconstruireSchemaDepuisFichier', { initiative: 'INI-001', niveau: 'c1', fichier: 'A'.repeat(31 * 1024 * 1024) })).statusCode).toBe(413)
+    const gros = await post('reconstruireSchemaDepuisFichier', { initiative: 'INI-001', niveau: 'c1', fichier: png(5 * 1024 * 1024 + 1) })
+    expect(gros.statusCode).toBe(400)
+    expect(gros.json()).toMatchObject({ erreur: { detail: 'fichier_trop_gros' } })
+  })
+})
+
 describe('dossier d\'architecture (API)', () => {
   it('génère une photographie versionnée, dégradée sans assistant ; 400, 403, 404, 503', async () => {
     const { post, rendu } = await demarrer()

@@ -229,6 +229,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   regenererSchema: P('/initiatives/:initiative/schemas/:niveau/regenerate'),
   enregistrerSchema: M('/initiatives/:initiative/schemas/:niveau'),
   proposerMiseEnPageSchema: P('/initiatives/:initiative/schemas/:niveau/propose-layout'),
+  reconstruireSchemaDepuisFichier: P('/initiatives/:initiative/schemas/:niveau/rebuild-from-file'),
   retirerCibleSchema: D('/initiatives/:initiative/schemas/:niveau/target'),
   genererDossier: P('/initiatives/:initiative/generate-file'),
 

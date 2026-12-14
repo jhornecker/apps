@@ -100,7 +100,9 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     // Même filtre que le hook de l'API : une personne connectée sans rôle n'atteint que les routes de l'idéation (403 `aucun_role` ailleurs).
     if (rolesDe(personne).length === 0 && !routeSansRole(methode, chemin.slice('/api'.length))) throw erreurHttp(403, 'aucun_role')
-    const { routeur } = await etat
+    const { routeur: routeurPrincipal, routeurImport } = await etat
+    // Import d'une image ou d'une diapo : même route, même code, avec l'assistant et la lecture de diapositive simulés (`import-simule.ts`).
+    const routeur = methode === 'POST' && /^\/api\/initiatives\/[^/]+\/schemas\/[^/]+\/rebuild-from-file$/.test(chemin) ? routeurImport : routeurPrincipal
     try {
       const r = await routeur.appeler(methode, url.slice('/api'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), { utilisateur }, options.headers)
       return corpsOuErreur(r, methode, chemin) as T

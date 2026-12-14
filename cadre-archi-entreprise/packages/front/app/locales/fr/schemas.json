@@ -179,7 +179,8 @@
       "moins": "−",
       "plus": "+",
       "ajuste": "⤢",
-      "plus_boite": "+"
+      "plus_boite": "+",
+      "croix": "×"
     },
     "de_vers": "{de} → {vers}",
     "fil": "Architecture › Modifier le schéma",
@@ -204,7 +205,58 @@
       "Le serveur vérifie vos droits (architecte) puis enregistre ; rien n'est écrit par l'assistant."
     ],
     "mode_non_precise": "Non précisé",
-    "conflit_recharger": "Recharger la dernière version"
+    "conflit_recharger": "Recharger la dernière version",
+    "import": {
+      "bouton": "⇪ Importer une image ou une diapo",
+      "bouton_inactif": "L'assistant n'est pas disponible : l'import d'un fichier est grisé.",
+      "titre": "Refaire depuis un fichier",
+      "aide": "L'assistant lit le schéma et propose un graphe propre. Rien n'est changé tant que vous n'avez pas appliqué.",
+      "fichier": "Fichier",
+      "depot_image": "Déposez une image (png, jpg · {mo} Mo)",
+      "depot_pptx": "ou une présentation (pptx · {mo} Mo)",
+      "choisir": "ou choisissez un fichier",
+      "retirer": "Retirer le fichier",
+      "genre": {
+        "png": "PNG",
+        "jpeg": "JPG",
+        "pptx": "PPTX"
+      },
+      "taille_mo": "{valeur} Mo",
+      "taille_ko": "{valeur} Ko",
+      "diapositives_nombre": "{n} diapositive | {n} diapositives",
+      "diapositive": "Diapositive",
+      "consigne": "Consigne (facultatif)",
+      "consigne_exemple": "Ex. : ignorer les légendes, garder les couleurs comme technologies",
+      "lire": "Lire et proposer",
+      "en_cours": "✦ Lecture en cours…",
+      "fermer": "Fermer",
+      "non_conserve": "Le fichier n'est pas conservé : il est lu puis oublié. La proposition remplacera la face {face} du {niveau} si vous l'appliquez.",
+      "niveau": {
+        "c1": "C1",
+        "c2": "C2"
+      },
+      "proposition": "Proposition de l'assistant",
+      "annonce": "Proposition de l'assistant prête : {boites} boîtes, {flux} flux, en aperçu sur le schéma.",
+      "lu_image": "Lu dans {fichier}.",
+      "lu_diapo": "Lu dans {fichier}, diapositive {n}.",
+      "apercu": "Aperçu sur le schéma, rien n'est enregistré.",
+      "a_lu": "Ce que l'assistant a lu",
+      "compte": "{boites} boîtes, {flux} flux.",
+      "rapprochees": "Rapprochées du référentiel",
+      "rapprochee": "{nom} → {application}",
+      "libres": "Boîtes libres",
+      "libre": "{nom} : aucune application de ce nom. À relier ou laisser libre.",
+      "remplace": "Ce qui sera remplacé",
+      "remplace_texte": "La face {face} du {niveau} : {boites} et {flux} aujourd'hui.",
+      "nb_boites": "{n} boîte | {n} boîtes",
+      "nb_flux": "{n} flux | {n} flux",
+      "apres": "Appliquer se défait avec « Annuler ». Puis « Enregistrer » pour écrire. Sans assistant disponible, le bouton d'import est grisé.",
+      "erreur": {
+        "format": "Ce format n'est pas pris en charge : choisissez une image png ou jpg, ou une présentation pptx.",
+        "trop_gros": "Ce fichier dépasse {mo} Mo.",
+        "lecture": "Ce fichier n'a pas pu être lu par le navigateur."
+      }
+    }
   },
   "version": {
     "genese": {

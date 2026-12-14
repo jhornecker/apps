@@ -403,6 +403,14 @@ const scenarioEditeurSchema = async (jouer: Joueur): Promise<Record<string, Repo
   reponses['proposer_autre'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: actuel, precedente: [{ cle: 'client', x: 40, y: 100 }] })
   reponses['proposer_contenu_invalide'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: { elements: [], relations: [] } })
   reponses['lecteur_refuse_proposer'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: actuel }, 'lecteur')
+  // Importer une image ou une diapo : refus identiques (droit, niveau, initiative, entrée). Le succès et le refus « assistant inactif » diffèrent par construction :
+  // la maquette tourne sur un assistant simulé (voir `import-simule.ts`), le vrai serveur de ce test n'en a pas.
+  const PNG = 'iVBORw0KGgoBAg=='
+  reponses['import_lecteur_refuse'] = await jouer('POST', `${chemin('INI-008')}/rebuild-from-file`, { fichier: PNG }, 'lecteur')
+  reponses['import_initiative_inconnue'] = await jouer('POST', `${chemin('INI-099')}/rebuild-from-file`, { fichier: PNG })
+  reponses['import_niveau_inconnu'] = await jouer('POST', '/initiatives/INI-008/schemas/c9/rebuild-from-file', { fichier: PNG })
+  reponses['import_entree_invalide'] = await jouer('POST', `${chemin('INI-008')}/rebuild-from-file`, { fichier: PNG, extra: 1 })
+  reponses['import_consigne_trop_longue'] = await jouer('POST', `${chemin('INI-008')}/rebuild-from-file`, { fichier: PNG, consigne: 'x'.repeat(501) })
   reponses['lecteur_refuse_retirer'] = await jouer('DELETE', `${chemin('INI-008')}/target`, undefined, 'lecteur')
   reponses['retirer_cible'] = await jouer('DELETE', `${chemin('INI-008')}/target`)
   reponses['lire_sans_cible'] = lu(await jouer('GET', chemin('INI-008')))

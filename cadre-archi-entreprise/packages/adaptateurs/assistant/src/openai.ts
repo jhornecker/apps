@@ -2,7 +2,7 @@ import { err, ok, type Result } from '@cadre/domaine'
 import { NIVEAU_USAGE, type Assistant, type DemandeAssistant, type ErreurAssistant, type NiveauModele, type ReponseAssistant } from '@cadre/application'
 import { z } from 'zod'
 import { posterJson, DELAI_DEFAUT_MS, type Fetch } from './http.ts'
-import { delimiter, type Prompt } from './prompts.ts'
+import { imagesDeDemande, texteDeDemande, type Prompt } from './prompts.ts'
 
 const Reponse = z.object({
   model: z.string().optional(),
@@ -36,7 +36,7 @@ export class AssistantCompatibleOpenAi implements Assistant {
         model: modele,
         messages: [
           { role: 'system', content: prompt.texte },
-          { role: 'user', content: delimiter(demande.donnees) },
+          { role: 'user', content: contenuUtilisateur(demande) },
         ],
         response_format: { type: 'json_schema', json_schema: { name: demande.usage, schema: demande.schemaSortie } },
       },
@@ -51,6 +51,17 @@ export class AssistantCompatibleOpenAi implements Assistant {
       jetonsEntree: lu.data.usage?.prompt_tokens ?? 0, jetonsSortie: lu.data.usage?.completion_tokens ?? 0,
     })
   }
+}
+
+/** Texte seul : une chaîne ; avec images : blocs `text` puis `image_url` (data URL base64). */
+const contenuUtilisateur = (demande: DemandeAssistant): string | readonly Record<string, unknown>[] => {
+  const texte = texteDeDemande(demande)
+  const images = imagesDeDemande(demande)
+  if (images.length === 0) return texte
+  return [
+    { type: 'text', text: texte },
+    ...images.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.type};base64,${Buffer.from(i.octets).toString('base64')}` } })),
+  ]
 }
 
 /** `Authorization: Bearer` pour OpenAI et les passerelles compatibles ; `api-key` seulement pour Azure OpenAI. */
