@@ -32,7 +32,7 @@ const emit = defineEmits<{ choisir: [cle: string] }>()
 .rond { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; border: 3px solid var(--geste); font-size: 1.8rem; color: var(--geste); background: var(--surface); }
 .geste:hover .rond, .geste:focus-visible .rond { background: var(--surface-douce); }
 .aide { font-size: 0.78rem; color: var(--texte-secondaire); }
-.ton-refus { --geste: var(--statut-bloque, #c0392b); }
+.ton-refus { --geste: var(--statut-ecart); }
 .ton-neutre { --geste: var(--couleur-accent); }
 .ton-accord { --geste: var(--statut-conforme); }
 </style>

@@ -52,8 +52,8 @@
   "fusion": {
     "titre": "Fusionner ces deux idées ?",
     "intro": "Choisissez l'idée qui reste. L'autre est archivée avec un renvoi, rien n'est perdu.",
-    "reste": "● {id} reste",
-    "archivee": "○ {id} archivée « fusionnée »",
+    "reste": "{id} reste",
+    "archivee": "{id} archivée « fusionnée »",
     "regroupe": "Ce qui est regroupé",
     "soutiens": "Soutiens : {a} + {b} = {total} (une personne ne compte qu'une fois)",
     "commentaires": "Commentaires : {a} + {b}, avec l'idée d'origine indiquée",
