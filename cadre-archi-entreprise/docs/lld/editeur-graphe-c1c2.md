@@ -22,8 +22,11 @@ par le serveur, tests ciblés à chaque étape.
   changé, et que les boîtes ne se chevauchent pas ; rien n'est écrit. L'architecte applique puis enregistre ; c'est l'enregistrement normal qui écrit.
   Sans assistant, la mise en page classique est rendue.
 - **« Dernière version »** : origine et date de la première version, date et auteur de la dernière, rendus par la lecture.
-- **Flux vers soi-même et flux en double** : déjà refusés par le domaine (`relation_vers_soi`, `relation_dupliquee`) ; le libellé est désormais
-  comparé sans tenir compte des majuscules ni des espaces. Le refus est aussi vérifié à l'enregistrement de la cible.
+- **Schéma libre** (Q1, tranchée par le porteur le 14 décembre : « on ne bloque rien, schéma libre ») : un flux vers soi-même et deux flux
+  identiques ne sont plus refusés, ni par le serveur ni par l'éditeur. Les codes `relation_vers_soi` et `relation_dupliquee` disparaissent des
+  contrôles ; un flux vers soi se dessine en boucle (§ 2.3).
+- **Même composant sur la fiche application** (demande du porteur, 14 décembre) : les schémas C1/C2 de la fiche application, en consultation,
+  sont dessinés par le même composant que l'éditeur (mode lecture), à partir de la même forme de disposition (§ 2.8).
 - Une nouvelle commande `enregistrerSchema` (`PATCH /initiatives/{initiative}/schemas/{niveau}`) remplace l'usage de `regenererSchema` avec un contenu,
   avec un contrôle de version (pas d'écrasement silencieux d'une modification faite entre-temps).
 
@@ -38,7 +41,7 @@ par le serveur, tests ciblés à chaque étape.
 | S5 | Technologies d'une boîte | `technologies` (80 caractères) dans `ElementEdite`, perdu à l'enregistrement | `ElementSchema` n'a pas ce champ |
 | S6 | Mise en page par l'IA | `miseEnPage()` locale (zones, variantes 0 et 1) déguisée en proposition de l'assistant, garde-fou `memesObjets` ; consigne saisie mais non envoyée | Rien |
 | S7 | « Dernière version » | `metaDe()` (`OngletSchemas.vue`) à partir de `origine` et `genereLe` | `genereLe` est écrasé à chaque enregistrement ; l'auteur est seulement `fichierSource.ajoutePar` |
-| S8 | Flux vers soi, flux en double | Refus immédiat au relâcher (`proposerFlux`) et dans le panneau (`erreurNouveauFlux`) | Le domaine refuse `relation_vers_soi` et `relation_dupliquee` (même départ, même arrivée, même libellé exact) |
+| S8 | Flux vers soi, flux en double | Refus immédiat au relâcher (`proposerFlux`) et dans le panneau (`erreurNouveauFlux`) | Le domaine refuse `relation_vers_soi` et `relation_dupliquee`. **Q1 tranchée : plus aucun refus** (schéma libre), côté serveur comme côté éditeur |
 
 Déjà serveur, sans changement : contrôle de cohérence (`erreursSchema`), droit d'architecte, autocomplétion du référentiel (recherche existante, droits
 de lecture), calques TIME, criticité et fin de support (lectures de notation existantes), « Exporter en image » (fait par le navigateur, rien n'est écrit).
@@ -190,6 +193,32 @@ que le front n'a pas migré) rend :
 
 Le front affiche le nom de l'auteur par l'annuaire, comme partout ailleurs. Droits : inchangés (`lireSchema`, tous rôles qui lisent la fiche).
 
+### 2.3 bis Schéma libre (Q1)
+
+- `erreursSchema` ne produit plus `relation_vers_soi` ni `relation_dupliquee`. Restent : clé en double, type interdit au niveau, personne liée à une
+  application, système unique en C1, au moins un conteneur en C2, flux vers une clé inconnue, plafonds (40 boîtes, 80 flux).
+- Disposition : un flux vers soi est une boucle, point de passage `via` au-dessus du coin haut droit de la boîte (départ sur le bord haut, arrivée
+  sur le bord droit) ; plusieurs flux identiques sont décalés comme aujourd'hui les flux d'une même paire.
+- Écart : les flux sont comparés en **multiensemble** (deux flux identiques comptent deux fois ; un seul retiré dans la cible = un flux retiré).
+- Éditeur : `proposerFlux` et `erreurNouveauFlux` ne refusent plus rien (étape G5) ; les textes de refus sont retirés.
+
+### 2.8 Schémas de la fiche application, même composant
+
+Aujourd'hui la fiche application (onglet d'adéquation technique, `SchemasApplication.vue`) dessine ses C1/C2 avec `SchemaSvg`, à partir de
+`schemasEvaluation(graphe)` puis `disposer()` (`application/src/requetes/adequation.ts`). Cible :
+
+- **Lecture commune** : la disposition de la fiche application et celle de l'initiative ont la même forme (`Disposition`). `NoeudDispose` gagne
+  `application` (`AppId` ou nul, défaut nul) pour que les calques (TIME, criticité, fin de support) colorent les boîtes liées des deux fiches ;
+  le service de rendu l'accepte et l'ignore. L'application passe par `dispositionDe` (sans positions : disposition automatique, inchangée).
+- **Graphe de l'application → schéma** (`schemasEvaluation`) : le mode d'un échange est repris sur le flux (`mode`), et une boîte liée à une
+  application du référentiel reçoit sa `stack` en `technologies` (lue par la requête, jointe « · », coupée à 80).
+- **Composant commun** (front) : la toile de l'éditeur (`EditeurSchemaToile`) gagne un mode **lecture** (ni déplacement, ni « + », ni sélection
+  qui modifie) ; un composant `VueSchema` l'enveloppe avec la barre des calques, le zoom, la mini-carte et « Exporter en image ». Il sert à la
+  **consultation** de l'onglet Architecture de l'initiative et aux C1/C2 de la fiche application, à la place de `SchemaSvg` (gardé seulement s'il
+  a d'autres usages, sinon retiré). Les gestes propres à la fiche application (valider le graphe, contradictions, export en slide, « Ouvrir en
+  grand ») restent autour du composant.
+- Les schémas de l'application restent **en consultation** : pas d'édition ni de positions enregistrées pour eux dans ce chantier.
+
 ### 2.7 Sécurité
 
 Droits appliqués par le serveur (action ajoutée à `PERMISSIONS` et à `application/tests/controle-acces.test.ts` pour chaque nouvelle opération).
@@ -212,7 +241,8 @@ modes et une cible (pour montrer l'écart des images 04). Seeds de démo : incha
 | G3 Lecture | `lireSchema` enrichi, chemin cible + alias, `dossier/faits.ts` sur `dispositionDe` ; rendu Python (`technologies`, `mode`) | `requetes/schema.ts`, `dossier/faits.ts`, `services/rendu-python/rendu/modeles.py`, `schemas.py`, `dessin_png.py` | tests de la requête + pytest rendu |
 | G4 IA | `proposerMiseEnPageSchema` (port `Assistant`, garde-fous, mode dégradé) | `application/src/commandes/schemas-mise-en-page.ts` (nouveau), `routes-schemas.ts`, `chemins.ts` | tests avec assistant en mémoire : sortie valide, clé en trop, chevauchement, indisponible |
 | G5 Front | Client `api/schemas.ts`, éditeur branché (positions, cible enregistrée, écart lu, mode et technologies, IA, dernière version, conflit), mentions « simulé » retirées, scénario maquette | `front/app/api/schemas.ts`, `components/schemas/*`, `composables/useEditeurSchema.ts`, `utils/editeur-schema.ts`, `locales/fr/schemas.json`, `maquette/src/scenario-initiatives.ts` | tests socle de l'éditeur, test de concordance maquette / vrai serveur (`maquette/tests/`), build maquette, captures comparées aux 5 PNG |
-| G6 Relecture | Relecture Opus (droits, garde-fous IA, conflit, accessibilité), `pnpm catalogue:api` | — | — |
+| G6 Fiche application | § 2.8 : `NoeudDispose.application`, `schemasEvaluation` (mode, technologies), `adequation.ts` sur `dispositionDe` ; mode lecture de la toile, `VueSchema`, branché dans la consultation de l'initiative et dans `SchemasApplication.vue` | `domaine/src/schemas.ts`, `adequation.ts` (domaine et requête), `rendu-python/rendu/modeles.py`, `front/app/components/schemas/`, `components/notation/SchemasApplication.vue`, `components/fiches/OngletSchemas.vue` | tests de la requête d'adéquation, tests socle des composants, captures des deux fiches |
+| G7 Relecture | Relecture Opus (droits, garde-fous IA, conflit, accessibilité), `pnpm catalogue:api` | — | — |
 
 Fichiers réservés à la refonte d'API que ce lot ne touche pas : `serveur.ts`, `commandes-assistant.ts`, `catalogue.ts`, `routes-aide.ts`,
 `composition.ts` hors l'ajout des deux opérations (une ligne chacune, signalée). `chemins.ts` : trois lignes ajoutées.
@@ -226,6 +256,5 @@ Fichiers réservés à la refonte d'API que ce lot ne touche pas : `serveur.ts`,
 
 ## 6. Questions au porteur (une à la fois)
 
-- **Q1** : deux flux dans le même sens entre les deux mêmes boîtes, avec des libellés différents (par exemple « Commande » et « Annulation »), sont-ils
-  permis ? La maquette les refuse au tracé ; le domaine les accepte aujourd'hui (seul un libellé identique est un doublon) et des schémas générés en
-  contiennent. Recommandé : les **permettre** (refuser seulement le même libellé) ; le tracé ouvre alors le formulaire du nouveau flux.
+- **Q1** : deux flux dans le même sens entre les deux mêmes boîtes, avec des libellés différents, sont-ils permis ? **Tranchée le 14 décembre 2026**
+  par le porteur : « On ne bloque rien, schéma libre ». Aucun refus de flux vers soi ni de flux en double (§ 2.3 bis).

@@ -11,7 +11,7 @@ En tant qu'architecte, je retrouve mon schéma tel que je l'ai rangé, avec les 
 | RG-GRA-01 | Une boîte porte `technologies` (80 caractères) et, si elle a été placée, `x` et `y` (entiers, 0 à 20 000, pas de 10). |
 | RG-GRA-02 | Un flux porte `mode` (`ModeEchange`) ou rien (non précisé). |
 | RG-GRA-03 | Sans aucune position : disposition automatique ; avec positions : boîtes aux positions, celles qui n'en ont pas posées sous la plus basse. |
-| RG-GRA-04 | Flux vers soi refusé ; flux en double (même départ, même arrivée, même libellé sans casse ni espaces) refusé. |
+| RG-GRA-04 | Schéma libre (Q1, 14 décembre) : un flux vers soi (dessiné en boucle) et des flux en double sont permis. |
 | RG-GRA-05 | Écart actuel → cible : boîtes ajoutées, retirées, modifiées ; flux ajoutés, retirés, modifiés ; avec leurs noms ; les positions ne comptent pas. |
 
 ## Critères d'acceptation
