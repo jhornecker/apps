@@ -26,8 +26,8 @@ const circulation = circulationDe(props.donnee, role, t('donnees_maitres.fiche.c
 const depart: EtatSchema = circulation.etat
 const maitres = ref<string[]>([...circulation.maitres])
 const vue: VueSchemaApi = {
-  source: { niveau: 'c2', titre: props.donnee.nom, origine: 'manuel', genereLe: '', face: 'actuel', genese: null, revision: 0, elements: depart.elements.map(({ cle, nom, type, description, application, technologies, x, y }) => ({ cle, nom, type, description, application, technologies, x, y })), relations: depart.relations.map(({ de, vers, libelle, technologie, mode }) => ({ de, vers, libelle, technologie, mode })) },
-  disposition: { largeur: 0, hauteur: 0, perimetre: null, liens: [], noeuds: depart.elements.map((x) => ({ cle: x.cle, nom: x.nom, type: x.type, description: x.description, technologies: x.technologies, application: x.application, interne: false, x: x.x, y: x.y, l: 0, h: 0 })) },
+  source: { niveau: 'c2', titre: props.donnee.nom, origine: 'manuel', genereLe: '', face: 'actuel', genese: null, revision: 0, elements: depart.elements.map((x) => ({ ...x })), relations: depart.relations.map((r) => ({ ...r })) },
+  disposition: { largeur: 0, hauteur: 0, perimetre: null, liens: [], noeuds: [] },
   pptx: null,
   fichierSource: { nom: '', chemin: '', ajoutePar: '', date: '' },
   revision: 0,
@@ -52,13 +52,12 @@ const chargerCalque = async (c: Calque): Promise<void> => {
     calque.value = 'aucun'
   }
 }
-/** Le graphe et les maîtres cochés, comparés à ce qui est gardé dans la session (l'éditeur ne suit que le graphe). */
-const signature = (): string => JSON.stringify([e.actuel.value, [...maitres.value].sort()])
-const enregistreSous = ref(signature())
-const modifie = computed(() => signature() !== enregistreSous.value)
 const consigne = ref('')
 const enregistre = ref(false)
 const choisir = (s: Selection): void => { e.selection.value = s }
+/** Cases « maître » cochées depuis le dernier enregistrement : une modification comme une autre (le composable ne les connaît pas). */
+const maitresEnregistres = ref(JSON.stringify(maitres.value))
+const modifie = computed(() => e.modifieActuel.value || JSON.stringify(maitres.value) !== maitresEnregistres.value)
 const choisie = computed(() => {
   const s = e.selection.value
   return s?.genre === 'boite' && s.cle !== CLE_CENTRE && e.face.value === 'actuel' ? e.actuel.value.elements.find((x) => x.cle === s.cle) ?? null : null
@@ -69,15 +68,22 @@ const basculerMaitre = (cle: string): void => {
 watch(() => maitresDuGraphe(e.actuel.value, maitres.value), (m) => emit('maitres', m), { immediate: true })
 const enregistrer = (): void => {
   enregistrerCirculation(props.donnee.id, { etat: e.actuel.value, maitres: maitres.value })
-  enregistreSous.value = signature()
+  e.placerParDefaut(e.actuel.value)
+  maitresEnregistres.value = JSON.stringify(maitres.value)
   enregistre.value = true
 }
 const toile = ref<InstanceType<typeof EditeurSchemaToile> | null>(null)
 const exporter = (): void => {
   if (toile.value?.svg) exporterSvg(toile.value.svg, props.donnee.nom)
 }
-const retires = computed(() => (e.face.value === 'cible' && e.cible.value ? e.actuel.value.elements.filter((a) => !e.cible.value?.elements.some((c) => c.cle === a.cle)) : []))
-const ajoutes = computed(() => new Set<string>(e.face.value === 'cible' ? (e.ecart.value?.boitesAjoutees ?? []).map((b) => b.cle) : []))
+// Sur la face cible, l'écart dit quoi dessiner en « Retiré » et « Nouveau » (comme l'éditeur des initiatives).
+const surCible = computed(() => (e.face.value === 'cible' ? e.ecart.value : null))
+const retires = computed(() => {
+  const cles = new Set(surCible.value?.boitesRetirees.map((b) => b.cle))
+  return e.actuel.value.elements.filter((a) => cles.has(a.cle))
+})
+const fluxRetires = computed(() => surCible.value?.fluxRetires ?? [])
+const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) => b.cle)))
 </script>
 
 <template>
@@ -204,7 +210,7 @@ const ajoutes = computed(() => new Set<string>(e.face.value === 'cible' ? (e.eca
           :calque="calque"
           :donnees="donnees"
           :retires="retires"
-          :flux-retires="[]"
+          :flux-retires="fluxRetires"
           :ajoutes="ajoutes"
           :zoom="1"
           :titre="donnee.nom"
