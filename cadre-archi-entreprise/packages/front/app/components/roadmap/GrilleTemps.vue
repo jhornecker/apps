@@ -16,6 +16,8 @@ const props = defineProps<{
   enEvidence?: readonly string[]
   /** Lignes basses (une initiative par ligne, UX-E04-F18). */
   serree?: boolean
+  /** Sans la ligne des 24 mois : les trimestres seuls (fiche initiative). */
+  sansMois?: boolean
 }>()
 const { t, locale } = useI18n()
 const mois = computed(() => initialesMois(props.annee, locale.value))
@@ -61,6 +63,7 @@ defineExpose({ zone })
         >{{ t('planning.trimestre_seul', { trimestre: partiesTrimestre(q).trimestre }) }}</span>
       </div>
       <div
+        v-if="!sansMois"
         class="mois"
         aria-hidden="true"
       >

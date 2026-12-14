@@ -65,11 +65,32 @@ const couvertureDe = (niveaux: readonly string[]): CouvertureGap => {
   return niveaux.length > 0 ? 'partiel' : 'aucune'
 }
 
-/** Les enjeux par identifiant, le groupe sans enjeu en dernier. */
-const comparerEnjeux = (a: string | null, b: string | null): number => {
-  if (a === null) return 1
+type RangEnjeu = Readonly<[number, number]>
+const SANS_RANG: RangEnjeu = [Number.MAX_SAFE_INTEGER, 0]
+
+/**
+ * Les enjeux dans l'ordre de l'écran Enjeux : par enjeu stratégique (S1, S2…), avec ses enjeux opérationnels (O1.1, O1.2…) ; les enjeux non rattachés
+ * ensuite (par identifiant) ; le groupe sans enjeu en dernier. `rangs` : rang de chaque enjeu rattaché, calculé comme les codes de l'arbre.
+ */
+const comparerEnjeux = (rangs: ReadonlyMap<string, RangEnjeu>) => (a: string | null, b: string | null): number => {
+  if (a === null) return b === null ? 0 : 1
   if (b === null) return -1
-  return a.localeCompare(b)
+  const [ra, rb] = [rangs.get(a) ?? SANS_RANG, rangs.get(b) ?? SANS_RANG]
+  return ra[0] - rb[0] || ra[1] - rb[1] || a.localeCompare(b)
+}
+
+/** Rang d'un enjeu dans l'arbre : (indice du stratégique, 0 pour lui-même, 1 + indice de l'opérationnel sous lui) ; les non rattachés n'ont pas de rang. */
+const rangsDesEnjeux = (enjeux: readonly { id: string; niveau: string; statut: string; liens: readonly { type: string; cible: unknown }[] }[]): ReadonlyMap<string, RangEnjeu> => {
+  const parId = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const actifs = enjeux.filter((e) => e.statut !== 'abandonne')
+  const strategiques = actifs.filter((e) => e.niveau === 'strategique').toSorted(parId)
+  const rangs = new Map<string, RangEnjeu>()
+  strategiques.forEach((st, i) => {
+    rangs.set(st.id, [i, 0])
+    actifs.filter((e) => e.niveau === 'operationnel' && e.liens.some((l) => l.type === 'repond_a' && l.cible === st.id)).toSorted(parId)
+      .forEach((o, j) => rangs.set(o.id, [i, j + 1]))
+  })
+  return rangs
 }
 
 /** Gaps en lignes (par enjeu), initiatives en colonnes ; calculée à la demande depuis l'index. */
@@ -110,8 +131,9 @@ export const matriceGaps =
       parEnjeu.set(cle, [...(parEnjeu.get(cle) ?? []), { id: g.id, titre: g.titre, statut: g.statut, priorite: g.priorite, couverture, sansInitiative: attend, cellules }])
     }
 
+    const ordreEnjeux = comparerEnjeux(rangsDesEnjeux(enjeux))
     const groupes = [...parEnjeu.entries()]
-      .sort(([a], [b]) => comparerEnjeux(a, b))
+      .sort(([a], [b]) => ordreEnjeux(a, b))
       .map(([cle, lignes]) => ({
         enjeu: cle === null ? null : { id: cle as EnjId, titre: titreEnjeu.get(cle) ?? cle },
         // En tête de leur groupe : les gaps qui attendent une initiative, puis par priorité décroissante, puis par identifiant.

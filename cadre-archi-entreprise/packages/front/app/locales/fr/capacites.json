@@ -32,7 +32,7 @@
       "plusieurs": "plusieurs gaps ouverts"
     }
   },
-  "applis": "{n} applis",
+  "applis": "{n} application | {n} applications",
   "gaps_ouverts": "{n} gap ouvert | {n} gaps ouverts",
   "sans_classement": "sans classement",
   "zone_vide": "Aucun quartier dans cette zone.",
@@ -57,7 +57,8 @@
       "ilot": "îlot",
       "capacite_metier": "capacité métier"
     },
-    "orphelines": "Capacités orphelines"
+    "orphelines": "Capacités orphelines",
+    "cases_violettes": "= {n} case violette sur la carte | = {n} cases violettes sur la carte"
   },
   "vide_titre": "Aucune capacité métier",
   "vide_texte": "Créez d'abord une zone fonctionnelle, puis ses quartiers, ses îlots et leurs capacités métier ; l'import par l'assistant peut aussi proposer cette arborescence à partir d'un document.",
@@ -110,5 +111,6 @@
     "confirmer": "Rattacher"
   },
   "gestes": "Supprimer ou rattacher cette capacité",
-  "fil_ariane": "Capacités englobantes"
+  "fil_ariane": "Capacités englobantes",
+  "redondante_applis": "redondante · {n} applications"
 }

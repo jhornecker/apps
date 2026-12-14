@@ -188,5 +188,30 @@
     "titre": "Équipe de l'initiative",
     "aucune": "Aucune équipe",
     "aide": "Ses lots la reprennent, sauf ceux qui en désignent une autre."
+  },
+  "etat_min": {
+    "non_demarree": "non démarrée",
+    "en_cours": "en cours",
+    "livree": "livrée"
+  },
+  "realisation": {
+    "titre": "Lots de l'initiative",
+    "livres": "{livres} lot livré sur {total} | {livres} lot livré sur {total} | {livres} lots livrés sur {total}",
+    "alerte_rouge": "{n} alerte rouge | {n} alerte rouge | {n} alertes rouges",
+    "prerequis": "prérequis {cible} non tenu",
+    "col": {
+      "lot": "Lot",
+      "etat": "État",
+      "periode": "Période",
+      "equipe": "Équipe",
+      "depend_de": "Dépend de",
+      "livrables": "Livrables"
+    },
+    "sans_periode": "Non datée",
+    "a_la_suite": "à la suite",
+    "aucune": "aucune",
+    "aucun": "aucun",
+    "non_tenu": "non tenu",
+    "ajouter": "+ Ajouter un lot"
   }
 }

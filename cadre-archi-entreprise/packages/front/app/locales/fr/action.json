@@ -16,8 +16,6 @@
     "toucher_application": "Toucher une application",
     "evaluer_regle": "Évaluer une règle",
     "reactiver": "Réactiver l'initiative",
-    "rediger_adr": "Rédiger un ADR",
-    "rediger_adr_assistant": "Rédiger un ADR avec l'assistant",
     "ouvrir_nc": "Ouvrir une non-conformité",
     "ouvrir_exercice": "Ouvrir un exercice",
     "proposer": "Soumettre la décision",
@@ -224,5 +222,7 @@
     "colonne_actions": "Actions",
     "erreur_retrait": "Le lien n’a pas pu être retiré.",
     "creer": "Créer : {objet}"
-  }
+  },
+  "preparer_porte": "Préparer la porte {porte}",
+  "autres": "Autres actions ▾"
 }

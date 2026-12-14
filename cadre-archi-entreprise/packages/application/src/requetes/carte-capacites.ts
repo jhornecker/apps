@@ -151,7 +151,10 @@ export const carteCapacites =
     const noeud = (c: Capacite, unite: boolean): NoeudCapacite => {
       const { agregees, gapsOuverts } = agregerFamille(famille(c), servantesPar, gapsPar)
       const actives = servantes([...agregees.values()])
-      const couverture = couvertureCapacite(actives)
+      const brute = couvertureCapacite(actives)
+      // La redondance ne se dit que d'une unité d'alerte (capacité métier, ou îlot sans capacité métier) : un îlot, un quartier ou une zone qui agrège
+      // deux applications servant des capacités différentes n'est pas redondant (UX-E20, E7).
+      const couverture = brute === 'redondante' && !unite ? 'couverte' : brute
       if (unite) signalerAlertes(c, couverture, actives, gapsOuverts, gapsVises, { sansApplication, redondances, criticiteARisque })
       return { id: c.id, titre: c.titre, criticite: c.criticite, nbApplications: actives.length, couverture, time: classementLePlusSevere(actives), gapsOuverts: gapsOuverts.size }
     }

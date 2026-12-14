@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { actionsVisibles, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
 import { avecGestesDecision } from '~/utils/decision'
+import type { ValidationApi } from '~/utils/validation'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
 const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean }>()
-const emit = defineEmits<{ change: []; modifier: [] }>()
+const emit = defineEmits<{ change: []; modifier: []; ouvrir: [onglet: string] }>()
 const { t } = useI18n()
 const { etat } = useSession()
 const api = useApiObjets()
@@ -28,6 +29,25 @@ watch(
     }
   },
 )
+/**
+ * Initiative (UX-E20) : un seul bouton principal, la prochaine action de gouvernance (« Préparer la porte B ») ; « Modifier » reste à côté et
+ * le reste passe sous « Autres actions ». Les autres types gardent leurs boutons.
+ */
+const estInitiative = computed(() => props.objet.type === 'initiative')
+const prochaine = ref<'a' | 'b' | undefined>(undefined)
+const chargerProchaine = async (): Promise<void> => {
+  if (!estInitiative.value) return
+  try {
+    const v: ValidationApi = await api.lireValidation({ id: props.objet.id })
+    prochaine.value = v.gouvernance.prochaine?.porte
+  } catch {
+    prochaine.value = undefined
+  }
+}
+onMounted(chargerProchaine)
+watch(() => [props.objet.id, props.objet.statut], () => { void chargerProchaine() })
+const menuOuvert = ref(false)
+const choisir = (a: ActionConfig): void => { menuOuvert.value = false; void ouvrir(a) }
 const peutModifier = computed(() => (props.modifiable?.length ?? 0) > 0 && props.enEdition !== true)
 const ouverte = ref<ActionConfig | undefined>(undefined)
 /** Décider : le formulaire porte les gestes annoncés par le serveur (UX-E08-F02, RG-VPB-06) ; s'ils manquent, le serveur refusera à l'envoi. */
@@ -54,11 +74,20 @@ const fait = (resultat?: unknown): void => {
 
 <template>
   <div
-    v-if="visibles.length > 0 || peutModifier"
+    v-if="visibles.length > 0 || peutModifier || (estInitiative && prochaine !== undefined)"
     class="actions"
     role="group"
     :aria-label="t('action.actions')"
   >
+    <button
+      v-if="estInitiative && prochaine !== undefined && !enEdition"
+      type="button"
+      class="principal"
+      data-testid="action-principale"
+      @click="emit('ouvrir', 'gouvernance')"
+    >
+      {{ t('action.preparer_porte', { porte: prochaine.toUpperCase() }) }}
+    </button>
     <button
       v-if="peutModifier"
       ref="boutonModifier"
@@ -68,14 +97,46 @@ const fait = (resultat?: unknown): void => {
     >
       {{ t('edition.bouton') }}
     </button>
-    <button
-      v-for="a in visibles"
-      :key="a.cle"
-      type="button"
-      @click="ouvrir(a)"
+    <div
+      v-if="estInitiative && visibles.length > 0"
+      class="autres"
     >
-      {{ t(`action.titre.${a.cle}`) }}
-    </button>
+      <button
+        type="button"
+        aria-haspopup="true"
+        :aria-expanded="menuOuvert"
+        data-testid="autres-actions"
+        @click="menuOuvert = !menuOuvert"
+      >
+        {{ t('action.autres') }}
+      </button>
+      <ul
+        v-if="menuOuvert"
+        class="menu"
+      >
+        <li
+          v-for="a in visibles"
+          :key="a.cle"
+        >
+          <button
+            type="button"
+            @click="choisir(a)"
+          >
+            {{ t(`action.titre.${a.cle}`) }}
+          </button>
+        </li>
+      </ul>
+    </div>
+    <template v-else-if="!estInitiative">
+      <button
+        v-for="a in visibles"
+        :key="a.cle"
+        type="button"
+        @click="ouvrir(a)"
+      >
+        {{ t(`action.titre.${a.cle}`) }}
+      </button>
+    </template>
     <FormulaireCommande
       v-if="ouverte"
       :key="ouverte.cle"
@@ -97,6 +158,11 @@ const fait = (resultat?: unknown): void => {
 
 <style scoped>
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.principal:hover { color: var(--couleur-sur-accent); opacity: 0.9; }
+.autres { position: relative; }
+.menu { position: absolute; z-index: 5; top: 100%; left: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 14rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }
+.menu button { width: 100%; text-align: left; border: 0; }
 .retour { flex-basis: 100%; margin: 0; color: var(--texte-secondaire); }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }

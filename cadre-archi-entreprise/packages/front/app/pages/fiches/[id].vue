@@ -6,20 +6,15 @@ import type { FicheVue } from '~/utils/fiches/types'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
 import IssueDeIdee from '~/components/idees/IssueDeIdee.vue'
-import OngletBudget from '~/components/budget/OngletBudget.vue'
-import OngletLots from '~/components/fiches/OngletLots.vue'
-import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
-import OngletMisesEnProduction from '~/components/mep/OngletMisesEnProduction.vue'
-import OngletValidation from '~/components/validation/OngletValidation.vue'
 import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
+import OngletsInitiative from '~/components/fiches/OngletsInitiative.vue'
 import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
-import OngletValeur from '~/components/valeur/OngletValeur.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
-import { ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
+import { ongletsFiche } from '~/utils/fiches/onglets'
 import { surSaisieEnregistree, useContextePage } from '~/composables/useContextePage'
 import { declarationFiche } from '~/utils/contexte-page'
 
@@ -56,7 +51,7 @@ const charger = async (): Promise<void> => {
       titre: parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`,
       fil: [
         ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
-        ...(parNom ? [] : [{ libelle: fiche.value.id }]),
+        ...(parNom ? [] : [{ libelle: fiche.value.type === 'initiative' ? fiche.value.titre : fiche.value.id }]),
       ],
     })
   } catch (e) {
@@ -84,9 +79,9 @@ const filVisible = computed(() => fiche.value?.type === 'capacite' && (orpheline
 /** Une capacité métier n'a pas d'enfants possibles : pas de section ; les autres niveaux ont toujours la leur, vide ou non. */
 const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)
 
-const onglets = computed(() => ongletsFiche(fiche.value, t, extensionActive('budget')))
-const onglet = useOngletUrl(id, computed(() => onglets.value.map((o) => o.cle)))
 const type = computed(() => typeDeId(id.value))
+const onglets = computed(() => ongletsFiche(fiche.value, t, extensionActive('budget')))
+const onglet = useOngletUrl(id, computed(() => onglets.value.map((o) => o.cle)), computed(() => type.value === 'initiative'))
 
 // L'assistant connaît la fiche affichée et son onglet (UX-E13-F01) ; quand il enregistre cet objet, la fiche se relit.
 useContextePage(() => (etat.value === 'pret' ? declarationFiche(id.value, onglet.value, onglets.value.find((o) => o.cle === onglet.value)?.libelle ?? null) : null))
@@ -120,18 +115,24 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :orpheline="orpheline"
       :titre="fiche.titre"
     />
-    <FicheBandeau
-      :fiche="fiche"
-      :figee="edition"
-      @change="charger"
-    />
-    <ActionsFiche
-      :objet="fiche.brut"
-      :modifiable="fiche.modifiable"
-      :en-edition="edition"
-      @change="charger"
-      @modifier="edition = true; onglet = 'synthese'"
-    />
+    <div
+      :class="{ 'entete-ini': fiche.type === 'initiative' }"
+    >
+      <FicheBandeau
+        :fiche="fiche"
+        :figee="edition"
+        :avec-titre="fiche.type === 'initiative'"
+        @change="charger"
+      />
+      <ActionsFiche
+        :objet="fiche.brut"
+        :modifiable="fiche.modifiable"
+        :en-edition="edition"
+        @change="charger"
+        @modifier="edition = true; onglet = 'synthese'"
+        @ouvrir="onglet = $event"
+      />
+    </div>
     <BoutonExportSlide
       v-if="!edition && fiche.type === 'instance'"
       commande="exporterSlideInstance"
@@ -160,6 +161,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
     />
     <Onglets
       v-model="onglet"
+      :class="{ 'onglets--edition': edition }"
       :onglets="onglets"
       :etiquette="t('fiche.onglets')"
     >
@@ -175,9 +177,14 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         @annule="edition = false"
         @enregistre="edition = false; charger()"
       />
-      <BlocJurisprudence
-        v-else-if="onglet === 'decisions' && fiche.type === 'initiative'"
-        :id="fiche.id"
+      <OngletsInitiative
+        v-else-if="fiche.type === 'initiative'"
+        :fiche="fiche"
+        :onglet="onglet"
+        :budget="extensionActive('budget')"
+        :exercice-id="exerciceDemande"
+        @change="charger"
+        @retour="onglet = 'synthese'"
       />
       <OngletDecisions
         v-else-if="onglet === 'decisions'"
@@ -192,46 +199,6 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       <OngletsApplication
         v-else-if="['adequation-fonctionnelle', 'adequation-technique'].includes(onglet) && fiche.type === 'application'"
         :id="fiche.id"
-        @change="charger"
-      />
-      <OngletValeur
-        v-else-if="onglet === 'valeur' && fiche.type === 'initiative'"
-        v-bind="propsOngletValeur(fiche)"
-        @change="charger"
-      />
-      <OngletLots
-        v-else-if="onglet === 'lots'"
-        :id="fiche.id"
-      />
-      <OngletPlanning
-        v-else-if="onglet === 'planning' && fiche.type === 'initiative'"
-        :id="fiche.id"
-        @change="charger"
-      />
-      <OngletBudget
-        v-else-if="onglet === 'budget' && fiche.type === 'initiative' && extensionActive('budget')"
-        :id="fiche.id"
-        :exercice-id="exerciceDemande"
-        @change="charger"
-      />
-      <OngletValidation
-        v-else-if="onglet === 'gouvernance' && fiche.type === 'initiative'"
-        :id="fiche.id"
-      />
-      <OngletMisesEnProduction
-        v-else-if="onglet === 'mep' && fiche.type === 'initiative'"
-        :id="fiche.id"
-      />
-      <OngletSchemas
-        v-else-if="onglet === 'schemas'"
-        :id="fiche.id"
-        @change="charger"
-      />
-      <OngletQualification
-        v-else-if="onglet === 'qualification'"
-        :id="fiche.id"
-        :qualification="(fiche.brut['qualification'] ?? {}) as never"
-        :completude="Number(fiche.brut['completude'] ?? 0)"
         @change="charger"
       />
       <OngletCommentaires
@@ -257,5 +224,9 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
 </template>
 
 <style scoped>
+.onglets--edition :deep([role='tablist']) { display: none; }
+.entete-ini > :first-child { flex: 1 1 24rem; min-width: 0; }
+.entete-ini > :last-child { flex: none; }
+.entete-ini { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
 .fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 </style>

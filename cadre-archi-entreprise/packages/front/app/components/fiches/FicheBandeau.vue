@@ -7,7 +7,7 @@ import PastilleChamp from './PastilleChamp.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 
 /** Bandeau de fiche : type, ID, statut et pastilles décrites par la configuration du type. */
-const props = defineProps<{ fiche: FicheVue; /** Pendant la modification de la fiche, les pastilles sont de simples pastilles : un changement relu serait écrasé à l'enregistrement. */ figee?: boolean }>()
+const props = defineProps<{ fiche: FicheVue; /** Initiative (UX-E20) : le titre s'affiche à côté de l'identifiant, sur la même ligne que le statut et les pastilles. */ avecTitre?: boolean; /** Pendant la modification de la fiche, les pastilles sont de simples pastilles : un changement relu serait écrasé à l'enregistrement. */ figee?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
@@ -37,8 +37,17 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
 
 <template>
   <div class="bandeau">
-    <span class="type">{{ t(`fiche.type.${fiche.type}`) }}</span>
+    <span
+      v-if="avecTitre !== true"
+      class="type"
+    >{{ t(`fiche.type.${fiche.type}`) }}</span>
     <IdLink :id="fiche.id" />
+    <h1
+      v-if="avecTitre === true"
+      class="titre"
+    >
+      {{ fiche.titre }}
+    </h1>
     <MenuStatut
       :id="fiche.id"
       :type="fiche.type"
@@ -60,7 +69,7 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       data-test="pastille-origine"
     />
     <PastilleChamp
-      v-for="c in fiche.bandeau"
+      v-for="c in fiche.bandeau.filter((x) => avecTitre !== true || x.format !== 'note10')"
       :key="c.cle"
       :type="fiche.type"
       :objet="fiche.brut"
@@ -76,5 +85,6 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
 
 <style scoped>
 .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.titre { margin: 0; font-size: 1.35rem; }
 .type { color: var(--texte-secondaire); font-size: 0.875rem; }
 </style>

@@ -134,9 +134,16 @@ const apresGap = async (): Promise<void> => {
           v-for="e in arbre.nonRattaches"
           :key="e.id"
         >
-          <NuxtLink :to="lienFiche(e.id)">
-            {{ e.id }} · {{ e.titre }}
+          <NuxtLink
+            :to="lienFiche(e.id)"
+            :title="e.id"
+          >
+            {{ e.titre }}
           </NuxtLink>
+          <Pill
+            :libelle="t('enjeux.a_rattacher_court')"
+            couleur="brouillon"
+          />
         </li>
       </ul>
     </Carte>
@@ -179,5 +186,6 @@ const apresGap = async (): Promise<void> => {
 .espace { flex: 1; }
 .muted { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }
 .message { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); }
-.non-rattaches { margin: 0.5rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; }
+.non-rattaches { margin: 0.5rem 0 0; padding-left: 0; list-style: none; display: grid; gap: 0.4rem; }
+.non-rattaches li { display: flex; align-items: center; gap: 0.6rem; }
 </style>

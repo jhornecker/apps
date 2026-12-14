@@ -28,7 +28,8 @@
     "ajournee": "Ajournée le {date}",
     "refusee": "No-go le {date}",
     "avant_projet_en_cours": "Cadrage en cours · {pourcent} %",
-    "instance_seance": "{instance} · séance du {date}"
+    "instance_seance": "{instance} · séance du {date}",
+    "vous_etes_ici": "Vous êtes ici"
   },
   "confiance": {
     "titre": "Confiance du chiffrage",
@@ -111,7 +112,7 @@
     "charge_transverse": "Charge transverse estimée"
   },
   "avis": {
-    "titre": "Avis de la design authority",
+    "titre": "Avis de la Design Authority",
     "non_demande": "Non demandé",
     "demande": "Demandé · {decision}",
     "rendu": "{avis} · {decision}",
@@ -124,7 +125,6 @@
     "defavorable": "Défavorable"
   },
   "alerte": {
-    "titre": "Alertes de validation",
     "aucune": "Aucune alerte de validation.",
     "rien_bloque": "Rien n'est bloqué : une alerte signale un écart, la décision reste à l'instance.",
     "niveau": {
@@ -132,16 +132,16 @@
       "orange": "Alerte orange"
     },
     "porte_b_sans_avis": {
-      "titre": "Porte B sans avis de la design authority",
-      "detail": "Prérequis de la porte B (RG-GAT-02). Rien n'est bloqué : la porte peut être présentée, l'alerte suit dans le dossier."
+      "titre": "L'avis de la Design Authority n'est pas encore rendu.",
+      "detail": "La porte peut être présentée, l'alerte suivra dans le dossier."
     },
     "chiffrage_non_ferme": {
       "titre": "Chiffrage non fermé",
-      "detail": "Le budget n'est pas donné alors que la porte B est franchie : le chiffrage n'est pas fermé sur les 2 trimestres qui suivent (RG-GAT-03)."
+      "detail": "Le budget n'est pas donné alors que la porte B est franchie : le chiffrage n'est pas fermé sur les 2 trimestres qui suivent."
     },
     "lot_avant_porte_b": {
       "titre": "Lot en construction avant la porte B",
-      "detail": "Un lot est en cours ou placé avant la porte B (RG-GAT-03, RG-LOT-03)."
+      "detail": "Un lot est en cours ou placé avant la porte B."
     },
     "attendus_incomplets_proche": {
       "titre": "Attendus incomplets",
@@ -149,12 +149,13 @@
     },
     "porte_non_tracee": {
       "titre": "Porte non tracée",
-      "detail": "Le cycle est avancé sans décision de porte (RG-GAT-01) : proposez la décision pour tracer la porte."
+      "detail": "Le cycle est avancé sans décision de porte : proposez la décision pour tracer la porte."
     },
     "complexite_a_valider": {
       "titre": "Complexité à valider",
       "detail": "L'assistant a proposé une complexité : elle n'est prise en compte qu'après votre validation."
-    }
+    },
+    "titre": "Alertes"
   },
   "action": {
     "occupe": "Opération en cours…",
@@ -174,5 +175,58 @@
     "a_decrire": "valeur attendue non décrite (conseillée)",
     "requise": "Requise pour franchir la porte B",
     "completer": "Compléter"
+  },
+  "onglet": {
+    "porte_repliee": "repliée car validée",
+    "porte_prochaine": "prochaine porte, dépliée",
+    "porte_ignoree": "non passée",
+    "seance": "Séance",
+    "seance_choisir": "Choisir une séance…",
+    "seance_option": "{instance} du {date}",
+    "seance_aide": "choisie dans le calendrier",
+    "seance_aucune": "Aucune séance planifiée",
+    "avis_prealable": "Avis préalable",
+    "avis_demande": "demandé",
+    "avis_non_demande": "non demandé",
+    "avis_rendu": "rendu",
+    "avis_da_sans_date": "Design Authority",
+    "complexite": "Complexité",
+    "complexite_a_valider": "à valider",
+    "attendus": "Attendus : {fournis} sur {total}",
+    "a_fournir": "à fournir",
+    "auto": "auto",
+    "simule": "simulé",
+    "source": {
+      "calcule": "calculé par Cadre",
+      "lots": "onglet Réalisation",
+      "planning": "onglet Planning et budget",
+      "architecture": "lien dans Architecture"
+    },
+    "dossier": "Préparer le dossier de porte {porte}",
+    "proposer_decision": "Proposer la décision ▾",
+    "decisions": "Décisions",
+    "decisions_ancien": "ex-Décisions",
+    "decision_aucune": "Aucune décision.",
+    "decision_porte": "Porte {porte} · {libelle}",
+    "decision_avis": "Avis d'architecture",
+    "statut": {
+      "acceptee": "Acceptée",
+      "refusee": "Refusée",
+      "ajournee": "Ajournée",
+      "brouillon": "Brouillon",
+      "soumise": "Soumise",
+      "rendue": "Rendue"
+    },
+    "seances": "Séances",
+    "seances_aucune": "Aucune séance liée.",
+    "seance_porte": "porte {porte}",
+    "seance_avis": "avis d'architecture",
+    "comparable": "Décision comparable : ",
+    "issue_le": "{issue} le {date}",
+    "instance_decision": "{instance} · décision",
+    "sep": "·",
+    "confiance_actuelle": "confiance actuelle : {valeur}",
+    "avis_prochaine": "prochaine séance le {date}",
+    "seance_aucune_min": "aucune séance planifiée"
   }
 }
