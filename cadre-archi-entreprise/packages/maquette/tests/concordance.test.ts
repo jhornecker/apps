@@ -28,7 +28,7 @@ import { genererSeedsTemporaires } from '../../api/tests/seeds-generes.ts'
 
 type Reponse = { statut: number; corps: unknown }
 type RoleJoue = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
-type Joueur = (methode: 'GET' | 'POST' | 'PUT', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
+type Joueur = (methode: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
 
 /** Le paramétrage des portefeuilles de la maquette est le fichier des seeds : le vrai serveur le lit tel quel. */
 const FICHIER_PORTEFEUILLES = join(await genererSeedsTemporaires(), 'parametrage', 'portefeuilles.yaml')
@@ -360,6 +360,55 @@ const normaliser = (x: unknown): unknown => {
   return x
 }
 
+/**
+ * Éditeur de graphe C1/C2 (UX-E22-F05) : lire, enregistrer l'actuel puis la cible avec leur révision, conflit de version, écart servi, retrait de la cible,
+ * mise en page proposée (sans assistant : mise en page classique), refus. Joué sur INI-008 (aucun schéma des deux côtés) ; les dates et les pièces jointes,
+ * propres à l'horloge et au stockage de chaque serveur, sont neutralisées.
+ */
+const scenarioEditeurSchema = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const chemin = (ini: string): string => `/initiatives/${ini}/schemas/c2`
+  const boite = (cle: string, nom: string, type: string, application: string | null, technologies: string, x: number | null, y: number | null) => ({ cle, nom, type, description: '', application, technologies, x, y })
+  const actuel = {
+    elements: [boite('client', 'Client', 'personne', null, '', 40, 100), boite('web', 'Portail web', 'application', 'APP-002', '', 410, 40), boite('base', 'Base', 'base', null, 'PostgreSQL', 410, 300)],
+    relations: [
+      { de: 'client', vers: 'web', libelle: 'Commande', technologie: 'HTTPS', mode: null },
+      { de: 'web', vers: 'base', libelle: 'Lit et écrit', technologie: 'JDBC', mode: 'api_synchrone' },
+      { de: 'web', vers: 'web', libelle: 'Rejeu', technologie: '', mode: 'evenement' },
+      { de: 'web', vers: 'web', libelle: 'Rejeu', technologie: '', mode: 'evenement' },
+    ],
+  }
+  const cible = { elements: [...actuel.elements.slice(0, 2), boite('cache', 'Cache', 'base', null, 'Redis', 410, 300)], relations: [actuel.relations[0], { de: 'web', vers: 'cache', libelle: 'Met en cache', technologie: 'Redis', mode: 'batch' }] }
+  const sansPieces = (r: Reponse): Reponse => ({ statut: r.statut, corps: r.statut === 200 ? { ...(r.corps as object), pieces: (r.corps as { pieces: unknown[] }).pieces.length } : r.corps })
+  const lu = (r: Reponse): Reponse => {
+    const c = r.corps as { schema: Record<string, unknown> | null }
+    if (r.statut !== 200 || c.schema === null) return r
+    const { pptx, fichierSource, ...reste } = c.schema
+    return { statut: r.statut, corps: { schema: { ...reste, pptx: pptx !== null, fichierSource: typeof fichierSource } } }
+  }
+  const reponses: Record<string, Reponse> = {}
+  reponses['lire_vide'] = await jouer('GET', chemin('INI-008'))
+  reponses['lire_niveau_inconnu'] = await jouer('GET', '/initiatives/INI-008/schemas/c9')
+  reponses['enregistrer_actuel'] = sansPieces(await jouer('PATCH', chemin('INI-008'), { face: 'actuel', revision: 0, contenu: actuel }))
+  reponses['lire_apres_actuel'] = lu(await jouer('GET', chemin('INI-008')))
+  reponses['enregistrer_conflit'] = await jouer('PATCH', chemin('INI-008'), { face: 'actuel', revision: 0, contenu: actuel })
+  reponses['enregistrer_cible'] = sansPieces(await jouer('PATCH', chemin('INI-008'), { face: 'cible', revision: 0, contenu: cible }))
+  reponses['lire_avec_cible'] = lu(await jouer('GET', chemin('INI-008')))
+  reponses['cible_sans_actuel'] = await jouer('PATCH', chemin('INI-009'), { face: 'cible', revision: 0, contenu: cible })
+  reponses['application_inconnue'] = await jouer('PATCH', chemin('INI-009'), { face: 'actuel', revision: 0, contenu: { ...actuel, elements: [boite('web', 'Portail', 'application', 'APP-999', '', 10, 10)], relations: [] } })
+  reponses['flux_vers_boite_absente'] = await jouer('PATCH', chemin('INI-009'), { face: 'actuel', revision: 0, contenu: { ...actuel, relations: [{ de: 'web', vers: 'absente', libelle: 'x', technologie: '', mode: null }] } })
+  reponses['mode_inconnu'] = await jouer('PATCH', chemin('INI-009'), { face: 'actuel', revision: 0, contenu: { ...actuel, relations: [{ de: 'web', vers: 'base', libelle: 'x', technologie: '', mode: 'synchrone' }] } })
+  reponses['lecteur_refuse_enregistrer'] = await jouer('PATCH', chemin('INI-008'), { face: 'actuel', revision: 1, contenu: actuel }, 'lecteur')
+  reponses['lecteur_lit'] = lu(await jouer('GET', chemin('INI-008'), undefined, 'lecteur'))
+  reponses['proposer'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: actuel, consigne: 'Flux de gauche à droite' })
+  reponses['proposer_autre'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: actuel, precedente: [{ cle: 'client', x: 40, y: 100 }] })
+  reponses['proposer_contenu_invalide'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: { elements: [], relations: [] } })
+  reponses['lecteur_refuse_proposer'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: actuel }, 'lecteur')
+  reponses['lecteur_refuse_retirer'] = await jouer('DELETE', `${chemin('INI-008')}/target`, undefined, 'lecteur')
+  reponses['retirer_cible'] = await jouer('DELETE', `${chemin('INI-008')}/target`)
+  reponses['lire_sans_cible'] = lu(await jouer('GET', chemin('INI-008')))
+  return JSON.parse(JSON.stringify(reponses).replaceAll(/\d{4}-\d{2}-\d{2}/g, '<date>').replaceAll(/documents\/INI-\d+\/\d+\.md/g, '<chemin>')) as Record<string, Reponse>
+}
+
 describe('concordance du faux serveur de la maquette et du vrai serveur', () => {
   it('mêmes refus pour les écritures des écrans Initiatives et Lots', async () => {
     const faux = await scenarioInitiatives(fauxServeur())
@@ -377,6 +426,31 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['dependance_sur_soi_initiative']?.statut).toBe(422)
     expect(vrai['relire_fiche']?.statut).toBe(200)
     expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(2)
+  })
+
+  it('éditeur de graphe C1/C2 : mêmes lectures, mêmes enregistrements (actuel, cible), même conflit de version, mêmes refus et même mise en page proposée', async () => {
+    const faux = await scenarioEditeurSchema(fauxServeur())
+    const vrai = await scenarioEditeurSchema(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    expect(vrai['lire_vide']).toMatchObject({ statut: 200, corps: { schema: null } })
+    expect(vrai['enregistrer_actuel']).toMatchObject({ statut: 200, corps: { revision: 1 } })
+    const apres = (vrai['lire_apres_actuel']?.corps as { schema: { revision: number; cible: unknown; ecart: unknown; source: { elements: { x: number }[] } } }).schema
+    expect(apres).toMatchObject({ revision: 1, cible: null, ecart: null })
+    expect(apres.source.elements[1]?.x).toBe(410)
+    expect(vrai['enregistrer_conflit']).toMatchObject({ statut: 409, corps: { erreur: { code: 'conflit_version', revision: 1 } } })
+    expect(vrai['enregistrer_cible']).toMatchObject({ statut: 200, corps: { revision: 1 } })
+    const avecCible = (vrai['lire_avec_cible']?.corps as { schema: { cible: { revision: number }; ecart: { boitesAjoutees: { nom: string }[]; boitesRetirees: { nom: string }[] } } }).schema
+    expect(avecCible.cible.revision).toBe(1)
+    expect(avecCible.ecart.boitesAjoutees.map((b) => b.nom)).toEqual(['Cache'])
+    expect(avecCible.ecart.boitesRetirees.map((b) => b.nom)).toEqual(['Base'])
+    expect(vrai['cible_sans_actuel']).toMatchObject({ statut: 400, corps: { erreur: { code: 'validation', detail: 'schema_absent' } } })
+    expect(vrai['application_inconnue']).toMatchObject({ statut: 400, corps: { erreur: { detail: 'application_inconnue' } } })
+    expect(vrai['mode_inconnu']?.statut).toBe(400)
+    expect(vrai['lecteur_refuse_enregistrer']?.statut).toBe(403)
+    expect(vrai['proposer']).toMatchObject({ statut: 200, corps: { degrade: true } })
+    expect(vrai['proposer_contenu_invalide']?.statut).toBe(400)
+    expect(vrai['lire_sans_cible']?.corps).toMatchObject({ schema: { cible: null, ecart: null } })
   })
 
   it('même statut d\'orpheline fourni par le serveur sur la fiche d\'une capacité, avant et après rattachement', async () => {

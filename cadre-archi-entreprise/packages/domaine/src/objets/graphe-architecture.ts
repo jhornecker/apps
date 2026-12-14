@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AppId, NcId, RegId } from '../id.ts'
 import { SourceProposition } from '../notation-champs.ts'
-import { CleElement } from '../schemas.ts'
+import { CleElement, ModeEchange } from '../schemas.ts'
 import { DateIso } from '../temps.ts'
 import { Personne } from './commun.ts'
 import { GraviteNc } from './nc.ts'
@@ -13,8 +13,8 @@ import { GraviteNc } from './nc.ts'
 
 export const TypeElementGraphe = z.enum(['acteur', 'systeme_externe', 'conteneur'])
 export type TypeElementGraphe = z.infer<typeof TypeElementGraphe>
-export const ModeEchange = z.enum(['utilisation', 'api_synchrone', 'api_asynchrone', 'commande', 'evenement', 'batch'])
-export type ModeEchange = z.infer<typeof ModeEchange>
+// `ModeEchange` est défini dans `schemas.ts` (partagé avec les relations des schémas C1/C2) et réexporté ici.
+export { ModeEchange } from '../schemas.ts'
 export const ConfianceGraphe = z.enum(['haute', 'moyenne', 'basse'])
 export type ConfianceGraphe = z.infer<typeof ConfianceGraphe>
 /** Vocabulaire repris de `evaluee_sur` (initiative), plus `non_applicable` (RG-EVA-06). */
