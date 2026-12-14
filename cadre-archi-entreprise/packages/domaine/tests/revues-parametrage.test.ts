@@ -42,28 +42,23 @@ describe('paramétrage : revue intermédiaire, issue go_partiel, comité d\'inve
 })
 
 describe('liens : franchit par revue, avis_sur par revue', () => {
-  it('franchit par porte (ancien flux) reste valide et inchangé', () => {
-    expect(Lien.parse({ type: 'franchit', cible: 'INI-009', porte: 'b', issue: 'go' })).toEqual({ type: 'franchit', cible: 'INI-009', porte: 'b', issue: 'go' })
-    expect(Lien.parse({ type: 'franchit', cible: 'INI-009', porte: 'a' })).toEqual({ type: 'franchit', cible: 'INI-009', porte: 'a', issue: null })
-  })
   it('franchit par revue porte l\'issue, le montant et la durée de l\'issue', () => {
     const l = Lien.parse({ type: 'franchit', cible: 'INI-009', revue: 'INI-009-E2', issue: 'reduit', montant: 80000, dureeTrimestres: 2 })
     expect(l).toEqual({ type: 'franchit', cible: 'INI-009', revue: 'INI-009-E2', issue: 'reduit', montant: 80000, dureeTrimestres: 2 })
     expect(Lien.parse({ type: 'franchit', cible: 'INI-009', revue: 'INI-009-E2' })).toMatchObject({ issue: null })
   })
-  it('franchit désigne une porte ou une revue, jamais les deux ni aucune', () => {
+  it('franchit ne désigne plus une porte : le lien `porte` est refusé, sans conversion (Q6), et la revue est requise', () => {
+    expect(Lien.safeParse({ type: 'franchit', cible: 'INI-009', porte: 'b', issue: 'go' }).success).toBe(false)
     expect(Lien.safeParse({ type: 'franchit', cible: 'INI-009', porte: 'b', revue: 'INI-009-E2' }).success).toBe(false)
     expect(Lien.safeParse({ type: 'franchit', cible: 'INI-009' }).success).toBe(false)
   })
-  it('un budget d\'issue ou une issue de revue n\'accompagne pas une porte ; une issue inconnue est refusée', () => {
-    expect(Lien.safeParse({ type: 'franchit', cible: 'INI-009', porte: 'b', issue: 'go', montant: 10 }).success).toBe(false)
-    expect(Lien.safeParse({ type: 'franchit', cible: 'INI-009', porte: 'b', issue: 'confirme' }).success).toBe(false)
+  it('une issue inconnue ou une revue mal formée sont refusées', () => {
     expect(Lien.safeParse({ type: 'franchit', cible: 'INI-009', revue: 'INI-009-E2', issue: 'peut_etre' }).success).toBe(false)
     expect(Lien.safeParse({ type: 'franchit', cible: 'INI-009', revue: 'INI-009-R2' }).success).toBe(false)
   })
-  it('avis_sur accepte la revue que l\'avis éclaire', () => {
+  it('avis_sur désigne la revue que l\'avis éclaire (requise)', () => {
     expect(Lien.parse({ type: 'avis_sur', cible: 'INI-009', revue: 'INI-009-E2' })).toEqual({ type: 'avis_sur', cible: 'INI-009', avis: null, revue: 'INI-009-E2' })
-    expect(Lien.parse({ type: 'avis_sur', cible: 'INI-009' })).toEqual({ type: 'avis_sur', cible: 'INI-009', avis: null })
+    expect(Lien.safeParse({ type: 'avis_sur', cible: 'INI-009' }).success).toBe(false)
   })
   it('le couple décision → initiative reste autorisé et TYPES_LIEN ne change pas', () => {
     expect(TYPES_LIEN.filter((t) => t === 'franchit')).toHaveLength(1)

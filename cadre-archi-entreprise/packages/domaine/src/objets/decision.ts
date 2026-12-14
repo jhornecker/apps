@@ -126,8 +126,8 @@ export const Decision = z.strictObject({
   type: z.literal('decision'),
   typeDecision: TypeDecision,
   statut: StatutDecision,
-  /** Qui préside ou a tranché : texte libre ou personne de l'annuaire (informatif, le droit de rendre reste le rôle décideur). */
-  decideur: PersonneDesignee,
+  /** Qui préside ou a tranché : texte libre ou personne de l'annuaire  ; nul : « décideur à désigner » (informatif, le droit de rendre reste le rôle décideur). */
+  decideur: PersonneDesignee.nullable().default(null),
   /** Instance qui prend la décision ; nul : l'instance par défaut du type de décision (`instanceParDefaut`). */
   typeInstance: TypeInstance.nullable().default(null),
   /** Portefeuille concerné (code paramétré, jamais refusé : un code inconnu est signalé). */

@@ -139,7 +139,7 @@ export type ContexteAlertesRevue = {
  * RG-REV-02 : une revue `b` préparée (non tranchée) alors que la porte A n'est ni franchie ni non passée : `revue_b_avant_a`, sur la revue.
  * RG-REV-19 : un avis de la Design Authority dont la séance est postérieure à celle de la revue : `avis_apres_revue`, sur la revue.
  * RG-REV-27 (Q11, D22) : un lot qui démarre (`en_cours`) hors des lots couverts : `lot_hors_perimetre`, sur le lot ; aucune alerte tant qu'il ne démarre pas.
- * Elle généralise l'ancienne `lot_en_cours_avant_porte_b`, qui reste servie par `alertesValidation` jusqu'à la bascule.
+ * Elle a remplacé l'ancienne `lot_en_cours_avant_porte_b` (`alertesLot` et `alertesValidation` la servent aussi).
  */
 export const alertesRevues = (i: Pick<Initiative, 'validation' | 'revues' | 'lots'>, contexte: ContexteAlertesRevue = {}): readonly AlerteRevue[] => {
   const alertes: AlerteRevue[] = []

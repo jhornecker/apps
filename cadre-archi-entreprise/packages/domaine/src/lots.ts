@@ -163,20 +163,20 @@ export const erreursLots = (initiative: PorteuseDeLots): readonly ErreurMetier[]
   return erreurs
 }
 
-// --- Alerte RG-LOT-03 (jamais bloquante) ---
+// --- Alertes de lot (jamais bloquantes) ---
 
-export const ALERTES_LOT = ['lot_en_cours_avant_porte_b', 'lot_avant_demarrage'] as const
+export const ALERTES_LOT = ['lot_hors_perimetre', 'lot_avant_demarrage'] as const
 export type AlerteLot = (typeof ALERTES_LOT)[number]
 
 /**
- * RG-LOT-03 : un lot passe `en_cours` alors que son initiative n'a pas franchi la porte B (`porteBFranchie` vient du cycle de validation,
- * L4-E10 ; `null` : non évalué, l'alerte est inactive) ; UX-E12-F02 : un lot daté démarre avant son initiative (`avantDemarrage`,
- * `lotsAvantDemarrage`). Jamais bloquantes : aucune commande ne les consulte.
+ * RG-REV-27 (remplace RG-LOT-03 `lot_en_cours_avant_porte_b`) : un lot passe `en_cours` hors des lots couverts par la porte B et les revues intermédiaires
+ * (`horsPerimetre` vient de `lotsCouverts`, UX-E21 ; `null` : non évalué, l'alerte est inactive) ; UX-E12-F02 : un lot daté démarre avant son initiative
+ * (`avantDemarrage`, `lotsAvantDemarrage`). Jamais bloquantes : aucune commande ne les consulte.
  */
 export const alertesLot = (
   lot: Pick<LotInitiative, 'statut'>,
-  contexte: { readonly porteBFranchie: boolean | null; readonly avantDemarrage?: boolean },
+  contexte: { readonly horsPerimetre: boolean | null; readonly avantDemarrage?: boolean },
 ): readonly AlerteLot[] => [
-  ...(lot.statut === 'en_cours' && contexte.porteBFranchie === false ? (['lot_en_cours_avant_porte_b'] as const) : []),
+  ...(lot.statut === 'en_cours' && contexte.horsPerimetre === true ? (['lot_hors_perimetre'] as const) : []),
   ...(contexte.avantDemarrage === true ? (['lot_avant_demarrage'] as const) : []),
 ]

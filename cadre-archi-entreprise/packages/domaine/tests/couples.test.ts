@@ -48,7 +48,7 @@ const ID_PAR_TYPE: Record<TypeObjet, string> = {
 const ATTRIBUTS: Record<string, Record<string, unknown>> = {
   sert: { couverture: 'totale' }, porte_sur: {}, vise: { niveau: 'reduit' }, touche: { nature: 'cree' }, evaluee_sur: { evaluation: 'ecart' },
   decide_pour: { bloquant: true }, inscrit_a: {}, agit_sur: { action: 'cree' }, modifie: { champ: 'time' },
-  accepte: { dateRevue: '2027-06-01' }, franchit: { porte: 'a' }, avis_sur: {}, depend_de: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' }, utilise: { versions: ['22'] }, cite: {},
+  accepte: { dateRevue: '2027-06-01' }, franchit: { revue: 'INI-009-E1' }, avis_sur: { revue: 'INI-009-E1' }, depend_de: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' }, utilise: { versions: ['22'] }, cite: {},
 }
 
 /** `null` : le schéma refuse déjà la cible (un lot ou une décision pour `depend_de`,), donc le lien est refusé. */

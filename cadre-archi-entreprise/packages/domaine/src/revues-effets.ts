@@ -5,7 +5,7 @@ import type { ErreurMetier } from './erreur.ts'
 import type { PersonneDesignee } from './objets/commun.ts'
 import type { Initiative } from './objets/initiative.ts'
 import { err, ok, type Result } from './result.ts'
-import { issueDuType, type IssuePorte, type IssueRevue } from './parametrage-validation.ts'
+import { issueDuType, type IssueDePorte, type IssueRevue } from './parametrage-validation.ts'
 import type { InstantaneRevue, LigneVolet, RevueEngagement } from './revues-engagement.ts'
 import { ATTENDUS_DERIVES, attendusDeriveRevue, statutEffectifAttendu, type ContexteAttendus } from './revues-attendus.ts'
 import { maturiteChiffrageRevues, natureRevue, revueTranchee } from './revues-lecture.ts'
@@ -14,7 +14,7 @@ import { voletBudget, type SyntheseRevue } from './revues-volet.ts'
 import type { DateIso } from './temps.ts'
 import { validationApresPorte, type ValidationInitiative } from './validation.ts'
 
-// Effet d'une revue tranchée (UX-E21, LLD § 2.4) : `appliquerIssueRevue` remplace `appliquerIssuePorte`. Tout est écrit par le code à l'acceptation de la décision, dans la
+// Effet d'une revue tranchée (UX-E21, LLD § 2.4) : `appliquerIssueRevue` (il a remplacé `appliquerIssuePorte`). Tout est écrit par le code à l'acceptation de la décision, dans la
 // même écriture de l'initiative : cycle de validation, budget (par la règle d'ajustement existante, `budget-arbitrage-gestes.ts`), durée, instantané figé. Fonction pure.
 
 /** Ce que l'acceptation apporte : la décision, l'issue, la date, le budget de l'issue du lien `franchit` et ce que l'instantané garde. */
@@ -54,7 +54,7 @@ const impossible = (revue: string, detail: string): ErreurMetier => refusRevue('
  * suspendue ; refusé ne change rien ; suspendu met en pause un projet lancé ; arrêté abandonne.
  */
 export const validationApresRevue = (courante: ValidationInitiative, type: RevueEngagement['type'], issue: IssueRevue): ValidationInitiative => {
-  if (type === 'a' || type === 'b') return validationApresPorte(courante, type, (issue === 'go_partiel' ? 'go' : issue) as IssuePorte)
+  if (type === 'a' || type === 'b') return validationApresPorte(courante, type, (issue === 'go_partiel' ? 'go' : issue) as IssueDePorte)
   if (courante === 'livree' || courante === 'abandonnee') return courante
   if (issue === 'confirme' || issue === 'reduit') return courante === 'suspendue' ? 'en_realisation' : courante
   if (issue === 'suspendu') return 'suspendue'

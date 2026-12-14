@@ -5,7 +5,7 @@ import type { NatureDemande, RevueEngagement } from './revues-engagement.ts'
 import type { MaturiteChiffrage } from './validation.ts'
 
 // Lecture des revues d'une initiative (UX-E21, LLD § 2.2, 2.5 et 2.6) : `revueA`, `revueB`, lots couverts (RG-REV-28), maturité du chiffrage
-// (RG-REV-29), état d'une revue et « porte non passée ». Fonctions pures ; le champ `portes` de l'initiative n'est pas lu ici.
+// (RG-REV-29), état d'une revue et « porte non passée ». Fonctions pures (le champ `portes` de l'initiative n'existe plus).
 
 /** Ce que ces lectures voient de l'initiative. */
 export type InitiativeRevues = Pick<Initiative, 'validation' | 'revues' | 'lots'>

@@ -57,14 +57,14 @@ describe('lot implicite (RG-LOT-02)', () => {
   })
 })
 
-describe('alerte RG-LOT-03 (jamais bloquante)', () => {
-  it('inactive tant que la porte B est inconnue', () => {
-    expect(alertesLot({ statut: 'en_cours' }, { porteBFranchie: null })).toEqual([])
+describe('alerte RG-REV-27 (remplace RG-LOT-03, jamais bloquante)', () => {
+  it('inactive tant que les lots couverts sont inconnus', () => {
+    expect(alertesLot({ statut: 'en_cours' }, { horsPerimetre: null })).toEqual([])
   })
-  it('levée seulement pour un lot en cours dont la porte B n\'est pas franchie', () => {
-    expect(alertesLot({ statut: 'en_cours' }, { porteBFranchie: false })).toEqual(['lot_en_cours_avant_porte_b'])
-    expect(alertesLot({ statut: 'en_cours' }, { porteBFranchie: true })).toEqual([])
-    expect(alertesLot({ statut: 'planifie' }, { porteBFranchie: false })).toEqual([])
+  it('levée seulement pour un lot en cours hors des lots couverts', () => {
+    expect(alertesLot({ statut: 'en_cours' }, { horsPerimetre: true })).toEqual(['lot_hors_perimetre'])
+    expect(alertesLot({ statut: 'en_cours' }, { horsPerimetre: false })).toEqual([])
+    expect(alertesLot({ statut: 'planifie' }, { horsPerimetre: true })).toEqual([])
   })
 })
 

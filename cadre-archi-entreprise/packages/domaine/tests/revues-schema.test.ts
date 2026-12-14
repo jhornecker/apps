@@ -66,11 +66,11 @@ describe('AttenduRevue : forçage', () => {
 })
 
 describe('initiative : revues et compteurRevues', () => {
-  it('défauts : aucune revue, compteur à 0, `portes` conservé', () => {
+  it('défauts : aucune revue, compteur à 0, plus de champ `portes`', () => {
     const i = Initiative.parse(INITIATIVE)
     expect(i.revues).toEqual([])
     expect(i.compteurRevues).toBe(0)
-    expect(i.portes.a.issue).toBeNull()
+    expect('portes' in i).toBe(false)
   })
   it('accepte jusqu\'à 60 revues, pas 61', () => {
     const r = (n: number) => ({ id: `INI-009-E${n}`, type: 'intermediaire', motif: 'budget', creeLe: '2027-01-05', creePar: 'x' })

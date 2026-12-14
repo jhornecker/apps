@@ -4,7 +4,7 @@ import { CodeParametre } from './codes.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
 import { NatureMontant, Pourcentage, SousEnveloppe, StatutBudget, Tj, type ResteAFaire, type RunInitiative } from './budget.ts'
 import { FonctionTransverse } from './objets/exercice.ts'
-import { porteBAtteinte, porteFranchie } from './validation.ts'
+import { porteAtteinteRevues } from './revues-lecture.ts'
 import type { Initiative } from './objets/initiative.ts'
 import { repartirAuPlusFortReste } from './budget-arrondi.ts'
 import { comparerCodes } from './ordre-ids.ts'
@@ -19,7 +19,7 @@ import { comparerCodes } from './ordre-ids.ts'
 /** Les champs de l'initiative que lit le calcul. */
 export type InitiativeMontants = Pick<
   Initiative,
-  'id' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'demarrage' | 'etalement' | 'statutBudget' | 'transversesPct' | 'dateSouhaitee' | 'dureeTrimestres' | 'validation' | 'portes'
+  'id' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'demarrage' | 'etalement' | 'statutBudget' | 'transversesPct' | 'dateSouhaitee' | 'dureeTrimestres' | 'validation' | 'revues'
 > & {
   /** Revue du reste à faire (F14) ; absente ou nulle : le phasage de F02. */
   readonly resteAFaire?: ResteAFaire | null
@@ -526,10 +526,10 @@ export const grouperTransverses = (lignes: readonly LigneTransverse[]): GroupeTr
 
 // --- Cohérence avec les portes ---
 
-/** RG-BUD-15 : `qualifiee` suppose la porte A franchie, `engagee` la porte B atteinte. Jamais bloquant. */
-export const statutBudgetCoherent = (i: Pick<InitiativeMontants, 'statutBudget' | 'validation' | 'portes'>): boolean => {
-  if (i.statutBudget === 'qualifiee') return porteFranchie(i.portes.a)
-  if (i.statutBudget === 'engagee') return porteBAtteinte(i)
+/** RG-BUD-15 : `qualifiee` suppose la porte A atteinte, `engagee` la porte B atteinte ; une porte « non passée » (projet lancé sans revue franchie) compte comme atteinte (B5). Jamais bloquant. */
+export const statutBudgetCoherent = (i: Pick<InitiativeMontants, 'statutBudget' | 'validation' | 'revues'>): boolean => {
+  if (i.statutBudget === 'qualifiee') return porteAtteinteRevues(i, 'a')
+  if (i.statutBudget === 'engagee') return porteAtteinteRevues(i, 'b')
   return true
 }
 

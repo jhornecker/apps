@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PortesInitiative, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, consommationEnveloppe, grouperTransverses, montantsInitiative, trimestresDeExercice, trimestresDuPhasage,
+  bornesDuPhasage, buildParTrimestre, chargeDeLExercice, consommationEnveloppe, grouperTransverses, montantsInitiative, trimestresDeExercice, trimestresDuPhasage,
   type ContexteMontants, type InitiativeMontants, type SousEnveloppe,
 } from '../src/index.ts'
 
@@ -29,7 +29,7 @@ const ini = (p: Partial<InitiativeMontants> = {}): InitiativeMontants => ({
   dateSouhaitee: null,
   dureeTrimestres: null,
   validation: 'idee',
-  portes: PortesInitiative.parse({}),
+  revues: [],
   ...p,
 })
 

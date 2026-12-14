@@ -12,10 +12,6 @@ export const CODES_PORTE = ['a', 'b'] as const
 export const CodePorte = z.enum(CODES_PORTE)
 export type CodePorte = z.infer<typeof CodePorte>
 
-/** Issues d'une porte (A : go, ajourné, no-go ; B : go, go avec réserves, ajourné, no-go). */
-export const IssuePorte = z.enum(['go', 'go_reserves', 'ajourne', 'no_go'])
-export type IssuePorte = z.infer<typeof IssuePorte>
-
 /** Types de revue d'engagement (UX-E21) : A (cadrage), B (lancement de la réalisation) et intermédiaire (sur demande, en cours de projet). */
 export const TYPES_REVUE = ['a', 'b', 'intermediaire'] as const
 export const TypeRevue = z.enum(TYPES_REVUE)
@@ -65,8 +61,8 @@ const parametragePorte = (defaut: ParametragePorte, issuesAjoutees: readonly Iss
     /** Prérequis : un avis d'architecture accepté (porte B par défaut ; `null` explicite : aucun). */
     prerequis: z.enum(['avis_architecture']).nullable().default(defaut.prerequis),
     /**
-     * Trimestres qui suivent la porte dont le chiffrage doit être fermé (spec : 2). **N'est plus lu par les fonctions de revue** (UX-E21 : la durée engagée est
-     * celle de la revue B) ; toléré à la lecture, jamais réécrit par elles ; encore lu par `chiffrageNonFerme` jusqu'à la bascule.
+     * Trimestres qui suivent la porte dont le chiffrage doit être fermé (spec : 2). **N'est plus lu** (UX-E21 : la durée engagée est celle de la revue B) ;
+     * toléré à la lecture d'un fichier client, jamais réécrit.
      */
     trimestresFermes: z.number().int().min(0).max(8).default(defaut.trimestresFermes),
   })
