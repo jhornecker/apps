@@ -173,6 +173,19 @@ describe('masquerBudget', () => {
     expect(JSON.parse(JSON.stringify(entree))).toEqual(copie)
   })
 
+  it('retire le montant des revues d’engagement et des décisions de revue, la durée reste (UX-E21, § 2.10)', () => {
+    const ligne = { montant: 40_000, dureeTrimestres: 2 }
+    const sortie = masquerBudget({
+      type: 'initiative',
+      revues: [{ id: 'INI-001-E1', budgetPropose: { avantVu: ligne, ecart: ligne }, instantane: { volet: { avant: ligne, demande: { ecart: ligne }, accorde: { ecart: ligne }, apres: ligne } } }],
+      decision: { type: 'decision', options: [{ id: 'O2', demande: { ecart: ligne } }], liens: [{ type: 'franchit', cible: 'INI-001', revue: 'INI-001-E1', ...ligne }] },
+    })
+    const texte = JSON.stringify(sortie)
+    expect(texte).not.toContain('40000')
+    expect(texte.match(/"dureeTrimestres":2/g)).toHaveLength(8)
+    expect(texte.match(/"montant":null/g)).toHaveLength(8)
+  })
+
   it('ne touche pas un objet d’un autre type qui porte une clé homonyme', () => {
     const autre = { type: 'decision', id: 'DEC-001', run: 1, demarrage: 'x' }
     expect(masquerBudget(autre)).toEqual(autre)
