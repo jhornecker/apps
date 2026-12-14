@@ -16,3 +16,4 @@
 
 - Les propositions de l'assistant (texte et page citée) : jeu fixe local, aucune IA appelée. Valider écrit la réponse par la commande de qualification existante.
 - Hors périmètre : la même carte sur la fiche application, la ligne « champs demandés » (sponsor), la mention « proposé par l'assistant » gardée après correction (question ouverte du PNG).
+- Simulé manquant : « Saisi » sans nom ni date, le serveur ne stocke pas l’auteur ni la date d’une réponse de qualification (à écrire dans la LLD). États de champ faits sur l’onglet Qualification seulement ; notes de valeur et autres onglets : lot à part après la LLD.

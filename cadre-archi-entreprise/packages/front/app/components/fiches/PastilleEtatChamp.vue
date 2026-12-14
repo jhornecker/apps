@@ -1,35 +1,29 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
-import type { Provenance } from '~/utils/notation'
 
 /**
- * Les trois états d'un champ, mêmes pastilles partout (UX-E26-F03) : calculé par Cadre (non modifiable), proposé par l'assistant (à valider),
- * saisi par une personne (nom et date quand le serveur les donne). Réutilise `PastilleProvenance` de l'Adéquation pour les couleurs.
+ * Les trois états d'un champ, mêmes pastilles partout (UX-E26-F03, PNG a-completer) : calculé par Cadre (gris, non modifiable), proposé par
+ * l'assistant (violet, à valider), saisi par une personne (vert). Rouge réservé aux alertes. Nom et date : seulement quand on les donne.
+ * SIMULÉ MANQUANT : le serveur ne stocke pas l'auteur ni la date d'une réponse de qualification, « Saisi » reste donc seul (à ajouter à la LLD).
  */
 export type EtatChamp = 'calcule' | 'propose' | 'saisi'
 const props = defineProps<{ etat: EtatChamp; par?: string | null; le?: string | null }>()
 const { t } = useI18n()
-const provenance = computed<Provenance>(() => (props.etat === 'calcule' ? 'calcul' : props.etat === 'propose' ? 'assistant' : 'saisi'))
-const suite = computed(() => (props.etat === 'propose' ? [t('a_completer.etat.propose_suite')] : props.etat === 'saisi' ? [props.par, props.le].filter((x): x is string => typeof x === 'string' && x !== '') : []))
+const libelle = computed(() => [t(`a_completer.etat.${props.etat}`), ...(props.etat === 'saisi' ? [props.par, props.le].filter((x): x is string => typeof x === 'string' && x !== '') : [])].join(' · '))
 </script>
 
 <template>
   <span
     class="etat-champ"
+    :class="`etat-champ--${etat}`"
     :data-etat="etat"
-  >
-    <PastilleProvenance
-      :provenance="provenance"
-      :par="par ?? null"
-      :le="le ?? null"
-    />
-    <small v-if="suite.length > 0">{{ suite.join(' · ') }}</small>
-  </span>
+  >{{ libelle }}</span>
 </template>
 
 <style scoped>
-.etat-champ { display: inline-flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
-small { color: var(--texte-secondaire); }
+.etat-champ { display: inline-block; white-space: nowrap; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.etat-champ--calcule { background: var(--surface-douce, #eceff4); color: var(--texte-secondaire); }
+.etat-champ--propose { background: var(--provenance-assistant-fond); color: var(--provenance-assistant-texte); }
+.etat-champ--saisi { background: color-mix(in srgb, var(--statut-conforme) 18%, var(--surface)); color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
 </style>

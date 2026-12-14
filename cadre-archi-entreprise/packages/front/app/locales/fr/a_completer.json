@@ -34,8 +34,9 @@
     "source_cadre": "Données de Cadre"
   },
   "etat": {
-    "valide_par": "Validé par {nom}, le {date}",
-    "propose_suite": "à valider",
-    "calcule": "Calculé par Cadre"
+    "calcule": "Calculé par Cadre",
+    "propose": "Proposé par l'assistant · à valider",
+    "saisi": "Saisi",
+    "valide_par": "Validé par {nom}, le {date}"
   }
 }
