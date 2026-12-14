@@ -29,7 +29,7 @@ const cleFlux = (r: Pick<RelationSchema, 'de' | 'vers' | 'libelle'>): string => 
 const cleBoucle = (r: Pick<RelationSchema, 'de' | 'vers'>): string => `${r.de}>${r.vers}`
 
 /**
- * Écart actuel → cible, fonction pure (rendue par la lecture, jamais stockée). Une boîte se reconnaît à sa clé ; un flux à son
+ * Écart actuel → cible, fonction pure (rendue par la lecture, jamais stockée). Les flux se comparent en multiensemble. Une boîte se reconnaît à sa clé ; un flux à son
  * couple (départ, arrivée, libellé normalisé). Un flux ajouté et un flux retiré de même départ et même arrivée forment un flux
  * modifié (premier trouvé, dans l'ordre des sources) ; un flux gardé dont la technologie ou le mode change l'est aussi.
  * Les positions ne comptent jamais.
@@ -45,19 +45,27 @@ export const ecartSchemas = (actuel: Face, cible: Face): EcartSchemas => {
     de: r.de, vers: r.vers, deNom: nomDans(face, r.de), versNom: nomDans(face, r.vers), libelle: r.libelle, technologie: r.technologie, mode: r.mode,
   })
 
-  const fluxActuel = new Map<string, RelationSchema>()
-  for (const r of actuel.relations) if (!fluxActuel.has(cleFlux(r))) fluxActuel.set(cleFlux(r), r)
-  const fluxCible = new Map<string, RelationSchema>()
-  for (const r of cible.relations) if (!fluxCible.has(cleFlux(r))) fluxCible.set(cleFlux(r), r)
+  // Multiensemble : deux flux identiques comptent deux fois ; les flux de même clé s'apparient dans l'ordre.
+  const parCle = (relations: readonly RelationSchema[]): Map<string, RelationSchema[]> => {
+    const m = new Map<string, RelationSchema[]>()
+    for (const r of relations) m.set(cleFlux(r), [...(m.get(cleFlux(r)) ?? []), r])
+    return m
+  }
+  const fluxActuel = parCle(actuel.relations)
+  const fluxCible = parCle(cible.relations)
 
   const fluxModifies: { avant: FluxNomme; apres: FluxNomme }[] = []
   const nouveaux: RelationSchema[] = []
+  const anciens: RelationSchema[] = []
   for (const [k, apres] of fluxCible) {
-    const avant = fluxActuel.get(k)
-    if (avant === undefined) nouveaux.push(apres)
-    else if (avant.technologie !== apres.technologie || avant.mode !== apres.mode) fluxModifies.push({ avant: nomme(actuel, avant), apres: nomme(cible, apres) })
+    const avant = fluxActuel.get(k) ?? []
+    apres.forEach((c, i) => {
+      const a = avant[i]
+      if (a === undefined) nouveaux.push(c)
+      else if (a.technologie !== c.technologie || a.mode !== c.mode) fluxModifies.push({ avant: nomme(actuel, a), apres: nomme(cible, c) })
+    })
   }
-  const anciens = [...fluxActuel].filter(([k]) => !fluxCible.has(k)).map(([, r]) => r)
+  for (const [k, avant] of fluxActuel) anciens.push(...avant.slice((fluxCible.get(k) ?? []).length))
 
   const appariesAvant = new Set<RelationSchema>()
   const fluxAjoutes: FluxNomme[] = []

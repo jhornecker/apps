@@ -116,16 +116,8 @@ const erreursElement = (niveau: NiveauSchema, e: ContenuSchema['elements'][numbe
 ]
 
 const erreursRelations = (relations: ContenuSchema['relations'], cles: ReadonlySet<string>): readonly string[] => {
-  const erreurs: string[] = []
-  const vues = new Set<string>()
-  for (const r of relations) {
-    if (!cles.has(r.de) || !cles.has(r.vers)) erreurs.push('relation_inconnue')
-    if (r.de === r.vers) erreurs.push('relation_vers_soi')
-    const k = `${r.de}>${r.vers}>${libelleNormalise(r.libelle)}`
-    if (vues.has(k)) erreurs.push('relation_dupliquee')
-    vues.add(k)
-  }
-  return erreurs
+  // Schéma libre : un flux vers soi et deux flux identiques sont permis ; seule une clé inconnue est refusée.
+  return relations.some((r) => !cles.has(r.de) || !cles.has(r.vers)) ? ['relation_inconnue'] : []
 }
 
 // --- Disposition : géométrie unique, dessinée par le front (SVG) et par le service de rendu (pptx, png) -------------
@@ -243,6 +235,17 @@ const lienContourne = (
   return null
 }
 
+/** Flux d'une boîte vers elle-même : boucle par un point de passage au-dessus du coin haut droit (départ au bord haut, arrivée au bord droit). */
+const lienBoucle = (r: SourceSchema['relations'][number], a: NoeudDispose, rang: number): LienDispose => {
+  const decal = rang * 18
+  const via = { x: positif(a.x + a.l + 24 + decal), y: positif(a.y - 24 - decal) }
+  return {
+    de: r.de, vers: r.vers, libelle: r.libelle, technologie: r.technologie, mode: r.mode,
+    x1: positif(a.x + a.l - 30 - decal), y1: positif(a.y), x2: positif(a.x + a.l), y2: positif(a.y + 30 + decal),
+    via, lx: via.x, ly: via.y,
+  }
+}
+
 /** Lien entre deux nœuds posés, décalé perpendiculairement (`rang` parmi `total` relations de la même paire `p`-`q`). */
 const lienDispose = (
   r: SourceSchema['relations'][number], a: NoeudDispose, b: NoeudDispose, p: NoeudDispose, q: NoeudDispose,
@@ -286,6 +289,7 @@ const liensDe = (relations: SourceSchema['relations'], noeuds: readonly NoeudDis
     const k = cleDePaire(r.de, r.vers)
     const rang = groupes.get(k) ?? 0
     groupes.set(k, rang + 1)
+    if (a === b) return [lienBoucle(r, a, rang)]
     const total = relations.filter((s) => cleDePaire(s.de, s.vers) === k).length
     return [lienDispose(r, a, b, p, q, rang, total, noeuds)]
   })

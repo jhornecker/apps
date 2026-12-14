@@ -274,11 +274,21 @@ describe('enregistrerSchema', () => {
     expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: { elements: [el('a', 'systeme'), el('b', 'systeme')], relations: [] } as never })).toMatchObject({ ok: false, erreur: { detail: 'systeme_unique' } })
     expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: { elements: [el('a', 'systeme', { application: 'APP-999' })], relations: [] } as never })).toMatchObject({ ok: false, erreur: { detail: 'application_inconnue' } })
     expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: { elements: [el('a', 'systeme', { x: -1, y: 0 })], relations: [] } as never })).toMatchObject({ ok: false, erreur: { detail: 'source_invalide' } })
-    const doublon = contenuC1({}, [{ de: 'portail', vers: 'crm', libelle: '  LIT ', technologie: '', mode: null }])
-    expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: doublon as never })).toMatchObject({ ok: false, erreur: { detail: 'relation_dupliquee' } })
+    const inconnue = contenuC1({}, [{ de: 'portail', vers: 'zz', libelle: 'Lit', technologie: '', mode: null }])
+    expect(await c({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: inconnue as never })).toMatchObject({ ok: false, erreur: { detail: 'relation_inconnue' } })
     expect(await c({ initiative: INI, niveau: 'c3' as 'c1', face: 'actuel', revision: 0, contenu: contenuC1() as never })).toMatchObject({ ok: false, erreur: { detail: 'niveau_inconnu' } })
     expect(await c({ initiative: INI, niveau: 'c1', face: 'autre' as 'actuel', revision: 0, contenu: contenuC1() as never })).toMatchObject({ ok: false, erreur: { detail: 'face_inconnue' } })
     expect(await pieces(m)).toEqual([])
+  })
+
+  it('schéma libre : accepte un flux vers soi et deux flux identiques', async () => {
+    const { m, deps } = avec(undefined)
+    await poserBase(m)
+    const libre = contenuC1({}, [
+      { de: 'portail', vers: 'portail', libelle: 'Relance', technologie: '', mode: null },
+      { de: 'portail', vers: 'portail', libelle: 'relance', technologie: '', mode: null },
+    ])
+    expect(await cas(deps)({ initiative: INI, niveau: 'c1', face: 'actuel', revision: 0, contenu: libre as never })).toMatchObject({ ok: true })
   })
 
   it('accepte une application liée existante en gardant le nom saisi', async () => {

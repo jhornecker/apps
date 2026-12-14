@@ -19,9 +19,12 @@ describe('erreursSchema', () => {
     expect(erreursSchema('c1', C1)).toEqual([])
     expect(erreursSchema('c2', C2)).toEqual([])
   })
-  it('refuse les clés dupliquées, relations inconnues, vers soi et doublons', () => {
+  it('refuse les clés dupliquées et les relations inconnues, pas les flux vers soi ni en double (schéma libre)', () => {
     const c = { elements: [el('a', 'systeme'), el('a', 'externe')], relations: [rel('a', 'zz'), rel('a', 'a'), rel('a', 'a')] }
-    expect(erreursSchema('c1', c)).toEqual(expect.arrayContaining(['cle_dupliquee', 'relation_inconnue', 'relation_vers_soi', 'relation_dupliquee']))
+    const erreurs = erreursSchema('c1', c)
+    expect(erreurs).toEqual(expect.arrayContaining(['cle_dupliquee', 'relation_inconnue']))
+    expect(erreurs).not.toContain('relation_vers_soi')
+    expect(erreurs).not.toContain('relation_dupliquee')
   })
   it('C1 : un seul système, pas de conteneur', () => {
     expect(erreursSchema('c1', { elements: [el('a', 'externe')], relations: [] })).toContain('systeme_unique')
@@ -143,9 +146,9 @@ describe('champs de l\'éditeur et anciennes sources', () => {
 })
 
 describe('doublon de flux normalisé', () => {
-  it('même libellé aux majuscules et espaces près : relation_dupliquee', () => {
+  it('même libellé aux majuscules et espaces près : permis (schéma libre)', () => {
     const c = { elements: [el('a', 'systeme'), el('b', 'externe')], relations: [rel('a', 'b', 'Envoie  les commandes'), rel('a', 'b', '  envoie les COMMANDES ')] }
-    expect(erreursSchema('c1', c)).toContain('relation_dupliquee')
+    expect(erreursSchema('c1', c)).toEqual([])
   })
   it('libellés différents entre les mêmes boîtes : permis', () => {
     const c = { elements: [el('a', 'systeme'), el('b', 'externe')], relations: [rel('a', 'b', 'Commande'), rel('a', 'b', 'Annulation')] }
@@ -257,5 +260,26 @@ describe('ecartSchemas', () => {
     expect(e.fluxModifies).toHaveLength(1)
     expect(e.fluxModifies[0]?.apres.mode).toBe('batch')
     expect(e.fluxRetires.map((f) => f.libelle)).toEqual(['Envoie'])
+  })
+})
+
+describe('schéma libre : boucle et multiensemble', () => {
+  const c = { elements: [place(el('a', 'systeme'), 0, 0), el('b', 'externe')], relations: [rel('a', 'a', 'Boucle'), rel('a', 'a', 'Boucle'), rel('a', 'b')] }
+  it('un flux vers soi se dessine en boucle au-dessus du coin haut droit, coordonnées positives, les doublons décalés', () => {
+    const liens = dispositionDe({ niveau: 'c1', ...c }).liens.filter((l) => l.de === 'a' && l.vers === 'a')
+    expect(liens).toHaveLength(2)
+    for (const l of liens) {
+      expect(l.via).not.toBeNull()
+      for (const v of [l.x1, l.y1, l.x2, l.y2, l.via?.x ?? 0, l.via?.y ?? 0]) expect(v).toBeGreaterThanOrEqual(0)
+    }
+    expect(liens[0]?.via).not.toEqual(liens[1]?.via)
+    expect(disposer({ niveau: 'c1', ...c }).liens.filter((l) => l.de === l.vers)).toHaveLength(2)
+  })
+  it('écart en multiensemble : un doublon retiré dans la cible est un flux retiré', () => {
+    const cible = { elements: c.elements, relations: [rel('a', 'a', 'Boucle'), rel('a', 'b')] }
+    const e = ecartSchemas(c, cible)
+    expect(e.fluxRetires.map((f) => f.libelle)).toEqual(['Boucle'])
+    expect(e.fluxAjoutes).toEqual([])
+    expect(ecartSchemas(c, c).fluxRetires).toEqual([])
   })
 })
