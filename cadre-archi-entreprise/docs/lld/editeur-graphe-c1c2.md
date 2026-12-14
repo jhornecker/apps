@@ -217,7 +217,7 @@ Aujourd'hui la fiche application (onglet d'adéquation technique, `SchemasApplic
   **consultation** de l'onglet Architecture de l'initiative et aux C1/C2 de la fiche application, à la place de `SchemaSvg` (gardé seulement s'il
   a d'autres usages, sinon retiré). Les gestes propres à la fiche application (valider le graphe, contradictions, export en slide, « Ouvrir en
   grand ») restent autour du composant.
-- Les schémas de l'application restent **en consultation** : pas d'édition ni de positions enregistrées pour eux dans ce chantier.
+- Les schémas de l'application restaient **en consultation** dans ce chantier ; le porteur a demandé ensuite de les modifier aussi : § 2.10.
 
 ### 2.9 Refaire le graphe depuis une image ou une diapositive (demande du porteur, 14 décembre)
 
@@ -255,6 +255,50 @@ l'architecte valide dans l'éditeur, le code écrit** (par `enregistrerSchema`, 
   minute, fichier en base64 dans le corps (plafond de corps propre à la route, 30 Mo ; même plafond dans le BFF, sur le chemin par
   ressource qu'envoie le transport du front). Le fichier n'est jamais journalisé (diagnostic : nombre d'images seulement).
 - **Éditeur** : bouton « Importer une image ou une diapo » dans la barre (dessin à faire valider avant le code : un PNG d'abord).
+
+### 2.10 Schéma propre à l'application (demande du porteur, 14 décembre : « modifier les schémas partout »)
+
+Décisions du porteur (non rouvertes) : schéma **enregistré sur l'application**, une face (pas de cible) ; le premier enregistrement part du schéma
+calculé (genèse « faits ») ; les flux du référentiel apparus depuis la dernière écriture et absents du schéma sont **signalés**, ajoutés seulement au clic ;
+la cible d'une initiative ne remplace jamais ce schéma ; droit d'architecte ; même éditeur, mêmes cœurs. Maquette validée : commit `c80bdc7c`.
+
+- **Stockage** : pièce jointe de l'application `schema-<niveau>-<APP>.source.md`, **même format et même relecture** que l'actuel d'une initiative
+  (`sourceVersMarkdown`, `sourceDepuisMarkdown` : zod strict, règles du niveau, 200 Ko). Choix : une source déjà connue des outils (historique de l'objet,
+  export du référentiel, pièces jointes), pas de nouveau champ ni de nouveau dossier ; le graphe de l'application (`conformite.graphe`) reste la donnée
+  d'évaluation, le schéma est un dessin. **Pas de pptx stocké** : « Exporter en slide » dessine à la demande. Une source illisible (modifiée à la main) est
+  traitée comme absente : la fiche montre le calculé et le prochain enregistrement la remplace (révision 0).
+  Ce nom est **réservé** : `joindreDocument` le refuse sur une application (un porteur aurait sinon posé le schéma sans le droit ni la révision).
+  Le même trou existe pour les sources d'une initiative (la maquette y dépose encore ses sources de démonstration) : à trancher à part.
+- **Flux connus** : `SourceSchema.fluxReferentiel` (facultatif, absent pour une initiative) garde les **empreintes** (`départ>arrivée>libellé normalisé`,
+  `empreinteFlux`, domaine) des flux du schéma calculé au moment de l'écriture. **Flux absents** (`fluxAbsents`, domaine, fonction pure) : flux du schéma
+  calculé dont l'empreinte n'est ni dans le schéma enregistré ni dans `fluxReferentiel`, nommés par les boîtes du calculé (`FluxNomme`, comme l'écart).
+  Un flux retiré à la main était connu : il n'est pas redemandé. Toute écriture remet `fluxReferentiel` à jour (un flux signalé puis non ajouté n'est plus redemandé).
+- **Révision** : comme l'initiative ; `revision` attendue (0 sans source), refus `conflit_version` (409, révision et auteur) avant le rendu puis **sous
+  verrou** (`joindrePiecesGenerees` relit l'application et rejoue le contrôle). Écriture : `origine: manuel`, `genereLe` du jour, genèse recopiée ou posée
+  à `{ faits, aujourd'hui }`, révision + 1.
+- **Lecture** : dans `lireAdequationTechnique` (et son aperçu), `graphe.propres: { c1, c2 }`, nul par niveau sans source ; sinon `{ source, disposition
+  (dispositionDe, positions enregistrées), revision, derniereVersion { genese, le, origine, par }, fluxAbsents }`. `graphe.schemas` reste le calculé
+  (traits « en question », boîtes ajoutées au clic). La fiche dessine `propres[n] ?? schemas[n]`. Geste servi `gestes.schema` (`enregistrerSchemaApplication`).
+- **Commandes** (architecte, `PERMISSIONS` et `controle-acces.test.ts`) :
+
+| Opération | Route | Entrée | Sortie |
+| --- | --- | --- | --- |
+| `enregistrerSchemaApplication` | `PATCH /applications/:id/schemas/:niveau` | `{ revision, contenu }` (256 Ko, 20/min) | `{ source, revision }` |
+| `proposerMiseEnPageSchemaApplication` | `POST /applications/:id/schemas/:niveau/propose-layout` | comme l'initiative (256 Ko, 10/min) | `{ degrade, positions, explication }` |
+| `reconstruireSchemaApplicationDepuisFichier` | `POST /applications/:id/schemas/:niveau/rebuild-from-file` | comme l'initiative (30 Mo, 5/min) | `{ contenu, marques, rapprochees, explication }` |
+
+  Contrôles communs dans cet ordre : droit, `AppId`, niveau, application chargée ; contenu par `contenuEditeurValide` (le même que l'initiative : zod,
+  règles du niveau, applications citées existantes). Mise en page et import appellent les cœurs `proposerMiseEnPage` et `reconstruireSchema` avec
+  l'application comme objet tracé, et le même décodage borné du fichier (`decoderReconstruction`). **Rien n'est écrit par l'IA.** BFF : les deux formes
+  de chemin de l'import (`commandes/reconstruireSchemaApplicationDepuisFichier`, `applications/…/rebuild-from-file`) ont le plafond de 30 Mo.
+- **Export slide** (`exporterSchemaApplication`, tous rôles) : le schéma enregistré s'il existe, sinon le calculé.
+- **Initiative** : aucun lien automatique ; une cible d'initiative ne touche pas la pièce de l'application (test).
+- **Front** : `useSchemaApplication` appelle les trois commandes (`api/notation.ts`), relit la fiche après écriture, affiche erreur et conflit dans
+  l'éditeur ; « Ajouter au schéma » complète le schéma des flux absents **servis** et enregistre avec la révision lue. Concordance maquette / vrai
+  serveur : `scenarioSchemaApplication`.
+- **Étapes** : G9 domaine (`fluxReferentiel`, `empreinteFlux`, `fluxAbsents`) ; G10 application et API (stockage, commandes, lecture, export, droits,
+  catalogue) ; G11 front et maquette ; relecture. Lignes de `commandes-assistant.ts` à demander au fil « Refonte API » : les trois opérations dans
+  `COMMANDES_JAMAIS_PROPOSEES`.
 
 ### 2.7 Sécurité
 

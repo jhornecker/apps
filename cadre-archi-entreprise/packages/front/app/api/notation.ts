@@ -7,6 +7,7 @@ import type {
   ResultatDemandeNotationApi, ResultatImportNotationApi, SyntheseNotationApi,
 } from './notation.types'
 import type { TransportApi } from './transport'
+import type { ElementApi, Niveau, PositionApi, PropositionImportApi, PropositionMiseEnPageApi, RelationApi, SourceApi } from '~/utils/schemas'
 
 /** Client d'API de la notation des applications, des seuils et des évaluations d'architecture (UX-E10-L1 à L6). Seul endroit où ces chemins et ces commandes sont écrits. */
 export const PREFIXES = ['notation/', 'parametrage/notation'] as const
@@ -47,6 +48,14 @@ export const creerApiNotation = (t: TransportApi) => ({
   retenirVerdictsProposesApplication: (e: { id: string; regles?: string[] }): Promise<unknown> => t.ecrire<unknown>('commandes/retenirVerdictsProposesApplication', 'POST', e),
   ecarterVerdictProposeApplication: (e: { id: string; regle: string }): Promise<void> => t.ecrire<undefined>('commandes/ecarterVerdictProposeApplication', 'POST', e),
   exporterSchemaApplication: (e: { id: string; niveau: string }): Promise<FichierExporteApi> => t.ecrire<FichierExporteApi>('commandes/exporterSchemaApplication', 'POST', e),
+  // Schéma propre à l'application (UX-E22-F08) : la lecture est celle de l'onglet d'adéquation technique (`graphe.propres`)
+  /** `revision` est celle lue (0 sans schéma enregistré) : le serveur refuse `conflit_version` (409) si elle a changé. */
+  enregistrerSchemaApplication: (e: { id: string; niveau: Niveau; revision: number; contenu: { elements: ElementApi[]; relations: RelationApi[] } }): Promise<{ source: SourceApi; revision: number }> =>
+    t.ecrire<{ source: SourceApi; revision: number }>('commandes/enregistrerSchemaApplication', 'POST', e),
+  proposerMiseEnPageSchemaApplication: (e: { id: string; niveau: Niveau; contenu: { elements: ElementApi[]; relations: RelationApi[] }; consigne?: string; precedente?: PositionApi[] }): Promise<PropositionMiseEnPageApi> =>
+    t.ecrire<PropositionMiseEnPageApi>('commandes/proposerMiseEnPageSchemaApplication', 'POST', e),
+  reconstruireSchemaApplicationDepuisFichier: (e: { id: string; niveau: Niveau; fichier: string; diapositive?: number; consigne?: string }): Promise<PropositionImportApi> =>
+    t.ecrire<PropositionImportApi>('commandes/reconstruireSchemaApplicationDepuisFichier', 'POST', e),
   // Écritures : notation
   noterApplication: (e: Corps): Promise<void> => t.ecrire<undefined>('commandes/noterApplication', 'POST', e),
   renseignerCriteres: (e: { id: string; nombreUtilisateurs: number | null }): Promise<void> => t.ecrire<undefined>('commandes/renseignerCriteres', 'POST', e),

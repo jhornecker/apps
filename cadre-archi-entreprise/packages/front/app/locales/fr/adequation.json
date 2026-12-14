@@ -151,10 +151,7 @@
     "absents": "{n} flux du référentiel absent du schéma | {n} flux du référentiel absents du schéma",
     "absents_aide": "Le référentiel a changé depuis la dernière version du schéma : rien n'est ajouté sans votre clic.",
     "ajouter_absents": "Ajouter au schéma",
-    "calcule_par": "référentiel",
-    "simule_ia": "Mise en page classique : l'assistant n'est pas appelé pour une application dans la maquette (simulé).",
-    "simule_import": "Refaire depuis un fichier n'est pas encore branché sur les applications (simulé dans la maquette).",
-    "export_calcule": "« Exporter en slide » exporte encore le schéma calculé du référentiel, pas la version modifiée à la main."
+    "calcule_par": "référentiel"
   },
   "fonctionnelle": {
     "metier": "Évaluation métier",

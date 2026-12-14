@@ -159,6 +159,13 @@ export const reconstruireSchema = async (deps: Deps, entree: EntreeReconstruireS
   return ok({ contenu: rapproche.contenu, marques: rendues, rapprochees: rapproche.rapprochees, explication: sortie.explication })
 }
 
+/** Fichier reçu en base64 : taille contrôlée avant le décodage (20 Mo de pptx tiennent en 27 Mo de base64), puis décodé ; jamais stocké. */
+export const decoderReconstruction = (fichier: string): Result<Uint8Array, ErreurCommande> => {
+  if (fichier.length > Math.ceil((PPTX_MAX_OCTETS * 4) / 3) + 8) return refus('fichier', 'fichier_trop_gros')
+  const octets = decoderBase64(fichier)
+  return octets === undefined ? refus('fichier', 'fichier_illisible') : ok(octets)
+}
+
 export type EntreeReconstruireDepuisFichier = {
   initiative: IniId
   niveau: z.infer<typeof NiveauSchema>
@@ -181,11 +188,9 @@ export const reconstruireSchemaDepuisFichier =
     if (!niveau.success) return refus('niveau', 'niveau_inconnu')
     const initiative = await charger(deps.depot, entree.initiative, 'initiative')
     if (!initiative.ok) return initiative
-    // Taille contrôlée avant le décodage : 20 Mo de pptx tiennent en 27 Mo de base64.
-    if (entree.fichier.length > Math.ceil((PPTX_MAX_OCTETS * 4) / 3) + 8) return refus('fichier', 'fichier_trop_gros')
-    const octets = decoderBase64(entree.fichier)
-    if (octets === undefined) return refus('fichier', 'fichier_illisible')
+    const octets = decoderReconstruction(entree.fichier)
+    if (!octets.ok) return octets
     return reconstruireSchema(deps, {
-      auteur: acces.valeur.id, objet: initiative.valeur.id, niveau: niveau.data, fichier: { octets, diapositive: entree.diapositive }, consigne: entree.consigne,
+      auteur: acces.valeur.id, objet: initiative.valeur.id, niveau: niveau.data, fichier: { octets: octets.valeur, diapositive: entree.diapositive }, consigne: entree.consigne,
     })
   }

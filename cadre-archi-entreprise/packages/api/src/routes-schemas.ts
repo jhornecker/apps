@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { FORMATS_DOSSIER, PPTX_MAX_OCTETS } from '@cadre/application'
-import { CleElement, IniId, PieceJointe, ContenuSchema, DateIso, Disposition, NiveauSchema, ModeEchange, OrigineSchema, SourceSchema, ok } from '@cadre/domaine'
+import { AppId, CleElement, IniId, PieceJointe, ContenuSchema, DateIso, Disposition, NiveauSchema, ModeEchange, OrigineSchema, SourceSchema, ok } from '@cadre/domaine'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -77,6 +77,29 @@ export const enregistrerRoutesSchemas = (serveur: FastifyInstance, deps: DepsRou
     strict({ initiative: IniId, niveau: NiveauSchema, fichier: z.string().min(1).max(Math.ceil((PPTX_MAX_OCTETS * 4) / 3) + 8), diapositive: optionnel(z.number().int().min(1).max(1000)), consigne: optionnel(z.string().max(500)) }),
     z.object({ contenu: ContenuSchema, marques: z.record(z.string(), z.array(z.string())), rapprochees: z.array(z.string()), explication: z.string() }),
     (c, e) => c.reconstruireSchemaDepuisFichier({ initiative: e.initiative, niveau: e.niveau, fichier: e.fichier, diapositive: e.diapositive, consigne: e.consigne }),
+    { bodyLimit: 30 * 1024 * 1024, config: limiteStricte(5, 60_000) },
+  )
+  // Schéma propre à une application (UX-E22-F08) : mêmes entrées, mêmes plafonds et mêmes limites que l'initiative ; la lecture est celle de
+  // l'onglet d'adéquation technique (`graphe.propres`)
+  commande(
+    serveur, deps, 'enregistrerSchemaApplication',
+    strict({ id: AppId, niveau: NiveauSchema, revision: z.number().int().min(0), contenu: ContenuSchema }),
+    z.object({ source: SourceSchema, revision: z.number().int() }),
+    (c, e) => c.enregistrerSchemaApplication(e),
+    { bodyLimit: 256 * 1024, config: limiteStricte(20, 60_000) },
+  )
+  commande(
+    serveur, deps, 'proposerMiseEnPageSchemaApplication',
+    strict({ id: AppId, niveau: NiveauSchema, contenu: ContenuSchema, consigne: optionnel(z.string().max(500)), precedente: optionnel(z.array(strict({ cle: CleElement, x: z.number().int().min(0).max(20_000), y: z.number().int().min(0).max(20_000) })).max(40)) }),
+    z.object({ degrade: z.boolean(), positions: z.array(Position), explication: z.string() }),
+    (c, e) => c.proposerMiseEnPageSchemaApplication({ id: e.id, niveau: e.niveau, contenu: e.contenu, consigne: e.consigne, precedente: e.precedente }),
+    { bodyLimit: 256 * 1024, config: limiteStricte(10, 60_000) },
+  )
+  commande(
+    serveur, deps, 'reconstruireSchemaApplicationDepuisFichier',
+    strict({ id: AppId, niveau: NiveauSchema, fichier: z.string().min(1).max(Math.ceil((PPTX_MAX_OCTETS * 4) / 3) + 8), diapositive: optionnel(z.number().int().min(1).max(1000)), consigne: optionnel(z.string().max(500)) }),
+    z.object({ contenu: ContenuSchema, marques: z.record(z.string(), z.array(z.string())), rapprochees: z.array(z.string()), explication: z.string() }),
+    (c, e) => c.reconstruireSchemaApplicationDepuisFichier({ id: e.id, niveau: e.niveau, fichier: e.fichier, diapositive: e.diapositive, consigne: e.consigne }),
     { bodyLimit: 30 * 1024 * 1024, config: limiteStricte(5, 60_000) },
   )
   lecture(serveur, deps, '/initiatives/:initiative/schemas/:niveau', entreeLecture, sortieLecture, lireUnSchema)

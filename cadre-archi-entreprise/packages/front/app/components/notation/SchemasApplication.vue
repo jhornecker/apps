@@ -9,14 +9,19 @@ import VueSchema from '~/components/schemas/VueSchema.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useSchemaApplication } from '~/composables/useSchemaApplication'
 import { useFormat } from '~/composables/useFormat'
+import type { NomsApi } from '~/utils/personnes'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 
 /**
  * Schémas C1 et C2 portés par l'application (UX-E19) : deux sous-onglets, un schéma à la fois sur toute la largeur, « Ouvrir en grand » en plein écran, export en slide.
- * Dessinés par `VueSchema` (la toile de l'éditeur C1/C2 en lecture, UX-E22-F06) à partir de la disposition du serveur. L'état du graphe (brouillon ou validé), ses contradictions ouvertes et
+ * Dessinés par `VueSchema` (la toile de l'éditeur C1/C2 en lecture, UX-E22-F06) à partir de la disposition du serveur : le schéma enregistré sur l'application
+ * s'il existe (UX-E22-F08, « Modifier le schéma », droit d'architecte servi par `gestes.schema`), sinon celui calculé du graphe ; l'export en slide suit la même règle, côté serveur. L'état du graphe (brouillon ou validé), ses contradictions ouvertes et
  * « Valider le schéma » sont des commandes immédiates, hors du brouillon de l'onglet : la fiche se relit ensuite.
  */
-const props = defineProps<{ id: string; /** Nom de l'application : écrit sur le cadre « Système étudié ». */ nom?: string; graphe: AdequationTechniqueApi['graphe']; gestes: AdequationTechniqueApi['gestes'] }>()
+const props = defineProps<{
+  id: string; /** Nom de l'application : écrit sur le cadre « Système étudié ». */ nom?: string; graphe: AdequationTechniqueApi['graphe']; gestes: AdequationTechniqueApi['gestes']
+  /** Noms des auteurs cités (annuaire), pour « Dernière version ». */ noms?: NomsApi
+}>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -24,8 +29,8 @@ const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const niveau = ref<'c1' | 'c2'>('c1')
 const options = computed(() => (['c1', 'c2'] as const).map((n) => ({ cle: n, libelle: t(`adequation.schemas.${n}`) })))
-/** Schéma modifiable de l'application (UX-E22, enregistrement SIMULÉ) : l'enregistré s'il existe, sinon le calculé du référentiel. */
-const schema = useSchemaApplication(props.id, () => props.nom ?? '', () => props.graphe, () => niveau.value)
+/** Schéma modifiable de l'application (UX-E22-F08) : l'enregistré s'il existe, sinon le calculé du référentiel ; une écriture relit la fiche. */
+const schema = useSchemaApplication(props.id, () => props.nom ?? '', () => props.graphe, () => niveau.value, () => props.noms, () => emit('change'))
 const disposition = schema.disposition
 const edition = ref(false)
 const traits = computed(() => (schema.modifie.value ? null : props.graphe.traits[niveau.value]))
@@ -68,7 +73,7 @@ const exporter = async (): Promise<void> => {
           {{ t('adequation.symbole.agrandir') }} {{ t('adequation.schemas.grand') }}
         </button>
         <button
-          v-if="gestes.graphe.permis"
+          v-if="gestes.schema.permis"
           type="button"
           class="bouton petit principal"
           :disabled="!disposition"
@@ -105,7 +110,7 @@ const exporter = async (): Promise<void> => {
       :texte="t('adequation.schemas.vide_texte')"
     />
     <div
-      v-if="schema.absents.value.length > 0 && gestes.graphe.permis"
+      v-if="schema.absents.value.length > 0 && gestes.schema.permis"
       class="absents"
       role="status"
     >
@@ -113,6 +118,7 @@ const exporter = async (): Promise<void> => {
       <button
         type="button"
         class="bouton petit principal"
+        :disabled="schema.occupe.value"
         @click="schema.ajouterAbsents()"
       >
         {{ t('adequation.schemas.ajouter_absents') }}
@@ -123,8 +129,11 @@ const exporter = async (): Promise<void> => {
       class="discret"
     >
       {{ t('adequation.schemas.version', { version: schema.version(niveau) }) }}
-      {{ t('adequation.schemas.export_calcule') }}
     </p>
+    <MessageErreur
+      v-if="!edition"
+      :message="schema.erreur.value"
+    />
     <div class="etat">
       <Pill
         :libelle="graphe.valide && graphe.graphe.valideLe ? t('adequation.schemas.etat_valide', { le: date(graphe.graphe.valideLe) }) : t('adequation.schemas.etat_brouillon')"

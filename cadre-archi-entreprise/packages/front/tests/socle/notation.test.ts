@@ -147,9 +147,9 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     expect(bouton?.attributes('aria-disabled')).toBe('true')
   })
 
-  it('schémas : « Modifier le schéma » (UX-E22) suit le droit d\'architecte servi (geste graphe) ; un lecteur ne le voit pas', () => {
+  it('schémas : « Modifier le schéma » (UX-E22-F08) suit le droit d\'architecte servi (geste schema) ; un lecteur ne le voit pas', () => {
     api(async () => ({}))
-    const texte = (permis: boolean) => mount(SchemasApplication, { props: { id: 'APP-002', graphe: technique.graphe, gestes: { ...technique.gestes, graphe: { permis, raison: 'role' as const } } }, global: global() }).text()
+    const texte = (permis: boolean) => mount(SchemasApplication, { props: { id: 'APP-002', graphe: technique.graphe, gestes: { ...technique.gestes, schema: { permis, raison: 'role' as const } } }, global: global() }).text()
     expect(texte(true)).toContain('Modifier le schéma')
     expect(texte(false)).not.toContain('Modifier le schéma')
   })

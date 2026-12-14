@@ -1,7 +1,7 @@
 // Types de réponse des onglets d'adéquation de la fiche application (UX-E19) : recopiés du contrat serveur (`application/src/requetes/adequation.ts`). Aucune règle ici.
 import type { Geste } from '~/api/communs.types'
 import type { AxeApercu, Criticite, NotationApplication, SignalEcran, TechnologieUtilisee, TimeLigne } from '~/api/notation.types'
-import type { DispositionApi } from '~/utils/schemas'
+import type { DerniereVersionApi, DispositionApi, FluxNommeApi, SourceApi } from '~/utils/schemas'
 import type { GrapheApi, TraitLienApi } from '~/api/graphe.types'
 import type { NomsApi } from '~/utils/personnes'
 
@@ -83,9 +83,14 @@ export type GrapheAdequationApi = {
   valide: boolean
   contradictionsOuvertes: string[]
   echangesEnQuestion: string[]
+  /** Schémas calculés du graphe (référentiel). */
   schemas: { c1: DispositionApi | null; c2: DispositionApi | null }
+  /** Schémas enregistrés sur l'application (UX-E22-F08), nuls tant que rien n'est enregistré. */
+  propres: { c1: SchemaPropreApi | null; c2: SchemaPropreApi | null }
   traits: { c1: TraitLienApi[] | null; c2: TraitLienApi[] | null }
 }
+/** Schéma enregistré d'une application : source, disposition aux positions enregistrées, révision, dernière version et flux du référentiel absents (calculés par le serveur). */
+export type SchemaPropreApi = { source: SourceApi; disposition: DispositionApi; revision: number; derniereVersion: DerniereVersionApi; fluxAbsents: FluxNommeApi[] }
 export type VerdictProposeLuApi = {
   regle: string
   /** Niveau que prendrait le verdict retenu ; `null` : « à confirmer », la règle reste non notée. */
@@ -108,7 +113,7 @@ export type AdequationTechniqueApi = {
   propositionsVerdicts: PropositionsVerdictsLuesApi | null
   avis: AvisGeneralApi | null
   revue: RevueOngletApi
-  gestes: { noter: Geste; graphe: Geste; validerGraphe: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
+  gestes: { noter: Geste; graphe: Geste; validerGraphe: Geste; /** « Modifier le schéma » (UX-E22-F08). */ schema: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
   /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
   noms?: NomsApi
 }

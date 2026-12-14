@@ -12,7 +12,7 @@ export type FaceAEnregistrer = { face: Face; revision: number; contenu: ReturnTy
 /** Demande de mise en page : le contenu courant, la consigne de l'architecte et la proposition précédente (« Autre proposition »). */
 export type DemandeMiseEnPage = { contenu: ReturnType<typeof contenuDe>; consigne: string; precedente: PositionApi[] | null }
 /**
- * Ce que l'éditeur demande à l'objet qu'il édite (initiative : commandes du serveur ; application : SIMULÉ en maquette, `utils/schema-application.ts`).
+ * Ce que l'éditeur demande à l'objet qu'il édite (initiative : commandes de l'initiative ; application : celles de l'application, `useSchemaApplication`).
  * L'enregistrement, lui, sort de l'éditeur par l'événement `enregistrer` : chaque écran l'écrit à sa façon.
  */
 export type PortEditeurSchema = {

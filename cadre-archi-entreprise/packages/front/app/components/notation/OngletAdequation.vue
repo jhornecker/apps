@@ -138,6 +138,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
             :nom="lu.application.titre"
             :graphe="(lu as AdequationTechniqueApi).graphe"
             :gestes="(lu as AdequationTechniqueApi).gestes"
+            :noms="lu.noms"
             @change="relire"
           />
         </template>
