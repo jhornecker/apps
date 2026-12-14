@@ -1,0 +1,372 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useApiNotation } from '~/api/notation'
+import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
+import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
+import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
+import { useEditeurSchema } from '~/composables/useEditeurSchema'
+import { HAUTEUR, LARGEUR, miseEnPage, TYPES_PALETTE, type Calque, type DonneesCalque } from '~/utils/editeur-schema'
+import type { Reference } from '~/utils/references'
+import type { Niveau, VueSchemaApi } from '~/utils/schemas'
+
+/**
+ * Éditeur de schéma C1 / C2 (maquette) : palette, toile, panneau, calques du référentiel, schéma cible, mise en page par
+ * l'assistant. SIMULÉ en maquette : les positions des boîtes (le serveur redessine à l'enregistrement), le schéma cible
+ * (jamais enregistré), le mode d'échange d'un flux, la mise en page « assistant » (calcul local, mêmes garde-fous).
+ * Enregistre par la commande existante (contenu : boîtes et flux) ; le serveur revalide et contrôle le droit d'architecte.
+ */
+const props = defineProps<{ vue: VueSchemaApi; niveau: Niveau; occupe: boolean; erreur: string; meta: string }>()
+const emit = defineEmits<{ enregistrer: [contenu: { elements: unknown[]; relations: unknown[] }]; fermer: [] }>()
+const { t } = useI18n()
+const notation = useApiNotation()
+const e = useEditeurSchema(props.vue, props.niveau)
+
+const calque = ref<Calque>('aucun')
+const donnees = ref<Record<string, DonneesCalque>>({})
+const zoom = ref(1)
+const consigne = ref('')
+const toile = ref<InstanceType<typeof EditeurSchemaToile> | null>(null)
+const recherche = ref('')
+const defile = ref<HTMLElement | null>(null)
+
+const chargerCalque = async (c: Calque): Promise<void> => {
+  calque.value = c
+  if (c === 'aucun') return
+  const liees = new Set(e.courant.value.elements.flatMap((x) => (x.application === null ? [] : [x.application])))
+  try {
+    if (c !== 'fin_support') {
+      const parc = await notation.lireNotationParc({ requete: '' })
+      for (const l of parc.lignes) {
+        if (liees.has(l.application)) donnees.value[l.application] = { ...donnees.value[l.application], fin: donnees.value[l.application]?.fin ?? null, time: l.time.decide ?? l.time.propose, criticite: l.criticite }
+      }
+    } else {
+      await Promise.all([...liees].map(async (id) => {
+        const o = await notation.lireOngletNotation({ id })
+        donnees.value[id] = { time: donnees.value[id]?.time ?? null, criticite: o.application.criticite, fin: o.notation.finDeSupport?.niveau ?? null }
+      }))
+    }
+  } catch {
+    calque.value = 'aucun'
+  }
+}
+
+const retires = computed(() => (e.face.value === 'cible' && e.cible.value ? e.actuel.value.elements.filter((a) => !e.cible.value?.elements.some((c) => c.cle === a.cle)) : []))
+const fluxRetires = computed(() => {
+  if (e.face.value !== 'cible' || e.cible.value === null) return []
+  const cle = (r: { de: string; vers: string; libelle: string }): string => `${r.de}>${r.vers}>${r.libelle}`
+  const gardes = new Set(e.cible.value.relations.map(cle))
+  return e.actuel.value.relations.filter((r) => !gardes.has(cle(r)))
+})
+const ajoutes = computed(() => new Set(e.face.value === 'cible' ? (e.ecart.value?.ajoutes ?? []) : []))
+
+const messages = computed(() => e.erreurs.value.map((c) => t(`schemas.editeur.erreur.${c}`)))
+const enregistrer = (): void => { if (e.erreurs.value.length === 0) emit('enregistrer', e.contenu()) }
+const ajouterReference = (r: Reference): void => {
+  e.ajouterBoite(props.niveau === 'c2' ? 'application' : 'externe', { nom: r.titre, application: r.id })
+  recherche.value = ''
+}
+const proposerIa = (): void => e.proposerMiseEnPage(0)
+
+const exporter = (): void => {
+  const svg = toile.value?.svg
+  if (!svg) return
+  const copie = svg.cloneNode(true) as SVGSVGElement
+  const sources = [svg, ...svg.querySelectorAll('*')]
+  const cibles = [copie, ...copie.querySelectorAll('*')]
+  sources.forEach((s, i) => {
+    const cs = getComputedStyle(s)
+    const c = cibles[i] as SVGElement
+    for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'font-size', 'font-weight', 'font-family']) c.style.setProperty(p, cs.getPropertyValue(p))
+  })
+  copie.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copie)], { type: 'image/svg+xml' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${props.vue.source.titre.replace(/[^\w-]+/g, '_')}.svg`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+const clavier = (ev: KeyboardEvent): void => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); if (ev.shiftKey) e.retablir(); else e.annuler() }
+}
+let ajusteDeja = false
+const largeurDe = (els: readonly { x: number }[]): number => Math.max(960, ...els.map((x) => x.x + LARGEUR + 80))
+const ajuster = (): void => {
+  // Un schéma dessiné par le serveur en une seule rangée serait trop petit : on le range par zones avant d'ajuster.
+  if (!ajusteDeja && largeurDe(e.courant.value.elements) > (defile.value?.clientWidth ?? 0)) e.actuel.value = miseEnPage(props.niveau, e.actuel.value)
+  ajusteDeja = true
+  const largeur = Math.max(960, ...e.courant.value.elements.map((x) => x.x + LARGEUR + 80))
+  const dispo = defile.value?.clientWidth ?? 0
+  zoom.value = dispo > 0 && dispo < largeur ? Math.max(0.5, Math.floor((dispo / largeur) * 10) / 10) : 1
+}
+onMounted(ajuster)
+const mini = computed(() => {
+  const els = e.courant.value.elements
+  const l = Math.max(960, ...els.map((x) => x.x + LARGEUR + 80))
+  const h = Math.max(620, ...els.map((x) => x.y + HAUTEUR + 80))
+  return { l, h }
+})
+</script>
+
+<template>
+  <section
+    class="editeur"
+    :aria-label="t('schemas.editeur.titre')"
+    @keydown="clavier"
+  >
+    <div
+      class="barre"
+      role="toolbar"
+      :aria-label="t('schemas.editeur.outils')"
+    >
+      <div
+        class="segments"
+        role="group"
+        :aria-label="t('schemas.editeur.face')"
+      >
+        <button
+          v-for="f in (['actuel', 'cible'] as const)"
+          :key="f"
+          type="button"
+          :aria-pressed="e.face.value === f"
+          @click="e.basculer(f)"
+        >
+          {{ t(`schemas.editeur.${f}`) }}
+        </button>
+      </div>
+      <span class="etiq">{{ t('schemas.editeur.calque') }}</span>
+      <div
+        class="segments"
+        role="group"
+        :aria-label="t('schemas.editeur.calque')"
+      >
+        <button
+          v-for="c in (['aucun', 'time', 'criticite', 'fin_support'] as const)"
+          :key="c"
+          type="button"
+          :aria-pressed="calque === c"
+          @click="chargerCalque(c)"
+        >
+          {{ t(`schemas.editeur.calques.${c}`) }}
+        </button>
+      </div>
+      <span class="espace" />
+      <button
+        type="button"
+        class="bouton petit"
+        :disabled="!e.peutAnnuler.value"
+        @click="e.annuler()"
+      >
+        {{ t('schemas.editeur.annuler') }}
+      </button>
+      <button
+        type="button"
+        class="bouton petit"
+        :disabled="!e.peutRetablir.value"
+        @click="e.retablir()"
+      >
+        {{ t('schemas.editeur.retablir') }}
+      </button>
+      <button
+        type="button"
+        class="bouton petit"
+        @click="e.miseEnPageClassique()"
+      >
+        {{ t('schemas.editeur.mise_en_page') }}
+      </button>
+      <button
+        type="button"
+        class="bouton petit ia"
+        @click="proposerIa"
+      >
+        {{ t('schemas.editeur.mise_en_page_ia') }}
+      </button>
+      <button
+        type="button"
+        class="bouton petit"
+        @click="exporter"
+      >
+        {{ t('schemas.editeur.exporter') }}
+      </button>
+      <button
+        type="button"
+        class="bouton petit"
+        @click="emit('fermer')"
+      >
+        {{ t('schemas.editeur.fermer') }}
+      </button>
+      <button
+        type="button"
+        class="bouton petit principal"
+        :disabled="occupe || e.erreurs.value.length > 0 || !e.modifie.value"
+        @click="enregistrer"
+      >
+        {{ occupe ? t('action.envoi') : t('schemas.editeur.enregistrer') }}
+      </button>
+    </div>
+    <p
+      v-if="e.face.value === 'cible'"
+      role="status"
+      class="bandeau"
+    >
+      {{ t('schemas.editeur.cible_simulee') }}
+    </p>
+    <ul
+      v-if="messages.length > 0 && e.modifie.value"
+      class="erreurs"
+      role="alert"
+    >
+      <li
+        v-for="m in messages"
+        :key="m"
+      >
+        {{ m }}
+      </li>
+    </ul>
+    <p
+      v-if="erreur"
+      role="alert"
+      class="erreurs"
+    >
+      {{ erreur }}
+    </p>
+
+    <div class="corps">
+      <div class="palette">
+        <h4>{{ t('schemas.editeur.ajouter_boite') }}</h4>
+        <button
+          v-for="x in TYPES_PALETTE[niveau]"
+          :key="x"
+          type="button"
+          :class="['entree', `entree--${x}`]"
+          @click="e.ajouterBoite(x)"
+        >
+          <i aria-hidden="true" />{{ t(`schemas.type.${x}`) }}
+        </button>
+        <p class="aide">
+          {{ t('schemas.editeur.palette_aide') }}
+        </p>
+        <h4>{{ t('schemas.editeur.depuis_referentiel') }}</h4>
+        <ReferenceRecherche
+          id="editeur-ref"
+          v-model="recherche"
+          :types="['application']"
+          @selectionne="ajouterReference"
+        />
+        <p class="aide">
+          {{ t('schemas.editeur.referentiel_aide') }}
+        </p>
+      </div>
+      <div class="zone">
+        <div
+          ref="defile"
+          class="defile"
+        >
+          <EditeurSchemaToile
+            ref="toile"
+            :etat="e.courant.value"
+            :cadre="e.cadre.value"
+            :selection="e.selection.value"
+            :calque="calque"
+            :donnees="donnees"
+            :retires="retires"
+            :flux-retires="fluxRetires"
+            :ajoutes="ajoutes"
+            :zoom="zoom"
+            :titre="vue.source.titre"
+            :lecture-seule="false"
+            @choisir="e.selection.value = $event"
+            @commencer="e.marquer()"
+            @deplacer="e.deplacer"
+            @relier="e.proposerFlux"
+            @supprimer="e.supprimerSelection()"
+          />
+        </div>
+        <div
+          class="zoom"
+          role="group"
+          :aria-label="t('schemas.editeur.zoom')"
+        >
+          <button
+            type="button"
+            :aria-label="t('schemas.editeur.zoom_moins')"
+            @click="zoom = Math.max(0.5, Math.round((zoom - 0.1) * 10) / 10)"
+          >
+            {{ t('schemas.editeur.sym.moins') }}
+          </button>
+          <span>{{ Math.round(zoom * 100) }} %</span>
+          <button
+            type="button"
+            :aria-label="t('schemas.editeur.zoom_plus')"
+            @click="zoom = Math.min(2, Math.round((zoom + 0.1) * 10) / 10)"
+          >
+            {{ t('schemas.editeur.sym.plus') }}
+          </button>
+          <button
+            type="button"
+            :aria-label="t('schemas.editeur.zoom_ajuste')"
+            @click="ajuster()"
+          >
+            {{ t('schemas.editeur.sym.ajuste') }}
+          </button>
+        </div>
+        <svg
+          class="mini"
+          aria-hidden="true"
+          :viewBox="`0 0 ${String(mini.l)} ${String(mini.h)}`"
+        >
+          <rect
+            v-for="x in e.courant.value.elements"
+            :key="x.cle"
+            :x="x.x"
+            :y="x.y"
+            :width="LARGEUR"
+            :height="HAUTEUR"
+            rx="10"
+          />
+        </svg>
+      </div>
+      <EditeurSchemaPanneau
+        v-model:consigne="consigne"
+        :editeur="e"
+        :niveau="niveau"
+        :meta="meta"
+      />
+    </div>
+    <p class="aide pied">
+      {{ t('schemas.editeur.simule') }}
+    </p>
+  </section>
+</template>
+
+<style scoped>
+.editeur { display: grid; gap: 0.5rem; }
+.barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon) var(--rayon) 0 0; background: var(--surface); }
+.espace { flex: 1; }
+.etiq { color: var(--texte-secondaire); font-size: 0.875rem; }
+.segments { display: inline-flex; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); overflow: hidden; }
+.segments button { font: inherit; font-size: 0.875rem; padding: 0.25rem 0.7rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
+.segments button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.ia { border-color: var(--statut-nuance); color: var(--statut-nuance); font-weight: 600; }
+.bandeau { margin: 0; padding: 0.4rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); font-size: 0.875rem; }
+.erreurs { margin: 0; padding: 0.4rem 0.75rem 0.4rem 1.75rem; color: var(--statut-ecart); font-size: 0.875rem; }
+.corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; min-height: 40rem; border: 1px solid var(--bordure); border-top: 0; border-radius: 0 0 var(--rayon) var(--rayon); background: var(--surface); }
+.palette { min-width: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
+.palette h4 { margin: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
+.entree { box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 0.6rem; font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; text-align: start; }
+.entree:hover { border-color: var(--couleur-accent); background: var(--surface-douce); }
+.entree i { width: 1.4rem; height: 1rem; border: 1.5px solid var(--couleur-accent); border-radius: 4px; background: var(--surface-douce); }
+.entree--application i { background: var(--couleur-accent); }
+.entree--composant i { background: color-mix(in srgb, var(--couleur-accent) 70%, var(--surface)); }
+.entree--externe i { border-color: var(--texte-secondaire); background: var(--surface-douce); }
+.aide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
+.pied { margin-top: 0.25rem; }
+.zone { position: relative; min-width: 0; background-image: radial-gradient(var(--bordure) 1px, transparent 1px); background-size: 20px 20px; }
+.defile { overflow: auto; max-height: 44rem; height: 100%; }
+.zoom { position: absolute; left: 0.75rem; bottom: 0.75rem; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.35rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); font-size: 0.875rem; }
+.zoom button { font: inherit; border: 0; background: none; padding: 0.15rem 0.45rem; cursor: pointer; color: var(--texte); }
+.mini { position: absolute; right: 0.75rem; bottom: 0.75rem; width: 9rem; height: 5.5rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface-douce); pointer-events: none; }
+.mini rect { fill: var(--couleur-accent); opacity: 0.55; }
+@media (max-width: 1100px) { .corps { grid-template-columns: 1fr; } .palette, .zone { border-inline-end: 0; } }
+</style>
