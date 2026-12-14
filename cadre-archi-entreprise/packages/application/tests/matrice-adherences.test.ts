@@ -113,6 +113,15 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
     expect(difficile.bandeau).toMatchObject({ conflitsOuverts: 1 })
     expect((await lireMatriceAdherences(m.deps)({ portee: 'nimporte' as 'toutes' })).ok).toBe(false)
   })
+  it('un arbitrage soumis (dépendance non tenue) met ses initiatives « en difficulté » et compte au bandeau', async () => {
+    const m = monde()
+    await decor(m)
+    await m.poser(objets.adr({ id: 'DEC-023', typeDecision: 'arbitrage', statut: 'soumise', taches: [], liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }, { type: 'decide_pour', cible: 'INI-002', bloquant: false, requisAvant: null }] }))
+    const r = await lireMatriceAdherences(m.deps)({ portee: 'en_difficulte' })
+    if (!r.ok) throw new Error('matrice attendue')
+    expect(r.valeur.initiatives.map((i) => i.id)).toEqual(['INI-001', 'INI-002'])
+    expect(r.valeur.bandeau.conflitsOuverts).toBe(1)
+  })
   it('en portée « non qualifiées », le serveur ne sert que les adhérences à traiter (pas la qualifiée entre deux initiatives gardées), sans dépendances', async () => {
     const m = monde()
     await decor(m)

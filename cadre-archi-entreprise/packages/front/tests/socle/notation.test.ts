@@ -147,6 +147,11 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     expect(bouton?.attributes('aria-disabled')).toBe('true')
   })
 
+  it('retenue : une note retenue égale à la proposée se range sous « = proposée »', () => {
+    const lu = { ...technique, choix: '3', apercu: { ...technique.apercu, options: [{ valeur: 'proposee', note: 3, mode: 'proposee' }, { valeur: '4', note: 4, mode: 'forcee' }] } } as unknown as typeof technique
+    expect(brouillonAdequationDe(lu, 'technique').retenue).toBe('proposee')
+  })
+
   it('saisie : seuls les champs changés partent ; N/A sans raison envoyé tel quel (le serveur refuse)', () => {
     const avant = brouillonAdequationDe(technique, 'technique')
     expect(saisieAdequationDe(avant, avant, 'technique')).toEqual({ criteres: { dette: 'moyenne', stabilite: 'bonne' } })

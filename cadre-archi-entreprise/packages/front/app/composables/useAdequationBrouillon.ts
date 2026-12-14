@@ -38,13 +38,21 @@ const ESPACES = new RegExp('[\\s\\u00a0\\u202f]', 'g')
 
 const estTechnique = (lu: LuAdequation): lu is AdequationTechniqueApi => 'conformite' in lu
 
+/** Valeur du sélecteur « Retenue » : une note saisie égale à la proposée se range sous l'option « = proposée ». */
+const retenueCourante = (lu: LuAdequation): string => {
+  if (lu.choix === null || lu.choix === undefined) return ''
+  const options = lu.apercu.options
+  if (options.some((o) => o.valeur === lu.choix)) return lu.choix
+  return options.find((o) => String(o.note) === lu.choix)?.valeur ?? lu.choix
+}
+
 export const brouillonAdequationDe = (lu: LuAdequation, volet: Volet): BrouillonAdequation => {
   const b: BrouillonAdequation = {
     criticite: lu.application.criticite,
     utilisateurs: !estTechnique(lu) && lu.utilisateurs !== null ? String(lu.utilisateurs) : '',
     criteres: Object.fromEntries(CRITERES[volet].map((c) => [c, (lu.criteres as Record<string, { valeur: string } | null>)[c]?.valeur ?? ''])),
     verdicts: {}, raisons: {}, familles: {}, globale: { note: '', motif: '' },
-    retenue: lu.choix ?? '', motifRetenue: '', avis: lu.avis?.texte ?? '',
+    retenue: retenueCourante(lu), motifRetenue: '', avis: lu.avis?.texte ?? '',
   }
   if (estTechnique(lu)) {
     for (const f of lu.conformite.familles) {
