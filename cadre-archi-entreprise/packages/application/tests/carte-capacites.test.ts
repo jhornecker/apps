@@ -82,9 +82,9 @@ describe('CarteCapacites : agrégation vers les ancêtres', () => {
     expect(n['CAP-32']).toMatchObject({ nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 2 })
     expect(n['CAP-33']).toMatchObject({ couverture: 'couverte', time: 'eliminate', criticite: 'haute' })
   })
-  it('un îlot agrège ses capacités métier (applications distinctes, TIME le plus sévère, gaps)', async () => {
+  it('un îlot agrège ses capacités métier (applications distinctes, TIME le plus sévère, gaps) sans être dit redondant : la redondance est réservée à la capacité métier', async () => {
     const n = await noeuds()
-    expect(n['CAP-20']).toMatchObject({ nbApplications: 3, couverture: 'redondante', time: 'migrate', gapsOuverts: 0 })
+    expect(n['CAP-20']).toMatchObject({ nbApplications: 3, couverture: 'couverte', time: 'migrate', gapsOuverts: 0 })
     expect(n['CAP-21']).toMatchObject({ nbApplications: 0, couverture: 'sans_application', gapsOuverts: 2 })
   })
   it('une application qui sert l\'îlot et sa capacité métier compte une fois, avec sa meilleure couverture', async () => {

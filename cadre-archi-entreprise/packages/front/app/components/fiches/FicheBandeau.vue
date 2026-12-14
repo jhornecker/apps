@@ -7,7 +7,7 @@ import PastilleChamp from './PastilleChamp.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 
 /** Bandeau de fiche : type, ID, statut et pastilles décrites par la configuration du type. */
-const props = defineProps<{ fiche: FicheVue; /** Pendant la modification de la fiche, les pastilles sont de simples pastilles : un changement relu serait écrasé à l'enregistrement. */ figee?: boolean }>()
+const props = defineProps<{ fiche: FicheVue; /** Initiative (UX-E20) : le titre s'affiche à côté de l'identifiant, sur la même ligne que le statut et les pastilles. */ avecTitre?: boolean; /** Pendant la modification de la fiche, les pastilles sont de simples pastilles : un changement relu serait écrasé à l'enregistrement. */ figee?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
@@ -32,14 +32,31 @@ const libelleBandeau = (c: FicheVue['bandeau'][number]): string => {
   const base = c.format === 'note10' ? t('fiche.bandeau_champ', { champ: t(`fiche.champ.${c.cle}`), valeur: formater(c) }) : formater(c)
   return c.cle === 'time' && ecartTime.value ? `${base} ${t('adequation.symbole.point_median')} ${t('adequation.synthese.ecart_time')}` : base
 }
+/** Décision de porte proposée et pas encore rendue (UX-E21) : la pastille dit « À trancher », le menu de statut revient une fois la décision rendue. */
+const aTrancher = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && (props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise') && props.figee !== true)
 const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.hierarchie?.orpheline === true)
 </script>
 
 <template>
   <div class="bandeau">
-    <span class="type">{{ t(`fiche.type.${fiche.type}`) }}</span>
+    <span
+      v-if="avecTitre !== true"
+      class="type"
+    >{{ t(`fiche.type.${fiche.type}`) }}</span>
     <IdLink :id="fiche.id" />
+    <h1
+      v-if="avecTitre === true"
+      class="titre"
+    >
+      {{ fiche.titre }}
+    </h1>
+    <Pill
+      v-if="aTrancher"
+      couleur="attente"
+      :libelle="t('revue.decision.a_trancher')"
+    />
     <MenuStatut
+      v-else
       :id="fiche.id"
       :type="fiche.type"
       :statut="fiche.statut"
@@ -60,7 +77,7 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       data-test="pastille-origine"
     />
     <PastilleChamp
-      v-for="c in fiche.bandeau"
+      v-for="c in fiche.bandeau.filter((x) => avecTitre !== true || x.format !== 'note10')"
       :key="c.cle"
       :type="fiche.type"
       :objet="fiche.brut"
@@ -76,5 +93,6 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
 
 <style scoped>
 .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.titre { margin: 0; font-size: 1.35rem; }
 .type { color: var(--texte-secondaire); font-size: 0.875rem; }
 </style>

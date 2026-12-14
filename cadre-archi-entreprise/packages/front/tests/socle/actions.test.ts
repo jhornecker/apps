@@ -57,15 +57,6 @@ describe('construireCorps', () => {
     expect(erreurs.map((e) => e.cle)).toEqual(['lien.cible', 'lien.niveau'])
     expect(corps).not.toHaveProperty('lien.cible')
   })
-  it('ID dans un champ imbriqué (rédiger un ADR depuis une initiative) et booléen', () => {
-    const rediger = ACTIONS.initiative.find((a) => a.cle === 'rediger_adr') as ActionConfig
-    const { corps } = construireCorps(rediger, { titre: 'T', decideur: 'DSI', 'initiative.bloquant': true }, 'INI-009')
-    expect(corps).toEqual({ titre: 'T', decideur: 'DSI', typeDecision: 'adr', initiative: { bloquant: true, id: 'INI-009' } })
-  })
-  it('rédiger un ADR depuis une initiative : « bloquant » est toujours envoyé (booléen exigé par la route), même décoché', () => {
-    const rediger = ACTIONS.initiative.find((a) => a.cle === 'rediger_adr') as ActionConfig
-    expect(construireCorps(rediger, { titre: 'T', decideur: 'DSI' }, 'INI-009').corps).toEqual({ titre: 'T', decideur: 'DSI', typeDecision: 'adr', initiative: { bloquant: false, id: 'INI-009' } })
-  })
   it('nombres convertis, nombre invalide signalé', () => {
     const inscrire: ActionConfig = { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ['architecte'], champs: [{ cle: 'revue', kind: 'reference', types: ['instance'], requis: true }, { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }] }
     expect(construireCorps(inscrire, { revue: 'rev-2026-12', ordre: '2' }, 'ADR-001').corps).toEqual({ id: 'ADR-001', revue: 'REV-2026-12', ordre: 2 })

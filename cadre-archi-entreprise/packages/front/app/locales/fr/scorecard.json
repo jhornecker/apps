@@ -17,7 +17,15 @@
     "nature": "Nature de la valeur",
     "attendue": "Valeur attendue",
     "horizon": "Horizon",
-    "horizon_mois": "{n} mois"
+    "horizon_mois": "{n} mois",
+    "legende": "Valeur",
+    "aucune": "—",
+    "sur_cinq": "{n} / 5"
   },
-  "sur_dix": "/10"
+  "sur_dix": "/10",
+  "qualification": "Qualification",
+  "qualification_valeur": "{n} / 10 réponses",
+  "decisions_valeur": "{n} dont {b} bloquante(s)",
+  "lots": "Lots livrés",
+  "lots_valeur": "{n} / {total}"
 }

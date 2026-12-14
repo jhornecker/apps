@@ -23,7 +23,7 @@ export const PARTICULARITES: Readonly<Record<string, ParticulariteBranche>> = {
   sortant_vise: { attribut: 'niveau', choix: ['reduit', 'contribue'], creation: 'gap' },
   sortant_touche: { attribut: 'nature', choix: ['cree', 'modifie', 'decommissionne'], creation: 'application' },
   sortant_evaluee_sur: { attribut: 'evaluation', choix: ['conforme', 'ecart', 'a_confirmer'] },
-  entrant_decide_pour_decision: { dedie: 'adr', sansAjout: true },
+  entrant_decide_pour_decision: { sansAjout: true },
 }
 
 /** Branche virtuelle de l'initiative : ses dépendances viennent de leur propre lecture, et se gèrent dans l'onglet Lots. */

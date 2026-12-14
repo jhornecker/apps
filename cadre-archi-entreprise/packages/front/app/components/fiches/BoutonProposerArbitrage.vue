@@ -55,6 +55,7 @@ const proposer = async (): Promise<void> => {
   >
     <button
       type="button"
+      class="bouton"
       :disabled="occupe"
       @click="proposer"
     >
