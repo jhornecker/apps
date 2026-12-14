@@ -222,7 +222,7 @@ compteRendu: z.strictObject({
 - **Écran Séance** (cible) : 1) Transcription (Teams, Plaud, fichier) ; 2) « Proposer avec l'assistant » → compte rendu, issues, actions, chacun avec
   Valider / Corriger / Écarter ; 3) « Rédiger à la main » en lien discret. Sans transcription : le bloc dit « Importez la transcription pour que
   l'assistant propose le compte rendu », et la rédaction à la main reste.
-- Clore la séance n'exige pas de compte rendu (Q5).
+- Clore la séance n'exige pas de compte rendu (Q5 tranchée, D5).
 
 ### 3.5 Valeur de l'initiative et autres champs simples
 
@@ -331,6 +331,7 @@ noms et saisie » et le lot « geste de décision » touchent `front/app/compone
   ajuster » (recommandé), ou on ne propose pas de montant dans ce cas ?
   *Tranchée par le porteur (14 décembre 2026, 17 h 57) : chiffrage complet, signalé « à ajuster » (D4).*
 - **Q5 — Compte rendu et clôture.** Clore une séance sans compte rendu reste permis (recommandé), ou on l'exige quand une transcription existe ?
+  *Tranchée par le porteur (14 décembre 2026, 17 h 57) : toujours permis (D5).*
 - **Q6 — Données d'avant.** Pour les réponses déjà validées, on retrouve qui et quand dans l'historique (recommandé), ou on affiche « Saisi » sans nom ?
 
 ## 10. Hors périmètre (noté)
