@@ -1,6 +1,7 @@
-import { inject, provide } from 'vue'
+import { inject, provide, watch } from 'vue'
 import { useApiChat } from '~/api/chat'
 import { fournirContextePage } from '~/composables/useContextePage'
+import { sujetDeContexte } from '~/utils/contexte-page'
 import { creerSessionChat, type SessionChat } from '~/utils/chat-session'
 
 const CLE = Symbol('chat')
@@ -26,6 +27,7 @@ export const fournirChat = (): SessionChat => {
     api: useApiChat(),
     stockage: import.meta.client ? stockageSur() : undefined,
   })
+  watch(() => sujetDeContexte(page.courant.value?.declaration.contexte ?? { page: 'autre' }), () => session.surChangementDePage())
   provide(CLE, session)
   return session
 }

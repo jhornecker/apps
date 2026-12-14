@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import type { ApiChat } from '~/api/chat'
 import { base64 } from '~/utils/base64'
+import { sujetDeContexte } from '~/utils/contexte-page'
 import {
   creerAnalyseurSse, ecrireEtatPanneau, lireEtatPanneau,
   type BlocChat, type ChoixCorrespondanceApi, type ContextePageApi, type ReponseQuestionApi, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type PropositionVueApi, type ResumeConversationApi,
@@ -118,7 +119,17 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const messages = computed<readonly MessageVueApi[]>(() => [...(courante.value?.messages ?? []), ...locaux.value])
   const actif = computed(() => etat.value?.actif === true)
 
-  const memoriser = (): void => ecrireEtatPanneau(outils.stockage, { ouvert: ouvert.value, conversation: courante.value?.id ?? null })
+  /** Sujet de la conversation courante (`sujetDeContexte` de la page où elle a été posée) ; nul : inconnu ou aucune conversation. */
+  const sujet = ref<string | null>(null)
+  /** Conversation mise de côté parce que la page a changé : le panneau le dit et propose de la reprendre. */
+  const precedente = ref<{ id: string; titre: string; sujet: string | null } | null>(null)
+  const sujetPage = (): string => sujetDeContexte(outils.contexte?.() ?? { page: 'autre' })
+
+  const memoriser = (): void => {
+    const id = courante.value?.id ?? precedente.value?.id ?? null
+    const s = courante.value === null ? precedente.value?.sujet : sujet.value
+    ecrireEtatPanneau(outils.stockage, { ouvert: ouvert.value, conversation: id, ...(s === null || s === undefined ? {} : { sujet: s }) })
+  }
 
   const chargerEtat = async (): Promise<void> => {
     try {
@@ -192,13 +203,15 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
-  const choisir = async (id: string): Promise<void> => {
+  const choisir = async (id: string, sujetConnu?: string): Promise<void> => {
     chargement.value = true
     erreur.value = null
     locaux.value = []
     try {
       signalees.clear()
       courante.value = await outils.api.lireConversation({ id })
+      sujet.value = sujetConnu ?? sujetPage()
+      precedente.value = null
       suivreEnregistrements(false)
       vue.value = 'conversation'
       if (masseEnCours()) void suivreMasse()
@@ -229,8 +242,10 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const supprimer = async (id: string): Promise<void> => {
     try {
       await outils.api.supprimerConversation({ id })
+      if (precedente.value?.id === id) precedente.value = null
       if (courante.value?.id === id) {
         courante.value = null
+        sujet.value = null
         memoriser()
       }
       await listerConversations()
@@ -291,15 +306,38 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
+  /**
+   * La page (ou l'objet) a changé : une conversation commencée sur un autre sujet n'est pas reprise sans le dire. Elle est mise de côté
+   * (`precedente`) et la prochaine question en crée une nouvelle. Inchangé : tour ou masse en cours, conversation sans message, même sujet, sujet inconnu.
+   */
+  const surChangementDePage = (): void => {
+    const c = courante.value
+    if (c === null || enCours.value || masseEnCours()) return
+    const page = sujetPage()
+    if (sujet.value === null || sujet.value === page) return
+    if (c.messages.length === 0) {
+      sujet.value = page
+      return
+    }
+    precedente.value = { id: c.id, titre: c.titre, sujet: sujet.value }
+    courante.value = null
+    sujet.value = null
+    locaux.value = []
+    memoriser()
+  }
+
   const envoyer = async (texte: string, reponse?: { correspondance: string; choix: ChoixCorrespondanceApi }, reponseQuestion?: ReponseQuestionApi): Promise<void> => {
     const t = texte.trim()
     if (t === '' || enCours.value || !actif.value) return
     erreur.value = null
     detailErreur.value = null
     degrade.value = false
+    surChangementDePage()
     if (courante.value === null) await nouvelle()
     const conversation = courante.value
     if (conversation === null) return
+    sujet.value = sujetPage()
+    precedente.value = null
     enCours.value = true
     locaux.value = [{ role: 'utilisateur', date: new Date().toISOString(), texte: t, fichiers: [], tableauMasque: false }]
     controleur = new AbortController()
@@ -400,12 +438,34 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const arreterMasse = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.arreterMasse(e), true)
   const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.annulerProposition(e))
 
+  /**
+   * Conversation à rouvrir d'office : la mémorisée si elle est vide ou si son sujet est celui de la page ; sinon panneau vide, la mémorisée devient
+   * `precedente` (annoncée par le panneau). Sans mémo, la plus récente comme avant.
+   */
+  const rouvrirOuVider = async (memo: { conversation: string | null; sujet?: string }): Promise<void> => {
+    const memorisee = memo.conversation === null ? undefined : conversations.value.find((c) => c.id === memo.conversation)
+    if (memorisee !== undefined) {
+      if (memo.sujet !== undefined && memo.sujet !== sujetPage() && memorisee.messages > 0) {
+        precedente.value = { id: memorisee.id, titre: memorisee.titre, sujet: memo.sujet }
+        return
+      }
+      await choisir(memorisee.id, memo.sujet)
+    } else if (conversations.value[0] !== undefined) await choisir(conversations.value[0].id)
+  }
+
   const ouvrir = async (): Promise<void> => {
+    const memo = lireEtatPanneau(outils.stockage)
     ouvert.value = true
     memoriser()
     if (etat.value === null) await chargerEtat()
     await listerConversations()
-    if (courante.value === null && conversations.value[0] !== undefined) await choisir(conversations.value[0].id)
+    if (courante.value !== null) return
+    if (precedente.value !== null && conversations.value.some((c) => c.id === precedente.value?.id)) return
+    await rouvrirOuVider(memo)
+  }
+  /** « Reprendre la conversation précédente » du bandeau : rouvre celle qu'on avait mise de côté. */
+  const reprendrePrecedente = async (): Promise<void> => {
+    if (precedente.value !== null) await choisir(precedente.value.id)
   }
   const fermer = (): void => {
     ouvert.value = false
@@ -436,8 +496,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     if (memo.ouvert) {
       ouvert.value = true
       await listerConversations()
-      if (memo.conversation !== null && conversations.value.some((c) => c.id === memo.conversation)) await choisir(memo.conversation)
-      else if (conversations.value[0] !== undefined) await choisir(conversations.value[0].id)
+      await rouvrirOuVider(memo)
       if (courante.value?.enCours === true) void reprendre()
     }
   }
@@ -445,6 +504,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, parametresErreur, degrade, chargement,
     deposant, deposer, retirer, occupees, confirmer, confirmerModification, confirmerCommande, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
+    sujet, precedente, surChangementDePage, reprendrePrecedente,
     brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, repondreQuestion, annuler, recharger, reprendre, listerConversations,
   }
 }
