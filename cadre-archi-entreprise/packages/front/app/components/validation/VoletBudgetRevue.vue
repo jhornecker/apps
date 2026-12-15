@@ -49,6 +49,12 @@ const secondaire = (l: LigneVoletApi): string => (l.montant !== null ? duree(l.d
 const lotsTexte = computed(() => (props.perimetre.portee === 'initiative' ? t('revue.budget.toute') : t(props.perimetre.lots.length === 1 ? 'revue.budget.lot' : 'revue.budget.lots', { liste: lotsDuPerimetre(props.perimetre, locale.value) })))
 const demande = computed(() => props.volet.demande.ecart)
 const decisionLibelle = computed(() => t(`revue.volet.decision.${props.volet.decision}`))
+/** Tant que la demande proposée n'est pas validée, « budget après » montre ce qu'il serait si on la valide (déjà validé + demande proposée) : l'aperçu ne s'écrit pas. */
+const apresAffiche = computed<LigneVoletApi>(() => {
+  const p = props.propose
+  if (p == null || props.volet.demande.ecart.montant !== null) return props.volet.apres
+  return { montant: p.ecart.montant === null ? props.volet.apres.montant : (props.volet.avant.montant ?? 0) + p.ecart.montant, dureeTrimestres: p.total.dureeTrimestres ?? props.volet.apres.dureeTrimestres }
+})
 const accordeLigne = computed(() => props.volet.accorde?.ecart ?? props.volet.demande.ecart)
 const accordeNature = computed(() => (props.volet.accorde === null || props.volet.accorde.enTotalite ? t('revue.budget.en_totalite') : t('revue.budget.en_partie')))
 const issuesTexte = computed(() => (props.issues ?? []).map((i) => t(`revue.issue.${i}`)).join(' · '))
@@ -169,7 +175,7 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           data-testid="demande-proposee"
         >
           <PastilleEtatChamp etat="propose" />
-          <small>{{ t('assistant_d_abord.revue.propose') }} · {{ duree(propose.ecart.dureeTrimestres) }}</small>
+          <small>{{ t('assistant_d_abord.revue.propose') }} · {{ duree(propose.total.dureeTrimestres) }}</small>
           <small v-if="propose.mention">{{ t('assistant_d_abord.revue.a_ajuster') }}</small>
           <button
             type="button"
@@ -254,10 +260,10 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           {{ t('revue.budget.apres') }}
         </p>
         <p class="montant">
-          {{ principal(volet.apres) }}
+          {{ principal(apresAffiche) }}
         </p>
         <p class="detail">
-          {{ secondaire(volet.apres) }}<template v-if="secondaire(volet.apres)">
+          {{ secondaire(apresAffiche) }}<template v-if="secondaire(apresAffiche)">
             ·
           </template>{{ t('revue.budget.apres_si') }}
         </p>

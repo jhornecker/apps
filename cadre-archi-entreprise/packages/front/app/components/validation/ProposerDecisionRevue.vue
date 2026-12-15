@@ -19,6 +19,17 @@ const attente = ref<IssueRevueApi | null>(null)
 const montantK = ref('')
 const duree = ref('')
 const BUDGET_REQUIS: readonly IssueRevueApi[] = ['reduit', 'suspendu']
+/** Où saisir ce qui manque : l'onglet de la fiche qui porte la saisie (la raison elle-même vient du serveur). Sans onglet, le libellé dit où (la carte « Validation budgétaire »). */
+const ONGLET_DE_RAISON: Readonly<Partial<Record<string, string>>> = { valeur_non_declaree: 'qualification-valeur', qualification_vide: 'qualification-valeur' }
+const lienManque = (raison: string | null): { onglet: string; libelle: string } | null => {
+  const onglet = raison === null ? undefined : ONGLET_DE_RAISON[raison]
+  return raison !== null && onglet !== undefined ? { onglet, libelle: t(`revue.proposer.aller.${raison}`) } : null
+}
+/** Ce qui manque, dit précisément : les axes de valeur sans note sont nommés (« Effet de levier non noté »), sinon la raison du serveur. */
+const texteManque = (i: { geste: { raison: string | null }; manque?: readonly string[] | undefined }): string =>
+  i.geste.raison === 'valeur_non_declaree' && (i.manque?.length ?? 0) > 0
+    ? (i.manque ?? []).map((a) => t('revue.proposer.axe_non_note', { axe: t(`revue.proposer.axe.${a}`) })).join(' · ')
+    : t(`notation.geste.raison.${i.geste.raison ?? 'role'}`)
 const decisionOuverte = computed(() => (props.revue.decision !== null && (props.revue.decision.statut === 'brouillon' || props.revue.decision.statut === 'soumise') ? props.revue.decision : null))
 
 const declencheur = ref<HTMLButtonElement | null>(null)
@@ -128,8 +139,20 @@ const echap = (e: KeyboardEvent): void => {
             @click="i.geste.permis && choisir(i.issue)"
           >
             {{ t(`revue.issue.${i.issue}`) }}
-            <small v-if="!i.geste.permis">{{ t(`notation.geste.raison.${i.geste.raison ?? 'role'}`) }}</small>
+            <small
+              v-if="!i.geste.permis"
+              class="manque"
+            >{{ t('revue.proposer.il_manque') }} {{ texteManque(i) }}</small>
           </button>
+          <NuxtLink
+            v-if="!i.geste.permis && lienManque(i.geste.raison)"
+            role="menuitem"
+            class="aller"
+            :to="{ query: { onglet: lienManque(i.geste.raison)?.onglet } }"
+            @click="ouvert = false"
+          >
+            {{ lienManque(i.geste.raison)?.libelle }}
+          </NuxtLink>
         </li>
       </ul>
       <form
@@ -169,8 +192,10 @@ const echap = (e: KeyboardEvent): void => {
 .menu { position: absolute; z-index: 5; top: 100%; left: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 12rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }
 .menu button { display: block; width: 100%; text-align: left; font: inherit; padding: 0.35rem 0.6rem; border: 0; background: transparent; color: var(--texte); cursor: pointer; border-radius: var(--rayon-petit); }
 .menu button:hover:not([aria-disabled='true']) { background: var(--surface-douce); }
-.menu button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.menu button[aria-disabled='true'] { color: var(--texte-secondaire); cursor: not-allowed; }
 .menu small { display: block; color: var(--texte-secondaire); }
+.menu small.manque { color: var(--texte); max-width: 22rem; white-space: normal; }
+.menu .aller { display: block; padding: 0.15rem 0.6rem 0.4rem; font-size: 0.875rem; }
 .budget { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: end; }
 .budget label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .budget input { font: inherit; width: 7ch; padding: 0.2rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

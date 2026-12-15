@@ -1,5 +1,5 @@
 import {
-  InstanceId, alertesRevues, attendusDeriveRevue, attendusEvalues, budgetAChange, contexteMontants, demandeDepuisChiffrage, err, etatRevueEngagement, forcageApplicable, issuePermiseRevue, lotsCouverts, lotsHorsDemande,
+  axesValeurManquants,   InstanceId, alertesRevues, attendusDeriveRevue, attendusEvalues, budgetAChange, contexteMontants, demandeDepuisChiffrage, err, etatRevueEngagement, forcageApplicable, issuePermiseRevue, lotsCouverts, lotsHorsDemande,
   maturiteChiffrageRevues, natureRevue, ok, refusFranchissementRevue, revueTranchee, scoreRevue, seanceConvient, syntheseCourante, voletBudget,
   ISSUES_PAR_TYPE, ATTENDUS_FORCABLES,
   type AlerteRevueCode, type AvisArchitecture, type BudgetProposeRevue, type ContexteMontants, type Decision, type DecisionId, type EtatRevueEngagement, type Initiative, type IniId,
@@ -68,7 +68,7 @@ export type GestesRevue = {
   readonly preparerDossier: GesteRevue
   readonly proposerDecision: GesteRevue
   /** Une entrée par issue du type : proposable, ou refusée avec sa raison (valeur non déclarée, chiffre manquant…). */
-  readonly issuesProposables: readonly { readonly issue: IssueRevue; readonly geste: GesteRevue }[]
+  readonly issuesProposables: readonly { readonly issue: IssueRevue; readonly geste: GesteRevue; /** Axes de valeur sans note quand la raison est `valeur_non_declaree` : l'écran les nomme. */ readonly manque?: readonly string[] | undefined }[]
 }
 
 export type RevueVue = {
@@ -255,7 +255,8 @@ const gestesDe = (d: Donnees, revue: RevueEngagement, decisions: readonly Decisi
       const r = refusFranchissementRevue(d.ini, revue, issue, { budgetActif: d.visible, budgetIssue: { montant: null, dureeTrimestres: null } })
       // « réduit » et « suspendu » demandent leur budget à la proposition : ce n'est pas un refus de l'issue, le geste le saisit.
       const bloquant = r === 'budget_issue_manquant' ? null : r
-      return { issue, geste: bloquant === null ? proposer : proposer.permis ? refus(bloquant) : proposer }
+      const geste = bloquant === null ? proposer : proposer.permis ? refus(bloquant) : proposer
+      return geste.raison === 'valeur_non_declaree' ? { issue, geste, manque: axesValeurManquants(d.ini.wsjf) } : { issue, geste }
     }),
   }
 }

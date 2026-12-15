@@ -131,7 +131,19 @@
     "ouvrir": "Décision ouverte :",
     "montant_reduit": "Montant accordé",
     "montant_suspendu": "Budget total du projet",
-    "valider": "Proposer : {issue}"
+    "valider": "Proposer : {issue}",
+    "il_manque": "Il manque :",
+    "aller": {
+      "valeur_non_declaree": "Noter les axes de valeur dans Qualification et valeur →",
+      "qualification_vide": "Répondre à la Qualification →"
+    },
+    "axe_non_note": "{axe} non noté",
+    "axe": {
+      "valeurMetier": "Valeur métier",
+      "urgence": "Urgence",
+      "reductionRisque": "Réduction de risque",
+      "effetLevier": "Effet de levier"
+    }
   },
   "demander": {
     "titre": "Revue intermédiaire",

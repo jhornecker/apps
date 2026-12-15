@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiInstances } from '~/api/instances'
+import FenetreEchange, { type BilanEchange } from '~/components/assistant/FenetreEchange.vue'
 import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 import Carte from '~/components/socle/Carte.vue'
 import Markdown from '~/components/socle/Markdown.vue'
@@ -25,6 +26,14 @@ const texte = ref('')
 const correction = ref(false)
 const dejaSaisi = computed(() => (props.corps ?? '').trim() !== '')
 const reel = ref(false)
+const fenetre = ref(false)
+const echanger = async (): Promise<BilanEchange> => {
+  await proposer()
+  const p = propose.value
+  if (p === null) return { fait: t('echange_assistant.bilan.cr_rien'), manque: [t('echange_assistant.bilan.cr_manque_transcription')] }
+  if (!reel.value) return { fait: t('echange_assistant.bilan.cr_fait', { issues: p.issues.length, actions: p.actions.length }), manque: [t('echange_assistant.bilan.cr_simule'), t('echange_assistant.bilan.cr_manque_transcription')] }
+  return { fait: t('echange_assistant.bilan.cr_fait', { issues: p.issues.length, actions: p.actions.length }), manque: [t('echange_assistant.bilan.valider')] }
+}
 const proposer = async (): Promise<void> => {
   correction.value = false
   reel.value = false
@@ -92,7 +101,7 @@ const valider = async (): Promise<void> => {
           v-if="peutGerer"
           type="button"
           class="bouton principal"
-          @click="proposer"
+          @click="fenetre = true"
         >
           {{ t('assistant.bandeau.demander') }}
         </button>
@@ -171,6 +180,14 @@ const valider = async (): Promise<void> => {
       </p>
     </template>
     <MessageErreur :message="erreur" />
+    <FenetreEchange
+      v-if="fenetre"
+      :titre="t('echange_assistant.compte_rendu.titre')"
+      :accroche="t('echange_assistant.compte_rendu.accroche')"
+      fichiers-simules
+      :envoyer="echanger"
+      @ferme="fenetre = false"
+    />
   </Carte>
 </template>
 
