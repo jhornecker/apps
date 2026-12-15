@@ -65,7 +65,9 @@ const aller = (n: number): void => {
             type="button"
             class="aller"
             @click="aller(n)"
-          >{{ t(`recueil.guide.bouton.${n}`) }}</button>
+          >
+            {{ t(`recueil.guide.bouton.${n}`) }}
+          </button>
         </li>
       </ol>
       <p

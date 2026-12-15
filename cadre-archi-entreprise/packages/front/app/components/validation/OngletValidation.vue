@@ -215,8 +215,7 @@ const seancesLiees = computed(() => {
       @modifier="(m) => modifier(r, m)"
       @forcer="(c, m) => forcer(r, c, m)"
       @rouverte="rouverte"
-    >
-    </CarteRevue>
+    />
 
     <section
       v-for="p in portesAPreparer"

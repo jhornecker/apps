@@ -157,8 +157,8 @@ const ajouterOption = async (): Promise<void> => {
       :aujourdhui="aujourdhui"
       :figee="!aRendre"
       modifiable
-      @choisir="choisie = $event"
       :adr="adr"
+      @choisir="choisie = $event"
       @retirer="retirerOption"
       @recommander="recommander"
       @ajouter="ajoutOuvert = true"
