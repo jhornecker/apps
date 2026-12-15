@@ -10,7 +10,7 @@ Pas d'ADR projet : les choix sont notés ici et dans `backlog/ux/UX-E35-parcours
 
 - **Règle du porteur (15 déc.)** : tout ce qui vaut pour la porte B vaut pour la porte A ; seul le « budget validé » de la clôture est propre à la porte B.
 - **Déjà réel, rien à écrire** : durée par point et capacité de séance (`reglerPointSeance`, `dureePoints`, `depassement`), options modifiables avec stylo et durée en trimestres (`definirOptionsDecision`, `O1` lue sur la revue), budget validé à la clôture (écrit par `rendreDecisionRevue` dans l'instantané de la revue, déjà servi par la lecture des revues).
-- **À écrire** : le type de chaque point de séance servi par le serveur ; « Inscrire une décision » en une commande à part ; « Replanifier » pour toute décision ; « Rendre la décision » en séance démarrée ; l'avancement propre à une porte ; « Enregistrer le dossier » ; le dossier présenté (PPTX déposé ou généré) et son téléchargement après la clôture ; la lecture d'un PPTX et l'assistant d'initialisation (proposition seulement) ; « Rouvrir » une porte tranchée.
+- **À écrire** : le type de chaque point de séance servi par le serveur ; « Inscrire une décision » en une commande à part ; « Replanifier » pour toute décision ; « Rendre la décision » en séance démarrée ; l'avancement propre à une porte ; « Proposer » ; le dossier présenté (PPTX déposé ou généré) et son téléchargement après la clôture ; la lecture d'un PPTX et l'assistant d'initialisation (proposition seulement) ; « Rouvrir » une porte tranchée.
 - **Le code écrit, l'assistant propose** : les scénarios tirés d'un PPTX ou d'un échange ne sont jamais écrits sans un clic de la personne.
 - **Conversion** : aucun champ existant ne change ; deux champs nouveaux, vides par défaut. Rien à convertir.
 - **Découpage** : 6 étapes (§ 7). Trois questions au porteur (§ 8), posées une à la fois.
@@ -25,7 +25,7 @@ Pas d'ADR projet : les choix sont notés ici et dans `backlog/ux/UX-E35-parcours
 | S4 | Type d'une décision lu sur son titre (`/porte\s*b/i`…) | `fiches/BlocsDecisionsSeance.vue` (`typeDe`) | Type du point servi par la lecture de la séance | champ `categorie` de `PointSeanceVue` (§ 2.1) |
 | S5 | « Replanifier » limité aux portes (passe par `modifierRevue`) | `BlocsDecisionsSeance.vue`, `InitialiserDossierDecision.vue` | Déplacer le point d'une décision quelconque vers une autre séance | `replanifierPoint` (§ 4.2) |
 | S6 | « Télécharger le dossier de choix » affiché sur une porte tranchée, alors que `preparerDossierRevue` refuse (`revue_tranchee`) | `CarteRevue.vue`, `DossierDecisionPorte.vue` | Télécharger le dossier présenté après la clôture, sans le regénérer | geste `telechargerDossier` + `GET /decisions/:id/dossier-presente` (§ 4.6) |
-| S7 | « Enregistrer le dossier » : ne fait que relire l'avancement | `InitialiserDossierDecision.vue` (`enregistrerDossier`) | Un effet réel, sans rendre la décision | `enregistrerDossierDecision` (§ 4.3, Q3) |
+| S7 | « Enregistrer le dossier » : ne fait que relire l'avancement | `InitialiserDossierDecision.vue` (`enregistrerDossier`) | Rien à enregistrer (tout l'est au fil de l'eau) ; il manque le passage en proposé | bouton « Proposer » → `soumettreDecision` existante (§ 4.3, Q3) |
 | S8 | Avancement du dossier d'une porte : la règle générique des arbitrages (décideur, **deux options**, une recommandée) ; une porte sans scénario (Go / No-go) n'atteint jamais 100 % | lu dans `lireGesteDecision` (`domaine/src/geste-decision.ts` › `dossierDecision`, `attendusPorte` jamais fourni) | Une règle propre aux portes | `dossierPorte` (§ 2.2, Q1) |
 | S9 | « Inscrire une décision » appelle `validerOrdreDuJour` avec toute la liste : refusé dès que l'ordre du jour est validé, et valide l'ordre du jour au passage | `fiches/OngletSeance.vue` (`inscrire`) | Ajouter un point sans toucher aux autres ni au statut de la séance | `inscrireDecision` (§ 4.1) |
 | S10 | Rendre une porte « sur place » une fois la séance démarrée : `rendreDecisionRevue` n'accepte qu'une séance `ordre_du_jour_valide` (la LLD UX-E29 § 2.4 prévoyait aussi `tenue`, seul `rendreDecision` l'a reçu) | `application/src/commandes/revues-decision.ts` (`lireSeance`) | Accepter `tenue` | correctif (§ 4.8) |
@@ -82,7 +82,7 @@ Comportement **tranché par le porteur (15 décembre)** : **l'ancienne décision
 | Geste | Qui | Contrôle en plus |
 | --- | --- | --- |
 | Inscrire une décision, replanifier un point | architecte (comme `validerOrdreDuJour`) | Séance ni tenue ni close ; décision non rendue ; type d'instance compatible (§ 4.1). |
-| Enregistrer le dossier, passer en proposé, déposer le dossier présenté | architecte, porteur de l'initiative (comme `preparerDossierRevue`) | Décision non rendue ; périmètre du porteur. |
+| Proposer, déposer le dossier présenté | architecte, porteur de l'initiative (comme `preparerDossierRevue`) | Décision non rendue ; périmètre du porteur. |
 | Proposer des scénarios (PPTX, échange) | idem | N'écrit rien ; l'assistant ne reçoit que ce que l'appelant peut lire ; texte du fichier = donnée non fiable, délimitée par l'adaptateur. |
 | Télécharger le dossier présenté | qui peut lire la décision | Le fichier est servi en pièce jointe (`Content-Disposition: attachment`), jamais rendu en ligne. |
 | Rendre une porte en séance démarrée | décideur ; l'animateur en séance (UX-E29 Q2) | Inchangé, sauf statut `tenue` accepté. |
@@ -107,13 +107,12 @@ Comportement **tranché par le porteur (15 décembre)** : **l'ancienne décision
 - Porte : `revue.seance` suit (même code que `modifierRevue`, factorisé). La fiche de la porte garde `modifierRevue` ; la séance et le dossier utilisent `replanifierPoint`.
 - `seancesPossibles` est servie pour toute décision dans `GET /decisions/:id/geste` (aujourd'hui seulement pour une revue).
 
-### 4.3 « Enregistrer le dossier » et « Passer en proposé » — Q3 tranchée
+### 4.3 « Proposer » (pas de bouton « Enregistrer ») — Q3 tranchée
 
-**Tranché par le porteur (15 décembre)** : on peut enregistrer un dossier **sans qu'il quitte le brouillon** ; il faut donc aussi pouvoir le **passer en proposé** (`soumise`).
-- « Enregistrer le dossier » : `enregistrerDossierDecision { decision }` ne change pas le statut ; il rend le dossier recalculé (§ 2.2). Les options et le document sont déjà écrits à chaque geste : aucune autre saisie.
-- « Passer en proposé » : la commande **existante** `soumettreDecision` (brouillon → soumise, texte exigé, inscription à la prochaine séance seulement si la décision n'est inscrite nulle part). Geste servi dans `GET /decisions/:id/geste` (`proposer`, raisons `etat`, `role`, `decision_sans_texte`). Retour au brouillon : `changerStatut` existant (motif requis).
+**Tranché par le porteur (15 décembre, 14h04)** : tout s'enregistre déjà au fil de l'eau (options par `definirOptionsDecision`, document au dépôt, décideur par `modifierObjet`). Il n'y a donc **pas** de bouton « Enregistrer le dossier » ni de commande `enregistrerDossierDecision`. Un seul bouton **« Proposer »**, avec la mention « Les modifications s'enregistrent au fil de l'eau ».
+- « Proposer » appelle la commande **existante** `soumettreDecision` (brouillon → soumise, texte exigé, inscription à la prochaine séance seulement si la décision n'est inscrite nulle part). Geste servi dans `GET /decisions/:id/geste` (`proposer`, raisons `etat`, `role`, `decision_sans_texte`). Retour au brouillon : `changerStatut` existant (motif requis).
 - Rendre exige toujours une décision proposée (`soumise`) ; la séance l'affiche « en cours » tant qu'elle est en brouillon.
-- Le bouton « Passer en proposé » est le seul ajout d'écran hors maquette (maquette figée à 4760de79) : bouton du socle, à côté de « Enregistrer le dossier ».
+- Écart à la maquette figée (4760de79), voulu par le porteur : « Enregistrer le dossier » devient « Proposer » + mention.
 
 ### 4.4 `deposerDossierPresente` (nouvelle)
 
@@ -165,7 +164,7 @@ Un seul usage nouveau, `dossier_scenarios` (§ 4.5). Le PPTX n'est jamais « com
 | --- | --- | --- |
 | P1 Domaine | `categoriePoint`, règle du dossier de porte (après Q1), `reouvertures`, règle de re-tranchage (après Q2) | domaine : catégories, dossier de porte, re-tranchage |
 | P2 Séance | `inscrireDecision`, `replanifierPoint`, `categorie` servie, `rendreDecisionRevue` en séance `tenue`, droits | application : inscription sans changer le statut, porte qui suit, refus |
-| P3 Dossier | `enregistrerDossierDecision` et geste « Passer en proposé », `deposerDossierPresente`, dossier généré → `document`, `telechargerDossier`, route de téléchargement | application + api : dépôt, figé après rendu, téléchargement sur porte tranchée |
+| P3 Dossier | geste « Proposer » (`soumettreDecision`), `deposerDossierPresente`, dossier généré → `document`, `telechargerDossier`, route de téléchargement | application + api : dépôt, figé après rendu, téléchargement sur porte tranchée |
 | P4 Initialisation | `proposerScenariosDossier` (PPTX et échange), schéma, contrôles, dégradé | adaptateur factice : sortie invalide, indisponible, scénario refusé |
 | P5 Réouverture | `rouvrirPorte`, `rendreDecisionRevue` sur revue rouverte, ancienne `remplacee` | application : rouvrir, rendre la nouvelle, budget par la règle d'ajustement |
 | P6 Front et relecture | composants branchés, mentions « Simulé » retirées, `typeDe` retiré, budget validé lu dans l'instantané, captures ; relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | tests front des fichiers touchés, concordance avec les PNG |
@@ -176,6 +175,6 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 
 - **Q1 — Quand le dossier d'une porte est-il « finalisé » ?** **Tranchée (15 décembre)** : pièces attendues déposées, séance planifiée, au moins un scénario, architecture et sécurité traitées, Design Authority passée (§ 2.2).
 - **Q2 — Rouvrir une porte : que devient le budget accordé ?** **Tranchée (15 décembre)** : l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle ; ensuite seulement l'écart de budget est appliqué et l'ancienne passe « remplacée » (§ 2.4).
-- **Q3 — « Enregistrer le dossier » : que fait-il ?** **Tranchée (15 décembre)** : il enregistre sans quitter le brouillon ; un geste à part « Passer en proposé » (`soumettreDecision`) fait passer la décision à `soumise` (§ 4.3).
+- **Q3 — « Enregistrer le dossier » : que fait-il ?** **Tranchée (15 décembre)** : tout s'enregistre au fil de l'eau, donc pas de bouton « Enregistrer » ; un seul bouton « Proposer » (`soumettreDecision`, brouillon → soumise) avec la mention « Les modifications s'enregistrent au fil de l'eau » (§ 4.3).
 
 **Toutes les questions sont tranchées : LLD close, prête pour le développement (P1 à P6). Maquette validée et figée à 4760de79.**

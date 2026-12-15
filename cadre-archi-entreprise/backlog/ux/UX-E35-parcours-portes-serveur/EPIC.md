@@ -9,7 +9,7 @@
 | Feature | Objet | Étape LLD |
 | --- | --- | --- |
 | F01 | Séance : type de chaque point servi par le serveur, inscrire une décision sans valider l'ordre du jour, replanifier n'importe quel point, rendre une porte en séance démarrée | P1, P2 |
-| F02 | Avancement du dossier d'une porte (recueil, décideur, dossier présenté) et « Enregistrer le dossier » | P1, P3 |
+| F02 | Avancement du dossier d'une porte et bouton « Proposer » | P1, P3 |
 | F03 | Dossier présenté : déposer un PPTX, dossier généré rattaché, téléchargement après la clôture | P3 |
 | F04 | Initialiser le dossier : scénarios proposés depuis un PPTX ou un échange avec l'assistant | P4 |
 | F05 | Rouvrir une porte tranchée : nouvelle décision qui remplace l'ancienne | P1, P5 |
@@ -23,7 +23,7 @@ Durée par point et capacité de séance, options modifiables (stylo, durée en 
 
 - Q1 (avancement d'une porte, 15 déc.) : 100 % quand pièces attendues déposées, séance planifiée, au moins un scénario, architecture et sécurité traitées, Design Authority passée.
 - Q2 (rouvrir, 15 déc.) : l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle, puis l'écart de budget s'applique et l'ancienne passe « remplacée ».
-- Q3 (15 déc.) : « Enregistrer le dossier » garde le brouillon ; un geste « Passer en proposé » (`soumettreDecision`) fait passer à `soumise`.
+- Q3 (15 déc.) : tout s'enregistre au fil de l'eau : pas de bouton « Enregistrer », un seul bouton « Proposer » (`soumettreDecision`, brouillon → soumise) avec la mention « Les modifications s'enregistrent au fil de l'eau ».
 - Maquette validée par le porteur, figée à 4760de79.
 
 ## Règles de travail
