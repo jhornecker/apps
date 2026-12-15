@@ -6,7 +6,8 @@
     "propre": "valeur propre",
     "equipe": "hérité · équipe",
     "portefeuille": "hérité · portefeuille",
-    "global": "hérité · global"
+    "global": "hérité · global",
+    "aucune": "non renseigné"
   },
   "global": {
     "titre": "TJM moyen du client",
@@ -36,10 +37,13 @@
     "col_externe": "TJM externe",
     "col_origine": "Origine",
     "lien_global": "Global ›",
-    "lien_portefeuille": "Portefeuille ›"
+    "lien_portefeuille": "Portefeuille ›",
+    "fige_cloture": "Exercice clos : les TJM sont ceux figés à la clôture, ils ne bougent plus.",
+    "fige_conversion": "Les TJM de cet exercice sont ceux qu'il portait avant leur passage au Paramétrage : ils ne suivent pas le Paramétrage.",
+    "heriter": "Hériter du Paramétrage"
   },
   "enregistrer": "Enregistrer",
-  "enregistre": "Enregistré (simulé : conservé dans ce navigateur).",
-  "erreur": "Saisissez un nombre entier de jours-euros (0 à 99 999).",
+  "enregistre": "Enregistré.",
+  "erreur": "Saisissez un nombre entier de jours-euros (1 à 99 999).",
   "montant": "{v} €"
 }

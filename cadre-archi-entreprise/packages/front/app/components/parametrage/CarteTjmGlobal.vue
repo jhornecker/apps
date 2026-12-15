@@ -1,22 +1,46 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 import ChampsTjm from './ChampsTjm.vue'
-import { useTjmSimule } from '~/composables/useTjmSimule'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { useLectureTjm } from '~/composables/useLectureTjm'
+import { tjmDeSaisie, texteTjm } from '~/utils/tjm'
 
-/** Paramétrage › Général : TJM moyen interne et externe du client (valeur globale), avec liens directs vers les surcharges (UX-E34-F01, simulé). */
+/**
+ * Paramétrage › Général : TJM moyen interne et externe du client (valeur globale), avec liens directs vers les surcharges (UX-E34-F01). Les valeurs et
+ * le nombre de surcharges viennent du serveur (`GET /daily-rates`) ; la saisie n'est offerte que si le serveur annonce le droit (`modifiable`).
+ */
 const { t } = useI18n()
-const tjm = useTjmSimule()
-const interne = ref(String(tjm.etat.global.interne))
-const externe = ref(String(tjm.etat.global.externe))
+const { api, lecture, charger } = useLectureTjm()
+const { envoi, erreur, executer } = useEnvoi()
+const interne = ref('')
+const externe = ref('')
 const message = ref('')
-const valide = (v: string): boolean => /^\d{1,5}$/.test(v.trim())
-const enregistrer = (): void => {
-  if (!valide(interne.value) || !valide(externe.value)) { message.value = t('tjm.erreur'); return }
-  tjm.definirGlobal('interne', Number(interne.value))
-  tjm.definirGlobal('externe', Number(externe.value))
-  message.value = t('tjm.enregistre')
+const modifiable = computed(() => lecture.value?.modifiable === true)
+const remplir = (): void => {
+  interne.value = texteTjm(lecture.value?.global.interne)
+  externe.value = texteTjm(lecture.value?.global.externe)
+}
+watch(lecture, remplir)
+onMounted(charger)
+
+const enregistrer = async (): Promise<void> => {
+  message.value = ''
+  erreur.value = ''
+  const i = tjmDeSaisie(interne.value)
+  const e = tjmDeSaisie(externe.value)
+  // Le TJM interne est requis ; l'externe peut rester non saisi, mais une valeur saisie ne s'efface pas (le serveur n'a pas de « sans valeur » global).
+  if (i === undefined || i === null || e === undefined || (e === null && lecture.value?.global.externe != null)) {
+    erreur.value = t('tjm.erreur')
+    return
+  }
+  const fait = await executer(async () => {
+    await api.definirTjmGlobal({ interne: i, ...(e === null ? {} : { externe: e }) })
+    await charger()
+  })
+  if (fait) message.value = t('tjm.enregistre')
 }
 </script>
 
@@ -28,6 +52,7 @@ const enregistrer = (): void => {
     <ChampsTjm
       v-model:interne="interne"
       v-model:externe="externe"
+      :lecture-seule="!modifiable"
       id-prefixe="tjm-global"
     />
     <p class="aide liens">
@@ -36,23 +61,25 @@ const enregistrer = (): void => {
         to="/portefeuilles"
         data-testid="lien-portefeuilles"
       >
-        {{ t('tjm.global.nb_portefeuilles', { n: tjm.nbPortefeuilles() }) }}
+        {{ t('tjm.global.nb_portefeuilles', { n: lecture?.surcharges.portefeuilles ?? 0 }) }}
       </NuxtLink>
       ·
       <NuxtLink
         :to="{ path: '/parametrage', query: { onglet: 'equipes' } }"
         data-testid="lien-equipes"
       >
-        {{ t('tjm.global.nb_equipes', { n: tjm.nbEquipes() }) }}
+        {{ t('tjm.global.nb_equipes', { n: lecture?.surcharges.equipes ?? 0 }) }}
       </NuxtLink>
     </p>
     <p class="aide">
       {{ t('tjm.priorite') }}
     </p>
     <button
+      v-if="modifiable"
       type="button"
       class="enregistrer"
       data-testid="tjm-enregistrer"
+      :disabled="envoi"
       @click="enregistrer"
     >
       {{ t('tjm.enregistrer') }}
@@ -62,6 +89,7 @@ const enregistrer = (): void => {
       class="aide"
       role="status"
     > {{ message }}</span>
+    <MessageErreur :message="erreur" />
   </Carte>
 </template>
 

@@ -10,13 +10,14 @@ import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { PassageExerciceApi, ResultatOuvertureApi } from '~/utils/passage'
+import type { TjmGlobalApi } from '~/utils/tjm'
 
 /**
  * Passage à l'exercice suivant (UX-E04-F10) : le bouton n'existe que si le serveur annonce `peutPasser` ; le dialogue montre l'aperçu tel que le serveur le calcule
  * (paramètres recopiés, run existant de l'exercice suivant, engagés reconduits, reste à faire projeté, non retenues, alertes) puis, au choix de l'architecte, ouvre
  * l'exercice par **une seule commande** (`ouvrirExerciceSuivant`) : snapshot de clôture, création, clôture, snapshot d'ouverture. `deja_ouvert` et `suivant_existant` : un message, pas de bouton.
  */
-const props = defineProps<{ exercice: string; titre: string; peutPasser: boolean; annee: number; empreinte?: string | undefined }>()
+const props = defineProps<{ exercice: string; titre: string; peutPasser: boolean; annee: number; empreinte?: string | undefined; tjm?: TjmGlobalApi | undefined }>()
 const emit = defineEmits<{ ouvert: [resultat: ResultatOuvertureApi] }>()
 const { t } = useI18n()
 const api = useApiBudget()
@@ -120,7 +121,12 @@ const p = computed(() => passage.value?.parametres)
             v-if="p"
             data-testid="passage-parametres"
           >
-            <li>{{ t('budget.passage.p.tj', { valeur: f.formaterNombre(p.tjInterne, 0) }) }}</li>
+            <li
+              v-if="tjm !== undefined"
+              data-testid="passage-tjm"
+            >
+              {{ tjm.externe === null ? t('budget.passage.p.tjm_interne', { interne: f.formaterNombre(tjm.interne, 0) }) : t('budget.passage.p.tjm', { interne: f.formaterNombre(tjm.interne, 0), externe: f.formaterNombre(tjm.externe, 0) }) }}
+            </li>
             <li>{{ t('budget.passage.p.jours', { valeur: p.joursProductifsEtpAn }) }}</li>
             <li>{{ t('budget.passage.p.accompagnement', { valeur: f.formaterNombre(p.accompagnementExternePct, 0) }) }}</li>
             <li>{{ t('budget.passage.p.plafond', { valeur: f.formaterNombre(p.plafondMonteeChargePct, 0) }) }}</li>

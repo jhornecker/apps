@@ -1,5 +1,5 @@
 import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
-import type { ComplementsInitiativeApi, LectureExerciceApi, LectureMontantsInitiativeApi, ResumeExerciceApi, SousEnveloppeApi } from '~/utils/budget'
+import type { ComplementsInitiativeApi, LectureExerciceApi, LignePortefeuilleApi, LectureMontantsInitiativeApi, ResumeExerciceApi, SousEnveloppeApi } from '~/utils/budget'
 
 /**
  * Réponses de l'API conformes au seed (exercice 2027 : enveloppe 7,2 M€, charges fixes 4,1 M€, reliquats 895 k€, disponible 2,21 M€,
@@ -27,6 +27,12 @@ export const LIBELLES_PORTEFEUILLES: Readonly<Record<string, string>> = { digita
 
 export const RESUME_EXERCICE: ResumeExerciceApi = { id: 'EXE-2027', titre: 'Budget 2027', annee: 2027, debutMois: 1, statut: 'ouvert' }
 
+/** TJM résolus par le serveur (UX-E34) : le global (interne 700, externe 820), sauf Finance et Data qui ont leur propre interne. */
+const tjmDe = (portefeuille: string, interne: number): LignePortefeuilleApi['tjm'] => ({
+  interne: { valeur: interne, origine: portefeuille === 'finance' || portefeuille === 'data' ? 'portefeuille' : 'global' },
+  externe: { valeur: 820, origine: 'global' },
+})
+
 export const exercice2027 = (opts: { capacite: boolean; modifiable?: boolean } = { capacite: true }): LectureExerciceApi => {
   const etp = opts.capacite
   return {
@@ -34,10 +40,11 @@ export const exercice2027 = (opts: { capacite: boolean; modifiable?: boolean } =
     modifiable: opts.modifiable ?? true,
     reprise: null,
     peutPasser: false,
+    tjm: { fige: false, raison: null, le: null, global: { interne: 700, externe: 820 } },
     exercice: {
       id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, debutMois: 1, titre: 'Budget 2027', enveloppe: 7_200 * K, fraisStructure: 1_500 * K, runExistant: 2_600 * K,
-      tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,
-      portefeuilles: PORTEFEUILLES.map((x) => ({ portefeuille: x.p, enveloppe: x.env === null ? null : x.env * K, tj: x.p === 'digital' || x.p === 'socle' ? null : x.tj })),
+      joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,
+      portefeuilles: PORTEFEUILLES.map((x) => ({ portefeuille: x.p, enveloppe: x.env === null ? null : x.env * K })),
       transverses: FONCTIONS.map((x) => ({ code: x.code, libelle: null, pourcentage: x.pct, capaciteEtp: etp ? x.pool : null, active: true })),
     },
     synthese: {
@@ -46,7 +53,7 @@ export const exercice2027 = (opts: { capacite: boolean; modifiable?: boolean } =
       reserve: 305 * K,
       portefeuilles: PORTEFEUILLES.map((x) => ({
         portefeuille: x.p, enveloppe: x.env === null ? null : x.env * K, surReserve: x.env === null, reference: x.ref * K, runNouveau: x.run * K, referenceApresRun: (x.ref - x.run) * K,
-        tjEffectif: x.tj, capaciteEtp: etp ? x.etp : null, reliquatsEngages: 0,
+        tjEffectif: x.tj, tjm: tjmDe(x.p, x.tj), capaciteEtp: etp ? x.etp : null, reliquatsEngages: 0,
       })),
       transversesActives: [],
       joursProductifsTrimestre: 50,
@@ -105,7 +112,7 @@ export const montantsIni012 = (opts: { capacite: boolean; droits?: { chiffrer: b
     statutBudget: 'qualifiee', alertes: [],
   },
   complements: {
-    tj: 700, tjTransverse: 700, joursProductifsTrimestre: 50, accompagnementPct: 15,
+    tj: 700, tjOrigine: 'global', tjTransverse: 700, joursProductifsTrimestre: 50, accompagnementPct: 15,
     composition: { interne: 480 * K, externe: 160 * K, accompagnement: 24 * K, capex: 624 * K, opex: 40 * K },
     partsExercice: { sousEnveloppes: [200 * K, 40 * K, 60 * K, 20 * K], accompagnement: 12 * K },
     chargeInterne: { euros: 504 * K, jh: 720 },

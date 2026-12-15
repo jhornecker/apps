@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChampsParametresExercice, SaisieExercice } from '~/api/budget.types'
+import type { ChampsParametresExercice, LignePortefeuilleApi, SaisieExercice } from '~/api/budget.types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
@@ -7,11 +7,11 @@ import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { LectureExerciceApi } from '~/utils/budget'
-import { useTjmSimule } from '~/composables/useTjmSimule'
+import type { TjmResoluApi } from '~/utils/tjm'
 
 /**
- * Capacité interne par portefeuille (maquette 30, extension Capacité) : TJ (vide = TJ global repris, en gris) et ETP saisissables ;
- * capacité en j/h par an et par trimestre, équivalent en k€ et totaux calculés par le serveur. Sans l'extension Capacité,
+ * Capacité interne par portefeuille (maquette 30, extension Capacité) : TJM interne et externe hérités du Paramétrage (UX-E34), avec leur origine ; ETP
+ * des équipes ; capacité en j/h par an et par trimestre, équivalent en k€ et totaux calculés par le serveur. Sans l'extension Capacité,
  * l'API ne renvoie aucun ETP : la page n'affiche pas cette carte.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string }>()
@@ -19,18 +19,18 @@ const emit = defineEmits<{ saisir: SaisieExercice }>()
 const { t } = useI18n()
 const { formaterK, formaterNombre } = useFormatBudget()
 const vide = (): string => t('socle.cellule.vide')
-// UX-E34 (simulé) : les TJM ne se saisissent plus dans l'exercice, ils sont hérités du Paramétrage (équipe › portefeuille › global).
-const tjm = useTjmSimule()
-const tjmDe = (l: Readonly<Record<string, unknown>>, n: 'interne' | 'externe') => tjm.hériteDuPortefeuille(l['portefeuille'] as string, n)
+// UX-E34 : les TJM ne se saisissent plus dans l'exercice, ils sont hérités du Paramétrage (équipe, portefeuille, global) et résolus par le serveur.
+const tjmDe = (l: Readonly<Record<string, unknown>>, n: 'interne' | 'externe'): TjmResoluApi | null => (l['tjm'] as LignePortefeuilleApi['tjm'])[n]
+const origine = (v: TjmResoluApi | null): string => (v === null ? t('tjm.origine.aucune') : t(`tjm.origine.${v.origine}`))
+const montantTjm = (v: TjmResoluApi | null): string => (v === null ? vide() : t('tjm.montant', { v: formaterNombre(v.valeur, 0) }))
 
 const lignes = computed(() => [
   ...props.lecture.synthese.portefeuilles.map((p) => ({
     cle: p.portefeuille,
     total: false,
     portefeuille: p.portefeuille,
-    tjEffectif: p.tjEffectif,
+    tjm: p.tjm,
     capaciteEtp: p.capaciteEtp,
-    tjPropre: props.lecture.exercice.portefeuilles.find((x) => x.portefeuille === p.portefeuille)?.tj ?? null,
     calcule: props.lecture.complements.portefeuilles[p.portefeuille],
   })),
   ...(props.lecture.complements.capacite ? [{ cle: 'total', total: true }] : []),
@@ -76,6 +76,22 @@ const saisirExercice = (champ: 'joursProductifsEtpAn', v: number | string | null
     >
       <strong>{{ t('tjm.exercice.titre') }}.</strong> {{ t('tjm.exercice.aide') }}
     </p>
+    <p
+      v-if="lecture.tjm.fige"
+      class="aide intro"
+      data-testid="tjm-fige"
+    >
+      {{ t(`tjm.exercice.fige_${lecture.tjm.raison ?? 'conversion'}`) }}
+      <button
+        v-if="modifiable && lecture.tjm.raison === 'conversion'"
+        type="button"
+        class="heriter"
+        data-testid="tjm-heriter"
+        @click="emit('saisir', 'heriterTjmExercice', {})"
+      >
+        {{ t('tjm.exercice.heriter') }}
+      </button>
+    </p>
     <Tableau
       :colonnes="colonnes"
       :lignes="lignes"
@@ -92,10 +108,16 @@ const saisirExercice = (champ: 'joursProductifsEtpAn', v: number | string | null
         </template>
       </template>
       <template #cell-tj="{ ligne }">
-        <span v-if="ligne['total'] !== true">{{ t('tjm.montant', { v: formaterNombre(tjmDe(ligne, 'interne').valeur, 0) }) }}</span>
+        <template v-if="ligne['total'] !== true">
+          {{ montantTjm(tjmDe(ligne, 'interne')) }}
+          <small class="origine">{{ origine(tjmDe(ligne, 'interne')) }}</small>
+        </template>
       </template>
       <template #cell-tje="{ ligne }">
-        <span v-if="ligne['total'] !== true">{{ t('tjm.montant', { v: formaterNombre(tjmDe(ligne, 'externe').valeur, 0) }) }}</span>
+        <template v-if="ligne['total'] !== true">
+          {{ montantTjm(tjmDe(ligne, 'externe')) }}
+          <small class="origine">{{ origine(tjmDe(ligne, 'externe')) }}</small>
+        </template>
       </template>
       <template #cell-origine="{ ligne }">
         <span
@@ -153,5 +175,7 @@ const saisirExercice = (champ: 'joursProductifsEtpAn', v: number | string | null
 .aide { color: var(--texte-secondaire); font-size: 0.8rem; }
 .globaux { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; justify-content: flex-end; }
 .intro { margin: 0 0 0.75rem; }
+.origine { display: block; color: var(--texte-secondaire); font-size: 0.75rem; font-style: italic; }
+.heriter { font: inherit; margin-left: 0.5rem; padding: 0.2rem 0.6rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure-controle); background: var(--surface); color: var(--texte); cursor: pointer; }
 .note { margin: 0.75rem 0 0; }
 </style>

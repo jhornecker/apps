@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -8,7 +8,8 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { PortefeuilleApi } from '~/utils/parametrage'
 import ChampsTjm from './ChampsTjm.vue'
-import { useTjmSimule } from '~/composables/useTjmSimule'
+import { useLectureTjm } from '~/composables/useLectureTjm'
+import { heriteDuPortefeuille, texteTjm, tjmDeSaisie } from '~/utils/tjm'
 
 /**
  * Fenêtre de création ou de modification d'un portefeuille (architecte). Sans `portefeuille`, elle crée ; avec, elle modifie ce portefeuille,
@@ -25,12 +26,17 @@ const libelle = ref(props.portefeuille?.libelle ?? '')
 const proprietaire = ref(props.portefeuille?.proprietaire ?? '')
 const instance = ref(props.portefeuille?.instance ?? '')
 const plafond = ref(props.portefeuille?.plafondP1 === null || props.portefeuille === undefined ? '' : String(props.portefeuille.plafondP1))
-const tjm = useTjmSimule()
-const tjmInterne = ref(String(tjm.portefeuille(props.portefeuille?.code ?? '').interne ?? ''))
-const tjmExterne = ref(String(tjm.portefeuille(props.portefeuille?.code ?? '').externe ?? ''))
-const tjmHerite = computed(() => ({ interne: tjm.hériteDuPortefeuille(null, 'interne'), externe: tjm.hériteDuPortefeuille(null, 'externe') }))
-const equipesAvecTjm = computed(() => Object.entries(tjm.etat.equipes).filter(([, s]) => s.interne !== null || s.externe !== null).map(([c]) => c))
-const tjmNombre = (v: string): number | null | undefined => (v.trim() === '' ? null : /^\d{1,5}$/.test(v.trim()) ? Number(v) : undefined)
+// TJM (UX-E34) : valeurs propres lues avec le portefeuille ; l'héritage (le global) et le droit de saisie viennent du serveur (`GET /daily-rates`).
+const { api: apiTjm, lecture: lectureTjm, charger: chargerTjm } = useLectureTjm()
+onMounted(chargerTjm)
+const tjmInterne = ref(texteTjm(props.portefeuille?.tjmInterne))
+const tjmExterne = ref(texteTjm(props.portefeuille?.tjmExterne))
+const tjmModifiable = computed(() => lectureTjm.value?.modifiable === true)
+const tjmHerite = computed(() => heriteDuPortefeuille(lectureTjm.value, null))
+const equipesAvecTjm = computed(() => (lectureTjm.value?.equipes ?? [])
+  .filter((e) => props.portefeuille !== undefined && e.portefeuille === props.portefeuille.code && (e.propre.interne !== null || e.propre.externe !== null)).map((e) => e.code))
+/** Création faite mais TJM refusé : le nouvel envoi ne recrée pas le portefeuille (son code existe), il le modifie puis réécrit le TJM. */
+const dejaCree = ref(false)
 const { envoi, erreur, executer } = useEnvoi()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 
@@ -48,16 +54,22 @@ const valider = async (): Promise<void> => {
     erreur.value = t('erreur.validation', { champ: t('portefeuilles.page.champ.plafond') })
     return
   }
-  const ti = tjmNombre(tjmInterne.value)
-  const te = tjmNombre(tjmExterne.value)
-  if (ti === undefined || te === undefined) {
+  const ti = tjmDeSaisie(tjmInterne.value)
+  const te = tjmDeSaisie(tjmExterne.value)
+  if (tjmModifiable.value && (ti === undefined || te === undefined)) {
     erreur.value = t('tjm.erreur')
     return
   }
   const fait = await executer(async () => {
-    tjm.definirPortefeuille(code.value.trim(), { interne: ti, externe: te })
     const corps = { code: code.value.trim(), libelle: libelle.value.trim(), proprietaire: texte(proprietaire.value), instance: texte(instance.value), plafondP1: borne === null ? null : Number(borne) }
-    const resultat = await (modification ? api.modifierPortefeuille(corps) : api.creerPortefeuille(corps))
+    const modifie = modification || dejaCree.value
+    const resultat = await (modifie ? api.modifierPortefeuille(corps) : api.creerPortefeuille(corps))
+    if (!modifie) dejaCree.value = true
+    // Le TJM s'écrit par sa propre commande, une fois le portefeuille connu du serveur ; seulement ce qui change (vide = hérite, `null`).
+    if (tjmModifiable.value && ti !== undefined && te !== undefined) {
+      const avant = { interne: props.portefeuille?.tjmInterne ?? null, externe: props.portefeuille?.tjmExterne ?? null }
+      if (ti !== avant.interne || te !== avant.externe) await apiTjm.definirTjmPortefeuille({ code: corps.code, interne: ti, externe: te })
+    }
     emit('fait', { libelle: resultat.libelle, modifie: modification })
   })
   if (fait) dialogue.value?.fermer()
@@ -124,7 +136,10 @@ const valider = async (): Promise<void> => {
         inputmode="numeric"
       >
     </div>
-    <fieldset class="bloc-tjm">
+    <fieldset
+      v-if="tjmModifiable"
+      class="bloc-tjm"
+    >
       <legend>{{ t('tjm.portefeuille.titre') }}</legend>
       <p class="aide">
         {{ t('tjm.portefeuille.aide') }}

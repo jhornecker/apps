@@ -1,25 +1,31 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Nature, TjmResolu } from '~/composables/useTjmSimule'
+import { NATURES_TJM, type NatureTjm, type TjmHerite } from '~/utils/tjm'
 
 /**
  * Deux champs de TJM moyen (interne, externe), en euros par jour. Avec `herite`, un champ vide hérite du niveau au-dessus : la valeur héritée est affichée en
- * gris (placeholder) avec son origine. Sans `herite`, ce sont les valeurs globales, obligatoires. SIMULÉ (UX-E34) : la valeur est gardée par l'appelant.
+ * gris (placeholder) avec son origine, telle que le serveur l'a résolue. Sans `herite`, ce sont les valeurs globales. La valeur saisie est gardée par l'appelant.
  */
 const props = defineProps<{
   interne: string
   externe: string
-  herite?: Readonly<Record<Nature, TjmResolu>> | undefined
+  herite?: TjmHerite | undefined
+  /** Valeurs affichées sans pouvoir être modifiées (rôle sans droit de saisie). */
+  lectureSeule?: boolean
   idPrefixe: string
 }>()
 const emit = defineEmits<{ 'update:interne': [v: string]; 'update:externe': [v: string] }>()
 const { t } = useI18n()
-const NATURES: readonly Nature[] = ['interne', 'externe']
-const modele = (n: Nature): string => (n === 'interne' ? props.interne : props.externe)
-const saisir = (n: Nature, v: string): void => (n === 'interne' ? emit('update:interne', v) : emit('update:externe', v))
-const repli = computed(() => (n: Nature): string => props.herite?.[n].valeur === undefined ? '' : String(props.herite[n].valeur))
-const origine = (n: Nature): string => (props.herite === undefined || modele(n).trim() !== '' ? t('tjm.origine.propre') : t(`tjm.origine.${props.herite[n].origine}`))
+const NATURES = NATURES_TJM
+const modele = (n: NatureTjm): string => (n === 'interne' ? props.interne : props.externe)
+const saisir = (n: NatureTjm, v: string): void => (n === 'interne' ? emit('update:interne', v) : emit('update:externe', v))
+const repli = computed(() => (n: NatureTjm): string => String(props.herite?.[n]?.valeur ?? ''))
+const origine = (n: NatureTjm): string => {
+  if (props.herite === undefined || modele(n).trim() !== '') return t('tjm.origine.propre')
+  const h = props.herite[n]
+  return h === null ? t('tjm.origine.aucune') : t(`tjm.origine.${h.origine}`)
+}
 </script>
 
 <template>
@@ -37,6 +43,7 @@ const origine = (n: Nature): string => (props.herite === undefined || modele(n).
           type="text"
           inputmode="numeric"
           :placeholder="repli(n)"
+          :readonly="lectureSeule"
           :data-testid="`tjm-${n}`"
           @input="saisir(n, ($event.target as HTMLInputElement).value)"
         >

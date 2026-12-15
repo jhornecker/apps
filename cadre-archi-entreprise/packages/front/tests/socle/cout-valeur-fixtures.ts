@@ -417,6 +417,7 @@ export const grilleT1: GrilleCampagneApi = {
       "base": 1600000,
       "retenu": 1925000,
       "ecart": 325000,
+      "atterrissage": null,
       "ventilation": null,
       "groupes": [
         {

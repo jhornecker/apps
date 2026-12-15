@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useApiBudget } from '~/api/budget'
+import { useApiTjm } from '~/api/tjm'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
@@ -37,6 +38,7 @@ import { useEtatEtapesExercice } from '~/composables/useEtatEtapesExercice'
  */
 const { t, d } = useI18n()
 const api = useApiBudget()
+const apiTjm = useApiTjm()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
@@ -188,6 +190,7 @@ const saisir = async (...saisie: SaisieExercice): Promise<void> => {
     const cible = { id: l.exercice.id, empreinte: l.empreinte }
     if (saisie[0] === 'definirParametresExercice') await api.definirParametresExercice({ ...cible, ...saisie[1] })
     else if (saisie[0] === 'definirParametresPortefeuilleExercice') await api.definirParametresPortefeuilleExercice({ ...cible, ...saisie[1] })
+    else if (saisie[0] === 'heriterTjmExercice') await apiTjm.heriterTjmExercice(cible)
     else await api.definirFonctionTransverse({ ...cible, ...saisie[1] })
   } catch (e) {
     dire(e)
@@ -307,6 +310,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
                   :annee="lecture.exercice.annee"
                   :peut-passer="lecture.peutPasser"
                   :empreinte="lecture.empreinte"
+                  :tjm="lecture.tjm.global"
                   @ouvert="passe"
                 />
               </div>

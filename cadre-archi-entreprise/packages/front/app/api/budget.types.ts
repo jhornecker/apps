@@ -1,3 +1,4 @@
+import type { OrigineTjm, TjmGlobalApi, TjmResolusApi } from './tjm.types'
 import type { AlerteLigneApi, PrioriteGrille, StatutBudgetGrille } from '~/utils/grille'
 import type { NomsApi } from '~/utils/personnes'
 import type { NiveauValeurApi, NotesValeurApi } from '~/utils/valeur'
@@ -13,7 +14,7 @@ export type ListeExercicesApi = { exercices: readonly ResumeExerciceApi[]; peutC
 /** Ligne d'une enveloppe saisie en lignes (UX-E04-F21) : nature capex par défaut, montant en euros. */
 export type LigneEnveloppeApi = { libelle: string | null; nature: NatureMontant; montant: number }
 /** `enveloppeLignes` est absent d'un serveur d'avant UX-E04-F21 (lu comme vide) ; le total reste `enveloppe`, calculé par le serveur. */
-export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; enveloppeLignes?: readonly LigneEnveloppeApi[]; tj: number | null }
+export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; enveloppeLignes?: readonly LigneEnveloppeApi[] }
 export type FonctionTransverseApi = { code: string; libelle: string | null; pourcentage: number; capaciteEtp: number | null; active: boolean }
 export type ExerciceApi = {
   id: string
@@ -28,7 +29,6 @@ export type ExerciceApi = {
   enveloppeLignes?: readonly LigneEnveloppeApi[]
   fraisStructure: number | null
   runExistant: number | null
-  tjInterne: number
   joursProductifsEtpAn: number
   accompagnementExternePct: number
   plafondMonteeChargePct: number
@@ -45,6 +45,8 @@ export type LignePortefeuilleApi = {
   runNouveau: number
   referenceApresRun: number | null
   tjEffectif: number
+  /** UX-E34 : les deux TJM résolus du portefeuille par le serveur, avec leur origine (l'externe est nul tant que le global n'est pas saisi). */
+  tjm: TjmResolusApi
   capaciteEtp: number | null
   reliquatsEngages: number
 }
@@ -89,6 +91,8 @@ export type LectureExerciceApi = {
   reprise: RepriseApi | null
   /** Rôle de l'architecte et exercice ouvert : le passage à l'exercice suivant est possible (le serveur revalide). */
   peutPasser: boolean
+  /** UX-E34 : les TJM de l'exercice viennent du Paramétrage ; `fige` quand une photo (clôture ou conversion) fait foi. */
+  tjm: { fige: boolean; raison: 'cloture' | 'conversion' | null; le: string | null; global: TjmGlobalApi }
 }
 
 export type NatureMontant = 'capex' | 'opex'
@@ -141,6 +145,8 @@ export type MontantsInitiativeApi = {
 }
 export type ComplementsInitiativeApi = {
   tj: number
+  /** UX-E34 : niveau dont vient le TJ interne de l'initiative. */
+  tjOrigine: OrigineTjm
   tjTransverse: number
   joursProductifsTrimestre: number
   accompagnementPct: number
@@ -232,12 +238,11 @@ export type PassageExerciceApi = {
   parametres: {
     debutMois: number
     fraisStructure: number | null
-    tjInterne: number
     joursProductifsEtpAn: number
     accompagnementExternePct: number
     plafondMonteeChargePct: number
     coutIntegrationEtpJours: number
-    portefeuilles: readonly { code: string; tj: number | null }[]
+    portefeuilles: readonly { code: string }[]
     transverses: readonly { code: string; pourcentage: number; capaciteEtp: number | null }[]
   }
   run: { reconduit: number; bascule: readonly RunBasculeApi[]; parNature: readonly { nature: string; annuel: number }[]; runExistantSuivant: number }
@@ -261,7 +266,6 @@ export type ChampsParametresExercice = Partial<{
   ventilation: boolean
   fraisStructure: number | null
   runExistant: number | null
-  tjInterne: number
   joursProductifsEtpAn: number
   accompagnementExternePct: number
   plafondMonteeChargePct: number
@@ -269,7 +273,7 @@ export type ChampsParametresExercice = Partial<{
   debutMois: number
 }>
 /** Champs de `definirParametresPortefeuilleExercice` : le portefeuille, puis ce qui change. */
-export type ChampsParametresPortefeuille = { portefeuille: string } & Partial<{ enveloppe: number | null; enveloppeLignes: readonly LigneEnveloppeApi[]; tj: number | null }>
+export type ChampsParametresPortefeuille = { portefeuille: string } & Partial<{ enveloppe: number | null; enveloppeLignes: readonly LigneEnveloppeApi[] }>
 /** Champs de `definirFonctionTransverse` : le code, puis ce qui change. */
 export type ChampsFonctionTransverse = { code: string } & Partial<{ libelle: string | null; pourcentage: number; capaciteEtp: number | null; active: boolean }>
 /**
@@ -280,6 +284,7 @@ export type SaisieExercice =
   | ['definirParametresExercice', ChampsParametresExercice]
   | ['definirParametresPortefeuilleExercice', ChampsParametresPortefeuille]
   | ['definirFonctionTransverse', ChampsFonctionTransverse]
+  | ['heriterTjmExercice', Record<never, never>]
 
 // --- Entrées des commandes de clôture et de revue, filtres de l'historique ---
 
