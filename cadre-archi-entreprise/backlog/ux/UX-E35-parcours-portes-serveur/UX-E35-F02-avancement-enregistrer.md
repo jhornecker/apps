@@ -4,7 +4,7 @@
 
 ## Critères d'acceptation
 
-- Avancement = pièces présentes / attendues selon la règle tranchée en Q1 ; une porte sans scénario (Go / No-go) peut atteindre 100 %.
+- Avancement à 100 % quand : pièces attendues déposées, séance planifiée, au moins un scénario (O1 compte), architecture et sécurité traitées, Design Authority passée (Q1).
 - « Finalisé » = 100 % ; jamais bloquant.
 - « Enregistrer le dossier » a l'effet tranché en Q3 et ne rend pas la décision.
 

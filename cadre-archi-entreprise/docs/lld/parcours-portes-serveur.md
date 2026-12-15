@@ -48,13 +48,17 @@ Pas d'ADR projet : les choix sont notés ici et dans `backlog/ux/UX-E35-parcours
 
 Le titre n'est plus lu. Les points restent triés par `ordre` ; le front les range par bloc.
 
-### 2.2 Dossier d'une porte (calculé) — Q1
+### 2.2 Dossier d'une porte (calculé) — Q1 tranchée
 
-`dossierDecision` reçoit enfin `attendusPorte` pour une décision `porte` (la branche existe dans le domaine, l'application ne la fournit pas). Règle proposée, à trancher en Q1 :
+`dossierDecision` reçoit enfin `attendusPorte` pour une décision `porte` (la branche existe dans le domaine, l'application ne la fournit pas). **Règle tranchée par le porteur (15 décembre, porte B)** : le dossier est à 100 % quand
 
-- **pièces** = les attendus du recueil de la revue (ceux de la colonne « Recueil des éléments » : notation, avis DA, HLD, analyse sécurité, complexité…, mêmes codes que `scoreRevue`) **+ décideur désigné + dossier présenté** (PPTX déposé ou généré, § 2.3) ;
-- les scénarios ne sont **pas** exigés (« sans scénario = Go ou No-go », PNG) ;
-- avancement = pièces présentes / pièces attendues ; **finalisé** = 100 % ; jamais bloquant (on peut rendre un dossier incomplet, le manque est tracé comme aujourd'hui).
+1. les **pièces attendues** du recueil de la revue sont déposées (mêmes codes que `scoreRevue`) ;
+2. la **séance est planifiée** (`revue.seance` non nulle) ;
+3. le dossier porte **au moins un scénario** (l'option `O1`, demande du projet, compte) ;
+4. l'**architecture** et la **sécurité** sont traitées (attendus `hld` et `analyse_secu` fournis) ;
+5. la **Design Authority est passée** (avis d'architecture rendu, `avisPrealable.etat` rendu).
+
+Le décideur et le dossier présenté ne comptent pas. Avancement = critères remplis / critères attendus, chaque pièce du recueil comptant pour une ; **finalisé** = 100 % ; jamais bloquant (un dossier incomplet se rend quand même, le manque est tracé). Porte A : même règle avec ses propres attendus ; les points 4 et 5 ne comptent que s'ils sont exigés par le paramétrage de la porte A.
 
 C'est la même valeur sur la porte, dans le dossier et dans la séance (une seule source, `lireGesteDecision` et `lireSeanceGeste`).
 
@@ -166,6 +170,6 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 
 ## 8. Questions ouvertes pour le porteur
 
-- **Q1 — Quand le dossier d'une porte est-il « finalisé » ?** Proposé : le recueil complet, le décideur désigné et un dossier présenté (PPTX déposé ou généré) ; les scénarios ne sont pas exigés.
+- **Q1 — Quand le dossier d'une porte est-il « finalisé » ?** **Tranchée (15 décembre)** : pièces attendues déposées, séance planifiée, au moins un scénario, architecture et sécurité traitées, Design Authority passée (§ 2.2).
 - **Q2 — Rouvrir une porte : que devient le budget accordé ?** Proposé : l'ancienne décision reste en vigueur jusqu'à ce que la nouvelle soit rendue ; ensuite seulement l'écart de budget est appliqué et l'ancienne passe « remplacée ».
 - **Q3 — « Enregistrer le dossier » : que fait-il ?** Proposé : il rend la décision « prête à être rendue » (elle quitte le brouillon), sans rien trancher.
