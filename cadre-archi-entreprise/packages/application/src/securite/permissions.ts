@@ -175,6 +175,8 @@ export const PERMISSIONS = {
   reviserResteAFaire: SAUF_LECTEUR,
   releverConsomme: SAUF_LECTEUR,
   modulerTrimestres: SAUF_LECTEUR,
+  demanderRallonge: SAUF_LECTEUR,
+  retirerRallonge: SAUF_LECTEUR,
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
   lireSyntheseExercice: TOUS,

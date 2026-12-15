@@ -106,6 +106,10 @@ Sans le point 3, relever l'enveloppe de 100 à 115 ré-étalerait linéairement 
 
 `O2` (refus) n'écrit rien sur l'initiative ; la décision est rendue `acceptee` avec l'option `O2` (le comité a tranché). L'écran propose alors « Étaler ». Une rallonge non rendue se **retire** : la décision passe `depreciee`, motif « Demande retirée » (seul cas d'une décision soumise qui passe dépréciée, réservé aux rallonges).
 
+**Choix du coordinateur (15 décembre, que le porteur pourra revoir)** : la règle d'ajustement RG-AJU-01 exige un exercice, et une décision de rallonge n'en porte pas. À l'accord, l'exercice est l'**exercice par défaut du serveur** (le plus récent exercice ouvert). Sans exercice ouvert, la demande et l'accord sont refusés (`aucun_exercice_ouvert`) et rien n'est écrit.
+
+**Écart connu (développement C3)** : le phasage hors rallonges n'est appliqué qu'à la lecture de l'atterrissage (`situationDe`). Les vues de l'exercice (grille, Roadmap) lisent toujours le phasage de l'enveloppe relevée (115 réparti linéairement) ; la sous-enveloppe de rallonge porte `couvre` (trimestres relevés en dépassement) pour une suite éventuelle.
+
 ### 2.5 ADR : pas de lignes « Cadre » — Q3 tranchée
 
 **Tranché (15 décembre)** : un ADR n'a **que des critères libres** (§ 2.6), saisis ou repris d'un PPTX, plus la ligne existante « Ce qu'on accepte ». Cadre ne calcule aucune ligne pour ses options : pas de champ `effetAdr`, pas de lignes Technologies, Applications, Règles ni Réversibilité. Conséquences :

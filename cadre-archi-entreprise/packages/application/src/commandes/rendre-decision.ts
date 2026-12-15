@@ -28,6 +28,7 @@ import { z } from 'zod'
 import { empreinteObjet } from './empreinte.ts'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { calendrierApres } from './budget-initiative.ts'
+import { releverEnveloppe } from './rallonge.ts'
 import { charger, ecrireObjet, noteAction, enEcriture, estDecidable, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { extensionsActives } from '../extensions.ts'
@@ -185,6 +186,11 @@ export const rendreDecision =
           const autres = new Set(liees.filter((i) => i !== ini.id))
           suivante = assumerDependances(ini, autres, decision.id, aujourdhui)
           if (!aDependanceVers(ini, autres)) continue
+        }
+        if (ecriture.rallonge !== undefined) {
+          const relevee = await releverEnveloppe(deps, suivante, ecriture.rallonge, decision.id)
+          if (!relevee.ok) return relevee
+          suivante = relevee.valeur
         }
         const prete = await preparer(deps, suivante, auteur)
         if (!prete.ok) return prete

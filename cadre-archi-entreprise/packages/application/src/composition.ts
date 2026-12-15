@@ -62,6 +62,7 @@ import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
 import { modulerTrimestres, releverConsomme } from './commandes/consomme.ts'
+import { demanderRallonge, retirerRallonge } from './commandes/rallonge.ts'
 import { previsualiserResteAFaire } from './requetes/reste-a-faire.ts'
 import { listerSynthesesCampagnes, lireSyntheseCampagne } from './requetes/synthese-campagnes.ts'
 import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
@@ -363,6 +364,8 @@ const composerBase = (deps: DepsApplication) => {
     reviserResteAFaire: reviserResteAFaire(deps),
     releverConsomme: releverConsomme(deps),
     modulerTrimestres: modulerTrimestres(deps),
+    demanderRallonge: demanderRallonge(deps),
+    retirerRallonge: retirerRallonge(deps),
     previsualiserResteAFaire: previsualiserResteAFaire(deps),
     // Synthèses de campagne et atterrissage (UX-E04-F13)
     listerSynthesesCampagnes: listerSynthesesCampagnes(deps),

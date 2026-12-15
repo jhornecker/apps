@@ -1,0 +1,110 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- objets lus du dépôt, relus par propriétés dans les assertions */
+import { describe, expect, it } from 'vitest'
+import type { DecisionId, IniId, ObjetId, Result } from '@cadre/domaine'
+import { demanderRallonge, lireMontantsInitiative, ParametragePortefeuillesMemoire, releverConsomme, retirerRallonge } from '../src/index.ts'
+import { rendreDecision } from '../src/commandes/rendre-decision.ts'
+import { empreinteObjet } from '../src/commandes/empreinte.ts'
+import { monde, objets, type Monde } from './outils.ts'
+
+// Rallonge (UX-E36, étape C3) : demande, accord (l'enveloppe monte, le trimestre en dépassement reste figé), refus, retrait. Montants fictifs.
+const I = 'INI-009' as IniId
+const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'finance', libelle: 'Finance' }] })
+const deps = (m: Monde, extensions: readonly ('architecture' | 'budget')[] = ['architecture', 'budget']) => ({ ...m.deps, extensions, portefeuilles: PTF })
+const ok = <T>(r: Result<T, unknown>): T => {
+  if (!r.ok) throw new Error(`échec inattendu : ${JSON.stringify(r.erreur)}`)
+  return r.valeur
+}
+const ini = (surcharge: object = {}) =>
+  objets.initiative({
+    id: I, portefeuille: 'finance', statut: 'en_instruction', statutBudget: 'engagee', sousEnveloppes: [{ libelle: null, montant: 100_000, nature: 'capex', source: 'interne' }],
+    demarrage: '2026-T3', dureeTrimestres: 4, titre: 'INI-009', ...surcharge,
+  })
+const lu = async (m: Monde, id: string): Promise<any> => ((await m.depot.lire(id as ObjetId)) as any).valeur
+const monter = async (roles: Parameters<typeof monde>[0] = ['architecte', 'decideur'], inis: object[] = [ini()]) => {
+  const m = monde(roles, 'a.durand')
+  await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'finance', enveloppe: 2_400_000 }] }), ...(inis as never[]))
+  return m
+}
+const lecture = async (m: Monde) => ok(await lireMontantsInitiative(deps(m))({ id: I, exercice: 'EXE-2027' as never })).complements.atterrissage
+const enDepassement = async (m: Monde) => ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000 }))
+const rendre = async (m: Monde, id: string, optionRetenue: 'O1' | 'O2') =>
+  rendreDecision(deps(m))({ id: id as DecisionId, optionRetenue, empreintes: { [id]: empreinteObjet(await lu(m, id)), [I]: empreinteObjet(await lu(m, I)) } })
+
+describe('demanderRallonge', () => {
+  it('crée une décision arbitrage soumise au comité d\'investissement, avec deux options calculées et la situation figée', async () => {
+    const m = await monter()
+    await enDepassement(m)
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 10_000, justification: 'Lot 2 plus lourd' }))
+    expect(d).toMatchObject({ typeDecision: 'arbitrage', statut: 'soumise', typeInstance: 'comite_investissement' })
+    expect(d.rallonge).toMatchObject({ initiative: I, montant: 15_000, capex: 10_000, opex: 5_000, budget: 100_000, atterrissage: 115_000, ecart: 15_000 })
+    expect(d.options.map((o) => [o.id, o.effet?.code, o.origine])).toEqual([['O1', 'rallonge', 'calcul'], ['O2', 'libre', 'calcul']])
+    expect(d.liens).toMatchObject([{ type: 'decide_pour', cible: I, bloquant: false }])
+    const l = await lecture(m)
+    expect(l.rallonge).toMatchObject({ decision: d.id, statut: 'soumise', montant: 15_000, budgetSiAccordee: 115_000 })
+    expect(l.gestes.demanderRallonge).toEqual({ permis: false, raison: 'rallonge_deja_demandee' })
+    expect(l.gestes.retirerRallonge.permis).toBe(true)
+  })
+
+  it('refuse sans dépassement, une seconde demande ouverte, une initiative étrangère', async () => {
+    const m = await monter()
+    expect(await demanderRallonge(deps(m))({ id: I, montant: 5, capex: 5, justification: 'x' })).toMatchObject({ ok: false, erreur: { detail: 'sans_depassement' } })
+    await enDepassement(m)
+    ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
+    expect(await demanderRallonge(deps(m))({ id: I, montant: 1_000, capex: 0, justification: 'y' })).toMatchObject({ ok: false, erreur: { detail: 'rallonge_deja_demandee' } })
+    const autre = await monter(['porteur'], [ini()])
+    await enDepassement(await monter())
+    expect(await demanderRallonge(deps(autre))({ id: I, montant: 1, capex: 0, justification: 'x' })).toMatchObject({ ok: false })
+  })
+})
+
+describe('rallonge accordée', () => {
+  it('relève l\'enveloppe (100 → 115) sans réécrire le trimestre en dépassement : atterrissage 115, écart 0, restants inchangés', async () => {
+    const m = await monter()
+    await enDepassement(m)
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 10_000, justification: 'Lot 2 plus lourd' }))
+    ok(await rendre(m, d.id, 'O1'))
+    const i = await lu(m, I)
+    expect(i.sousEnveloppes.filter((s: any) => s.rallonge === d.id).map((s: any) => [s.nature, s.montant, s.couvre])).toEqual([['capex', 10_000, ['2026-T3']], ['opex', 5_000, ['2026-T3']]])
+    const l = await lecture(m)
+    expect(l).toMatchObject({ budget: 115_000, atterrissage: 115_000, ecart: 0 })
+    expect(l.trimestres.map((t) => [t.trimestre, t.prevu])).toEqual([['2026-T3', 25_000], ['2026-T4', 25_000], ['2027-T1', 25_000], ['2027-T2', 25_000]])
+    expect((await lu(m, d.id)).application.lignes).toMatchObject([{ cle: 'releve_budget', objet: I, apres: '+15000' }])
+    expect(l.etaler).toBeNull()
+  })
+
+  it('avec un coût alloué posé, il monte du montant accordé (règle d\'ajustement)', async () => {
+    const m = await monter(undefined, [ini({ coutTotalAlloue: 90_000 })])
+    ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000 }))
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 20_000, capex: 20_000, justification: 'x' }))
+    ok(await rendre(m, d.id, 'O1'))
+    expect((await lu(m, I)).coutTotalAlloue).toBe(110_000)
+  })
+
+  it('refus du comité (O2) : rien n\'est écrit sur l\'initiative', async () => {
+    const m = await monter()
+    await enDepassement(m)
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
+    const avant = empreinteObjet(await lu(m, I))
+    ok(await rendre(m, d.id, 'O2'))
+    expect(empreinteObjet(await lu(m, I))).toBe(avant)
+    expect((await lu(m, d.id)).statut).toBe('acceptee')
+  })
+
+  it('sans exercice ouvert : refusé avec un message clair, rien d\'écrit', async () => {
+    const m = monde(['architecte', 'decideur'], 'a.durand')
+    await m.poser(objets.exercice({ statut: 'clos' } as never), ini())
+    ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000 }))
+    expect(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'exercice', detail: 'aucun_exercice_ouvert' } })
+  })
+})
+
+describe('retirerRallonge', () => {
+  it('une demande non rendue passe dépréciée avec le motif « Demande retirée »', async () => {
+    const m = await monter()
+    await enDepassement(m)
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
+    ok(await retirerRallonge(deps(m))({ decision: d.id }))
+    expect((await lu(m, d.id)).statut).toBe('depreciee')
+    expect((await lecture(m)).gestes.demanderRallonge.permis).toBe(true)
+  })
+})

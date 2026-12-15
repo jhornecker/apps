@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CampagneId, ExerciceId } from './id.ts'
+import { CampagneId, DecisionId, ExerciceId } from './id.ts'
 import { CodeParametre } from './codes.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
 import { Personne } from './objets/commun.ts'
@@ -65,6 +65,10 @@ export const SousEnveloppe = z.strictObject({
   montant: MontantEuros,
   nature: NatureMontant.default('capex'),
   source: SourceMontant.default('interne'),
+  /** UX-E36 : sous-enveloppe posée par la rallonge accordée de cette décision ; absente pour une saisie ordinaire. */
+  rallonge: DecisionId.optional(),
+  /** Trimestres relevés en dépassement que la rallonge couvre (rangés ici, jamais ré-étalés). */
+  couvre: z.array(Trimestre).max(80).optional(),
 })
 export type SousEnveloppe = z.infer<typeof SousEnveloppe>
 
@@ -213,7 +217,7 @@ export const champsBudgetInitiative = {
 export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire', 'consomme', 'modulation'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
-export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire'] as const
+export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire', 'rallonge'] as const
 export const CHAMPS_BUDGET = { initiative: CLES_BUDGET_INITIATIVE, decision: CLES_BUDGET_DECISION } as const
 
 // --- Extension inactive : aucune trace ---

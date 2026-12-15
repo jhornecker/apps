@@ -103,7 +103,7 @@ export type DemandeOption = z.infer<typeof DemandeOption>
 export const OPTIONS_MAX = 8
 
 /** Ce qu'une option fait, de façon que le code puisse le calculer et l'appliquer (UX-E29, LLD geste-decision-serveur § 2.1). `libre` : option en texte, sans effet automatique. */
-export const CodeEffetOption = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'assumer', 'libre'])
+export const CodeEffetOption = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'assumer', 'libre', 'rallonge'])
 export type CodeEffetOption = z.infer<typeof CodeEffetOption>
 
 export const EffetOption = z.strictObject({
@@ -114,6 +114,9 @@ export const EffetOption = z.strictObject({
   jours: z.number().int().min(1).max(100_000).nullable().default(null),
   /** Décalage ou avance, en trimestres (de 1 à 8) ; nul : arrondi supérieur de `jours` / 91. */
   trimestres: z.number().int().min(1).max(8).nullable().default(null),
+  /** `rallonge` (UX-E36) : montant accordé et sa part capex ; l'opex est le reste. Nuls pour les autres effets. */
+  montant: z.number().int().min(1).max(1_000_000_000_000).nullable().optional(),
+  capex: z.number().int().min(0).max(1_000_000_000_000).nullable().optional(),
 })
 export type EffetOption = z.infer<typeof EffetOption>
 
@@ -155,6 +158,24 @@ export const ApplicationDecision = z.strictObject({
 })
 export type ApplicationDecision = z.infer<typeof ApplicationDecision>
 
+/**
+ * Demande de rallonge posée sur une décision `arbitrage` (UX-E36, LLD consomme-decisions-serveur § 2.3) : la situation est figée à la demande,
+ * pour la séance (le budget et l'atterrissage bougent ensuite). `capex + opex = montant`.
+ */
+export const DemandeRallonge = z.strictObject({
+  initiative: IniId,
+  montant: z.number().int().min(1).max(1_000_000_000_000),
+  capex: z.number().int().min(0).max(1_000_000_000_000),
+  opex: z.number().int().min(0).max(1_000_000_000_000),
+  justification: z.string().trim().min(1).max(2000),
+  budget: z.number().int().min(0),
+  atterrissage: z.number().int().min(0),
+  ecart: z.number().int(),
+  demandeLe: DateIso,
+  demandePar: Personne,
+}).refine((r) => r.capex + r.opex === r.montant, { path: ['opex'], message: 'capex_opex_incoherent' })
+export type DemandeRallonge = z.infer<typeof DemandeRallonge>
+
 export const Decision = z.strictObject({
   id: DecisionId,
   type: z.literal('decision'),
@@ -187,6 +208,8 @@ export const Decision = z.strictObject({
   document: DocumentDecision.nullable().default(null),
   /** Posée par `rendreDecision` ; nulle avant et pour une décision rendue autrement. */
   application: ApplicationDecision.nullable().default(null),
+  /** Demande de rallonge (UX-E36, clé budget) ; nulle sauf pour une décision créée par `demanderRallonge`. */
+  rallonge: DemandeRallonge.nullable().default(null),
   ...champsCommuns,
 }).superRefine((d, ctx) => {
   if ((d.arbitrageBudgetaire !== null) !== (d.typeDecision === 'arbitrage_budgetaire')) ctx.addIssue({ code: 'custom', path: ['arbitrageBudgetaire'], message: 'arbitrage_budgetaire_incoherent' })

@@ -30,7 +30,8 @@ export type SaisieOption = {
 }
 
 /** Un effet qui vise une initiative en exige une ; `assumer` et `libre` n'en ont pas. */
-const effetCoherent = (e: EffetOption): boolean => (e.code === 'assumer' || e.code === 'libre' ? e.initiative === null : e.initiative !== null)
+const effetCoherent = (e: EffetOption): boolean =>
+  (e.code === 'assumer' || e.code === 'libre' ? e.initiative === null : e.initiative !== null) && (e.code === 'rallonge' ? typeof e.montant === 'number' && typeof e.capex === 'number' && e.capex <= e.montant : (e.montant ?? null) === null && (e.capex ?? null) === null)
 
 export type OptionsDefinies = { readonly options: readonly OptionDecision[]; readonly compteurOptions: number }
 

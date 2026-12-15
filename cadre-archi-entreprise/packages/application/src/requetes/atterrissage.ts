@@ -1,12 +1,13 @@
-import { etaler, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, situationAtterrissage, type Initiative, type MontantsInitiative } from '@cadre/domaine'
+import { etaler, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeRallonge, type Initiative } from '@cadre/domaine'
 import { z } from 'zod'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
+import { situationDe } from './atterrissage-calcul.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 
 // Lecture de l'atterrissage d'une initiative (UX-E36, LLD § 4.6) : tout est calculé ici, le front n'additionne rien.
 
-export const RaisonGesteAtterrissage = z.enum(['role', 'initiative_close', 'sans_trimestre'])
+export const RaisonGesteAtterrissage = z.enum(['role', 'initiative_close', 'sans_trimestre', 'sans_depassement', 'rallonge_deja_demandee', 'aucune_rallonge', 'extension_inactive'])
 export const GesteAtterrissage = z.strictObject({ permis: z.boolean(), raison: RaisonGesteAtterrissage.nullable() })
 export type GesteAtterrissage = z.infer<typeof GesteAtterrissage>
 
@@ -16,7 +17,9 @@ export const LectureAtterrissage = SituationAtterrissage.extend({
   etaler: PropositionEtaler.nullable(),
   /** Trimestre courant du serveur (le dernier relevable). */
   trimestreCourant: Trimestre,
-  gestes: z.strictObject({ relever: GesteAtterrissage, moduler: GesteAtterrissage }),
+  /** Rallonge demandée ou accordée la plus récente de l'initiative (UX-E36 § 2.3), nulle sinon. */
+  rallonge: z.strictObject({ decision: z.string(), statut: z.string(), montant: z.number(), capex: z.number(), opex: z.number(), justification: z.string(), demandeLe: z.string(), demandePar: z.string(), budgetSiAccordee: z.number() }).nullable(),
+  gestes: z.strictObject({ relever: GesteAtterrissage, moduler: GesteAtterrissage, demanderRallonge: GesteAtterrissage, retirerRallonge: GesteAtterrissage }),
 })
 export type LectureAtterrissage = z.infer<typeof LectureAtterrissage>
 
@@ -31,15 +34,26 @@ const geste = (i: Initiative, u: Utilisateur, action: Action, debut: Trimestre |
   return { permis: true, raison: null }
 }
 
-export const lireAtterrissage = (i: Initiative, m: MontantsInitiative, u: Utilisateur, aujourdhui: string, etalerJusqua?: Trimestre): LectureAtterrissage => {
-  const situation = situationAtterrissage(m.coutTotalAlloue, m.phasage, i.consomme, i.modulation)
+/** Rallonge lue sur une décision (la plus récente de l'initiative). */
+export type RallongeLue = { readonly id: string; readonly statut: string; readonly demande: DemandeRallonge }
+
+export const lireAtterrissage = (i: Initiative, ctx: ContexteMontants, u: Utilisateur, aujourdhui: string, rallonge: RallongeLue | null = null, etalerJusqua?: Trimestre): LectureAtterrissage => {
+  const situation = situationDe(i, ctx)
   const dernier = [...i.consomme].sort((a, b) => (a.trimestre < b.trimestre ? 1 : -1))[0]
   const debut = i.demarrage ?? i.dateSouhaitee
+  const relever = geste(i, u, 'releverConsomme', debut)
+  const ouverte = rallonge !== null && (rallonge.statut === 'soumise' || rallonge.statut === 'brouillon')
+  const demander: GesteAtterrissage = !relever.permis ? relever : ouverte ? { permis: false, raison: 'rallonge_deja_demandee' } : situation.ecart <= 0 ? { permis: false, raison: 'sans_depassement' } : { permis: true, raison: null }
+  const retirer: GesteAtterrissage = !relever.permis ? relever : ouverte ? { permis: true, raison: null } : { permis: false, raison: 'aucune_rallonge' }
   return {
     ...situation,
     dernierReleve: dernier === undefined ? null : { trimestre: dernier.trimestre, euros: dernier.euros, le: dernier.le, par: dernier.par },
     etaler: etaler(situation, etalerJusqua === undefined ? {} : { jusqua: etalerJusqua }),
     trimestreCourant: trimestreDeDate(aujourdhui),
-    gestes: { relever: geste(i, u, 'releverConsomme', debut), moduler: geste(i, u, 'modulerTrimestres', debut) },
+    rallonge: rallonge === null ? null : {
+      decision: rallonge.id, statut: rallonge.statut, montant: rallonge.demande.montant, capex: rallonge.demande.capex, opex: rallonge.demande.opex,
+      justification: rallonge.demande.justification, demandeLe: rallonge.demande.demandeLe, demandePar: rallonge.demande.demandePar, budgetSiAccordee: situation.budget + rallonge.demande.montant,
+    },
+    gestes: { relever, moduler: geste(i, u, 'modulerTrimestres', debut), demanderRallonge: demander, retirerRallonge: retirer },
   }
 }

@@ -151,7 +151,8 @@
     "dependance_tenue": "marque la dépendance comme tenue",
     "dependance_assumee": "marque la dépendance comme assumée, avec le motif",
     "abandonne_initiative": "abandonne l'initiative",
-    "libere_budget": "libère son budget dans l'arbitrage"
+    "libere_budget": "libère son budget dans l'arbitrage",
+    "releve_budget": "relève l'enveloppe de l'initiative du montant accordé"
   },
   "action": {
     "prevenir_pilotes": "Prévenir les services pilotes du nouveau démarrage",

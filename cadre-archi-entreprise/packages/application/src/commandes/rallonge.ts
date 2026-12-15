@@ -1,0 +1,127 @@
+import {
+  err, IniId, DecisionId, ok, DemandeRallonge, ExerciceId,
+  type Decision, type Initiative, type Result,
+} from '@cadre/domaine'
+import { z } from 'zod'
+import { empreinteObjet } from './empreinte.ts'
+import { appliquerAjustement } from './ajustement.ts'
+import { contexteDuGeste } from './etalement.ts'
+import { creerAvecId, prochainId, ecrireObjet, enEcriture, charger, noteAction, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { roleSurObjet } from './modifier-objet.ts'
+import { exigerBudget } from '../extensions.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { situationDe } from '../requetes/atterrissage-calcul.ts'
+
+// Rallonge (UX-E36, LLD `docs/lld/consomme-decisions-serveur.md` § 2.3, 2.4, 4.3) : une vraie décision `arbitrage` soumise au comité d'investissement.
+// Accordée, elle augmente l'enveloppe de l'initiative (Q1) ; le trimestre en dépassement reste figé et la rallonge n'est jamais ré-étalée.
+// Choix du coordinateur (15 décembre, que le porteur pourra revoir) : l'exercice de l'ajustement est l'exercice par défaut du serveur (le plus récent ouvert) ;
+// sans exercice ouvert, l'accord est refusé (`aucun_exercice_ouvert`) et rien n'est écrit.
+
+/** Exercice par défaut : le plus récent exercice ouvert ; nul si tous sont clos. */
+export const exerciceOuvertParDefaut = async (deps: DepsEcriture): Promise<ExerciceId | null> => {
+  const ouverts = (await deps.depot.lister('exercice')).filter((o) => o.type === 'exercice' && o.statut !== 'clos').map((o) => o.id)
+  const dernier = ouverts.toSorted().at(-1)
+  return dernier === undefined ? null : ExerciceId.parse(dernier)
+}
+
+/** Relève l'enveloppe de `i` du montant accordé : sous-enveloppes « Rallonge DEC-NNN » par nature, coût alloué relevé par RG-AJU-01. */
+export const releverEnveloppe = async (
+  deps: DepsEcriture, i: Initiative, r: { readonly montant: number; readonly capex: number; readonly opex: number }, decision: DecisionId,
+): Promise<Result<Initiative, ErreurCommande>> => {
+  const exercice = await exerciceOuvertParDefaut(deps)
+  if (exercice === null) return err(validation('exercice', 'aucun_exercice_ouvert'))
+  const ctx = await contexteDuGeste(deps, i, exercice)
+  if (!ctx.ok) return ctx
+  const situation = situationDe(i, ctx.valeur)
+  const couvre = situation.trimestres.filter((t) => (t.ecart ?? 0) > 0).map((t) => t.trimestre)
+  const libelle = `Rallonge ${decision}`
+  const ajoutees = [
+    ...(r.capex > 0 ? [{ libelle, montant: r.capex, nature: 'capex' as const, source: 'interne' as const, rallonge: decision, couvre }] : []),
+    ...(r.opex > 0 ? [{ libelle, montant: r.opex, nature: 'opex' as const, source: 'interne' as const, rallonge: decision, couvre }] : []),
+  ]
+  const avec: Initiative = { ...i, sousEnveloppes: [...i.sousEnveloppes, ...ajoutees] }
+  if (i.coutTotalAlloue === null) return ok(avec)
+  return appliquerAjustement(deps, avec, exercice, i.coutTotalAlloue + r.montant)
+}
+
+const Empreinte = z.string().min(1).max(64).optional()
+const Entree = z.strictObject({
+  id: IniId, empreinte: Empreinte, montant: z.number().int().min(1).max(1_000_000_000_000), capex: z.number().int().min(0).max(1_000_000_000_000),
+  justification: z.string().trim().min(1).max(2000), decideur: z.string().trim().min(1).max(120).nullable().optional(),
+})
+export type EntreeDemanderRallonge = Omit<z.input<typeof Entree>, 'id'> & { id: IniId }
+
+/** Demande une rallonge : décision `arbitrage` soumise au comité d'investissement, liée à l'initiative (non bloquante), options O1 (accorder) et O2 (refuser). */
+export const demanderRallonge =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeDemanderRallonge): Promise<Result<Decision, ErreurCommande>> => {
+    const acces = autoriser(deps, 'demanderRallonge', entree.id)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const lu = Entree.safeParse(entree)
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+    const e = lu.data
+    if (e.capex > e.montant) return err(validation('capex', 'capex_superieur_au_montant'))
+    const auteur = acces.valeur.id
+    return enEcriture(async () => {
+      const ini = await charger(deps.depot, e.id, 'initiative')
+      if (!ini.ok) return ini
+      const i = ini.valeur
+      if (!acces.valeur.roles.some((r) => r === 'architecte' || r === 'decideur') && !roleSurObjet(i, acces.valeur)) {
+        deps.journal.refus({ utilisateur: auteur, usecase: 'demanderRallonge', raison: 'role_insuffisant', objet: i.id })
+        return err({ code: 'non_autorise', usecase: 'demanderRallonge' })
+      }
+      if (['cloturee', 'abandonnee'].includes(i.statut)) return err({ code: 'etat_incompatible', id: i.id, statut: i.statut })
+      if (e.empreinte !== undefined && e.empreinte !== empreinteObjet(i)) return err({ code: 'conflit_modification', id: i.id })
+      const existantes = await deps.depot.lister('decision')
+      if (existantes.some((d) => d.type === 'decision' && d.rallonge !== null && d.rallonge.initiative === i.id && (d.statut === 'soumise' || d.statut === 'brouillon'))) return err(validation('id', 'rallonge_deja_demandee'))
+      const exercice = await exerciceOuvertParDefaut(deps)
+      if (exercice === null) return err(validation('exercice', 'aucun_exercice_ouvert'))
+      const ctx = await contexteDuGeste(deps, i, exercice)
+      if (!ctx.ok) return ctx
+      const situation = situationDe(i, ctx.valeur)
+      if (situation.ecart <= 0) return err(validation('id', 'sans_depassement'))
+      const aujourdhui = deps.horloge.aujourdhui()
+      const demande = DemandeRallonge.safeParse({
+        initiative: i.id, montant: e.montant, capex: e.capex, opex: e.montant - e.capex, justification: e.justification, budget: Math.round(situation.budget),
+        atterrissage: Math.round(situation.atterrissage), ecart: Math.round(situation.ecart), demandeLe: aujourdhui, demandePar: auteur,
+      })
+      if (!demande.success) return err(validation('rallonge', 'valeur_invalide'))
+      const nouvelId = await prochainId(deps.depot, 'decision')
+      const ecrit = await creerAvecId(deps, nouvelId, ((id: string) => ({
+        id, type: 'decision', typeDecision: 'arbitrage', statut: 'soumise', titre: `Rallonge de ${String(e.montant)} € pour ${i.id}`, decideur: e.decideur ?? null,
+        corps: e.justification, typeInstance: 'comite_investissement', portefeuille: i.portefeuille, liens: [{ type: 'decide_pour', cible: i.id, bloquant: false, requisAvant: null }],
+        rallonge: demande.data, compteurOptions: 2,
+        options: [
+          { id: 'O1', titre: `Accorder la rallonge de ${String(e.montant)} €`, resume: '', recommandee: false, demande: null, effet: { code: 'rallonge', initiative: i.id, jours: null, trimestres: null, montant: e.montant, capex: e.capex }, accepte: '', origine: 'calcul' },
+          { id: 'O2', titre: 'Refuser : moduler les trimestres restants', resume: '', recommandee: false, demande: null, effet: { code: 'libre', initiative: null, jours: null, trimestres: null }, accepte: '', origine: 'calcul' },
+        ],
+        creeLe: aujourdhui, creePar: auteur,
+      }))(nouvelId), auteur)
+      return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
+    })
+  }
+
+const EntreeRetrait = z.strictObject({ decision: DecisionId, motif: z.string().max(500).optional() })
+export type EntreeRetirerRallonge = z.input<typeof EntreeRetrait>
+
+/** Retire une rallonge non rendue : la décision soumise passe `depreciee`, motif « Demande retirée » (seul cas d'une décision soumise qui passe dépréciée). */
+export const retirerRallonge =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeRetirerRallonge): Promise<Result<Decision, ErreurCommande>> => {
+    const lu = EntreeRetrait.safeParse(entree)
+    if (!lu.success) return err(validation('decision', 'valeur_invalide'))
+    const acces = autoriser(deps, 'retirerRallonge', lu.data.decision)
+    if (!acces.ok) return acces
+    return enEcriture(async () => {
+      const d = await charger(deps.depot, lu.data.decision, 'decision')
+      if (!d.ok) return d
+      if (d.valeur.rallonge === null) return err(validation('decision', 'pas_une_rallonge'))
+      if (d.valeur.statut !== 'soumise' && d.valeur.statut !== 'brouillon') return err({ code: 'etat_incompatible', id: d.valeur.id, statut: d.valeur.statut })
+      const prete = await preparer(deps, { ...d.valeur, statut: 'depreciee' }, acces.valeur.id)
+      if (!prete.ok) return prete
+      const ecrit = await ecrireObjet(deps, prete.valeur, acces.valeur.id, noteAction('retirerRallonge', { motif: lu.data.motif?.trim() || 'Demande retirée' }))
+      return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
+    })
+  }
