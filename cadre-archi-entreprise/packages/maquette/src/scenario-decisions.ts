@@ -90,5 +90,15 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
     revue: seance,
     taches: [{ libelle: 'Compléter l\'analyse des risques du dossier', responsable: designeeMaquette('k.leroy'), echeance: '2026-12-08' }],
   })
+  // Deux décisions rendues début décembre, dans la fenêtre -15 j / +30 j de l'écran en colonnes (une Design Authority, une Gouvernance roadmap)
+  jour('2026-12-05')
+  const adrRecente = await brouillon({ typeDecision: 'adr', titre: 'Journaliser les accès aux données sensibles', corps: 'Tout accès aux données sensibles est journalisé et conservé un an.' })
+  await soumettre(adrRecente)
+  jour('2026-12-08')
+  await decider(adrRecente, 'accepte', 'Le principe est retenu, la durée de conservation est confirmée.')
+  const porteRecente = await brouillon({ typeDecision: 'porte', typeInstance: 'comite_dsi', portefeuille: 'digital', titre: 'Porte A · Opportunité · portail distributeur', corps: 'Dossier d\'opportunité du portail distributeur.' })
+  await soumettre(porteRecente)
+  jour('2026-12-11')
+  await decider(porteRecente, 'accepte', 'Opportunité confirmée, passage à l\'instruction.')
   horloge.regler('2026-11-29T10:05:00.000Z')
 }
