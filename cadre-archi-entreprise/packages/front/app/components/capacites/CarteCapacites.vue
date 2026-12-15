@@ -38,7 +38,8 @@ const mentionDetail = (c: CelluleCarte): string => {
   if (props.mode === 'time') return c.time === null ? t('capacites.sans_classement') : `${c.nbApplications} · ${libelleTime(c.time)}`
   if (props.mode === 'gaps') return t('capacites.gaps_ouverts', { n: c.gapsOuverts }, c.gapsOuverts)
   if (c.couverture === 'redondante') return t('capacites.redondante_applis', { n: c.nbApplications })
-  return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${libelleTime(c.time)}` : t('capacites.applis', { n: c.nbApplications }, c.nbApplications)
+  const applis = t('capacites.applis', { n: c.nbApplications }, c.nbApplications)
+  return aRisque.value.has(c.id) && c.time !== null ? `${applis} · ${libelleTime(c.time)}` : applis
 }
 const description = (c: CelluleCarte): string => {
   if (props.mode === 'time') return `${c.titre} : ${c.time === null ? t('capacites.sans_classement') : libelleTime(c.time)}`
@@ -229,7 +230,9 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
   background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 0.75rem 1rem 1rem;
 }
 .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.625rem; }
-.entete--ilot { align-items: flex-start; flex-wrap: nowrap; margin-bottom: 0; }
+.entete--ilot { position: relative; align-items: flex-start; flex-wrap: nowrap; margin-bottom: 0; }
+/* Le parent prend toute la largeur de sa colonne ; le « + » se superpose à son coin supérieur droit. */
+.gestes--ilot { position: absolute; top: 0.3rem; right: 0.3rem; }
 .gestes { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
 .entete--ilot .case { flex: 1; min-width: 0; }
 .case { position: relative; }
@@ -254,7 +257,8 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .quartier { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem; }
 .quartier-titre { margin: 0 0 0.125rem; font-size: 1.125rem; font-weight: 700; color: var(--texte); }
 .ilots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.625rem; align-items: start; }
-.ilot { display: grid; gap: 0.375rem; min-width: 0; }
+.ilots > * { min-width: 0; }
+.ilot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; min-width: 0; }
 .cellule {
   --cellule-couleur: var(--statut-brouillon);
   display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; text-decoration: none;
