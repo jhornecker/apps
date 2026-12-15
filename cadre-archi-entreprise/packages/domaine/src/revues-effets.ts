@@ -8,7 +8,7 @@ import { err, ok, type Result } from './result.ts'
 import { issueDuType, type IssueDePorte, type IssueRevue } from './parametrage-validation.ts'
 import type { InstantaneRevue, LigneVolet, RevueEngagement } from './revues-engagement.ts'
 import { ATTENDUS_DERIVES, attendusDeriveRevue, statutEffectifAttendu, type ContexteAttendus } from './revues-attendus.ts'
-import { maturiteChiffrageRevues, natureRevue, revueTranchee } from './revues-lecture.ts'
+import { maturiteChiffrageRevues, natureRevue, revueFranchie, revueTranchee } from './revues-lecture.ts'
 import { refusRevue } from './revues-regles.ts'
 import { voletBudget, type SyntheseRevue } from './revues-volet.ts'
 import type { DateIso } from './temps.ts'
@@ -80,9 +80,9 @@ export const syntheseCourante = (i: Initiative, contexte: ContexteMontants | nul
   dureeTrimestres: i.dureeTrimestres,
 })
 
-/** Initiative déjà lancée avant que le budget alloué soit écrit (porte B passée sans écart) : on retombe sur le coût demandé, jamais 0 ; une initiative non lancée vaut 0 (Q2). */
+/** Une porte B déjà franchie avant que le budget alloué soit écrit (écart nul) : on retombe sur le coût demandé. Sinon, rien n'est accordé : 0 (Q2), même pour un projet déjà lancé dont la porte B se prépare. */
 const dejaLanceeSansAlloue = (i: Initiative, contexte: ContexteMontants): number =>
-  i.validation === 'en_realisation' || i.validation === 'suspendue' || i.validation === 'livree' ? Math.round(coutTotalDemande(i, contexte.accompagnementExternePct)) : 0
+  i.revues.some((r) => r.type === 'b' && revueFranchie(r)) ? Math.round(coutTotalDemande(i, contexte.accompagnementExternePct)) : 0
 
 /** Instantané figé d'une revue tranchée (D20) : tous les attendus (dérivés compris), le volet, le périmètre, la maturité après effet, l'avis, la décision. */
 export const instantane = (avant: Initiative, apres: Initiative, revue: RevueEngagement, effet: EffetRevue, contexte: ContexteEffetRevue, synthese: SyntheseRevue): InstantaneRevue => {

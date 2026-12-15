@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TraceSaisie, demandeDepuisChiffrage, syntheseCourante } from '../src/index.ts'
-import { CTX, initiativeRevues, revue } from './fixtures/revues.ts'
+import { CTX, initiativeRevues, revue, revueTranchee } from './fixtures/revues.ts'
 
 // UX-E32-F04 : la demande de la porte B reprise du chiffrage, et « déjà validé » = ce qui a été réellement accordé (Q2).
 const chiffree = (surcharge: Record<string, unknown> = {}) => initiativeRevues({ validation: 'avant_projet', coutTotalAlloue: null, sousEnveloppes: [{ libelle: null, montant: 400_000, nature: 'capex', source: 'interne' }], dureeTrimestres: 3, ...surcharge })
@@ -52,9 +52,14 @@ describe('TraceSaisie', () => {
 })
 
 describe('initiative déjà lancée sans coût alloué écrit (relecture UX-E32)', () => {
-  it('« déjà validé » retombe sur le coût demandé, jamais 0 ; une initiative non lancée vaut 0', () => {
+  it('« déjà validé » vaut 0 tant qu\'aucune porte B n\'est franchie, même pour un projet en réalisation : la demande reprend tout le chiffrage', () => {
     const lancee = chiffree({ validation: 'en_realisation' })
-    expect(syntheseCourante(lancee, CTX).montant).toBe(400_000)
-    expect(syntheseCourante(chiffree(), CTX).montant).toBe(0)
+    expect(syntheseCourante(lancee, CTX).montant).toBe(0)
+    const b = { type: 'b', perimetre: { portee: 'initiative' } } as never
+    expect(demandeDepuisChiffrage(lancee, b, CTX, syntheseCourante(lancee, CTX))).toMatchObject({ total: { montant: 400_000 }, ecart: { montant: 400_000 } })
+  })
+  it('une porte B déjà franchie sans coût alloué écrit : « déjà validé » retombe sur le coût demandé, jamais 0', () => {
+    const franchie = chiffree({ validation: 'en_realisation', revues: [revueTranchee({ type: 'b' })] })
+    expect(syntheseCourante(franchie, CTX).montant).toBe(400_000)
   })
 })

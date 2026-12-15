@@ -48,7 +48,7 @@ export type InstantaneRevueApi = {
 }
 export type GestesRevueApi = {
   modifier: Geste; changerSeance: Geste; retirer: Geste; demanderAvis: Geste; preparerDossier: Geste; proposerDecision: Geste
-  issuesProposables: readonly { issue: IssueRevueApi; geste: Geste }[]
+  issuesProposables: readonly { issue: IssueRevueApi; geste: Geste; /** Axes de valeur sans note (raison `valeur_non_declaree`). */ manque?: readonly string[] }[]
 }
 export type RevueApi = {
   id: string; type: TypeRevueApi; libelle: string; etat: EtatRevueApi; perimetre: PerimetreRevueApi; motif: MotifRevueApi | null; precision: string | null; nature: NatureDemandeApi

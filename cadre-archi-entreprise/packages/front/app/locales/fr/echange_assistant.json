@@ -1,0 +1,52 @@
+{
+  "fil": "Conversation avec l'assistant",
+  "assistant": "Assistant",
+  "moi": "Vous",
+  "message": "Votre message à l'assistant",
+  "placeholder": "Dites à l'assistant ce que vous attendez, ou déposez un document.",
+  "simule": "Simulé : les fichiers déposés ne sont pas encore transmis à l'assistant.",
+  "retirer": "Retirer {nom}",
+  "envoyer": "Envoyer",
+  "en_cours": "L'assistant lit les sources…",
+  "en_cours_court": "Envoi…",
+  "fermer": "Fermer",
+  "croix": "×",
+  "fait_titre": "Ce que j'ai fait :",
+  "manque_titre": "Pour avancer :",
+  "rien_ne_manque": "Rien ne manque : relisez dans l'écran, corrigez si besoin, puis enregistrez.",
+  "bilan": {
+    "valider": "Relire la proposition dans l'écran, la corriger si besoin, puis l'enregistrer.",
+    "indisponible": "L'assistant n'est pas disponible pour le moment : rien n'a pu être proposé.",
+    "reessayer": "Réessayer plus tard, ou vérifier que l'assistant est configuré (Paramétrage).",
+    "saisir_main": "Ou saisir à la main : l'écran reste utilisable sans l'assistant.",
+    "erreur": "La demande a échoué ({detail}) : réessayez, ou saisissez à la main.",
+    "schema_fait": "j'ai généré un brouillon du schéma ({niveau}).",
+    "schema_squelette": "l'assistant n'étant pas disponible, j'ai seulement posé un squelette des faits de l'initiative ({niveau}).",
+    "schema_manque_source": "Compléter la source du schéma (applications, flux), puis le redessiner.",
+    "adequation_fait": "j'ai proposé {criteres} critère(s){avis}.",
+    "adequation_avis": " et un avis général",
+    "adequation_rien": "je n'ai rien proposé : les sources ne m'ont rien appris d'assez sûr.",
+    "adequation_manque_source": "Ajouter une source : un document d'exploitation, une transcription de revue ou une fiche mieux remplie.",
+    "adequation_avis_obligatoire": "L'avis général reste obligatoire : il est à vous de le valider.",
+    "cr_fait": "j'ai proposé un compte rendu, {issues} issue(s) et {actions} action(s).",
+    "cr_rien": "je n'ai pas pu proposer de compte rendu.",
+    "cr_simule": "Exemple simulé : sans proposition réelle de l'assistant, rien ne peut être enregistré.",
+    "cr_manque_transcription": "Importer la transcription de la séance (carte Transcription), puis me redemander."
+  },
+  "schemas": {
+    "titre": "Schéma avec l'assistant",
+    "accroche": "Dites-moi ce que le schéma doit montrer (applications, flux, niveau de détail) ou déposez un document d'architecture : je propose un brouillon, que vous validez ensuite."
+  },
+  "adequation": {
+    "titre": "Adéquation avec l'assistant",
+    "accroche": "Je lis la fiche, les documents et les transcriptions liés à cette application, puis je propose les critères et l'avis. Précisez ce qui compte pour vous, ou déposez un document : rien n'est enregistré sans votre validation."
+  },
+  "compte_rendu": {
+    "titre": "Compte rendu avec l'assistant",
+    "accroche": "Je propose le compte rendu, les issues et les actions à partir de la transcription importée. Dites-moi ce qu'il faut mettre en avant, ou déposez des notes : vous relisez avant d'enregistrer."
+  },
+  "qualification": {
+    "titre": "Qualification avec l'assistant",
+    "accroche": "Je propose les réponses de qualification d'après vos documents (expression de besoin, étude d'opportunité) ou d'après ce que Cadre sait déjà de l'initiative. Déposez un document ou lancez-moi directement."
+  }
+}

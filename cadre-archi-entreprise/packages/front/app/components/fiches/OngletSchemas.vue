@@ -10,6 +10,7 @@ import type { FaceAEnregistrer } from '~/composables/useEditeurSchema'
 import { lireErreurApi } from '~/utils/actions'
 import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import { NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
+import FenetreEchange, { type BilanEchange, type EnvoiEchange } from '~/components/assistant/FenetreEchange.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -82,6 +83,17 @@ const lancer = async (n: Niveau, appel: () => Promise<ResultatSchemaApi>): Promi
     e.occupe = false
   }
 }
+/** « Proposer avec l'assistant » ouvre la fenêtre d'échange ; le brouillon n'est généré qu'à l'envoi du message (UX-E32). */
+const fenetre = ref<Niveau | null>(null)
+const echanger = async (n: Niveau, e: EnvoiEchange): Promise<BilanEchange> => {
+  if (e.message !== '') etats.value[n].precision = e.message.slice(0, 1000)
+  await generer(n)
+  const etat = etats.value[n]
+  if (etat.erreur !== '') return { fait: t('echange_assistant.bilan.erreur', { detail: etat.erreur }), manque: [t('echange_assistant.bilan.reessayer'), t('echange_assistant.bilan.saisir_main')] }
+  if (etat.degrade) return { fait: t('echange_assistant.bilan.schema_squelette', { niveau: n.toUpperCase() }), manque: [t('echange_assistant.bilan.schema_manque_source')] }
+  return { fait: t('echange_assistant.bilan.schema_fait', { niveau: n.toUpperCase() }), manque: [t('echange_assistant.bilan.valider')] }
+}
+const envoyerSchema = (e: EnvoiEchange): Promise<BilanEchange> => echanger(fenetre.value ?? niveauActif.value, e)
 const generer = (n: Niveau): Promise<void> => lancer(n, () => api.genererSchema({ initiative: props.id, niveau: n, ...(etats.value[n].precision.trim() === '' ? {} : { precision: etats.value[n].precision.trim() }) }))
 const redessiner = (n: Niveau): Promise<void> => lancer(n, () => api.regenererSchema({ initiative: props.id, niveau: n }))
 /** « Dernière version » de l'éditeur : genèse, dernière écriture et auteur (nom de l'annuaire), composés de ce que le serveur sert. */
@@ -232,7 +244,7 @@ const recharger = async (n: Niveau): Promise<void> => {
               type="button"
               class="bouton"
               :disabled="etats[n].occupe"
-              @click="generer(n)"
+              @click="fenetre = n"
             >
               {{ etats[n].occupe ? t('action.envoi') : etats[n].vue ? t('schemas.regenerer_ia') : t('schemas.generer_ia') }}
             </button>
@@ -268,9 +280,9 @@ const recharger = async (n: Niveau): Promise<void> => {
                 type="button"
                 class="bouton principal"
                 :disabled="etats[n].occupe"
-                @click="generer(n)"
+                @click="fenetre = n"
               >
-                {{ etats[n].occupe ? t('action.envoi') : etats[n].vue ? t('schemas.regenerer_ia') : t('schemas.generer') }}
+                {{ etats[n].occupe ? t('action.envoi') : etats[n].vue ? t('schemas.regenerer_ia') : t('schemas.generer_ia') }}
               </button>
               <button
                 v-if="etats[n].vue"
@@ -318,6 +330,14 @@ const recharger = async (n: Niveau): Promise<void> => {
         </button>
       </template>
     </Dialogue>
+    <FenetreEchange
+      v-if="fenetre !== null"
+      :titre="t('echange_assistant.schemas.titre')"
+      :accroche="t('echange_assistant.schemas.accroche')"
+      fichiers-simules
+      :envoyer="envoyerSchema"
+      @ferme="fenetre = null"
+    />
   </div>
 </template>
 

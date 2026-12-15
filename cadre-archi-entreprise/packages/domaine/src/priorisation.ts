@@ -125,6 +125,9 @@ export type NiveauValeur = z.infer<typeof NiveauValeur>
 /** Arrondi au dixième (défaut retenu, F01 Q4) : c'est cette valeur qui sert au quadrant de la vue Coût × valeur. */
 export const arrondiDixieme = (x: number): number => Math.round(x * 10) / 10
 
+/** Axes de valeur sans note (les quatre sont exigés pour franchir la porte B) : le message de blocage les nomme. */
+export const axesValeurManquants = (w: Wsjf | null): (typeof AXES_VALEUR)[number][] => AXES_VALEUR.filter((a) => (w?.[a] ?? null) === null)
+
 export const niveauValeur = (w: Wsjf | null): NiveauValeur => {
   const notes = {
     valeurMetier: w?.valeurMetier ?? null,

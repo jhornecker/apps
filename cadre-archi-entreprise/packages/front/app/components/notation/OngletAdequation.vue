@@ -3,6 +3,7 @@ import { useApiNotation } from '~/api/notation'
 import { computed, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AdequationFonctionnelleApi, AdequationTechniqueApi } from '~/api/adequation.types'
+import FenetreEchange, { type BilanEchange } from '~/components/assistant/FenetreEchange.vue'
 import AvisGeneral from '~/components/notation/AvisGeneral.vue'
 import BandeauAssistant from '~/components/notation/BandeauAssistant.vue'
 import BlocAdequation from '~/components/notation/BlocAdequation.vue'
@@ -67,6 +68,23 @@ watch(() => props.id, () => {
 const avantProposition = ref<{ criteres: Record<string, string>; avis: string } | null>(null)
 const premierGeste = computed(() => lu.value !== null && estPremierGeste(lu.value.criteres as Record<string, unknown>, lu.value.avis?.texte))
 const enDemande = ref(false)
+const fenetre = ref(false)
+/** Le geste ouvre la fenêtre d'échange ; la demande part à l'envoi du message, et la réponse dit ce qui est arrivé dans l'écran. */
+const echanger = async (): Promise<BilanEchange> => {
+  await proposer()
+  const propose = simulee.value
+  if (propose === null) {
+    const indispo = messageAssistant.value === t('assistant_d_abord.adequation.indisponible')
+    return indispo
+      ? { fait: t('echange_assistant.bilan.indisponible'), manque: [t('echange_assistant.bilan.reessayer'), t('echange_assistant.bilan.saisir_main')] }
+      : { fait: t('echange_assistant.bilan.adequation_rien'), manque: [t('echange_assistant.bilan.adequation_manque_source')] }
+  }
+  const n = Object.keys(propose.criteres).length
+  return {
+    fait: t('echange_assistant.bilan.adequation_fait', { criteres: n, avis: propose.avis === null ? '' : t('echange_assistant.bilan.adequation_avis') }),
+    manque: [t('echange_assistant.bilan.adequation_avis_obligatoire'), t('echange_assistant.bilan.valider')],
+  }
+}
 const proposer = async (): Promise<void> => {
   messageAssistant.value = null
   enDemande.value = true
@@ -141,7 +159,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
           :propose="simulee !== null"
           :en-cours="enDemande"
           :modifiable="modifiable"
-          @proposer="proposer"
+          @proposer="fenetre = true"
           @ecarter="ecarter"
         />
         <p
@@ -273,6 +291,14 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
         />
       </div>
     </div>
+    <FenetreEchange
+      v-if="fenetre"
+      :titre="t('echange_assistant.adequation.titre')"
+      :accroche="t('echange_assistant.adequation.accroche')"
+      fichiers-simules
+      :envoyer="echanger"
+      @ferme="fenetre = false"
+    />
   </div>
 </template>
 

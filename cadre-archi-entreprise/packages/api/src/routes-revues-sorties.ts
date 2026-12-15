@@ -41,7 +41,7 @@ export const SortieRevue = z.object({
   alertes: z.array(z.enum(ALERTES_REVUE)),
   gestes: z.object({
     modifier: Geste, changerSeance: Geste, retirer: Geste, demanderAvis: Geste, preparerDossier: Geste, proposerDecision: Geste,
-    issuesProposables: z.array(z.object({ issue: IssueRevue, geste: Geste })),
+    issuesProposables: z.array(z.object({ issue: IssueRevue, geste: Geste, manque: z.array(z.string()).optional() })),
   }),
 })
 
