@@ -101,7 +101,7 @@ describe('cohérence et fichiers', () => {
     const i = initiative()
     expect(i.releases).toEqual([])
     expect(i.compteurReleases).toBe(0)
-    expect(i.documentsGouvernance).toEqual({ hld: null, securite: null, conformite: null })
+    expect(i.documentsGouvernance).toEqual({ cadrage: null, hld: null, securite: null, conformite: null })
     expect(erreursCoherence(i, { adrs: [] })).toEqual([])
   })
   it('signale compteur en retard, version en double, lot inconnu et passages mal ordonnés', () => {
