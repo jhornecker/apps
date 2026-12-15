@@ -58,7 +58,7 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
     expect(texte(w, 'budget')).toBe('Budget de l\'exercice 3 000 k€ CAPEX 1 800 OPEX 1 200')
     expect(texte(w, 'retenus')).toBe('Retenus 1 499 k€ CAPEX 900 OPEX 599 engagé 0 · projeté 0')
     expect(texte(w, 'reste')).toBe('Reste à affecter 1 501 k€ CAPEX 900 OPEX 601')
-    expect(texte(w, 'atterrissage')).toBe('Atterrissage annuel 2 330 k€ à périmètre constant · 125 sur 2 205')
+    expect(texte(w, 'atterrissage')).toBe('Atterrissage annuel 2 330 k€ à périmètre constant · 125 k€ sur 2 205 k€')
     expect(w.findAll('.rouge')).toHaveLength(1)
     expect(rouge(w, 'atterrissage', '[data-testid="total"]')).toBe(true)
     expect(caseDe(w, 'budget').classes()).toContain('douce')

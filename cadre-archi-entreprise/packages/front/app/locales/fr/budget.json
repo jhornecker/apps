@@ -1083,7 +1083,7 @@
       "reste_detail": "initiatives encore inconnues",
       "part_autorisee": "{part}, autorisé",
       "atterrissage": "Atterrissage projeté",
-      "atterrissage_detail": "à périmètre constant · {ecart} sur {disponible}",
+      "atterrissage_detail": "à périmètre constant · {ecart} k€ sur {disponible} k€",
       "ecart_portefeuille": "{portefeuille} {ecart}",
       "coche": "✓",
       "phrase_depasse": "Si chaque portefeuille consomme sa base (ou ce qui y est déjà engagé, si c'est plus) sur les trimestres qui lui restent, l'exercice atterrit à {total} k€, soit {ecart} ({part}) au-delà du disponible.",
