@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ecartMontantBudget } from '../src/index.ts'
+import { atterrissageAuDessus, chiffresBudget, ecartMontantBudget, type CadrePeriode, type ExerciceId, type IniId, type LignePeriode } from '../src/index.ts'
 
 describe('ecartMontantBudget : la règle unique du dépassement', () => {
   it('dépasse strictement au-delà de la référence', () => {
@@ -11,5 +11,38 @@ describe('ecartMontantBudget : la règle unique du dépassement', () => {
   })
   it('ne compare rien sans référence', () => {
     expect(ecartMontantBudget(500_000, null)).toEqual({ etat: 'sans_reference', depassement: 0, reste: null })
+  })
+})
+
+// Signal orange (15 déc.) : l'arbitré tient dans l'enveloppe, mais à consommation identique l'atterrissage la dépasse.
+const K = 1_000
+const cadreMono = (enveloppe: number): CadrePeriode => ({
+  exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois: 1, portefeuilles: [{ portefeuille: 'dig', enveloppe: enveloppe * K, tj: null }] as CadrePeriode['exercice']['portefeuilles'], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }] },
+  disponible: enveloppe * K, reserve: 0, runExistant: 0, bilans: {},
+})
+const ligneRetenue = (conso: number[]): LignePeriode => ({
+  initiative: 'INI-001' as IniId, portefeuille: 'dig', retenue: true, finale: false, nonRetenue: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
+  runTrimestre: [0, 0, 0, 0], montantExercice: conso.reduce((a, b) => a + b, 0) * K, runExercice: 0, capexTrimestre: [0, 0, 0, 0], capexExercice: 0,
+})
+
+describe('atterrissageAuDessus : le signal orange', () => {
+  it('n\'existe que si l\'arbitré tient dedans et que l\'atterrissage dépasse', () => {
+    expect(atterrissageAuDessus({ etat: 'dedans', depassement: 0, reste: 10 }, 40_500)).toBe(40_500)
+    expect(atterrissageAuDessus({ etat: 'dedans', depassement: 0, reste: 10 }, 0)).toBe(0)
+    expect(atterrissageAuDessus({ etat: 'dedans', depassement: 0, reste: 10 }, null)).toBe(0)
+    expect(atterrissageAuDessus({ etat: 'depasse', depassement: 5, reste: 0 }, 40_500)).toBe(0)
+    expect(atterrissageAuDessus({ etat: 'sans_reference', depassement: 0, reste: null }, 40_500)).toBe(0)
+  })
+  it('un retenu de 900 k€ en fin d\'année sur 1 000 k€ : « dedans » mais l\'atterrissage dépasse l\'enveloppe', () => {
+    const c = chiffresBudget(cadreMono(1000), [ligneRetenue([0, 0, 0, 900])])
+    const p = c.portefeuilles[0]!
+    expect(p.ecart.etat).toBe('dedans')
+    expect(p.entete.ecart).toBe(650_000)
+    expect(p.atterrissageAuDessus).toBe(650_000)
+    expect(c.atterrissageAuDessus).toBe(650_000)
+  })
+  it('un retenu étalé qui atterrit dans l\'enveloppe : pas de signal', () => {
+    const c = chiffresBudget(cadreMono(1000), [ligneRetenue([200, 200, 200, 200])])
+    expect(c.portefeuilles[0]!.atterrissageAuDessus).toBe(0)
   })
 })

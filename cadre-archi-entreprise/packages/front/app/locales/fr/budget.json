@@ -1150,6 +1150,7 @@
     "base_annuelle_portefeuille_apres": "Disponible du portefeuille : {montant} k€ · reste {reste} k€",
     "reste": "reste {montant} k€",
     "depassement": "dépassement {montant} k€",
+    "atterrissage_au_dessus": "▲ atterrit à {total} k€ : {ecart} k€ au-dessus de l'enveloppe à consommation identique",
     "bloc_periode": "· base {periode} {base} · planifié sur {periode} {retenu}",
     "bloc_annuelle": "· enveloppe {base} · retenu {retenu}",
     "hors_portefeuille": "Hors portefeuilles de l'exercice",

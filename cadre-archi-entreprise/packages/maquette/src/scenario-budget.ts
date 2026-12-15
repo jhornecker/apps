@@ -74,7 +74,11 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'annuelle' })
   // Une campagne de période, pour que le premier écran de l'exercice montre plusieurs campagnes
   await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'periode', debut: 1, dureeTrimestres: 1, portefeuilles: ['digital', 'finance'] })
-  for (const id of ['INI-001', 'INI-004', 'INI-003']) await commande('retenirDansCampagne', { id, campagne: CAMPAGNE })
+  // Signal d'atterrissage : INI-006 (référentiel client) est retenue et démarre au dernier trimestre. Le Digital reste dans son enveloppe (699 k€ sur 700 k€),
+  // mais à consommation identique le dernier trimestre dépasse sa part et le portefeuille atterrit au-dessus (jeu de données, pas de logique simulée).
+  await chiffrer('INI-006', [{ libelle: 'Dédoublonnage et référentiel client', montant: 6000, nature: 'opex', source: 'interne' }])
+  await commande('definirDemarrage', { id: 'INI-006', demarrage: '2027-T4', dureeTrimestres: 1 })
+  for (const id of ['INI-001', 'INI-004', 'INI-003', 'INI-006']) await commande('retenirDansCampagne', { id, campagne: CAMPAGNE })
   jour('2026-11-25')
   await commande('definirAnnotationArbitrage', { id: 'INI-001', exercice: EXERCICE, annotation: 'Démarrage conditionné à la livraison de la plateforme d\'événements.' })
   await commande('definirAnnotationArbitrage', { id: 'INI-004', exercice: EXERCICE, annotation: 'Échéance réglementaire : non négociable.' })

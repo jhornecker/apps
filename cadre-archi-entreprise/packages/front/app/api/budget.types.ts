@@ -346,7 +346,7 @@ export type LecturePortefeuilleApi = {
   ecartAtterrissage: number | null
 }
 export type EcartMontantBudgetApi = { etat: 'sans_reference' | 'dedans' | 'depasse'; depassement: number; reste: number | null }
-export type ChiffresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi; entete: EnteteBandeApi }
+export type ChiffresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi; atterrissageAuDessus?: number; entete: EnteteBandeApi }
 /** Synthèse budgétaire unique du serveur : tous les écrans la lisent, aucun ne recalcule. */
 export type ChiffresBudgetApi = {
   disponible: number | null; enveloppes: number | null; retenu: number; projete: number; arbitre: number; ecart: EcartMontantBudgetApi
@@ -425,6 +425,8 @@ export type BlocGrilleCampagneApi = {
   base: number | null
   retenu: number
   ecart: number | null
+  /** Signal orange : atterrissage du portefeuille, `auDessus` quand le retenu tient dans la base mais que l'atterrissage la dépasse (lu du serveur). */
+  atterrissage?: { total: number; ecart: number; auDessus: boolean } | null
   ventilation?: VentilationPeriodeApi | null
   groupes: readonly { groupe: GroupeGrilleCampagneApi; lignes: readonly LigneGrilleCampagneApi[] }[]
   ligneBase: { avant: string | null; reste: number | null } | null

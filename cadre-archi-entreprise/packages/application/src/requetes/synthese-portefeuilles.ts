@@ -37,6 +37,8 @@ export type SynthesePortefeuille = {
   readonly etatLibelle: string | null
   readonly reste: number | null
   readonly depassement: number | null
+  /** Signal orange : dépassement de l'enveloppe À L'ATTERRISSAGE (à consommation identique) alors que l'arbitré tient encore dedans ; 0 sinon, nul hors `ok`. L'état reste `dedans` : le signal informe sans bloquer. */
+  readonly atterrissageAuDessus: number | null
   /** `ecart` est ANNUEL (capacité annuelle − coût annuel) ; `ecartTrimestre` est celui du trimestre `trimestre` (le quart de la capacité), le chiffre que le Flash montre : ne divisez jamais l'écart annuel vous-même. */
   readonly equipes: { readonly nombre: number; readonly coutAnnuel: number | null; readonly ecart: number | null; readonly trimestre: string; readonly ecartTrimestre: number | null } | null
   readonly initiatives: readonly { readonly statut: string; readonly libelle: string; readonly nombre: number }[]
@@ -80,12 +82,12 @@ export const lireSynthesePortefeuilles =
         initiatives: [...parStatut].map(([statut, nombre]) => ({ statut, libelle: libelleValeur(statut), nombre })).toSorted((a, b) => a.statut.localeCompare(b.statut)),
       }
       if (c === undefined) {
-        return { ...base, budget: !budgetActif ? 'non_autorise' : chiffres === undefined ? 'sans_exercice' : 'hors_exercice', enveloppe: null, arbitre: null, engage: null, projete: null, atterrissage: null, etat: null, etatLibelle: null, reste: null, depassement: null }
+        return { ...base, budget: !budgetActif ? 'non_autorise' : chiffres === undefined ? 'sans_exercice' : 'hors_exercice', enveloppe: null, arbitre: null, engage: null, projete: null, atterrissage: null, etat: null, etatLibelle: null, reste: null, depassement: null, atterrissageAuDessus: null }
       }
       const etat = c.ecart.etat === 'sans_reference' ? 'sans_enveloppe' : c.ecart.etat
       return {
         ...base, budget: 'ok', enveloppe: c.enveloppe, arbitre: c.arbitre, engage: c.retenu, projete: c.projete, atterrissage: c.entete.atterrissage,
-        etat, etatLibelle: libelleEtatEnveloppe(etat), reste: c.ecart.reste, depassement: c.ecart.depassement,
+        etat, etatLibelle: libelleEtatEnveloppe(etat), reste: c.ecart.reste, depassement: c.ecart.depassement, atterrissageAuDessus: c.atterrissageAuDessus,
       }
     }))
   }

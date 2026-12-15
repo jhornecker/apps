@@ -21,6 +21,13 @@ export const ecartMontantBudget = (arbitre: number, reference: number | null): E
     ? { etat: 'sans_reference', depassement: 0, reste: null }
     : arbitre > reference ? { etat: 'depasse', depassement: arbitre - reference, reste: 0 } : { etat: 'dedans', depassement: 0, reste: reference - arbitre }
 
+/**
+ * Signal orange « atterrissage au-dessus de l'enveloppe » : l'arbitré tient encore dans la référence (`dedans`) mais, à consommation identique, l'atterrissage
+ * la dépasse. Retourne ce dépassement (valeur absolue), 0 sinon. Il informe sans bloquer ; une fois l'arbitré au-delà, le rouge parle seul.
+ */
+export const atterrissageAuDessus = (ecart: EcartMontantBudget, ecartAtterrissage: number | null): number =>
+  ecart.etat === 'dedans' && ecartAtterrissage !== null && ecartAtterrissage > 0 ? ecartAtterrissage : 0
+
 /** La ligne de pilotage (même forme que `EnteteBande` de la Roadmap, définie ici pour éviter un cycle : la Roadmap lit cette synthèse). */
 export const EnteteBudget = z.strictObject({
   initiatives: z.number().int(), enveloppe: z.number().nullable(), engage: z.number(), projete: z.number(), atterrissage: z.number(), ecart: z.number().nullable(),
@@ -45,6 +52,8 @@ export const ChiffresPortefeuille = z.strictObject({
   /** Retenu + projeté : le chiffre que l'arbitrage, le Flash et les slides appellent « retenu » ou « arbitré ». */
   arbitre: z.number(),
   ecart: EcartMontantBudget,
+  /** Signal orange : dépassement de l'enveloppe à l'atterrissage quand l'arbitré tient dedans (0 sinon). */
+  atterrissageAuDessus: z.number(),
   /** LA ligne de pilotage du portefeuille (modèle de l'en-tête de la Roadmap) : initiatives · enveloppe · engagé · projeté · atterrissage · reste ou dépassement. */
   entete: EnteteBudget,
 })
@@ -60,6 +69,8 @@ export const ChiffresBudget = z.strictObject({
   arbitre: z.number(),
   /** Arbitré face au disponible : la même lecture que le bandeau de l'arbitrage. */
   ecart: EcartMontantBudget,
+  /** Signal orange de l'exercice entier : dépassement du disponible à l'atterrissage quand l'arbitré tient dedans (0 sinon). */
+  atterrissageAuDessus: z.number(),
   portefeuilles: z.array(ChiffresPortefeuille),
   /** Portefeuilles avec enveloppe dont l'arbitré la dépasse. */
   portefeuillesEnDepassement: z.number().int(),
@@ -77,18 +88,18 @@ export const chiffresBudget = (cadre: CadrePeriode, lignes: readonly LignePeriod
   const portefeuilles = cadre.exercice.portefeuilles.map((x): ChiffresPortefeuille => {
     const retenu = montantRetenu(cadre, lignes, x.portefeuille)
     const projete = montantProjete(cadre, lignes, x.portefeuille)
-    return {
-      portefeuille: x.portefeuille, enveloppe: x.enveloppe, retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, x.enveloppe),
-      entete: enteteDePortefeuille(cadre, lignes, x.portefeuille, nombreInitiatives(lignes.filter((l) => l.portefeuille === x.portefeuille))),
-    }
+    const ecart = ecartMontantBudget(retenu + projete, x.enveloppe)
+    const entete = enteteDePortefeuille(cadre, lignes, x.portefeuille, nombreInitiatives(lignes.filter((l) => l.portefeuille === x.portefeuille)))
+    return { portefeuille: x.portefeuille, enveloppe: x.enveloppe, retenu, projete, arbitre: retenu + projete, ecart, atterrissageAuDessus: atterrissageAuDessus(ecart, entete.ecart), entete }
   })
   const att = atterrissageExercice(cadre, lignes)
   const avecEnveloppe = portefeuilles.flatMap((p) => (p.enveloppe === null ? [] : [p.enveloppe]))
   const retenu = montantRetenu(cadre, lignes)
   const projete = montantProjete(cadre, lignes)
+  const ecartExercice = ecartMontantBudget(retenu + projete, cadre.disponible)
   return {
     disponible: cadre.disponible, enveloppes: avecEnveloppe.length === 0 ? null : somme(avecEnveloppe),
-    retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, cadre.disponible),
+    retenu, projete, arbitre: retenu + projete, ecart: ecartExercice, atterrissageAuDessus: atterrissageAuDessus(ecartExercice, att.ecart === null ? null : Math.round(att.ecart)),
     portefeuilles, portefeuillesEnDepassement: portefeuilles.filter((p) => p.ecart.etat === 'depasse').length,
     nonRetenues: lignes.filter((l) => l.nonRetenue).length,
     entete: {
