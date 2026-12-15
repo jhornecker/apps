@@ -142,12 +142,13 @@ export const proposerDecisionRevue =
 /** Libellé court de la revue pour la note d'écriture (type et identifiant, composés par le code). */
 const noteDeRevue = (revue: RevueEngagement): string => `${revue.type === 'intermediaire' ? 'Revue intermédiaire' : `Porte ${revue.type.toUpperCase()}`} ${revue.id}`
 
-/** Séance où la décision est rendue : à l'ordre du jour validé, avec l'inscription de la décision sans issue (comme `deciderAdr`). */
+/** Séance où la décision est rendue : à l'ordre du jour validé ou démarrée, avec l'inscription de la décision sans issue (comme `deciderAdr`). */
 const lireSeance = async (deps: DepsEcriture, decision: Decision, seance: z.output<typeof InstanceId> | undefined): Promise<Result<{ inscription: Extract<Lien, { type: 'inscrit_a' }> | undefined }, ErreurCommande>> => {
   if (seance === undefined) return ok({ inscription: undefined })
   const lue = await charger(deps.depot, seance, 'instance')
   if (!lue.ok) return lue
-  if (lue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: lue.valeur.id, statut: lue.valeur.statut })
+  // UX-E35 § 4.8 : séance démarrée (`tenue`) acceptée comme pour `rendreDecision` et `deciderAdr`.
+  if (lue.valeur.statut !== 'ordre_du_jour_valide' && lue.valeur.statut !== 'tenue') return err({ code: 'etat_incompatible', id: lue.valeur.id, statut: lue.valeur.statut })
   const inscription = decision.liens.find((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.cible === seance)
   if (inscription === undefined) return err({ code: 'objet_introuvable', id: seance })
   if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: decision.id, statut: inscription.issue })

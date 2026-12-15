@@ -1,4 +1,4 @@
-import { attendusEvalues, dossierDePorte, ATTENDUS_DERIVES, type Decision, type RevueEngagement } from '@cadre/domaine'
+import { attendusEvalues, dossierDePorte, ATTENDUS_DERIVES, type Decision, type Initiative, type RevueEngagement } from '@cadre/domaine'
 import { attendusParametres, contexteAttendusRevue } from '../commandes/revues-commun.ts'
 import { parametrageValidation } from '../commandes/validation.ts'
 import type { DepsRoadmap } from './roadmap-campagne.ts'
@@ -8,10 +8,14 @@ import type { DepsRoadmap } from './roadmap-campagne.ts'
 
 export type DossierPorte = { readonly presents: number; readonly attendus: number; readonly manquants: readonly string[] }
 
-/** Revue (initiative, revue) visée par la décision `porte` : lien `franchit`, sinon `undefined`. */
-const revueVisee = (d: Pick<Decision, 'liens'>): { initiative: string; revue: string } | undefined => {
+/** Revue d'engagement visée par une décision `porte` (lien `franchit`) avec son initiative lue de l'index ; `undefined` pour toute autre décision ou si elle ne se lit pas. */
+export const revueDeLaDecisionLue = async (deps: DepsRoadmap, d: Pick<Decision, 'typeDecision' | 'liens'>): Promise<{ readonly initiative: Initiative; readonly revue: RevueEngagement } | undefined> => {
   const l = d.liens.find((x): x is Extract<Decision['liens'][number], { type: 'franchit' }> => x.type === 'franchit')
-  return l === undefined ? undefined : { initiative: l.cible, revue: l.revue }
+  if (d.typeDecision !== 'porte' || l === undefined) return undefined
+  const ini = await deps.index.lire(l.cible)
+  if (ini?.type !== 'initiative') return undefined
+  const revue = ini.revues.find((r) => r.id === l.revue)
+  return revue === undefined ? undefined : { initiative: ini, revue }
 }
 
 /**
@@ -19,13 +23,9 @@ const revueVisee = (d: Pick<Decision, 'liens'>): { initiative: string; revue: st
  * Une revue tranchée par cette décision se lit dans son instantané figé (comme `scoreRevue`) ; une revue rouverte ou en cours se lit en direct.
  */
 export const dossierPorteDe = async (deps: DepsRoadmap, d: Decision): Promise<DossierPorte | undefined> => {
-  if (d.typeDecision !== 'porte') return undefined
-  const visee = revueVisee(d)
+  const visee = await revueDeLaDecisionLue(deps, d)
   if (visee === undefined) return undefined
-  const ini = await deps.index.lire(visee.initiative as never)
-  if (ini?.type !== 'initiative') return undefined
-  const revue: RevueEngagement | undefined = ini.revues.find((r) => r.id === visee.revue)
-  if (revue === undefined) return undefined
+  const { initiative: ini, revue } = visee
   const param = await parametrageValidation(deps)
   const recueil = attendusParametres(param, revue.type)
   const exiges = revue.type === 'b' ? ATTENDUS_DERIVES.b.filter((c) => c === 'hld' || c === 'analyse_secu') : []

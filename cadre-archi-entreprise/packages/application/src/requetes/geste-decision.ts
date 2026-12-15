@@ -2,7 +2,11 @@ import type {
   InstanceId,
   DecisionId} from '@cadre/domaine';
 import {
+  CATEGORIES_POINT,
+  categoriePoint,
+  compareDatesIso,
   deplacer,
+  seanceConvient,
   dossierDecision,
   effetsOptions,
   err,
@@ -33,14 +37,17 @@ import { chargerRoadmap, type Chargee, type DepsRoadmap } from './roadmap-campag
 import { objetVisible as visibleDomaine } from '@cadre/domaine'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { extensionsActives } from '../extensions.ts'
-import { tous, tousVisibles } from './commun.ts'
-import { dossierPorteDe } from './dossier-porte.ts'
+import { joursEntre, tous, tousVisibles } from './commun.ts'
+import { dossierPorteDe, revueDeLaDecisionLue } from './dossier-decision-porte.ts'
 
 // --- Sorties (UX-E29, LLD geste-decision-serveur § 3) : rien n'est écrit, tout est calculé par le code ---
 
 const Valeurs = z.record(z.string(), z.union([z.string(), z.number(), z.null()]))
 export const CelluleEffetVue = z.strictObject({ code: z.string(), ton: z.enum(['neutre', 'bien', 'mal']), valeurs: Valeurs, precision: z.strictObject({ code: z.string(), valeurs: Valeurs }).optional() })
 const Barre = z.strictObject({ initiative: z.string(), debut: z.string().nullable(), fin: z.string().nullable(), abandonnee: z.boolean() })
+/** Séance que le geste propose pour inscrire ou replanifier une décision (UX-E35 § 4.2) : à venir, planifiée ou à l'ordre du jour validé, du bon type d'instance. */
+export const SeancePossibleVue = z.strictObject({ id: z.string(), typeInstance: z.string(), date: z.string(), statut: z.string(), jours: z.number().nullable() })
+export type SeancePossibleVue = z.infer<typeof SeancePossibleVue>
 const Dossier = z.strictObject({ complet: z.boolean(), presents: z.number(), attendus: z.number(), manquants: z.array(z.string()) })
 
 export const OptionGesteVue = z.strictObject({
@@ -52,6 +59,8 @@ export const ComparableVue = z.strictObject({ decision: z.string(), titre: z.str
 export const GesteDecisionVue = z.strictObject({
   id: z.string(), titre: z.string(), statut: z.string(), decideur: PersonneDesignee.nullable(), nature: z.string().nullable(), ecartJours: z.number().nullable(),
   optionRetenue: z.string().nullable(), options: z.array(OptionGesteVue), aujourdhui: z.array(Barre), dossier: Dossier,
+  /** Séance où la décision est inscrite sans issue (le point à replanifier), et séances possibles pour l'inscrire ou la replanifier (UX-E35 § 4.2) ; la séance courante figure toujours. */
+  seance: SeancePossibleVue.nullable(), seancesPossibles: z.array(SeancePossibleVue),
   aSavoir: z.strictObject({ initiatives: z.array(z.strictObject({ initiative: z.string(), titre: z.string(), debut: z.string().nullable(), montantAnnee: z.number().nullable() })), comparable: ComparableVue.nullable() }),
   peutRendre: z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'etat', 'porte']).nullable(), auNomDuDecideur: z.boolean() }),
   /** Empreintes de la décision et des initiatives visibles qu'elle vise : renvoyées à `rendreDecision`, qui refuse (409) si l'une a changé depuis. */
@@ -61,7 +70,7 @@ export const GesteDecisionVue = z.strictObject({
 export type GesteDecisionVue = z.infer<typeof GesteDecisionVue>
 
 export const PointSeanceVue = z.strictObject({
-  decision: z.string(), titre: z.string(), statut: z.string(), ordre: z.number(), dureeMin: z.number().nullable(), issue: z.string().nullable(), optionRetenue: z.string().nullable(),
+  decision: z.string(), titre: z.string(), statut: z.string(), categorie: z.enum(CATEGORIES_POINT), ordre: z.number(), dureeMin: z.number().nullable(), issue: z.string().nullable(), optionRetenue: z.string().nullable(),
   dossier: Dossier, options: z.array(z.strictObject({ id: z.string(), titre: z.string(), recommandee: z.boolean(), code: z.string().nullable() })),
   application: z.strictObject({ lignes: z.number(), retirees: z.number() }).nullable(),
 })
@@ -196,6 +205,26 @@ const empreintesDe = async (deps: DepsRoadmap, d: Decision, liees: readonly stri
 /** Visible selon les extensions actives (une décision ADR ou une séance de revue n'existe pas sans l'extension Architecture). */
 const objetVisible = (o: object, deps: DepsRoadmap): boolean => visibleDomaine(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))
 
+const seanceVue = (s: Instance, aujourdhui: string): SeancePossibleVue => ({
+  id: s.id, typeInstance: s.typeInstance, date: s.date, statut: s.statut, jours: compareDatesIso(s.date, aujourdhui) >= 0 ? joursEntre(aujourdhui, s.date) : null,
+})
+
+/**
+ * Séances où la décision peut être inscrite ou replanifiée (UX-E35 § 4.2), pour toute décision : à venir, planifiées ou à l'ordre du jour validé, qui conviennent à son type d'instance ;
+ * celle où elle est inscrite figure toujours. Triées par date puis par ID. Une décision rendue n'en a aucune.
+ */
+const seancesPossibles = async (deps: DepsRoadmap, d: Decision, courante: Instance | null): Promise<SeancePossibleVue[]> => {
+  const aujourdhui = deps.horloge.aujourdhui()
+  const revue = await revueDeLaDecisionLue(deps, d)
+  const modele = revue === undefined ? d : { ...d, typeInstance: revue.revue.instance ?? d.typeInstance }
+  const convient = (await tousVisibles(deps, 'instance'))
+    .filter((s) => (d.statut === 'brouillon' || d.statut === 'soumise') && ((SEANCES_OUVERTES.includes(s.statut) && compareDatesIso(s.date, aujourdhui) >= 0) || s.id === courante?.id))
+    .filter((s) => s.id === courante?.id || seanceConvient(modele, s))
+  return convient.toSorted((a, b) => compareDatesIso(a.date, b.date) || a.id.localeCompare(b.id)).map((s) => seanceVue(s, aujourdhui))
+}
+
+const SEANCES_OUVERTES: readonly string[] = ['planifiee', 'ordre_du_jour_valide']
+
 export const lireGesteDecision =
   (deps: DepsRoadmap) =>
   async (entree: { id: DecisionId }): Promise<Result<GesteDecisionVue, ErreurCommande>> => {
@@ -210,9 +239,11 @@ export const lireGesteDecision =
     const seance = seanceLue?.type === 'instance' && objetVisible(seanceLue, deps) ? seanceLue : null
     const autres = await tousVisibles(deps, 'decision')
     const liees = initiativesDeLaDecision(d)
+    const possibles = await seancesPossibles(deps, d, seance)
     return ok({
       id: d.id, titre: d.titre, statut: d.statut, decideur: d.decideur, nature: d.arbitrage?.nature ?? null, ecartJours: d.arbitrage?.ecartJours ?? null, optionRetenue: d.optionRetenue,
       options: effets.options.map((e) => optionVue(d, e)), aujourdhui: effets.aujourdhui.map((b) => ({ ...b })), dossier: await dossierDe(deps, d, effets),
+      seance: seance === null ? null : seanceVue(seance, deps.horloge.aujourdhui()), seancesPossibles: possibles,
       aSavoir: {
         initiatives: liees.flatMap((i) => {
           const g = ctx.initiatives.get(i)
@@ -240,8 +271,9 @@ export const lireSeanceGeste =
     const tries = [...decisions].sort((a, b) => (lien(a)?.ordre ?? 9999) - (lien(b)?.ordre ?? 9999) || a.id.localeCompare(b.id))
     const points = await Promise.all(tries.map(async (d, k) => {
       const effets = effetsOptions(d, { initiatives: ctx.initiatives, budget: null, charge: null })
+      const revue = await revueDeLaDecisionLue(deps, d)
       return {
-        decision: d.id, titre: d.titre, statut: d.statut, ordre: lien(d)?.ordre ?? k + 1, dureeMin: lien(d)?.dureeMin ?? null, issue: lien(d)?.issue ?? null, optionRetenue: d.optionRetenue,
+        decision: d.id, titre: d.titre, statut: d.statut, categorie: categoriePoint(d, revue?.revue ?? null), ordre: lien(d)?.ordre ?? k + 1, dureeMin: lien(d)?.dureeMin ?? null, issue: lien(d)?.issue ?? null, optionRetenue: d.optionRetenue,
         dossier: await dossierDe(deps, d, effets), options: d.options.map((o) => ({ id: o.id, titre: o.titre, recommandee: o.recommandee, code: o.effet?.code ?? null })),
         application: d.application === null ? null : { lignes: d.application.lignes.length, retirees: d.application.retirees.length },
       }

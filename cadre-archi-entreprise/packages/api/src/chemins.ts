@@ -109,6 +109,8 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   proposerSuitesDecision: P('/decisions/:id/assistant/propose-follow-ups'),
   demarrerSeance: P('/reviews/:revue/start'),
   reglerPointSeance: P('/reviews/:revue/points/:decision'),
+  inscrireDecision: P('/reviews/:revue/register-decision'),
+  replanifierPoint: P('/decisions/:decision/reschedule'),
   soumettreDecision: P('/decisions/adr/:id/submit'),
   remplacerAdr: P('/decisions/adr/:id/replace'),
   inscrireAdrARevue: P('/decisions/adr/:id/register-for-review'),

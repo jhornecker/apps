@@ -719,12 +719,12 @@
                       "additionalProperties": false
                     },
                     "initiative": {
-                      "$ref": "#/components/schemas/S_33f2265e7bbe"
+                      "$ref": "#/components/schemas/S_d1008ed8e691"
                     },
                     "decision": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/S_33f2265e7bbe"
+                          "$ref": "#/components/schemas/S_d1008ed8e691"
                         },
                         {
                           "type": "null"
@@ -2318,7 +2318,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -2493,7 +2493,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -2891,7 +2891,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -2973,7 +2973,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -3613,7 +3613,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -3701,7 +3701,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -3786,7 +3786,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -3875,7 +3875,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -3947,7 +3947,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -4019,7 +4019,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -4121,7 +4121,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -6071,7 +6071,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -6619,7 +6619,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -6712,7 +6712,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -6891,7 +6891,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -6985,12 +6985,12 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_33f2265e7bbe"
+                      "$ref": "#/components/schemas/S_d1008ed8e691"
                     },
                     "nc": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_33f2265e7bbe"
+                        "$ref": "#/components/schemas/S_d1008ed8e691"
                       }
                     }
                   },
@@ -7177,7 +7177,7 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_0f742d56e85bc4fb"
+                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
                     },
                     "retenues": {
                       "type": "array",
@@ -7396,7 +7396,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -7577,7 +7577,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -7660,7 +7660,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -10063,7 +10063,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -13748,7 +13748,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -14229,7 +14229,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -14611,7 +14611,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -14716,7 +14716,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -15858,7 +15858,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -16778,7 +16778,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -16871,7 +16871,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -17205,7 +17205,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -17322,7 +17322,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -17446,7 +17446,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -17539,7 +17539,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -17624,7 +17624,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -17716,7 +17716,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -17817,7 +17817,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -18286,7 +18286,7 @@
                               "maxItems": 60,
                               "type": "array",
                               "items": {
-                                "$ref": "#/components/schemas/S_8e9ac680f864"
+                                "$ref": "#/components/schemas/S_8a0394533f0b"
                               }
                             },
                             "compteurRevues": {
@@ -18683,7 +18683,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -19337,7 +19337,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -19461,7 +19461,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -19627,7 +19627,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -24071,7 +24071,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -24621,7 +24621,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -24832,7 +24832,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -25109,7 +25109,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -26831,6 +26831,88 @@
         }
       }
     },
+    "/decisions/{decision}/reschedule": {
+      "post": {
+        "operationId": "replanifierPoint",
+        "summary": "Replanifier point",
+        "tags": [
+          "instances"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "replanifierPoint",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "de": {
+                    "$ref": "#/components/schemas/S_8c32917c1c8d"
+                  },
+                  "vers": {
+                    "$ref": "#/components/schemas/S_8c32917c1c8d"
+                  }
+                },
+                "required": [
+                  "de",
+                  "vers"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/decisions/{id}/alerts": {
       "get": {
         "operationId": "get_decisions_id_alerts",
@@ -27737,6 +27819,22 @@
                       ],
                       "additionalProperties": false
                     },
+                    "seance": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_59a7a6c9d356"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seancesPossibles": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S_59a7a6c9d356"
+                      }
+                    },
                     "aSavoir": {
                       "type": "object",
                       "properties": {
@@ -27937,6 +28035,8 @@
                     "options",
                     "aujourdhui",
                     "dossier",
+                    "seance",
+                    "seancesPossibles",
                     "aSavoir",
                     "peutRendre",
                     "empreintes",
@@ -28064,7 +28164,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -28175,7 +28275,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -28468,7 +28568,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -28545,7 +28645,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -28622,7 +28722,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -28701,7 +28801,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -28875,7 +28975,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -28992,7 +29092,7 @@
                   "type": "object",
                   "properties": {
                     "decision": {
-                      "$ref": "#/components/schemas/S_0f742d56e85bc4fb"
+                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
                     },
                     "corps": {
                       "type": "string",
@@ -29135,7 +29235,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -29218,7 +29318,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -29346,7 +29446,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -31655,7 +31755,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -36303,7 +36403,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -37281,7 +37381,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -37386,7 +37486,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -37708,7 +37808,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -37796,7 +37896,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -37919,7 +38019,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -38068,7 +38168,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -38140,7 +38240,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -38224,7 +38324,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -38740,7 +38840,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_043cc0e6b3b3bd6d"
+                  "$ref": "#/components/schemas/S_2b38a3bb2199f3da"
                 }
               }
             }
@@ -38934,7 +39034,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_043cc0e6b3b3bd6d"
+                  "$ref": "#/components/schemas/S_2b38a3bb2199f3da"
                 }
               }
             }
@@ -39450,7 +39550,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -39556,7 +39656,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -39744,7 +39844,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -39911,7 +40011,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -40046,7 +40146,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -40206,7 +40306,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -40292,10 +40392,10 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_33f2265e7bbe"
+                      "$ref": "#/components/schemas/S_d1008ed8e691"
                     },
                     "decision": {
-                      "$ref": "#/components/schemas/S_33f2265e7bbe"
+                      "$ref": "#/components/schemas/S_d1008ed8e691"
                     }
                   },
                   "required": [
@@ -40389,7 +40489,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -40496,7 +40596,7 @@
                   "type": "object",
                   "properties": {
                     "adr": {
-                      "$ref": "#/components/schemas/S_0f742d56e85bc4fb"
+                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
                     },
                     "degrade": {
                       "type": "boolean"
@@ -40744,7 +40844,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -40910,7 +41010,7 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_0f742d56e85bc4fb"
+                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
                     }
                   },
                   "required": [
@@ -41783,7 +41883,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -41919,7 +42019,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_b81df1027d9c0fd1"
+                  "$ref": "#/components/schemas/S_8fee1ca8b9ac2a63"
                 }
               }
             }
@@ -42017,7 +42117,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_b81df1027d9c0fd1"
+                  "$ref": "#/components/schemas/S_8fee1ca8b9ac2a63"
                 }
               }
             }
@@ -42275,6 +42375,15 @@
                           "statut": {
                             "type": "string"
                           },
+                          "categorie": {
+                            "type": "string",
+                            "enum": [
+                              "design_authority",
+                              "porte_a",
+                              "porte_b",
+                              "autres"
+                            ]
+                          },
                           "ordre": {
                             "type": "number"
                           },
@@ -42381,6 +42490,7 @@
                           "decision",
                           "titre",
                           "statut",
+                          "categorie",
                           "ordre",
                           "dureeMin",
                           "issue",
@@ -44594,7 +44704,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -44677,7 +44787,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -44756,7 +44866,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -44828,7 +44938,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -44900,7 +45010,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -44978,7 +45088,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -45059,7 +45169,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -46800,7 +46910,7 @@
                               "maxItems": 60,
                               "type": "array",
                               "items": {
-                                "$ref": "#/components/schemas/S_8e9ac680f864"
+                                "$ref": "#/components/schemas/S_8a0394533f0b"
                               }
                             },
                             "compteurRevues": {
@@ -47570,7 +47680,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -47737,7 +47847,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53032,7 +53142,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53105,7 +53215,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53218,7 +53328,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53291,7 +53401,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53400,7 +53510,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53480,7 +53590,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53604,7 +53714,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53804,7 +53914,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53883,7 +53993,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -53975,7 +54085,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -54226,6 +54336,90 @@
         }
       }
     },
+    "/reviews/{revue}/register-decision": {
+      "post": {
+        "operationId": "inscrireDecision",
+        "summary": "Inscrire decision",
+        "tags": [
+          "instances"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "inscrireDecision",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+                  },
+                  "dureeMin": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1440
+                  }
+                },
+                "required": [
+                  "decision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "revue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/reviews/{revue}/retain-minutes": {
       "post": {
         "operationId": "retenirCompteRendu",
@@ -54355,7 +54549,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -54469,7 +54663,7 @@
                   "type": "object",
                   "properties": {
                     "revue": {
-                      "$ref": "#/components/schemas/S_0f742d56e85bc4fb"
+                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
                     },
                     "adrNonPrets": {
                       "type": "array",
@@ -55622,7 +55816,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -55748,7 +55942,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -58166,7 +58360,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -58243,7 +58437,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -58324,7 +58518,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -58405,7 +58599,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -60321,7 +60515,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -60661,7 +60855,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -60761,7 +60955,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -60917,7 +61111,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -60998,7 +61192,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -61096,7 +61290,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -62818,7 +63012,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -62957,7 +63151,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -63043,7 +63237,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_03ea49701ef22829"
+                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
                 }
               }
             }
@@ -63927,62 +64121,6 @@
         ],
         "additionalProperties": false
       },
-      "S_03ea49701ef22829": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_34126f9139f64361"
-          },
-          {
-            "$ref": "#/components/schemas/S_f933fba0609b46c4"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
-      },
-      "S_043cc0e6b3b3bd6d": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_e3254d70e3e8ca76"
-        },
-        "required": [
-          "revue",
-          "regularisation"
-        ],
-        "additionalProperties": false
-      },
       "S_04aa16bbe00e": {
         "type": "object",
         "properties": {
@@ -64033,6 +64171,558 @@
           "email"
         ],
         "additionalProperties": false
+      },
+      "S_057f016888a99fa4": {
+        "id": {
+          "$ref": "#/components/schemas/S_661bc83fad32"
+        },
+        "type": {
+          "type": "string",
+          "const": "initiative"
+        },
+        "statut": {
+          "type": "string",
+          "enum": [
+            "brouillon",
+            "en_qualification",
+            "en_instruction",
+            "en_arbitrage",
+            "decidee",
+            "en_realisation",
+            "cloturee",
+            "abandonnee"
+          ]
+        },
+        "categorie": {
+          "type": "string",
+          "enum": [
+            "nouveau_produit",
+            "evolution",
+            "remplacement",
+            "tactique"
+          ]
+        },
+        "classement": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "cible",
+                "transitoire",
+                "tactique",
+                "hors_trajectoire"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "classementEcheance": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}(-T[1-4]|-\\d{2}-\\d{2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sponsor": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "porteur": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_b21d122de4ee"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portefeuille": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_41bdc14b81a8"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equipe": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_41bdc14b81a8"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origine": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_41bdc14b81a8"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dateSouhaitee": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_5609e847848e"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dureeTrimestres": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_04f9cc99e6b5"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "demarrage": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_5609e847848e"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "priorite": {
+          "default": "p3",
+          "type": "string",
+          "enum": [
+            "p1",
+            "p2",
+            "p3"
+          ]
+        },
+        "wsjf": {
+          "$ref": "#/components/schemas/S_87f0c3394f95d3c7"
+        },
+        "qualification": {
+          "$ref": "#/components/schemas/S_96a466b82b66329f"
+        },
+        "motifAbandon": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dateAbandon": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_80543b2a5e88"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "statutAvantAbandon": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "brouillon",
+                "en_qualification",
+                "en_instruction",
+                "en_arbitrage",
+                "decidee",
+                "en_realisation"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "livreeLe": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_80543b2a5e88"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completude": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "valeur": {
+          "$ref": "#/components/schemas/S_b08a807f227a9f94"
+        },
+        "lots": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_8e688ec41b13"
+          }
+        },
+        "compteurLots": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "documentsGouvernance": {
+          "type": "object",
+          "properties": {
+            "hld": {
+              "default": null,
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/S_7ff07738b9ca"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "securite": {
+              "default": null,
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/S_7ff07738b9ca"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "conformite": {
+              "default": null,
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/S_7ff07738b9ca"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "hld",
+            "securite",
+            "conformite"
+          ],
+          "additionalProperties": false
+        },
+        "releases": {
+          "default": [],
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_65d755e513a5"
+          }
+        },
+        "compteurReleases": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "validation": {
+          "default": "idee",
+          "type": "string",
+          "enum": [
+            "idee",
+            "avant_projet",
+            "en_realisation",
+            "livree",
+            "ajournee",
+            "abandonnee",
+            "suspendue"
+          ]
+        },
+        "complexite": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_41bdc14b81a8"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "complexiteProposee": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_41bdc14b81a8"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "complexiteValidePar": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revues": {
+          "default": [],
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_8a0394533f0b"
+          }
+        },
+        "compteurRevues": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "confiance": {
+          "$ref": "#/components/schemas/S_cad1b8b24ad4"
+        },
+        "chargeTransverse": {
+          "default": [],
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_5bb5e406137d"
+          }
+        },
+        "sousEnveloppes": {
+          "default": [],
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_2ac8f02dc833"
+          }
+        },
+        "coutTotalAlloue": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_b17121fbea07"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_7d546497e627"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "etalement": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "exercice": {
+                  "$ref": "#/components/schemas/S_8229086f70e4"
+                },
+                "build": {
+                  "$ref": "#/components/schemas/S_b17121fbea07"
+                }
+              },
+              "required": [
+                "exercice",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "statutBudget": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "entrant_roadmap",
+                "qualifiee",
+                "engagee",
+                "non_retenue"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transversesPct": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/components/schemas/S_41bdc14b81a8"
+          },
+          "additionalProperties": {
+            "$ref": "#/components/schemas/S_29794a15e461"
+          }
+        },
+        "annotationArbitrage": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "campagneRetenue": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_4ae0850f6459"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resteAFaire": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "exercice": {
+                  "$ref": "#/components/schemas/S_8229086f70e4"
+                },
+                "arrete": {
+                  "$ref": "#/components/schemas/S_5609e847848e"
+                },
+                "passe": {
+                  "$ref": "#/components/schemas/S_714fcdc25c78"
+                },
+                "featuresLivreesPct": {
+                  "$ref": "#/components/schemas/S_f417e56d0811"
+                }
+              },
+              "required": [
+                "exercice",
+                "arrete",
+                "passe",
+                "featuresLivreesPct"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ideeOrigine": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_236301ae80fe"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fusion": {
+          "$ref": "#/components/schemas/S_74efad18f784444c"
+        },
+        "titre": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "tags": {
+          "$ref": "#/components/schemas/S_0fd6b4d42abc"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modifieLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "modifiePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "liens": {
+          "$ref": "#/components/schemas/S_4388edc780bd"
+        },
+        "commentaires": {
+          "$ref": "#/components/schemas/S_4f430312216b"
+        },
+        "piecesJointes": {
+          "$ref": "#/components/schemas/S_ba68356bded3"
+        },
+        "corps": {
+          "$ref": "#/components/schemas/S_3050a3ff1123"
+        }
       },
       "S_05e4adf8a1aaf292": {
         "type": "object",
@@ -64514,49 +65204,6 @@
           "le"
         ],
         "additionalProperties": false
-      },
-      "S_0f742d56e85bc4fb": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_34126f9139f64361"
-          },
-          {
-            "$ref": "#/components/schemas/S_f933fba0609b46c4"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
       },
       "S_0f756c434dec": {
         "type": "object",
@@ -65725,6 +66372,17 @@
         ],
         "additionalProperties": false
       },
+      "S_19b3d2fcbdb5": {
+        "default": null,
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_2370efeaa4d3"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_19d667df28ba45b0": {
         "type": "object",
         "properties": {
@@ -65749,62 +66407,6 @@
             "type": "null"
           }
         ]
-      },
-      "S_1a91cf2e5505fc8a": {
-        "id": {
-          "$ref": "#/components/schemas/S_57c6bd30e21d"
-        },
-        "type": {
-          "$ref": "#/components/schemas/S_8d3c8cc62583"
-        },
-        "perimetre": {
-          "$ref": "#/components/schemas/S_ae437b326209"
-        },
-        "motif": {
-          "$ref": "#/components/schemas/S_b8ed921fa2d1"
-        },
-        "precision": {
-          "$ref": "#/components/schemas/S_4e609ec6f4c2"
-        },
-        "seance": {
-          "$ref": "#/components/schemas/S_faa42d402833"
-        },
-        "instance": {
-          "$ref": "#/components/schemas/S_5184d93092c7"
-        },
-        "nature": {
-          "$ref": "#/components/schemas/S_dcbabb13f462"
-        },
-        "budgetPropose": {
-          "$ref": "#/components/schemas/S_88377b80006e"
-        },
-        "attendus": {
-          "$ref": "#/components/schemas/S_3bb0f5095834"
-        },
-        "instantane": {
-          "$ref": "#/components/schemas/S_67fdd9183b58"
-        },
-        "avisArchi": {
-          "$ref": "#/components/schemas/S_c8d762c6a19f"
-        },
-        "avis": {
-          "$ref": "#/components/schemas/S_f3dd546f6296"
-        },
-        "decision": {
-          "$ref": "#/components/schemas/S_c8d762c6a19f"
-        },
-        "issue": {
-          "$ref": "#/components/schemas/S_26b4bf9bed09"
-        },
-        "trancheeLe": {
-          "$ref": "#/components/schemas/S_eec8a78f55a9"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        }
       },
       "S_1ac5228e5b61": {
         "type": "string",
@@ -66279,6 +66881,50 @@
           "source"
         ],
         "additionalProperties": false
+      },
+      "S_1f92a2eb3347c8d8": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_34126f9139f64361"
+          },
+          {
+            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
+          }
+        ]
       },
       "S_1fb3eff593d7": {
         "type": "object",
@@ -66765,6 +67411,65 @@
           "$ref": "#/components/schemas/S_848d9cc1caaca3dc"
         }
       },
+      "S_220877e8f821f0ae": {
+        "id": {
+          "$ref": "#/components/schemas/S_57c6bd30e21d"
+        },
+        "type": {
+          "$ref": "#/components/schemas/S_8d3c8cc62583"
+        },
+        "perimetre": {
+          "$ref": "#/components/schemas/S_ae437b326209"
+        },
+        "motif": {
+          "$ref": "#/components/schemas/S_b8ed921fa2d1"
+        },
+        "precision": {
+          "$ref": "#/components/schemas/S_4e609ec6f4c2"
+        },
+        "seance": {
+          "$ref": "#/components/schemas/S_faa42d402833"
+        },
+        "instance": {
+          "$ref": "#/components/schemas/S_5184d93092c7"
+        },
+        "nature": {
+          "$ref": "#/components/schemas/S_dcbabb13f462"
+        },
+        "budgetPropose": {
+          "$ref": "#/components/schemas/S_88377b80006e"
+        },
+        "attendus": {
+          "$ref": "#/components/schemas/S_3bb0f5095834"
+        },
+        "instantane": {
+          "$ref": "#/components/schemas/S_19b3d2fcbdb5"
+        },
+        "avisArchi": {
+          "$ref": "#/components/schemas/S_c8d762c6a19f"
+        },
+        "avis": {
+          "$ref": "#/components/schemas/S_f3dd546f6296"
+        },
+        "decision": {
+          "$ref": "#/components/schemas/S_c8d762c6a19f"
+        },
+        "issue": {
+          "$ref": "#/components/schemas/S_da33379dfc85"
+        },
+        "trancheeLe": {
+          "$ref": "#/components/schemas/S_eec8a78f55a9"
+        },
+        "reouvertures": {
+          "$ref": "#/components/schemas/S_6e67cf3e726b"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        }
+      },
       "S_220b3a5970d6": {
         "type": "object",
         "properties": {
@@ -66913,6 +67618,132 @@
             "type": "null"
           }
         ]
+      },
+      "S_2370efeaa4d3": {
+        "type": "object",
+        "properties": {
+          "figeLe": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "attendus": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_2e042a9cfed8"
+            }
+          },
+          "volet": {
+            "$ref": "#/components/schemas/S_b7cb0b3886f138ae"
+          },
+          "perimetre": {
+            "$ref": "#/components/schemas/S_ca4e9444e26e"
+          },
+          "maturite": {
+            "type": "string",
+            "enum": [
+              "indicative",
+              "macro",
+              "fermee"
+            ]
+          },
+          "avis": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "$ref": "#/components/schemas/S_bd5653df07a8"
+                  },
+                  "avis": {
+                    "$ref": "#/components/schemas/S_4c10a97760f2"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "avis"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_bd5653df07a8"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decideur": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "annuaire": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                      }
+                    },
+                    "required": [
+                      "annuaire"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optionRetenue": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^O[1-9]\\d{0,3}$"
+                  },
+                  {
+                    "type": "string",
+                    "const": "aucune"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nature": {
+            "$ref": "#/components/schemas/S_0976683a5b7f"
+          }
+        },
+        "required": [
+          "figeLe",
+          "attendus",
+          "volet",
+          "perimetre",
+          "maturite",
+          "avis",
+          "decision",
+          "decideur",
+          "optionRetenue",
+          "nature"
+        ],
+        "additionalProperties": false
       },
       "S_23a5c2ce1934": {
         "type": "object",
@@ -67967,29 +68798,6 @@
         ],
         "additionalProperties": false
       },
-      "S_26b4bf9bed09": {
-        "default": null,
-        "anyOf": [
-          {
-            "type": "string",
-            "enum": [
-              "go",
-              "go_reserves",
-              "go_partiel",
-              "ajourne",
-              "no_go",
-              "confirme",
-              "reduit",
-              "refuse",
-              "suspendu",
-              "arrete"
-            ]
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
       "S_293e42d2f85d": {
         "type": "object",
         "properties": {
@@ -68565,6 +69373,18 @@
           "montant",
           "nature",
           "source"
+        ],
+        "additionalProperties": false
+      },
+      "S_2b38a3bb2199f3da": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_804b4b83e843abc8"
+        },
+        "required": [
+          "revue",
+          "regularisation"
         ],
         "additionalProperties": false
       },
@@ -69522,49 +70342,6 @@
           "raison"
         ],
         "additionalProperties": false
-      },
-      "S_33f2265e7bbe": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_34126f9139f64361"
-          },
-          {
-            "$ref": "#/components/schemas/S_f933fba0609b46c4"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
       },
       "S_34126f9139f64361": {
         "type": "object",
@@ -71723,33 +72500,6 @@
           "contradictions",
           "valideLe",
           "validePar"
-        ],
-        "additionalProperties": false
-      },
-      "S_42b42ff43e27e577": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_1a91cf2e5505fc8a"
-        },
-        "required": [
-          "id",
-          "type",
-          "perimetre",
-          "motif",
-          "precision",
-          "seance",
-          "instance",
-          "nature",
-          "budgetPropose",
-          "attendus",
-          "instantane",
-          "avisArchi",
-          "avis",
-          "decision",
-          "issue",
-          "trancheeLe",
-          "creeLe",
-          "creePar"
         ],
         "additionalProperties": false
       },
@@ -74092,6 +74842,155 @@
         ],
         "additionalProperties": false
       },
+      "S_56ec144a0cec9dc1": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_34126f9139f64361"
+          },
+          {
+            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
+          }
+        ]
+      },
+      "S_575bcf062db2": {
+        "type": "object",
+        "properties": {
+          "figeLe": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "attendus": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_2e042a9cfed8"
+            }
+          },
+          "volet": {
+            "$ref": "#/components/schemas/S_b7cb0b3886f138ae"
+          },
+          "perimetre": {
+            "$ref": "#/components/schemas/S_ca4e9444e26e"
+          },
+          "maturite": {
+            "type": "string",
+            "enum": [
+              "indicative",
+              "macro",
+              "fermee"
+            ]
+          },
+          "avis": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "$ref": "#/components/schemas/S_bd5653df07a8"
+                  },
+                  "avis": {
+                    "$ref": "#/components/schemas/S_4c10a97760f2"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "avis"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_bd5653df07a8"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decideur": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_b21d122de4ee"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optionRetenue": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/S_fbbeaff6f738"
+                  },
+                  {
+                    "type": "string",
+                    "const": "aucune"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nature": {
+            "$ref": "#/components/schemas/S_0976683a5b7f"
+          }
+        },
+        "required": [
+          "figeLe",
+          "attendus",
+          "volet",
+          "perimetre",
+          "maturite",
+          "avis",
+          "decision",
+          "decideur",
+          "optionRetenue",
+          "nature"
+        ],
+        "additionalProperties": false
+      },
       "S_576db1158993": {
         "anyOf": [
           {
@@ -74415,6 +75314,37 @@
             "type": "null"
           }
         ]
+      },
+      "S_59a7a6c9d356": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "typeInstance": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "statut": {
+            "type": "string"
+          },
+          "jours": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "typeInstance",
+          "date",
+          "statut",
+          "jours"
+        ],
+        "additionalProperties": false
       },
       "S_5ac5deb46a915039": {
         "type": "object",
@@ -74910,120 +75840,6 @@
         ],
         "additionalProperties": false
       },
-      "S_5e453154e883": {
-        "default": null,
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "figeLe": {
-                "$ref": "#/components/schemas/S_80543b2a5e88"
-              },
-              "attendus": {
-                "maxItems": 50,
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/S_2e042a9cfed8"
-                }
-              },
-              "volet": {
-                "$ref": "#/components/schemas/S_b7cb0b3886f138ae"
-              },
-              "perimetre": {
-                "$ref": "#/components/schemas/S_ca4e9444e26e"
-              },
-              "maturite": {
-                "type": "string",
-                "enum": [
-                  "indicative",
-                  "macro",
-                  "fermee"
-                ]
-              },
-              "avis": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "decision": {
-                        "$ref": "#/components/schemas/S_bd5653df07a8"
-                      },
-                      "avis": {
-                        "$ref": "#/components/schemas/S_4c10a97760f2"
-                      }
-                    },
-                    "required": [
-                      "decision",
-                      "avis"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "decision": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/S_bd5653df07a8"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "decideur": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/S_b21d122de4ee"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "optionRetenue": {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "$ref": "#/components/schemas/S_fbbeaff6f738"
-                      },
-                      {
-                        "type": "string",
-                        "const": "aucune"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "nature": {
-                "$ref": "#/components/schemas/S_0976683a5b7f"
-              }
-            },
-            "required": [
-              "figeLe",
-              "attendus",
-              "volet",
-              "perimetre",
-              "maturite",
-              "avis",
-              "decision",
-              "decideur",
-              "optionRetenue",
-              "nature"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
       "S_5e4d09ac1f9a26b1": {
         "type": "object",
         "properties": {
@@ -75387,24 +76203,6 @@
             "type": "null"
           }
         ]
-      },
-      "S_63770457dece552b": {
-        "initiative": {
-          "$ref": "#/components/schemas/S_0f742d56e85bc4fb"
-        },
-        "cycle": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
       },
       "S_63936fac2329": {
         "type": "object",
@@ -75963,140 +76761,6 @@
           "arrete"
         ]
       },
-      "S_67fdd9183b58": {
-        "default": null,
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "figeLe": {
-                "$ref": "#/components/schemas/S_80543b2a5e88"
-              },
-              "attendus": {
-                "maxItems": 50,
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/S_2e042a9cfed8"
-                }
-              },
-              "volet": {
-                "$ref": "#/components/schemas/S_b7cb0b3886f138ae"
-              },
-              "perimetre": {
-                "$ref": "#/components/schemas/S_ca4e9444e26e"
-              },
-              "maturite": {
-                "type": "string",
-                "enum": [
-                  "indicative",
-                  "macro",
-                  "fermee"
-                ]
-              },
-              "avis": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "decision": {
-                        "$ref": "#/components/schemas/S_bd5653df07a8"
-                      },
-                      "avis": {
-                        "$ref": "#/components/schemas/S_4c10a97760f2"
-                      }
-                    },
-                    "required": [
-                      "decision",
-                      "avis"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "decision": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/S_bd5653df07a8"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "decideur": {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "annuaire": {
-                            "type": "string",
-                            "maxLength": 128,
-                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
-                          }
-                        },
-                        "required": [
-                          "annuaire"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "optionRetenue": {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "^O[1-9]\\d{0,3}$"
-                      },
-                      {
-                        "type": "string",
-                        "const": "aucune"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "nature": {
-                "$ref": "#/components/schemas/S_0976683a5b7f"
-              }
-            },
-            "required": [
-              "figeLe",
-              "attendus",
-              "volet",
-              "perimetre",
-              "maturite",
-              "avis",
-              "decision",
-              "decideur",
-              "optionRetenue",
-              "nature"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
       "S_685f93636da7": {
         "default": [],
         "maxItems": 7,
@@ -76154,6 +76818,48 @@
           "provenance",
           "par",
           "le"
+        ],
+        "additionalProperties": false
+      },
+      "S_6ab39cea8b00": {
+        "type": "object",
+        "properties": {
+          "le": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "par": {
+            "$ref": "#/components/schemas/S_aca162020323"
+          },
+          "motif": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "ancienne": {
+            "$ref": "#/components/schemas/S_bd5653df07a8"
+          },
+          "issue": {
+            "$ref": "#/components/schemas/S_66f3bd9e9c9a"
+          },
+          "instantane": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_2370efeaa4d3"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "le",
+          "par",
+          "motif",
+          "ancienne",
+          "issue",
+          "instantane"
         ],
         "additionalProperties": false
       },
@@ -76646,6 +77352,14 @@
             "type": "null"
           }
         ]
+      },
+      "S_6e67cf3e726b": {
+        "default": [],
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_6ab39cea8b00"
+        }
       },
       "S_6ea3c0979bed": {
         "type": "string",
@@ -77610,6 +78324,14 @@
           ]
         }
       },
+      "S_804b4b83e843abc8": {
+        "revue": {
+          "$ref": "#/components/schemas/S_a8ec439bf670dcb5"
+        },
+        "regularisation": {
+          "type": "boolean"
+        }
+      },
       "S_80543b2a5e88": {
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -78409,6 +79131,90 @@
           "$ref": "#/components/schemas/S_ac4e3bebe76c"
         }
       },
+      "S_8a0394533f0b": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/S_57c6bd30e21d"
+          },
+          "type": {
+            "$ref": "#/components/schemas/S_8d3c8cc62583"
+          },
+          "perimetre": {
+            "$ref": "#/components/schemas/S_ae437b326209"
+          },
+          "motif": {
+            "$ref": "#/components/schemas/S_b8ed921fa2d1"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/S_4e609ec6f4c2"
+          },
+          "seance": {
+            "$ref": "#/components/schemas/S_6b5c5e7b9a0a"
+          },
+          "instance": {
+            "$ref": "#/components/schemas/S_7c0a31db575f"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/S_dcbabb13f462"
+          },
+          "budgetPropose": {
+            "$ref": "#/components/schemas/S_5626790c3b2c"
+          },
+          "attendus": {
+            "$ref": "#/components/schemas/S_3bb0f5095834"
+          },
+          "instantane": {
+            "$ref": "#/components/schemas/S_981abda3cc88"
+          },
+          "avisArchi": {
+            "$ref": "#/components/schemas/S_c8d762c6a19f"
+          },
+          "avis": {
+            "$ref": "#/components/schemas/S_f3dd546f6296"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/S_c8d762c6a19f"
+          },
+          "issue": {
+            "$ref": "#/components/schemas/S_da33379dfc85"
+          },
+          "trancheeLe": {
+            "$ref": "#/components/schemas/S_eec8a78f55a9"
+          },
+          "reouvertures": {
+            "$ref": "#/components/schemas/S_cf10265aed51"
+          },
+          "creeLe": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "creePar": {
+            "$ref": "#/components/schemas/S_aca162020323"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "perimetre",
+          "motif",
+          "precision",
+          "seance",
+          "instance",
+          "nature",
+          "budgetPropose",
+          "attendus",
+          "instantane",
+          "avisArchi",
+          "avis",
+          "decision",
+          "issue",
+          "trancheeLe",
+          "reouvertures",
+          "creeLe",
+          "creePar"
+        ],
+        "additionalProperties": false
+      },
       "S_8a166de56e5f": {
         "type": "string",
         "enum": [
@@ -79137,86 +79943,6 @@
           "taille",
           "chargeJh",
           "confiance"
-        ],
-        "additionalProperties": false
-      },
-      "S_8e9ac680f864": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/S_57c6bd30e21d"
-          },
-          "type": {
-            "$ref": "#/components/schemas/S_8d3c8cc62583"
-          },
-          "perimetre": {
-            "$ref": "#/components/schemas/S_ae437b326209"
-          },
-          "motif": {
-            "$ref": "#/components/schemas/S_b8ed921fa2d1"
-          },
-          "precision": {
-            "$ref": "#/components/schemas/S_4e609ec6f4c2"
-          },
-          "seance": {
-            "$ref": "#/components/schemas/S_6b5c5e7b9a0a"
-          },
-          "instance": {
-            "$ref": "#/components/schemas/S_7c0a31db575f"
-          },
-          "nature": {
-            "$ref": "#/components/schemas/S_dcbabb13f462"
-          },
-          "budgetPropose": {
-            "$ref": "#/components/schemas/S_5626790c3b2c"
-          },
-          "attendus": {
-            "$ref": "#/components/schemas/S_3bb0f5095834"
-          },
-          "instantane": {
-            "$ref": "#/components/schemas/S_5e453154e883"
-          },
-          "avisArchi": {
-            "$ref": "#/components/schemas/S_c8d762c6a19f"
-          },
-          "avis": {
-            "$ref": "#/components/schemas/S_f3dd546f6296"
-          },
-          "decision": {
-            "$ref": "#/components/schemas/S_c8d762c6a19f"
-          },
-          "issue": {
-            "$ref": "#/components/schemas/S_da33379dfc85"
-          },
-          "trancheeLe": {
-            "$ref": "#/components/schemas/S_eec8a78f55a9"
-          },
-          "creeLe": {
-            "$ref": "#/components/schemas/S_80543b2a5e88"
-          },
-          "creePar": {
-            "$ref": "#/components/schemas/S_aca162020323"
-          }
-        },
-        "required": [
-          "id",
-          "type",
-          "perimetre",
-          "motif",
-          "precision",
-          "seance",
-          "instance",
-          "nature",
-          "budgetPropose",
-          "attendus",
-          "instantane",
-          "avisArchi",
-          "avis",
-          "decision",
-          "issue",
-          "trancheeLe",
-          "creeLe",
-          "creePar"
         ],
         "additionalProperties": false
       },
@@ -80044,6 +80770,18 @@
             }
           ]
         }
+      },
+      "S_8fee1ca8b9ac2a63": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_d50e30b9a268a577"
+        },
+        "required": [
+          "initiative",
+          "cycle"
+        ],
+        "additionalProperties": false
       },
       "S_90a65e19e395": {
         "oneOf": [
@@ -81157,6 +81895,17 @@
           "t4",
           "s1",
           "s2"
+        ]
+      },
+      "S_981abda3cc88": {
+        "default": null,
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_575bcf062db2"
+          },
+          {
+            "type": "null"
+          }
         ]
       },
       "S_98ac12db4fbb": {
@@ -82383,6 +83132,34 @@
           "assistant",
           "importe"
         ]
+      },
+      "S_a8ec439bf670dcb5": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_220877e8f821f0ae"
+        },
+        "required": [
+          "id",
+          "type",
+          "perimetre",
+          "motif",
+          "precision",
+          "seance",
+          "instance",
+          "nature",
+          "budgetPropose",
+          "attendus",
+          "instantane",
+          "avisArchi",
+          "avis",
+          "decision",
+          "issue",
+          "trancheeLe",
+          "reouvertures",
+          "creeLe",
+          "creePar"
+        ],
+        "additionalProperties": false
       },
       "S_a909dcb178c1": {
         "type": "object",
@@ -84454,18 +85231,6 @@
           }
         }
       },
-      "S_b81df1027d9c0fd1": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_63770457dece552b"
-        },
-        "required": [
-          "initiative",
-          "cycle"
-        ],
-        "additionalProperties": false
-      },
       "S_b832db60e4a7792e": {
         "anyOf": [
           {
@@ -85129,6 +85894,72 @@
           ]
         }
       },
+      "S_bf63127f7191f8f3": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_057f016888a99fa4"
+        },
+        "required": [
+          "id",
+          "type",
+          "statut",
+          "categorie",
+          "classement",
+          "classementEcheance",
+          "sponsor",
+          "porteur",
+          "portefeuille",
+          "equipe",
+          "origine",
+          "dateSouhaitee",
+          "dureeTrimestres",
+          "demarrage",
+          "priorite",
+          "wsjf",
+          "qualification",
+          "motifAbandon",
+          "dateAbandon",
+          "statutAvantAbandon",
+          "livreeLe",
+          "completude",
+          "valeur",
+          "lots",
+          "compteurLots",
+          "documentsGouvernance",
+          "releases",
+          "compteurReleases",
+          "validation",
+          "complexite",
+          "complexiteProposee",
+          "complexiteValidePar",
+          "revues",
+          "compteurRevues",
+          "confiance",
+          "chargeTransverse",
+          "sousEnveloppes",
+          "coutTotalAlloue",
+          "run",
+          "etalement",
+          "statutBudget",
+          "transversesPct",
+          "annotationArbitrage",
+          "campagneRetenue",
+          "resteAFaire",
+          "ideeOrigine",
+          "fusion",
+          "titre",
+          "tags",
+          "creeLe",
+          "creePar",
+          "modifieLe",
+          "modifiePar",
+          "liens",
+          "commentaires",
+          "piecesJointes",
+          "corps"
+        ],
+        "additionalProperties": false
+      },
       "S_bf6365dd2823": {
         "type": "integer",
         "minimum": 1,
@@ -85179,558 +86010,6 @@
           "origineDuree"
         ],
         "additionalProperties": false
-      },
-      "S_bfe8c5c091b9f927": {
-        "id": {
-          "$ref": "#/components/schemas/S_661bc83fad32"
-        },
-        "type": {
-          "type": "string",
-          "const": "initiative"
-        },
-        "statut": {
-          "type": "string",
-          "enum": [
-            "brouillon",
-            "en_qualification",
-            "en_instruction",
-            "en_arbitrage",
-            "decidee",
-            "en_realisation",
-            "cloturee",
-            "abandonnee"
-          ]
-        },
-        "categorie": {
-          "type": "string",
-          "enum": [
-            "nouveau_produit",
-            "evolution",
-            "remplacement",
-            "tactique"
-          ]
-        },
-        "classement": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "cible",
-                "transitoire",
-                "tactique",
-                "hors_trajectoire"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "classementEcheance": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^\\d{4}(-T[1-4]|-\\d{2}-\\d{2})?$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "sponsor": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "porteur": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_b21d122de4ee"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "portefeuille": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_41bdc14b81a8"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "equipe": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_41bdc14b81a8"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "origine": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_41bdc14b81a8"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "dateSouhaitee": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_5609e847848e"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "dureeTrimestres": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_04f9cc99e6b5"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "demarrage": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_5609e847848e"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "priorite": {
-          "default": "p3",
-          "type": "string",
-          "enum": [
-            "p1",
-            "p2",
-            "p3"
-          ]
-        },
-        "wsjf": {
-          "$ref": "#/components/schemas/S_87f0c3394f95d3c7"
-        },
-        "qualification": {
-          "$ref": "#/components/schemas/S_96a466b82b66329f"
-        },
-        "motifAbandon": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 1000
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "dateAbandon": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_80543b2a5e88"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "statutAvantAbandon": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "brouillon",
-                "en_qualification",
-                "en_instruction",
-                "en_arbitrage",
-                "decidee",
-                "en_realisation"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "livreeLe": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_80543b2a5e88"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "completude": {
-          "default": 0,
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 10
-        },
-        "valeur": {
-          "$ref": "#/components/schemas/S_b08a807f227a9f94"
-        },
-        "lots": {
-          "default": [],
-          "maxItems": 100,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_8e688ec41b13"
-          }
-        },
-        "compteurLots": {
-          "default": 0,
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "documentsGouvernance": {
-          "type": "object",
-          "properties": {
-            "hld": {
-              "default": null,
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_7ff07738b9ca"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "securite": {
-              "default": null,
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_7ff07738b9ca"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "conformite": {
-              "default": null,
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_7ff07738b9ca"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "hld",
-            "securite",
-            "conformite"
-          ],
-          "additionalProperties": false
-        },
-        "releases": {
-          "default": [],
-          "maxItems": 200,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_65d755e513a5"
-          }
-        },
-        "compteurReleases": {
-          "default": 0,
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "validation": {
-          "default": "idee",
-          "type": "string",
-          "enum": [
-            "idee",
-            "avant_projet",
-            "en_realisation",
-            "livree",
-            "ajournee",
-            "abandonnee",
-            "suspendue"
-          ]
-        },
-        "complexite": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_41bdc14b81a8"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "complexiteProposee": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_41bdc14b81a8"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "complexiteValidePar": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "revues": {
-          "default": [],
-          "maxItems": 60,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_8e9ac680f864"
-          }
-        },
-        "compteurRevues": {
-          "default": 0,
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "confiance": {
-          "$ref": "#/components/schemas/S_cad1b8b24ad4"
-        },
-        "chargeTransverse": {
-          "default": [],
-          "maxItems": 20,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_5bb5e406137d"
-          }
-        },
-        "sousEnveloppes": {
-          "default": [],
-          "maxItems": 20,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_2ac8f02dc833"
-          }
-        },
-        "coutTotalAlloue": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_b17121fbea07"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "run": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_7d546497e627"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "etalement": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "exercice": {
-                  "$ref": "#/components/schemas/S_8229086f70e4"
-                },
-                "build": {
-                  "$ref": "#/components/schemas/S_b17121fbea07"
-                }
-              },
-              "required": [
-                "exercice",
-                "build"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "statutBudget": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "entrant_roadmap",
-                "qualifiee",
-                "engagee",
-                "non_retenue"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "transversesPct": {
-          "default": {},
-          "type": "object",
-          "propertyNames": {
-            "$ref": "#/components/schemas/S_41bdc14b81a8"
-          },
-          "additionalProperties": {
-            "$ref": "#/components/schemas/S_29794a15e461"
-          }
-        },
-        "annotationArbitrage": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 500
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "campagneRetenue": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_4ae0850f6459"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "resteAFaire": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "exercice": {
-                  "$ref": "#/components/schemas/S_8229086f70e4"
-                },
-                "arrete": {
-                  "$ref": "#/components/schemas/S_5609e847848e"
-                },
-                "passe": {
-                  "$ref": "#/components/schemas/S_714fcdc25c78"
-                },
-                "featuresLivreesPct": {
-                  "$ref": "#/components/schemas/S_f417e56d0811"
-                }
-              },
-              "required": [
-                "exercice",
-                "arrete",
-                "passe",
-                "featuresLivreesPct"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "ideeOrigine": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_236301ae80fe"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "fusion": {
-          "$ref": "#/components/schemas/S_74efad18f784444c"
-        },
-        "titre": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "tags": {
-          "$ref": "#/components/schemas/S_0fd6b4d42abc"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modifieLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "modifiePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "liens": {
-          "$ref": "#/components/schemas/S_4388edc780bd"
-        },
-        "commentaires": {
-          "$ref": "#/components/schemas/S_4f430312216b"
-        },
-        "piecesJointes": {
-          "$ref": "#/components/schemas/S_ba68356bded3"
-        },
-        "corps": {
-          "$ref": "#/components/schemas/S_3050a3ff1123"
-        }
       },
       "S_bffc34fd1666a710": {
         "type": "object",
@@ -86419,6 +86698,48 @@
           "comite_mep",
           "comite_investissement"
         ]
+      },
+      "S_c710229d99cc": {
+        "type": "object",
+        "properties": {
+          "le": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "par": {
+            "$ref": "#/components/schemas/S_aca162020323"
+          },
+          "motif": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "ancienne": {
+            "$ref": "#/components/schemas/S_bd5653df07a8"
+          },
+          "issue": {
+            "$ref": "#/components/schemas/S_66f3bd9e9c9a"
+          },
+          "instantane": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_575bcf062db2"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "le",
+          "par",
+          "motif",
+          "ancienne",
+          "issue",
+          "instantane"
+        ],
+        "additionalProperties": false
       },
       "S_c77c662c6093": {
         "type": "object",
@@ -87276,6 +87597,14 @@
         "type": "string",
         "const": "idee"
       },
+      "S_cf10265aed51": {
+        "default": [],
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_c710229d99cc"
+        }
+      },
       "S_cf59d3d734fe0126": {
         "default": null,
         "anyOf": [
@@ -87410,6 +87739,49 @@
           },
           {
             "type": "null"
+          }
+        ]
+      },
+      "S_d1008ed8e691": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_34126f9139f64361"
+          },
+          {
+            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
           }
         ]
       },
@@ -87703,6 +88075,24 @@
           "chemin"
         ],
         "additionalProperties": false
+      },
+      "S_d50e30b9a268a577": {
+        "initiative": {
+          "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
+        },
+        "cycle": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
       },
       "S_d5ce7dff64ae": {
         "default": [],
@@ -90230,14 +90620,6 @@
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/S_3f79f2b930d7"
-        }
-      },
-      "S_e3254d70e3e8ca76": {
-        "revue": {
-          "$ref": "#/components/schemas/S_42b42ff43e27e577"
-        },
-        "regularisation": {
-          "type": "boolean"
         }
       },
       "S_e33b6a57a767": {
@@ -93181,72 +93563,6 @@
             "type": "null"
           }
         ]
-      },
-      "S_f933fba0609b46c4": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_bfe8c5c091b9f927"
-        },
-        "required": [
-          "id",
-          "type",
-          "statut",
-          "categorie",
-          "classement",
-          "classementEcheance",
-          "sponsor",
-          "porteur",
-          "portefeuille",
-          "equipe",
-          "origine",
-          "dateSouhaitee",
-          "dureeTrimestres",
-          "demarrage",
-          "priorite",
-          "wsjf",
-          "qualification",
-          "motifAbandon",
-          "dateAbandon",
-          "statutAvantAbandon",
-          "livreeLe",
-          "completude",
-          "valeur",
-          "lots",
-          "compteurLots",
-          "documentsGouvernance",
-          "releases",
-          "compteurReleases",
-          "validation",
-          "complexite",
-          "complexiteProposee",
-          "complexiteValidePar",
-          "revues",
-          "compteurRevues",
-          "confiance",
-          "chargeTransverse",
-          "sousEnveloppes",
-          "coutTotalAlloue",
-          "run",
-          "etalement",
-          "statutBudget",
-          "transversesPct",
-          "annotationArbitrage",
-          "campagneRetenue",
-          "resteAFaire",
-          "ideeOrigine",
-          "fusion",
-          "titre",
-          "tags",
-          "creeLe",
-          "creePar",
-          "modifieLe",
-          "modifiePar",
-          "liens",
-          "commentaires",
-          "piecesJointes",
-          "corps"
-        ],
-        "additionalProperties": false
       },
       "S_f95db191c54c": {
         "type": "object",

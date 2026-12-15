@@ -270,6 +270,9 @@ export const PERMISSIONS = {
   lireActionDecision: ARCHITECTE_DECIDEUR,
   demarrerSeance: ARCHITECTE,
   reglerPointSeance: ARCHITECTE,
+  // UX-E35 : inscrire une décision à une séance et replanifier un point (comme `validerOrdreDuJour` : architecte).
+  inscrireDecision: ARCHITECTE,
+  replanifierPoint: ARCHITECTE,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
   lireGesteDecision: TOUS,

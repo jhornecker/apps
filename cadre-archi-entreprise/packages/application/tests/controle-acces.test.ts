@@ -434,6 +434,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   demarrerSeance: async (i, j) => demarrerSeance(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV }),
   reglerPointSeance: async (i, j) =>
     reglerPointSeance(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: 10, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV, decision: 'ADR-001' as never, dureeMin: 20 }),
+  inscrireDecision: async (i, j) => application.inscrireDecision(await avec(i, j, objets.adr({ statut: 'soumise' }), objets.revue({ statut: 'planifiee' })))({ revue: REV, decision: 'ADR-001' as never }),
+  replanifierPoint: async (i, j) =>
+    application.replanifierPoint(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: 10, issue: null }] }), objets.revue({ statut: 'planifiee' }), objets.revue({ id: 'REV-2027-01', statut: 'planifiee', date: '2027-01-20' })))({ decision: 'ADR-001' as never, de: REV, vers: 'REV-2027-01' as never }),
   remplacerAdr: async (i, j) =>
     remplacerAdr(await avec(i, j, objets.adr({ statut: 'acceptee' }), objets.adr({ id: 'ADR-002', statut: 'acceptee' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
   genererSchema: async (i, j) => genererSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
