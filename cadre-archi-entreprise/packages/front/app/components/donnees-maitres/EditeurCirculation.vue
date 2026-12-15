@@ -12,7 +12,7 @@ import { useCalquesSchema } from '~/composables/useCalquesSchema'
 import { useEditeurSchema, type Selection } from '~/composables/useEditeurSchema'
 import { useImportCirculation } from '~/composables/useImportCirculation'
 import { lireErreurApi } from '~/utils/actions'
-import { boitesNonRattachees, CLE_CENTRE, habillageEtat, maitresDuGraphe, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
+import { boitesNonRattachees, CLE_CENTRE, habillageEtat, maitresDuGraphe, miseEnPageCirculation, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
 import { contenuDe, type Calque } from '~/utils/editeur-schema'
 import type { Reference } from '~/utils/references'
 import { exporterSvg } from '~/utils/exporter-svg'
@@ -26,8 +26,8 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * « Enregistrer » appelle `enregistrerCirculation` pour chaque face modifiée (avec sa révision) puis demande à la fiche de se relire.
  * Le maître se coche à la main sur la boîte choisie (porteur, 14 décembre). Le serveur revalide et refuse `conflit_version` si la donnée a changé.
  */
-const props = defineProps<{ fiche: FicheDonneeMaitreApi; enregistre?: boolean }>()
-const emit = defineEmits<{ maitres: [Maitre[]]; enregistre: []; recharger: []; fermer: [] }>()
+const props = defineProps<{ fiche: FicheDonneeMaitreApi; enregistre?: boolean; faceInitiale?: 'actuel' | 'cible' }>()
+const emit = defineEmits<{ face: ['actuel' | 'cible']; maitres: [Maitre[]]; enregistre: []; recharger: []; fermer: [] }>()
 const { t } = useI18n()
 const api = useApiDonneesMaitres()
 const { traduire } = useEnvoi()
@@ -55,6 +55,9 @@ const vueDe = (f: FicheDonneeMaitreApi): VueSchemaApi => {
   }
 }
 const e = useEditeurSchema(vueDe(props.fiche), 'c2')
+// L'éditeur est remonté après chaque enregistrement : la fiche retient la face en cours et la rend ici, pour rester sur l'onglet demandé.
+if (props.faceInitiale === 'cible' && props.fiche.cible !== null) e.basculer('cible')
+watch(() => e.face.value, (f) => emit('face', f))
 const maitres = ref<string[]>([...props.fiche.circulation.maitres])
 const peutEcrire = computed(() => props.fiche.gestes.enregistrer.permis)
 /**
@@ -105,6 +108,11 @@ const basculerMaitre = (cle: string): void => {
 }
 watch(() => maitresDuGraphe(e.actuel.value, maitres.value), (m) => emit('maitres', m), { immediate: true })
 
+/** Mise en page auto : créateurs à gauche, donnée au centre, lecteurs à droite (une seule étape d'annulation). */
+const miseEnPageAuto = (): void => {
+  e.marquer()
+  for (const b of miseEnPageCirculation(e.courant.value, role).elements) e.deplacer(b.cle, b.x, b.y)
+}
 const occupe = ref(false)
 const erreur = ref('')
 const conflit = ref(false)
@@ -212,7 +220,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         v-if="edition"
         type="button"
         class="bouton petit"
-        @click="e.miseEnPageClassique()"
+        @click="miseEnPageAuto"
       >
         {{ t('schemas.editeur.mise_en_page') }}
       </button>

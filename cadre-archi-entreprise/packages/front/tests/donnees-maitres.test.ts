@@ -84,3 +84,24 @@ describe('rubrique et identifiants', () => {
     expect(lienFiche('APP-001')).toBe('/fiches/APP-001')
   })
 })
+
+describe('mise en page auto du graphe de circulation', () => {
+  it('range par sens de flux : créateurs à gauche, donnée au centre, lecteurs à droite, sans chevauchement', async () => {
+    const { miseEnPageCirculation } = await import('~/utils/donnees-maitres')
+    const etat: EtatSchema = {
+      elements: [
+        boite(CLE_CENTRE, 'Patient', 'systeme', null, 0, 0),
+        boite('A1', 'Dossier patient', 'application', 'A1', 0, 0), boite('A2', 'Admissions', 'application', 'A2', 0, 0),
+        boite('A3', 'Facturation', 'application', 'A3', 0, 0), boite('A4', 'Entrepôt', 'application', 'A4', 0, 0), boite('A5', 'Pharmacie', 'application', 'A5', 0, 0),
+      ],
+      relations: [flux('A1', CLE_CENTRE, 'Crée'), flux('A2', CLE_CENTRE, 'Modifie'), flux(CLE_CENTRE, 'A3', 'Lit'), flux(CLE_CENTRE, 'A4', 'Lit'), flux(CLE_CENTRE, 'A5', 'Lit')],
+    }
+    const r = miseEnPageCirculation(etat, (x) => ({ cree: 'Crée', modifie: 'Modifie', lit: 'Lit' })[x])
+    const p = (c: string) => r.elements.find((x) => x.cle === c) ?? { cle: c, x: -1, y: -1 }
+    expect(p('A1').x).toBeLessThan(p(CLE_CENTRE).x)
+    expect(p('A2').x).toBe(p('A1').x)
+    expect(p('A3').x).toBeGreaterThan(p(CLE_CENTRE).x)
+    expect(new Set(['A3', 'A4', 'A5'].map((c) => p(c).y)).size).toBe(3)
+    expect(p('A1').y).not.toBe(p('A2').y)
+  })
+})
