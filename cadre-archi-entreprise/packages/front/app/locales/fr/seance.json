@@ -76,6 +76,14 @@
     "voir": "Voir la décision",
     "rendre": "Ouvrir et rendre la décision",
     "ouvrir": "Ouvrir le dossier",
-    "aide": "La décision se rend sur place, dans son dossier. Les décisions sans dossier finalisé sont signalées avant la séance."
+    "aide": "La décision se rend sur place, dans son dossier. Les décisions sans dossier finalisé sont signalées avant la séance.",
+    "col_duree": "Durée prévue",
+    "minutes": "{n} min",
+    "replanifier": "Replanifier",
+    "replanifier_vers": "Replanifier vers…",
+    "aucune_autre": "Aucune autre séance possible",
+    "replanifier_refus": "Cette décision ne se replanifie pas d'ici.",
+    "capacite": "Durée prévue face à la durée de la séance",
+    "replanifier_aide": "La séance de la porte B change avec elle : la date affichée sur la porte suit."
   }
 }

@@ -75,7 +75,10 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
     class="decision"
     data-testid="fiche-decision-porte"
   >
-    <InitialiserDossierDecision :vue="vue" />
+    <InitialiserDossierDecision
+      :vue="vue"
+      @change="emit('change')"
+    />
 
     <section class="bloc">
       <h2>{{ t('revue.decision.demande_titre') }}</h2>

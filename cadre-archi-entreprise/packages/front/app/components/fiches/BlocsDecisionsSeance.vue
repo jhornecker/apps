@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiInstances } from '~/api/instances'
+import { useApiRevues } from '~/api/revues'
+import type { DecisionRevueApi } from '~/api/revues.types'
 import type { PointSeanceApi, SeanceGesteApi } from '~/api/instances.types'
 import { pourcentDossier } from '~/composables/useDossierDecision'
 import Pill from '~/components/socle/Pill.vue'
@@ -17,7 +19,36 @@ const props = defineProps<{ revue: string; cle: string; retrait: boolean; occupe
 const emit = defineEmits<{ retirer: [id: string]; change: [] }>()
 const { t } = useI18n()
 const api = useApiInstances()
+const apiRevues = useApiRevues()
+const { date: formaterDate } = useFormat()
 const seance = ref<SeanceGesteApi | null>(null)
+/** Replanifier : la décision (de porte) se déplace vers une autre séance ; la date de la porte suit (c'est la séance de la revue). */
+const replanif = ref<{ decision: string; vue: DecisionRevueApi | null; refus: boolean } | null>(null)
+const ouvrirReplanif = async (decision: string): Promise<void> => {
+  if (replanif.value?.decision === decision) { replanif.value = null; return }
+  try {
+    replanif.value = { decision, vue: await apiRevues.lireDecisionRevue({ decision }), refus: false }
+  } catch {
+    replanif.value = { decision, vue: null, refus: true }
+  }
+}
+const replanifier = async (e: Event): Promise<void> => {
+  const v = replanif.value?.vue
+  if (v === null || v === undefined) return
+  const id = (e.target as HTMLSelectElement).value
+  if (id === '') return
+  try {
+    await apiRevues.modifierRevue({ id: v.initiative.id, revue: v.revue.id, seance: id })
+    replanif.value = null
+    emit('change')
+  } catch {
+    replanif.value = { decision: replanif.value?.decision ?? '', vue: null, refus: true }
+  }
+}
+const libelleSeance = (s: { typeInstance: string; date: string }): string => `${t(`validation.porte.instance.${s.typeInstance}`)} ${t('revue.decision.du', { date: formaterDate(s.date) })}`
+const autresSeances = computed(() => (replanif.value?.vue?.revue.seancesPossibles ?? []).filter((x) => x.id !== replanif.value?.vue?.seance?.id))
+const capacite = computed(() => ({ prevu: seance.value?.dureePoints ?? 0, total: seance.value?.dureeMin ?? 0 }))
+const deborde = computed(() => capacite.value.prevu > capacite.value.total)
 const charger = async (): Promise<void> => {
   try {
     const lue = await api.lireSeanceGeste({ id: props.revue })
@@ -34,6 +65,16 @@ const typeDe = (p: PointSeanceApi): Type => (/porte\s*b/i.test(p.titre) ? 'gate_
 const ORDRE: readonly Type[] = ['design_authority', 'gate_a', 'gate_b', 'autres']
 const rendue = (p: PointSeanceApi): boolean => p.statut === 'acceptee' || p.statut === 'rejetee' || p.statut === 'ajournee'
 const pourcent = (p: PointSeanceApi): number => (rendue(p) ? 100 : pourcentDossier(p.dossier.presents, p.dossier.attendus))
+const regler = async (decision: string, e: Event): Promise<void> => {
+  const v = Number((e.target as HTMLInputElement).value)
+  if (!Number.isInteger(v) || v < 1 || v > 1440) return
+  try {
+    await api.reglerPointSeance({ revue: props.revue, decision, dureeMin: v })
+    await charger()
+  } catch {
+    seance.value = null
+  }
+}
 const demarrer = async (): Promise<void> => {
   try {
     await api.demarrerSeance({ revue: props.revue })
@@ -47,6 +88,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'decision', libelle: t('seance.blocs.col_decision') },
   { cle: 'dossier', libelle: t('seance.blocs.col_dossier') },
   { cle: 'avancement', libelle: t('seance.blocs.col_avancement') },
+  { cle: 'duree', libelle: t('seance.blocs.col_duree') },
   { cle: 'action', libelle: t('seance.blocs.col_action') },
 ])
 const pt = (l: Ligne): PointSeanceApi => (l as unknown as { p: PointSeanceApi }).p
@@ -107,6 +149,20 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
             {{ pourcent(pt(ligne)) }} %
           </span>
         </template>
+        <template #cell-duree="{ ligne }">
+          <input
+            v-if="retrait && !rendue(pt(ligne))"
+            class="duree"
+            type="number"
+            min="1"
+            max="1440"
+            :value="pt(ligne).dureeMin ?? ''"
+            :disabled="occupe"
+            :aria-label="t('geste_decision.seance.duree')"
+            @change="regler(pt(ligne).decision, $event)"
+          >
+          <span v-else>{{ pt(ligne).dureeMin === null ? '—' : t('seance.blocs.minutes', { n: pt(ligne).dureeMin }) }}</span>
+        </template>
         <template #cell-action="{ ligne }">
           <span class="actions">
             <button
@@ -119,6 +175,16 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
             >
               {{ t('geste_decision.seance.retirer') }}
             </button>
+            <button
+              v-if="retrait && !rendue(pt(ligne))"
+              type="button"
+              class="bouton"
+              :class="{ plein: deborde }"
+              :disabled="occupe"
+              @click="ouvrirReplanif(pt(ligne).decision)"
+            >
+              {{ t('seance.blocs.replanifier') }}
+            </button>
             <NuxtLink
               class="bouton"
               :class="{ plein: pt(ligne).dossier.complet && !rendue(pt(ligne)) }"
@@ -127,11 +193,49 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
               {{ rendue(pt(ligne)) ? t('seance.blocs.voir') : pt(ligne).dossier.complet ? t('seance.blocs.rendre') : t('seance.blocs.ouvrir') }}
             </NuxtLink>
           </span>
+          <span
+            v-if="replanif?.decision === pt(ligne).decision"
+            class="replanif"
+          >
+            <select
+              v-if="replanif.vue"
+              :aria-label="t('seance.blocs.replanifier_vers')"
+              @change="replanifier"
+            >
+              <option value="">
+                {{ autresSeances.length === 0 ? t('seance.blocs.aucune_autre') : t('seance.blocs.replanifier_vers') }}
+              </option>
+              <option
+                v-for="x in autresSeances"
+                :key="x.id"
+                :value="x.id"
+              >
+                {{ libelleSeance(x) }}
+              </option>
+            </select>
+            <span
+              v-else-if="replanif.refus"
+              class="note"
+              role="status"
+            >{{ t('seance.blocs.replanifier_refus') }}</span>
+          </span>
         </template>
       </Tableau>
     </section>
     <p class="note resume">
       {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }) }}
+      · {{ t('geste_decision.seance.duree_totale', { n: String(seance.dureePoints), prevu: String(seance.dureeMin) }) }}
+      <progress
+        :class="{ depasse: deborde }"
+        :value="Math.min(capacite.prevu, capacite.total)"
+        :max="Math.max(capacite.total, 1)"
+        :aria-label="t('seance.blocs.capacite')"
+      />
+      <strong
+        v-if="seance.depassement !== null && seance.depassement > 0"
+        class="depasse"
+        role="status"
+      >{{ t('geste_decision.seance.depassement', { n: String(seance.depassement) }) }}</strong>
       <button
         v-if="seance.peutDemarrer"
         type="button"
@@ -154,6 +258,10 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
 h3 { margin: 0; font-size: 1.05rem; }
 .avance { white-space: nowrap; }
+input.duree { width: 4.5rem; font: inherit; padding: 0.2rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+.depasse { color: var(--texte-ecart); }
+progress.depasse { accent-color: var(--statut-ecart); }
+.replanif { display: block; margin-top: 0.3rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 progress { width: 8rem; height: 0.5rem; accent-color: var(--couleur-accent); vertical-align: middle; }
 progress.fini { accent-color: var(--statut-conforme); }

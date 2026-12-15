@@ -5,6 +5,7 @@ import FenetreEchange, { type BilanEchange } from '~/components/assistant/Fenetr
 import Pill from '~/components/socle/Pill.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import type { DecisionRevueApi } from '~/api/revues.types'
+import { useApiRevues } from '~/api/revues'
 import { useDossierDecision } from '~/composables/useDossierDecision'
 
 /**
@@ -13,6 +14,8 @@ import { useDossierDecision } from '~/composables/useDossierDecision'
  * SIMULÉ (maquette, à écrire côté serveur après validation) : l'initialisation depuis un PPTX et par l'assistant, et la finalisation du dossier présenté.
  */
 const props = defineProps<{ vue: DecisionRevueApi }>()
+const emit = defineEmits<{ change: [] }>()
+const apiRevues = useApiRevues()
 const { t } = useI18n()
 const { date: formaterDate } = useFormat()
 
@@ -22,6 +25,18 @@ onMounted(() => { void charger(props.vue.decision.id) })
 const pourcent = computed(() => avancement.value?.pourcent ?? 0)
 const presentsAttendus = computed(() => avancement.value ?? { presents: 0, attendus: 0 })
 
+const autresSeances = computed(() => props.vue.revue.seancesPossibles.filter((x) => x.id !== props.vue.seance?.id))
+const libelleSeance = (x: { typeInstance: string; date: string }): string => `${t(`validation.porte.instance.${x.typeInstance}`)} ${t('revue.decision.du', { date: formaterDate(x.date) })}`
+const replanifier = async (e: Event): Promise<void> => {
+  const id = (e.target as HTMLSelectElement).value
+  if (id === '') return
+  try {
+    await apiRevues.modifierRevue({ id: props.vue.initiative.id, revue: props.vue.revue.id, seance: id })
+    emit('change')
+  } catch {
+    message.value = t('seance.blocs.replanifier_refus')
+  }
+}
 const message = ref('')
 const depot = (fichiers: File[]): void => { message.value = t('revue.dossier_decision.init.pptx_simule', { nom: fichiers[0]?.name ?? '' }) }
 const refus = (): void => { message.value = t('revue.dossier_decision.init.refus') }
@@ -45,6 +60,27 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
       />
       <span class="note">{{ t('revue.dossier_decision.init.reperes', { scenarios: vue.options.length, presents: presentsAttendus.presents, total: presentsAttendus.attendus }) }}</span>
     </header>
+
+    <div
+      v-if="!rendue && vue.revue.gestes.changerSeance.permis"
+      class="bloc replanif"
+    >
+      <label>
+        {{ t('seance.blocs.replanifier_vers') }}
+        <select
+          :aria-label="t('seance.blocs.replanifier_vers')"
+          @change="replanifier"
+        >
+          <option value="">{{ autresSeances.length === 0 ? t('seance.blocs.aucune_autre') : t('seance.blocs.replanifier') }}</option>
+          <option
+            v-for="x in autresSeances"
+            :key="x.id"
+            :value="x.id"
+          >{{ libelleSeance(x) }}</option>
+        </select>
+      </label>
+      <span class="note">{{ t('seance.blocs.replanifier_aide') }}</span>
+    </div>
 
     <div
       v-if="!rendue"
@@ -141,6 +177,7 @@ progress { width: 14rem; height: 0.55rem; accent-color: var(--couleur-accent); }
 .bloc h3 { margin: 0 0 0.5rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
 .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
 .zone { border: 2px dashed var(--bordure); border-radius: var(--rayon); padding: 0.6rem 0.8rem; display: grid; gap: 0.4rem; align-content: start; }
+.replanif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .note { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0; }
 .bouton, button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; text-decoration: none; justify-self: start; margin-left: 0.5rem; }
 button { margin-left: 0; }

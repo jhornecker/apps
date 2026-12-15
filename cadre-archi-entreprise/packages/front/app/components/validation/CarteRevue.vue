@@ -153,6 +153,11 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
           >
             {{ t('revue.dossier_decision.aller') }}
           </NuxtLink>
+          <BoutonGeste
+            :geste="revue.gestes.preparerDossier"
+            :libelle="t('revue.dossier_decision.telecharger')"
+            :occupe="occupe"
+          />
           <button
             type="button"
             class="completer"
