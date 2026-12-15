@@ -197,7 +197,7 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
   }
   // Deux autres portes reliées à une revue d'engagement (même chemin que ci-dessus), pour voir l'écran dossier dans d'autres états : porte B d'INI-001 proposée au décideur
   // (à trancher), porte A d'INI-006 en brouillon. Les portes rendues (DEC-014, DEC-015, DEC-016) sont déjà reliées à leur revue. Aucune règle serveur n'est touchée.
-  const porteBProposee = await jouer('proposerDecisionRevue', { id: 'INI-001', revue: 'INI-001-E2', issue: null, decideur: { annuaire: 'c.bernard' } }) as { id?: string } | undefined
+  const porteBProposee = await jouer('proposerDecisionRevue', { id: 'INI-001', revue: 'INI-001-E2', issue: null, decideur: { annuaire: 'a.durand' } }) as { id?: string } | undefined
   if (porteBProposee?.id !== undefined) {
     await jouer('soumettreDecision', { id: porteBProposee.id })
   }
