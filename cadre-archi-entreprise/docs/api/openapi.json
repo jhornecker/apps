@@ -719,12 +719,12 @@
                       "additionalProperties": false
                     },
                     "initiative": {
-                      "$ref": "#/components/schemas/S_d1008ed8e691"
+                      "$ref": "#/components/schemas/S_9ac738f9c35d"
                     },
                     "decision": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/S_d1008ed8e691"
+                          "$ref": "#/components/schemas/S_9ac738f9c35d"
                         },
                         {
                           "type": "null"
@@ -2299,6 +2299,17 @@
                       "actuelle",
                       "cible"
                     ]
+                  },
+                  "domaine": {
+                    "$ref": "#/components/schemas/S_d8becab591e3"
+                  },
+                  "editeur": {
+                    "$ref": "#/components/schemas/S_d8becab591e3"
+                  },
+                  "utilisateurs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
                   }
                 },
                 "required": [
@@ -2318,7 +2329,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -2493,7 +2504,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -2891,7 +2902,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -2973,7 +2984,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -3613,7 +3624,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -3701,7 +3712,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -3786,7 +3797,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -3875,7 +3886,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -3947,7 +3958,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -4019,7 +4030,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -4121,7 +4132,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -6071,7 +6082,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -6619,7 +6630,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -6712,7 +6723,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -6891,7 +6902,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -6954,6 +6965,46 @@
                     "items": {
                       "$ref": "#/components/schemas/S_4634de8da204"
                     }
+                  },
+                  "responsable": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "annuaire": {
+                                "type": "string",
+                                "maxLength": 128,
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                              }
+                            },
+                            "required": [
+                              "annuaire"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "echeance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -6985,12 +7036,12 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_d1008ed8e691"
+                      "$ref": "#/components/schemas/S_9ac738f9c35d"
                     },
                     "nc": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_d1008ed8e691"
+                        "$ref": "#/components/schemas/S_9ac738f9c35d"
                       }
                     }
                   },
@@ -7177,7 +7228,7 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
+                      "$ref": "#/components/schemas/S_647b8a38e10d6826"
                     },
                     "retenues": {
                       "type": "array",
@@ -7396,7 +7447,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -7577,7 +7628,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -7660,7 +7711,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -9301,6 +9352,30 @@
                         "additionalProperties": false
                       }
                     },
+                    "horsCampagne": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/components/schemas/S_661bc83fad32"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "raison": {
+                            "type": "string",
+                            "const": "pas_encore_instruite"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "raison"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "atterrissage": {
                       "type": "object",
                       "properties": {
@@ -9356,6 +9431,7 @@
                     "criteres",
                     "blocs",
                     "sansBudget",
+                    "horsCampagne",
                     "atterrissage",
                     "options"
                   ],
@@ -10063,7 +10139,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -12625,6 +12701,12 @@
                             "null"
                           ]
                         },
+                        "reserve": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "retenu": {
                           "type": "number"
                         },
@@ -12703,6 +12785,7 @@
                       "required": [
                         "disponible",
                         "enveloppes",
+                        "reserve",
                         "retenu",
                         "projete",
                         "arbitre",
@@ -13748,7 +13831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -14229,7 +14312,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -14611,7 +14694,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -14716,7 +14799,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -15858,7 +15941,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -16778,7 +16861,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -16871,7 +16954,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -17205,7 +17288,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -17322,7 +17405,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -17446,7 +17529,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -17539,7 +17622,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -17624,7 +17707,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -17716,7 +17799,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -17817,7 +17900,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -18547,7 +18630,7 @@
                           "$ref": "#/components/schemas/S_0b05acd3c0b07134"
                         },
                         {
-                          "$ref": "#/components/schemas/S_c7db0aa8435a9027"
+                          "$ref": "#/components/schemas/S_34e54abc36341a2b"
                         },
                         {
                           "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
@@ -18683,7 +18766,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -19337,7 +19420,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -19461,7 +19544,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -19627,7 +19710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -24252,7 +24335,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -24802,7 +24885,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -25013,7 +25096,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -25290,7 +25373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -27222,7 +27305,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -28659,7 +28742,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -28770,7 +28853,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -29063,7 +29146,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -29140,7 +29223,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -29218,7 +29301,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -29297,7 +29380,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -29471,7 +29554,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -29588,7 +29671,7 @@
                   "type": "object",
                   "properties": {
                     "decision": {
-                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
+                      "$ref": "#/components/schemas/S_647b8a38e10d6826"
                     },
                     "corps": {
                       "type": "string",
@@ -29731,7 +29814,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -29814,7 +29897,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -29942,7 +30025,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -30023,7 +30106,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -32228,7 +32311,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -36876,7 +36959,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -37854,7 +37937,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -37959,7 +38042,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -38281,7 +38364,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -38369,7 +38452,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -38492,7 +38575,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -38641,7 +38724,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -38713,7 +38796,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -38797,7 +38880,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -40023,7 +40106,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -40129,7 +40212,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -40317,7 +40400,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -40484,7 +40567,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -40619,7 +40702,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -40779,7 +40862,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -40865,10 +40948,10 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_d1008ed8e691"
+                      "$ref": "#/components/schemas/S_9ac738f9c35d"
                     },
                     "decision": {
-                      "$ref": "#/components/schemas/S_d1008ed8e691"
+                      "$ref": "#/components/schemas/S_9ac738f9c35d"
                     }
                   },
                   "required": [
@@ -40962,7 +41045,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -41069,7 +41152,7 @@
                   "type": "object",
                   "properties": {
                     "adr": {
-                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
+                      "$ref": "#/components/schemas/S_647b8a38e10d6826"
                     },
                     "degrade": {
                       "type": "boolean"
@@ -41317,7 +41400,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -41483,7 +41566,7 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
+                      "$ref": "#/components/schemas/S_647b8a38e10d6826"
                     }
                   },
                   "required": [
@@ -42356,7 +42439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -42492,7 +42575,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_8fee1ca8b9ac2a63"
+                  "$ref": "#/components/schemas/S_0cb758e541364341"
                 }
               }
             }
@@ -42590,7 +42673,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_8fee1ca8b9ac2a63"
+                  "$ref": "#/components/schemas/S_0cb758e541364341"
                 }
               }
             }
@@ -45177,7 +45260,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -45260,7 +45343,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -45339,7 +45422,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -45411,7 +45494,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -45483,7 +45566,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -45561,7 +45644,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -45642,7 +45725,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -47666,7 +47749,7 @@
                           "$ref": "#/components/schemas/S_0b05acd3c0b07134"
                         },
                         {
-                          "$ref": "#/components/schemas/S_c7db0aa8435a9027"
+                          "$ref": "#/components/schemas/S_34e54abc36341a2b"
                         },
                         {
                           "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
@@ -48176,7 +48259,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -48343,7 +48426,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -53638,7 +53721,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -53711,7 +53794,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -53824,7 +53907,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -53897,7 +53980,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -54006,7 +54089,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -54086,7 +54169,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -54210,7 +54293,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -54410,7 +54493,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -54489,7 +54572,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -54581,7 +54664,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -54887,7 +54970,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -55021,7 +55104,22 @@
               "schema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
-                "properties": {},
+                "properties": {
+                  "presents": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_8acea7ade916"
+                    }
+                  },
+                  "excuses": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_8acea7ade916"
+                    }
+                  }
+                },
                 "required": [],
                 "additionalProperties": false
               }
@@ -55045,7 +55143,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -55159,7 +55257,7 @@
                   "type": "object",
                   "properties": {
                     "revue": {
-                      "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
+                      "$ref": "#/components/schemas/S_647b8a38e10d6826"
                     },
                     "adrNonPrets": {
                       "type": "array",
@@ -56312,7 +56410,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -56438,7 +56536,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -58856,7 +58954,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -58933,7 +59031,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -59014,7 +59112,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -59095,7 +59193,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -61011,7 +61109,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -61351,7 +61449,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -61451,7 +61549,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -61607,7 +61705,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -61688,7 +61786,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -61786,7 +61884,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -63508,7 +63606,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -63647,7 +63745,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -63733,7 +63831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1f92a2eb3347c8d8"
+                  "$ref": "#/components/schemas/S_6dfdfd9a0d3740d4"
                 }
               }
             }
@@ -65618,6 +65716,18 @@
         "format": "date-time",
         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
       },
+      "S_0cb758e541364341": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_308dcf177163abac"
+        },
+        "required": [
+          "initiative",
+          "cycle"
+        ],
+        "additionalProperties": false
+      },
       "S_0cc91f176c9f": {
         "type": "string",
         "pattern": "^INI-\\d{3,}-L[1-9]\\d{0,3}$"
@@ -67281,50 +67391,6 @@
           "source"
         ],
         "additionalProperties": false
-      },
-      "S_1f92a2eb3347c8d8": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_34126f9139f64361"
-          },
-          {
-            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
       },
       "S_1fb3eff593d7": {
         "type": "object",
@@ -70320,6 +70386,24 @@
           }
         ]
       },
+      "S_308dcf177163abac": {
+        "initiative": {
+          "$ref": "#/components/schemas/S_647b8a38e10d6826"
+        },
+        "cycle": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
       "S_30acb7c8839f3d51": {
         "portee": {
           "type": "string",
@@ -70828,6 +70912,41 @@
           "finAtteinte",
           "supportActifTermine",
           "supportEtenduTermine"
+        ],
+        "additionalProperties": false
+      },
+      "S_34e54abc36341a2b": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_756ec343e1e2f634"
+        },
+        "required": [
+          "id",
+          "type",
+          "statut",
+          "typeInstance",
+          "organe",
+          "portefeuille",
+          "date",
+          "dureeMin",
+          "membres",
+          "ordreDuJourValideLe",
+          "packEnvoyeLe",
+          "demarreeLe",
+          "animateur",
+          "presents",
+          "excuses",
+          "actions",
+          "titre",
+          "tags",
+          "creeLe",
+          "creePar",
+          "modifieLe",
+          "modifiePar",
+          "liens",
+          "commentaires",
+          "piecesJointes",
+          "corps"
         ],
         "additionalProperties": false
       },
@@ -75490,49 +75609,6 @@
         ],
         "additionalProperties": false
       },
-      "S_56ec144a0cec9dc1": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_34126f9139f64361"
-          },
-          {
-            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
-      },
       "S_575bcf062db2": {
         "type": "object",
         "properties": {
@@ -77187,6 +77263,49 @@
         ],
         "additionalProperties": false
       },
+      "S_647b8a38e10d6826": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_34126f9139f64361"
+          },
+          {
+            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_34e54abc36341a2b"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
+          }
+        ]
+      },
       "S_648f9f4c83fc": {
         "default": 20,
         "type": "integer",
@@ -78005,6 +78124,50 @@
           "non_retenue"
         ]
       },
+      "S_6dfdfd9a0d3740d4": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_34126f9139f64361"
+          },
+          {
+            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_34e54abc36341a2b"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
+          }
+        ]
+      },
       "S_6e543385460d": {
         "anyOf": [
           {
@@ -78325,6 +78488,229 @@
           "ecartee",
           "appliquee"
         ]
+      },
+      "S_756ec343e1e2f634": {
+        "id": {
+          "$ref": "#/components/schemas/S_8c32917c1c8d"
+        },
+        "type": {
+          "type": "string",
+          "const": "instance"
+        },
+        "statut": {
+          "type": "string",
+          "enum": [
+            "planifiee",
+            "ordre_du_jour_valide",
+            "tenue",
+            "close"
+          ]
+        },
+        "typeInstance": {
+          "$ref": "#/components/schemas/S_c6ae3402c7e1"
+        },
+        "organe": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "design_authority",
+                "comite_architecture",
+                "revue_technique"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portefeuille": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_41bdc14b81a8"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "dureeMin": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "membres": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "annuaire": {
+                    "$ref": "#/components/schemas/S_248262817760"
+                  }
+                },
+                "required": [
+                  "annuaire"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "ordreDuJourValideLe": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_80543b2a5e88"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "packEnvoyeLe": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_80543b2a5e88"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "demarreeLe": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_80543b2a5e88"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "animateur": {
+          "default": null,
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "annuaire": {
+                      "$ref": "#/components/schemas/S_248262817760"
+                    }
+                  },
+                  "required": [
+                    "annuaire"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "presents": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "annuaire": {
+                    "$ref": "#/components/schemas/S_248262817760"
+                  }
+                },
+                "required": [
+                  "annuaire"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "excuses": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "annuaire": {
+                    "$ref": "#/components/schemas/S_248262817760"
+                  }
+                },
+                "required": [
+                  "annuaire"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "actions": {
+          "$ref": "#/components/schemas/S_d88b81337b61f15f"
+        },
+        "titre": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "tags": {
+          "$ref": "#/components/schemas/S_0fd6b4d42abc"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modifieLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "modifiePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "liens": {
+          "$ref": "#/components/schemas/S_4388edc780bd"
+        },
+        "commentaires": {
+          "$ref": "#/components/schemas/S_4f430312216b"
+        },
+        "piecesJointes": {
+          "$ref": "#/components/schemas/S_ba68356bded3"
+        },
+        "corps": {
+          "$ref": "#/components/schemas/S_3050a3ff1123"
+        }
       },
       "S_7571e57ba1dd": {
         "type": "object",
@@ -81435,18 +81821,6 @@
           ]
         }
       },
-      "S_8fee1ca8b9ac2a63": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_d50e30b9a268a577"
-        },
-        "required": [
-          "initiative",
-          "cycle"
-        ],
-        "additionalProperties": false
-      },
       "S_90a65e19e395": {
         "oneOf": [
           {
@@ -82680,6 +83054,49 @@
           "niveau"
         ],
         "additionalProperties": false
+      },
+      "S_9ac738f9c35d": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_34126f9139f64361"
+          },
+          {
+            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_34e54abc36341a2b"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
+          }
+        ]
       },
       "S_9b4b7a7867eb": {
         "type": "string",
@@ -87597,39 +88014,6 @@
           "capacite_metier"
         ]
       },
-      "S_c7db0aa8435a9027": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_f04db0195c0f2ca0"
-        },
-        "required": [
-          "id",
-          "type",
-          "statut",
-          "typeInstance",
-          "organe",
-          "portefeuille",
-          "date",
-          "dureeMin",
-          "membres",
-          "ordreDuJourValideLe",
-          "packEnvoyeLe",
-          "demarreeLe",
-          "animateur",
-          "actions",
-          "titre",
-          "tags",
-          "creeLe",
-          "creePar",
-          "modifieLe",
-          "modifiePar",
-          "liens",
-          "commentaires",
-          "piecesJointes",
-          "corps"
-        ],
-        "additionalProperties": false
-      },
       "S_c7efa27d6b59": {
         "type": "object",
         "properties": {
@@ -88526,49 +88910,6 @@
           }
         ]
       },
-      "S_d1008ed8e691": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_34126f9139f64361"
-          },
-          {
-            "$ref": "#/components/schemas/S_bf63127f7191f8f3"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
-      },
       "S_d12c56d04121": {
         "type": "object",
         "properties": {
@@ -88859,24 +89200,6 @@
           "chemin"
         ],
         "additionalProperties": false
-      },
-      "S_d50e30b9a268a577": {
-        "initiative": {
-          "$ref": "#/components/schemas/S_56ec144a0cec9dc1"
-        },
-        "cycle": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
       },
       "S_d5ce7dff64ae": {
         "default": [],
@@ -93048,181 +93371,6 @@
           "infobulle"
         ],
         "additionalProperties": false
-      },
-      "S_f04db0195c0f2ca0": {
-        "id": {
-          "$ref": "#/components/schemas/S_8c32917c1c8d"
-        },
-        "type": {
-          "type": "string",
-          "const": "instance"
-        },
-        "statut": {
-          "type": "string",
-          "enum": [
-            "planifiee",
-            "ordre_du_jour_valide",
-            "tenue",
-            "close"
-          ]
-        },
-        "typeInstance": {
-          "$ref": "#/components/schemas/S_c6ae3402c7e1"
-        },
-        "organe": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "design_authority",
-                "comite_architecture",
-                "revue_technique"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "portefeuille": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_41bdc14b81a8"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "date": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "dureeMin": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "membres": {
-          "default": [],
-          "type": "array",
-          "items": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "annuaire": {
-                    "$ref": "#/components/schemas/S_248262817760"
-                  }
-                },
-                "required": [
-                  "annuaire"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          }
-        },
-        "ordreDuJourValideLe": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_80543b2a5e88"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "packEnvoyeLe": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_80543b2a5e88"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "demarreeLe": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_80543b2a5e88"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "animateur": {
-          "default": null,
-          "anyOf": [
-            {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "annuaire": {
-                      "$ref": "#/components/schemas/S_248262817760"
-                    }
-                  },
-                  "required": [
-                    "annuaire"
-                  ],
-                  "additionalProperties": false
-                }
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "actions": {
-          "$ref": "#/components/schemas/S_d88b81337b61f15f"
-        },
-        "titre": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "tags": {
-          "$ref": "#/components/schemas/S_0fd6b4d42abc"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modifieLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "modifiePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "liens": {
-          "$ref": "#/components/schemas/S_4388edc780bd"
-        },
-        "commentaires": {
-          "$ref": "#/components/schemas/S_4f430312216b"
-        },
-        "piecesJointes": {
-          "$ref": "#/components/schemas/S_ba68356bded3"
-        },
-        "corps": {
-          "$ref": "#/components/schemas/S_3050a3ff1123"
-        }
       },
       "S_f147cded20c0": {
         "type": "string",

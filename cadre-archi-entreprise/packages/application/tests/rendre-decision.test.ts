@@ -109,6 +109,14 @@ describe('démarrer la séance et régler un point (UX-E29)', () => {
     expect((await lu(m, REV)).demarreeLe).toBe('2026-11-29')
     expect((await rd(m)({ id: ADR, revue: REV, optionRetenue: 'O1' })).ok).toBe(true)
   })
+  it('démarrer garde les présents et les excusés saisis (C5)', async () => {
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'])
+    const r = await demarrerSeance(m.deps)({ revue: REV, presents: ['p.morel'], excuses: ['c.bernard'] })
+    expect(r.ok).toBe(true)
+    const revue = await lu(m, REV)
+    expect(revue.presents).toEqual(['p.morel'])
+    expect(revue.excuses).toEqual(['c.bernard'])
+  })
   it('régler la durée d\'un point', async () => {
     const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'])
     expect((await reglerPointSeance(m.deps)({ revue: REV, decision: ADR, dureeMin: 25 })).ok).toBe(true)

@@ -57,8 +57,26 @@ const retirerInscrit = async (adr: string): Promise<void> => {
 const peutGerer = computed(() => aRole('architecte'))
 const rechercheOuverte = ref(false)
 /** Inscrire une décision : un clic, elle rejoint les décisions déjà inscrites en dernier point (`inscrireDecision` : les autres points et le statut de la séance ne bougent pas ; le serveur range le point dans son bloc). */
+/** Décision déjà inscrite ailleurs (D2) : le refus propose de la déplacer vers cette séance (`replanifierPoint`), au lieu de renvoyer l'utilisateur chercher le geste ailleurs. */
+const aDeplacer = ref<{ decision: string; de: string } | null>(null)
+const deplacerVersCetteSeance = async (): Promise<void> => {
+  const x = aDeplacer.value
+  if (x === null) return
+  occupe.value = true
+  message.value = ''
+  try {
+    await apiInstances.replanifierPoint({ decision: x.decision, de: x.de, vers: props.fiche.id })
+    aDeplacer.value = null
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
+}
 const inscrire = async (r: Reference): Promise<void> => {
   rechercheOuverte.value = false
+  aDeplacer.value = null
   occupe.value = true
   message.value = ''
   try {
@@ -66,6 +84,12 @@ const inscrire = async (r: Reference): Promise<void> => {
     emit('change')
   } catch (e) {
     erreur(e)
+    if (lireErreurApi(e).detail === 'deja_inscrite') {
+      try {
+        const actuelle = (await apiInstances.lireGesteDecision({ id: r.id })).seance
+        if (actuelle !== null && actuelle.id !== props.fiche.id) aDeplacer.value = { decision: r.id, de: actuelle.id }
+      } catch { /* le message du refus suffit */ }
+    }
   } finally {
     occupe.value = false
   }
@@ -149,6 +173,20 @@ const clore = async (): Promise<void> => {
     <MessageErreur
       :message="message"
     />
+    <p
+      v-if="aDeplacer !== null"
+      class="deplacer"
+    >
+      <button
+        type="button"
+        class="bouton plein"
+        :disabled="occupe"
+        data-testid="deplacer-vers-cette-seance"
+        @click="deplacerVersCetteSeance"
+      >
+        {{ t('seance.deplacer_ici', { id: aDeplacer.decision }) }}
+      </button>
+    </p>
     <RechercheObjet
       v-if="rechercheOuverte"
       :titre="t('seance.inscrire_decision')"
@@ -165,6 +203,8 @@ const clore = async (): Promise<void> => {
       :cle="inscrits.map((l) => l.id).join(',') + fiche.statut"
       :retrait="peutGerer && fiche.statut !== 'tenue'"
       :occupe="occupe"
+      :membres="Array.isArray(fiche.brut['membres']) ? fiche.brut['membres'] : []"
+      :noms="fiche.noms"
       @retirer="retirerInscrit"
       @change="emit('change')"
     >

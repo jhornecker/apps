@@ -11,6 +11,10 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { nomAffiche } from '~/utils/personnes'
 
+declare const __MAQUETTE__: boolean | undefined
+/** Le texte « Simulé » n'existe qu'en maquette : en production, `__MAQUETTE__` vaut `false` et la branche quitte le paquet. */
+const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
+
 /**
  * Transcription de la séance : import (Teams par défaut, Plaud MCP en option, dépôt d'un fichier), résumé, texte repéré
  * par segment. Le contenu d'une transcription est une donnée non fiable :
@@ -185,6 +189,15 @@ const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
         class="aide"
       >
         {{ t('transcription.segments_tronques', { max: MAX_AFFICHES }) }}
+      </p>
+    </div>
+    <div
+      v-else-if="!erreur && !enMaquette"
+      class="vide"
+    >
+      <strong>{{ t('transcription.vide') }}</strong>
+      <p class="aide">
+        {{ t('transcription.vide_texte') }}
       </p>
     </div>
     <div

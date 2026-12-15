@@ -61,6 +61,14 @@
   "raisons": "Pourquoi",
   "retenir_sujet": "Retenir {id} à l'ordre du jour",
   "taches_ouvertes": "{n} tâche ouverte | {n} tâches ouvertes",
+  "deplacer_ici": "Déplacer {id} vers cette séance",
+  "demarrage": {
+    "titre": "Démarrer la séance ?",
+    "texte": "Une fois démarrée, l'ordre du jour est figé. Qui est présent ? Décochez les personnes excusées.",
+    "excuse": "excusé(e)",
+    "aucun_membre": "Cette séance n'a pas de membres désignés.",
+    "confirmer": "Démarrer"
+  },
   "blocs": {
     "design_authority": "Design Authority à rendre",
     "porte_a": "Portes A à décider",

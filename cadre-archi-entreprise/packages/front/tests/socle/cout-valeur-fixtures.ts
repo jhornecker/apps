@@ -399,7 +399,6 @@ export const annuelle: CoutValeurApi = {
 }
 
 export const grilleT1: GrilleCampagneApi = {
-  "horsCampagne": [],
   "campagne": "EXE-2027-T1",
   "exercice": "EXE-2027",
   "periode": "t1",
@@ -712,6 +711,7 @@ export const grilleT1: GrilleCampagneApi = {
       "titre": "Espace documentaire partenaires"
     }
   ],
+  "horsCampagne": [],
   "atterrissage": {
     "disponible": 10000000,
     "total": 10853333,

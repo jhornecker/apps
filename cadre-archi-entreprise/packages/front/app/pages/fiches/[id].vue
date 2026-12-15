@@ -11,6 +11,7 @@ import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
+import { datesIsoEnTexte } from '~/utils/dates'
 import OngletsInitiative from '~/components/fiches/OngletsInitiative.vue'
 import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
@@ -61,7 +62,7 @@ const charger = async (): Promise<void> => {
     // Application : le nom en titre (l'identifiant est dans le bandeau), le fil se limite à la rubrique ; le titre ne se coupe plus à « A. ».
     const parNom = fiche.value.type === 'application'
     definirEcran({
-      titre: parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`,
+      titre: datesIsoEnTexte(parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`),
       fil: [
         ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
         ...(parNom ? [] : [{ libelle: fiche.value.type === 'initiative' ? fiche.value.titre : fiche.value.id }]),

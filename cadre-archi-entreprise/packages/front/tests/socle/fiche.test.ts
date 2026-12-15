@@ -70,7 +70,7 @@ describe('construireFiche', () => {
     const decision = { ...fiche, objet: { id: 'ADR-001', type: 'decision', titre: 'Choix', statut: 'acceptee', validePar: 'c.bernard', corps: '', commentaires: [], piecesJointes: [] } } as unknown as FicheApi
     const noms = { 'c.bernard': { nom: 'Claire Bernard', direction: null } }
     expect(construireFiche({ ...decision, noms }).attributs.find((c) => c.cle === 'validePar')?.valeur).toBe('Claire Bernard')
-    expect(construireFiche(decision).attributs.find((c) => c.cle === 'validePar')?.valeur).toBe('c.bernard')
+    expect(construireFiche(decision).attributs.find((c) => c.cle === 'validePar')?.valeur).toBe('C. Bernard')
   })
   it('sections de liens sortants selon la configuration, attributs de lien en colonnes', () => {
     const vise = v.sections.find((s) => s.cle === 'sortant_vise')
