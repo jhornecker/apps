@@ -98,9 +98,9 @@ Options **calculées par le code** à la création (origine `calcul`) : `O1` « 
 
 1. une sous-enveloppe « Rallonge DEC-NNN » est ajoutée **par nature** (CAPEX, OPEX ; source `interne`), marquée `rallonge: DecisionId` ; le coût demandé monte du montant ;
 2. si un coût alloué est posé, il monte du même montant par la **règle d'ajustement** (RG-AJU-01, jamais en dehors) ;
-3. **la rallonge est posée sur les trimestres qui l'ont causée** : au prorata des dépassements des trimestres relevés, le surplus éventuel à parts égales sur les trimestres restants. Le phasage linéaire porte sur le budget sans les rallonges ; chaque rallonge y est ajoutée sur ses trimestres (`repartition`, rangée dans la sous-enveloppe).
+3. **le trimestre en dépassement est figé** (porteur, 15 décembre) : la rallonge ne réécrit ni son consommé ni son prévu. Elle est rattachée aux trimestres relevés qui l'ont causée (`couvre`, rangé dans la sous-enveloppe), et **le prévu des trimestres restants ne bouge pas** : le phasage linéaire porte sur l'enveloppe hors rallonges, la rallonge n'est jamais ré-étalée. **Règle générale (porteur) : le montant engagé d'un trimestre reste figé, sauf si une personne le change à la main** (modulation, § 2.2) ; aucune écriture automatique, rallonge comprise, ne le déplace.
 
-Sans le point 3, relever le total de 100 à 115 ré-étalerait linéairement (28,75 par trimestre) et l'atterrissage passerait à 126,25 : le dépassement serait compté deux fois. Avec lui : prévu du T1 = 25 + 15 = 40, restants 25 ; atterrissage 115 = budget 115, écart 0. Le phasage de l'exercice voit la rallonge au trimestre où l'argent a été dépensé.
+Sans le point 3, relever l'enveloppe de 100 à 115 ré-étalerait linéairement (28,75 par trimestre) et l'atterrissage passerait à 126,25 : le dépassement serait compté deux fois. Avec lui : T1 figé à 40 (consommé), restants à 25 ; atterrissage 40 + 75 = 115 = enveloppe 115, écart 0. Dans l'exercice, le trimestre clos se lit à son consommé.
 
 `O2` (refus) n'écrit rien sur l'initiative ; la décision est rendue `acceptee` avec l'option `O2` (le comité a tranché). L'écran propose alors « Étaler ». Une rallonge non rendue se **retire** : la décision passe `depreciee`, motif « Demande retirée » (seul cas d'une décision soumise qui passe dépréciée, réservé aux rallonges).
 
@@ -247,7 +247,7 @@ Seul `proposerScenariosDossier` appelle l'assistant (§ 4.10). Le reste est du c
 
 ## 6. Conversion des données
 
-Aucune. Champs nouveaux vides par défaut et omis du fichier : `consomme`, `modulation` (initiative) ; `rallonge`, `criteres`, `compteurCriteres`, `effetAdr` d'option (décision) ; `rallonge` et `repartition` de sous-enveloppe. Seeds : attendu `conformite` ajouté à la porte B ; deux initiatives du jeu de la maquette reçoivent des relevés (dont INI-001 en dépassement) par un scénario qui joue les vraies commandes.
+Aucune. Champs nouveaux vides par défaut et omis du fichier : `consomme`, `modulation` (initiative) ; `rallonge`, `criteres`, `compteurCriteres`, `effetAdr` d'option (décision) ; `rallonge` et `couvre` de sous-enveloppe. Seeds : attendu `conformite` ajouté à la porte B ; deux initiatives du jeu de la maquette reçoivent des relevés (dont INI-001 en dépassement) par un scénario qui joue les vraies commandes.
 
 ## 7. Découpage en étapes
 
@@ -265,7 +265,7 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 
 ## 8. Questions ouvertes pour le porteur
 
-- **Q1 — Rallonge accordée : comment relève-t-elle le budget ?** **Tranchée (15 décembre, porteur : « on gère un budget, on augmente l'enveloppe »)** : la rallonge accordée augmente l'enveloppe de l'initiative (100 → 115) ; techniquement par une sous-enveloppe « Rallonge DEC-NNN » par nature et la règle d'ajustement, posée sur le trimestre qui a dépassé pour que l'atterrissage reste juste (115 pour 115) (§ 2.4).
+- **Q1 — Rallonge accordée : comment relève-t-elle le budget ?** **Tranchée (15 décembre, porteur : « on gère un budget, on augmente l'enveloppe »)** : la rallonge accordée augmente l'enveloppe de l'initiative (100 → 115) ; techniquement par une sous-enveloppe « Rallonge DEC-NNN » par nature et la règle d'ajustement ; le trimestre en dépassement est figé (jamais réécrit) et le prévu des trimestres restants ne bouge pas, donc l'atterrissage reste juste (115 pour 115) (§ 2.4).
 - **Q2 — Afficher le dépassement projeté dans l'exercice budgétaire ?** Proposé : oui, en signal par portefeuille dans « Clôture et suivi », sans toucher aux enveloppes (§ 4.5).
 - **Q3 — Lignes « Cadre » de l'ADR.** Proposé : technologies, applications et règles calculées depuis l'option (technologie visée, applications, classement cible) ; la réversibilité devient un critère libre prérempli, faute de pouvoir la calculer (§ 2.5).
 - **Q4 — Rattachement.** Proposé : seulement les portes non rendues ; une porte rendue sans revue reste en historique ; plus de création de porte sans revue (§ 2.8).
