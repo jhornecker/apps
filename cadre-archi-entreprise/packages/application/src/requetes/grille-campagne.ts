@@ -1,6 +1,6 @@
 import {
   alertesDeLigne, CampagneId, controlerRetenue, CriteresGrilleCampagne, campagneDe, dependancesCampagneNonTenues, demarragesProposes, err, estDatee, estRetenueSurExercice, grilleCampagne, lireCampagneId,
-  naturePeriode, ok, ordreCampagnes, periodesAOuvrir, sansBudget, trimestresPeriode, atterrissageExercice, atterrissagePortefeuille, ventilationBlocAnnuelle, ventilationPeriode, type VentilationPeriode, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
+  naturePeriode, ok, chiffreesHorsCampagne, type HorsCampagne, ordreCampagnes, periodesAOuvrir, sansBudget, trimestresPeriode, atterrissageExercice, atterrissagePortefeuille, ventilationBlocAnnuelle, ventilationPeriode, type VentilationPeriode, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
   type LigneGrilleCalculee, type LignePeriode, type CadrePeriode, type LigneRetenue, type NatureCampagne, type PeriodeCampagne, type Priorite, type Result, type StatutBudget, type Trimestre,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -88,6 +88,8 @@ export type GrilleCampagne = {
   readonly blocs: readonly BlocGrilleCampagne[]
   /** RV5 : initiatives vivantes sans montant, sur les portefeuilles de la campagne (toutes pour l'annuelle). */
   readonly sansBudget: readonly { readonly id: IniId; readonly titre: string }[]
+  /** C1 : initiatives chiffrées mais hors campagne (pas encore instruites), avec la raison : elles n'apparaissent dans aucun groupe de la grille. */
+  readonly horsCampagne: readonly HorsCampagne[]
   /** Ligne finale « Disponible de l'exercice · atterrissage projeté » (RG-VAR-06). */
   readonly atterrissage: { readonly disponible: number | null; readonly total: number | null; readonly ecart: number | null }
   readonly options: { readonly demarrages: readonly Trimestre[] }
@@ -242,6 +244,7 @@ export const lireGrilleCampagne =
         ligneBase: b.ligneBase === null ? null : { avant: b.ligneBase.avant, reste: b.portefeuille === null && resteAnnuel !== null && b.ligneBase.reste !== null ? resteAnnuel : arrondi(b.ligneBase.reste) },
       })),
       sansBudget: sansBudget(retenues, periode === 'annuelle' ? null : c.portefeuilles),
+      horsCampagne: chiffreesHorsCampagne(retenues, periode === 'annuelle' ? null : c.portefeuilles),
       atterrissage: { disponible: arrondi(a.disponible), total: arrondi(a.total), ecart: arrondi(a.ecart) },
       options: { demarrages: demarragesProposes(charge.valeur.campagne.trimestres) },
     })

@@ -346,6 +346,16 @@ export const sansBudget = (lignes: readonly LigneRetenue[], portefeuilles: reado
     .filter((l) => vivante(l) && !l.montants.chiffree && (portefeuilles === null || (l.portefeuille !== null && portefeuilles.includes(l.portefeuille))))
     .map((l) => ({ id: l.initiative, titre: l.titre }))
 
+/**
+ * C1 (test d'usabilité du 15 déc.) : initiatives vivantes chiffrées mais hors campagne, faute de statut budget (pas encore instruites : RG-BUD-19). Elles ne sont ni
+ * « sans budget » ni dans une grille : on les liste avec la raison au lieu de les laisser disparaître.
+ */
+export type HorsCampagne = { readonly id: IniId; readonly titre: string; readonly raison: 'pas_encore_instruite' }
+export const chiffreesHorsCampagne = (lignes: readonly LigneRetenue[], portefeuilles: readonly string[] | null): HorsCampagne[] =>
+  lignes
+    .filter((l) => vivante(l) && l.montants.chiffree && !l.montants.dansLaCampagne && (portefeuilles === null || (l.portefeuille !== null && portefeuilles.includes(l.portefeuille))))
+    .map((l) => ({ id: l.initiative, titre: l.titre, raison: 'pas_encore_instruite' as const }))
+
 /** V12-7 (F12 Q2) : engagées à proposer à l'ouverture de l'annuelle : vivantes, dans la campagne, du build sur l'exercice, retenues dans aucune campagne de l'exercice. */
 export const candidatesReprise = (exercice: Pick<Exercice, 'id'>, lignes: readonly LigneRetenue[]): LigneRetenue[] =>
   lignes.filter((l) => vivante(l) && l.montants.dansLaCampagne && l.montants.statutBudget === 'engagee' && l.montants.buildExercice > 0 && !estRetenueSurExercice(l, exercice.id))
