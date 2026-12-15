@@ -14,7 +14,7 @@ import { useApiInstances } from '~/api/instances'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
-const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste; /** Geste « Rouvrir » d'une porte rendue (rangé sous « Autres actions »). */ rouvrirGeste?: (Geste & { decision: string | null }) | undefined }>()
+const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste; /** Geste « Rouvrir » d'une porte rendue (rangé sous « Autres actions »). */ rouvrirGeste?: (Geste & { decision: string | null }) | undefined; /** Arbitrage : une option est choisie ; sinon « Rendre la décision » est grisé. */ optionChoisie?: boolean }>()
 const emit = defineEmits<{ change: []; modifier: []; ouvrir: [onglet: string]; rendre: [] }>()
 const apiInstances = useApiInstances()
 const proposition = useEnvoi({ generique: 'geste_decision.entete.erreur_proposer' })
@@ -51,7 +51,8 @@ const actionDecider = computed(() => (decisionArbitrage.value && props.objet['ar
 const groupee = computed(() => true)
 /** Arbitrage à rendre (UX-E29) : le bouton plein « Rendre la décision » est dans l'en-tête et mène au bloc de décision du bas de la fiche. */
 const arbitrageARendre = computed(() => decisionArbitrage.value && props.objet['arbitrage'] != null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
-const versRendreArbitrage = (): void => { document.querySelector('[data-testid="rendre-decision"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+const versRendreArbitrage = (): void => {
+  if (props.optionChoisie === false) return document.querySelector('[data-testid="rendre-decision"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 const ouverteDecision = computed(() => decisionPorte.value && props.rendreGeste !== undefined && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 /**
  * En-tête commun des décisions (porte, arbitrage, ADR ; PNG `dec-025-etats`) : brouillon = « Proposer » plein et « Rendre la décision » grisé (« Proposez d'abord le dossier ») ;
@@ -151,6 +152,9 @@ const fait = (resultat?: unknown): void => {
       v-if="arbitrageARendre && decisionSoumise && !enEdition"
       type="button"
       class="principal decision-rendre"
+      :class="{ grise: optionChoisie === false }"
+      :aria-disabled="optionChoisie === false"
+      :title="optionChoisie === false ? t('geste_decision.entete.choisir_option') : undefined"
       data-testid="action-principale"
       @click="versRendreArbitrage"
     >

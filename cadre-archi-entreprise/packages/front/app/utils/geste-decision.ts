@@ -9,10 +9,13 @@ export type LigneEffet = (typeof LIGNES_EFFET)[number]
 export type TonEffet = 'neutre' | 'bien' | 'mal'
 export type TraducteurCellule = (cle: string, valeurs: Record<string, string | number>) => string
 
+/** « 2027-T2 » est dit « T2 2027 » partout où un trimestre s'affiche. */
+export const trimestresLisibles = (texte: string): string => texte.replace(/(\d{4})-T([1-4])/g, 'T$2 $1')
+
 /** Cellule servie, en texte : `geste_decision.cellule.<code>` et sa précision `geste_decision.precision.<code>` ; les montants en euros sont dits en k€. */
 export const texteCellule = (c: CelluleEffetApi, t: TraducteurCellule): { texte: string; precision: string | null; ton: TonEffet } => {
   const mise = (v: ValeursCelluleApi): Record<string, string | number> => Object.fromEntries(
-    Object.entries(v).filter((e): e is [string, string | number] => e[1] !== null).map(([k, x]) => [k, k === 'montant' && typeof x === 'number' ? Math.round(x / 1000) : x]),
+    Object.entries(v).filter((e): e is [string, string | number] => e[1] !== null).map(([k, x]) => [k, k === 'montant' && typeof x === 'number' ? Math.round(x / 1000) : typeof x === 'string' ? trimestresLisibles(x) : x]),
   )
   return { texte: t(`geste_decision.cellule.${c.code}`, mise(c.valeurs)), precision: c.precision === undefined ? null : t(`geste_decision.precision.${c.precision.code}`, mise(c.precision.valeurs)), ton: c.ton }
 }

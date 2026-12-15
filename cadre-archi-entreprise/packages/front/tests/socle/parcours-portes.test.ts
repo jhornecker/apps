@@ -145,6 +145,7 @@ describe('dossier de décision : initialisation, scénarios proposés, « Propos
       'commandes/proposerScenariosDossier': { source: 'pptx', degrade: false, scenarios: [{ titre: 'Scénario du deck', resume: '', montant: null, dureeTrimestres: null, lots: [], refus: null }] },
     })
     const fichier = new File([new Uint8Array([80, 75, 3, 4])], 'dossier.pptx')
+    await w.find('[data-testid="ouvrir-depot"]').trigger('click')
     ;(w.findComponent({ name: 'ZoneDepot' }).vm as unknown as { $emit: (e: string, f: File[]) => void }).$emit('fichiers', [fichier])
     await flushPromises()
     expect(transport.appels.find((a) => a.chemin === 'commandes/deposerDossierPresente')?.corps).toEqual({ decision: 'DEC-037', nom: 'dossier.pptx', contenuBase64: btoa(String.fromCodePoint(80, 75, 3, 4)) })

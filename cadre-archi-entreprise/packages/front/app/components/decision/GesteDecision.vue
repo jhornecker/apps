@@ -16,7 +16,7 @@ import { useApiInstances } from '~/api/instances'
 import type { GesteDecisionApi, OptionGesteApi } from '~/api/instances.types'
 import { useApiObjets } from '~/api/objets'
 import { useTitresObjets } from '~/composables/useTitresObjets'
-import { friseDe, nomDecideur, type LigneEffet } from '~/utils/geste-decision'
+import { friseDe, nomDecideur, trimestresLisibles, type LigneEffet } from '~/utils/geste-decision'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
@@ -24,7 +24,7 @@ import type { FicheVue } from '~/utils/fiches/types'
  * document, puis « Rendre la décision » avec ses suites. Tout est calculé par le serveur (`GET decisions/:id/geste`) : options, effets, calendrier, dossier, droit de rendre.
  */
 const props = defineProps<{ fiche: FicheVue }>()
-const emit = defineEmits<{ change: [] }>()
+const emit = defineEmits<{ change: []; choisie: [boolean] }>()
 const { t, te } = useI18n()
 const api = useApiInstances()
 const apiObjets = useApiObjets()
@@ -45,6 +45,7 @@ const aRendre = computed(() => props.fiche.statut === 'brouillon' || props.fiche
 const choisie = ref<string | null>(null)
 const choisirParDefaut = (): void => { choisie.value = geste.value?.optionRetenue ?? listes.value.principales.find((o) => o.recommandee)?.id ?? null }
 watch(() => geste.value?.id, choisirParDefaut)
+watch(choisie, (c) => emit('choisie', c !== null), { immediate: true })
 const option = computed(() => toutes.value.find((o) => o.id === choisie.value) ?? null)
 
 const liens = computed(() => (Array.isArray(props.fiche.brut['liens']) ? (props.fiche.brut['liens'] as { type?: string; cible?: string }[]) : []))
@@ -62,7 +63,7 @@ watch(() => props.fiche.id, charge)
 const aujourdhui = computed<Partial<Record<LigneEffet, string>>>(() => {
   const g = geste.value
   if (g === null) return {}
-  const dit = (b: { debut: string | null; fin: string | null } | undefined): string | undefined => (b === undefined || b.debut === null ? undefined : `${b.debut} → ${b.fin ?? ''}`)
+  const dit = (b: { debut: string | null; fin: string | null } | undefined): string | undefined => (b === undefined || b.debut === null ? undefined : trimestresLisibles(`${b.debut} → ${b.fin ?? ''}`))
   const a = g.aujourdhui.find((b) => b.initiative === idA.value) ?? g.aujourdhui[0]
   const b = g.aujourdhui.find((x) => x !== a)
   const montant = g.aSavoir.initiatives.find((i) => i.initiative === a?.initiative)?.montantAnnee

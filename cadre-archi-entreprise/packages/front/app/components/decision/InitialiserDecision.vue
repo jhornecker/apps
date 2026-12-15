@@ -10,6 +10,9 @@ import Pill from '~/components/socle/Pill.vue'
  */
 defineEmits<{ saisir: [] }>()
 const { t } = useI18n()
+declare const __MAQUETTE__: boolean | undefined
+/** Mention « simulé » : seulement dans la maquette. */
+const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
 const simule = ref(false)
 </script>
 
@@ -53,7 +56,7 @@ const simule = ref(false)
       </button>
     </div>
     <p
-      v-if="simule"
+      v-if="simule && enMaquette"
       class="aide"
       role="status"
     >

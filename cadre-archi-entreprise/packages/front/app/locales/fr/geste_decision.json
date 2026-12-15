@@ -252,7 +252,8 @@
     "proposer": "Proposer",
     "proposer_d_abord": "Proposez d'abord le dossier",
     "erreur_proposer": "La décision n'a pas pu être proposée.",
-    "au_fil_de_l_eau": "Les modifications s'enregistrent au fil de l'eau."
+    "au_fil_de_l_eau": "Les modifications s'enregistrent au fil de l'eau.",
+    "choisir_option": "Choisissez d'abord une option dans le tableau"
   },
   "avancement": {
     "titre": "Avancement du dossier",

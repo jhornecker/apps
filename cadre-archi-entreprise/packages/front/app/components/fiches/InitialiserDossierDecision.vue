@@ -70,6 +70,7 @@ const depot = async (fichiers: File[]): Promise<void> => {
 }
 
 const assistant = ref(false)
+const zoneDepot = ref(false)
 const MESSAGE_MAX = 2000
 /** Échange avec l'assistant : le message (et le texte des fichiers texte joints, au plus 2 000 caractères) part vers `proposerScenariosDossier` ; la réponse est une proposition à relire. */
 const echanger = async (e: EnvoiEchange): Promise<BilanEchange> => {
@@ -96,6 +97,7 @@ const ecrire = async (retenus: ScenarioProposeApi[]): Promise<void> => {
 
 /** « Déposer » met la zone de dépôt du PPTX en vue ; « Lier » mène au document de la décision, sous les options. */
 const versDossier = (choix: string): void => {
+  if (choix === 'deposer') zoneDepot.value = true
   const cible = choix === 'deposer' ? '[data-testid="initialiser-dossier"] .zone' : '[data-testid="options-decision"] .document'
   document.querySelector(cible)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
@@ -170,7 +172,20 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
       <div class="zones">
         <div class="zone">
           <strong>{{ t('revue.dossier_decision.init.pptx') }}</strong>
+          <p class="note">
+            {{ t('revue.dossier_decision.init.pptx_aide') }}
+          </p>
+          <button
+            v-if="!zoneDepot"
+            type="button"
+            :disabled="envoi"
+            data-testid="ouvrir-depot"
+            @click="zoneDepot = true"
+          >
+            {{ t('revue.dossier_decision.init.deposer_pptx') }}
+          </button>
           <ZoneDepot
+            v-else
             :acceptees="['pptx']"
             :occupe="envoi"
             @fichiers="depot"
@@ -236,9 +251,9 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
 
 <style scoped>
 .init { display: grid; gap: 0.75rem; }
-.avance { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.6rem 1rem; background: var(--surface); }
+.avance { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.6rem 1rem; background: var(--surface); }
 .avance h2 { margin: 0; font-size: 1.05rem; }
-progress { width: 14rem; height: 0.55rem; accent-color: var(--couleur-accent); }
+progress { width: 8rem; flex: none; height: 0.55rem; accent-color: var(--couleur-accent); }
 .bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
 .bloc h3 { margin: 0 0 0.5rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
 .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
