@@ -12,7 +12,7 @@
 | F02 | Moduler les trimestres restants (« Étaler ») | C1, C2 |
 | F03 | Demander une rallonge au comité, la rendre, la retirer | C3 |
 | F04 | Formulaire de décision unique : critères libres, deux options au moins, décision figée une fois rendue, « Rouvrir » | B1 |
-| F05 | ADR : lignes calculées par Cadre, suites appliquées au rendu, initialisation depuis un PPTX ou un échange | B2 |
+| F05 | ADR et arbitrage : initialisation depuis un PPTX ou un échange (pas de lignes calculées pour l'ADR, Q3) | B2 |
 | F06 | Porte B : formulaire conformité ; rattacher une porte existante à sa revue | D1 |
 | F07 | Front branché, mentions « Simulé » retirées, signal dans l'exercice, relecture Opus | F |
 

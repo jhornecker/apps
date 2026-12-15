@@ -15,8 +15,8 @@ Pas d'ADR projet : les choix sont notés ici et dans `backlog/ux/UX-E36-consomme
   - deux sorties d'un dépassement : **« Étaler sur les trimestres restants »** (ne touche que les trimestres sans relevé, à total constant), ou **une rallonge** demandée au comité, justifiée ;
   - le formulaire unique vaut pour l'ADR et l'arbitrage ; les portes A et B gardent leur parcours (arbitrer entre des scénarios) ; les critères sont libres et s'ajoutent aux lignes calculées par Cadre ; une option se retire, jamais sous deux options ; une décision se modifie tant qu'elle n'est pas rendue, plus du tout ensuite (seul « Rouvrir ») ;
   - porte B : documents de gouvernance cochés dès que leur lien existe, Design Authority cochée une fois l'avis rendu (rouge si sa séance tombe après le comité), macro chiffrage coché quand un montant et une durée sont saisis.
-- **Constat** : le morceau C est **déjà presque entièrement réel** (commit `5985ec96`, `attendusDeriveRevue`) ; il manque le formulaire conformité. Les morceaux A, B (critères, lignes ADR) et D sont à écrire.
-- **Le code calcule et écrit, l'assistant propose** : l'atterrissage, la proposition « Étaler », les lignes « Cadre » de l'ADR sont calculés par le serveur ; les critères tirés d'un PPTX ne sont écrits qu'après un clic.
+- **Constat** : le morceau C est **déjà presque entièrement réel** (commit `5985ec96`, `attendusDeriveRevue`) ; il manque le formulaire conformité. Les morceaux A, B (critères, deux options, figée, rouvrir) et D sont à écrire.
+- **Le code calcule et écrit, l'assistant propose** : l'atterrissage, la proposition « Étaler », sont calculés par le serveur ; les critères tirés d'un PPTX ne sont écrits qu'après un clic.
 - **Conversion** : aucun champ existant ne change de sens ; les champs nouveaux sont vides par défaut et omis du fichier tant qu'ils sont vides. Rien à convertir.
 - **Découpage** : 7 étapes (§ 7). Cinq questions au porteur (§ 8), posées une à la fois.
 
@@ -31,8 +31,8 @@ Pas d'ADR projet : les choix sont notés ici et dans `backlog/ux/UX-E36-consomme
 | A5 | Rallonge DEC-0xx inventée (numéro pris après le plus grand du jeu), absente de la liste des décisions ; « Accorder » / « Refuser » de maquette | `FenetreRallonge.vue`, `ConsommeAtterrissage.vue` | Vraie décision proposée au comité, rendue par le décideur, qui relève le budget | `demanderRallonge` (§ 4.3), effet `rallonge` de `rendreDecision` (§ 4.4) |
 | A6 | Pastille « Dépassement projeté +N k€ » de l'en-tête de fiche | non codée | Écart servi | `atterrissage.ecart` (§ 4.6) |
 | B1 | Critères ajoutés (« + Ajouter un critère ») gardés dans le composant | `decision/OptionsCoteACote.vue` (`criteres`) | Critères stockés, une valeur par option | `definirCriteresDecision` (§ 4.7) |
-| B2 | Lignes « Cadre » de l'ADR (règles, technologies, applications, réversibilité) : valeurs d'exemple par rang d'option | `OptionsCoteACote.vue` (`valeurAdr`), `geste_decision.json` (`valeur_adr`) | Option d'ADR structurée, lignes calculées | `effetAdr` (§ 2.5), lecture du geste (§ 4.9) |
-| B3 | Suites d'un ADR : « ajoute la technologie retenue avec sa position » et « lie la décision à ses règles et applications » (seule la 1re ligne est réelle) | `decision/RendreDecision.vue` (`adr_simule`) | Application au rendu | `rendreDecision` étendu (§ 4.8) |
+| B2 | Lignes « Cadre » de l'ADR (règles, technologies, applications, réversibilité) : valeurs d'exemple par rang d'option | `OptionsCoteACote.vue` (`valeurAdr`), `geste_decision.json` (`valeur_adr`) | **Rien** (Q3 : pas de lignes Cadre pour un ADR) | lignes retirées du front (§ 2.5) |
+| B3 | Suites d'un ADR : « ajoute la technologie retenue avec sa position » et « lie la décision à ses règles et applications » (seule la 1re ligne est réelle) | `decision/RendreDecision.vue` (`adr_simule`) | **Rien** (Q3) | lignes simulées retirées de l'écran (§ 4.8) |
 | B4 | Initialiser un ADR ou un arbitrage depuis un PPTX ou un échange | `decision/InitialiserDecision.vue` | Proposition d'options et de critères (n'écrit rien) | `proposerScenariosDossier` élargi (§ 4.10) |
 | B5 | « Au moins deux options » tenu par l'écran (✕ caché sous deux) | `OptionsCoteACote.vue` (`retirable`) | Règle serveur | § 2.6 |
 | B6 | Décision figée seulement si acceptée ou rejetée | `domaine/options-decision.ts` (`decisionFigee`) | Figée aussi remplacée et dépréciée ; toutes les écritures vérifiées | § 2.6 |
@@ -104,30 +104,12 @@ Sans le point 3, relever l'enveloppe de 100 à 115 ré-étalerait linéairement 
 
 `O2` (refus) n'écrit rien sur l'initiative ; la décision est rendue `acceptee` avec l'option `O2` (le comité a tranché). L'écran propose alors « Étaler ». Une rallonge non rendue se **retire** : la décision passe `depreciee`, motif « Demande retirée » (seul cas d'une décision soumise qui passe dépréciée, réservé aux rallonges).
 
-### 2.5 Option d'ADR structurée et lignes « Cadre » (morceau B) — Q3
+### 2.5 ADR : pas de lignes « Cadre » — Q3 tranchée
 
-`OptionDecision` gagne un champ facultatif, nul par défaut, seulement pour `typeDecision: 'adr'` :
+**Tranché (15 décembre)** : un ADR n'a **que des critères libres** (§ 2.6), saisis ou repris d'un PPTX, plus la ligne existante « Ce qu'on accepte ». Cadre ne calcule aucune ligne pour ses options : pas de champ `effetAdr`, pas de lignes Technologies, Applications, Règles ni Réversibilité. Conséquences :
 
-```ts
-EffetAdr = {
-  technologie: TecId | null, cycle: string | null,          // version visée (facultative)
-  position: PositionTechnologie | null,                       // position cible de la version
-  applications: AppId[],                                      // 20 au plus
-  classement: CodeTime | null,                                // classement TIME cible des applications
-}
-effetAdr: EffetAdr | null
-```
-
-Lignes calculées par le serveur, par option (lecture du geste, § 4.9) :
-
-| Ligne | Calcul (code) | Exemple |
-| --- | --- | --- |
-| Technologies | Technologie visée : utilisée par N applications ou « nouvelle au parc » ; position actuelle → position cible ; fin de support de la version (dates du référentiel, synchronisées ou saisies) | « Nouvelle au parc · à adopter » ; « Fin de support 2027 » |
-| Applications | Nombre d'applications visées ; combien changent de classement TIME vers la cible | « 4 applications · 4 passent en Migrate » |
-| Règles | Non-conformités **ouvertes** sur les applications visées, avec les règles qu'elles violent ; règles déjà liées à la décision (`agit_sur`) | « 1 non-conformité ouverte (REG-INT-01) » ; « aucune non-conformité ouverte » |
-| Réversibilité | **Pas calculable** par le code : proposée comme **critère libre prérempli** à la création d'un ADR (une valeur à saisir par option) | — |
-
-Aucune ligne ne parle de « dérogation » (supprimée du modèle).
+- les valeurs d'exemple de la maquette (`valeurAdr`, `valeur_adr`, `valeurs_adr_simulees`) et les quatre lignes « Cadre » de l'ADR sont **retirées** du front ;
+- au rendu d'un ADR, Cadre n'applique que ce qu'il fait déjà (statut « Acceptée », date) ; les lignes simulées « ajoute la technologie retenue » et « lie la décision à ses règles et applications » sont retirées de l'écran (les liens `agit_sur`, `modifie`, `accepte` restent posés à la main, comme aujourd'hui).
 
 ### 2.6 Critères libres, deux options, décision figée (morceau B)
 
@@ -144,7 +126,7 @@ criteres: CritereDecision[]   // 12 au plus
 compteurCriteres: number
 ```
 
-Les critères s'affichent **sous** les lignes calculées. Retirer une option retire ses valeurs.
+Les critères s'affichent **sous** les lignes calculées d'un arbitrage ; un ADR n'a que ses critères (Q3). Retirer une option retire ses valeurs.
 
 **Deux options au moins** (`adr`, `arbitrage`) : libre en brouillon ; « Proposer » (`soumettreDecision`) et `rendreDecision` refusent sous deux options (`options_insuffisantes`) ; une fois proposée, `definirOptionsDecision` refuse de descendre sous deux. Les portes gardent leur règle (au moins un scénario, UX-E35 Q1).
 
@@ -173,7 +155,7 @@ Rien de neuf dans le modèle : le lien `franchit { revue, issue: null }` est pos
 | --- | --- | --- |
 | Relever le consommé, moduler, demander ou retirer une rallonge | qui peut chiffrer l'initiative (`droits.chiffrer` : `definirSousEnveloppes` + rôle sur l'objet, périmètre du porteur et du manager de portefeuille) | Initiative ni abandonnée ni close ; extension Budget active ; trimestre relevé ≤ trimestre courant |
 | Rendre une rallonge | décideur ; l'animateur en séance (UX-E29 Q2) | Comme toute décision ; ajustement refusé = rendu refusé, rien d'écrit |
-| Critères, options, effet d'ADR | qui peut définir les options (inchangé) | Décision non figée ; technologie et applications lisibles par l'appelant |
+| Critères, options | qui peut définir les options (inchangé) | Décision non figée |
 | Proposer options et critères depuis un PPTX ou un échange | idem | N'écrit rien ; le fichier est une donnée non fiable, délimitée par l'adaptateur |
 | Rouvrir un ADR ou un arbitrage | architecte et décideur | Décision rendue `acceptee` ; motif obligatoire ; aucune réouverture déjà ouverte |
 | Rattacher une porte à une revue | architecte, porteur de l'initiative (comme `proposerDecisionRevue`) | § 2.8 |
@@ -221,13 +203,13 @@ La pastille « Dépassement projeté +N k€ » de l'en-tête lit `ecart`.
 
 Remplace la liste entière (comme `definirOptionsDecision`) : `{ id, criteres: { id?, libelle, valeurs }[] }`. Refus : `decision_figee`, type non admis, plus de 12, libellé vide ou en double (`critere_libelle_double`), valeur pour une option inconnue, valeur trop longue.
 
-### 4.8 `rendreDecision` : suites d'un ADR
+### 4.8 `rendreDecision` pour un ADR
 
-À l'acceptation d'un ADR avec option retenue portant un `effetAdr` : position cible posée sur la version visée (même écriture que `positionnerVersion`, motif « ADR DEC-NNN ») ; liens `modifie { champ: 'time', valeur }` posés vers chaque application visée. Chaque écriture est une ligne d'application décochable (`position_techno`, `classement_applications`). Une technologie ou une application absente au moment du rendu : ligne ignorée et signalée, rendu non bloqué.
+Inchangé (Q3) : statut, date, trace. Aucune écriture sur les technologies ni les applications.
 
 ### 4.9 Lecture du geste (`GET /decisions/:id/geste`)
 
-Pour un ADR : `lignesAdr` par option (`technologies`, `applications`, `regles`) avec ton (`bien` / `mal` / `neutre`) ; `criteres` ; `gestes.definirCriteres`. Les lignes d'arbitrage (`calendrier`, `budget`…) ne sont pas servies pour un ADR (déjà le cas à l'écran).
+Sert `criteres` et `gestes.definirCriteres` (ADR et arbitrage). Pour un ADR, aucune ligne d'arbitrage (`calendrier`, `budget`…) ni ligne calculée ; seule « Ce qu'on accepte » reste.
 
 ### 4.10 `proposerScenariosDossier` élargi
 
@@ -243,11 +225,11 @@ Pour `adr` et `arbitrage` rendus `acceptee` : crée une décision en brouillon (
 
 ## 5. L'assistant propose, le code écrit
 
-Seul `proposerScenariosDossier` appelle l'assistant (§ 4.10). Le reste est du calcul pur : atterrissage, « Étaler », options de la rallonge, lignes de l'ADR. L'assistant ne reçoit que ce que l'appelant peut lire.
+Seul `proposerScenariosDossier` appelle l'assistant (§ 4.10). Le reste est du calcul pur : atterrissage, « Étaler », options de la rallonge. L'assistant ne reçoit que ce que l'appelant peut lire.
 
 ## 6. Conversion des données
 
-Aucune. Champs nouveaux vides par défaut et omis du fichier : `consomme`, `modulation` (initiative) ; `rallonge`, `criteres`, `compteurCriteres`, `effetAdr` d'option (décision) ; `rallonge` et `couvre` de sous-enveloppe. Seeds : attendu `conformite` ajouté à la porte B ; deux initiatives du jeu de la maquette reçoivent des relevés (dont INI-001 en dépassement) par un scénario qui joue les vraies commandes.
+Aucune. Champs nouveaux vides par défaut et omis du fichier : `consomme`, `modulation` (initiative) ; `rallonge`, `criteres`, `compteurCriteres` (décision) ; `rallonge` et `couvre` de sous-enveloppe. Seeds : attendu `conformite` ajouté à la porte B ; deux initiatives du jeu de la maquette reçoivent des relevés (dont INI-001 en dépassement) par un scénario qui joue les vraies commandes.
 
 ## 7. Découpage en étapes
 
@@ -257,7 +239,7 @@ Aucune. Champs nouveaux vides par défaut et omis du fichier : `consomme`, `modu
 | C2 Relevés et modulation | `releverConsomme`, `modulerTrimestres`, lecture `atterrissage`, droits | application : relevé remplace, trimestre futur refusé, modulation d'un trimestre relevé refusée, budget masqué |
 | C3 Rallonge | `demanderRallonge`, `retirerRallonge`, effet `rallonge` dans `rendreDecision` (après Q1) | application : accordée (115, écart 0), refusée, retirée, ajustement refusé = rien d'écrit |
 | B1 Décision unique | critères, deux options, `decisionFigee` élargie, `rouvrirDecision` | domaine + application : figée sur toutes les écritures, retrait sous deux refusé, réouverture |
-| B2 ADR | `effetAdr`, lignes calculées, suites au rendu, `proposerScenariosDossier` élargi (après Q3) | domaine : lignes par option ; application : position et liens posés, ligne décochée |
+| B2 Initialisation | `proposerScenariosDossier` élargi à l'ADR et à l'arbitrage (options et critères proposés) | adaptateur factice : sortie invalide, indisponible, critère retenu au clic |
 | D1 Porte B et rattachement | attendu `conformite`, `rattacherDecisionRevue`, refus `porte_sans_revue` (après Q4) | domaine + application : conformité, rattachement et refus |
 | F Front et relecture | front branché (simulations et `useConsommeSimule` retirés), signal de l'exercice (après Q2), scénario de maquette, captures ; relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | tests front des fichiers touchés, concordance avec les PNG |
 
@@ -267,6 +249,6 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 
 - **Q1 — Rallonge accordée : comment relève-t-elle le budget ?** **Tranchée (15 décembre, porteur : « on gère un budget, on augmente l'enveloppe »)** : la rallonge accordée augmente l'enveloppe de l'initiative (100 → 115) ; techniquement par une sous-enveloppe « Rallonge DEC-NNN » par nature et la règle d'ajustement ; le trimestre en dépassement est figé (jamais réécrit) et le prévu des trimestres restants ne bouge pas, donc l'atterrissage reste juste (115 pour 115) (§ 2.4).
 - **Q2 — Afficher le dépassement projeté dans l'exercice budgétaire ?** **Tranchée (15 décembre)** : oui, en signal par portefeuille dans « Clôture et suivi », sans toucher aux enveloppes (§ 4.5).
-- **Q3 — Lignes « Cadre » de l'ADR.** Proposé : technologies, applications et règles calculées depuis l'option (technologie visée, applications, classement cible) ; la réversibilité devient un critère libre prérempli, faute de pouvoir la calculer (§ 2.5).
+- **Q3 — Lignes « Cadre » de l'ADR.** **Tranchée (15 décembre)** : aucune ligne calculée ; un ADR n'a que des critères libres (§ 2.5).
 - **Q4 — Rattachement.** Proposé : seulement les portes non rendues ; une porte rendue sans revue reste en historique ; plus de création de porte sans revue (§ 2.8).
 - **Q5 — « Étaler » change-t-il le phasage de l'exercice ?** Proposé : non en V1, seulement l'atterrissage de l'initiative (§ 2.2).
