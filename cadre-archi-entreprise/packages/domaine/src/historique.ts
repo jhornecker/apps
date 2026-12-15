@@ -25,6 +25,8 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'reviserResteAFaire',
   // Clôture de campagne et de l'exercice (UX-E04-F15).
   'cloturerCampagne', 'cloturerExercice',
+  // Libère un exercice figé par la conversion des TJM (UX-E34).
+  'heriterTjmExercice',
 ]
 
 /** Canal d'une saisie : l'assistant (UX-E13-L1) ou le serveur MCP (lot d'écriture) ; nul = saisie à la main. */
@@ -155,6 +157,8 @@ const resumerEnveloppeLignes = (valeur: unknown): ValeurHistorique => {
  */
 const MEMBRE_RESUME: ReadonlyMap<string, readonly [string, 'number' | 'string']> = new Map([
   ['etalement', ['build', 'number']], ['resteAFaire', ['arrete', 'string']], ['cloture', ['decision', 'string']], ['run', ['annuel', 'number']],
+  // UX-E34 : la photo des TJM d'un exercice est résumée par sa raison (`cloture` ou `conversion`), jamais en objet brut.
+  ['tjmFige', ['raison', 'string']],
 ])
 
 const membreResume = (valeur: unknown, cle: string, type: 'number' | 'string'): number | string | null => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  RepereSaisie, changementsEntete, changementsSuivis, CHAMPS_SUIVIS, Exercice, Initiative, lignesHistorique, NoteModification, resumerValeur, transitionDe,
+  ACTIONS_BUDGET, RepereSaisie, changementsEntete, changementsSuivis, CHAMPS_SUIVIS, Exercice, Initiative, lignesHistorique, NoteModification, resumerValeur, transitionDe,
   type Objet, type TransitionObjet,
 } from '../src/index.ts'
 import { EXERCICE, INITIATIVE } from './fixtures/exemples.ts'
@@ -115,6 +115,11 @@ describe('RG-HIS-02 et RG-HIS-03 : changements suivis', () => {
     const apres = exe({ tjmFige: { global: { interne: 700, externe: null }, portefeuilles: {}, equipes: {}, le: '2027-12-31T10:00:00.000Z', raison: 'cloture' } })
     expect(changementsSuivis('exercice', avant, apres).map((c) => c.champ)).toEqual(['tjmFige'])
     expect(changementsSuivis('exercice', apres, avant).map((c) => c.champ)).toEqual(['tjmFige'])
+    // Résumé par la raison de la photo, jamais un objet brut ni `null`.
+    expect(changementsSuivis('exercice', avant, apres)).toEqual([{ champ: 'tjmFige', cle: null, avant: null, apres: 'cloture' }])
+    expect(resumerValeur('tjmFige', apres.tjmFige)).toBe('cloture')
+    expect(resumerValeur('tjmFige', null)).toBeNull()
+    expect(ACTIONS_BUDGET).toContain('heriterTjmExercice')
   })
   it('transverses d\'exercice : une ligne par code et sous-champ (pourcentage, capacité, active)', () => {
     const avant = exe()

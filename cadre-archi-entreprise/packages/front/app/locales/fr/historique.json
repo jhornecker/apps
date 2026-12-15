@@ -17,6 +17,7 @@
     "fraisStructure": "frais de structure",
     "runExistant": "run existant",
     "tjInterne": "TJ interne",
+    "tjmFige": "TJM figés de l'exercice",
     "joursProductifsEtpAn": "jours productifs par ETP",
     "accompagnementExternePct": "accompagnement de l'externe",
     "plafondMonteeChargePct": "plafond de montée en charge",
@@ -128,6 +129,7 @@
     "marquerNotationRevue": "notation marquée comme revue",
     "cloturerCampagne": "clôture de la campagne",
     "cloturerExercice": "clôture de l'exercice",
+    "heriterTjmExercice": "retour aux TJM du Paramétrage",
     "creerTechnologie": "création d'une technologie",
     "modifierTechnologie": "modification d'une technologie",
     "rattacherTechnologie": "rattachement à endoflife.date",
@@ -181,6 +183,10 @@
     "texte_colle": "source : texte collé dans le chat",
     "document": "source : document « {nom} »",
     "qualification": "source : réponses de la Qualification"
+  },
+  "raison_figee": {
+    "cloture": "à la clôture de l'exercice",
+    "conversion": "à la conversion des TJM"
   },
   "valeur": {
     "oui": "oui",

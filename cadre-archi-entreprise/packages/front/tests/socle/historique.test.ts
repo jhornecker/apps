@@ -46,6 +46,12 @@ describe('utils historique : valeurs, champs et sources', () => {
     expect(valeurHistorique('statut', 'ouvert', f, 'tableau')).toBe('Ouvert')
     expect(valeurHistorique('titre', 'Refonte du portail', f, 'tableau')).toBe('Refonte du portail')
   })
+  it('UX-E34 : la photo des TJM d\'un exercice se lit par sa raison, avec son libellé de champ et d\'action', () => {
+    expect(valeurHistorique('tjmFige', 'cloture', f, 'tableau')).toBe('à la clôture de l\'exercice')
+    expect(valeurHistorique('tjmFige', 'conversion', f, 'tableau')).toBe('à la conversion des TJM')
+    expect(libelleChamp('tjmFige', f)).toBe('TJM figés de l\'exercice')
+    expect(libelleAction('heriterTjmExercice', f)).toBe('retour aux TJM du Paramétrage')
+  })
   it('campagnes (UX-E04-F11) : état traduit, nom court de la campagne, libellés des sous-champs (cadence retirée en L9)', () => {
     expect(valeurHistorique('etat', 'en_cours', f, 'tableau')).toBe('en cours')
     expect(valeurHistorique('etat', 'cloturee', f, 'tableau')).toBe('clôturée')
