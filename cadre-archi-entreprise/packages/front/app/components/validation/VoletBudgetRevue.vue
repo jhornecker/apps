@@ -196,7 +196,7 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           v-if="!(edition && (volet.avant.montant !== null || propose))"
           class="montant"
         >
-          {{ volet.inchange ? t('revue.budget.inchange') : principal(demande) }}
+          {{ volet.inchange ? t(figee ? 'revue.budget.inchange' : 'revue.budget.a_saisir') : principal(demande) }}
         </p>
         <div
           v-if="edition"
@@ -312,7 +312,7 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           {{ t(`revue.budget.demande_${volet.demande.nature}`) }}
         </p>
         <p class="montant">
-          {{ volet.inchange ? t('revue.budget.inchange') : principal(demande) }}
+          {{ volet.inchange ? t(figee ? 'revue.budget.inchange' : 'revue.budget.a_saisir') : principal(demande) }}
         </p>
         <p class="detail">
           {{ lotsTexte }}<template v-if="demande.montant !== null && demande.dureeTrimestres !== null">

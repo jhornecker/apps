@@ -83,6 +83,9 @@ const ajouter = async (): Promise<void> => {
 const { date: formaterDate } = useFormat()
 
 // --- Écritures réelles ---
+declare const __MAQUETTE__: boolean | undefined
+/** Mentions « simulé » : seulement dans la maquette. */
+const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
 type Issue = 'accepter' | 'reserves' | 'refuser'
 const issue = ref<Issue>('accepter')
 const exigeMotif = computed(() => (props.adr === true && issue.value !== 'accepter') || props.option?.effet?.code === 'assumer' || props.option?.effet?.code === 'abandonner')
@@ -203,7 +206,10 @@ const retirerSeance = async (): Promise<void> => {
           <li>{{ t('geste_decision.rendre.adr_techno') }}</li>
           <li>{{ t('geste_decision.rendre.adr_liens') }}</li>
         </ul>
-        <p class="aide">
+        <p
+          v-if="enMaquette"
+          class="aide"
+        >
           {{ t('geste_decision.rendre.adr_simule') }}
         </p>
       </div>

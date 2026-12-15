@@ -33,6 +33,8 @@ const fiche = ref<FicheVue | undefined>(undefined)
 const edition = ref(false)
 /** Décision de porte (UX-E21) : le bouton « Rendre la décision » de l'en-tête incrémente ce compteur, la synthèse ouvre son panneau. */
 const rendre = ref(0)
+/** Arbitrage : une option est choisie dans le tableau (le bouton « Rendre la décision » de l'en-tête reste grisé sinon). */
+const optionChoisie = ref(true)
 const decisionPorte = computed(() => fiche.value?.type === 'decision' && fiche.value.brut['typeDecision'] === 'porte')
 /** Lecture de la décision de revue (serveur) : tuiles, synthèse et bouton « Rendre la décision » la partagent. */
 const decisionRevue = useDecisionRevue(() => (decisionPorte.value && fiche.value ? fiche.value.id : null), () => fiche.value?.empreinte)
@@ -142,6 +144,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :en-edition="edition"
         :rendre-geste="decisionRevue.vue.value?.gestes.rendre"
         :rouvrir-geste="decisionRevue.vue.value?.revue.gestes.rouvrir"
+        :option-choisie="optionChoisie"
         @change="charger"
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"
@@ -208,6 +211,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
           :rendre="rendre"
           :decision-revue="decisionRevue.vue.value"
           @change="charger"
+          @option-choisie="optionChoisie = $event"
           @ouvrir="onglet = $event"
           @annule="edition = false"
           @enregistre="edition = false; charger()"
@@ -223,6 +227,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :rendre="rendre"
         :decision-revue="decisionRevue.vue.value"
         @change="charger"
+        @option-choisie="optionChoisie = $event"
         @ouvrir="onglet = $event"
         @annule="edition = false"
         @enregistre="edition = false; charger()"

@@ -36,7 +36,8 @@
     "en_partie": "en partie",
     "par": "par {nom}",
     "budget_projet": "Budget du projet",
-    "chiffrage": "chiffrage {valeur} sur {lots}"
+    "chiffrage": "chiffrage {valeur} sur {lots}",
+    "a_saisir": "montant à saisir"
   },
   "volet": {
     "decision": {
@@ -319,7 +320,8 @@
       "ouvrir_presente": "Dossier présenté : {nom}",
       "presente_deposer": "Dossier présenté : déposer ou lier",
       "deposer_pptx": "Déposer le PPTX",
-      "lier": "Lier un document"
+      "lier": "Lier un document",
+      "pptx_aide": "Déposer le fichier : Cadre en tire scénarios et montants"
     }
   },
   "porte_b": {

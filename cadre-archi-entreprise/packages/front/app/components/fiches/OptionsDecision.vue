@@ -162,7 +162,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
         <strong>{{ t('revue.decision.option', { n: numero(o), titre: titreNet(o) }) }}</strong>
         <span
           v-if="o.etat === 'proposee' && o.recommandee"
-          class="pastille-bleue"
+          class="pastille-verte"
         >{{ t('revue.decision.recommandee') }}</span>
         <span
           v-if="o.etat === 'retenue'"

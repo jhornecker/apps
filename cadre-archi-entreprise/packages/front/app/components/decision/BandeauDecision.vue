@@ -26,7 +26,7 @@ const initiatives = computed(() => cibles('decide_pour'))
 const seance = computed(() => cibles('inscrit_a')[0])
 const decideur = computed(() => nomDecideur(props.fiche.brut['decideur'], props.fiche.noms) || t('geste_decision.bandeau.decideur_inconnu'))
 /** Les titres de séance portent une date ISO : elle est dite au format de l'application. */
-const nom = (id: string): string => (props.titre?.(id) ?? id).replace(/\d{4}-\d{2}-\d{2}/g, (d) => formaterDate(d))
+const nom = (id: string): string => (props.titre?.(id) ?? id).replace(/\d{4}-\d{2}-\d{2}/g, (d) => formaterDate(d)).replace(/design authority/i, 'Design Authority')
 /** Jours entre aujourd'hui et la séance (négatif : passée). SIMULÉ côté maquette : la date du jour est celle du navigateur. */
 const jours = computed(() => (props.dateSeance === undefined ? undefined : Math.round((Date.parse(props.dateSeance) - Date.now()) / 86_400_000)))
 const rendue = computed(() => props.fiche.statut === 'acceptee' || props.fiche.statut === 'rejetee')

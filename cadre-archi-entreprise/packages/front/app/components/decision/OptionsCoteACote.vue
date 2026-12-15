@@ -24,6 +24,9 @@ const criteres = ref<string[]>([])
 const critere = ref('')
 const ouvrirCritere = ref(false)
 const ajouterCritere = (): void => { if (critere.value.trim() !== '') { criteres.value = [...criteres.value, critere.value.trim()]; critere.value = ''; ouvrirCritere.value = false } }
+declare const __MAQUETTE__: boolean | undefined
+/** Mentions « simulé » : seulement dans la maquette. */
+const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
 const retirable = computed(() => props.modifiable === true && !props.figee && props.options.length > 2)
 /** Lignes calculées par Cadre (pastille « Cadre ») ; « Ce qu'on accepte » est saisi. */
 const calculee = (l: LigneEffet): boolean => l !== 'accepte'
@@ -161,28 +164,6 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
                 {{ t('geste_decision.options.a_calculer') }}
               </td>
             </tr>
-            <tr
-              v-for="c in criteres"
-              :key="c"
-            >
-              <th
-                scope="row"
-                class="etiquette"
-              >
-                {{ c }}
-              </th>
-              <td class="auj">
-                {{ t('geste_decision.options.vide') }}
-              </td>
-              <td
-                v-for="o in options"
-                :key="o.id"
-                class="o"
-                :class="{ choisie: choisie === o.id }"
-              >
-                {{ t('geste_decision.options.a_renseigner') }}
-              </td>
-            </tr>
           </template>
           <tr
             v-for="l in lignesEffet"
@@ -220,6 +201,28 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
               </template>
             </td>
           </tr>
+          <tr
+            v-for="c in criteres"
+            :key="c"
+          >
+            <th
+              scope="row"
+              class="etiquette"
+            >
+              {{ c }}
+            </th>
+            <td class="auj">
+              {{ t('geste_decision.options.vide') }}
+            </td>
+            <td
+              v-for="o in options"
+              :key="o.id"
+              class="o"
+              :class="{ choisie: choisie === o.id }"
+            >
+              {{ t('geste_decision.options.a_renseigner') }}
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -236,7 +239,6 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
         {{ t('geste_decision.options.ajouter') }}
       </button>
       <button
-        v-if="adr"
         type="button"
         class="lien"
         data-testid="ajouter-critere"
@@ -262,7 +264,10 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
       <button type="submit">
         {{ t('geste_decision.options.ajouter_bouton') }}
       </button>
-      <span class="aide">{{ t('geste_decision.options.critere_simule') }}</span>
+      <span
+        v-if="enMaquette"
+        class="aide"
+      >{{ t('geste_decision.options.critere_simule') }}</span>
     </form>
     <p
       v-if="autres.length > 0"
@@ -288,7 +293,7 @@ h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .croix:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .lien { all: unset; cursor: pointer; color: var(--couleur-accent); }
 .lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
-.ajout { margin: 0.6rem 0 0; }
+.ajout { margin: 0.6rem 0 0; display: flex; gap: 1.2rem; align-items: baseline; flex-wrap: wrap; }
 .critere { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.4rem; flex-wrap: wrap; }
 .champ { padding: 0.3rem 0.6rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; color: var(--texte); }
 .reco-bouton { font: inherit; font-size: 0.8125rem; margin-left: 0.4rem; padding: 0 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
