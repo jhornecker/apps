@@ -38,7 +38,9 @@ const { date: formaterDate } = useFormat()
 
 const tranchee = computed(() => estTranchee(props.revue))
 /** Parcours porte B (PNG du 15 déc.) : date en gros, recueil à gauche, dossier de décision à droite. */
-const porteB = computed(() => props.revue.type === 'b')
+/** Même parcours pour les portes A et B (dossier de décision, avancement, séance, clôture) ; seul le budget validé à la clôture est propre à la porte B. */
+const porteB = computed(() => props.revue.type === 'a' || props.revue.type === 'b')
+const budgetPorte = computed(() => props.revue.type === 'b')
 const dateGrosse = computed(() => (props.revue.seance === null ? t('revue.porte_b.date_non_choisie') : formaterDate(props.revue.seance.date)))
 const reouverture = ref(false)
 const ouvrirDossier = (): void => emit('proposer', null, null, null)
@@ -124,7 +126,7 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       class="cloture"
       data-testid="porte-b-cloturee"
     >
-      <section>
+      <section v-if="budgetPorte">
         <h3>
           <span
             class="coche"

@@ -179,10 +179,10 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
     expect(w.find('section.porte .gestes').exists()).toBe(false)
   })
   it('« Préparer le dossier » est désactivé avec la raison du serveur (à venir), sans commande', async () => {
-    revues = revuesDe([revueB({ type: 'a' })])
+    revues = revuesDe([revueB({ type: 'intermediaire' })])
     const w = await monter()
     const bouton = w.find('section.porte .gestes button[data-raison]')
-    expect(bouton.text()).toContain('Préparer le dossier de porte A')
+    expect(bouton.text()).toContain('Préparer le dossier de la revue')
     expect(bouton.attributes('aria-disabled')).toBe('true')
     await bouton.trigger('click')
     expect(ecrire).not.toHaveBeenCalled()
@@ -197,7 +197,7 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
     expect(l.findAll('ul.attendus input').every((i) => i.attributes('disabled') !== undefined)).toBe(true)
   })
   it('proposer la décision : issues annoncées par le serveur, la commande porte la revue', async () => {
-    revues = revuesDe([revueB({ type: 'a' })])
+    revues = revuesDe([revueB({ type: 'intermediaire' })])
     const w = await monter()
     const bouton = w.find('.proposer > button')
     expect(bouton.text()).toBe('Proposer la décision ▾')
@@ -209,7 +209,7 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
     expect(w.text()).toContain('Décision de porte créée en brouillon : DEC-001.')
   })
   it('décision déjà ouverte : « Ouvrir DEC-xxx » remplace le menu', async () => {
-    revues = revuesDe([revueB({ type: 'a', decision: { id: 'DEC-040', statut: 'brouillon', titre: 'Lancement' } })])
+    revues = revuesDe([revueB({ type: 'intermediaire', decision: { id: 'DEC-040', statut: 'brouillon', titre: 'Lancement' } })])
     const w = await monter()
     expect(w.find('.proposer').exists()).toBe(false)
     expect(w.find('[data-testid="decision-ouverte"]').text()).toContain('DEC-040')
