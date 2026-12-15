@@ -2,50 +2,51 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiInstances } from '~/api/instances'
-import { useApiRevues } from '~/api/revues'
 import MenuChoix from '~/components/socle/MenuChoix.vue'
-import type { DecisionRevueApi } from '~/api/revues.types'
-import type { PointSeanceApi, SeanceGesteApi } from '~/api/instances.types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
+import type { CategoriePointApi, PointSeanceApi, SeanceGesteApi, SeancePossibleApi } from '~/api/instances.types'
 import { pourcentDossier } from '~/composables/useDossierDecision'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { Ligne } from '~/utils/tableau'
 
 /**
- * Le jour du comité, on ouvre d'abord la séance (PNG « seance-portes-b ») : un bloc par type de décision (Design Authority, Gate A, Gate B), toujours sur le même modèle
- * (dossier de décision, avancement, action), puis une place pour les autres points. L'avancement est celui du dossier servi par `lireSeanceGeste` (pièces présentes sur attendues).
- * SIMULÉ (maquette) : le type d'une décision se lit sur son titre (« Porte B · … », « Porte A · … », « Design Authority … ») ; le serveur le portera (LLD après validation).
+ * Le jour du comité, on ouvre d'abord la séance (PNG « seance-portes-b ») : un bloc par catégorie de point (Design Authority, Porte A, Porte B), toujours sur le même modèle
+ * (dossier de décision, avancement, action), puis une place pour les autres points. La catégorie (`categorie`) et l'avancement du dossier sont servis par `lireSeanceGeste` ;
+ * « Replanifier » déplace le point (`replanifierPoint`) vers l'une des séances possibles que la lecture du geste de la décision sert, pour toute décision.
  */
 const props = defineProps<{ revue: string; cle: string; retrait: boolean; occupe: boolean }>()
 const emit = defineEmits<{ retirer: [id: string]; change: [] }>()
 const { t } = useI18n()
 const api = useApiInstances()
-const apiRevues = useApiRevues()
 const { date: formaterDate } = useFormat()
+const { erreur: erreurReplanif, dire } = useEnvoi()
 const seance = ref<SeanceGesteApi | null>(null)
-/** Replanifier : la décision (de porte) se déplace vers une autre séance ; la date de la porte suit (c'est la séance de la revue). */
-const replanif = ref<{ decision: string; vue: DecisionRevueApi | null; refus: boolean } | null>(null)
+/** Replanifier : les séances possibles viennent du geste de la décision ; le serveur déplace le point (et la date de la porte, qui suit). */
+const replanif = ref<{ decision: string; possibles: readonly SeancePossibleApi[]; refus: boolean } | null>(null)
 const ouvrirReplanif = async (decision: string): Promise<void> => {
   if (replanif.value?.decision === decision) { replanif.value = null; return }
   try {
-    replanif.value = { decision, vue: await apiRevues.lireDecisionRevue({ decision }), refus: false }
+    replanif.value = { decision, possibles: (await api.lireGesteDecision({ id: decision })).seancesPossibles, refus: false }
   } catch {
-    replanif.value = { decision, vue: null, refus: true }
+    replanif.value = { decision, possibles: [], refus: true }
   }
 }
-const replanifier = async (id: string): Promise<void> => {
-  const v = replanif.value?.vue
-  if (v === null || v === undefined) return
+const replanifier = async (vers: string): Promise<void> => {
+  const decision = replanif.value?.decision
+  if (decision === undefined) return
   try {
-    await apiRevues.modifierRevue({ id: v.initiative.id, revue: v.revue.id, seance: id })
+    await api.replanifierPoint({ decision, de: props.revue, vers })
     replanif.value = null
     emit('change')
-  } catch {
-    replanif.value = { decision: replanif.value?.decision ?? '', vue: null, refus: true }
+  } catch (e) {
+    dire(e)
+    replanif.value = { decision, possibles: [], refus: true }
   }
 }
 const libelleSeance = (s: { typeInstance: string; date: string }): string => `${t(`validation.porte.instance.${s.typeInstance}`)} ${t('revue.decision.du', { date: formaterDate(s.date) })}`
-const autresSeances = computed(() => (replanif.value?.vue?.revue.seancesPossibles ?? []).filter((x) => x.id !== replanif.value?.vue?.seance?.id))
+const autresSeances = computed(() => (replanif.value?.possibles ?? []).filter((x) => x.id !== props.revue))
 const capacite = computed(() => ({ prevu: seance.value?.dureePoints ?? 0, total: seance.value?.dureeMin ?? 0 }))
 const deborde = computed(() => capacite.value.prevu > capacite.value.total)
 const charger = async (): Promise<void> => {
@@ -59,9 +60,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(() => props.cle, charger)
 
-type Type = 'gate_b' | 'gate_a' | 'design_authority' | 'autres'
-const typeDe = (p: PointSeanceApi): Type => (/porte\s*b/i.test(p.titre) ? 'gate_b' : /porte\s*a/i.test(p.titre) ? 'gate_a' : /design authority|avis d'architecture/i.test(p.titre) ? 'design_authority' : 'autres')
-const ORDRE: readonly Type[] = ['design_authority', 'gate_a', 'gate_b', 'autres']
+const ORDRE: readonly CategoriePointApi[] = ['design_authority', 'porte_a', 'porte_b', 'autres']
 const rendue = (p: PointSeanceApi): boolean => p.statut === 'acceptee' || p.statut === 'rejetee' || p.statut === 'ajournee'
 const pourcent = (p: PointSeanceApi): number => (rendue(p) ? 100 : pourcentDossier(p.dossier.presents, p.dossier.attendus))
 const regler = async (decision: string, e: Event): Promise<void> => {
@@ -82,7 +81,7 @@ const demarrer = async (): Promise<void> => {
     seance.value = null
   }
 }
-const blocs = computed(() => ORDRE.map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => typeDe(p) === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
+const blocs = computed(() => ORDRE.map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => p.categorie === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'decision', libelle: t('seance.blocs.col_decision') },
   { cle: 'dossier', libelle: t('seance.blocs.col_dossier') },
@@ -213,17 +212,22 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
               class="replanif"
             >
               <MenuChoix
-                v-if="replanif.vue"
+                v-if="!replanif.refus"
                 :libelle="t('seance.blocs.replanifier_vers')"
                 :choix="autresSeances.map((x) => ({ valeur: x.id, libelle: libelleSeance(x) }))"
                 :vide="t('seance.blocs.aucune_autre')"
                 @choisir="replanifier"
               />
-              <span
-                v-else-if="replanif.refus"
-                class="note"
-                role="status"
-              >{{ t('seance.blocs.replanifier_refus') }}</span>
+              <template v-else>
+                <span
+                  class="note"
+                  role="status"
+                >{{ t('seance.blocs.replanifier_refus') }}</span>
+                <MessageErreur
+                  :message="erreurReplanif"
+                  balise="span"
+                />
+              </template>
             </span>
           </template>
         </Tableau>

@@ -56,14 +56,13 @@ const retirerInscrit = async (adr: string): Promise<void> => {
 }
 const peutGerer = computed(() => aRole('architecte'))
 const rechercheOuverte = ref(false)
-/** Inscrire une décision : un clic, elle rejoint les décisions déjà inscrites (le serveur range le point dans le bon bloc). */
+/** Inscrire une décision : un clic, elle rejoint les décisions déjà inscrites en dernier point (`inscrireDecision` : les autres points et le statut de la séance ne bougent pas ; le serveur range le point dans son bloc). */
 const inscrire = async (r: Reference): Promise<void> => {
   rechercheOuverte.value = false
   occupe.value = true
   message.value = ''
   try {
-    const sujets = [...inscrits.value.map((l) => l.id), r.id].map((id, i) => ({ id, ordre: i + 1 }))
-    await apiInstances.validerOrdreDuJour({ revue: props.fiche.id, sujets })
+    await apiInstances.inscrireDecision({ revue: props.fiche.id, decision: r.id })
     emit('change')
   } catch (e) {
     erreur(e)

@@ -225,7 +225,15 @@
     "diapositive_invalide": "Le numéro de diapositive est invalide.",
     "diapositive_sans_schema": "Cette diapositive ne contient ni formes à lire ni image : choisissez-en une autre.",
     "consigne_trop_longue": "La consigne dépasse 500 caractères.",
-    "marques_invalides": "Les marques demandées sont invalides."
+    "marques_invalides": "Les marques demandées sont invalides.",
+    "deja_inscrite": "Cette décision est déjà inscrite à une séance : replanifiez-la plutôt.",
+    "seance_ne_convient_pas": "Cette séance ne convient pas à cette décision (type d'instance ou règle de la porte).",
+    "seance_passee": "Cette séance est passée : choisissez une séance à venir.",
+    "meme_seance": "La décision est déjà inscrite à cette séance.",
+    "point_introuvable": "Cette décision n'est plus inscrite à cette séance : rechargez la page.",
+    "decision_sans_revue": "Cette décision n'est liée à aucune revue.",
+    "decision_deja_proposee": "Une décision est déjà ouverte pour cette revue.",
+    "revue_non_tranchee": "Cette revue n'a pas été tranchée par cette décision : on ne peut pas la rouvrir."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

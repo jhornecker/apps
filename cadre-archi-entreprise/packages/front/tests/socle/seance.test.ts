@@ -44,7 +44,9 @@ describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
 })
 
 describe('séance : ajouter un sujet par recherche', () => {
+  const inscrire = vi.fn(async () => ({}))
   beforeEach(() => {
+    inscrire.mockClear()
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
     HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
     vi.stubGlobal('computed', computed)
@@ -52,7 +54,7 @@ describe('séance : ajouter un sujet par recherche', () => {
     vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
     vi.stubGlobal('useApi', () => ({
       lire: async () => [{ id: 'ADR-002', type: 'decision', titre: 'Remplacer l\'ERP', statut: 'soumise' }],
-      ecrire: vi.fn(async () => ({ revue: {}, adrNonPrets: [] })),
+      ecrire: inscrire,
     }))
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('ref', ref)
@@ -72,6 +74,10 @@ describe('séance : ajouter un sujet par recherche', () => {
     ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
     await flushPromises()
     expect(w.text()).not.toContain('Valider l\'ordre du jour')
+    // Un seul point est inscrit (`inscrireDecision`) : ni la liste entière, ni la validation de l'ordre du jour.
+    expect(inscrire).toHaveBeenCalledTimes(1)
+    expect(inscrire).toHaveBeenCalledWith('commandes/inscrireDecision', 'POST', { revue: 'REV-2026-09', decision: 'ADR-002' })
+    expect(w.emitted('change')).toHaveLength(1)
     w.unmount()
   })
 })
@@ -86,7 +92,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
     vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
     const dossier = { complet: true, presents: 0, attendus: 0, manquants: [] }
-    const point = (decision: string) => ({ decision, titre: `Titre ${decision}`, statut: 'soumise', ordre: 1, dureeMin: 15, issue: null, optionRetenue: null, dossier, options: [], application: null })
+    const point = (decision: string, categorie = 'autres') => ({ decision, titre: `Titre ${decision}`, statut: 'soumise', categorie, ordre: 1, dureeMin: 15, issue: null, optionRetenue: null, dossier, options: [], application: null })
     const seance = { revue: 'REV-2026-09', titre: 'DA', statut: 'planifiee', date: '2026-12-20', demarreeLe: null, dureeMin: 60, animateur: null, points: [point('ADR-002')], avancement: { rendus: 0, total: 1 }, dureePoints: 15, depassement: null, peutDemarrer: false, peutRendre: false }
     vi.stubGlobal('useApi', () => ({ lire: async (chemin: string) => (chemin.endsWith('/seance') ? seance : []), ecrire }))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))

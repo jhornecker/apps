@@ -5,6 +5,7 @@ import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.v
 import type { DemandeProposeeApi } from '~/api/revues.types'
 import VoletBudgetRevue, { type ModificationDemande } from '~/components/validation/VoletBudgetRevue.vue'
 import ProposerDecisionRevue from '~/components/validation/ProposerDecisionRevue.vue'
+import ClotureRevuePorte from '~/components/validation/ClotureRevuePorte.vue'
 import DossierDecisionPorte from '~/components/validation/DossierDecisionPorte.vue'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -32,6 +33,8 @@ const emit = defineEmits<{
   demanderAvis: []
   modifier: [modification: ModificationDemande]
   forcer: [code: string, motif: string]
+  /** Une porte tranchée a été rouverte : la décision qui la remplacera est créée (son identifiant). */
+  rouverte: [nouvelle: string | undefined]
 }>()
 const { t, te, locale } = useI18n()
 const { date: formaterDate } = useFormat()
@@ -42,7 +45,6 @@ const tranchee = computed(() => estTranchee(props.revue))
 const porteB = computed(() => props.revue.type === 'a' || props.revue.type === 'b')
 const budgetPorte = computed(() => props.revue.type === 'b')
 const dateGrosse = computed(() => (props.revue.seance === null ? t('revue.porte_b.date_non_choisie') : formaterDate(props.revue.seance.date)))
-const reouverture = ref(false)
 const ouvrirDossier = (): void => emit('proposer', null, null, null)
 const editable = computed(() => props.revue.gestes.modifier.permis)
 const peutAgir = computed(() => props.revue.gestes.changerSeance.permis)
@@ -121,62 +123,14 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
         couleur="brouillon"
       />
     </summary>
-    <div
-      v-if="porteB && revue.decision"
-      class="cloture"
-      data-testid="porte-b-cloturee"
-    >
-      <section v-if="budgetPorte">
-        <h3>
-          <span
-            class="coche"
-            aria-hidden="true"
-          />{{ t('revue.porte_b.budget_valide') }}
-        </h3>
-        <p class="note">
-          {{ t('revue.porte_b.budget_valide_aide') }}
-        </p>
-      </section>
-      <section>
-        <h3>{{ t('revue.dossier_decision.titre') }}</h3>
-        <p class="avance">
-          <NuxtLink
-            class="completer"
-            :to="`/fiches/${revue.decision.id}`"
-          >
-            {{ revue.decision.id }}
-          </NuxtLink>
-          {{ t('revue.porte_b.rendue', { issue: t(`revue.issue.${revue.issue}`) }) }}
-        </p>
-        <p class="actions-cloture">
-          <NuxtLink
-            class="completer"
-            :to="`/fiches/${revue.decision.id}`"
-          >
-            {{ t('revue.dossier_decision.aller') }}
-          </NuxtLink>
-          <BoutonGeste
-            :geste="revue.gestes.preparerDossier"
-            :libelle="t('revue.dossier_decision.telecharger')"
-            :occupe="occupe"
-          />
-          <button
-            type="button"
-            class="completer"
-            @click="reouverture = !reouverture"
-          >
-            {{ t('revue.porte_b.rouvrir') }}
-          </button>
-        </p>
-        <p
-          v-if="reouverture"
-          class="note"
-          role="status"
-        >
-          {{ t('revue.porte_b.rouvrir_aide', { id: revue.decision.id }) }}
-        </p>
-      </section>
-    </div>
+    <ClotureRevuePorte
+      v-if="porteB"
+      :revue="revue"
+      :occupe="occupe"
+      :avec-budget="budgetPorte"
+      :noms="noms"
+      @rouverte="(id) => emit('rouverte', id)"
+    />
     <VoletBudgetRevue
       v-if="revue.instantane?.volet"
       figee
@@ -563,12 +517,4 @@ button { cursor: pointer; }
 .attendus--b input[type='checkbox']:indeterminate { border-color: var(--statut-attente); }
 .attendus--b .a-faire label { color: var(--texte-attente); }
 .completer { background: var(--surface); color: var(--couleur-accent); border: 1px solid var(--couleur-accent); text-decoration: none; }
-/* Porte B clôturée : budget validé et dossier de décision côte à côte. */
-.cloture { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin: 0.6rem 0; }
-.cloture section { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.6rem 0.9rem; }
-.cloture h3 { margin: 0 0 0.4rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
-.coche::before { content: '\2714'; }
-.coche { display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; height: 1.4rem; border-radius: 0.3rem; background: var(--statut-conforme); color: var(--surface); font-weight: 700; }
-.actions-cloture { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0; }
-.cloture .avance { margin: 0; }
 </style>

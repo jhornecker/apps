@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import LienDossierPresente from '~/components/validation/LienDossierPresente.vue'
 import Pill from '~/components/socle/Pill.vue'
 import type { RevueApi } from '~/api/revues.types'
 import { useDossierDecision } from '~/composables/useDossierDecision'
@@ -9,7 +9,7 @@ import { useDossierDecision } from '~/composables/useDossierDecision'
 /**
  * Colonne « Dossier de décision » de la porte B (parcours porte B du 15 déc., PNG fiche-porte-b-1/2/3) : trois états seulement, un bouton puis un lien.
  * Pas de dossier → « Ouvrir un dossier de décision » ; en cours → lien vers la décision et avancement ; finalisé → « Télécharger le dossier de choix » et « Aller sur le dossier de décision ».
- * L'avancement est celui du dossier servi par le serveur (le même sur la porte, le dossier et la séance) ; « finalisé » = dossier complet.
+ * « Télécharger le dossier de choix » suit le geste `telechargerDossier` (le dossier présenté de la décision, jamais regénéré). L'avancement est celui du dossier servi par le serveur (le même sur la porte, le dossier et la séance) ; « finalisé » = dossier complet.
  * Le travail (initialisation, scénarios, synthèse) se fait dans le dossier lui-même, pas ici.
  */
 const props = defineProps<{ revue: RevueApi; occupe: boolean }>()
@@ -74,9 +74,9 @@ const etat = computed<'aucun' | 'en_cours' | 'finalise'>(() => (decision.value =
         {{ t('revue.dossier_decision.en_cours_aide') }}
       </p>
       <p class="actions">
-        <BoutonGeste
-          v-if="finalise"
-          :geste="revue.gestes.preparerDossier"
+        <LienDossierPresente
+          v-if="finalise || revue.gestes.telechargerDossier.permis"
+          :geste="revue.gestes.telechargerDossier"
           :libelle="t('revue.dossier_decision.telecharger')"
           :occupe="occupe"
           principal

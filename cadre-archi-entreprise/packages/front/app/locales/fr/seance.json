@@ -63,8 +63,8 @@
   "taches_ouvertes": "{n} tâche ouverte | {n} tâches ouvertes",
   "blocs": {
     "design_authority": "Design Authority à rendre",
-    "gate_a": "Portes A à décider",
-    "gate_b": "Portes B à décider",
+    "porte_a": "Portes A à décider",
+    "porte_b": "Portes B à décider",
     "autres": "Autres points",
     "pretes": "{n} sur {total} prêtes",
     "aucune": "Aucune décision de ce type inscrite à cette séance.",

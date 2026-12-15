@@ -7,7 +7,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { PieceJointeApi } from '~/utils/fiches/types'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { codeLot, codesLots, eurosDepuisK, listeDe } from '~/utils/revues-engagement'
+import { codeLot, codesLots, entreesDesOptions, eurosDepuisK, listeDe } from '~/utils/revues-engagement'
 
 /**
  * Options présentées et document unique de la décision (UX-E21, LLD § 8.1 et 8.2, branché en R6). Les options, leur demande chiffrée, leur état (recommandée, retenue, écartée), le
@@ -40,11 +40,7 @@ const sauvegarder = (options: readonly EntreeOptionApi[]): Promise<boolean> => e
   emit('change')
 })
 /** Liste actuelle, renvoyée telle quelle (identifiants gardés) ; `O1`, la demande du projet, n'a pas de demande propre. */
-const liste = (): EntreeOptionApi[] => props.vue.options.map((o) => ({
-  id: o.id, titre: o.titre, resume: o.resume, recommandee: o.recommandee,
-  ...(o.id === 'O1' ? {} : { demande: { perimetre: perimetreDe(o), ecart: o.demande.ecart } }),
-}))
-const perimetreDe = (o: OptionRevueApi): PerimetreSaisieApi => (o.demande.perimetre.portee === 'initiative' ? { portee: 'initiative' } : { portee: 'lots', lots: o.demande.perimetre.lots.map((l) => l.id) })
+const liste = (): EntreeOptionApi[] => entreesDesOptions(props.vue.options)
 const recommander = (o: OptionRevueApi): Promise<boolean> => sauvegarder(liste().map((x) => ({ ...x, recommandee: x.id === o.id })))
 
 // --- Nouvelle option ---

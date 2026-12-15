@@ -8,4 +8,4 @@
 - Le budget validé de la porte B est lu dans l'instantané servi.
 - Captures comparées aux PNG ; relecture Opus (sécurité, droits, règles serveur, accessibilité, tests).
 
-**État** : LLD § 7 (étape P6).
+**État** : LLD § 7 (étape P6) ; front branché (P6, branche `claude/project-thread-0w8auy`), relecture Opus et captures comparées aux PNG restent à faire.
