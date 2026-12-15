@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { OptionGesteApi } from '~/api/instances.types'
 import Pill from '~/components/socle/Pill.vue'
@@ -13,8 +13,17 @@ import { LIGNES_EFFET, texteCellule, type LigneEffet } from '~/utils/geste-decis
 const props = defineProps<{
   options: readonly OptionGesteApi[]; autres: readonly OptionGesteApi[]; choisie: string | null; figee: boolean; aujourdhui: Readonly<Partial<Record<LigneEffet, string>>>
   /** Fiche décision unique : ✕ pour retirer une option (jamais sous deux options) et « + Ajouter une option ». */ modifiable?: boolean
+  /** ADR : pas de lignes d'arbitrage (calendrier, budget, portefeuille…) ; les lignes d'architecture à la place. */ adr?: boolean
 }>()
-const emit = defineEmits<{ choisir: [id: string]; retirer: [id: string]; ajouter: [] }>()
+const emit = defineEmits<{ choisir: [id: string]; retirer: [id: string]; ajouter: []; recommander: [id: string] }>()
+/** ADR : « accepte » seulement parmi les lignes calculées de l'arbitrage. */
+const lignesEffet = computed<readonly LigneEffet[]>(() => (props.adr === true ? ['accepte'] : LIGNES_EFFET))
+/** SIMULÉ : les lignes d'architecture d'un ADR (règles, technologies, applications, réversibilité) et les critères ajoutés ne sont pas servis ni enregistrés par le serveur. */
+const LIGNES_ADR = ['regles', 'technologies', 'applications', 'reversibilite'] as const
+const criteres = ref<string[]>([])
+const critere = ref('')
+const ouvrirCritere = ref(false)
+const ajouterCritere = (): void => { if (critere.value.trim() !== '') { criteres.value = [...criteres.value, critere.value.trim()]; critere.value = ''; ouvrirCritere.value = false } }
 const retirable = computed(() => props.modifiable === true && !props.figee && props.options.length > 2)
 /** Lignes calculées par Cadre (pastille « Cadre ») ; « Ce qu'on accepte » est saisi. */
 const calculee = (l: LigneEffet): boolean => l !== 'accepte'
@@ -22,7 +31,7 @@ const { t } = useI18n()
 const choisir = (o: OptionGesteApi): void => { if (!props.figee) emit('choisir', o.id) }
 const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: string | null; ton: string } | null => {
   const c = o.lignes[l]
-  return c === undefined ? null : texteCellule(c, (cle, v) => t(cle, v))
+  return c === undefined ? null : texteCellule(c, (cle, v) => (typeof v['trimestres'] === 'number' ? t(cle, v, v['trimestres']) : t(cle, v)))
 }
 </script>
 
@@ -84,6 +93,15 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
                 />
               </button>
               <button
+                v-if="modifiable && !figee && !o.recommandee"
+                type="button"
+                class="reco-bouton"
+                :data-testid="`recommander-${o.id}`"
+                @click="emit('recommander', o.id)"
+              >
+                {{ t('geste_decision.options.recommander') }}
+              </button>
+              <button
                 v-if="retirable"
                 type="button"
                 class="croix"
@@ -116,8 +134,58 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
               {{ o.resume === '' ? t('geste_decision.options.vide') : o.resume }}
             </td>
           </tr>
+          <template v-if="adr">
+            <tr
+              v-for="l in LIGNES_ADR"
+              :key="l"
+            >
+              <th
+                scope="row"
+                class="etiquette"
+              >
+                {{ t(`geste_decision.options.ligne_adr.${l}`) }}
+                <Pill
+                  couleur="brouillon"
+                  :libelle="t('geste_decision.options.cadre')"
+                />
+              </th>
+              <td class="auj">
+                {{ t('geste_decision.options.vide') }}
+              </td>
+              <td
+                v-for="o in options"
+                :key="o.id"
+                class="o"
+                :class="{ choisie: choisie === o.id }"
+              >
+                {{ t('geste_decision.options.a_calculer') }}
+              </td>
+            </tr>
+            <tr
+              v-for="c in criteres"
+              :key="c"
+            >
+              <th
+                scope="row"
+                class="etiquette"
+              >
+                {{ c }}
+              </th>
+              <td class="auj">
+                {{ t('geste_decision.options.vide') }}
+              </td>
+              <td
+                v-for="o in options"
+                :key="o.id"
+                class="o"
+                :class="{ choisie: choisie === o.id }"
+              >
+                {{ t('geste_decision.options.a_renseigner') }}
+              </td>
+            </tr>
+          </template>
           <tr
-            v-for="l in LIGNES_EFFET"
+            v-for="l in lignesEffet"
             :key="l"
           >
             <th
@@ -167,8 +235,35 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
       >
         {{ t('geste_decision.options.ajouter') }}
       </button>
+      <button
+        v-if="adr"
+        type="button"
+        class="lien"
+        data-testid="ajouter-critere"
+        @click="ouvrirCritere = true"
+      >
+        {{ t('geste_decision.options.ajouter_critere') }}
+      </button>
       {{ t('geste_decision.options.retirer_aide') }}
     </p>
+    <form
+      v-if="ouvrirCritere"
+      class="critere"
+      @submit.prevent="ajouterCritere"
+    >
+      <input
+        v-model="critere"
+        type="text"
+        class="champ"
+        :aria-label="t('geste_decision.options.nouveau_critere')"
+        :placeholder="t('geste_decision.options.nouveau_critere')"
+        data-testid="nouveau-critere"
+      >
+      <button type="submit">
+        {{ t('geste_decision.options.ajouter_bouton') }}
+      </button>
+      <span class="aide">{{ t('geste_decision.options.critere_simule') }}</span>
+    </form>
     <p
       v-if="autres.length > 0"
       class="aide autres"
@@ -194,6 +289,9 @@ h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .lien { all: unset; cursor: pointer; color: var(--couleur-accent); }
 .lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .ajout { margin: 0.6rem 0 0; }
+.critere { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.4rem; flex-wrap: wrap; }
+.champ { padding: 0.3rem 0.6rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; color: var(--texte); }
+.reco-bouton { font: inherit; font-size: 0.8125rem; margin-left: 0.4rem; padding: 0 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .choix { all: unset; display: flex; gap: 0.5rem; align-items: flex-start; cursor: pointer; font-weight: 600; width: 100%; }
 .choix:disabled { cursor: default; }
 .choix:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

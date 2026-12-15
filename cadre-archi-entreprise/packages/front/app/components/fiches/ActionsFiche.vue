@@ -50,7 +50,7 @@ const actionDecider = computed(() => (decisionArbitrage.value && props.objet['ar
 /** Fiche unique (UX-E27-F04) : sur tous les objets, au plus un bouton plein, « Modifier », puis « Autres actions » qui contient le reste. */
 const groupee = computed(() => true)
 /** Arbitrage à rendre (UX-E29) : le bouton plein « Rendre la décision » est dans l'en-tête et mène au bloc de décision du bas de la fiche. */
-const arbitrageARendre = computed(() => decisionArbitrage.value && props.objet['arbitrage'] != null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') && etat.value.roles.includes('decideur'))
+const arbitrageARendre = computed(() => decisionArbitrage.value && props.objet['arbitrage'] != null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 const versRendreArbitrage = (): void => { document.querySelector('[data-testid="rendre-decision"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 const ouverteDecision = computed(() => decisionPorte.value && props.rendreGeste !== undefined && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 /**

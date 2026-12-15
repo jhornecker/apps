@@ -11,7 +11,8 @@
     "dans_jours": "dans {n} jour | dans {n} jours",
     "il_y_a_jours": "il y a {n} jour | il y a {n} jours",
     "en_retard": "à rendre depuis {n} jour | à rendre depuis {n} jours",
-    "a_rendre_dans": "à rendre dans {n} jour | à rendre dans {n} jours"
+    "a_rendre_dans": "à rendre dans {n} jour | à rendre dans {n} jours",
+    "instance_animateur": "{instance} · animateur : {animateur}"
   },
   "options": {
     "titre": "Les options, côte à côte",
@@ -52,7 +53,19 @@
     "annuler": "Annuler",
     "retiree": "Option « {option} » retirée.",
     "annuler_retrait": "Annuler",
-    "erreur": "Les options n'ont pas pu être modifiées."
+    "erreur": "Les options n'ont pas pu être modifiées.",
+    "recommander": "Recommander",
+    "ajouter_critere": "+ Ajouter un critère",
+    "nouveau_critere": "Nom du critère",
+    "critere_simule": "Simulé dans la maquette : le critère n'est pas enregistré.",
+    "a_calculer": "Calculé à la décision",
+    "a_renseigner": "À renseigner",
+    "ligne_adr": {
+      "regles": "Règles d'architecture",
+      "technologies": "Technologies",
+      "applications": "Applications touchées",
+      "reversibilite": "Réversibilité"
+    }
   },
   "frise": {
     "titre": "Calendrier avec l'option choisie",
@@ -103,7 +116,11 @@
     "issue_ajourner": "Ajourner",
     "trancher": "Trancher pour l'option {option}",
     "motif_issue": "Commentaire ou réserves (obligatoire pour « avec réserves » et « refuser »)",
-    "reserves_requises": "Le commentaire est obligatoire pour accepter avec réserves ou refuser."
+    "reserves_requises": "Le commentaire est obligatoire pour accepter avec réserves ou refuser.",
+    "adr_statut": "passe {id} en « Acceptée » et la date du jour",
+    "adr_techno": "ajoute la technologie retenue, avec sa position (« à adopter »)",
+    "adr_liens": "lie la décision à ses règles et à ses applications",
+    "adr_simule": "Seule la première ligne est appliquée aujourd'hui par le serveur ; les deux autres sont simulées dans la maquette."
   },
   "auto": {
     "deplace_demarrage": "déplace le démarrage de l'initiative d'un trimestre",
@@ -196,8 +213,8 @@
   "cellule": {
     "abandonnee": "Abandonnée",
     "inchange": "Inchangé",
-    "decale": "Décalé de {trimestres} trimestre(s) : {avant} → {apres}",
-    "avance": "Avancé de {trimestres} trimestre(s) : {avant} → {apres}",
+    "decale": "Décalé de {trimestres} trimestre : {avant} → {apres} | Décalé de {trimestres} trimestres : {avant} → {apres}",
+    "avance": "Avancé de {trimestres} trimestre : {avant} → {apres} | Avancé de {trimestres} trimestres : {avant} → {apres}",
     "montant": "{montant} k€ sur l'année",
     "non_chiffre": "Non chiffré",
     "depassement": "Dépassement de {montant} k€",

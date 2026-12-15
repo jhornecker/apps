@@ -16,6 +16,7 @@ const props = defineProps<{
   /** Phrase de l'option retenue, quand la décision est rendue. */ retenue?: string | undefined
   /** Titre court d'un objet cité (initiative, séance) ; l'identifiant tant qu'il n'est pas lu. */ titre?: ((id: string) => string) | undefined
   /** Date de la séance liée (ISO), quand elle est lue. */ dateSeance?: string | undefined
+  /** Rôle de l'instance et animateur de la séance, dits sous le décideur (« Design Authority · animateur : … »). */ instance?: string | undefined; animateur?: string | undefined
 }>()
 const { t } = useI18n()
 const { date: formaterDate } = useFormat()
@@ -24,7 +25,8 @@ const cibles = (type: string): string[] => liens.value.filter((l) => l.type === 
 const initiatives = computed(() => cibles('decide_pour'))
 const seance = computed(() => cibles('inscrit_a')[0])
 const decideur = computed(() => nomDecideur(props.fiche.brut['decideur'], props.fiche.noms) || t('geste_decision.bandeau.decideur_inconnu'))
-const nom = (id: string): string => props.titre?.(id) ?? id
+/** Les titres de séance portent une date ISO : elle est dite au format de l'application. */
+const nom = (id: string): string => (props.titre?.(id) ?? id).replace(/\d{4}-\d{2}-\d{2}/g, (d) => formaterDate(d))
 /** Jours entre aujourd'hui et la séance (négatif : passée). SIMULÉ côté maquette : la date du jour est celle du navigateur. */
 const jours = computed(() => (props.dateSeance === undefined ? undefined : Math.round((Date.parse(props.dateSeance) - Date.now()) / 86_400_000)))
 const rendue = computed(() => props.fiche.statut === 'acceptee' || props.fiche.statut === 'rejetee')
@@ -63,6 +65,10 @@ const derniere = computed(() => {
       <div class="case">
         <span class="t">{{ t('geste_decision.bandeau.qui') }}</span>
         <span class="v">{{ decideur }}</span>
+        <span
+          v-if="instance"
+          class="d"
+        >{{ animateur ? t('geste_decision.bandeau.instance_animateur', { instance, animateur }) : instance }}</span>
       </div>
       <div class="case">
         <span class="t">{{ t('geste_decision.bandeau.quand') }}</span>

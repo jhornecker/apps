@@ -16,7 +16,7 @@ import { useApiInstances } from '~/api/instances'
 import type { GesteDecisionApi, OptionGesteApi } from '~/api/instances.types'
 import { useApiObjets } from '~/api/objets'
 import { useTitresObjets } from '~/composables/useTitresObjets'
-import { friseDe, type LigneEffet } from '~/utils/geste-decision'
+import { friseDe, nomDecideur, type LigneEffet } from '~/utils/geste-decision'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
@@ -25,7 +25,7 @@ import type { FicheVue } from '~/utils/fiches/types'
  */
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const api = useApiInstances()
 const apiObjets = useApiObjets()
 const apiRevues = useApiRevues()
@@ -78,10 +78,22 @@ const comparable = computed(() => geste.value?.aSavoir.comparable ?? null)
 const retenue = computed(() => toutes.value.find((o) => o.id === geste.value?.optionRetenue)?.titre ?? '')
 /** La séance liée n'accueille une décision que si son ordre du jour est validé (ou si elle est tenue) ; sinon la décision se rend hors séance. */
 const seanceValidee = ref(false)
+const instance = ref<string | undefined>(undefined)
+const animateur = ref<string | undefined>(undefined)
 watch(seance, async (id) => {
   seanceValidee.value = false
+  instance.value = undefined
+  animateur.value = undefined
   if (id === undefined) return
-  try { const s = String((await apiObjets.lireFiche({ id })).objet['statut']); seanceValidee.value = s === 'ordre_du_jour_valide' || s === 'tenue' } catch { seanceValidee.value = false }
+  try {
+    const lue = await apiObjets.lireFiche({ id })
+    const s = String(lue.objet['statut'])
+    seanceValidee.value = s === 'ordre_du_jour_valide' || s === 'tenue'
+    const type = String(lue.objet['typeInstance'] ?? '')
+    instance.value = te(`validation.porte.instance.${type}`) ? t(`validation.porte.instance.${type}`) : undefined
+    const nomAnim = nomDecideur(lue.objet['animateur'] ?? lue.objet['creePar'], lue.noms as never)
+    animateur.value = nomAnim === '' ? undefined : nomAnim
+  } catch { seanceValidee.value = false }
 }, { immediate: true })
 const peutRendre = computed(() => geste.value?.peutRendre.permis === true)
 const auNomDuDecideur = computed(() => geste.value?.peutRendre.auNomDuDecideur === true)
@@ -106,6 +118,7 @@ const annulerRetrait = async (): Promise<void> => {
   const r = retiree.value
   if (r !== null && await ecrireOptions(r.avant)) retiree.value = null
 }
+const recommander = async (id: string): Promise<void> => { await ecrireOptions(toutes.value.map((o) => ({ ...entree(o), recommandee: o.id === id }))) }
 const ajoutOuvert = ref(false)
 const nouvelleOption = ref('')
 const ajouterOption = async (): Promise<void> => {
@@ -125,6 +138,8 @@ const ajouterOption = async (): Promise<void> => {
       :retenue="aRendre ? undefined : retenue"
       :titre="titre"
       :date-seance="seance === undefined ? undefined : dates[seance]"
+      :instance="instance"
+      :animateur="animateur"
     />
     <AvancementDecision
       :dossier="geste?.dossier ?? null"
@@ -142,7 +157,9 @@ const ajouterOption = async (): Promise<void> => {
       :figee="!aRendre"
       modifiable
       @choisir="choisie = $event"
+      :adr="adr"
       @retirer="retirerOption"
+      @recommander="recommander"
       @ajouter="ajoutOuvert = true"
     />
     <form

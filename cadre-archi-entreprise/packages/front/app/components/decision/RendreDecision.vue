@@ -127,14 +127,24 @@ const retirerSeance = async (): Promise<void> => {
       <span class="aide">{{ t('geste_decision.rendre.reserve') }}</span>
     </header>
     <div
-      v-if="adr"
       class="issues"
       role="radiogroup"
       :aria-label="t('geste_decision.rendre.issue')"
     >
       <span class="aide">{{ t('geste_decision.rendre.issue') }}</span>
       <button
-        v-for="i in (['accepter', 'reserves', 'refuser'] as const)"
+        v-if="!adr"
+        type="button"
+        role="radio"
+        aria-checked="true"
+        class="choisie"
+        data-testid="issue-trancher"
+        :disabled="option === null"
+      >
+        {{ t('geste_decision.rendre.trancher', { option: option?.titre ?? '' }) }}
+      </button>
+      <button
+        v-for="i in (adr ? (['accepter', 'reserves', 'refuser'] as const) : [])"
         :key="i"
         type="button"
         role="radio"
@@ -182,7 +192,25 @@ const retirerSeance = async (): Promise<void> => {
     </div>
     <h3>{{ t('geste_decision.rendre.suites') }}</h3>
     <div class="deux">
-      <div class="cs gris">
+      <div
+        v-if="adr"
+        class="cs gris"
+        data-testid="suites-adr"
+      >
+        <span class="t">{{ t('geste_decision.rendre.auto_titre') }}</span>
+        <ul class="auto-adr">
+          <li>{{ t('geste_decision.rendre.adr_statut', { id: fiche.id }) }}</li>
+          <li>{{ t('geste_decision.rendre.adr_techno') }}</li>
+          <li>{{ t('geste_decision.rendre.adr_liens') }}</li>
+        </ul>
+        <p class="aide">
+          {{ t('geste_decision.rendre.adr_simule') }}
+        </p>
+      </div>
+      <div
+        v-else
+        class="cs gris"
+      >
         <span class="t">{{ t('geste_decision.rendre.auto_titre') }}</span>
         <p
           v-if="(option?.automatiques.length ?? 0) === 0"
@@ -262,14 +290,6 @@ const retirerSeance = async (): Promise<void> => {
     <MessageErreur :message="erreur" />
     <div class="pied">
       <button
-        v-if="!adr"
-        type="button"
-        :disabled="envoi || !peutRendre"
-        @click="ajourner"
-      >
-        {{ t('geste_decision.rendre.ajourner') }}
-      </button>
-      <button
         v-if="seance"
         type="button"
         :disabled="envoi"
@@ -308,6 +328,7 @@ h3 { margin: 0.3rem 0 0; font-size: 0.9375rem; }
 .qui, .quand { white-space: nowrap; font-size: 0.875rem; }
 .ajout { display: flex; gap: 0.4rem; }
 .alerte { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
+.auto-adr { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
 .issues { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .issues .choisie { border: 2px solid var(--texte); font-weight: 600; }
 .pied { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; }
