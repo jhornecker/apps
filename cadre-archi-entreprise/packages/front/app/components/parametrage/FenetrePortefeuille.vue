@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -7,6 +7,8 @@ import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { PortefeuilleApi } from '~/utils/parametrage'
+import ChampsTjm from './ChampsTjm.vue'
+import { useTjmSimule } from '~/composables/useTjmSimule'
 
 /**
  * Fenêtre de création ou de modification d'un portefeuille (architecte). Sans `portefeuille`, elle crée ; avec, elle modifie ce portefeuille,
@@ -23,6 +25,12 @@ const libelle = ref(props.portefeuille?.libelle ?? '')
 const proprietaire = ref(props.portefeuille?.proprietaire ?? '')
 const instance = ref(props.portefeuille?.instance ?? '')
 const plafond = ref(props.portefeuille?.plafondP1 === null || props.portefeuille === undefined ? '' : String(props.portefeuille.plafondP1))
+const tjm = useTjmSimule()
+const tjmInterne = ref(String(tjm.portefeuille(props.portefeuille?.code ?? '').interne ?? ''))
+const tjmExterne = ref(String(tjm.portefeuille(props.portefeuille?.code ?? '').externe ?? ''))
+const tjmHerite = computed(() => ({ interne: tjm.hériteDuPortefeuille(null, 'interne'), externe: tjm.hériteDuPortefeuille(null, 'externe') }))
+const equipesAvecTjm = computed(() => Object.entries(tjm.etat.equipes).filter(([, s]) => s.interne !== null || s.externe !== null).map(([c]) => c))
+const tjmNombre = (v: string): number | null | undefined => (v.trim() === '' ? null : /^\d{1,5}$/.test(v.trim()) ? Number(v) : undefined)
 const { envoi, erreur, executer } = useEnvoi()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 
@@ -40,7 +48,14 @@ const valider = async (): Promise<void> => {
     erreur.value = t('erreur.validation', { champ: t('portefeuilles.page.champ.plafond') })
     return
   }
+  const ti = tjmNombre(tjmInterne.value)
+  const te = tjmNombre(tjmExterne.value)
+  if (ti === undefined || te === undefined) {
+    erreur.value = t('tjm.erreur')
+    return
+  }
   const fait = await executer(async () => {
+    tjm.definirPortefeuille(code.value.trim(), { interne: ti, externe: te })
     const corps = { code: code.value.trim(), libelle: libelle.value.trim(), proprietaire: texte(proprietaire.value), instance: texte(instance.value), plafondP1: borne === null ? null : Number(borne) }
     const resultat = await (modification ? api.modifierPortefeuille(corps) : api.creerPortefeuille(corps))
     emit('fait', { libelle: resultat.libelle, modifie: modification })
@@ -109,6 +124,39 @@ const valider = async (): Promise<void> => {
         inputmode="numeric"
       >
     </div>
+    <fieldset class="bloc-tjm">
+      <legend>{{ t('tjm.portefeuille.titre') }}</legend>
+      <p class="aide">
+        {{ t('tjm.portefeuille.aide') }}
+      </p>
+      <ChampsTjm
+        v-model:interne="tjmInterne"
+        v-model:externe="tjmExterne"
+        :herite="tjmHerite"
+        id-prefixe="ptf-tjm"
+      />
+      <p class="aide">
+        <NuxtLink
+          :to="{ path: '/parametrage' }"
+          data-testid="lien-tjm-global"
+        >
+          {{ t('tjm.portefeuille.lien_global') }}
+        </NuxtLink>
+      </p>
+      <p
+        v-if="equipesAvecTjm.length > 0"
+        class="aide"
+      >
+        {{ t('tjm.portefeuille.lien_equipes') }}
+        <NuxtLink
+          v-for="c in equipesAvecTjm"
+          :key="c"
+          :to="{ path: '/parametrage', query: { onglet: 'equipes' } }"
+        >
+          {{ c }}
+        </NuxtLink>
+      </p>
+    </fieldset>
     <MessageErreur :message="erreur" />
     <template #pied>
       <PiedDialogue
@@ -125,4 +173,8 @@ const valider = async (): Promise<void> => {
 label { font-weight: 600; font-size: 0.9rem; }
 input { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 input.verrouille { background: var(--surface-douce); cursor: default; }
+.bloc-tjm { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.6rem 0.8rem; margin: 0 0 0.9rem; }
+.bloc-tjm legend { font-weight: 600; font-size: 0.9rem; }
+.aide { color: var(--texte-secondaire); font-size: 0.8rem; margin: 0.4rem 0; }
+.aide a { margin-right: 0.5rem; }
 </style>

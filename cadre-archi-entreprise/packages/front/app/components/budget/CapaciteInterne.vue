@@ -7,6 +7,7 @@ import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { LectureExerciceApi } from '~/utils/budget'
+import { useTjmSimule } from '~/composables/useTjmSimule'
 
 /**
  * Capacité interne par portefeuille (maquette 30, extension Capacité) : TJ (vide = TJ global repris, en gris) et ETP saisissables ;
@@ -18,6 +19,9 @@ const emit = defineEmits<{ saisir: SaisieExercice }>()
 const { t } = useI18n()
 const { formaterK, formaterNombre } = useFormatBudget()
 const vide = (): string => t('socle.cellule.vide')
+// UX-E34 (simulé) : les TJM ne se saisissent plus dans l'exercice, ils sont hérités du Paramétrage (équipe › portefeuille › global).
+const tjm = useTjmSimule()
+const tjmDe = (l: Readonly<Record<string, unknown>>, n: 'interne' | 'externe') => tjm.hériteDuPortefeuille(l['portefeuille'] as string, n)
 
 const lignes = computed(() => [
   ...props.lecture.synthese.portefeuilles.map((p) => ({
@@ -33,7 +37,9 @@ const lignes = computed(() => [
 ])
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'portefeuille', libelle: t('budget.param.portefeuille'), tri: false, filtre: false },
-  { cle: 'tj', libelle: t('budget.param.tj'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'tj', libelle: t('tjm.exercice.col_interne'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'tje', libelle: t('tjm.exercice.col_externe'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'origine', libelle: t('tjm.exercice.col_origine'), tri: false, filtre: false },
   { cle: 'etp', libelle: t('budget.param.etp'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'jh', libelle: t('budget.param.capacite_jh_an'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'trimestre', libelle: t('budget.param.capacite_trimestre'), tri: false, filtre: false, aligne: 'droite' },
@@ -42,9 +48,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
 const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['total'] === true ? 'total' : undefined)
 const calcule = (l: Readonly<Record<string, unknown>>): NonNullable<LectureExerciceApi['complements']['portefeuilles'][string]> | undefined =>
   l['calcule'] as LectureExerciceApi['complements']['portefeuilles'][string] | undefined
-const saisirPortefeuille = (portefeuille: string, champ: 'tj', v: number | string | null): void =>
-  emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, [champ]: v === null ? null : Number(v) })
-const saisirExercice = (champ: 'tjInterne' | 'joursProductifsEtpAn', v: number | string | null): void => {
+const saisirExercice = (champ: 'joursProductifsEtpAn', v: number | string | null): void => {
   if (v !== null) emit('saisir', 'definirParametresExercice', { [champ]: Number(v) } as ChampsParametresExercice)
 }
 </script>
@@ -53,15 +57,7 @@ const saisirExercice = (champ: 'tjInterne' | 'joursProductifsEtpAn', v: number |
   <Carte :titre="t('budget.param.capacite_titre')">
     <template #action>
       <span class="globaux aide">
-        <span>{{ t('budget.param.tj_global') }}</span>
-        <ChampSaisie
-          :model-value="lecture.exercice.tjInterne"
-          :modifiable="modifiable"
-          :etiquette="t('budget.param.tj_global')"
-          :largeur="5"
-          @valider="saisirExercice('tjInterne', $event)"
-        />
-        <span>{{ t('budget.unite.euros') }} · {{ t('budget.param.jours_productifs') }}</span>
+        <span>{{ t('budget.param.jours_productifs') }}</span>
         <ChampSaisie
           :model-value="lecture.exercice.joursProductifsEtpAn"
           :modifiable="modifiable"
@@ -73,6 +69,12 @@ const saisirExercice = (champ: 'tjInterne' | 'joursProductifsEtpAn', v: number |
     </template>
     <p class="aide intro">
       {{ t('budget.param.capacite_aide') }}
+    </p>
+    <p
+      class="aide intro"
+      data-testid="tjm-herite"
+    >
+      <strong>{{ t('tjm.exercice.titre') }}.</strong> {{ t('tjm.exercice.aide') }}
     </p>
     <Tableau
       :colonnes="colonnes"
@@ -90,16 +92,20 @@ const saisirExercice = (champ: 'tjInterne' | 'joursProductifsEtpAn', v: number |
         </template>
       </template>
       <template #cell-tj="{ ligne }">
-        <ChampSaisie
+        <span v-if="ligne['total'] !== true">{{ t('tjm.montant', { v: formaterNombre(tjmDe(ligne, 'interne').valeur, 0) }) }}</span>
+      </template>
+      <template #cell-tje="{ ligne }">
+        <span v-if="ligne['total'] !== true">{{ t('tjm.montant', { v: formaterNombre(tjmDe(ligne, 'externe').valeur, 0) }) }}</span>
+      </template>
+      <template #cell-origine="{ ligne }">
+        <span
           v-if="ligne['total'] !== true"
-          :model-value="(ligne['tjPropre'] as number | null)"
-          :modifiable="modifiable"
-          :etiquette="`${t('budget.param.tj')} · ${libelle(ligne['portefeuille'] as string)}`"
-          :repli="String(ligne['tjEffectif'])"
-          :largeur="5"
-          effacable
-          @valider="saisirPortefeuille(ligne['portefeuille'] as string, 'tj', $event)"
-        />
+          class="aide"
+        >
+          <NuxtLink :to="{ path: '/portefeuilles' }">{{ t('tjm.exercice.lien_portefeuille') }}</NuxtLink>
+          ·
+          <NuxtLink :to="{ path: '/parametrage' }">{{ t('tjm.exercice.lien_global') }}</NuxtLink>
+        </span>
       </template>
       <template #cell-etp="{ ligne }">
         <!-- Les ETP viennent des équipes du portefeuille (Paramétrage) : le serveur rend la capacité staffée moyenne sur l'exercice. -->

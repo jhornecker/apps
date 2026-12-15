@@ -94,7 +94,7 @@
     "capacite_trimestre": "Par trimestre",
     "capacite_euros": "Équivalent k€",
     "total": "Total",
-    "capacite_note": "TJ en gris : valeur globale reprise (champ vide). Le TJ couvre salariés et régie confondus. La capacité ne sert qu'à l'interne ; l'externe ne consomme que son accompagnement.",
+    "capacite_note": "Les TJM viennent du Paramétrage (équipe, portefeuille, global). La capacité ne sert qu'à l'interne ; l'externe ne consomme que son accompagnement.",
     "transverses_titre": "Fonctions transverses",
     "transverses_aide": "imputées en structure : de la charge, aucun € ajouté aux initiatives · charge = % × build demandé ({build}) ÷ TJ ÷ {jours} j",
     "fonction": "Fonction",

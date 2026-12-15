@@ -10,6 +10,8 @@ import { trimestresDesAnnees } from '~/utils/trimestres'
 import { DELAI_APERCU_EQUIPES, type EquipeApi } from '~/utils/equipes'
 import type { EnveloppeEquipe } from '~/api/parametrage'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import ChampsTjm from './ChampsTjm.vue'
+import { useTjmSimule } from '~/composables/useTjmSimule'
 
 /**
  * Fenêtre de création ou de modification d'une équipe (architecte). Sans `equipe`, elle crée (le code est dérivé du nom par le serveur) ; avec, elle
@@ -33,6 +35,11 @@ const coutInternes = ref(texteEuros(props.equipe?.coutInternes))
 const externes = ref(props.equipe?.externes == null ? '' : String(props.equipe.externes))
 const coutExternes = ref(texteEuros(props.equipe?.coutExternes))
 const debut = ref(props.equipe?.debut ?? '')
+const tjm = useTjmSimule()
+const tjmInterne = ref(String(tjm.equipe(props.equipe?.code ?? '').interne ?? ''))
+const tjmExterne = ref(String(tjm.equipe(props.equipe?.code ?? '').externe ?? ''))
+const tjmHerite = computed(() => ({ interne: tjm.hériteDuPortefeuille(portefeuille.value === '' ? null : portefeuille.value, 'interne'), externe: tjm.hériteDuPortefeuille(portefeuille.value === '' ? null : portefeuille.value, 'externe') }))
+const tjmNombre = (v: string): number | null | undefined => (v.trim() === '' ? null : /^\d{1,5}$/.test(v.trim()) ? Number(v) : undefined)
 const fin = ref(props.equipe?.fin ?? '')
 const annee = Number((props.equipe?.debut ?? props.equipe?.fin ?? '2027').slice(0, 4))
 const trimestres = trimestresDesAnnees([annee - 1, annee, annee + 1, annee + 2])
@@ -98,7 +105,14 @@ const valider = async (): Promise<void> => {
   })
   const nombre = (v: string): number | null => (v.trim() === '' ? null : Number(v.trim()))
   const euros = (v: string): number | null => (v.trim() === '' ? null : Math.round(Number(v.trim().replace(',', '.'))))
+  const ti = tjmNombre(tjmInterne.value)
+  const te = tjmNombre(tjmExterne.value)
+  if (ti === undefined || te === undefined) {
+    erreur.value = t('tjm.erreur')
+    return
+  }
   const fait = await executer(async () => {
+    if (props.equipe !== undefined) tjm.definirEquipe(props.equipe.code, { interne: ti, externe: te })
     const commun = { libelle: libelle.value.trim(), portefeuille: portefeuille.value === '' ? null : portefeuille.value, personnes: Number(personnes.value.trim()) }
     const enveloppe: EnveloppeEquipe = { internes: nombre(internes.value), coutInternes: euros(coutInternes.value), externes: nombre(externes.value), coutExternes: euros(coutExternes.value), debut: debut.value === '' ? null : debut.value, fin: fin.value === '' ? null : fin.value }
     if (props.equipe === undefined) await api.creerEquipe({ ...commun, ...renseignes(enveloppe) })
@@ -253,6 +267,34 @@ const valider = async (): Promise<void> => {
         {{ t('equipes.fenetre.periode_aide') }}
       </p>
     </fieldset>
+    <fieldset class="bloc-tjm">
+      <legend>{{ t('tjm.equipe.titre') }}</legend>
+      <p class="aide">
+        {{ t('tjm.equipe.aide') }}
+      </p>
+      <ChampsTjm
+        v-model:interne="tjmInterne"
+        v-model:externe="tjmExterne"
+        :herite="tjmHerite"
+        id-prefixe="eq-tjm"
+      />
+      <p class="aide">
+        <NuxtLink
+          v-if="portefeuille !== ''"
+          :to="{ path: '/portefeuilles' }"
+          data-testid="lien-tjm-portefeuille"
+        >
+          {{ t('tjm.equipe.lien_portefeuille_nom', { nom: portefeuilles.find((p) => p.code === portefeuille)?.libelle ?? portefeuille }) }}
+        </NuxtLink>
+        ·
+        <NuxtLink
+          :to="{ path: '/parametrage' }"
+          data-testid="lien-tjm-global"
+        >
+          {{ t('tjm.equipe.lien_global') }}
+        </NuxtLink>
+      </p>
+    </fieldset>
     <div
       v-if="modification"
       class="champ case"
@@ -279,6 +321,8 @@ const valider = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.bloc-tjm { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.6rem 0.8rem; margin: 0 0 0.9rem; }
+.bloc-tjm legend { font-weight: 600; font-size: 0.9rem; }
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
 input, select { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
