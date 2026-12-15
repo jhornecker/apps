@@ -1,0 +1,11 @@
+# UX-E35-F02 · Avancement du dossier d'une porte et « Enregistrer le dossier »
+
+**En tant que** porteur ou architecte, **je veux** un avancement juste du dossier de décision d'une porte, le même sur la porte, dans le dossier et dans la séance, et pouvoir enregistrer le dossier sans rendre la décision, **afin de** savoir ce qui manque avant le comité.
+
+## Critères d'acceptation
+
+- Avancement = pièces présentes / attendues selon la règle tranchée en Q1 ; une porte sans scénario (Go / No-go) peut atteindre 100 %.
+- « Finalisé » = 100 % ; jamais bloquant.
+- « Enregistrer le dossier » a l'effet tranché en Q3 et ne rend pas la décision.
+
+**État** : LLD § 2.2, 4.3 (étapes P1, P3). Questions Q1, Q3.
