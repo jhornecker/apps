@@ -22,6 +22,8 @@ export const urlAmont = (apiUrl: string, chemin: string, recherche: string): URL
 export const LIMITE_CORPS = 1_048_576
 /** Commandes qui portent un fichier : base64 dans du JSON. */
 export const CHEMIN_DEPOT_DOCUMENT = 'commandes/joindreDocument'
+/** Dossier présenté d'une décision (UX-E35, pptx en base64) : même enveloppe et même plafond que `joindreDocument` (20 Mo), cette route seulement. */
+export const CHEMIN_DEPOT_DOSSIER_PRESENTE = 'commandes/deposerDossierPresente'
 export const CHEMIN_DEPOT_IMPORT = 'commandes/importerDocuments'
 /** Extraction par l'assistant : jusqu'à 5 documents (base64) dans un seul corps, de taille totale plafonnée comme un classeur. */
 export const CHEMIN_EXTRACTION_DOCUMENTS = 'commandes/extraireDepuisDocuments'
@@ -59,7 +61,7 @@ export const limiteCorps = (chemin: string, tailleMaxDocument: number, tailleMax
   if (CHEMINS_JEU_DONNEES.has(normalise)) return LIMITE_CORPS_JEU_DONNEES
   if (normalise === CHEMIN_IMPORT_SCHEMA || MOTIF_IMPORT_SCHEMA.test(normalise) || normalise === CHEMIN_IMPORT_CIRCULATION || MOTIF_IMPORT_CIRCULATION.test(normalise)
     || normalise === CHEMIN_IMPORT_SCHEMA_APPLICATION || MOTIF_IMPORT_SCHEMA_APPLICATION.test(normalise)) return LIMITE_CORPS_IMPORT_SCHEMA
-  if (normalise === CHEMIN_DEPOT_DOCUMENT || CHEMINS_FICHIER_IDEE.has(normalise)) return Math.ceil(tailleMaxDocument * 1.4) + 4096
+  if (normalise === CHEMIN_DEPOT_DOCUMENT || normalise === CHEMIN_DEPOT_DOSSIER_PRESENTE || CHEMINS_FICHIER_IDEE.has(normalise)) return Math.ceil(tailleMaxDocument * 1.4) + 4096
   // Dépôt d'un classeur d'import : même enveloppe base64 que les pièces jointes, avec sa propre taille maximale.
   if (normalise === CHEMIN_EXTRACTION_DOCUMENTS) return Math.ceil(tailleMaxImport * 1.4) + 4096 * 5
   if (normalise === CHEMIN_DEPOT_CHAT) return Math.ceil(tailleMaxImport * 1.4) + 4096

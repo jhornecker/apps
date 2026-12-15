@@ -18,6 +18,7 @@ const GESTE = (statut = 'soumise'): GesteDecisionApi => ({
   id: 'DEC-012', titre: 'Arbitrer le démarrage', statut, decideur: { annuaire: 'c.bernard' }, nature: 'dependance_non_tenue', ecartJours: 45, optionRetenue: null,
   options: [opt('O1', 'Décaler INI-001', true, 'decaler'), opt('O2', 'Avancer INI-002', false, 'avancer'), opt('O3', 'On assume l\'écart', false, 'assumer')],
   aujourdhui: [{ initiative: 'INI-001', debut: '2027-T1', fin: '2027-T2', abandonnee: false }], dossier: { complet: true, presents: 0, attendus: 0, manquants: [] },
+  seance: null, seancesPossibles: [], proposer: { permis: statut === 'brouillon', raison: statut === 'brouillon' ? null : 'etat' }, document: null,
   aSavoir: { initiatives: [], comparable: null }, peutRendre: { permis: statut === 'soumise', raison: null, auNomDuDecideur: false }, empreintes: { 'DEC-012': 'abc' }, application: null,
 })
 const fiche = (statut = 'soumise'): FicheVue => ({

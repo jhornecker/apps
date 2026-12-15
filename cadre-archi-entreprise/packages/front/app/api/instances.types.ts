@@ -107,6 +107,11 @@ export type OptionGesteApi = {
 export type GesteDecisionApi = {
   id: string; titre: string; statut: string; decideur: unknown; nature: string | null; ecartJours: number | null; optionRetenue: string | null
   options: OptionGesteApi[]; aujourdhui: BarreCalendrierApi[]; dossier: DossierDecisionApi
+  /** Séance où la décision est inscrite sans issue, et séances où l'inscrire ou la replanifier (la courante y figure toujours). */
+  seance: SeancePossibleApi | null; seancesPossibles: SeancePossibleApi[]
+  /** Geste « Proposer » : brouillon → soumise (`soumettreDecision`). */
+  proposer: { permis: boolean; raison: 'etat' | 'role' | 'decision_sans_texte' | null }
+  document: DocumentGesteApi | null
   aSavoir: {
     initiatives: { initiative: string; titre: string; debut: string | null; montantAnnee: number | null }[]
     comparable: { decision: string; titre: string; optionRetenue: string | null; titreOption: string | null; raisons: string[] } | null
@@ -115,8 +120,12 @@ export type GesteDecisionApi = {
   empreintes: Record<string, string>
   application: { le: string; lignes: { cle: string; objet: string; avant: string | null; apres: string | null }[]; retirees: string[] } | null
 }
+export type SeancePossibleApi = { id: string; typeInstance: string; date: string; statut: string; jours: number | null }
+export type DocumentGesteApi = { nature: 'lien'; url: string; libelle: string; par: string; le: string } | { nature: 'fichier'; nom: string; par: string; le: string }
+/** Bloc de la séance où le point est rangé (calculé par le serveur, jamais lu sur le titre). */
+export type CategoriePointApi = 'design_authority' | 'porte_a' | 'porte_b' | 'autres'
 export type PointSeanceApi = {
-  decision: string; titre: string; statut: string; ordre: number; dureeMin: number | null; issue: string | null; optionRetenue: string | null
+  decision: string; titre: string; statut: string; categorie: CategoriePointApi; ordre: number; dureeMin: number | null; issue: string | null; optionRetenue: string | null
   dossier: DossierDecisionApi; options: { id: string; titre: string; recommandee: boolean; code: string | null }[]; application: { lignes: number; retirees: number } | null
 }
 export type SeanceGesteApi = {
@@ -130,3 +139,8 @@ export type EntreeRendreDecisionApi = {
 export type OptionComprise = { titre: string; effet: EffetOptionApi | null; accepte: string; origine: 'assistant' | 'personne'; degrade: boolean }
 export type OptionProposeeApi = { titre: string; resume: string; accepte: string; effet: EffetOptionApi; origine: 'assistant' | 'calcul' }
 export type SuiteProposeeApi = { libelle: string; responsable: string | null; delaiJours: number | null }
+
+/** Un scénario proposé par l'assistant (rien n'est écrit) : `refus` non nul = contrôle du code échoué (code neutre), le scénario est montré avec sa raison. */
+export type ScenarioProposeApi = { titre: string; resume: string; montant: number | null; dureeTrimestres: number | null; lots: string[]; refus: string | null }
+export type ResultatScenariosApi = { source: 'pptx' | 'echange'; degrade: boolean; scenarios: ScenarioProposeApi[] }
+export type EntreeProposerScenariosApi = { decision: string; source: 'pptx' | 'echange'; message?: string; piece?: string }

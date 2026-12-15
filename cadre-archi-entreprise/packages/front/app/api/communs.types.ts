@@ -6,6 +6,7 @@ export type RaisonGeste =
   | 'assistant_inactif' | 'valeur_non_declaree' | 'qualification_vide' | 'statut' | 'perimetre' | 'sans_perimetre' | 'incorporee'
   // Revues d'engagement (UX-E21-R6)
   | 'revue_tranchee' | 'decision_ouverte' | 'decision_soumise' | 'avis_deja_demande' | 'forcage_sans_cause' | 'decision_rendue' | 'decision_non_soumise' | 'decision_figee'
+  | 'revue_non_tranchee' | 'aucune_decision_en_vigueur' | 'aucun_dossier' | 'etat' | 'decision_sans_texte'
   | 'chiffre_manquant' | 'partiel_sans_budget' | 'choix_hors_type' | 'issue_non_parametree' | 'budget_non_visible'
 
 export type Geste = { permis: boolean; raison: RaisonGeste | null }
