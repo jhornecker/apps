@@ -110,17 +110,30 @@ export const instantane = (avant: Initiative, apres: Initiative, revue: RevueEng
   }
 }
 
-/** Budget et durée à écrire pour l'issue (§ 2.4) : écart accordé ajouté au budget courant, budget total d'une suspension, ou rien. */
-const aEcrire = (i: Initiative, revue: RevueEngagement, effet: EffetRevue, contexte: ContexteMontants | null): Result<EcritureRevue, ErreurMetier> => {
+/**
+ * Budget et durée de référence de la revue (« avant ») : le budget courant ; pour une revue rouverte (UX-E35 Q2), le budget d'avant la décision remplacée, figé dans son
+ * instantané, car la nouvelle décision **remplace** l'ancienne (elle ne s'y ajoute pas). Nul quand l'instantané d'avant n'a pas de volet budgétaire.
+ */
+const avantRetranche = (revue: RevueEngagement, retranche: boolean): LigneVolet | null => (retranche ? (revue.instantane?.volet?.avant ?? null) : null)
+
+/** Budget et durée à écrire pour l'issue (§ 2.4) : écart accordé ajouté au budget de référence, budget total d'une suspension, ou rien ; une revue rouverte sans écart accordé revient au budget d'avant. */
+const aEcrire = (i: Initiative, revue: RevueEngagement, effet: EffetRevue, contexte: ContexteMontants | null, retranche: boolean): Result<EcritureRevue, ErreurMetier> => {
   const ecart: LigneVolet = revue.budgetPropose?.ecart ?? { montant: null, dureeTrimestres: null }
-  const courant = syntheseCourante(i, contexte)
+  const avant = avantRetranche(revue, retranche)
+  const courant = avant ?? syntheseCourante(i, contexte)
   let montant: number | null = null
   let duree: number | null = null
   if (ECRIVANTES.includes(effet.issue)) {
     const accorde = effet.montant ?? ecart.montant
     const dureeAccordee = effet.dureeTrimestres ?? ecart.dureeTrimestres
     if (contexte !== null && accorde !== null) montant = (courant.montant ?? 0) + accorde
-    if (dureeAccordee !== null) duree = (i.dureeTrimestres ?? revue.budgetPropose?.avantVu.dureeTrimestres ?? 0) + dureeAccordee
+    else if (contexte !== null && avant !== null) montant = avant.montant
+    const dureeBase = avant === null ? (i.dureeTrimestres ?? revue.budgetPropose?.avantVu.dureeTrimestres ?? 0) : (avant.dureeTrimestres ?? 0)
+    if (dureeAccordee !== null) duree = dureeBase + dureeAccordee
+    else if (avant !== null) duree = avant.dureeTrimestres
+  } else if (avant !== null && effet.issue !== 'suspendu') {
+    if (contexte !== null) montant = avant.montant
+    duree = avant.dureeTrimestres
   } else if (effet.issue === 'suspendu') {
     if (contexte !== null && effet.montant != null) montant = effet.montant
     if (effet.dureeTrimestres != null) duree = effet.dureeTrimestres
@@ -142,7 +155,7 @@ export const appliquerIssueRevue = <T extends Initiative>(initiative: T, revueId
   if (revueTranchee(revue) && !retranche) return err(refusRevue('revue_tranchee', revue.id))
   if (!issueDuType(revue.type, effet.issue)) return err(refusRevue('issue_hors_type', revue.id, effet.issue))
   if (revue.type === 'intermediaire' && initiative.validation !== 'en_realisation' && initiative.validation !== 'suspendue') return err(refusRevue('revue_intermediaire_hors_realisation', revue.id))
-  const ecrit = aEcrire(initiative, revue, effet, contexte.budget)
+  const ecrit = aEcrire(initiative, revue, effet, contexte.budget, retranche)
   if (!ecrit.ok) return ecrit
   let modifiee: Initiative = { ...initiative, validation: validationApresRevue(initiative.validation, revue.type, effet.issue) }
   let ecritFinal: EcritureRevue = { coutTotalAlloue: null, dureeTrimestres: ecrit.valeur.dureeTrimestres }
@@ -166,6 +179,6 @@ export const appliquerIssueRevue = <T extends Initiative>(initiative: T, revueId
   const tranchee: RevueEngagement = { ...revue, issue: effet.issue, decision: effet.decision, trancheeLe: effet.date, reouvertures }
   const revues = modifiee.revues.map((r) => (r.id === revue.id ? tranchee : r))
   const apres = { ...modifiee, revues }
-  const figee: RevueEngagement = { ...tranchee, instantane: instantane(initiative, apres, revue, effet, contexte, syntheseCourante(initiative, contexte.budget)) }
+  const figee: RevueEngagement = { ...tranchee, instantane: instantane(initiative, apres, revue, effet, contexte, avantRetranche(revue, retranche) ?? syntheseCourante(initiative, contexte.budget)) }
   return ok({ initiative: { ...apres, revues: revues.map((r) => (r.id === revue.id ? figee : r)) } as T, revue: figee, ecrit: ecritFinal })
 }

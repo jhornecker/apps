@@ -75,7 +75,7 @@ Champs nouveaux, vides par défaut (omis du fichier quand vides) :
 - `RevueEngagement.reouvertures: { le, par, motif, ancienne: DecisionId, issue: IssueRevue, instantane: InstantaneRevue | null }[]` (historique, jamais retiré) ;
 - la nouvelle décision porte le lien existant `remplace` vers l'ancienne.
 
-Comportement **tranché par le porteur (15 décembre)** : **l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle**. La porte affiche « rouverte, nouvelle décision en cours » ; le budget et le cycle de validation ne bougent pas. Au rendu de la nouvelle décision : l'issue de la revue est remplacée, l'écart de budget passe par la règle d'ajustement existante (RG-AJU-01, jamais en dehors), l'instantané précédent est versé dans `reouvertures`, l'ancienne décision passe `remplacee` (trace « Remplacée par DEC-NNN »).
+Comportement **tranché par le porteur (15 décembre)** : **l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle**. La porte affiche « rouverte, nouvelle décision en cours » ; le budget et le cycle de validation ne bougent pas. Au rendu de la nouvelle décision : l'issue de la revue est remplacée ; le budget **remplace** celui de l'ancienne décision (il ne s'y ajoute pas) : référence = budget d'avant la décision remplacée (`instantane.volet.avant`), plus l'écart accordé par la nouvelle, ou ce budget d'avant si la nouvelle n'accorde rien (refus, ajournement) ; l'écriture passe par la règle d'ajustement existante (RG-AJU-01, jamais en dehors) ; l'instantané précédent est versé dans `reouvertures`, l'ancienne décision passe `remplacee` (trace « Remplacée par DEC-NNN »).
 
 ## 3. Droits vérifiés par le serveur
 

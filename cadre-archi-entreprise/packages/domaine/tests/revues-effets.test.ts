@@ -193,7 +193,10 @@ describe('re-tranchage d’une revue rouverte (UX-E35 § 2.4)', () => {
     expect(r.valeur.revue).toMatchObject({ issue: 'go_reserves', decision: NOUVELLE, trancheeLe: '2027-03-02' })
     expect(r.valeur.revue.reouvertures).toEqual([{ le: '2027-03-01', par: 'a.durand', motif: 'Fait nouveau sur le périmètre', ancienne: DEC, issue: 'go', instantane: avant?.instantane }])
     expect(r.valeur.revue.instantane).toMatchObject({ decision: NOUVELLE })
-    expect(r.valeur.initiative.coutTotalAlloue).toBe(350_000)
+    // Q2 : la nouvelle décision remplace l'ancienne : budget d'avant la première décision + 10 k€, jamais cumulé avec l'écart remplacé.
+    const base = avant?.instantane?.volet?.avant.montant ?? 0
+    expect(r.valeur.initiative.coutTotalAlloue).toBe(base + 10_000)
+    expect(r.valeur.revue.instantane?.volet?.avant.montant).toBe(base)
   })
 
   it('un refus de la règle d’ajustement bloque le re-tranchage', () => {

@@ -73,7 +73,20 @@ describe('rouvrirPorte (UX-E35 § 4.7, Q2)', () => {
     expect(vieille.statut).toBe('remplacee')
     expect(vieille.trace.at(-1)).toMatchObject({ nature: 'transition', de: 'acceptee', vers: 'remplacee', motif: `Remplacée par ${nouvelle.valeur.id}` })
     expect((await lue(m, nouvelle.valeur.id)).statut).toBe('acceptee')
-    expect(i?.coutTotalAlloue).toBe(350_000)
+    // Q2 : la nouvelle décision REMPLACE l'ancienne : budget d'avant la première décision (300 k€) − 50 k€, jamais cumulé avec les +100 k€ remplacés.
+    expect(i?.coutTotalAlloue).toBe(250_000)
+    expect(i?.revues[0]?.instantane?.volet?.avant.montant).toBe(300_000)
+  })
+
+  it('une porte rouverte refusée revient au budget d\'avant la décision remplacée', async () => {
+    const m = await mondeBudget()
+    const ancienne = await tranchee(m)
+    const nouvelle = await rouvrirPorte(commeAdmin(m))({ decision: ancienne, motif: 'Revoir' })
+    if (!nouvelle.ok) throw new Error(JSON.stringify(nouvelle.erreur))
+    await soumettreDecision(commeAdmin(m))({ id: nouvelle.valeur.id })
+    const r = await rendreDecisionRevue(commeDecideur(m))({ decision: nouvelle.valeur.id, optionRetenue: 'aucune', choix: 'refuse', motif: 'Finalement non' })
+    expect(r.ok).toBe(true)
+    expect((await revuesDe(m))?.coutTotalAlloue).toBe(300_000)
   })
 
   it('une revue tranchée ne l\'est pas de nouveau par une décision qui ne remplace pas celle qui l\'a tranchée', async () => {
