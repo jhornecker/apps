@@ -158,6 +158,23 @@ export const ApplicationDecision = z.strictObject({
 })
 export type ApplicationDecision = z.infer<typeof ApplicationDecision>
 
+/** Critère libre d'une décision unique (UX-E36, LLD § 2.6) : un libellé et une valeur par option ; vide = « À renseigner ». */
+export const CritereId = z.string().regex(/^C\d{1,3}$/)
+export type CritereId = z.infer<typeof CritereId>
+export const OrigineCritere = z.enum(['personne', 'assistant', 'document'])
+export type OrigineCritere = z.infer<typeof OrigineCritere>
+export const CritereDecision = z.strictObject({
+  id: CritereId,
+  libelle: z.string().trim().min(1).max(80),
+  origine: OrigineCritere.default('personne'),
+  valeurs: z.record(OptionId, z.string().trim().max(200)).default({}),
+})
+export type CritereDecision = z.infer<typeof CritereDecision>
+/** Nombre maximal de critères d'une décision (`adr` et `arbitrage`). */
+export const CRITERES_MAX = 12
+/** Types de décision qui portent des critères libres et le formulaire unique. */
+export const TYPES_A_CRITERES: readonly string[] = ['adr', 'arbitrage']
+
 /**
  * Demande de rallonge posée sur une décision `arbitrage` (UX-E36, LLD consomme-decisions-serveur § 2.3) : la situation est figée à la demande,
  * pour la séance (le budget et l'atterrissage bougent ensuite). `capex + opex = montant`.
@@ -210,8 +227,12 @@ export const Decision = z.strictObject({
   application: ApplicationDecision.nullable().default(null),
   /** Demande de rallonge (UX-E36, clé budget) ; nulle sauf pour une décision créée par `demanderRallonge`. */
   rallonge: DemandeRallonge.nullable().default(null),
+  /** Critères libres (UX-E36) ; `adr` et `arbitrage` seulement ; ids `C1`… jamais réutilisés (`compteurCriteres`). */
+  criteres: z.array(CritereDecision).max(CRITERES_MAX).default([]),
+  compteurCriteres: z.number().int().min(0).default(0),
   ...champsCommuns,
 }).superRefine((d, ctx) => {
+  if (d.criteres.length > 0 && !TYPES_A_CRITERES.includes(d.typeDecision)) ctx.addIssue({ code: 'custom', path: ['criteres'], message: 'criteres_type_non_admis' })
   if ((d.arbitrageBudgetaire !== null) !== (d.typeDecision === 'arbitrage_budgetaire')) ctx.addIssue({ code: 'custom', path: ['arbitrageBudgetaire'], message: 'arbitrage_budgetaire_incoherent' })
 })
 export type Decision = z.infer<typeof Decision>

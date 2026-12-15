@@ -306,9 +306,11 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   proposerDecisionRevue: P('/initiatives/:id/reviews/:revue/propose-decision'),
   preparerDossierRevue: P('/initiatives/:id/reviews/:revue/prepare-file'),
   definirOptionsDecision: M('/decisions/committee/:decision/options'),
+  definirCriteresDecision: M('/decisions/committee/:decision/criteria'),
   definirDocumentDecision: M('/decisions/committee/:decision/document'),
   rendreDecisionRevue: P('/decisions/committee/:decision/render'),
   rouvrirPorte: P('/decisions/committee/:decision/reopen'),
+  rouvrirDecision: P('/decisions/committee/:decision/reopen-decision'),
 }
 
 /** Ancien chemin d'une commande. */

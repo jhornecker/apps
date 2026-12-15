@@ -14,6 +14,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'nc_obligatoire_au_rejet':
     case 'url_invalide':
     case 'option_titre_double':
+    case 'critere_libelle_double':
     case 'piece_inconnue':
     case 'chemin_hors_racine':
     case 'piece_jointe_refusee':

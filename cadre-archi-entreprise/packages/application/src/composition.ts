@@ -9,6 +9,7 @@ import { replanifierPoint } from './commandes/replanifier-point.ts'
 import { deposerDossierPresente } from './commandes/deposer-dossier-presente.ts'
 import { telechargerDossierPresente } from './requetes/dossier-presente.ts'
 import { rouvrirPorte } from './commandes/rouvrir-porte.ts'
+import { rouvrirDecision } from './commandes/rouvrir-decision.ts'
 import { proposerScenariosDossier } from './commandes/proposer-scenarios-dossier.ts'
 import { rendreDecision } from './commandes/rendre-decision.ts'
 import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from './commandes/assistant-geste.ts'
@@ -78,6 +79,7 @@ import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
+import { lireAtterrissageInitiative } from './requetes/atterrissage-initiative.ts'
 import { lireMontantsInitiative, lireTotauxInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
@@ -346,6 +348,7 @@ const composerBase = (deps: DepsApplication) => {
     definirFonctionTransverse: definirFonctionTransverse(deps),
     lireMontantsInitiative: lireMontantsInitiative(deps),
     lireTotauxInitiative: lireTotauxInitiative(deps),
+    lireAtterrissageInitiative: lireAtterrissageInitiative(deps),
     lireSynthesePortefeuilles: lireSynthesePortefeuilles(deps),
     listerMontantsExercice: listerMontantsExercice(deps),
     definirSousEnveloppes: definirSousEnveloppes(deps),
@@ -675,6 +678,7 @@ const composerBase = (deps: DepsApplication) => {
     telechargerDossierPresente: telechargerDossierPresente(deps),
     proposerScenariosDossier: proposerScenariosDossier(deps),
     rouvrirPorte: rouvrirPorte(deps),
+    rouvrirDecision: rouvrirDecision(deps),
     rendreDecision: rendreDecision(deps),
     comprendreOptionDecision: comprendreOptionDecision(deps),
     proposerOptionsDecision: proposerOptionsDecision(deps),

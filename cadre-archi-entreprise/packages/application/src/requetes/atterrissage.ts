@@ -37,7 +37,7 @@ const geste = (i: Initiative, u: Utilisateur, action: Action, debut: Trimestre |
 /** Rallonge lue sur une décision (la plus récente de l'initiative). */
 export type RallongeLue = { readonly id: string; readonly statut: string; readonly demande: DemandeRallonge }
 
-export const lireAtterrissage = (i: Initiative, ctx: ContexteMontants, u: Utilisateur, aujourdhui: string, rallonge: RallongeLue | null = null, etalerJusqua?: Trimestre): LectureAtterrissage => {
+export const lireAtterrissage = (i: Initiative, ctx: ContexteMontants | null, u: Utilisateur, aujourdhui: string, rallonge: RallongeLue | null = null, etalerJusqua?: Trimestre): LectureAtterrissage => {
   const situation = situationDe(i, ctx)
   const dernier = [...i.consomme].sort((a, b) => (a.trimestre < b.trimestre ? 1 : -1))[0]
   const debut = i.demarrage ?? i.dateSouhaitee

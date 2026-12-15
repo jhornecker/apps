@@ -4,7 +4,7 @@ import { lireRevues } from '../requetes/revues-vue.ts'
 import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from './revues-attendus.ts'
 import { proposerDecisionRevue, rendreDecisionRevue } from './revues-decision.ts'
 import { modifierRevue, preparerRevue, retirerRevue } from './revues-gestion.ts'
-import { definirDocumentDecision, definirOptionsDecision } from './revues-options.ts'
+import { definirCriteresDecision, definirDocumentDecision, definirOptionsDecision } from './revues-options.ts'
 import type { DepsRevues } from './revues-commun.ts'
 
 /**
@@ -20,6 +20,7 @@ export const composerRevues = (deps: DepsRevues & DepsPortefeuilles) => ({
   demanderAvisArchitectureRevue: demanderAvisArchitectureRevue(deps),
   proposerDecisionRevue: proposerDecisionRevue(deps),
   definirOptionsDecision: definirOptionsDecision(deps),
+  definirCriteresDecision: definirCriteresDecision(deps),
   definirDocumentDecision: definirDocumentDecision(deps),
   rendreDecisionRevue: rendreDecisionRevue(deps),
   lireRevues: lireRevues(deps),

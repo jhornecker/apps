@@ -1,5 +1,5 @@
 import {
-  err, IniId, DecisionId, ok, DemandeRallonge, ExerciceId,
+  err, IniId, DecisionId, ok, DemandeRallonge, ExerciceId, type ContexteMontants,
   type Decision, type Initiative, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -14,8 +14,8 @@ import { situationDe } from '../requetes/atterrissage-calcul.ts'
 
 // Rallonge (UX-E36, LLD `docs/lld/consomme-decisions-serveur.md` § 2.3, 2.4, 4.3) : une vraie décision `arbitrage` soumise au comité d'investissement.
 // Accordée, elle augmente l'enveloppe de l'initiative (Q1) ; le trimestre en dépassement reste figé et la rallonge n'est jamais ré-étalée.
-// Choix du coordinateur (15 décembre, que le porteur pourra revoir) : l'exercice de l'ajustement est l'exercice par défaut du serveur (le plus récent ouvert) ;
-// sans exercice ouvert, l'accord est refusé (`aucun_exercice_ouvert`) et rien n'est écrit.
+// Exercice : celui de l'ajustement est l'exercice par défaut du serveur (le plus récent ouvert). **Sans exercice budgétaire** (le module marche sans, porteur, 15 décembre),
+// la rallonge accordée relève directement l'enveloppe de l'initiative (sous-enveloppes et coût alloué), sans règle d'ajustement.
 
 /** Exercice par défaut : le plus récent exercice ouvert ; nul si tous sont clos. */
 export const exerciceOuvertParDefaut = async (deps: DepsEcriture): Promise<ExerciceId | null> => {
@@ -29,10 +29,13 @@ export const releverEnveloppe = async (
   deps: DepsEcriture, i: Initiative, r: { readonly montant: number; readonly capex: number; readonly opex: number }, decision: DecisionId,
 ): Promise<Result<Initiative, ErreurCommande>> => {
   const exercice = await exerciceOuvertParDefaut(deps)
-  if (exercice === null) return err(validation('exercice', 'aucun_exercice_ouvert'))
-  const ctx = await contexteDuGeste(deps, i, exercice)
-  if (!ctx.ok) return ctx
-  const situation = situationDe(i, ctx.valeur)
+  let contexte: ContexteMontants | null = null
+  if (exercice !== null) {
+    const ctx = await contexteDuGeste(deps, i, exercice)
+    if (!ctx.ok) return ctx
+    contexte = ctx.valeur
+  }
+  const situation = situationDe(i, contexte)
   const couvre = situation.trimestres.filter((t) => (t.ecart ?? 0) > 0).map((t) => t.trimestre)
   const libelle = `Rallonge ${decision}`
   const ajoutees = [
@@ -41,6 +44,8 @@ export const releverEnveloppe = async (
   ]
   const avec: Initiative = { ...i, sousEnveloppes: [...i.sousEnveloppes, ...ajoutees] }
   if (i.coutTotalAlloue === null) return ok(avec)
+  // Sans exercice budgétaire, la rallonge relève directement l'enveloppe : le coût alloué monte du montant accordé.
+  if (exercice === null) return ok({ ...avec, coutTotalAlloue: i.coutTotalAlloue + r.montant })
   return appliquerAjustement(deps, avec, exercice, i.coutTotalAlloue + r.montant)
 }
 
@@ -77,10 +82,13 @@ export const demanderRallonge =
       const existantes = await deps.depot.lister('decision')
       if (existantes.some((d) => d.type === 'decision' && d.rallonge !== null && d.rallonge.initiative === i.id && (d.statut === 'soumise' || d.statut === 'brouillon'))) return err(validation('id', 'rallonge_deja_demandee'))
       const exercice = await exerciceOuvertParDefaut(deps)
-      if (exercice === null) return err(validation('exercice', 'aucun_exercice_ouvert'))
-      const ctx = await contexteDuGeste(deps, i, exercice)
-      if (!ctx.ok) return ctx
-      const situation = situationDe(i, ctx.valeur)
+      let contexte: ContexteMontants | null = null
+      if (exercice !== null) {
+        const ctx = await contexteDuGeste(deps, i, exercice)
+        if (!ctx.ok) return ctx
+        contexte = ctx.valeur
+      }
+      const situation = situationDe(i, contexte)
       if (situation.ecart <= 0) return err(validation('id', 'sans_depassement'))
       const aujourdhui = deps.horloge.aujourdhui()
       const demande = DemandeRallonge.safeParse({

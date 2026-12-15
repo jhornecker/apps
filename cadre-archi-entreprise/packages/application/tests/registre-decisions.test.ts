@@ -80,7 +80,7 @@ describe('extension Architecture (RG-DEC-02)', () => {
 
 describe('soumission et agenda de l\'instance', () => {
   const brouillon = (m: ReturnType<typeof monde>, extra: object = {}) =>
-    m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', corps: 'Texte', portefeuille: null, ...extra }))
+    m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', corps: 'Texte', portefeuille: null, options: [{ id: 'O1', titre: 'Option 1', recommandee: false, effet: null }, { id: 'O2', titre: 'Option 2', recommandee: false, effet: null }], compteurOptions: 2, ...extra }))
   const relire = async (m: ReturnType<typeof monde>, id = 'DEC-001') => {
     const l = await m.depot.lire(id as never)
     if (!l.ok || l.valeur.type !== 'decision') throw new Error('absent')

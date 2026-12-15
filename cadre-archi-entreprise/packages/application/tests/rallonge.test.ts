@@ -90,11 +90,16 @@ describe('rallonge accordée', () => {
     expect((await lu(m, d.id)).statut).toBe('acceptee')
   })
 
-  it('sans exercice ouvert : refusé avec un message clair, rien d\'écrit', async () => {
+  it('sans exercice budgétaire : la rallonge relève directement l\'enveloppe (sous-enveloppes et coût alloué), atterrissage 115 écart 0', async () => {
     const m = monde(['architecte', 'decideur'], 'a.durand')
-    await m.poser(objets.exercice({ statut: 'clos' } as never), ini())
+    await m.poser(ini({ coutTotalAlloue: 100_000 }))
     ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000 }))
-    expect(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'exercice', detail: 'aucun_exercice_ouvert' } })
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
+    expect(d.rallonge).toMatchObject({ budget: 100_000, atterrissage: 115_000, ecart: 15_000 })
+    ok(await rendre(m, d.id, 'O1'))
+    const i = await lu(m, I)
+    expect(i.coutTotalAlloue).toBe(115_000)
+    expect(i.sousEnveloppes.some((s: any) => s.rallonge === d.id && s.montant === 15_000)).toBe(true)
   })
 })
 

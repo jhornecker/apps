@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
+import { LectureAtterrissage } from '@cadre/application'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative, SortieTotauxInitiative,
   SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseExercice, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieModificationCampagne, SortieReprise, SortieRepriseEngagees,
@@ -67,6 +68,8 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/initiatives/:id/amounts', z.object({ id: IniId, exercice: ExerciceId }), SortieMontantsInitiative, (c, e) => c.lireMontantsInitiative(e))
   // UX-E33-F01 : les totaux calculés (exercice facultatif : celui du jour), lus par l'assistant et le MCP.
   lecture(serveur, deps, '/budget/initiatives/:id/totals', z.object({ id: IniId, exercice: optionnel(ExerciceId) }), SortieTotauxInitiative, (c, e) => c.lireTotauxInitiative(e))
+  // UX-E36 : l'atterrissage d'une initiative, avec ou sans exercice budgétaire.
+  lecture(serveur, deps, '/budget/initiatives/:id/landing', z.object({ id: IniId, etalerJusqua: optionnel(Trimestre) }), LectureAtterrissage, (c, e) => c.lireAtterrissageInitiative(e))
   commande(serveur, deps, 'definirSousEnveloppes', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), sousEnveloppes: z.array(SousEnveloppe).max(20) }), sortieInitiative, (c, e) => c.definirSousEnveloppes(e))
   commande(serveur, deps, 'definirRunInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), run: RunInitiative.nullable() }), sortieInitiative, (c, e) => c.definirRunInitiative(e))
   commande(serveur, deps, 'definirDemarrage', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), demarrage: Trimestre.nullable(), dureeTrimestres: optionnel(DureeTrimestres) }), sortieInitiative, (c, e) => c.definirDemarrage(e))

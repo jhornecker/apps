@@ -1,5 +1,6 @@
 import {
   compareDatesIso,
+  optionsInsuffisantes,
   err,
   ok,
   verifierTransition,
@@ -113,6 +114,7 @@ export const soumettreDecision =
       const passage = verifierTransition('decision', decision.statut, 'soumise')
       if (!passage.ok) return passage
       if (decision.corps.trim() === '') return err(validation('corps', 'decision_sans_texte'))
+      if (optionsInsuffisantes(decision)) return err(validation('options', 'options_insuffisantes'))
       const aujourdhui = deps.horloge.aujourdhui()
       const inscription = await inscriptionProchaineSeance(deps, decision)
       const ecrit = await enregistrer(

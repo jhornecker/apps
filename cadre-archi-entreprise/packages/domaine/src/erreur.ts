@@ -73,6 +73,7 @@ export type ErreurMetier =
   | { readonly code: 'decision_figee'; readonly id: string }
   /** UX-E21 : deux options d'une même décision portent le même titre (RG-REV-32). */
   | { readonly code: 'option_titre_double'; readonly titre: string }
+  | { readonly code: 'critere_libelle_double'; readonly libelle: string }
   /** UX-E21 : le document désigne une pièce qui n'est pas jointe à la décision (RG-REV-37). */
   | { readonly code: 'piece_inconnue'; readonly chemin: string }
   /** UX-E21 : une règle de la revue d'engagement refuse le geste (`raison`) ; `revue` et `detail` quand ils précisent. */
