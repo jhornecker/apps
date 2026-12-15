@@ -198,6 +198,13 @@ const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
       </p>
     </div>
 
+    <p
+      v-if="aRole('architecte') && statut === 'planifiee'"
+      class="aide"
+      role="status"
+    >
+      {{ t('transcription.apres_demarrage') }}
+    </p>
     <form
       v-if="peutImporter"
       class="import"
