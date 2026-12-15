@@ -61,8 +61,15 @@ const lotsTexte = computed(() => lotsDuPerimetre(props.revue.perimetre, locale.v
 const perimetreCourt = computed(() => (props.revue.perimetre.portee === 'initiative' ? t('revue.budget.toute') : listeDe(codesLots(props.revue.perimetre.lots), locale.value)))
 const libelleSeance = (s: { typeInstance: string; date: string }): string => t('validation.onglet.seance_option', { instance: instance(s.typeInstance), date: formaterDate(s.date) })
 const seanceChoisie = computed(() => props.revue.seance?.id ?? '')
-const choixSeances = computed(() => [{ valeur: '', libelle: t('recueil.seance.retirer') }, ...options.value.map((x) => ({ valeur: x.id, libelle: formaterDate(x.date) })), { valeur: CREER, libelle: t('recueil.seance.creer') }].filter((c) => c.valeur !== '' || props.revue.seance !== null))
+const choixSeances = computed(() => [{ valeur: '', libelle: t('recueil.seance.retirer') }, ...options.value.map((x) => ({ valeur: x.id, libelle: libelleChoix(x) })), { valeur: CREER, libelle: t('recueil.seance.creer') }].filter((c) => c.valeur !== '' || props.revue.seance !== null))
 const CREER = '__creer__'
+/** « 21/01/2027 — 3 points sur 120 min » : la charge vient du serveur (points inscrits, minutes occupées, durée de la séance). */
+const libelleChoix = (x: { date: string; charge?: { points: number; minutes: number; dureeMin: number } }): string => {
+  const date = formaterDate(x.date)
+  if (x.charge === undefined) return date
+  const charge = x.charge.points === 0 ? t('recueil.seance.aucun_point') : t('recueil.seance.points', { n: x.charge.points, minutes: x.charge.dureeMin }, x.charge.points)
+  return `${date} — ${charge}`
+}
 const router = useRouter()
 const choisirSeanceMenu = (id: string): void => { if (id === CREER) { void router.push('/instances'); return } emit('planifier', id === '' ? null : id) }
 const choisirSeance = (e: Event): void => { const id = (e.target as HTMLSelectElement).value; emit('planifier', id === '' ? null : id) }

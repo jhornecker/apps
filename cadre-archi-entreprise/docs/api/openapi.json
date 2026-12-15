@@ -30153,7 +30153,7 @@
                         "seance": {
                           "anyOf": [
                             {
-                              "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                              "$ref": "#/components/schemas/S_129b6219ba13"
                             },
                             {
                               "type": "null"
@@ -30164,10 +30164,7 @@
                           "type": "boolean"
                         },
                         "seancesPossibles": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/S_06fb42b4cd8b"
-                          }
+                          "$ref": "#/components/schemas/S_fb27610730b4c41a"
                         },
                         "attendus": {
                           "type": "array",
@@ -30238,7 +30235,7 @@
                                           "seance": {
                                             "anyOf": [
                                               {
-                                                "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                                                "$ref": "#/components/schemas/S_129b6219ba13"
                                               },
                                               {
                                                 "type": "null"
@@ -30596,7 +30593,7 @@
                           ]
                         },
                         "avisPrealable": {
-                          "$ref": "#/components/schemas/S_7413d370f5c3b8a8"
+                          "$ref": "#/components/schemas/S_92a2d9419cccb33b"
                         },
                         "alertes": {
                           "type": "array",
@@ -30646,7 +30643,7 @@
                     "seance": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                          "$ref": "#/components/schemas/S_129b6219ba13"
                         },
                         {
                           "type": "null"
@@ -30981,7 +30978,7 @@
                               "seance": {
                                 "anyOf": [
                                   {
-                                    "$ref": "#/components/schemas/S_06fb42b4cd8b"
+                                    "$ref": "#/components/schemas/S_129b6219ba13"
                                   },
                                   {
                                     "type": "null"
@@ -38932,7 +38929,7 @@
                       "pattern": "^INI-\\d{3,}$"
                     },
                     "revues": {
-                      "$ref": "#/components/schemas/S_3ee7f5c0534e08ab"
+                      "$ref": "#/components/schemas/S_f0bab8dd571a8efe"
                     },
                     "lotsCouverts": {
                       "type": "object",
@@ -49184,7 +49181,7 @@
                       "additionalProperties": false
                     },
                     "revues": {
-                      "$ref": "#/components/schemas/S_3ee7f5c0534e08ab"
+                      "$ref": "#/components/schemas/S_f0bab8dd571a8efe"
                     },
                     "lotsCouverts": {
                       "type": "object",
@@ -64640,6 +64637,39 @@
         ],
         "additionalProperties": false
       },
+      "S_06853e50b4bf1006": {
+        "code": {
+          "type": "string"
+        },
+        "statut": {
+          "$ref": "#/components/schemas/S_8085e4f712fb"
+        },
+        "auto": {
+          "type": "boolean"
+        },
+        "force": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "indication": {
+          "$ref": "#/components/schemas/S_ace909852c1c848d"
+        },
+        "forcer": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_634be4a966d6"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
       "S_068819d1a0b12f09": {
         "anyOf": [
           {
@@ -64673,50 +64703,6 @@
           "commentaires",
           "piecesJointes",
           "corps"
-        ],
-        "additionalProperties": false
-      },
-      "S_06fb42b4cd8b": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})$"
-          },
-          "typeInstance": {
-            "$ref": "#/components/schemas/S_c6ae3402c7e1"
-          },
-          "date": {
-            "$ref": "#/components/schemas/S_80543b2a5e88"
-          },
-          "statut": {
-            "type": "string",
-            "enum": [
-              "planifiee",
-              "ordre_du_jour_valide",
-              "tenue",
-              "close"
-            ]
-          },
-          "jours": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "typeInstance",
-          "date",
-          "statut",
-          "jours"
         ],
         "additionalProperties": false
       },
@@ -65533,6 +65519,49 @@
           "p3"
         ]
       },
+      "S_129b6219ba13": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/S_8c32917c1c8d"
+          },
+          "typeInstance": {
+            "$ref": "#/components/schemas/S_c6ae3402c7e1"
+          },
+          "date": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "planifiee",
+              "ordre_du_jour_valide",
+              "tenue",
+              "close"
+            ]
+          },
+          "jours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "typeInstance",
+          "date",
+          "statut",
+          "jours"
+        ],
+        "additionalProperties": false
+      },
       "S_1312d4c0c1ad": {
         "type": "object",
         "properties": {
@@ -65655,12 +65684,6 @@
           "cycle"
         ],
         "additionalProperties": false
-      },
-      "S_13e923a8e40228f0": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_369a015be8cd03d3"
-        }
       },
       "S_14594c143f72": {
         "oneOf": [
@@ -69416,102 +69439,6 @@
           }
         ]
       },
-      "S_2e7c53f4536e3bd5": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "const": "maturite"
-              },
-              "maturite": {
-                "$ref": "#/components/schemas/S_7a132440110a"
-              }
-            },
-            "required": [
-              "code",
-              "maturite"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "const": "avis"
-              },
-              "avis": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/S_4c10a97760f2"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "seance": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/S_06fb42b4cd8b"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "code",
-              "avis",
-              "seance"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "const": "ecart"
-              },
-              "montant": {
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "dureeTrimestres": {
-                "type": [
-                  "number",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "code",
-              "montant",
-              "dureeTrimestres"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "const": "inchange"
-              }
-            },
-            "required": [
-              "code"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
       "S_2ee457d71f40092e": {
         "type": "object",
         "properties": {
@@ -70283,22 +70210,6 @@
           ]
         }
       },
-      "S_369a015be8cd03d3": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_ba603d9c30d662cf"
-        },
-        "required": [
-          "code",
-          "statut",
-          "auto",
-          "force",
-          "note",
-          "indication",
-          "forcer"
-        ],
-        "additionalProperties": false
-      },
       "S_36c704eaedc84a35": {
         "type": "object",
         "properties": {
@@ -70384,6 +70295,270 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 120
+      },
+      "S_3805abbc518e4b7c": {
+        "id": {
+          "$ref": "#/components/schemas/S_57c6bd30e21d"
+        },
+        "type": {
+          "$ref": "#/components/schemas/S_8d3c8cc62583"
+        },
+        "libelle": {
+          "type": "string"
+        },
+        "etat": {
+          "type": "string",
+          "enum": [
+            "franchie",
+            "ajournee",
+            "refusee",
+            "confirmee",
+            "reduite",
+            "refusee_demande",
+            "suspendue",
+            "arretee",
+            "prevue",
+            "a_planifier",
+            "non_passee"
+          ]
+        },
+        "perimetre": {
+          "type": "object",
+          "properties": {
+            "portee": {
+              "type": "string",
+              "enum": [
+                "initiative",
+                "lots"
+              ]
+            },
+            "lots": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/S_0e87ae477f96"
+              }
+            }
+          },
+          "required": [
+            "portee",
+            "lots"
+          ],
+          "additionalProperties": false
+        },
+        "motif": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "budget",
+                "perimetre",
+                "calendrier",
+                "arbitrage",
+                "autre"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "precision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nature": {
+          "$ref": "#/components/schemas/S_0976683a5b7f"
+        },
+        "instance": {
+          "$ref": "#/components/schemas/S_c6ae3402c7e1"
+        },
+        "seance": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_129b6219ba13"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "regularisation": {
+          "type": "boolean"
+        },
+        "seancesPossibles": {
+          "$ref": "#/components/schemas/S_fb27610730b4c41a"
+        },
+        "attendus": {
+          "$ref": "#/components/schemas/S_cc3240b93f3d912f"
+        },
+        "score": {
+          "type": "object",
+          "properties": {
+            "fournis": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "total": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "pourcent": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "fournis",
+            "total",
+            "pourcent"
+          ],
+          "additionalProperties": false
+        },
+        "budgetPropose": {
+          "$ref": "#/components/schemas/S_7b827288782c9a95"
+        },
+        "demandeProposee": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "$ref": "#/components/schemas/S_3d907ff064e2"
+                },
+                "ecart": {
+                  "$ref": "#/components/schemas/S_3d907ff064e2"
+                },
+                "mention": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "chiffrage_initiative",
+                        "chiffrage_lots"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "total",
+                "ecart",
+                "mention"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "voletBudget": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_3b90958dbe58"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "horsDemande": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_0e87ae477f96"
+          }
+        },
+        "instantane": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_a8f13cee1437"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reouvertures": {
+          "$ref": "#/components/schemas/S_01267b9a50003953"
+        },
+        "issue": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_66f3bd9e9c9a"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trancheeLe": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_80543b2a5e88"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/S_bd5653df07a8"
+                },
+                "statut": {
+                  "type": "string",
+                  "enum": [
+                    "brouillon",
+                    "soumise",
+                    "acceptee",
+                    "rejetee",
+                    "remplacee",
+                    "depreciee"
+                  ]
+                },
+                "titre": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "statut",
+                "titre"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avisPrealable": {
+          "$ref": "#/components/schemas/S_92a2d9419cccb33b"
+        },
+        "alertes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "revue_b_avant_a",
+              "avis_apres_revue",
+              "lot_hors_perimetre"
+            ]
+          }
+        },
+        "gestes": {
+          "$ref": "#/components/schemas/S_c5b97588ac3fa1c3"
+        }
       },
       "S_3839bbe5c758": {
         "type": "string",
@@ -72101,12 +72276,6 @@
         ],
         "additionalProperties": false
       },
-      "S_3ee7f5c0534e08ab": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_d9f65a98d2c3bdbd"
-        }
-      },
       "S_3f55984043cc": {
         "default": [],
         "type": "array",
@@ -72586,273 +72755,6 @@
             ],
             "additionalProperties": false
           }
-        }
-      },
-      "S_448af6f314746503": {
-        "id": {
-          "$ref": "#/components/schemas/S_57c6bd30e21d"
-        },
-        "type": {
-          "$ref": "#/components/schemas/S_8d3c8cc62583"
-        },
-        "libelle": {
-          "type": "string"
-        },
-        "etat": {
-          "type": "string",
-          "enum": [
-            "franchie",
-            "ajournee",
-            "refusee",
-            "confirmee",
-            "reduite",
-            "refusee_demande",
-            "suspendue",
-            "arretee",
-            "prevue",
-            "a_planifier",
-            "non_passee"
-          ]
-        },
-        "perimetre": {
-          "type": "object",
-          "properties": {
-            "portee": {
-              "type": "string",
-              "enum": [
-                "initiative",
-                "lots"
-              ]
-            },
-            "lots": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/S_0e87ae477f96"
-              }
-            }
-          },
-          "required": [
-            "portee",
-            "lots"
-          ],
-          "additionalProperties": false
-        },
-        "motif": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "budget",
-                "perimetre",
-                "calendrier",
-                "arbitrage",
-                "autre"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "precision": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "nature": {
-          "$ref": "#/components/schemas/S_0976683a5b7f"
-        },
-        "instance": {
-          "$ref": "#/components/schemas/S_c6ae3402c7e1"
-        },
-        "seance": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_06fb42b4cd8b"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "regularisation": {
-          "type": "boolean"
-        },
-        "seancesPossibles": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_06fb42b4cd8b"
-          }
-        },
-        "attendus": {
-          "$ref": "#/components/schemas/S_13e923a8e40228f0"
-        },
-        "score": {
-          "type": "object",
-          "properties": {
-            "fournis": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            "total": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            "pourcent": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "fournis",
-            "total",
-            "pourcent"
-          ],
-          "additionalProperties": false
-        },
-        "budgetPropose": {
-          "$ref": "#/components/schemas/S_7b827288782c9a95"
-        },
-        "demandeProposee": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "total": {
-                  "$ref": "#/components/schemas/S_3d907ff064e2"
-                },
-                "ecart": {
-                  "$ref": "#/components/schemas/S_3d907ff064e2"
-                },
-                "mention": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "chiffrage_initiative",
-                        "chiffrage_lots"
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "total",
-                "ecart",
-                "mention"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "voletBudget": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_3b90958dbe58"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "horsDemande": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_0e87ae477f96"
-          }
-        },
-        "instantane": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_a8f13cee1437"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "reouvertures": {
-          "$ref": "#/components/schemas/S_01267b9a50003953"
-        },
-        "issue": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_66f3bd9e9c9a"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "trancheeLe": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_80543b2a5e88"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "decision": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "$ref": "#/components/schemas/S_bd5653df07a8"
-                },
-                "statut": {
-                  "type": "string",
-                  "enum": [
-                    "brouillon",
-                    "soumise",
-                    "acceptee",
-                    "rejetee",
-                    "remplacee",
-                    "depreciee"
-                  ]
-                },
-                "titre": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "statut",
-                "titre"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "avisPrealable": {
-          "$ref": "#/components/schemas/S_7413d370f5c3b8a8"
-        },
-        "alertes": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "revue_b_avant_a",
-              "avis_apres_revue",
-              "lot_hors_perimetre"
-            ]
-          }
-        },
-        "gestes": {
-          "$ref": "#/components/schemas/S_c5b97588ac3fa1c3"
         }
       },
       "S_4512a3a4dc87": {
@@ -74330,6 +74232,21 @@
           "score",
           "qualifiePar",
           "date"
+        ],
+        "additionalProperties": false
+      },
+      "S_53910d3ed175d48b": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_6f8ba5f50ccbf245"
+        },
+        "required": [
+          "id",
+          "typeInstance",
+          "date",
+          "statut",
+          "jours",
+          "charge"
         ],
         "additionalProperties": false
       },
@@ -77428,6 +77345,64 @@
           "$ref": "#/components/schemas/S_13875f6a92ef"
         }
       },
+      "S_6f8ba5f50ccbf245": {
+        "id": {
+          "$ref": "#/components/schemas/S_8c32917c1c8d"
+        },
+        "typeInstance": {
+          "$ref": "#/components/schemas/S_c6ae3402c7e1"
+        },
+        "date": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "statut": {
+          "type": "string",
+          "enum": [
+            "planifiee",
+            "ordre_du_jour_valide",
+            "tenue",
+            "close"
+          ]
+        },
+        "jours": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "charge": {
+          "type": "object",
+          "properties": {
+            "points": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "dureeMin": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "points",
+            "minutes",
+            "dureeMin"
+          ],
+          "additionalProperties": false
+        }
+      },
       "S_70a03ac44c5c": {
         "type": "object",
         "properties": {
@@ -77516,62 +77491,6 @@
             "type": "null"
           }
         ]
-      },
-      "S_7413d370f5c3b8a8": {
-        "type": "object",
-        "properties": {
-          "seance": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_06fb42b4cd8b"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "etat": {
-            "type": "string",
-            "enum": [
-              "a_demander",
-              "demande",
-              "favorable",
-              "reserves",
-              "defavorable"
-            ]
-          },
-          "position": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "avant",
-                  "apres"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "decision": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_bd5653df07a8"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "seance",
-          "etat",
-          "position",
-          "decision"
-        ],
-        "additionalProperties": false
       },
       "S_743d472118b37100": {
         "type": "object",
@@ -79811,6 +79730,102 @@
           "intermediaire"
         ]
       },
+      "S_8d57b1e9dad5fd6b": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "maturite"
+              },
+              "maturite": {
+                "$ref": "#/components/schemas/S_7a132440110a"
+              }
+            },
+            "required": [
+              "code",
+              "maturite"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "avis"
+              },
+              "avis": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/S_4c10a97760f2"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "seance": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/S_129b6219ba13"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "avis",
+              "seance"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "ecart"
+              },
+              "montant": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "dureeTrimestres": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "montant",
+              "dureeTrimestres"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "inchange"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "S_8d6898c67b71dbb5": {
         "code": {
           "type": "string",
@@ -81308,6 +81323,62 @@
           "code",
           "poids",
           "elements"
+        ],
+        "additionalProperties": false
+      },
+      "S_92a2d9419cccb33b": {
+        "type": "object",
+        "properties": {
+          "seance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_129b6219ba13"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "a_demander",
+              "demande",
+              "favorable",
+              "reserves",
+              "defavorable"
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "avant",
+                  "apres"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_bd5653df07a8"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seance",
+          "etat",
+          "position",
+          "decision"
         ],
         "additionalProperties": false
       },
@@ -84601,6 +84672,51 @@
         "type": "string",
         "minLength": 1
       },
+      "S_acd570ac08982101": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_3805abbc518e4b7c"
+        },
+        "required": [
+          "id",
+          "type",
+          "libelle",
+          "etat",
+          "perimetre",
+          "motif",
+          "precision",
+          "nature",
+          "instance",
+          "seance",
+          "regularisation",
+          "seancesPossibles",
+          "attendus",
+          "score",
+          "budgetPropose",
+          "demandeProposee",
+          "voletBudget",
+          "horsDemande",
+          "instantane",
+          "reouvertures",
+          "issue",
+          "trancheeLe",
+          "decision",
+          "avisPrealable",
+          "alertes",
+          "gestes"
+        ],
+        "additionalProperties": false
+      },
+      "S_ace909852c1c848d": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_8d57b1e9dad5fd6b"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_ad9fd293a75eccb1": {
         "type": "object",
         "properties": {
@@ -86075,39 +86191,6 @@
           "$ref": "#/components/schemas/S_3c1afbe097e30759"
         }
       },
-      "S_ba603d9c30d662cf": {
-        "code": {
-          "type": "string"
-        },
-        "statut": {
-          "$ref": "#/components/schemas/S_8085e4f712fb"
-        },
-        "auto": {
-          "type": "boolean"
-        },
-        "force": {
-          "type": "boolean"
-        },
-        "note": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "indication": {
-          "$ref": "#/components/schemas/S_c33eb626fb440439"
-        },
-        "forcer": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_634be4a966d6"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
       "S_ba68356bded3": {
         "default": [],
         "type": "array",
@@ -86287,6 +86370,22 @@
             "additionalProperties": false
           }
         ]
+      },
+      "S_bc986336098f67f3": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_06853e50b4bf1006"
+        },
+        "required": [
+          "code",
+          "statut",
+          "auto",
+          "force",
+          "note",
+          "indication",
+          "forcer"
+        ],
+        "additionalProperties": false
       },
       "S_bd020efae713": {
         "type": "object",
@@ -87041,16 +87140,6 @@
           "inchangee"
         ],
         "additionalProperties": false
-      },
-      "S_c33eb626fb440439": {
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/S_2e7c53f4536e3bd5"
-          },
-          {
-            "type": "null"
-          }
-        ]
       },
       "S_c3946fc76756": {
         "type": "string",
@@ -88185,6 +88274,12 @@
             "type": "null"
           }
         ]
+      },
+      "S_cc3240b93f3d912f": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_bc986336098f67f3"
+        }
       },
       "S_cc70f56beb49": {
         "default": null,
@@ -89892,41 +89987,6 @@
           "capex",
           "opex"
         ]
-      },
-      "S_d9f65a98d2c3bdbd": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_448af6f314746503"
-        },
-        "required": [
-          "id",
-          "type",
-          "libelle",
-          "etat",
-          "perimetre",
-          "motif",
-          "precision",
-          "nature",
-          "instance",
-          "seance",
-          "regularisation",
-          "seancesPossibles",
-          "attendus",
-          "score",
-          "budgetPropose",
-          "demandeProposee",
-          "voletBudget",
-          "horsDemande",
-          "instantane",
-          "reouvertures",
-          "issue",
-          "trancheeLe",
-          "decision",
-          "avisPrealable",
-          "alertes",
-          "gestes"
-        ],
-        "additionalProperties": false
       },
       "S_d9f7e1b3057cec93": {
         "cle": {
@@ -93160,6 +93220,12 @@
           "$ref": "#/components/schemas/S_3050a3ff1123"
         }
       },
+      "S_f0bab8dd571a8efe": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_acd570ac08982101"
+        }
+      },
       "S_f147cded20c0": {
         "type": "string",
         "enum": [
@@ -94455,6 +94521,12 @@
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        }
+      },
+      "S_fb27610730b4c41a": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_53910d3ed175d48b"
         }
       },
       "S_fb7881120e7a": {

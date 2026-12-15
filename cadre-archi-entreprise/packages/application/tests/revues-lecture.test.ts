@@ -32,6 +32,21 @@ describe('lireRevues', () => {
     expect((await lire(m, ['porteur'], 'p.autre')).preparer.permis).toBe(false)
   })
 
+  it('séances possibles : la charge (points inscrits, minutes, durée de la séance) est servie', async () => {
+    const m = await mondeRevues()
+    await m.poser(
+      objets.adr({ id: 'ADR-041', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 1, dureeMin: 30, issue: null }] }),
+      objets.adr({ id: 'ADR-042', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 2, dureeMin: 45, issue: null }] }),
+      objets.adr({ id: 'ADR-043', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 3, dureeMin: null, issue: null }] }),
+    )
+    await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
+    const [revue] = (await lire(m)).revues
+    const duree = revue?.seancesPossibles.find((s) => s.id === SEANCE)?.charge.dureeMin
+    expect(revue?.seancesPossibles.find((s) => s.id === SEANCE)?.charge).toEqual({ points: 3, minutes: 75, dureeMin: duree })
+    expect(duree).toBeGreaterThan(0)
+    expect(revue?.seancesPossibles.find((s) => s.id !== SEANCE)?.charge).toMatchObject({ points: 0, minutes: 0 })
+  })
+
   it('une revue ouverte : séances possibles, avis préalable, attendus, gestes calculés par le serveur', async () => {
     const m = await mondeRevues()
     await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
