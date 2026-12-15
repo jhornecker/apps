@@ -30,7 +30,7 @@ mapfile -t FICHIERS < <(git -C "$RACINE_DEPOT" diff --name-only --diff-filter=AC
 echo "Fichiers touchés : ${#FICHIERS[@]}" >&2
 
 a_change() { # a_change <regex> : vrai si un fichier touché correspond
-  printf '%s\n' "${FICHIERS[@]}" | grep -Eq "$1"
+  printf '%s\n' "${FICHIERS[@]}" | grep -E "$1" >/dev/null   # sans -q : lit tout, pas de SIGPIPE (pipefail) sur une grosse liste
 }
 
 # Un changement de config globale invalide le ciblage : on repasse sur tout le code.
