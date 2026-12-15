@@ -372,12 +372,18 @@ const revue = (r: Record<string, unknown> & { id: string; type: 'a' | 'b' | 'int
 const propose = (montant: number | null, dureeTrimestres: number | null, ecartMontant: number | null, ecartDuree: number | null) => ({
   avantVu: { montant, dureeTrimestres }, ecart: { montant: ecartMontant, dureeTrimestres: ecartDuree },
 })
+/** Documents de gouvernance de la démo : HLD et formulaire sécurité liés (les liens sont fictifs) ; la note de cadrage et le formulaire de conformité restent à lier. */
+const lienDemo = (libelle: string) => ({ url: 'https://documents.exemple.fr/demo', libelle, par: 'a.durand', le: '2026-12-15' })
+const DOCUMENTS_GOUVERNANCE_DEMO: Record<string, object> = {
+  'INI-001': { hld: lienDemo('HLD du portail distributeur'), securite: lienDemo('Formulaire sécurité du portail') },
+}
+
 const REVUES_INI: Record<string, { compteur: number; revues: RevueDef[] }> = {
   'INI-001': {
     compteur: 2,
     revues: [
       revue({ id: 'INI-001-E1', type: 'a', seance: 'INS-05', creeLe: '2026-09-01', decision: 'DEC-014', issue: 'go', trancheeLe: '2026-09-15' }),
-      revue({ id: 'INI-001-E2', type: 'b', seance: 'INS-04', creeLe: '2026-11-10', attendus: [{ code: 'cadrage', statut: 'fourni', note: 'Note de cadrage v1.2, validée par le métier' }] }),
+      revue({ id: 'INI-001-E2', type: 'b', seance: 'INS-04', creeLe: '2026-11-10' }),
     ],
   },
   'INI-003': {
@@ -396,7 +402,7 @@ const REVUES_INI: Record<string, { compteur: number; revues: RevueDef[] }> = {
       revue({ id: 'INI-004-E1', type: 'a', seance: 'INS-06', creeLe: '2026-03-01', budgetPropose: propose(0, null, 80_000, null), decision: 'DEC-015', issue: 'go', trancheeLe: '2026-03-12' }),
       revue({
         id: 'INI-004-E2', type: 'b', seance: 'INS-07', creeLe: '2026-05-04', perimetre: { portee: 'lots', lots: ['INI-004-L1', 'INI-004-L2'] },
-        attendus: [{ code: 'cadrage', statut: 'fourni', note: null }], budgetPropose: propose(80_000, null, 350_000, 4),
+        budgetPropose: propose(80_000, null, 350_000, 4),
         avisArchi: 'DEC-017', avis: 'favorable', decision: 'DEC-016', issue: 'go_partiel', trancheeLe: '2026-05-21',
       }),
       revue({
@@ -481,6 +487,7 @@ for (const d of INITIATIVES) {
     sponsor: d.sponsor, porteur: d.porteur, qualification: qualification(d.valides),
     valeur: d.valeur ?? {}, corps: d.corps,
     validation: validationDepuisStatut(d.statut), ...VALIDATION_INI[d.id],
+    ...(DOCUMENTS_GOUVERNANCE_DEMO[d.id] === undefined ? {} : { documentsGouvernance: DOCUMENTS_GOUVERNANCE_DEMO[d.id] }),
     ...(REVUES_INI[d.id] === undefined ? {} : { revues: REVUES_INI[d.id]?.revues, compteurRevues: REVUES_INI[d.id]?.compteur }),
     ...rattachement(d.id),
     ...PRIORITES_DEMO[d.id],
@@ -826,7 +833,7 @@ equipes:
 complexites: [simple, moyenne, complexe]
 portes:
   A: { libelle: Opportunité, attendus: [valeur, macro_chiffrage, complexite, archi_simple, portefeuille_origine], issues: [go, ajourne, no_go], instance: comite_investissement }
-  B: { libelle: Lancement, attendus: [cadrage, chiffrage_ferme, hld, analyse_secu, lots, charge_transverse], issues: [go, go_reserves, go_partiel, ajourne, no_go], instance: comite_investissement, prerequis: avis_architecture, trimestres_fermes: 2 }
+  B: { libelle: Lancement, attendus: [macro_chiffrage, lots, charge_transverse, hld, analyse_secu, avis_da, complexite, cadrage], issues: [go, go_reserves, go_partiel, ajourne, no_go], instance: comite_investissement, prerequis: avis_architecture, trimestres_fermes: 2 }
 revues:
   intermediaire: { libelle: Revue intermédiaire, attendus: [budget_propose, avancement_lots, raf_reestime], issues: [confirme, reduit, refuse, suspendu, arrete], instance: comite_investissement }
 # Adhérences détectées (L4-E03) : seuil de proposition et poids des signaux ; un signal absent garde le poids de la spec.
