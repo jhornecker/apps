@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
+import IconeEtaler from '~/components/socle/IconeEtaler.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { lireMontantK, prevuEffectif, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
 
@@ -174,6 +175,7 @@ const valider = (): void => {
         data-testid="modulation-etaler"
         @click="etaler"
       >
+        <IconeEtaler />
         {{ t('fiche.planning_budget.consomme.mod_etaler') }}
       </button>
       <button
@@ -208,7 +210,7 @@ const valider = (): void => {
 .message { display: grid; gap: 0.15rem; margin-top: 0.8rem; padding: 0.7rem 0.9rem; border-radius: var(--rayon); border: 1px solid; }
 .message--rattrape, .message--marge { border-color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
 .message--encore { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); }
-.egal { margin-right: auto; }
+.egal { margin-right: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
 .barre { display: flex; height: 0.75rem; border-radius: 0.4rem; overflow: hidden; background: var(--surface-douce); margin-top: 0.6rem; gap: 1px; }
 .barre i { display: block; height: 100%; background: var(--couleur-accent); }
 .barre i.barre--consomme { background: var(--statut-ecart); }
