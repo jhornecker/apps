@@ -10,7 +10,7 @@ import { NIVEAUX_CRITERE, type CritereSaisi, type Trace } from '~/utils/notation
 import { nomAffiche, type NomsApi } from '~/utils/personnes'
 
 /** Un critère de la notation : « — non renseigné » puis ses trois crans, la provenance de la valeur enregistrée ; le slot reçoit la proposition de l'assistant. */
-const props = defineProps<{ critere: CritereSaisi; modelValue: string; trace: (Trace & { valeur: string }) | null; modifiable: boolean; noms?: NomsApi | undefined; /** Proposition de l'assistant (SIMULÉE, UX-E32) : montrée tant que la valeur n'a pas été changée par la personne. */ propose?: { valeur: string; source: string; extrait: string } | null }>()
+const props = defineProps<{ critere: CritereSaisi; modelValue: string; trace: (Trace & { valeur: string }) | null; modifiable: boolean; noms?: NomsApi | undefined; /** Proposition de l'assistant (UX-E32, citation vérifiée par le serveur) : montrée tant que la valeur n'a pas été changée par la personne. */ propose?: { valeur: string; source: string; extrait: string } | null }>()
 const emit = defineEmits<{ 'update:modelValue': [valeur: string] }>()
 const { t, te } = useI18n()
 const { date } = useFormat()

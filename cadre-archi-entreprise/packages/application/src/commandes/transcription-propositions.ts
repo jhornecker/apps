@@ -53,10 +53,10 @@ const controlerPreconditionsProposition = async (deps: DepsPropositions, revue: 
  * aucun objet n'est modifié. La transcription est passée en données délimitées ; la sortie est validée par schéma puis par le
  * code (ADR, segments, extraits) et rejetée entière au moindre écart.
  */
-export const proposerIssuesDepuisTranscription =
+const proposerPour = (action: 'proposerIssuesDepuisTranscription' | 'proposerDepuisTranscription') =>
   (deps: DepsPropositions) =>
   async (entree: { revue: InstanceId }): Promise<Result<ResultatProposition, ErreurCommande>> => {
-    const acces = autoriser(deps, 'proposerIssuesDepuisTranscription', entree.revue)
+    const acces = autoriser(deps, action, entree.revue)
     if (!acces.ok) return acces
     const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
@@ -86,6 +86,10 @@ export const proposerIssuesDepuisTranscription =
     const ecrit = await joindre(deps, revue.valeur.id, propositions.data, acces.valeur.id)
     return ecrit.ok ? ok({ degrade: false, propositions: propositions.data }) : ecrit
   }
+
+export const proposerIssuesDepuisTranscription = proposerPour('proposerIssuesDepuisTranscription')
+/** UX-E32 : un seul geste propose compte rendu, issues et actions ; `proposerIssuesDepuisTranscription` reste comme alias le temps que le front change. */
+export const proposerDepuisTranscription = proposerPour('proposerDepuisTranscription')
 
 export type DecisionIssue = {
   adr: DecisionId

@@ -69,6 +69,7 @@ const enregistrerTout = async (): Promise<void> => {
         :qualification="(fiche.brut['qualification'] ?? {}) as never"
         :completude="Number(fiche.brut['completude'] ?? 0)"
         :deduites="deduites"
+        :etats="(fiche.etats?.['qualification'] ?? undefined) as never"
         @change="emit('change')"
       />
       <div

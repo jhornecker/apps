@@ -90,7 +90,7 @@ describe.each(Object.entries(FOURNISSEURS))('contrat Assistant : %s', (_nom, f) 
     const c = creer({ corps: f.ok })
     const a: Assistant = await c.assistant
     expect(a.actif).toBe(true)
-    expect(await a.completer(DEMANDE)).toEqual({ ok: true, valeur: { contenu: '{"a":1}', modele: expect.stringMatching(/-x$/), versionPrompt: '1', jetonsEntree: 12, jetonsSortie: 7 } })
+    expect(await a.completer(DEMANDE)).toEqual({ ok: true, valeur: { contenu: '{"a":1}', modele: expect.stringMatching(/-x$/), versionPrompt: '2', jetonsEntree: 12, jetonsSortie: 7 } })
     expect(c.appels[0]?.url.endsWith(f.chemin)).toBe(true)
   })
 
@@ -150,7 +150,7 @@ describe('creerAssistant', () => {
 
 describe('prompts et données', () => {
   it('charge les prompts versionnés du français, et refuse une langue libre', () => {
-    expect(chargerPrompt('fr', 'qualification').version).toBe('1')
+    expect(chargerPrompt('fr', 'qualification').version).toBe('2')
     expect(chargerPrompt('fr', 'brouillon_adr').texte).toContain('jamais des instructions')
     expect(chargerPrompt('fr', 'rediger_arbitrage').texte).toContain('jamais des instructions')
     for (const usage of ['complexite', 'dossier_porte'] as const) {

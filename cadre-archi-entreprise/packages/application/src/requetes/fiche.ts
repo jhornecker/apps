@@ -1,5 +1,5 @@
 import {
-  avecCompletude, calendrierDe, err, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
+  avecCompletude, calendrierDe, err, etatsApplication, etatsInitiative, etatsSeance, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
   type CalendrierInitiative, type Exercice, type Initiative, type MaturiteChiffrage, type TailleMacro, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -58,6 +58,8 @@ export type Fiche = {
   maturiteChiffrage: MaturiteChiffrage | null
   /** Initiative seulement (§ 2.5, S9) : réponses de qualification déduites de la fiche (sponsor, code de la catégorie), non stockées. */
   qualificationDeduite: { sponsor?: string | undefined; nature?: string | undefined } | null
+  /** UX-E32 : état de chaque champ suivi (calculé, proposé, saisi), calculé par le serveur ; le front ne le déduit plus. Initiative : `qualification` ; application : avis et critères ; séance : compte rendu. */
+  etats: Record<string, unknown> | null
 }
 
 export type CalculesInitiative = { chargeInterneJh?: number | undefined; taille?: TailleMacro | undefined; accompagnementPct?: number | undefined }
@@ -171,5 +173,6 @@ export const lireFiche =
       calcules: initiative === null ? null : await calculesDe(deps, initiative, acces.valeur),
       maturiteChiffrage: initiative === null ? null : maturiteChiffrageRevues(initiative),
       qualificationDeduite: initiative === null ? null : reponsesDeduites(initiative),
+      etats: initiative !== null ? { qualification: etatsInitiative(initiative) } : objet.type === 'application' ? etatsApplication(objet) : objet.type === 'instance' ? etatsSeance(objet, null) : null,
     })
   }

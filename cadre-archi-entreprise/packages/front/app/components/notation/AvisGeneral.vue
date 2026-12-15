@@ -8,7 +8,7 @@ import type { NomsApi } from '~/utils/personnes'
  * Avis général d'un onglet d'adéquation (UX-E19) : obligatoire pour enregistrer, daté et signé, il remplace le précédent à chaque mise à jour.
  * SIMULÉ en maquette : l'obligation est tenue par l'écran, le serveur ne la porte pas encore.
  */
-defineProps<{ modifiable: boolean; aide: string; /** Avis enregistré (auteur, date) tant que le texte n'a pas changé. */ saisi?: { par: string; le: string; origine?: 'personne' | 'assistant' } | null; /** Proposition de l'assistant (SIMULÉE, UX-E32) : montrée tant que le texte n'a pas été réécrit. */ propose?: { source: string; extrait: string } | null; noms?: NomsApi | undefined }>()
+defineProps<{ modifiable: boolean; aide: string; /** Avis enregistré (auteur, date) tant que le texte n'a pas changé. */ saisi?: { par: string; le: string; origine?: 'personne' | 'assistant' } | null; /** Proposition de l'assistant (UX-E32, citation vérifiée par le serveur) : montrée tant que le texte n'a pas été réécrit. */ propose?: { source: string; extrait: string } | null; noms?: NomsApi | undefined }>()
 const avis = defineModel<string>({ required: true })
 const { t } = useI18n()
 const id = `avis-${useId()}`
@@ -51,7 +51,7 @@ const id = `avis-${useId()}`
       v-if="propose"
       class="discret propose"
     >
-      {{ t('assistant_d_abord.adequation.avis_aide') }} {{ t('assistant_d_abord.adequation.citation', { source: propose.source, extrait: propose.extrait }) }}
+      {{ t('assistant_d_abord.adequation.avis_aide') }} {{ propose.source === '' ? '' : t('assistant_d_abord.adequation.citation', { source: propose.source, extrait: propose.extrait }) }}
     </p>
     <p class="discret">
       {{ aide }}

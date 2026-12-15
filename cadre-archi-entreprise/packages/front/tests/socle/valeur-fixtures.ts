@@ -217,7 +217,7 @@ export const revueB = {
     },
     "ecart": {
       "montant": 3100000,
-      "dureeTrimestres": 4
+      "dureeTrimestres": 0
     },
     "mention": null
   },
@@ -431,7 +431,7 @@ export const revueBSansValeur = {
     },
     "ecart": {
       "montant": 210000,
-      "dureeTrimestres": 2
+      "dureeTrimestres": 0
     },
     "mention": null
   },

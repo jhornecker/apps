@@ -6,6 +6,9 @@
     "titre_propose": "Proposition de l'assistant · à valider",
     "aide_propose": "Les valeurs en violet viennent de l'assistant. Corrigez ce qui ne va pas, puis Enregistrer : elles comptent alors comme saisies par vous.",
     "ecarter": "Écarter la proposition",
+    "en_cours": "L'assistant lit les sources…",
+    "indisponible": "L'assistant n'est pas disponible pour le moment : rien n'a été proposé.",
+    "rien_a_proposer": "L'assistant n'a rien trouvé d'assez sûr dans les sources : aucun critère ni avis proposé.",
     "citation": "d'après {source} : « {extrait} »",
     "avis_aide": "Proposé par l'assistant, il reste obligatoire : relisez-le puis enregistrez l'onglet."
   },

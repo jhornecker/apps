@@ -41,6 +41,8 @@ export type FicheApi = {
   maturiteChiffrage?: string | null
   /** Initiative seulement : réponses de qualification déduites de la fiche (sponsor, nature), jamais stockées. */
   qualificationDeduite?: { sponsor?: string; nature?: string } | null
+  /** UX-E32 : état de chaque champ suivi, rendu par le serveur. */
+  etats?: Record<string, unknown> | null
 }
 /** Calendrier d'une initiative tel que le serveur le calcule (fin jamais saisie). */
 export type CalendrierApi = { debut: string | null; duree: number; fin: string | null; provisoire: boolean; lotsFinissentLe: string | null }
@@ -99,4 +101,5 @@ export type FicheVue = {
   calcules?: CalculesApi
   maturiteChiffrage?: string | null
   qualificationDeduite?: { sponsor?: string; nature?: string }
+  etats?: Record<string, unknown> | null
 }

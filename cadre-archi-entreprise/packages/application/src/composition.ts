@@ -128,13 +128,13 @@ import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
 } from './commandes/notifications.ts'
 import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
-import { genererBrouillonAdr, qualifierDepuisEdb } from './commandes/assistant.ts'
+import { genererBrouillonAdr, proposerQualification, qualifierDepuisEdb } from './commandes/assistant.ts'
 import { proposerMiseEnPageSchema } from './commandes/schemas-mise-en-page.ts'
 import { reconstruireSchemaDepuisFichier } from './commandes/schemas-import.ts'
 import { enregistrerSchema, genererSchema, regenererSchema, retirerCibleSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
 import { importerTranscription } from './commandes/transcription.ts'
-import { appliquerIssuesRetenues, proposerIssuesDepuisTranscription, retenirCompteRendu, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
+import { appliquerIssuesRetenues, proposerDepuisTranscription, proposerIssuesDepuisTranscription, retenirCompteRendu, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
 import { importerCommentaires } from './commandes/commentaires-importes.ts'
 import { lirePropositionsRevue } from './requetes/propositions.ts'
 import { lireFournisseursTranscription, lireTranscriptionRevue } from './requetes/transcription.ts'
@@ -454,6 +454,7 @@ const composerBase = (deps: DepsApplication) => {
     proposerArbitrage: proposerArbitrage(deps),
     // IA embarquée
     qualifierDepuisEdb: qualifierDepuisEdb(deps),
+    proposerQualification: proposerQualification(deps),
     genererBrouillonAdr: genererBrouillonAdr(deps),
     modifierObjet: modifierObjet(deps),
     gererLien: gererLien(deps),
@@ -637,6 +638,7 @@ const composerBase = (deps: DepsApplication) => {
     lireInvitationRevue: lireInvitationRevue(deps),
     lireFournisseursTranscription: lireFournisseursTranscription(deps),
     proposerIssuesDepuisTranscription: proposerIssuesDepuisTranscription(deps),
+    proposerDepuisTranscription: proposerDepuisTranscription(deps),
     validerPropositionsRevue: validerPropositionsRevue(deps),
     retenirCompteRendu: retenirCompteRendu(deps),
     appliquerIssuesRetenues: appliquerIssuesRetenues(deps),

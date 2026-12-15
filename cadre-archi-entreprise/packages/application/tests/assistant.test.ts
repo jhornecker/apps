@@ -1,6 +1,6 @@
-import type { IniId } from '@cadre/domaine'
+import type { IniId, Initiative } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { AssistantFactice, genererBrouillonAdr, JournalIaMemoire, qualifierDepuisEdb, type DocumentFourni } from '../src/index.ts'
+import { AssistantFactice, genererBrouillonAdr, JournalIaMemoire, proposerQualification, qualifierDepuisEdb, repondreQualification, type DocumentFourni } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
@@ -135,5 +135,66 @@ describe('GenererBrouillonAdr', () => {
     const porteur = avec(new AssistantFactice([sortieAdr]), ['porteur'])
     await poser(porteur.m)
     expect(await genererBrouillonAdr(porteur.deps)(base)).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+})
+
+const qualif = (o: unknown) => (o as Initiative).qualification
+describe('proposerQualification (UX-E32)', () => {
+  const sortie = (reponses: object[]) => JSON.stringify({ reponses, contradictions: [] })
+  it('depuis un document : écrit la réponse proposée avec son passage cité, vérifié par le code', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortie([{ question: 'enjeu', reponse: 'Distribution', source: 'edb', extrait: 'Remplace  le FAX' }])]))
+    await m.poser(objets.initiative())
+    const r = await proposerQualification(deps)({ id: INI, documents: [DOC] })
+    expect(r.ok && r.valeur).toMatchObject({ degrade: false, ecartees: 0, appliquees: [{ question: 'enjeu' }] })
+    expect(qualif(await lu(m)).enjeu).toMatchObject({ reponse: 'Distribution', valide: false, trace: null, citation: { source: 'edb.md', extrait: 'Remplace  le FAX' } })
+  })
+  it('un extrait introuvable dans la source écarte la proposition : rien n\'est écrit', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortie([{ question: 'enjeu', reponse: 'Inventé', source: 'edb', extrait: 'phrase absente du document' }])]))
+    await m.poser(objets.initiative())
+    const r = await proposerQualification(deps)({ id: INI, documents: [DOC] })
+    expect(r.ok && r.valeur).toMatchObject({ appliquees: [], ecartees: 1 })
+    expect(qualif(await lu(m)).enjeu.reponse).toBeNull()
+  })
+  it('sans document : « ce que Cadre sait déjà » ; une source `edb` n\'est pas acceptée sans document', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortie([
+      { question: 'perimetre', reponse: 'Paiement', source: 'cadre', extrait: 'Titre : Portail distributeur' },
+      { question: 'enjeu', reponse: 'Autre', source: 'edb', extrait: 'Titre : Portail distributeur' },
+    ])]))
+    await m.poser(objets.initiative())
+    const r = await proposerQualification(deps)({ id: INI })
+    expect(r.ok && r.valeur).toMatchObject({ appliquees: [{ question: 'perimetre', source: 'cadre' }], ecartees: 1 })
+  })
+  it('n\'écrase jamais une réponse validée ; sans assistant : mode dégradé', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortie([{ question: 'enjeu', reponse: 'x', source: 'edb', extrait: 'remplace le fax' }])]))
+    await m.poser(objets.initiative({ qualification: { enjeu: { reponse: 'Humain', source: 'saisie', valide: true } } }))
+    expect((await proposerQualification(deps)({ id: INI, documents: [DOC] })).ok).toBe(true)
+    expect(qualif(await lu(m)).enjeu.reponse).toBe('Humain')
+    const sans = avec(undefined)
+    await sans.m.poser(objets.initiative())
+    expect(await proposerQualification(sans.deps)({ id: INI })).toMatchObject({ ok: true, valeur: { degrade: true } })
+  })
+  it('valider une réponse proposée telle quelle : trace « assistant » ; corrigée : « personne »', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortie([{ question: 'enjeu', reponse: 'Distribution', source: 'edb', extrait: 'remplace le fax' }])]))
+    await m.poser(objets.initiative())
+    await proposerQualification(deps)({ id: INI, documents: [DOC] })
+    await repondreQualification(deps)({ id: INI, question: 'enjeu', reponse: 'Distribution', source: 'edb', valide: true })
+    expect(qualif(await lu(m)).enjeu).toMatchObject({ valide: true, trace: { par: 'a.durand', origine: 'assistant' }, citation: { extrait: 'remplace le fax' } })
+    await repondreQualification(deps)({ id: INI, question: 'enjeu', reponse: 'Distribution corrigée', source: 'edb', valide: true })
+    expect(qualif(await lu(m)).enjeu).toMatchObject({ trace: { origine: 'personne' }, citation: null })
+  })
+  it('un extrait trop court est écarté ; une réponse proposée, corrigée sans validation puis validée : origine « personne », jamais « assistant »', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortie([{ question: 'enjeu', reponse: 'Distribution', source: 'edb', extrait: 'fax' }]), sortie([{ question: 'enjeu', reponse: 'Distribution', source: 'edb', extrait: 'remplace le fax' }])]))
+    await m.poser(objets.initiative())
+    expect(await proposerQualification(deps)({ id: INI, documents: [DOC] })).toMatchObject({ ok: true, valeur: { appliquees: [], ecartees: 1 } })
+    await proposerQualification(deps)({ id: INI, documents: [DOC] })
+    await repondreQualification(deps)({ id: INI, question: 'enjeu', reponse: 'Autre texte', source: 'edb', valide: false })
+    await repondreQualification(deps)({ id: INI, question: 'enjeu', reponse: 'Autre texte', source: 'edb', valide: true })
+    expect(qualif(await lu(m)).enjeu.trace?.origine).toBe('personne')
+  })
+  it('deux documents de même nature : l\'extrait du premier est retrouvé et cité sous son nom', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortie([{ question: 'enjeu', reponse: 'Distribution', source: 'edb', extrait: 'remplace le fax' }])]))
+    await m.poser(objets.initiative())
+    await proposerQualification(deps)({ id: INI, documents: [DOC, { nom: 'autre.md', nature: 'edb', texte: 'Un second document sans rapport.' }] })
+    expect(qualif(await lu(m)).enjeu.citation?.source).toBe('edb.md')
   })
 })

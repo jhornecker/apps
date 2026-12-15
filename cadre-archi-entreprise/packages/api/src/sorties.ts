@@ -39,6 +39,7 @@ export const SortieFiche = z.object({
   calcules: z.object({ chargeInterneJh: z.number().optional(), taille: TailleMacro.optional(), accompagnementPct: z.number().optional() }).nullable(),
   maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE).nullable(),
   qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
+  etats: z.record(z.string(), z.unknown()).nullable(),
 }) satisfies z.ZodType<Fiche>
 
 /** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */

@@ -3,9 +3,9 @@ import { useI18n } from 'vue-i18n'
 
 /**
  * Premier geste d'un onglet d'adéquation (UX-E32-F03) : « Proposer avec l'assistant » remplit les critères et l'avis en une fois, avec le passage cité.
- * Bouton plein tant que l'onglet est vide ; discret ensuite. Pas d'appel à l'ouverture : rien ne part sans ce geste. SIMULÉ en maquette (voir `utils/assistant-d-abord.ts`).
+ * Bouton plein tant que l'onglet est vide ; discret ensuite. Pas d'appel à l'ouverture : rien ne part sans ce geste.
  */
-defineProps<{ premier: boolean; propose: boolean; modifiable: boolean }>()
+defineProps<{ premier: boolean; propose: boolean; modifiable: boolean; enCours?: boolean }>()
 const emit = defineEmits<{ proposer: []; ecarter: [] }>()
 const { t } = useI18n()
 </script>
@@ -34,6 +34,8 @@ const { t } = useI18n()
       type="button"
       class="bouton"
       :class="{ principal: premier }"
+      :disabled="enCours === true"
+      :aria-busy="enCours === true"
       @click="emit('proposer')"
     >
       {{ t('assistant.bandeau.demander') }}

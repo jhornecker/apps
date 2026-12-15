@@ -134,6 +134,8 @@
 | POST | `/commandes/joindreDocumentIdee` | commande | joindreDocumentIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/modifierIdee` | commande | modifierIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
+| POST | `/commandes/proposerDepuisTranscription` | commande | proposerDepuisTranscription | architecte |
+| POST | `/commandes/proposerQualification` | commande | proposerQualification | architecte, porteur |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/adr/:id/decide` | commande | deciderAdr | decideur |
