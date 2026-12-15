@@ -190,6 +190,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireMontantsInitiative: (c) => c.lireMontantsInitiative({ id: INI, exercice: EXE }),
   lireTotauxInitiative: (c) => c.lireTotauxInitiative({ id: INI, exercice: EXE }),
   lireAtterrissageInitiative: (c) => c.lireAtterrissageInitiative({ id: INI }),
+  lireSuiviConsomme: (c) => c.lireSuiviConsomme({}),
   lireSynthesePortefeuilles: (c) => c.lireSynthesePortefeuilles({}),
   listerMontantsExercice: (c) => c.listerMontantsExercice({ exercice: EXE }),
   lireRoadmapCampagne: (c) => c.lireRoadmapCampagne({ exercice: EXE }),

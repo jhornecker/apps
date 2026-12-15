@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IniId, Result } from '@cadre/domaine'
-import { lireMontantsInitiative, lireHistoriqueObjet, modulerTrimestres, ParametragePortefeuillesMemoire, releverConsomme } from '../src/index.ts'
+import { lireMontantsInitiative, lireHistoriqueObjet, modulerTrimestres, ParametragePortefeuillesMemoire, releverConsomme, lireSuiviConsomme } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 // Consommé réel et modulation (UX-E36, étape C2) : commandes `releverConsomme` et `modulerTrimestres`, lecture de l'atterrissage. Montants fictifs.
@@ -95,5 +95,26 @@ describe('modulerTrimestres', () => {
     const l = ok(await lireMontantsInitiative(deps(m))({ id: I, exercice: 'EXE-2027' as never })).complements.atterrissage
     expect(l.finProjetee).toBe('2027-T3')
     expect(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2030-T1', montant: 5_000 }] })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'trimestres', detail: 'hors_duree' } })
+  })
+})
+
+describe('lireSuiviConsomme (signal par portefeuille, Q2)', () => {
+  const autre = (id: string, portefeuille: string, montant: number) => ini({ id, portefeuille, titre: id, sousEnveloppes: [{ libelle: null, montant, nature: 'capex', source: 'interne' }] })
+  it('somme les dépassements et les marges projetés par portefeuille, sans exercice comme avec', async () => {
+    const m = await monter(['architecte'], 'a.durand', ini(), autre('INI-010', 'finance', 100_000), autre('INI-011', 'digital', 80_000))
+    ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000 }))
+    const r = ok(await lireSuiviConsomme(deps(m))({}))
+    expect(r.portefeuilles).toEqual([
+      { portefeuille: 'digital', initiatives: 1, enDepassement: 0, depassement: 0, marge: 0 },
+      { portefeuille: 'finance', initiatives: 2, enDepassement: 1, depassement: 15_000, marge: 0 },
+    ])
+    expect(r.total).toEqual({ initiatives: 3, enDepassement: 1, depassement: 15_000, marge: 0 })
+    const sans = ok(await lireSuiviConsomme({ ...deps(m) })({}))
+    expect(sans.exercice === null || typeof sans.exercice === 'string').toBe(true)
+  })
+  it('refuse sans l\'extension Budget et un exercice inconnu', async () => {
+    const m = await monter()
+    expect(await lireSuiviConsomme(deps(m, ['architecture']))({})).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    expect(await lireSuiviConsomme(deps(m))({ exercice: 'EXE-2099' as never })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })

@@ -79,6 +79,7 @@ import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
+import { lireSuiviConsomme } from './requetes/suivi-consomme.ts'
 import { lireAtterrissageInitiative } from './requetes/atterrissage-initiative.ts'
 import { lireMontantsInitiative, lireTotauxInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './requetes/registre-decisions.ts'
@@ -349,6 +350,7 @@ const composerBase = (deps: DepsApplication) => {
     lireMontantsInitiative: lireMontantsInitiative(deps),
     lireTotauxInitiative: lireTotauxInitiative(deps),
     lireAtterrissageInitiative: lireAtterrissageInitiative(deps),
+    lireSuiviConsomme: lireSuiviConsomme(deps),
     lireSynthesePortefeuilles: lireSynthesePortefeuilles(deps),
     listerMontantsExercice: listerMontantsExercice(deps),
     definirSousEnveloppes: definirSousEnveloppes(deps),

@@ -174,6 +174,7 @@ export const PERMISSIONS = {
   // Synthèses de campagne et atterrissage (UX-E04-F13) : lectures ouvertes.
   reviserResteAFaire: SAUF_LECTEUR,
   lireAtterrissageInitiative: TOUS,
+  lireSuiviConsomme: TOUS,
   releverConsomme: SAUF_LECTEUR,
   modulerTrimestres: SAUF_LECTEUR,
   demanderRallonge: SAUF_LECTEUR,

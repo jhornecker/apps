@@ -65,7 +65,7 @@ import { apercuCalendrier, creerExercice, definirCalendrier, definirDemarrage, d
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
 import { lireSyntheseExercice } from '../src/index.ts'
-import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerRallonge, lireAtterrissageInitiative } from '../src/index.ts'
+import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerRallonge, lireAtterrissageInitiative, lireSuiviConsomme } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
@@ -584,6 +584,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirCriteresDecision: async (i, j) => definirCriteresDecision(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }), Objet.parse({ ...objets.adr(), id: 'DEC-052', typeDecision: 'arbitrage', statut: 'brouillon' })))({ decision: 'DEC-052' as never, criteres: [{ libelle: 'Coût' }] }),
   rattacherDecisionRevue: async (i, j) => rattacherDecisionRevue(await avec(i, j, iniRevue(i), Objet.parse({ ...decisionRevue(), liens: [] })))({ decision: DEC_REVUE, revue: 'INI-001-E2' as never }),
   rouvrirDecision: async (i, j) => rouvrirDecision(await avec(i, j, Objet.parse({ ...objets.adr(), id: 'DEC-053', typeDecision: 'adr', statut: 'acceptee', optionRetenue: 'O1', dateDecision: '2026-11-25' })))({ decision: 'DEC-053' as never, motif: 'Fait nouveau' }),
+  lireSuiviConsomme: async (i, j) => lireSuiviConsomme({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({}),
   lireAtterrissageInitiative: async (i, j) => lireAtterrissageInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI }),
   rouvrirPorte: async (i, j) => rouvrirPorte(await avec(i, j, iniTranchee(i), decisionTranchee()))({ decision: DEC_REVUE, motif: 'Fait nouveau' }),
   lireRevues: async (i, j) => lireRevues(await avec(i, j, iniRevue(i)))({ id: INI }),
