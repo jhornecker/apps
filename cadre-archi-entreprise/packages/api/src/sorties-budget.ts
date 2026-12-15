@@ -245,6 +245,7 @@ export const SortieGrilleCampagne = z.strictObject({
     ligneBase: z.strictObject({ avant: IniId.nullable(), reste: z.number().nullable() }).nullable(),
   })),
   sansBudget: z.array(z.strictObject({ id: IniId, titre: z.string() })),
+  horsCampagne: z.array(z.strictObject({ id: IniId, titre: z.string(), raison: z.literal('pas_encore_instruite') })),
   atterrissage: z.strictObject({ disponible: z.number().nullable(), total: z.number().nullable(), ecart: z.number().nullable() }),
   options: z.strictObject({ demarrages: z.array(Trimestre) }),
 }) satisfies z.ZodType<GrilleCampagneApplication>

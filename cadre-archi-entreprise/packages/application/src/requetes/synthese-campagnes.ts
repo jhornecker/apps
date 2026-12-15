@@ -55,7 +55,7 @@ export const sortieChiffresBudget = (c: ChiffresBudget): ChiffresBudget => {
   const retenu = r(c.retenu), projete = r(c.projete), disponible = arrondi(c.disponible)
   const ecartExercice = ecartMontantBudget(retenu + projete, disponible)
   return {
-    ...c, disponible, enveloppes: arrondi(c.enveloppes), retenu, projete, arbitre: retenu + projete, ecart: ecartExercice, atterrissageAuDessus: atterrissageAuDessus(ecartExercice, c.entete.ecart),
+    ...c, disponible, enveloppes: arrondi(c.enveloppes), reserve: arrondi(c.reserve), retenu, projete, arbitre: retenu + projete, ecart: ecartExercice, atterrissageAuDessus: atterrissageAuDessus(ecartExercice, c.entete.ecart),
     portefeuilles, portefeuillesEnDepassement: portefeuilles.filter((p) => p.ecart.etat === 'depasse').length,
   }
 }

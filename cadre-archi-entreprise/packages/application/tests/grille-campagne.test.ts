@@ -39,6 +39,7 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], campa
     projetee('INI-020', 'dat', 'p3', 450, '2027-T2', 3),
     projetee('INI-021', 'dat', 'p3', 300, '2027-T1', 2),
     projetee('INI-022', 'fin', 'p3', 300, '2027-T3', 2),
+    objets.initiative({ id: 'INI-004', portefeuille: 'dig', statut: 'en_qualification', titre: 'Chiffrée, pas instruite', sousEnveloppes: sous(180) }),
     objets.initiative({ id: 'INI-031', portefeuille: 'dig', statut: 'en_instruction', titre: 'Espace documentaire partenaires' }),
   )
   return m
@@ -47,6 +48,16 @@ const ids = (g: GrilleCampagne, bloc = 0) => g.blocs[bloc]?.groupes.map((x) => [
 const ligne = (g: GrilleCampagne, id: string) => g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).find((l) => l.initiative === id)
 
 describe('lireGrilleCampagne', () => {
+  it('C1 : une initiative chiffrée sans statut budget n\'est ni « sans budget » ni dans une grille : elle est listée hors campagne, avec la raison', async () => {
+    const m = await monter(['lecteur'])
+    for (const campagne of ['EXE-2027-A', 'EXE-2027-T1'] as const) {
+      const g = ok(await lireGrilleCampagne(deps(m))({ campagne }))
+      expect(g.horsCampagne).toEqual([{ id: 'INI-004', titre: 'Chiffrée, pas instruite', raison: 'pas_encore_instruite' }])
+      expect(g.sansBudget.map((x) => x.id)).not.toContain('INI-004')
+      expect(g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).map((l) => l.initiative)).not.toContain('INI-004')
+    }
+  })
+
   it('T1 : ordre par défaut, poids de période, cumul 600, 1 300, 1 750 ; la ligne de base (1 600) se place avant INI-012, qui passe au-delà', async () => {
     const m = await monter(['lecteur'])
     const g = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-T1' }))
