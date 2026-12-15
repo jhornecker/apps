@@ -58,13 +58,35 @@
     "ajouter_critere": "+ Ajouter un critère",
     "nouveau_critere": "Nom du critère",
     "critere_simule": "Simulé dans la maquette : le critère n'est pas enregistré.",
-    "a_calculer": "Calculé à la décision",
+    "valeurs_adr_simulees": "Simulé dans la maquette : les valeurs des lignes « Cadre » sont des exemples ; le serveur les calculera plus tard.",
     "a_renseigner": "À renseigner",
     "ligne_adr": {
       "regles": "Règles d'architecture",
       "technologies": "Technologies",
       "applications": "Applications touchées",
       "reversibilite": "Réversibilité"
+    },
+    "valeur_adr": {
+      "regles": {
+        "r0": "REG-INT-01 conforme",
+        "r1": "REG-INT-01 non conforme · dérogation",
+        "r2": "REG-INT-01 conforme"
+      },
+      "technologies": {
+        "r0": "1 nouvelle (position « à adopter »)",
+        "r1": "aucune",
+        "r2": "Bus maison : fin de support 2027"
+      },
+      "applications": {
+        "r0": "4 migrées en 2027",
+        "r1": "4, inchangées",
+        "r2": "4 migrées"
+      },
+      "reversibilite": {
+        "r0": "bonne (standard du marché)",
+        "r1": "bonne",
+        "r2": "faible"
+      }
     }
   },
   "frise": {
