@@ -150,7 +150,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees).toEqual([])
-    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['calendrier_initiative', 'initiatives', 'decisions_et_instances', 'decideur_personne', 'validation', 'dependances', 'valeur_sur_5', 'sans_derogation', 'enjeux_okr', 'capacite_equipes', 'options_decision'])
+    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['calendrier_initiative', 'initiatives', 'decisions_et_instances', 'decideur_personne', 'validation', 'dependances', 'valeur_sur_5', 'sans_derogation', 'enjeux_okr', 'capacite_equipes', 'options_decision', 'tjm_parametrage'])
     const autre = await migrer(racine, horloge(), { aBlanc: true, etapes: [{ code: 'test', appliquer: async () => [{ etape: 'test', id: 'X', action: 'renomme', detail: 'a>b' }] }] })
     expect(autre.resume.renomme).toBe(1)
   })
@@ -159,7 +159,9 @@ describe('migration : étape initiatives (L4-E01)', () => {
     const racine = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     await copierSeedsSuivis(racine)
-    const r = await migrer(racine, horloge())
+    // UX-E34 T5 : les seeds portent encore `tj_interne` tant qu'ils ne sont pas réécrits à l'état migré ; l'étape `tjm_parametrage` est alors exclue ici.
+    // À retirer du filtre (et à compter dans les `ignore`) au lot T5.
+    const r = await migrer(racine, horloge(), { etapes: ETAPES_MIGRATION.filter((e) => e.code !== 'tjm_parametrage') })
     expect(r.resume.modifie).toBe(0)
     // Dix initiatives, quatre portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites, dix aux notes déjà sur 5 ou sans notes ; aucun signalement pour une initiative avancée sans revue : c’est une porte « non passée » (UX-E21, J4).
     // + treize enjeux déjà au modèle OKR (étape enjeux_okr) + un exercice sans capacité saisie par portefeuille (étape capacite_equipes).

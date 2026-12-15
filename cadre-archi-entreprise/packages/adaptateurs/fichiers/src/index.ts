@@ -19,7 +19,7 @@ export { CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers } from './
 export { ParametrageNotationFichiers } from './parametrage-notation.ts'
 export { JournalSynchronisationFichiers } from './journal-synchronisation.ts'
 export {
-  ACTIONS_JOURNAL, ETAPES_MIGRATION, dossiersAMigrer, etapeDecisionsEtInstances, etapeEnjeuxOkr, etapeOptionsDecision, etapeInitiatives, migrer,
+  ACTIONS_JOURNAL, ETAPES_MIGRATION, dossiersAMigrer, etapeDecisionsEtInstances, etapeEnjeuxOkr, etapeOptionsDecision, etapeInitiatives, etapeTjmParametrage, migrer,
   type ActionJournal, type ContexteMigration, type EntreeJournal, type EtapeMigration, type OptionsMigration, type RapportMigration,
 } from './migration.ts'
 export { DepotDocumentsFigesFichiers } from './depot-documents-figes.ts'

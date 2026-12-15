@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, validationDepuisStatut, type Initiative, type Nc, type Objet } from '@cadre/domaine'
+import { Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Initiative, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { versCamelCase } from './casse.ts'
 import { convertirCalendrierAncien } from './calendrier-ancien.ts'
@@ -824,6 +824,185 @@ export const etapeCapaciteEquipes: EtapeMigration = {
   },
 }
 
+// --- UX-E34 : TJM dans le Paramétrage (LLD tjm-parametrage § 9) ---
+
+const ID_PARAMETRAGE_TJM = 'parametrage'
+const TJM_PAR_DEFAUT = 700
+
+/** Anciens TJ d'un exercice : `interne` (700 si la clé manque, l'ancien défaut) et le TJ par portefeuille (seuls les non nuls). */
+type AnciensTj = { readonly interne: number; readonly portefeuilles: Readonly<Record<string, number>> }
+type ExerciceTjm = { readonly id: string; readonly statut: string; readonly texte: string; readonly brut: Record<string, unknown> }
+
+const estNombre = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+const lignesBrutes = (brut: Record<string, unknown>): Record<string, unknown>[] =>
+  (Array.isArray(brut['portefeuilles']) ? brut['portefeuilles'] : []).filter((l): l is Record<string, unknown> => l !== null && typeof l === 'object' && !Array.isArray(l))
+
+/** L'exercice porte encore `tj_interne` ou un `tj` de portefeuille (fichier non migré). */
+const porteAnciensTj = (brut: Record<string, unknown>): boolean => 'tj_interne' in brut || lignesBrutes(brut).some((l) => 'tj' in l)
+
+const anciensTjDesCles = (brut: Record<string, unknown>): AnciensTj => ({
+  interne: estNombre(brut['tj_interne']) ? brut['tj_interne'] : TJM_PAR_DEFAUT,
+  portefeuilles: Object.fromEntries(lignesBrutes(brut).flatMap((l) => (typeof l['portefeuille'] === 'string' && estNombre(l['tj']) ? [[l['portefeuille'], l['tj']]] : []))),
+})
+
+/** Anciens TJ d'un objet lu : ceux de la photo « conversion » qu'une autre réécriture de l'exercice a déjà posée (la lecture tolérante), sinon `null`. */
+const anciensTjDeLaPhoto = (objet: Objet): AnciensTj | null => {
+  if (objet.type !== 'exercice' || objet.tjmFige === null || objet.tjmFige.raison !== 'conversion') return null
+  return {
+    interne: objet.tjmFige.global.interne,
+    portefeuilles: Object.fromEntries(Object.entries(objet.tjmFige.portefeuilles).flatMap(([code, s]) => (s.interne === null ? [] : [[code, s.interne]]))),
+  }
+}
+
+type EtatTjm = {
+  readonly parametrage: ParametragePortefeuillesFichiers
+  readonly erreur: unknown
+  /** Niveaux courants du Paramétrage, tenus à jour au fil des écritures (le journal à blanc annonce les mêmes conversions). */
+  niveaux: TjmDesNiveaux
+  readonly codesPortefeuilles: ReadonlySet<string>
+  readonly externesPortefeuilles: ReadonlyMap<string, number | null>
+}
+
+/** Le Paramétrage porte-t-il déjà la clé `tjm` ? (Lu dans le fichier : le schéma la préremplit toujours.) */
+const parametrageADejaTjm = async (racine: string): Promise<boolean> => {
+  const chemin = sousRacine(racine, 'parametrage', 'portefeuilles.yaml')
+  if (chemin === null) throw new Error('chemin_refuse')
+  const texte = await readFile(chemin, 'utf8').catch(() => '')
+  try {
+    const brut: unknown = parse(texte, { schema: 'core' })
+    return brut !== null && typeof brut === 'object' && !Array.isArray(brut) && 'tjm' in brut
+  } catch {
+    return false
+  }
+}
+
+/** TJM interne de chaque portefeuille (exercice et Paramétrage) avant la conversion, et après d'après les niveaux courants. */
+const resolutionsIdentiques = (anciens: AnciensTj, codes: readonly string[], niveaux: TjmDesNiveaux): boolean =>
+  codes.every((code) => (anciens.portefeuilles[code] ?? anciens.interne) === tjmInterne(niveaux, { portefeuille: code }).valeur)
+
+const traiterExerciceTjm = async (ctx: ContexteMigration, etat: EtatTjm, exercice: ExerciceTjm, anciens: AnciensTj | null, entrees: EntreeJournal[]): Promise<void> => {
+  const etape = 'tjm_parametrage'
+  const { id, texte } = exercice
+  if (anciens === null) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
+    return
+  }
+  if (etat.erreur !== null) {
+    entrees.push(erreur(etape, id, 'parametrage_invalide'))
+    return
+  }
+  // La lecture tolérante (`format.ts`) pose déjà la photo « conversion » et ignore les anciennes clés : relire puis réécrire l'objet les retire du fichier.
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'exercice') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const objet = lu.valeur
+  const codes = [...new Set([...objet.portefeuilles.map((p) => p.portefeuille), ...etat.codesPortefeuilles])]
+  const herite = objet.statut === 'ouvert' && resolutionsIdentiques(anciens, codes, etat.niveaux)
+  const echec = await reecrire(ctx, herite ? { ...objet, tjmFige: null } : objet)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  if (objet.statut === 'clos') entrees.push({ etape, id, action: 'modifie', detail: 'tjm_fige' })
+  else if (herite) entrees.push({ etape, id, action: 'modifie', detail: 'tjm_herite' })
+  else entrees.push({ etape, id, action: 'a_saisir', detail: 'tjm_fige_ecart' })
+}
+
+/** Global et surcharges de portefeuille, tirés de l'exercice de référence ; écrits dans le Paramétrage (sauf à blanc). Retourne `false` si une écriture a échoué. */
+const convertirParametrageTjm = async (ctx: ContexteMigration, etat: EtatTjm, reference: AnciensTj, ecrireGlobal: boolean, entrees: EntreeJournal[]): Promise<boolean> => {
+  const etape = 'tjm_parametrage'
+  if (ecrireGlobal) {
+    const tjm = { interne: reference.interne, externe: null }
+    try {
+      if (!ctx.aBlanc) await etat.parametrage.definirTjmGlobal(tjm)
+    } catch {
+      entrees.push(erreur(etape, ID_PARAMETRAGE_TJM, 'ecriture_parametrage'))
+      return false
+    }
+    etat.niveaux = { ...etat.niveaux, global: tjm }
+    entrees.push({ etape, id: ID_PARAMETRAGE_TJM, action: 'modifie', detail: 'tjm_global' })
+    entrees.push({ etape, id: ID_PARAMETRAGE_TJM, action: 'a_saisir', detail: 'tjm_externe' })
+  }
+  for (const [code, valeur] of Object.entries(reference.portefeuilles).sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (!etat.codesPortefeuilles.has(code)) {
+      entrees.push({ etape, id: ID_PARAMETRAGE_TJM, action: 'a_saisir', detail: `tjm_portefeuille:${code} portefeuille_inconnu` })
+      continue
+    }
+    const actuelle = etat.niveaux.portefeuilles[code]
+    if (actuelle?.interne === valeur) continue
+    const externe = etat.externesPortefeuilles.get(code) ?? null
+    try {
+      if (!ctx.aBlanc && !(await etat.parametrage.definirTjmPortefeuille(code, { interne: valeur, externe }))) throw new Error('portefeuille_inconnu')
+    } catch {
+      entrees.push(erreur(etape, ID_PARAMETRAGE_TJM, `ecriture_parametrage:${code}`))
+      return false
+    }
+    etat.niveaux = { ...etat.niveaux, portefeuilles: { ...etat.niveaux.portefeuilles, [code]: { interne: valeur, externe } } }
+    entrees.push({ etape, id: ID_PARAMETRAGE_TJM, action: 'modifie', detail: `tjm_portefeuille:${code}` })
+  }
+  return true
+}
+
+/**
+ * TJM dans le Paramétrage (LLD tjm-parametrage § 9). Le TJ interne de l'exercice et le TJ par portefeuille passent au Paramétrage : le global est le `tj_interne` de
+ * l'exercice **ouvert le plus récent** (sinon le plus récent ; 700 sans exercice), les surcharges de portefeuille sont ses `tj` ; le TJM externe reste vide (`a_saisir`).
+ * Chaque exercice qui porte encore les anciennes clés (du plus récent au plus ancien) les perd : un exercice clos garde une photo (`tjm_fige`, raison `conversion`) ; un
+ * ouvert hérite si chaque portefeuille se résout à la même valeur qu'avant, sinon il garde la photo (`a_saisir`, `tjm_fige_ecart`). Aucun TJM d'équipe n'est créé :
+ * aucun chiffre affiché ne change. Idempotente ; Paramétrage illisible : rien n'est touché ; à blanc, rien n'est écrit et le journal annonce les mêmes conversions.
+ */
+export const etapeTjmParametrage: EtapeMigration = {
+  code: 'tjm_parametrage',
+  appliquer: async (ctx) => {
+    const etape = 'tjm_parametrage'
+    const dossier = dossierOuRefus(ctx.racine, 'exercices')
+    const lus: ExerciceTjm[] = []
+    const entrees: EntreeJournal[] = []
+    for (const nom of (await noms(dossier)).reverse()) {
+      const id = NOM_EXERCICE.exec(nom)?.[1]
+      if (id === undefined) continue
+      const fichier = await lireFichier(ctx.racine, 'exercices', nom)
+      if (typeof fichier === 'string') entrees.push(erreur(etape, id, fichier))
+      else lus.push({ id, statut: String(fichier.brut['statut']), texte: fichier.texte, brut: fichier.brut })
+    }
+    // Du plus récent au plus ancien (`noms` trie en ordre croissant, d'où le `reverse`).
+    const objets = lus.map((e) => ({ e, lu: analyser(e.texte) }))
+    const parametrage = new ParametragePortefeuillesFichiers(ctx.racine)
+    const etatLu = await parametrage.lire()
+    const aDejaTjm = await parametrageADejaTjm(ctx.racine)
+    // Aucun exercice : rien à reprendre, le global reste au défaut du domaine (700) ; signalé seulement si un Paramétrage existe (un référentiel vide n'a rien à journaliser).
+    if (objets.length === 0 && !aDejaTjm) return etatLu.source === 'fichier' ? [...entrees, { etape, id: ID_PARAMETRAGE_TJM, action: 'ignore', detail: 'tjm_defaut' }] : entrees
+    // Anciens TJ d'un exercice : ses clés, ou (Paramétrage pas encore converti) la photo « conversion » posée par une autre réécriture de l'exercice.
+    const anciensDe = (c: (typeof objets)[number]): AnciensTj | null => {
+      if (porteAnciensTj(c.e.brut)) return anciensTjDesCles(c.e.brut)
+      return aDejaTjm || !c.lu.ok ? null : anciensTjDeLaPhoto(c.lu.valeur)
+    }
+    const candidats = objets.filter((c) => anciensDe(c) !== null)
+    const etat: EtatTjm = {
+      parametrage,
+      erreur: etatLu.erreur,
+      niveaux: tjmDesNiveaux(etatLu.parametrage),
+      codesPortefeuilles: new Set(etatLu.parametrage.portefeuilles.map((p) => p.code)),
+      externesPortefeuilles: new Map(etatLu.parametrage.portefeuilles.map((p) => [p.code, p.tjmExterne])),
+    }
+    // Référence : l'exercice ouvert le plus récent, sinon le plus récent. Le Paramétrage n'est converti que s'il ne l'est pas déjà, ou si la référence porte encore ses clés.
+    const reference = candidats.find((c) => c.e.statut === 'ouvert') ?? candidats[0]
+    const anciensReference = reference === undefined ? null : anciensDe(reference)
+    if (etat.erreur === null && reference !== undefined && anciensReference !== null && (!aDejaTjm || porteAnciensTj(reference.e.brut))) {
+      if (!(await convertirParametrageTjm(ctx, etat, anciensReference, !aDejaTjm, entrees))) return entrees
+    }
+    for (const c of objets) {
+      const anciens = anciensDe(c)
+      // Un exercice clos qui n'a plus que la photo n'a rien à convertir.
+      const aMigrer = anciens !== null && (porteAnciensTj(c.e.brut) || c.e.statut === 'ouvert')
+      await traiterExerciceTjm(ctx, etat, c.e, aMigrer ? anciens : null, entrees)
+    }
+    return entrees
+  },
+}
+
 /** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
 // --- UX-E29 : options structurées (LLD geste-decision-serveur § 6) ---
 
@@ -873,7 +1052,7 @@ export const etapeOptionsDecision: EtapeMigration = {
   },
 }
 
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes, etapeOptionsDecision]
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

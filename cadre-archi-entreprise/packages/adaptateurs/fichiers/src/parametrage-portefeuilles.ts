@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
-import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
-import type { CacheReferentiel, EcrivainEquipes, EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille, NouvelleEquipe } from '@cadre/application'
+import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles, type SurchargeTjm, type TjmGlobal } from '@cadre/domaine'
+import type { CacheReferentiel, EcrivainEquipes, EcrivainParametragePortefeuilles, EcrivainTjm, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille, NouvelleEquipe } from '@cadre/application'
 import { type Document, isMap, isSeq, parse, parseDocument, YAMLParseError } from 'yaml'
 import { versCamelCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
@@ -29,7 +29,7 @@ const ENVELOPPE_EQUIPE = (e: NouvelleEquipe): readonly (readonly [string, number
   ['internes', e.internes], ['cout_internes', e.coutInternes], ['externes', e.externes], ['cout_externes', e.coutExternes], ['debut', e.debut], ['fin', e.fin],
 ]
 
-export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes, CacheReferentiel {
+export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes, EcrivainTjm, CacheReferentiel {
   readonly #racine: string
   readonly #options: OptionsParametragePortefeuilles
   #dernierValide: ParametragePortefeuilles | null = null
@@ -229,6 +229,75 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       for (const [cle, valeur] of ENVELOPPE_EQUIPE(equipe)) if (valeur !== undefined) entree[cle] = valeur
       entree['active'] = equipe.active
       if (!appliquer(doc, entree)) return false
+      const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
+      if (!valide.success) throw new Error('parametrage_invalide')
+      await mkdir(dossier, { recursive: true })
+      const temporaire = `${chemin}.${randomUUID()}.tmp`
+      await writeFile(temporaire, doc.toString(), { encoding: 'utf8', flag: 'wx' })
+      await rename(temporaire, chemin)
+      await this.#charger()
+      return true
+    })
+    this.#file = tache.then(() => undefined, () => undefined)
+    return tache
+  }
+
+  /**
+   * Écrit le TJM global (clé `tjm:`) en gardant le reste du fichier ; le fichier est créé s'il n'existe pas. L'externe nul n'est pas écrit.
+   * Même écriture atomique et même file que les portefeuilles et les équipes.
+   */
+  async definirTjmGlobal(tjm: TjmGlobal): Promise<void> {
+    await this.#modifierTjm(true, (doc) => {
+      const valeurs: [string, number | null][] = [['interne', tjm.interne], ['externe', tjm.externe]]
+      const existant = doc.get('tjm')
+      if (isMap(existant)) {
+        for (const [cle, valeur] of valeurs) {
+          if (valeur === null) existant.delete(cle)
+          else existant.set(cle, valeur)
+        }
+      } else doc.set('tjm', doc.createNode(Object.fromEntries(valeurs.filter(([, v]) => v !== null))))
+      return true
+    })
+  }
+
+  /** Surcharge TJM d'un portefeuille (`tjm_interne`, `tjm_externe`) ; une valeur nulle retire la clé. `false` : code inconnu (rien n'est écrit). */
+  definirTjmPortefeuille(code: string, tjm: SurchargeTjm): Promise<boolean> {
+    return this.#modifierTjm(false, (doc) => this.#surcharger(doc, 'portefeuilles', code, tjm))
+  }
+
+  /** Surcharge TJM d'une équipe, comme `definirTjmPortefeuille`. */
+  definirTjmEquipe(code: string, tjm: SurchargeTjm): Promise<boolean> {
+    return this.#modifierTjm(false, (doc) => this.#surcharger(doc, 'equipes', code, tjm))
+  }
+
+  #surcharger(doc: Document, section: 'portefeuilles' | 'equipes', code: string, tjm: SurchargeTjm): boolean {
+    const liste = doc.get(section)
+    if (!isSeq(liste)) return false
+    const entree = liste.items.find((x) => isMap(x) && x.get('code') === code)
+    if (!isMap(entree)) return false
+    for (const [cle, valeur] of [['tjm_interne', tjm.interne], ['tjm_externe', tjm.externe]] as const) {
+      if (valeur === null) entree.delete(cle)
+      else entree.set(cle, valeur)
+    }
+    return true
+  }
+
+  /** Lit, modifie, valide puis écrit atomiquement le YAML, dans la file d'écriture. `creer` : un fichier absent est créé (sinon `false`). Un fichier invalide n'est jamais écrasé. */
+  #modifierTjm(creer: boolean, appliquer: (doc: Document) => boolean): Promise<boolean> {
+    const tache = this.#file.then(async () => {
+      const chemin = sousRacine(this.#racine, 'parametrage', NOM)
+      const dossier = sousRacine(this.#racine, 'parametrage')
+      if (chemin === null || dossier === null) throw new Error('chemin_refuse')
+      let texte = ''
+      try {
+        texte = await readFile(chemin, 'utf8')
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+        if (!creer) return false
+      }
+      const doc = parseDocument(texte, { schema: 'core' })
+      if (doc.errors.length > 0) throw new Error('yaml_invalide')
+      if (!appliquer(doc)) return false
       const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
       if (!valide.success) throw new Error('parametrage_invalide')
       await mkdir(dossier, { recursive: true })
