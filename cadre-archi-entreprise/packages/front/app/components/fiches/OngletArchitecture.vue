@@ -2,9 +2,8 @@
 import AvisDesignAuthority from '~/components/fiches/AvisDesignAuthority.vue'
 import ConformiteInitiative from '~/components/fiches/ConformiteInitiative.vue'
 import GenererDossier from '~/components/fiches/GenererDossier.vue'
-import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
 
-/** Colonne de droite de l'onglet Architecture d'une initiative : documents attendus, avis de la Design Authority, conformité. */
+/** Colonne de droite de l'onglet Architecture d'une initiative : avis de la Design Authority, conformité. */
 defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { aRole } = useSession()
@@ -12,7 +11,6 @@ const { aRole } = useSession()
 
 <template>
   <div class="colonne-droite">
-    <DocumentsGouvernance :id="id" />
     <AvisDesignAuthority
       :id="id"
       @change="emit('change')"

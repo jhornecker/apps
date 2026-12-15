@@ -240,7 +240,7 @@ export const retirerInscription =
     })
   }
 
-const LIBELLE_DOCUMENT: Readonly<Record<TypeDocumentGouvernance, string>> = { hld: 'HLD', securite: 'formulaire de sécurité', conformite: 'formulaire de conformité' }
+const LIBELLE_DOCUMENT: Readonly<Record<TypeDocumentGouvernance, string>> = { cadrage: 'note de cadrage', hld: 'HLD', securite: 'formulaire de sécurité', conformite: 'formulaire de conformité' }
 
 const construireNc = (id: string, initiative: Initiative, auteur: string, aujourdhui: string, c: { titre: string; corps: string; bloquante: boolean; motif: 'documents_manquants' | null; release: RelIniId | null }): object => ({
   id, type: 'nc', statut: 'ouverte', titre: c.titre, gravite: graviteNcComite(c.bloquante), source: 'comite_mep', bloquante: c.bloquante, motif: c.motif, release: c.release,

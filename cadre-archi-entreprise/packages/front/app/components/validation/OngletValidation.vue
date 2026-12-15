@@ -3,7 +3,12 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiRevues } from '~/api/revues'
+import { useApiMep } from '~/api/mep'
+import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
+import type { DocumentApi } from '~/utils/mep'
+import { nomAffiche } from '~/utils/personnes'
 import Carte from '~/components/socle/Carte.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CarteRevue from './CarteRevue.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
@@ -13,7 +18,6 @@ import type { IssueRevueApi, LotRevueApi, MotifRevueApi, RevueApi, RevuesApi, Ty
 import { porteIgnoree } from '~/utils/gouvernance-onglet'
 import { statutDecisionRevue } from '~/utils/revues-engagement'
 import type { ValidationApi } from '~/utils/validation'
-import { nomAffiche } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -26,26 +30,40 @@ const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
 const api = useApiObjets()
 const apiRevues = useApiRevues()
+const apiMep = useApiMep()
+/** Documents de gouvernance (lus pour le recueil ; le bloc du haut les modifie). */
+const documents = ref<readonly DocumentApi[]>([])
+const chargerDocuments = async (): Promise<void> => {
+  try {
+    const lu = await apiMep.lireMisesEnProduction({ id: props.id })
+    documents.value = Array.isArray(lu.documents) ? lu.documents : []
+  } catch {
+    documents.value = []
+  }
+}
+const documentsChanges = async (): Promise<void> => { await chargerDocuments(); await charger() }
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<ValidationApi | undefined>(undefined)
 const revues = ref<RevuesApi | undefined>(undefined)
 /** Lots de l'initiative (choix du périmètre d'une demande) : lus sur la fiche. */
 const lots = ref<readonly LotRevueApi[]>([])
+/** Chiffres de la fiche (calendrier et charge calculés par le serveur) rappelés dans le recueil. */
+const chiffrage = ref<{ debut: string | null; fin: string | null; jh: number | null } | null>(null)
 const { erreur, dire } = useEnvoi()
 const message = ref('')
 const occupe = ref(false)
-const choix = ref('')
-const justification = ref('')
-const indisponible = ref(false)
 const { date: formaterDate } = useFormat()
 
 const chargerLots = async (): Promise<void> => {
   try {
-    const o = (await api.lireFiche({ id: props.id })).objet
+    const fiche = await api.lireFiche({ id: props.id })
+    const o = fiche.objet
+    chiffrage.value = { debut: fiche.calendrier?.debut ?? null, fin: fiche.calendrier?.fin ?? null, jh: fiche.calcules?.chargeInterneJh ?? null }
     lots.value = Array.isArray(o['lots']) ? (o['lots'] as { id: string; titre: string; statut?: string }[]).filter((l) => l.statut !== 'abandonne').map((l) => ({ id: l.id, titre: l.titre })) : []
   } catch {
     lots.value = []
+    chiffrage.value = null
   }
 }
 const charger = async (): Promise<void> => {
@@ -58,8 +76,8 @@ const charger = async (): Promise<void> => {
     etat.value = 'erreur'
   }
 }
-onMounted(() => { void charger(); void chargerLots() })
-watch(() => props.id, () => { etat.value = 'chargement'; void charger(); void chargerLots() })
+onMounted(() => { void charger(); void chargerLots(); void chargerDocuments() })
+watch(() => props.id, () => { etat.value = 'chargement'; void charger(); void chargerLots(); void chargerDocuments() })
 
 const ORDRE: Readonly<Record<TypeRevueApi, number>> = { a: 0, b: 1, intermediaire: 2 }
 /** Revues dans l'ordre de la frise : porte A, porte B, puis les revues intermédiaires. */
@@ -101,7 +119,13 @@ const proposer = async (r: RevueApi, issue: IssueRevueApi | null, montant: numbe
   const res = await ecrire(() => apiRevues.proposerDecisionRevue({ id: props.id, revue: r.id, issue, ...(montant === null ? {} : { montant }), ...(duree === null ? {} : { dureeTrimestres: duree }) }))
   if (res?.id !== undefined) message.value = t('validation.action.porte_proposee', { id: res.id })
 }
-const demanderAvis = async (r: RevueApi): Promise<void> => {
+/** « Demander une revue » : on fait d'abord confirmer (initiative, comité visé), puis la demande est créée. */
+const confirmationAvis = ref<RevueApi | null>(null)
+const demanderAvis = (r: RevueApi): void => { confirmationAvis.value = r }
+const confirmerAvis = async (): Promise<void> => {
+  const r = confirmationAvis.value
+  confirmationAvis.value = null
+  if (r === null) return
   if ((await ecrire(() => apiRevues.demanderAvisArchitecture({ id: props.id, revue: r.id }))) !== undefined) message.value = t('validation.action.avis_demande')
 }
 /** Porte rouverte : la nouvelle décision est créée ; l'ancienne reste en vigueur jusqu'à son rendu. */
@@ -119,18 +143,6 @@ const demander = async (): Promise<void> => {
   const ok = await ecrire(() => apiRevues.preparerRevue({ id: props.id, type: 'intermediaire', motif: motif.value, perimetre: { portee: 'initiative' }, ...(precision.value.trim() === '' ? {} : { precision: precision.value.trim() }) }))
   if (ok !== undefined) { precision.value = ''; message.value = t('revue.demander.faite') }
 }
-
-const proposerComplexite = async (): Promise<void> => {
-  indisponible.value = false
-  justification.value = ''
-  const r = await ecrire(() => api.proposerComplexite({ id: props.id }))
-  if (r === undefined) return
-  indisponible.value = r.mode === 'indisponible'
-  justification.value = r.justification ?? ''
-  if (r.propose !== null) choix.value = r.propose
-}
-const validerComplexite = (): Promise<unknown> => (choix.value === '' ? Promise.resolve(undefined) : ecrire(() => api.validerComplexite({ id: props.id, complexite: choix.value })))
-const libelleComplexite = (code: string): string => (te(`validation.complexite.niveau.${code}`) ? t(`validation.complexite.niveau.${code}`) : code)
 
 const titreRevue = (r: RevueApi): string => (r.type === 'intermediaire' ? t('revue.titre.intermediaire') : r.libelle)
 const instance = (code: string): string => (te(`validation.porte.instance.${code}`) ? t(`validation.porte.instance.${code}`) : code)
@@ -175,6 +187,11 @@ const seancesLiees = computed(() => {
       {{ message }}
     </p>
 
+    <DocumentsGouvernance
+      :id="id"
+      @change="documentsChanges"
+    />
+
     <CarteRevue
       v-for="r in liste"
       :key="r.id"
@@ -182,6 +199,10 @@ const seancesLiees = computed(() => {
       :occupe="occupe"
       :lots="lots"
       :complexite="donnees.complexite.valeur"
+      :complexite-proposee="donnees.complexite.proposee ?? null"
+      :documents="documents"
+      :chiffrage="chiffrage"
+      :valide-par="donnees.complexite.validePar ? nomAffiche(donnees.noms, donnees.complexite.validePar) : null"
       :maturite="revues?.maturite"
       :budget-visible="budgetVisible"
       :noms="donnees.noms"
@@ -195,70 +216,6 @@ const seancesLiees = computed(() => {
       @forcer="(c, m) => forcer(r, c, m)"
       @rouverte="rouverte"
     >
-      <template #complexite>
-        <span
-          v-if="donnees.complexite.valeur && donnees.complexite.validePar"
-          class="meta"
-        > · {{ t('validation.complexite.validee_par', { personne: nomAffiche(donnees.noms, donnees.complexite.validePar) }) }}</span>
-        <details
-          v-if="donnees.modifiable && !donnees.complexite.valeur"
-          class="complexite-form"
-        >
-          <summary>{{ t('validation.complexite.valider') }}</summary>
-          <p
-            v-if="donnees.complexite.proposee"
-            class="meta"
-          >
-            {{ t('validation.complexite.proposee', { valeur: libelleComplexite(donnees.complexite.proposee) }) }}
-          </p>
-          <p
-            v-if="justification"
-            class="meta"
-          >
-            {{ t('validation.complexite.justification', { texte: justification }) }}
-          </p>
-          <p
-            v-if="indisponible"
-            class="meta"
-          >
-            {{ t('validation.complexite.indisponible') }}
-          </p>
-          <form
-            class="complexite"
-            @submit.prevent="validerComplexite"
-          >
-            <select
-              v-model="choix"
-              :disabled="occupe"
-              :aria-label="t('validation.complexite.choisir')"
-            >
-              <option value="">
-                {{ t('validation.complexite.aucune') }}
-              </option>
-              <option
-                v-for="c in donnees.complexite.choix"
-                :key="c"
-                :value="c"
-              >
-                {{ libelleComplexite(c) }}
-              </option>
-            </select>
-            <button
-              type="submit"
-              :disabled="occupe || choix === ''"
-            >
-              {{ t('validation.complexite.valider') }}
-            </button>
-            <button
-              type="button"
-              :disabled="occupe"
-              @click="proposerComplexite"
-            >
-              {{ t('validation.complexite.proposer') }}
-            </button>
-          </form>
-        </details>
-      </template>
     </CarteRevue>
 
     <section
@@ -269,15 +226,46 @@ const seancesLiees = computed(() => {
       :data-testid="`porte-${p}-a-preparer`"
     >
       <h2>{{ t(ignoree(p) ? 'revue.porte.non_passee' : 'revue.porte.a_preparer', { porte: p.toUpperCase() }) }}</h2>
+      <p class="etat-porte">
+        {{ t(!ignoree(p) ? 'recueil.a_preparer.requise' : revues?.preparer.permis ? 'recueil.a_preparer.a_regulariser' : 'recueil.a_preparer.sautee') }}
+      </p>
       <button
-        v-if="!ignoree(p) && revues?.preparer.permis"
+        v-if="revues?.preparer.permis"
         type="button"
         :disabled="occupe"
         @click="preparer(p)"
       >
-        {{ t('revue.porte.preparer', { porte: p.toUpperCase() }) }}
+        {{ t(ignoree(p) ? 'recueil.a_preparer.regulariser' : 'revue.porte.preparer', { porte: p.toUpperCase() }) }}
       </button>
     </section>
+
+    <Dialogue
+      v-if="confirmationAvis !== null"
+      :titre="t('recueil.confirmer_avis.titre')"
+      @ferme="confirmationAvis = null"
+    >
+      <p>{{ t('recueil.confirmer_avis.texte') }}</p>
+      <p class="meta">
+        {{ t('recueil.confirmer_avis.initiative', { id }) }}<br>
+        {{ confirmationAvis.seance ? t('recueil.confirmer_avis.comite', { date: formaterDate(confirmationAvis.seance.date) }) : t('recueil.confirmer_avis.comite_aucun') }}
+      </p>
+      <template #pied>
+        <button
+          type="button"
+          @click="confirmationAvis = null"
+        >
+          {{ t('recueil.confirmer_avis.annuler') }}
+        </button>
+        <button
+          type="button"
+          class="principal"
+          data-testid="confirmer-avis"
+          @click="confirmerAvis"
+        >
+          {{ t('recueil.confirmer_avis.confirmer') }}
+        </button>
+      </template>
+    </Dialogue>
 
     <Carte
       v-if="revues"
@@ -396,7 +384,6 @@ const seancesLiees = computed(() => {
 .bas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
 .liste { width: 100%; border-collapse: collapse; }
 .liste td { padding: 0.4rem 0.25rem; border-bottom: 1px solid var(--bordure); }
-.complexite-form { display: inline-block; margin-left: 0.5rem; }
 .meta { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .erreur, .message { margin: 0; }
 .encours { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); color: var(--texte-secondaire); }
@@ -410,6 +397,7 @@ button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--
 button { cursor: pointer; }
 @media (max-width: 1100px) { .bas { grid-template-columns: 1fr; } }
 .a-preparer { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; border: 1px dashed var(--bordure); border-radius: var(--rayon); }
+.etat-porte { margin: 0; flex: 1; color: var(--texte-secondaire); }
 .a-preparer h2 { margin: 0; font-size: 1.05rem; }
 .a-preparer--ignoree { color: var(--texte-secondaire); opacity: 0.7; }
 .demander summary { cursor: pointer; font-weight: 600; }

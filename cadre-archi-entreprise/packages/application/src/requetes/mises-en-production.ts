@@ -1,5 +1,5 @@
 import {
-  bloqueePar, documentsManquants, err, etatRelease, ok, releaseDecidable, releaseInscriptible, TYPES_DOCUMENT_GOUVERNANCE,
+  bloqueePar, documentsManquants, err, etatRelease, ok, releaseDecidable, releaseInscriptible, TYPES_DOCUMENT_GOUVERNANCE, TYPES_DOCUMENT_MEP,
   type DateIso, type DecisionComite, type EtatRelease, type InstanceId, type IniId, type Initiative, type Instance, type Nc, type Passage, type Release, type Result, type TypeDocumentGouvernance,
   estPersonneDesignee,
 } from '@cadre/domaine'
@@ -84,7 +84,7 @@ const vueRelease = (i: Initiative, r: Release, ctx: { readonly seances: Readonly
   return {
     id: r.id, initiative: i.id, titreInitiative: i.titre, lot: r.lot, titreLot: lot?.titre ?? (r.lot === null ? null : r.lot), version: r.version, prevue: r.prevue, reelle: r.reelle, commentaire: r.commentaire,
     seance: passage?.seance ?? null, dateSeance: passage === undefined ? null : (ctx.seances.get(passage.seance)?.date ?? null), decision: passage?.decision ?? null,
-    documents: TYPES_DOCUMENT_GOUVERNANCE.map((type) => ({ type, fourni: i.documentsGouvernance[type] !== null })),
+    documents: TYPES_DOCUMENT_MEP.map((type) => ({ type, fourni: i.documentsGouvernance[type] !== null })),
     nc: passage?.nc ?? null,
     // Dans la vue d'une séance passée, l'état est celui de ce passage ; sinon celui de la release.
     etat: ctx.passage === undefined || ctx.passage === dernier ? etatRelease(r) : etatRelease({ passages: montre }),

@@ -11,7 +11,8 @@
     "dans_jours": "dans {n} jour | dans {n} jours",
     "il_y_a_jours": "il y a {n} jour | il y a {n} jours",
     "en_retard": "à rendre depuis {n} jour | à rendre depuis {n} jours",
-    "a_rendre_dans": "à rendre dans {n} jour | à rendre dans {n} jours"
+    "a_rendre_dans": "à rendre dans {n} jour | à rendre dans {n} jours",
+    "instance_animateur": "{instance} · animateur : {animateur}"
   },
   "options": {
     "titre": "Les options, côte à côte",
@@ -42,7 +43,29 @@
     "autres_n": "▸ {n} autre option calculée : abandonner une initiative | ▸ {n} autres options calculées : abandonner une initiative",
     "aucune": "Cette décision n'a pas d'options calculées.",
     "choisir": "Choisir l'option « {option} »",
-    "vide": "—"
+    "vide": "—",
+    "cadre": "Cadre",
+    "retirer": "Retirer l'option {option}",
+    "ajouter": "+ Ajouter une option",
+    "retirer_aide": "✕ retire une option (annulable, au moins deux restent) ; les lignes « Cadre » sont calculées et restent.",
+    "nouvelle": "Une phrase pour la nouvelle option",
+    "ajouter_bouton": "Ajouter",
+    "annuler": "Annuler",
+    "retiree": "Option « {option} » retirée.",
+    "annuler_retrait": "Annuler",
+    "erreur": "Les options n'ont pas pu être modifiées.",
+    "recommander": "Recommander",
+    "ajouter_critere": "+ Ajouter un critère",
+    "nouveau_critere": "Nom du critère",
+    "critere_simule": "Simulé dans la maquette : le critère n'est pas enregistré.",
+    "a_calculer": "Calculé à la décision",
+    "a_renseigner": "À renseigner",
+    "ligne_adr": {
+      "regles": "Règles d'architecture",
+      "technologies": "Technologies",
+      "applications": "Applications touchées",
+      "reversibilite": "Réversibilité"
+    }
   },
   "frise": {
     "titre": "Calendrier avec l'option choisie",
@@ -85,7 +108,19 @@
     "retirer_seance": "Retirer de la séance",
     "valider": "Rendre la décision",
     "erreur": "La décision n'a pas pu être rendue.",
-    "rendue_ok": "Décision rendue."
+    "rendue_ok": "Décision rendue.",
+    "issue": "Issue",
+    "issue_accepter": "Accepter l'option {option}",
+    "issue_reserves": "Accepter avec réserves",
+    "issue_refuser": "Refuser",
+    "issue_ajourner": "Ajourner",
+    "trancher": "Trancher pour l'option {option}",
+    "motif_issue": "Commentaire ou réserves (obligatoire pour « avec réserves » et « refuser »)",
+    "reserves_requises": "Le commentaire est obligatoire pour accepter avec réserves ou refuser.",
+    "adr_statut": "passe {id} en « Acceptée » et la date du jour",
+    "adr_techno": "ajoute la technologie retenue, avec sa position (« à adopter »)",
+    "adr_liens": "lie la décision à ses règles et à ses applications",
+    "adr_simule": "Seule la première ligne est appliquée aujourd'hui par le serveur ; les deux autres sont simulées dans la maquette."
   },
   "auto": {
     "deplace_demarrage": "déplace le démarrage de l'initiative d'un trimestre",
@@ -178,8 +213,8 @@
   "cellule": {
     "abandonnee": "Abandonnée",
     "inchange": "Inchangé",
-    "decale": "Décalé de {trimestres} trimestre(s) : {avant} → {apres}",
-    "avance": "Avancé de {trimestres} trimestre(s) : {avant} → {apres}",
+    "decale": "Décalé de {trimestres} trimestre : {avant} → {apres} | Décalé de {trimestres} trimestres : {avant} → {apres}",
+    "avance": "Avancé de {trimestres} trimestre : {avant} → {apres} | Avancé de {trimestres} trimestres : {avant} → {apres}",
     "montant": "{montant} k€ sur l'année",
     "non_chiffre": "Non chiffré",
     "depassement": "Dépassement de {montant} k€",
@@ -212,5 +247,53 @@
     "texte": "« {titre} » : option retenue, {option}.",
     "sans_option": "sans option structurée"
   },
-  "erreur_lecture": "Le geste de décision n'a pas pu être lu."
+  "erreur_lecture": "Le geste de décision n'a pas pu être lu.",
+  "entete": {
+    "proposer": "Proposer",
+    "proposer_d_abord": "Proposez d'abord le dossier",
+    "erreur_proposer": "La décision n'a pas pu être proposée.",
+    "au_fil_de_l_eau": "Les modifications s'enregistrent au fil de l'eau."
+  },
+  "avancement": {
+    "titre": "Avancement du dossier",
+    "resume": "{presents} sur {attendus} contrôles passés"
+  },
+  "initialiser": {
+    "titre": "Initialiser le dossier",
+    "au_choix": "au choix, tout reste modifiable",
+    "document": "Partir d'un document",
+    "document_aide": "Déposer la note ou le PPTX : Cadre en tire contexte et options",
+    "assistant": "Échanger avec l'assistant",
+    "assistant_aide": "Chat + fichier : « Proposer avec l'assistant »",
+    "main": "Saisir à la main",
+    "main_aide": "Une phrase par option suffit",
+    "simule": "Simulé dans la maquette : l'assistant ne tire pas encore les options d'un document pour cette décision. Saisissez-les à la main avec « Ajouter une option ».",
+    "num": "1"
+  },
+  "elements": {
+    "titre": "Éléments à recueillir",
+    "x_sur_n": "{x} sur {n}",
+    "fait": "fait",
+    "a_faire": "à faire",
+    "ligne": {
+      "decideur": "Décideur désigné",
+      "deux_options": "Au moins deux options",
+      "option_recommandee": "Option recommandée",
+      "effets_calculables": "Effets calculables",
+      "document": "Document de la décision"
+    },
+    "detail": {
+      "decideur": "Désigné",
+      "deux_options": "{n} option | {n} options",
+      "option_recommandee": "Choisie",
+      "effets_calculables": "Calculés par Cadre",
+      "document": "Lié"
+    },
+    "a_faire_decideur": "À désigner",
+    "a_faire_deux_options": "Ajouter une option (au moins deux)",
+    "a_faire_option_recommandee": "Recommander une option",
+    "a_faire_effets_calculables": "Un effet n'est pas calculable : précisez-le",
+    "a_faire_document": "Facultatif : lier ou déposer le document",
+    "num": "3"
+  }
 }

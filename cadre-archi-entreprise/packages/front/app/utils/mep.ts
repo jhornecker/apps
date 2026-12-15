@@ -3,9 +3,12 @@
  * `GET /instances/:seance/mises-en-production`). Le serveur calcule l'état des releases, le blocage et les gestes permis : le front les affiche tels quels.
  */
 
+/** Documents du comité de mise en production. */
 export const TYPES_DOCUMENT = ['hld', 'securite', 'conformite'] as const
+/** Documents de gouvernance d'une initiative : la note de cadrage (porte B) s'ajoute aux trois du comité. */
+export const TYPES_DOCUMENT_GOUVERNANCE = ['cadrage', 'hld', 'securite', 'conformite'] as const
 export const DECISIONS_COMITE = ['validee', 'rejetee', 'reportee'] as const
-export type TypeDocument = (typeof TYPES_DOCUMENT)[number]
+export type TypeDocument = (typeof TYPES_DOCUMENT_GOUVERNANCE)[number]
 export type DecisionComite = (typeof DECISIONS_COMITE)[number]
 /** État d'une release devant le comité, **calculé par le serveur** (RG-MEP-023). */
 export type EtatRelease = 'pas_inscrite' | 'a_valider' | DecisionComite

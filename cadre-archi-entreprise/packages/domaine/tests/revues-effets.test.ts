@@ -40,7 +40,7 @@ describe('porte B : go écrit le budget proposé (D19)', () => {
       figeLe: '2027-02-02', maturite: 'fermee', decision: DEC, optionRetenue: 'O1', nature: 'initiale', perimetre: { portee: 'initiative' }, avis: null,
       volet: { avant: { montant: 300_000, dureeTrimestres: 6 }, demande: { ecart: { montant: 40_000, dureeTrimestres: 1 } }, accorde: null, apres: { montant: 340_000, dureeTrimestres: 7 }, decision: 'valide' },
     })
-    expect(snap?.attendus.find((a) => a.code === 'chiffrage_ferme')).toEqual({ code: 'chiffrage_ferme', statut: 'fourni', auto: true, force: false })
+    expect(snap?.attendus.find((a) => a.code === 'macro_chiffrage')).toEqual({ code: 'macro_chiffrage', statut: 'fourni', auto: true, force: false })
     expect(snap?.attendus.some((a) => a.code === 'hld')).toBe(true)
   })
   it('go_reserves et go_partiel ont les effets d\'un go ; go_partiel écrit le montant accordé', () => {

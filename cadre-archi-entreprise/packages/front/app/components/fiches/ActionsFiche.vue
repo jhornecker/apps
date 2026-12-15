@@ -8,10 +8,16 @@ import { avecGestesDecision } from '~/utils/decision'
 import type { ValidationApi } from '~/utils/validation'
 import type { Geste } from '~/utils/notation'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import DialogueRouvrirPorte from '~/components/validation/DialogueRouvrirPorte.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useApiInstances } from '~/api/instances'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
-const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste }>()
+const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste; /** Geste « Rouvrir » d'une porte rendue (rangé sous « Autres actions »). */ rouvrirGeste?: (Geste & { decision: string | null }) | undefined }>()
 const emit = defineEmits<{ change: []; modifier: []; ouvrir: [onglet: string]; rendre: [] }>()
+const apiInstances = useApiInstances()
+const proposition = useEnvoi({ generique: 'geste_decision.entete.erreur_proposer' })
 const { t } = useI18n()
 const { etat } = useSession()
 const api = useApiObjets()
@@ -44,9 +50,20 @@ const actionDecider = computed(() => (decisionArbitrage.value && props.objet['ar
 /** Fiche unique (UX-E27-F04) : sur tous les objets, au plus un bouton plein, « Modifier », puis « Autres actions » qui contient le reste. */
 const groupee = computed(() => true)
 /** Arbitrage à rendre (UX-E29) : le bouton plein « Rendre la décision » est dans l'en-tête et mène au bloc de décision du bas de la fiche. */
-const arbitrageARendre = computed(() => decisionArbitrage.value && props.objet['arbitrage'] != null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') && etat.value.roles.includes('decideur'))
+const arbitrageARendre = computed(() => decisionArbitrage.value && props.objet['arbitrage'] != null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
 const versRendreArbitrage = (): void => { document.querySelector('[data-testid="rendre-decision"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 const ouverteDecision = computed(() => decisionPorte.value && props.rendreGeste !== undefined && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
+/**
+ * En-tête commun des décisions (porte, arbitrage, ADR ; PNG `dec-025-etats`) : brouillon = « Proposer » plein et « Rendre la décision » grisé (« Proposez d'abord le dossier ») ;
+ * proposée = « Rendre la décision » actif ; rendue = ni Proposer, ni Rendre, ni Modifier (« Rouvrir » passe sous « Autres actions »).
+ */
+const decisionDeGouvernance = computed(() => props.objet.type === 'decision' && ['porte', 'arbitrage', 'adr'].includes(String(props.objet['typeDecision'])))
+const decisionRendue = computed(() => decisionDeGouvernance.value && (props.objet.statut === 'acceptee' || props.objet.statut === 'rejetee'))
+const decisionBrouillon = computed(() => decisionDeGouvernance.value && props.objet.statut === 'brouillon')
+const decisionSoumise = computed(() => decisionDeGouvernance.value && props.objet.statut === 'soumise')
+const proposer = async (): Promise<void> => { if (await proposition.executer(() => apiInstances.soumettreDecision({ id: props.objet.id }))) emit('change') }
+const dialogueRouvrir = ref(false)
+const rouverte = (): void => { dialogueRouvrir.value = false; emit('change') }
 const prochaine = ref<'a' | 'b' | undefined>(undefined)
 const chargerProchaine = async (): Promise<void> => {
   if (!estInitiative.value) return
@@ -61,7 +78,7 @@ onMounted(chargerProchaine)
 watch(() => [props.objet.id, props.objet.statut], () => { void chargerProchaine() })
 const menuOuvert = ref(false)
 const choisir = (a: ActionConfig): void => { menuOuvert.value = false; void ouvrir(a) }
-const peutModifier = computed(() => (props.modifiable?.length ?? 0) > 0 && props.enEdition !== true)
+const peutModifier = computed(() => (props.modifiable?.length ?? 0) > 0 && props.enEdition !== true && !decisionRendue.value)
 const ouverte = ref<ActionConfig | undefined>(undefined)
 /** Décider : le formulaire porte les gestes annoncés par le serveur (UX-E08-F02, RG-VPB-06) ; s'ils manquent, le serveur refusera à l'envoi. */
 const ouvrir = async (a: ActionConfig): Promise<void> => {
@@ -101,8 +118,28 @@ const fait = (resultat?: unknown): void => {
     >
       {{ t('action.preparer_porte', { porte: prochaine.toUpperCase() }) }}
     </button>
+    <button
+      v-if="decisionBrouillon && !enEdition"
+      type="button"
+      class="principal"
+      :disabled="proposition.envoi.value"
+      data-testid="proposer-decision"
+      @click="proposer"
+    >
+      {{ t('geste_decision.entete.proposer') }}
+    </button>
+    <button
+      v-if="decisionBrouillon && !enEdition"
+      type="button"
+      class="grise"
+      aria-disabled="true"
+      :title="t('geste_decision.entete.proposer_d_abord')"
+      data-testid="rendre-grise"
+    >
+      {{ t('revue.decision.rendre') }}
+    </button>
     <BoutonGeste
-      v-if="ouverteDecision && rendreGeste && !enEdition"
+      v-if="ouverteDecision && decisionSoumise && rendreGeste && !enEdition"
       :geste="rendreGeste"
       :libelle="t('revue.decision.rendre')"
       principal
@@ -111,7 +148,7 @@ const fait = (resultat?: unknown): void => {
       @clic="emit('rendre')"
     />
     <button
-      v-if="arbitrageARendre && !enEdition"
+      v-if="arbitrageARendre && decisionSoumise && !enEdition"
       type="button"
       class="principal decision-rendre"
       data-testid="action-principale"
@@ -120,11 +157,20 @@ const fait = (resultat?: unknown): void => {
       {{ t('revue.decision.rendre') }}
     </button>
     <button
-      v-if="actionDecider && !enEdition"
+      v-if="actionDecider && decisionSoumise && !enEdition"
       type="button"
       class="principal decision-rendre"
       data-testid="action-principale"
       @click="ouvrir(actionDecider)"
+    >
+      {{ t('revue.decision.rendre') }}
+    </button>
+    <button
+      v-if="decisionSoumise && objet['typeDecision'] === 'adr' && !enEdition"
+      type="button"
+      class="principal decision-rendre"
+      data-testid="action-principale"
+      @click="versRendreArbitrage"
     >
       {{ t('revue.decision.rendre') }}
     </button>
@@ -165,6 +211,13 @@ const fait = (resultat?: unknown): void => {
             {{ t(`action.titre.${a.cle}`) }}
           </button>
         </li>
+        <li v-if="decisionRendue && rouvrirGeste && rouvrirGeste.decision !== null">
+          <BoutonGeste
+            :geste="rouvrirGeste"
+            :libelle="t('revue.porte_b.rouvrir')"
+            @clic="menuOuvert = false; dialogueRouvrir = true"
+          />
+        </li>
         <li
           v-if="$slots['autres']"
           class="autres-slot"
@@ -189,6 +242,13 @@ const fait = (resultat?: unknown): void => {
         {{ t(`action.titre.${a.cle}`) }}
       </button>
     </template>
+    <MessageErreur :message="proposition.erreur.value" />
+    <DialogueRouvrirPorte
+      v-if="dialogueRouvrir && rouvrirGeste && rouvrirGeste.decision !== null"
+      :decision="rouvrirGeste.decision"
+      @ferme="dialogueRouvrir = false"
+      @rouverte="rouverte"
+    />
     <FormulaireCommande
       v-if="ouverte"
       :key="ouverte.cle"
@@ -213,6 +273,8 @@ const fait = (resultat?: unknown): void => {
 .principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .principal:hover { color: var(--couleur-sur-accent); opacity: 0.9; }
 .autres { position: relative; }
+.grise { opacity: 0.55; cursor: not-allowed; }
+.grise:hover { border-color: var(--bordure); color: var(--texte); }
 .decision-rendre { background: var(--geste-decision); border-color: var(--geste-decision); color: var(--couleur-sur-statut); }
 .decision-rendre:hover { background: var(--geste-decision); color: var(--couleur-sur-statut); opacity: 0.9; }
 .menu { position: absolute; z-index: 5; top: 100%; right: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 14rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }

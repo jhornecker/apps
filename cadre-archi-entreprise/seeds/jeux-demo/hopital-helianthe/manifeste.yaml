@@ -459,8 +459,8 @@ fichiers:
     taille: 391
     sha256: 3b1ead741727135828e34f8b152497aedb0621b877e62be6e112aab36e2a8195
   - chemin: parametrage/portefeuilles.yaml
-    taille: 3206
-    sha256: 24d78c2b7e1759fbb1d08b1e339e4bb31747cd3191f5c4c84a1da5acadd377a2
+    taille: 3227
+    sha256: 07c6dce25e9bb01e8e3f430d375b852c33ccb1869912a443af50aa3cb465c993
   - chemin: regles/REG-DON-01.md
     taille: 740
     sha256: edff3dda065d5dbab9ebee741bd47aeba5bab64124f71ae703adad253143dab1

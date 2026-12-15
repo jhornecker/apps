@@ -30,7 +30,7 @@ describe('mises en production sur le jeu fictif', () => {
     expect(v.ncs[0]).toMatchObject({ bloquante: true, levee: false, intitule: 'Formulaire de conformité RGPD absent' })
     expect(v.bloqueePar).toBe(v.ncs[0]?.id)
     expect(v.releases[2]).toMatchObject({ inscriptible: false })
-    expect(v.documents.map((d) => [d.type, d.lien !== null])).toEqual([['hld', true], ['securite', true], ['conformite', false]])
+    expect(v.documents.map((d) => [d.type, d.lien !== null])).toEqual([['cadrage', false], ['hld', true], ['securite', true], ['conformite', false]])
     expect(v.alertes).toEqual(['documents_gouvernance_manquants'])
     expect(v.seances).toHaveLength(3)
   })

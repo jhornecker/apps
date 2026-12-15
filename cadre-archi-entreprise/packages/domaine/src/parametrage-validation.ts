@@ -88,7 +88,7 @@ const PORTE_A: ParametragePorte = {
 }
 const PORTE_B: ParametragePorte = {
   libelle: 'Lancement',
-  attendus: ['cadrage', 'chiffrage_ferme', 'valeur_declaree', 'hld', 'analyse_secu', 'lots', 'charge_transverse'],
+  attendus: ['macro_chiffrage', 'lots', 'charge_transverse', 'hld', 'analyse_secu', 'avis_da', 'complexite', 'cadrage'],
   issues: ['go', 'go_reserves', 'go_partiel', 'ajourne', 'no_go'],
   instance: 'comite_investissement',
   prerequis: 'avis_architecture',

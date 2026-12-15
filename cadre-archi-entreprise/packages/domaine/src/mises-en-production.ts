@@ -10,7 +10,9 @@ import { Personne, UrlHttps } from './objets/commun.ts'
 
 // --- Documents de gouvernance (RG-MEP-011 à 014) ---
 
-export const TYPES_DOCUMENT_GOUVERNANCE = ['hld', 'securite', 'conformite'] as const
+/** `cadrage` : la note de cadrage (porte B). Elle ne concerne pas la mise en production : `TYPES_DOCUMENT_MEP` garde les trois documents du comité. */
+export const TYPES_DOCUMENT_GOUVERNANCE = ['cadrage', 'hld', 'securite', 'conformite'] as const
+export const TYPES_DOCUMENT_MEP = ['hld', 'securite', 'conformite'] as const
 export const TypeDocumentGouvernance = z.enum(TYPES_DOCUMENT_GOUVERNANCE)
 export type TypeDocumentGouvernance = z.infer<typeof TypeDocumentGouvernance>
 
@@ -26,6 +28,7 @@ export const DocumentLie = z.strictObject({
 export type DocumentLie = z.infer<typeof DocumentLie>
 
 export const DocumentsGouvernance = z.strictObject({
+  cadrage: DocumentLie.nullable().default(null),
   hld: DocumentLie.nullable().default(null),
   securite: DocumentLie.nullable().default(null),
   conformite: DocumentLie.nullable().default(null),
@@ -33,8 +36,8 @@ export const DocumentsGouvernance = z.strictObject({
 export type DocumentsGouvernance = z.infer<typeof DocumentsGouvernance>
 
 /** Types de documents absents (dans l'ordre hld, sécurité, conformité) : alimente l'alerte `documents_gouvernance_manquants`, jamais bloquante. */
-export const documentsManquants = (documents: DocumentsGouvernance): readonly TypeDocumentGouvernance[] =>
-  TYPES_DOCUMENT_GOUVERNANCE.filter((t) => documents[t] === null)
+export const documentsManquants = (documents: DocumentsGouvernance): readonly (typeof TYPES_DOCUMENT_MEP)[number][] =>
+  TYPES_DOCUMENT_MEP.filter((t) => documents[t] === null)
 
 // --- Release (RG-MEP-021 à 024) ---
 

@@ -70,12 +70,8 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
       ]
     case 'instance':
       return []
-    case 'decision': {
-      const taches = Array.isArray(fiche.brut['taches']) ? (fiche.brut['taches'] as { statut: string }[]) : []
-      // Le compteur dit ce que l'onglet liste : décisions et transitions, puis tâches d'instruction (D5 : il ne comptait que les tâches à faire).
-      const trace = Array.isArray(fiche.brut['trace']) ? fiche.brut['trace'].length : 0
-      return [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: trace + taches.length }]
-    }
+    case 'decision':
+      return []
     default:
       return []
   }

@@ -141,6 +141,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :modifiable="fiche.modifiable"
         :en-edition="edition"
         :rendre-geste="decisionRevue.vue.value?.gestes.rendre"
+        :rouvrir-geste="decisionRevue.vue.value?.revue.gestes.rouvrir"
         @change="charger"
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"

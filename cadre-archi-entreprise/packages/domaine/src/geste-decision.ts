@@ -340,11 +340,13 @@ const ATTENDUS_ARCHI_PORTE_B = ['hld', 'analyse_secu'] as const
 
 export const dossierDePorte = (e: EntreeDossierPorte): { readonly presents: number; readonly attendus: number; readonly manquants: readonly string[] } => {
   const extras = e.type === 'b' ? ATTENDUS_ARCHI_PORTE_B.filter((c) => !e.recueil.includes(c)) : []
+  // Porte B explicite : la ligne « Revue Design Authority » (`avis_da`) du recueil est déjà la Design Authority passée : elle compte une seule fois, sous le nom `design_authority`.
+  const avisDansRecueil = e.recueil.includes('avis_da')
   const verifs: (readonly [string, boolean])[] = [
-    ...[...e.recueil, ...extras].map((code): readonly [string, boolean] => [code, e.fournis.has(code)]),
+    ...[...e.recueil, ...extras].map((code): readonly [string, boolean] => [code === 'avis_da' ? 'design_authority' : code, e.fournis.has(code)]),
     ['seance', e.seancePlanifiee],
     ['scenario', e.scenarios >= 1],
-    ...(e.designAuthorityExigee ? [['design_authority', e.designAuthorityPassee] as const] : []),
+    ...(e.designAuthorityExigee && !avisDansRecueil ? [['design_authority', e.designAuthorityPassee] as const] : []),
   ]
   const manquants = verifs.filter(([, ok]) => !ok).map(([code]) => code)
   return { presents: verifs.length - manquants.length, attendus: verifs.length, manquants }

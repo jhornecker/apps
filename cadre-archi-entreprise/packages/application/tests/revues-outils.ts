@@ -1,4 +1,4 @@
-import { DecisionId, InstanceId, IniId } from '@cadre/domaine'
+import { DecisionId, InstanceId, IniId, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT } from '@cadre/domaine'
 import { IdentiteMemoire } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
@@ -18,6 +18,27 @@ export const initiative = (surcharge: object = {}) =>
     ...surcharge,
   })
 
+/**
+ * Paramétrage où la porte B garde un attendu **à déclarer à la main** (`note_comite`) : le défaut n'en a plus (tout se calcule), mais un client peut en ajouter ;
+ * c'est ce qu'exercent les tests de `renseignerAttenduRevue`.
+ */
+type LecteurPortefeuilles = { lire(): Promise<{ parametrage: typeof PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT; erreur: string | null; source: 'fichier' | 'defaut' }> }
+export const avecAttenduManuel = <D extends object>(deps: D): D => {
+  const origine = (deps as { portefeuilles?: LecteurPortefeuilles }).portefeuilles
+  const lu = async () => origine?.lire() ?? { parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, erreur: null, source: 'defaut' as const }
+  return {
+    ...deps,
+    portefeuilles: {
+      ...origine,
+      lire: async () => {
+        const e = await lu()
+        const p = e.parametrage
+        return { ...e, parametrage: { ...p, portes: { ...p.portes, b: { ...p.portes.b, attendus: [...p.portes.b.attendus, 'note_comite'] } } } }
+      },
+    },
+  }
+}
+
 /** Séance fictive du comité d'investissement. */
 export const seance = (id: string = SEANCE, date = '2027-01-26', surcharge: object = {}) =>
   objets.revue({ id, typeInstance: 'comite_investissement', organe: null, date, titre: `Comité ${id}`, ...surcharge })
@@ -26,6 +47,13 @@ export const seance = (id: string = SEANCE, date = '2027-01-26', surcharge: obje
 export const mondeRevues = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand', ini: object = {}): Promise<Monde> => {
   const m = monde(roles, id)
   await m.poser(initiative(ini), seance(), seance(SEANCE_2, '2027-03-02'))
+  return m
+}
+
+/** Comme `mondeRevues`, avec la porte B qui garde un attendu à déclarer à la main. */
+export const mondeRevuesManuel = async (...a: Parameters<typeof mondeRevues>): Promise<Monde> => {
+  const m = await mondeRevues(...a)
+  Object.assign(m.deps, avecAttenduManuel(m.deps))
   return m
 }
 

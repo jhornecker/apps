@@ -13,6 +13,7 @@ import { z } from 'zod'
 const Geste = z.object({ permis: z.boolean(), raison: z.string().nullable() })
 const Lot = z.object({ id: LotIniId, titre: z.string() })
 const Perimetre = z.object({ portee: z.enum(['initiative', 'lots']), lots: z.array(Lot) })
+const SeancePossible = z.object({ id: InstanceId, typeInstance: TypeInstance, date: DateIso, statut: z.enum(['planifiee', 'ordre_du_jour_valide', 'tenue', 'close']), jours: z.number().int().nullable(), charge: z.object({ points: z.number().int(), minutes: z.number().int(), dureeMin: z.number().int() }) })
 const Seance = z.object({ id: InstanceId, typeInstance: TypeInstance, date: DateIso, statut: z.enum(['planifiee', 'ordre_du_jour_valide', 'tenue', 'close']), jours: z.number().int().nullable() })
 const Maturite = z.enum(MATURITES_CHIFFRAGE)
 
@@ -33,7 +34,7 @@ const AvisPrealable = z.object({
 
 export const SortieRevue = z.object({
   id: RevueIniId, type: TypeRevue, libelle: z.string(), etat: z.enum(ETATS_REVUE_ENGAGEMENT), perimetre: Perimetre, motif: MotifDemandeRevue.nullable(), precision: z.string().nullable(),
-  nature: NatureDemande, instance: TypeInstance, seance: Seance.nullable(), regularisation: z.boolean(), seancesPossibles: z.array(Seance), attendus: z.array(AttenduRevue),
+  nature: NatureDemande, instance: TypeInstance, seance: Seance.nullable(), regularisation: z.boolean(), seancesPossibles: z.array(SeancePossible), attendus: z.array(AttenduRevue),
   score: z.object({ fournis: z.number().int(), total: z.number().int(), pourcent: z.number() }),
   budgetPropose: BudgetProposeRevue.extend({ budgetChangeDepuis: z.boolean() }).nullable(),
   demandeProposee: z.strictObject({ total: LigneVolet, ecart: LigneVolet, mention: z.enum(['chiffrage_initiative', 'chiffrage_lots']).nullable() }).nullable(), voletBudget: VoletBudget.nullable(), horsDemande: z.array(Lot), instantane: InstantaneRevue.nullable(),

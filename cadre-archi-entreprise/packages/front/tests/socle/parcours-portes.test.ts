@@ -95,23 +95,11 @@ describe('dossier de décision : initialisation, scénarios proposés, « Propos
     await flushPromises()
     return w
   }
-  it('plus de texte « Simulé » ni de bouton « Enregistrer le dossier » : « Proposer » et la mention du fil de l\'eau', async () => {
+  it('plus de texte « Simulé » ni de bouton « Enregistrer le dossier » ; « Proposer » est monté dans l\'en-tête de la fiche', async () => {
     const w = await monter()
     expect(w.text()).not.toMatch(/Simulé|Enregistrer le dossier/)
-    expect(w.text()).toContain('Les modifications s\'enregistrent au fil de l\'eau.')
     expect(w.find('[data-testid="enregistrer-dossier"]').exists()).toBe(false)
-    await w.find('[data-testid="proposer-decision"]').trigger('click')
-    await flushPromises()
-    expect(transport.appels.find((a) => a.chemin === 'commandes/soumettreDecision')?.corps).toEqual({ id: 'DEC-037' })
-    expect(w.emitted('change')).toHaveLength(1)
-  })
-  it('geste refusé : le bouton est grisé et dit pourquoi, aucun appel', async () => {
-    const w = await monter({ 'decisions/DEC-037/geste': geste({ proposer: { permis: false, raison: 'decision_sans_texte' } }) })
-    const bouton = w.find('button[data-raison="decision_sans_texte"]')
-    expect(bouton.attributes('aria-disabled')).toBe('true')
-    expect(bouton.text()).toContain('Rédigez d\'abord le texte de la décision.')
-    await bouton.trigger('click')
-    expect(appels().some((a) => a.includes('soumettreDecision'))).toBe(false)
+    expect(w.find('[data-testid="proposer-decision"]').exists()).toBe(false)
   })
   it('l\'échange avec l\'assistant demande des scénarios (source échange) : rien n\'est écrit avant le clic', async () => {
     const proposition = { source: 'echange', degrade: false, scenarios: [

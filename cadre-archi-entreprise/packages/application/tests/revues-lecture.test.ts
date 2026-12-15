@@ -32,16 +32,31 @@ describe('lireRevues', () => {
     expect((await lire(m, ['porteur'], 'p.autre')).preparer.permis).toBe(false)
   })
 
+  it('séances possibles : la charge (points inscrits, minutes, durée de la séance) est servie', async () => {
+    const m = await mondeRevues()
+    await m.poser(
+      objets.adr({ id: 'ADR-041', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 1, dureeMin: 30, issue: null }] }),
+      objets.adr({ id: 'ADR-042', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 2, dureeMin: 45, issue: null }] }),
+      objets.adr({ id: 'ADR-043', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 3, dureeMin: null, issue: null }] }),
+    )
+    await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
+    const [revue] = (await lire(m)).revues
+    const duree = revue?.seancesPossibles.find((s) => s.id === SEANCE)?.charge.dureeMin
+    expect(revue?.seancesPossibles.find((s) => s.id === SEANCE)?.charge).toEqual({ points: 3, minutes: 75, dureeMin: duree })
+    expect(duree).toBeGreaterThan(0)
+    expect(revue?.seancesPossibles.find((s) => s.id !== SEANCE)?.charge).toMatchObject({ points: 0, minutes: 0 })
+  })
+
   it('une revue ouverte : séances possibles, avis préalable, attendus, gestes calculés par le serveur', async () => {
     const m = await mondeRevues()
     await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
     const [revue] = (await lire(m)).revues
     expect(revue).toMatchObject({
-      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 3, total: 7 },
+      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 1, total: 8 },
       avisPrealable: { etat: 'a_demander', position: null, seance: null }, perimetre: { portee: 'initiative', lots: [] }, decision: null, issue: null,
     })
     expect(revue?.seancesPossibles.map((s) => s.id)).toEqual(['INS-01', 'INS-02'])
-    expect(revue?.attendus.find((a) => a.code === 'cadrage')).toMatchObject({ auto: false, statut: 'non_demarre', forcer: null })
+    expect(revue?.attendus.find((a) => a.code === 'cadrage')).toMatchObject({ auto: true, statut: 'non_demarre', forcer: null })
     expect(revue?.attendus.find((a) => a.code === 'lots')).toMatchObject({ auto: true, statut: 'fourni' })
     // Le lecteur ne peut rien faire ; l'architecte peut tout, dossier compris.
     expect(revue?.gestes.modifier).toEqual({ permis: false, raison: 'role' })

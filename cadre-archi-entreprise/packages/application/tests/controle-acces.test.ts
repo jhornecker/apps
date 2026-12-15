@@ -68,6 +68,7 @@ import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiser
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf } from '../src/index.ts'
+import { avecAttenduManuel } from './revues-outils.ts'
 
 const ID = gap().id as ObjetId
 
@@ -571,7 +572,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   preparerRevue: async (i, j) => preparerRevue(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, type: 'a' }),
   modifierRevue: async (i, j) => modifierRevue(await avec(i, j, iniRevue(i)))({ id: INI, revue: REVUE, precision: 'Phase 1' }),
   retirerRevue: async (i, j) => retirerRevue(await avec(i, j, iniRevue(i)))({ id: INI, revue: REVUE, motif: 'Demandée par erreur' }),
-  renseignerAttenduRevue: async (i, j) => renseignerAttenduRevue(await avec(i, j, iniRevue(i)))({ id: INI, revue: 'INI-001-E2' as never, code: 'cadrage', statut: 'fourni' }),
+  renseignerAttenduRevue: async (i, j) => renseignerAttenduRevue(avecAttenduManuel(await avec(i, j, iniRevue(i))))({ id: INI, revue: 'INI-001-E2' as never, code: 'note_comite', statut: 'fourni' }),
   forcerAttendu: async (i, j) => forcerAttendu(await avec(i, j, iniRevue(i)))({ id: INI, revue: REVUE, code: 'archi_simple', motif: 'Réserves levées' }),
   demanderAvisArchitectureRevue: async (i, j) => demanderAvisArchitectureRevue(await avec(i, j, iniRevue(i)))({ id: INI, revue: REVUE }),
   proposerDecisionRevue: async (i, j) => proposerDecisionRevue(await avec(i, j, iniRevue(i)))({ revue: REVUE }),

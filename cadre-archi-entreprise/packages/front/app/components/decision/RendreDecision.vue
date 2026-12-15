@@ -20,6 +20,7 @@ type Action = { id: string; libelle: string; responsable: unknown; echeance: str
 const props = defineProps<{
   fiche: FicheVue; option: OptionGesteApi | null; peutRendre: boolean; /** L'animateur rend au nom du décideur (séance seulement). */ auNomDuDecideur: boolean; dossier: DossierDecisionApi | null; /** Empreintes lues avec le geste, renvoyées pour que le serveur refuse si quelque chose a changé. */ empreintes: Record<string, string>
   /** Séance dont l'ordre du jour est validé : la décision y est rendue ; sinon, hors séance. */ seance: string | undefined; seanceValidee: boolean
+  /** ADR : l'issue a quatre choix (accepter l'option, avec réserves, refuser, ajourner). */ adr?: boolean
 }>()
 const emit = defineEmits<{ rendue: []; retiree: [] }>()
 const { t } = useI18n()
@@ -82,18 +83,21 @@ const ajouter = async (): Promise<void> => {
 const { date: formaterDate } = useFormat()
 
 // --- Écritures réelles ---
-const exigeMotif = computed(() => props.option?.effet?.code === 'assumer' || props.option?.effet?.code === 'abandonner')
+type Issue = 'accepter' | 'reserves' | 'refuser'
+const issue = ref<Issue>('accepter')
+const exigeMotif = computed(() => (props.adr === true && issue.value !== 'accepter') || props.option?.effet?.code === 'assumer' || props.option?.effet?.code === 'abandonner')
 /** Suites gardées ou ajoutées à la main : envoyées avec la décision (les lignes décochées deviennent des tâches côté serveur). */
 const suites = (): { libelle: string; responsable: unknown; echeance: string }[] => aLaMain.value.filter((x) => !x.id.startsWith('auto-')).map((a) => ({ libelle: a.libelle, responsable: a.responsable, echeance: a.echeance }))
 const base = (): Record<string, unknown> => ({ id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }) })
 const rendre = async (): Promise<void> => {
   manquant.value = false
-  if (props.option === null) return
+  const refus = props.adr === true && issue.value === 'refuser'
+  if (props.option === null && !refus) return
   if (exigeMotif.value && motif.value.trim() === '') { manquant.value = true; return }
   const ok = await executer(async () => {
     // Une seule commande : la décision, ses effets et ses suites s'écrivent ensemble ou pas du tout.
     await apiInstances.rendreDecision({
-      id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }), optionRetenue: props.option?.id as string,
+      id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }), optionRetenue: refus ? 'aucune' : props.option?.id as string,
       ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }), retirees: [...decochees.value], taches: suites(), empreintes: props.empreintes,
     })
   })
@@ -122,6 +126,43 @@ const retirerSeance = async (): Promise<void> => {
       <h2>{{ t('geste_decision.rendre.titre') }}</h2>
       <span class="aide">{{ t('geste_decision.rendre.reserve') }}</span>
     </header>
+    <div
+      class="issues"
+      role="radiogroup"
+      :aria-label="t('geste_decision.rendre.issue')"
+    >
+      <span class="aide">{{ t('geste_decision.rendre.issue') }}</span>
+      <button
+        v-if="!adr"
+        type="button"
+        role="radio"
+        aria-checked="true"
+        class="choisie"
+        data-testid="issue-trancher"
+        :disabled="option === null"
+      >
+        {{ t('geste_decision.rendre.trancher', { option: option?.titre ?? '' }) }}
+      </button>
+      <button
+        v-for="i in (adr ? (['accepter', 'reserves', 'refuser'] as const) : [])"
+        :key="i"
+        type="button"
+        role="radio"
+        :aria-checked="issue === i"
+        :class="{ choisie: issue === i }"
+        :data-testid="`issue-${i}`"
+        @click="issue = i"
+      >
+        {{ t(`geste_decision.rendre.issue_${i}`, { option: option?.titre ?? '' }) }}
+      </button>
+      <button
+        type="button"
+        :disabled="envoi || !peutRendre"
+        @click="ajourner"
+      >
+        {{ t('geste_decision.rendre.issue_ajourner') }}
+      </button>
+    </div>
     <div class="deux">
       <div>
         <span class="aide">{{ t('geste_decision.rendre.option') }}</span>
@@ -135,7 +176,7 @@ const retirerSeance = async (): Promise<void> => {
         </div>
       </div>
       <label>
-        <span class="aide">{{ t('geste_decision.rendre.motif') }}</span>
+        <span class="aide">{{ t(adr ? 'geste_decision.rendre.motif_issue' : 'geste_decision.rendre.motif') }}</span>
         <textarea
           v-model="motif"
           rows="2"
@@ -146,12 +187,30 @@ const retirerSeance = async (): Promise<void> => {
           v-if="manquant"
           class="alerte"
           role="alert"
-        >{{ t('geste_decision.rendre.motif_requis') }}</span>
+        >{{ t(adr ? 'geste_decision.rendre.reserves_requises' : 'geste_decision.rendre.motif_requis') }}</span>
       </label>
     </div>
     <h3>{{ t('geste_decision.rendre.suites') }}</h3>
     <div class="deux">
-      <div class="cs gris">
+      <div
+        v-if="adr"
+        class="cs gris"
+        data-testid="suites-adr"
+      >
+        <span class="t">{{ t('geste_decision.rendre.auto_titre') }}</span>
+        <ul class="auto-adr">
+          <li>{{ t('geste_decision.rendre.adr_statut', { id: fiche.id }) }}</li>
+          <li>{{ t('geste_decision.rendre.adr_techno') }}</li>
+          <li>{{ t('geste_decision.rendre.adr_liens') }}</li>
+        </ul>
+        <p class="aide">
+          {{ t('geste_decision.rendre.adr_simule') }}
+        </p>
+      </div>
+      <div
+        v-else
+        class="cs gris"
+      >
         <span class="t">{{ t('geste_decision.rendre.auto_titre') }}</span>
         <p
           v-if="(option?.automatiques.length ?? 0) === 0"
@@ -231,13 +290,6 @@ const retirerSeance = async (): Promise<void> => {
     <MessageErreur :message="erreur" />
     <div class="pied">
       <button
-        type="button"
-        :disabled="envoi || !peutRendre"
-        @click="ajourner"
-      >
-        {{ t('geste_decision.rendre.ajourner') }}
-      </button>
-      <button
         v-if="seance"
         type="button"
         :disabled="envoi"
@@ -248,7 +300,7 @@ const retirerSeance = async (): Promise<void> => {
       <button
         type="button"
         class="principal"
-        :disabled="envoi || !peutRendre || option === null"
+        :disabled="envoi || !peutRendre || (option === null && !(adr && issue === 'refuser'))"
         data-testid="rendre-valider"
         @click="rendre"
       >
@@ -276,6 +328,9 @@ h3 { margin: 0.3rem 0 0; font-size: 0.9375rem; }
 .qui, .quand { white-space: nowrap; font-size: 0.875rem; }
 .ajout { display: flex; gap: 0.4rem; }
 .alerte { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
+.auto-adr { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+.issues { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.issues .choisie { border: 2px solid var(--texte); font-weight: 600; }
 .pied { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }

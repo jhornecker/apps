@@ -5,14 +5,15 @@ import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import { TYPES_DOCUMENT, type DocumentApi, type TypeDocument } from '~/utils/mep'
+import { TYPES_DOCUMENT_GOUVERNANCE, type DocumentApi, type TypeDocument } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
- * Documents de la gouvernance d'une initiative : HLD, formulaire sécurité, formulaire de conformité (RGPD, etc.), chacun un lien vers un document externe que la
+ * Documents de la gouvernance d'une initiative : note de cadrage, HLD, formulaire sécurité, formulaire de conformité (RGPD, etc.), chacun un lien vers un document externe que la
  * design authority et le comité de mise en production valident. Un document manquant est signalé sans bloquer.
  */
 const props = defineProps<{ id: string }>()
+const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const api = useApiMep()
 const documents = ref<DocumentApi[]>([])
@@ -56,6 +57,7 @@ const enregistrer = async (): Promise<void> => {
     await api.definirDocumentGouvernance({ initiative: props.id, type: edition.value, url: url.value.trim(), libelle: libelle.value })
     edition.value = null
     await charger()
+    emit('change')
   } catch (e) {
     erreur.value = texteErreurMep(e, t, te)
   }
@@ -63,7 +65,10 @@ const enregistrer = async (): Promise<void> => {
 </script>
 
 <template>
-  <Carte :titre="t('fiche_archi.documents.titre')">
+  <Carte
+    id="documents-gouvernance"
+    :titre="t('fiche_archi.documents.titre')"
+  >
     <MessageErreur :message="erreurLecture" />
     <table class="docs">
       <thead>
@@ -81,7 +86,7 @@ const enregistrer = async (): Promise<void> => {
       </thead>
       <tbody>
         <tr
-          v-for="type in TYPES_DOCUMENT"
+          v-for="type in TYPES_DOCUMENT_GOUVERNANCE"
           :key="type"
           :data-type="type"
         >

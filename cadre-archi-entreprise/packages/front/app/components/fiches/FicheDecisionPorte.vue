@@ -10,10 +10,9 @@ import PanneauRendreDecision from './PanneauRendreDecision.vue'
 import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import IdLink from '~/components/socle/IdLink.vue'
-import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { FicheVue } from '~/utils/fiches/types'
 import { libellePersonne } from '~/utils/personnes'
-import { codesLots, estTranchee, listeDe } from '~/utils/revues-engagement'
+import { estTranchee } from '~/utils/revues-engagement'
 
 /**
  * Fiche d'une décision de revue dans le nouveau modèle (UX-E21, R1 puis R6) : ce qui est demandé, les options et le document, le volet « Validation budgétaire » en lecture,
@@ -22,9 +21,8 @@ import { codesLots, estTranchee, listeDe } from '~/utils/revues-engagement'
  */
 const props = defineProps<{ fiche: FicheVue; vue: DecisionRevueApi; /** Compteur incrémenté par le bouton « Rendre la décision » de l'en-tête : ouvre le panneau. */ rendre?: number }>()
 const emit = defineEmits<{ change: [] }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { date: formaterDate } = useFormat()
-const { formaterMontantK } = useFormatBudget()
 const api = useApiObjets()
 
 const revue = computed(() => props.vue.revue)
@@ -47,17 +45,9 @@ const rendue_ = (): void => { panneau.value = false; emit('change') }
 
 /** Option dont le volet suit les chiffres : la retenue après la décision, sinon la recommandée. */
 const optionVolet = computed(() => props.vue.options.find((o) => o.etat === 'retenue') ?? props.vue.options.find((o) => o.recommandee) ?? props.vue.options[0])
+/** Volet qui suit le scénario en cours (sa demande saisie), sinon celui de la décision : le serveur le calcule pour chaque option. */
+const voletCourant = computed(() => (rendue.value ? revue.value.instantane?.volet : (optionVolet.value === undefined ? undefined : props.vue.voletParOption[optionVolet.value.id]) ?? optionVolet.value?.volet ?? props.vue.volet))
 const demande = computed(() => optionVolet.value?.demande ?? props.vue.demande)
-const texteDemande = computed(() => {
-  const d = demande.value
-  const lotsTxt = d.perimetre.portee === 'initiative' ? t('revue.decision.lots_toute') : t(d.perimetre.lots.length === 1 ? 'revue.decision.lots_du' : 'revue.decision.lots_des', { liste: listeDe(codesLots(d.perimetre.lots), locale.value) })
-  const base = t(`revue.decision.demande.${revue.value.type}`, { lots: lotsTxt, initiative: props.vue.initiative.titre })
-  const m = d.ecart.montant === null ? '' : formaterMontantK(d.ecart.montant)
-  const duree = d.ecart.dureeTrimestres === null ? '' : t('revue.budget.trimestres', { n: d.ecart.dureeTrimestres }, d.ecart.dureeTrimestres)
-  if (m !== '' && duree !== '') return `${base} ${t('revue.decision.demande.montant_duree', { montant: m, duree })}`
-  if (m !== '') return `${base} ${t('revue.decision.demande.montant', { montant: m })}`
-  return duree === '' ? base : `${base} ${t('revue.decision.demande.duree', { duree })}`
-})
 const decideur = computed(() => libellePersonne(props.vue.decideur, props.vue.noms))
 const issues = computed(() => props.vue.choix.filter((c) => c.geste.permis && c.issue !== null).map((c) => c.issue as string))
 const pastilles = computed<readonly PastilleDepliable[]>(() => [
@@ -80,11 +70,6 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
       @change="emit('change')"
     />
 
-    <section class="bloc">
-      <h2>{{ t('revue.decision.demande_titre') }}</h2>
-      <p>{{ texteDemande }}</p>
-    </section>
-
     <OptionsDecision
       :vue="vue"
       :lots="lots"
@@ -93,8 +78,8 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
     />
 
     <VoletBudgetRevue
-      v-if="(rendue ? revue.instantane?.volet : vue.volet)"
-      :volet="(rendue ? revue.instantane?.volet : vue.volet)!"
+      v-if="voletCourant"
+      :volet="voletCourant"
       :perimetre="demande.perimetre"
       :hors-demande="optionVolet?.horsDemande"
       :issues="issues"
