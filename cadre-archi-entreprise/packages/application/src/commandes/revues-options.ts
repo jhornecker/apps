@@ -81,6 +81,9 @@ export const definirOptionsDecision =
     if (!lu.success) return err(invalide(lu.error))
     const e = lu.data
     return surDecision(deps, 'definirOptionsDecision', e.decision, async (decision, revue, auteur) => {
+      // La rallonge ne passe que par sa demande formelle (`demanderRallonge`) : ses options sont figées et nul autre arbitrage ne porte l'effet « rallonge ».
+      if (decision.rallonge !== null) return err(validation('options', 'options_de_rallonge_figees'))
+      if (e.options.some((o) => o.effet?.code === 'rallonge')) return err(validation('options.effet', 'effet_rallonge_reserve'))
       const saisies: SaisieOption[] = e.options.map((o) => ({ ...o }))
       const definies = definirOptions(decision, saisies)
       if (!definies.ok) return definies

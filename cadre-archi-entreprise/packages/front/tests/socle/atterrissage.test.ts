@@ -34,3 +34,11 @@ describe('atterrissage d\'une initiative (simulé)', () => {
     expect(ecartApresModulation(quatre(40), { T1: 0, T2: 20, T3: 20, T4: 20 }, 100)).toBe(0)
   })
 })
+
+describe('lireMontantK : euros entiers (relecture UX-E36)', () => {
+  it('« 2,01 » k€ donne 2010 € exactement, jamais 2010,0000000000002', async () => {
+    const { lireMontantK } = await import('~/utils/fiches/atterrissage')
+    expect(lireMontantK('2,01')).toBe(2010)
+    expect(Number.isInteger(lireMontantK('1,17'))).toBe(true)
+  })
+})

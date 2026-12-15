@@ -1,6 +1,6 @@
 import { etaler, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeRallonge, type Initiative } from '@cadre/domaine'
 import { z } from 'zod'
-import { roleSurObjet } from '../commandes/modifier-objet.ts'
+import { roleArchitecteOuPorteurDeLaSienne } from '../commandes/budget-initiative.ts'
 import { situationDe } from './atterrissage-calcul.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
@@ -27,7 +27,7 @@ const FINALS = ['cloturee', 'abandonnee']
 
 const geste = (i: Initiative, u: Utilisateur, action: Action, debut: Trimestre | null): GesteAtterrissage => {
   if (!PERMISSIONS[action].some((r) => u.roles.includes(r))) return { permis: false, raison: 'role' }
-  const surLesSiennes = u.roles.includes('architecte') || u.roles.includes('decideur') || roleSurObjet(i, u)
+  const surLesSiennes = u.roles.includes('architecte') || u.roles.includes('decideur') || roleArchitecteOuPorteurDeLaSienne(i, u)
   if (!surLesSiennes) return { permis: false, raison: 'role' }
   if (FINALS.includes(i.statut)) return { permis: false, raison: 'initiative_close' }
   if (debut === null) return { permis: false, raison: 'sans_trimestre' }

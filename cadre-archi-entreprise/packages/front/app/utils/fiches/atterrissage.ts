@@ -69,7 +69,7 @@ export const ecartApresModulation = (trimestres: readonly TrimestreAtterrissage[
 export const lireMontantK = (saisie: string | undefined): number | null | 'invalide' => {
   const v = (saisie ?? '').replaceAll(/\s/g, '').replace(',', '.')
   if (v === '') return null
-  return /^\d{1,9}(\.\d{1,2})?$/.test(v) ? Number(v) * 1_000 : 'invalide'
+  return /^\d{1,9}(\.\d{1,2})?$/.test(v) ? Math.round(Number(v) * 1_000) : 'invalide'
 }
 
 export type EtatTrimestre = 'clos' | 'en_cours' | 'a_venir'

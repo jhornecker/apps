@@ -7,7 +7,7 @@ import { empreinteObjet } from './empreinte.ts'
 import { appliquerAjustement } from './ajustement.ts'
 import { contexteDuGeste } from './etalement.ts'
 import { creerAvecId, prochainId, ecrireObjet, enEcriture, charger, noteAction, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
-import { roleSurObjet } from './modifier-objet.ts'
+import { roleArchitecteOuPorteurDeLaSienne } from './budget-initiative.ts'
 import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { situationDe } from '../requetes/atterrissage-calcul.ts'
@@ -73,7 +73,7 @@ export const demanderRallonge =
       const ini = await charger(deps.depot, e.id, 'initiative')
       if (!ini.ok) return ini
       const i = ini.valeur
-      if (!acces.valeur.roles.some((r) => r === 'architecte' || r === 'decideur') && !roleSurObjet(i, acces.valeur)) {
+      if (!acces.valeur.roles.some((r) => r === 'architecte' || r === 'decideur') && !roleArchitecteOuPorteurDeLaSienne(i, acces.valeur)) {
         deps.journal.refus({ utilisateur: auteur, usecase: 'demanderRallonge', raison: 'role_insuffisant', objet: i.id })
         return err({ code: 'non_autorise', usecase: 'demanderRallonge' })
       }
@@ -122,10 +122,18 @@ export const retirerRallonge =
     if (!lu.success) return err(validation('decision', 'valeur_invalide'))
     const acces = autoriser(deps, 'retirerRallonge', lu.data.decision)
     if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
     return enEcriture(async () => {
       const d = await charger(deps.depot, lu.data.decision, 'decision')
       if (!d.ok) return d
       if (d.valeur.rallonge === null) return err(validation('decision', 'pas_une_rallonge'))
+      const ini = await charger(deps.depot, d.valeur.rallonge.initiative, 'initiative')
+      if (!ini.ok) return ini
+      if (!acces.valeur.roles.some((r) => r === 'architecte' || r === 'decideur') && !roleArchitecteOuPorteurDeLaSienne(ini.valeur, acces.valeur)) {
+        deps.journal.refus({ utilisateur: acces.valeur.id, usecase: 'retirerRallonge', raison: 'role_insuffisant', objet: ini.valeur.id })
+        return err({ code: 'non_autorise', usecase: 'retirerRallonge' })
+      }
       if (d.valeur.statut !== 'soumise' && d.valeur.statut !== 'brouillon') return err({ code: 'etat_incompatible', id: d.valeur.id, statut: d.valeur.statut })
       const prete = await preparer(deps, { ...d.valeur, statut: 'depreciee' }, acces.valeur.id)
       if (!prete.ok) return prete

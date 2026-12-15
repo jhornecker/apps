@@ -93,7 +93,8 @@ const enregistrer = async (): Promise<void> => {
     for (const l of lignes.value) {
       const v = nombre(brouillon.value[l.libelle])
       const euros = typeof v === 'number' ? v : null
-      if (euros === l.consomme) continue
+      // Comparé au k€ affiché : un relevé à 40 400 € que l'on ne touche pas n'est pas réécrit à 40 000 €.
+      if (euros === l.consomme || (euros !== null && l.consomme !== null && Math.round(euros / 1_000) === Math.round(l.consomme / 1_000))) continue
       await api.releverConsomme({ id: props.id, empreinte: await empreinte(), trimestre: codes.value[l.libelle] ?? l.libelle, euros })
     }
   })
@@ -104,8 +105,14 @@ const enregistrer = async (): Promise<void> => {
 // --- Fenêtres ---
 const fenetre = ref<'modulation' | 'rallonge' | null>(null)
 const moduler = async (nouveaux: Record<string, number>): Promise<void> => {
+  // Seuls les trimestres réellement changés (au k€ affiché) partent : un simple « Valider » ne fige rien à une valeur arrondie.
+  const changes = Object.entries(nouveaux).filter(([lib, montant]) => {
+    const l = lignes.value.find((x) => x.libelle === lib)
+    return l === undefined || Math.round(montant / 1_000) !== Math.round(prevuEffectif(l) / 1_000)
+  })
+  if (changes.length === 0) return
   await executer(async () => {
-    await api.modulerTrimestres({ id: props.id, empreinte: await empreinte(), trimestres: Object.entries(nouveaux).map(([lib, montant]) => ({ trimestre: codes.value[lib] ?? lib, montant })) })
+    await api.modulerTrimestres({ id: props.id, empreinte: await empreinte(), trimestres: changes.map(([lib, montant]) => ({ trimestre: codes.value[lib] ?? lib, montant })) })
   })
   await apres()
 }

@@ -189,8 +189,9 @@ export const rendreDecision =
           suivante = assumerDependances(ini, autres, decision.id, aujourdhui)
           if (!aDependanceVers(ini, autres)) continue
         }
-        if (ecriture.rallonge !== undefined) {
-          const relevee = await releverEnveloppe(deps, suivante, ecriture.rallonge, decision.id)
+        // L'enveloppe ne se relève que pour une vraie demande de rallonge, du montant demandé (jamais celui lu sur l'option).
+        if (ecriture.rallonge !== undefined && decision.rallonge !== null) {
+          const relevee = await releverEnveloppe(deps, suivante, { montant: decision.rallonge.montant, capex: decision.rallonge.capex, opex: decision.rallonge.opex }, decision.id)
           if (!relevee.ok) return relevee
           suivante = relevee.valeur
         }

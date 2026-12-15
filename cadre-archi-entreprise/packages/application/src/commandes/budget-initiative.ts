@@ -47,10 +47,12 @@ export type Garde = {
 }
 
 /** Rôle sur l'initiative pour une garde : `roleSurObjet`, ou, avec `porteurTousStatuts`, architecte ou porteur de la sienne (porteur ou créateur) sans condition de statut. */
+/** Architecte, ou porteur (chef de projet ou créateur) de l'initiative, quel que soit son statut non final : la règle commune du consommé et de la rallonge. */
+export const roleArchitecteOuPorteurDeLaSienne = (i: Initiative, utilisateur: Utilisateur): boolean =>
+  utilisateur.roles.includes('architecte') || (utilisateur.roles.includes('porteur') && (estPersonneDesignee(i.porteur, utilisateur.id, utilisateur.idAnnuaire) || i.creePar === utilisateur.id))
+
 const rolePourGarde = (i: Initiative, utilisateur: Utilisateur, garde: Garde): boolean =>
-  garde.porteurTousStatuts === true
-    ? utilisateur.roles.includes('architecte') || (utilisateur.roles.includes('porteur') && (estPersonneDesignee(i.porteur, utilisateur.id, utilisateur.idAnnuaire) || i.creePar === utilisateur.id))
-    : roleSurObjet(i, utilisateur)
+  garde.porteurTousStatuts === true ? roleArchitecteOuPorteurDeLaSienne(i, utilisateur) : roleSurObjet(i, utilisateur)
 
 /**
  * Garde commune : rôle de la matrice, extension active, initiative chargée, rôle sur l'objet (architecte, ou porteur de la sienne),

@@ -4,6 +4,9 @@ import type { DecisionId, IniId, ObjetId, Result } from '@cadre/domaine'
 import { demanderRallonge, lireMontantsInitiative, ParametragePortefeuillesMemoire, releverConsomme, retirerRallonge } from '../src/index.ts'
 import { rendreDecision } from '../src/commandes/rendre-decision.ts'
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
+import { definirOptionsDecision } from '../src/commandes/revues-options.ts'
+import { rouvrirDecision } from '../src/commandes/rouvrir-decision.ts'
+import { IdentiteMemoire } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 // Rallonge (UX-E36, étape C3) : demande, accord (l'enveloppe monte, le trimestre en dépassement reste figé), refus, retrait. Montants fictifs.
@@ -111,5 +114,41 @@ describe('retirerRallonge', () => {
     ok(await retirerRallonge(deps(m))({ decision: d.id }))
     expect((await lu(m, d.id)).statut).toBe('depreciee')
     expect((await lecture(m)).gestes.demanderRallonge.permis).toBe(true)
+  })
+})
+
+describe('garde-fous de la relecture (UX-E36)', () => {
+  const comme = (m: Monde, id: string, ...roles: string[]) => ({ ...deps(m), identite: IdentiteMemoire.avecRoles(id, ...(roles as never[])) })
+
+  it('un porteur étranger ne retire pas la rallonge d\'une autre initiative ; le porteur de la sienne, oui, même en cours', async () => {
+    const m = await monter(['architecte', 'decideur'], [ini({ porteur: { annuaire: 'm.martin' }, statut: 'en_realisation' })])
+    await enDepassement(m)
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
+    expect(await retirerRallonge(comme(m, 'x.etranger', 'porteur'))({ decision: d.id })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    ok(await retirerRallonge(comme(m, 'm.martin', 'porteur'))({ decision: d.id }))
+    expect((await lu(m, d.id)).statut).toBe('depreciee')
+  })
+
+  it('un porteur d\'initiative en cours relève et demande une rallonge (même règle que les gestes de lecture)', async () => {
+    const m = await monter(['architecte', 'decideur'], [ini({ porteur: { annuaire: 'm.martin' }, statut: 'en_realisation' })])
+    const porteur = comme(m, 'm.martin', 'porteur')
+    ok(await releverConsomme(porteur)({ id: I, trimestre: '2026-T3', euros: 40_000 }))
+    ok(await demanderRallonge(porteur)({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
+  })
+
+  it('l\'effet « rallonge » ne se pose pas sur un autre arbitrage, et les options d\'une rallonge sont figées', async () => {
+    const m = await monter()
+    await enDepassement(m)
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
+    const options = [{ id: 'O1', titre: 'a', effet: { code: 'rallonge', initiative: I, jours: null, trimestres: null, montant: 999_999, capex: 0 } }, { titre: 'b' }]
+    expect(await definirOptionsDecision(deps(m) as never)({ decision: d.id, options } as never)).toMatchObject({ ok: false, erreur: { detail: 'options_de_rallonge_figees' } })
+  })
+
+  it('une rallonge accordée ne se rouvre pas (l\'enveloppe monterait deux fois)', async () => {
+    const m = await monter()
+    await enDepassement(m)
+    const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
+    ok(await rendre(m, d.id, 'O1'))
+    expect(await rouvrirDecision(deps(m))({ decision: d.id, motif: 'Encore' })).toMatchObject({ ok: false, erreur: { detail: 'rallonge_non_reouvrable' } })
   })
 })
