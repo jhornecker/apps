@@ -18,7 +18,7 @@ Pas d'ADR projet : les choix sont notés ici et dans `backlog/ux/UX-E36-consomme
 - **Constat** : le morceau C est **déjà presque entièrement réel** (commit `5985ec96`, `attendusDeriveRevue`) ; il manque le formulaire conformité. Les morceaux A, B (critères, deux options, figée, rouvrir) et D sont à écrire.
 - **Le code calcule et écrit, l'assistant propose** : l'atterrissage, la proposition « Étaler », sont calculés par le serveur ; les critères tirés d'un PPTX ne sont écrits qu'après un clic.
 - **Conversion** : aucun champ existant ne change de sens ; les champs nouveaux sont vides par défaut et omis du fichier tant qu'ils sont vides. Rien à convertir.
-- **Découpage** : 7 étapes (§ 7). Cinq questions au porteur (§ 8), posées une à la fois.
+- **Découpage** : 7 étapes (§ 7). Cinq questions au porteur (§ 8), toutes tranchées le 15 décembre : **LLD close**.
 
 ## 1. Inventaire de ce que la maquette simule
 
@@ -73,7 +73,7 @@ Calcul pur `etaler(trimestres, budget)` : l'écart courant est réparti **à par
 
 La proposition est **servie par la lecture** ; l'écrire reste un geste (`modulerTrimestres` avec les valeurs proposées, modifiables à la main avant l'envoi). Le serveur n'impose pas le total constant : une modulation à la main qui laisse un écart est acceptée et l'écart reste affiché (« Il reste 2 k€ »).
 
-La modulation ne change **que l'atterrissage** de l'initiative en V1, pas le phasage de l'exercice budgétaire (Q5).
+La modulation ne change **que l'atterrissage** de l'initiative, pas le phasage de l'exercice budgétaire (Q5 tranchée le 15 décembre).
 
 ### 2.3 Rallonge : une vraie décision
 
@@ -237,11 +237,11 @@ Aucune. Champs nouveaux vides par défaut et omis du fichier : `consomme`, `modu
 | --- | --- | --- |
 | C1 Domaine du consommé | `atterrissage.ts` (calcul, états, `etaler`), schémas `consomme` / `modulation`, rallonge sur ses trimestres dans le phasage | domaine : exemple 100 → 115, sous-consommation, arrondis, `nonAbsorbe`, phasage avec rallonge |
 | C2 Relevés et modulation | `releverConsomme`, `modulerTrimestres`, lecture `atterrissage`, droits | application : relevé remplace, trimestre futur refusé, modulation d'un trimestre relevé refusée, budget masqué |
-| C3 Rallonge | `demanderRallonge`, `retirerRallonge`, effet `rallonge` dans `rendreDecision` (après Q1) | application : accordée (115, écart 0), refusée, retirée, ajustement refusé = rien d'écrit |
+| C3 Rallonge | `demanderRallonge`, `retirerRallonge`, effet `rallonge` dans `rendreDecision`  | application : accordée (115, écart 0), refusée, retirée, ajustement refusé = rien d'écrit |
 | B1 Décision unique | critères, deux options, `decisionFigee` élargie, `rouvrirDecision` | domaine + application : figée sur toutes les écritures, retrait sous deux refusé, réouverture |
 | B2 Initialisation | `proposerScenariosDossier` élargi à l'ADR et à l'arbitrage (options et critères proposés) | adaptateur factice : sortie invalide, indisponible, critère retenu au clic |
-| D1 Porte B et rattachement | attendu `conformite`, `rattacherDecisionRevue`, refus `porte_sans_revue` (après Q4) | domaine + application : conformité, rattachement et refus |
-| F Front et relecture | front branché (simulations et `useConsommeSimule` retirés), signal de l'exercice (après Q2), scénario de maquette, captures ; relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | tests front des fichiers touchés, concordance avec les PNG |
+| D1 Porte B et rattachement | attendu `conformite`, `rattacherDecisionRevue`, refus `porte_sans_revue`  | domaine + application : conformité, rattachement et refus |
+| F Front et relecture | front branché (simulations et `useConsommeSimule` retirés), signal de l'exercice , scénario de maquette, captures ; relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | tests front des fichiers touchés, concordance avec les PNG |
 
 Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée après chaque étape, sans PR (le coordinateur réunit).
 
@@ -251,4 +251,6 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 - **Q2 — Afficher le dépassement projeté dans l'exercice budgétaire ?** **Tranchée (15 décembre)** : oui, en signal par portefeuille dans « Clôture et suivi », sans toucher aux enveloppes (§ 4.5).
 - **Q3 — Lignes « Cadre » de l'ADR.** **Tranchée (15 décembre)** : aucune ligne calculée ; un ADR n'a que des critères libres (§ 2.5).
 - **Q4 — Rattachement.** **Tranchée (15 décembre)** : seulement les portes non rendues ; une porte rendue sans revue reste en historique ; plus de création de porte sans revue (§ 2.8).
-- **Q5 — « Étaler » change-t-il le phasage de l'exercice ?** Proposé : non en V1, seulement l'atterrissage de l'initiative (§ 2.2).
+- **Q5 — « Étaler » change-t-il le phasage de l'exercice ?** **Tranchée (15 décembre)** : non, seulement l'atterrissage de l'initiative (§ 2.2).
+
+**Toutes les questions sont tranchées : LLD close, prête pour le développement (C1 à F), un serveur à la fois, sur feu vert du coordinateur.**

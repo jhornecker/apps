@@ -23,7 +23,7 @@ Porte B : documents de gouvernance cochés dès que leur lien existe, Design Aut
 ## Décisions
 
 - Règles du porteur (15 déc.) : dépassement ajouté à l'atterrissage (100 sur 4 × 25, un trimestre à 40 → 115) ; sous-consommation symétrique ; consommé saisi à la main en V1, import GTA plus tard ; deux sorties : « Étaler » (trimestres restants seulement, total constant) ou rallonge justifiée ; formulaire unique pour l'ADR et l'arbitrage, portes A et B inchangées ; critères libres en plus des lignes calculées ; au moins deux options ; modifiable tant que non rendue, ensuite seulement « Rouvrir ».
-- Questions Q1 à Q5 : voir LLD § 8 (posées une à la fois).
+- Q1 : une rallonge accordée augmente l'enveloppe de l'initiative ; l'engagé d'un trimestre reste figé sauf changement à la main. Q2 : dépassement projeté en signal par portefeuille dans « Clôture et suivi ». Q3 : pas de lignes Cadre pour un ADR, critères libres seulement. Q4 : rattachement des portes non rendues seulement, plus de porte sans revue. Q5 : « Étaler » ne change que l'atterrissage. LLD close (15 déc.).
 
 ## Règles de travail
 
