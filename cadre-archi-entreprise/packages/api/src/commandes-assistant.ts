@@ -15,9 +15,13 @@ export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   // Accès et rôles : la gestion des droits n'est pas une affaire de l'assistant.
   'inviterPersonne', 'retirerAccesPersonne', 'changerRolePersonne', 'definirPerimetre', 'definirCalendrier',
   // Éditeur de schéma C1/C2 (UX-E22) : gestes de l'écran (enregistrer les positions et la source, retirer la cible, demander une mise en page à l'IA), jamais ceux de l'assistant.
-  'enregistrerSchema', 'retirerCibleSchema', 'proposerMiseEnPageSchema',
+  'enregistrerSchema', 'retirerCibleSchema', 'proposerMiseEnPageSchema', 'reconstruireSchemaDepuisFichier',
+  // Schéma propre à une application (UX-E22-F08) : gestes de l'écran, jamais ceux de l'assistant.
+  'enregistrerSchemaApplication', 'proposerMiseEnPageSchemaApplication', 'reconstruireSchemaApplicationDepuisFichier',
   // Éditeur de circulation des données maîtres (UX-E23) : mêmes gestes de l'écran que l'éditeur de schéma.
   'enregistrerCirculation', 'retirerCibleCirculation', 'proposerMiseEnPageCirculation', 'reconstruireCirculationDepuisFichier',
+  // Geste de décision (UX-E29) : rendre une décision est le droit du décideur (ou de l'animateur en séance), jamais celui d'un assistant ; les lectures et propositions de l'écran n'écrivent rien.
+  'rendreDecision', 'comprendreOptionDecision', 'proposerOptionsDecision', 'proposerSuitesDecision', 'lireActionDecision',
 ]
 
 /**

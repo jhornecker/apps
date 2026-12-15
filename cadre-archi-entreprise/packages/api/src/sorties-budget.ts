@@ -1,4 +1,4 @@
-import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, SortieModificationCampagne as ModificationApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
+import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseTotalExercice, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, SortieModificationCampagne as ModificationApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
 import { ChiffresBudget, SituationRoadmap, EnteteBudget, NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { SortieNoms } from '@cadre/application'
 import { z } from 'zod'
@@ -61,6 +61,45 @@ export const ComplementsInitiativeSortie = z.strictObject({
 })
 
 export const SortieMontantsInitiative = z.object({ montants: MontantsSortie, empreinte: z.string(), complements: ComplementsInitiativeSortie })
+
+/** UX-E33-F01 : les totaux d'une initiative sur un exercice, calculés par Cadre (euros arrondis ; `accorde` nul tant que l'initiative n'est pas arbitrée). */
+export const SortieTotauxInitiative = z.strictObject({
+  unite: z.literal('EUR'),
+  initiative: IniId,
+  exercice: z.strictObject({ id: ExerciceId, titre: z.string() }),
+  periode: z.strictObject({ debut: Trimestre.nullable(), fin: Trimestre.nullable() }),
+  demande: z.strictObject({ total: z.number(), sousEnveloppes: z.array(z.strictObject({ libelle: z.string(), nature: z.string(), montant: z.number() })), accompagnement: z.number() }),
+  accorde: z.number().nullable(),
+  capex: z.number(),
+  opex: z.number(),
+  run: z.strictObject({ annuel: z.number(), debut: Trimestre.nullable() }).nullable(),
+  exerciceCourant: z.strictObject({ build: z.number(), run: z.number(), total: z.number() }),
+  anneesPrecedentes: z.number(),
+  consomme: z.null(),
+  consommeSuivi: z.literal(false),
+  statutBudget: z.strictObject({ code: StatutBudget, libelle: z.string() }).nullable(),
+})
+
+/** UX-E33-F02 : la synthèse budgétaire d'un portefeuille ; les chiffres sont nuls quand `budget` n'est pas `ok`. */
+export const SortieSynthesePortefeuille = z.strictObject({
+  code: CodeParametre,
+  libelle: z.string(),
+  exercice: z.strictObject({ id: ExerciceId, titre: z.string() }).nullable(),
+  unite: z.literal('EUR'),
+  budget: z.enum(['ok', 'non_autorise', 'sans_exercice', 'hors_exercice']),
+  enveloppe: z.number().nullable(),
+  arbitre: z.number().nullable(),
+  engage: z.number().nullable(),
+  projete: z.number().nullable(),
+  atterrissage: z.number().nullable(),
+  etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']).nullable(),
+  etatLibelle: z.string().nullable(),
+  reste: z.number().nullable(),
+  depassement: z.number().nullable(),
+  equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable(), trimestre: z.string(), ecartTrimestre: z.number().nullable() }).nullable(),
+  initiatives: z.array(z.strictObject({ statut: z.string(), libelle: z.string(), nombre: z.number().int() })),
+})
+export const SortieSynthesesPortefeuilles = z.array(SortieSynthesePortefeuille)
 
 export const SortieMontantsExercice = z.object({
   lignes: z.array(MontantsSortie.extend({ id: IniId, titre: z.string(), portefeuille: CodeParametre.nullable(), priorite: z.string().nullable() })),
@@ -170,6 +209,14 @@ export const SortieSynthesesCampagnes = z.strictObject({
   budget: ChiffresBudget, exercice: ExerciceId, disponible: z.number().nullable(), campagnes: z.array(SyntheseDeCampagne), atterrissage: AtterrissageExercice,
   aOuvrir: z.array(PeriodeAOuvrirLue), portefeuilles: z.array(LecturePortefeuille), dernierTraite: z.number().int().min(0).max(4), ordre: z.array(CampagneId),
 }) satisfies z.ZodType<SynthesesCampagnes>
+/** Total unique d'un exercice (enveloppe, disponible, arbitré, engagé, reste à affecter) avec ce que chaque chiffre mesure. */
+const Montant = z.number().nullable()
+export const SortieSyntheseExercice = z.strictObject({
+  exercice: z.strictObject({ id: ExerciceId, titre: z.string() }), unite: z.literal('EUR'),
+  enveloppeGlobale: Montant, fraisStructure: z.number(), runExistant: z.number(), reliquatsEngages: z.number(), disponible: Montant, enveloppesPortefeuilles: Montant, reserveNonAffectee: Montant,
+  arbitre: z.number(), engage: z.number(), projete: z.number(), etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']), etatLibelle: z.string(), resteAAffecter: Montant, depassement: z.number(),
+  sommeRestesPortefeuilles: Montant, portefeuillesEnDepassement: z.number().int(), definitions: z.record(z.string(), z.string()),
+}) satisfies z.ZodType<SyntheseTotalExercice>
 export const SortieSyntheseCampagnePeriode = z.strictObject({
   synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice, entete: EnteteBudget,
   bandeau: z.strictObject({ mois: z.number().int(), moisRestants: z.number().int().nullable(), passe: z.number().nullable(), initiatives: z.number().int().nullable(), ecartPart: z.number().nullable(), clotureEnFinExercice: z.boolean(), ventilation: VentilationAnnuelle.nullable(), ventilationPeriode: VentilationPeriode.nullable() }),

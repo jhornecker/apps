@@ -80,12 +80,12 @@ const retirer = (indice: number): void => emit('changer', props.lignes.filter((_
     </template>
     <template #cell-montant="{ ligne }">
       <ChampSaisie
-        :model-value="(ligne['montant'] as number)"
-        unite="€"
+        :model-value="(ligne['montant'] as number) / 1000"
+        unite="k€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="`${t('budget_ventile.lignes.montant')} · ${nomLigne(ligne as { libelle: string | null; indice: number })}`"
-        @valider="(v) => v !== null && remplacer(ligne['indice'] as number, { montant: Math.round(Number(v)) })"
+        @valider="(v) => v !== null && remplacer(ligne['indice'] as number, { montant: Math.round(Number(v) * 1000) })"
       />
     </template>
     <template

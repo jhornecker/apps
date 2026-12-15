@@ -21,7 +21,7 @@ export const formaterChamp = (c: ChampVue, o: OutilsFormat): string => {
   }
   switch (c.format) {
     case 'liste':
-      return Array.isArray(v) ? v.join(', ') : String(v)
+      return Array.isArray(v) ? v.map((x) => (c.code === undefined ? String(x) : code(String(x)))).join(', ') : String(v)
     case 'code':
       return code(String(v))
     case 'portefeuille':

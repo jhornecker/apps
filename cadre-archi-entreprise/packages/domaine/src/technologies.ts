@@ -29,6 +29,12 @@ export const niveauVersion = (v: Pick<DatesVersion, 'finSecurite' | 'sansCalendr
   return fin === null ? null : niveauFinDeSupport(fin, aujourdhui)
 }
 
+/**
+ * Fin atteinte **à la date du jour**, calculée à la lecture (jamais lue telle que stockée) : fin atteinte sans date, ou date de fin retenue (RG-TEC-03) dépassée.
+ * C'est la règle du niveau : vrai exactement quand `niveauVersion` vaut `hors_support`. Le drapeau stocké `finAtteinte` ne dit que « atteinte, date inconnue ».
+ */
+export const finAtteinteALaDate = (v: Pick<DatesVersion, 'finSecurite' | 'sansCalendrier' | 'finAtteinte'>, aujourdhui: string): boolean => niveauVersion(v, aujourdhui) === 'hors_support'
+
 type AvecLiens = { readonly liens: readonly Lien[] }
 export type VersionUtilisee = { readonly technologie: Technologie; readonly version: VersionTechnologie }
 
@@ -331,6 +337,7 @@ export const DetailTechnologie = z.strictObject({
   versions: z.array(z.strictObject({
     cycle: CycleTechnologie,
     finRetenue: DateIso.nullable(),
+    /** Calculé à la date du jour : fin atteinte sans date, ou fin retenue dépassée (`niveau` = `hors_support`). */
     finAtteinte: z.boolean(),
     niveau: NiveauFinDeSupport.nullable(),
     applications: z.array(z.strictObject({ id: AppId, titre: z.string() })),
@@ -347,7 +354,7 @@ export const detailTechnologie = (tech: Technologie, applications: readonly (Ave
     return {
       cycle: v.cycle,
       finRetenue: fin,
-      finAtteinte: finAtteinteSansDate(v),
+      finAtteinte: finAtteinteALaDate(v, aujourdhui),
       niveau: niveauVersion(v, aujourdhui),
       applications: applications.filter((a) => ids.has(a.id)).map((a) => ({ id: a.id as AppId, titre: a.titre })),
     }

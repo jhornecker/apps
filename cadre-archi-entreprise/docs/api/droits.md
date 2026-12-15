@@ -16,6 +16,7 @@
 | GET | `/applications/:id/adequacy/functional` | lecture | lireAdequationFonctionnelle | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/adequacy/functional/preview` | apercu | apercuAdequationFonctionnelle | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/adequacy/functional/rate` | commande | noterAdequationFonctionnelle | architecte |
+| POST | `/applications/:id/adequacy/mark-reviewed` | commande | marquerAdequationRevue | architecte |
 | GET | `/applications/:id/adequacy/summary` | lecture | lireSyntheseAdequation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/applications/:id/adequacy/technical` | lecture | lireAdequationTechnique | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/adequacy/technical/preview` | apercu | apercuAdequationTechnique | architecte, decideur, porteur, lecteur, responsable_production |
@@ -32,6 +33,9 @@
 | GET | `/applications/:id/rating/tab` | lecture | lireOngletNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/resolve-contradiction` | commande | trancherContradictionApplication | architecte |
 | POST | `/applications/:id/schema/export` | lecture | exporterSchemaApplication | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/applications/:id/schemas/:niveau` | commande | enregistrerSchemaApplication | architecte |
+| POST | `/applications/:id/schemas/:niveau/propose-layout` | commande | proposerMiseEnPageSchemaApplication | architecte |
+| POST | `/applications/:id/schemas/:niveau/rebuild-from-file` | commande | reconstruireSchemaApplicationDepuisFichier | architecte |
 | POST | `/applications/:id/select-proposals` | commande | retenirPropositionsNotation | architecte |
 | POST | `/applications/:id/select-ratings` | commande | retenirNotes | architecte |
 | GET | `/applications/:id/stack-matches` | lecture | lireCorrespondancesStack | architecte, decideur, porteur, lecteur, responsable_production |
@@ -74,6 +78,7 @@
 | GET | `/budget/fiscal-years/:id/roadmap` | lecture | lireRoadmapCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/fiscal-years/:id/rollover` | lecture | previsualiserPassageExercice | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/fiscal-years/:id/snapshots` | lecture | listerSnapshots | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/budget/fiscal-years/:id/summary` | lecture | lireSyntheseExercice | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/initiatives/:id/amounts` | lecture | lireMontantsInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/initiatives/:id/arbitration-note` | commande | definirAnnotationArbitrage | architecte, decideur, porteur |
 | GET | `/budget/initiatives/:id/arbitration-preview` | lecture | previsualiserArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
@@ -90,6 +95,7 @@
 | PATCH | `/budget/initiatives/:id/start` | commande | definirDemarrage | architecte, porteur |
 | PATCH | `/budget/initiatives/:id/status` | commande | definirStatutBudget | architecte, decideur |
 | PATCH | `/budget/initiatives/:id/sub-envelopes` | commande | definirSousEnveloppes | architecte, porteur |
+| GET | `/budget/initiatives/:id/totals` | lecture | lireTotauxInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/snapshots/:id/comparison` | lecture | comparerSnapshot | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/snapshots/:id/record` | lecture | previsualiserActe | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/snapshots/:id/record` | commande | acterSnapshot | architecte, decideur, porteur |
@@ -135,6 +141,12 @@
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/decisions/:id/assistant/propose-follow-ups` | commande | proposerSuitesDecision | architecte, decideur |
+| POST | `/decisions/:id/assistant/propose-options` | commande | proposerOptionsDecision | architecte, decideur |
+| POST | `/decisions/:id/assistant/read-action` | commande | lireActionDecision | architecte, decideur |
+| POST | `/decisions/:id/assistant/understand-option` | commande | comprendreOptionDecision | architecte, decideur |
+| GET | `/decisions/:id/geste` | lecture | lireGesteDecision | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/decisions/:id/render` | commande | rendreDecision | architecte, decideur |
 | POST | `/decisions/adr/:id/decide` | commande | deciderAdr | decideur |
 | POST | `/decisions/adr/:id/generate-review-pack` | commande | genererPackRevue | architecte |
 | POST | `/decisions/adr/:id/generate-slide` | commande | genererSlideDecision | architecte |
@@ -234,6 +246,7 @@
 | POST | `/initiatives/:source/dependencies` | commande | declarerDependance | architecte, porteur |
 | DELETE | `/initiatives/:source/dependencies/:cible` | commande | retirerDependance | architecte, porteur |
 | GET | `/initiatives/duplicates` | lecture | doublonsInitiatives | architecte, decideur |
+| GET | `/instances/:id/seance` | lecture | lireSeanceGeste | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/instances/:revue/invitation` | lecture | lireInvitationRevue | architecte |
 | GET | `/instances/:revue/proposals` | lecture | lirePropositionsRevue | architecte, decideur |
 | GET | `/instances/:revue/transcription` | lecture | lireTranscriptionRevue | architecte, decideur |
@@ -283,6 +296,8 @@
 | GET | `/portfolios` | lecture | lirePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/portfolios` | commande | creerPortefeuille | architecte |
 | PATCH | `/portfolios/:code` | commande | modifierPortefeuille | architecte |
+| GET | `/portfolios/:code/summary` | lecture | lireSynthesePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/portfolios/summaries` | lecture | lireSynthesePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/rating/estate` | lecture | lireNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/rating/export` | lecture | exporterNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/rating/request-proposals` | commande | demanderPropositionsNotation | architecte |
@@ -300,8 +315,10 @@
 | POST | `/reviews/:revue/apply-issues` | commande | appliquerIssuesRetenues | decideur |
 | POST | `/reviews/:revue/close` | commande | cloreRevue | architecte |
 | POST | `/reviews/:revue/draft-minutes` | commande | redigerCompteRendu | architecte |
+| POST | `/reviews/:revue/points/:decision` | commande | reglerPointSeance | architecte |
 | POST | `/reviews/:revue/propose-agenda` | commande | proposerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/propose-issues` | commande | proposerIssuesDepuisTranscription | architecte |
+| POST | `/reviews/:revue/start` | commande | demarrerSeance | architecte |
 | POST | `/reviews/:revue/validate-agenda` | commande | validerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/validate-proposals` | commande | validerPropositionsRevue | architecte |
 | POST | `/roadmap/export` | lecture | exporterRoadmap | architecte, decideur, porteur, lecteur, responsable_production |

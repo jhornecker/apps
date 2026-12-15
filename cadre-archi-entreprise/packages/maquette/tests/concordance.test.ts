@@ -417,6 +417,46 @@ const scenarioEditeurSchema = async (jouer: Joueur): Promise<Record<string, Repo
   return JSON.parse(JSON.stringify(reponses).replaceAll(/\d{4}-\d{2}-\d{2}/g, '<date>').replaceAll(/documents\/INI-\d+\/\d+\.md/g, '<chemin>')) as Record<string, Reponse>
 }
 
+/**
+ * Schéma propre à une application (UX-E22-F08) : lu avec l'onglet technique (`graphe.propres`), enregistré avec sa révision, conflit de version, refus,
+ * mise en page proposée (sans assistant : classique) et refus de l'import. Joué sur APP-002 ; dates neutralisées.
+ */
+const scenarioSchemaApplication = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const lire = async (role?: RoleJoue): Promise<Reponse> => {
+    const r = await jouer('GET', '/applications/APP-002/adequacy/technical', undefined, role)
+    if (r.statut !== 200) return r
+    const c = r.corps as { graphe: { propres: unknown }; gestes: { schema: unknown } }
+    return { statut: r.statut, corps: { propres: c.graphe.propres, geste: c.gestes.schema } }
+  }
+  const chemin = '/applications/APP-002/schemas/c2'
+  const boite = (cle: string, nom: string, type: string, x: number) => ({ cle, nom, type, description: '', application: null, technologies: '', x, y: 40 })
+  const contenu = {
+    elements: [boite('client', 'Client', 'personne', 40), boite('portail', 'Portail', 'application', 300), boite('base', 'Base', 'base', 560)],
+    relations: [{ de: 'client', vers: 'portail', libelle: 'Commande', technologie: 'HTTPS', mode: 'utilisation' }, { de: 'portail', vers: 'base', libelle: 'Lit', technologie: '', mode: null }],
+  }
+  const PNG = 'iVBORw0KGgoBAg=='
+  const reponses: Record<string, Reponse> = {}
+  reponses['lire_avant'] = await lire()
+  reponses['lecteur_lit_avant'] = await lire('lecteur')
+  reponses['enregistrer'] = await jouer('PATCH', chemin, { revision: 0, contenu })
+  reponses['enregistrer_conflit'] = await jouer('PATCH', chemin, { revision: 0, contenu })
+  reponses['lire_apres'] = await lire()
+  reponses['lecteur_lit_apres'] = await lire('lecteur')
+  reponses['lecteur_refuse_enregistrer'] = await jouer('PATCH', chemin, { revision: 1, contenu }, 'lecteur')
+  reponses['contenu_invalide'] = await jouer('PATCH', chemin, { revision: 1, contenu: { elements: [boite('client', 'Client', 'personne', 40)], relations: [] } })
+  reponses['application_inconnue'] = await jouer('PATCH', '/applications/APP-999/schemas/c2', { revision: 0, contenu })
+  reponses['niveau_inconnu'] = await jouer('PATCH', '/applications/APP-002/schemas/c9', { revision: 0, contenu })
+  reponses['entree_invalide'] = await jouer('PATCH', chemin, { revision: 1, contenu, face: 'cible' })
+  reponses['proposer'] = await jouer('POST', `${chemin}/propose-layout`, { contenu, consigne: 'De gauche à droite' })
+  reponses['lecteur_refuse_proposer'] = await jouer('POST', `${chemin}/propose-layout`, { contenu }, 'lecteur')
+  reponses['import_lecteur_refuse'] = await jouer('POST', `${chemin}/rebuild-from-file`, { fichier: PNG }, 'lecteur')
+  reponses['import_application_inconnue'] = await jouer('POST', '/applications/APP-999/schemas/c2/rebuild-from-file', { fichier: PNG })
+  reponses['import_entree_invalide'] = await jouer('POST', `${chemin}/rebuild-from-file`, { fichier: PNG, extra: 1 })
+  reponses['enregistrer_suivant'] = await jouer('PATCH', chemin, { revision: 1, contenu: { ...contenu, relations: [] } })
+  reponses['lire_fin'] = await lire()
+  return JSON.parse(JSON.stringify(reponses).replaceAll(/\d{4}-\d{2}-\d{2}/g, '<date>')) as Record<string, Reponse>
+}
+
 describe('concordance du faux serveur de la maquette et du vrai serveur', () => {
   it('mêmes refus pour les écritures des écrans Initiatives et Lots', async () => {
     const faux = await scenarioInitiatives(fauxServeur())
@@ -473,6 +513,30 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(c1?.noeuds.find((n) => n.application === 'APP-002')?.technologies).toBe('vue · node · postgresql')
     expect(c1?.noeuds.filter((n) => n.application !== null).length).toBeGreaterThanOrEqual(2)
     expect(c1?.liens.some((l) => l.mode !== null)).toBe(true)
+  })
+
+  it('schéma propre à une application (UX-E22-F08) : mêmes lectures, même enregistrement, même conflit, mêmes refus, même mise en page proposée', async () => {
+    const faux = await scenarioSchemaApplication(fauxServeur())
+    const vrai = await scenarioSchemaApplication(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    expect(vrai['lire_avant']).toMatchObject({ statut: 200, corps: { propres: { c1: null, c2: null }, geste: { permis: true } } })
+    expect(vrai['lecteur_lit_avant']).toMatchObject({ statut: 200, corps: { geste: { permis: false } } })
+    expect(vrai['enregistrer']).toMatchObject({ statut: 200, corps: { revision: 1, source: { origine: 'manuel', genese: { origine: 'faits' } } } })
+    expect(vrai['enregistrer_conflit']).toMatchObject({ statut: 409, corps: { erreur: { code: 'conflit_version', revision: 1 } } })
+    expect(vrai['lire_apres']).toMatchObject({ statut: 200, corps: { propres: { c1: null, c2: { revision: 1, fluxAbsents: [] } } } })
+    expect(vrai['lecteur_lit_apres']).toMatchObject({ statut: 200, corps: { propres: { c2: { revision: 1 } } } })
+    expect(vrai['lecteur_refuse_enregistrer']?.statut).toBe(403)
+    expect(vrai['contenu_invalide']?.statut).toBe(400)
+    expect(vrai['application_inconnue']?.statut).toBe(404)
+    expect(vrai['niveau_inconnu']?.statut).toBe(400)
+    expect(vrai['entree_invalide']?.statut).toBe(400)
+    expect(vrai['proposer']).toMatchObject({ statut: 200, corps: { degrade: true } })
+    expect(vrai['lecteur_refuse_proposer']?.statut).toBe(403)
+    expect(vrai['import_lecteur_refuse']?.statut).toBe(403)
+    expect(vrai['import_application_inconnue']?.statut).toBe(404)
+    expect(vrai['enregistrer_suivant']).toMatchObject({ statut: 200, corps: { revision: 2 } })
+    expect(vrai['lire_fin']).toMatchObject({ corps: { propres: { c2: { revision: 2, derniereVersion: { genese: { origine: 'faits' }, origine: 'manuel' } } } } })
   })
 
   it('même statut d\'orpheline fourni par le serveur sur la fiche d\'une capacité, avant et après rattachement', async () => {

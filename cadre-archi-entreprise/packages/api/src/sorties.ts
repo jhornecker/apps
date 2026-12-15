@@ -1,6 +1,6 @@
 import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
 import { SortieNoms, LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
-import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, TypeRevue, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
+import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, NiveauFinDeSupport, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, TypeRevue, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieRevues } from './routes-revues-sorties.ts'
 
@@ -14,7 +14,7 @@ const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statu
 const ResumeModifiable = Resume.extend({ statutsAtteignables: z.array(z.string()) })
 
 /** Résumé d'objet ; un enjeu porte son code calculé (S1, O1.1). */
-const ResumeAvecCode = Resume.extend({ code: z.string().optional() })
+const ResumeAvecCode = Resume.extend({ code: z.string().optional(), /** Trouvé par un synonyme du client : `V360 → CRM` (UX-E33-F03). */ via: z.string().optional() })
 
 export const SortieResumes = z.array(ResumeAvecCode)
 
@@ -24,6 +24,9 @@ export const SortieReferences = z.array(
 ) satisfies z.ZodType<readonly ResumeReference[]>
 
 const ResumeCapacite = z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite, statut: StatutCapacite })
+
+/** Fin de support d'une application (liste et fiche) : calculée par le serveur à la date du jour, depuis la version de technologie. */
+const SortieFinSupport = z.object({ le: DateIso.nullable(), atteinte: z.boolean(), niveau: NiveauFinDeSupport.nullable(), niveauLibelle: z.string().nullable(), technologie: z.object({ id: z.string(), titre: z.string() }).nullable() })
 
 export const SortieFiche = z.object({
   objet: Objet,
@@ -39,9 +42,18 @@ export const SortieFiche = z.object({
   calcules: z.object({ chargeInterneJh: z.number().optional(), taille: TailleMacro.optional(), accompagnementPct: z.number().optional() }).nullable(),
   maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE).nullable(),
   qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
+  finDeSupport: SortieFinSupport.nullable(),
 }) satisfies z.ZodType<Fiche>
 
-export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()) })) satisfies z.ZodType<readonly LigneListe[]>
+/** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */
+const SignalLigne = z.discriminatedUnion('code', [
+  z.object({ code: z.literal('en_retard'), motif: z.enum(['echeance_depassee', 'lot_en_retard']), depuis: Trimestre, lot: LotIniId.optional() }),
+  z.object({ code: z.literal('hors_support') }),
+  z.object({ code: z.literal('porte_bloquee'), motif: z.enum(['ajournee', 'decision_bloquante', 'avis_manquant']), decision: z.string().optional() }),
+  z.object({ code: z.literal('sans_initiative_active') }),
+])
+
+export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()), signaux: z.array(SignalLigne).optional(), finSupport: SortieFinSupport.optional() })) satisfies z.ZodType<readonly LigneListe[]>
 
 export const SortieFlash = z.object({
   indicateurs: z.object({

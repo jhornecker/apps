@@ -192,7 +192,7 @@ export const lireMatriceAdherences =
       d.cibleInitiative !== null && d.cibleInitiative !== d.sourceInitiative && ids.has(d.sourceInitiative) && ids.has(d.cibleInitiative)
         ? [{
             source: d.source, sourceInitiative: d.sourceInitiative, cible: d.cible, cibleResolue: d.cibleResolue, cibleInitiative: d.cibleInitiative, criticite: d.criticite, nature: d.nature,
-            etat: d.etat, nonTenue: (d.etat === 'non_tenue' || d.etat === 'en_retard'),
+            etat: d.etat, nonTenue: d.alerte !== null,
             conflitPriorite: d.criticite === 'bloquante' && conflitDePriorite(priorites, d.sourceInitiative, d.cibleInitiative),
           }]
         : [],

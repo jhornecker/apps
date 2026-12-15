@@ -22,5 +22,7 @@ export const useExtensions = () => {
     }
   }
   const actives = computed<readonly string[]>(() => etat.value ?? [])
-  return { actives, charger, active: (extension: string): boolean => actives.value.includes(extension) }
+  /** Vrai une fois la lecture faite (réussie ou non) : le menu attend ce moment pour ne pas s'afficher d'abord réduit, puis complet. */
+  const chargees = computed(() => etat.value !== null)
+  return { actives, chargees, charger, active: (extension: string): boolean => actives.value.includes(extension) }
 }

@@ -9,6 +9,7 @@ import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue
 import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
 import ScoreCardInitiative from '~/components/fiches/ScoreCardInitiative.vue'
+import Indicateur from '~/components/socle/Indicateur.vue'
 import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import type { ParentCapacite } from '~/utils/capacites-ajout'
 import { afficheEnArbre } from '~/utils/environnement'
@@ -54,6 +55,11 @@ const attributsInitiative = computed(() => {
   const tous = calendrier.value === '' ? lignes : [...lignes.slice(0, i + 1), aMettre, ...lignes.slice(i + 1)]
   return tous.map((l) => (l.nom !== null && l.annuaire ? { ...l, texte: l.nom } : l))
 })
+/** Règle et non-conformité : les faits courts passent en tuiles (4 au plus, comme sur les autres fiches) ; la carte garde le reste. */
+const TUILES_PAR_TYPE: Readonly<Record<string, readonly string[]>> = { regle: ['verification', 'origine', 'version'], nc: ['responsable', 'echeance'], decision: ['decideur', 'dateDecision', 'validePar'] }
+const clesTuiles = computed(() => TUILES_PAR_TYPE[props.fiche.type] ?? [])
+const tuiles = computed(() => props.fiche.attributs.filter((a) => clesTuiles.value.includes(a.cle) && formater(a) !== '').map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), valeur: formater(a) })))
+const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle)))
 /** Le titre de la carte dit déjà « Description » : un titre identique en tête du texte n'est pas répété. */
 const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')
 </script>
@@ -162,6 +168,18 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
         </dl>
       </Carte>
     </div>
+    <div
+      v-if="!edition && tuiles.length > 0"
+      class="tuiles"
+      data-testid="tuiles-fiche"
+    >
+      <Indicateur
+        v-for="x in tuiles"
+        :key="x.cle"
+        :libelle="x.libelle"
+        :valeur="x.valeur"
+      />
+    </div>
     <Carte
       v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && fiche.corps"
       :titre="t('fiche.synthese.corps')"
@@ -173,12 +191,12 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       class="bloc"
     >
       <Carte
-        v-if="!edition && fiche.attributs.length > 0"
+        v-if="!edition && attributsCarte.length > 0"
         :titre="t('fiche.synthese.attributs')"
       >
         <dl class="attributs">
           <template
-            v-for="a in fiche.attributs"
+            v-for="a in attributsCarte"
             :key="a.cle"
           >
             <dt>{{ t(`fiche.champ.${a.cle}`) }}</dt>
@@ -248,6 +266,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
 <style scoped>
 .synthese { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .lien-historique { margin: 0; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
 .bloc { display: grid; gap: 1.25rem; }
 .deuxcol { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
 .attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }

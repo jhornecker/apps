@@ -3,6 +3,9 @@ import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
+import { demarrerSeance, reglerPointSeance } from './commandes/seances.ts'
+import { rendreDecision } from './commandes/rendre-decision.ts'
+import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from './commandes/assistant-geste.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
 import { accepterNcParAdr, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { rattacherCapacite } from './commandes/rattacher-capacite.ts'
@@ -38,6 +41,8 @@ import { chargerJeuDonnees } from './commandes/jeu-donnees/charger-jeu-donnees.t
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { ok } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
+import { lireSyntheseExercice } from './requetes/synthese-exercice.ts'
+import { lireSynthesePortefeuilles } from './requetes/synthese-portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
 import { definirAnnotationArbitrage, definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
@@ -63,7 +68,7 @@ import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
-import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
+import { lireMontantsInitiative, lireTotauxInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
 import { decrireTypeSaisie } from './requetes/decrire-type.ts'
@@ -71,6 +76,7 @@ import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import { marquerInitiativeLivree, proposerComplexite, validerComplexite } from './commandes/validation.ts'
 import { lireValidation } from './requetes/validation.ts'
 import { lireGestesDecision } from './requetes/gestes-decision.ts'
+import { lireGesteDecision, lireSeanceGeste } from './requetes/geste-decision.ts'
 import { preparerDossierRevue } from './commandes/dossier-porte.ts'
 import { composerRevues } from './commandes/revues-composition.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
@@ -130,6 +136,7 @@ import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, qualifierDepuisEdb } from './commandes/assistant.ts'
 import { proposerMiseEnPageSchema } from './commandes/schemas-mise-en-page.ts'
 import { reconstruireSchemaDepuisFichier } from './commandes/schemas-import.ts'
+import { enregistrerSchemaApplication, proposerMiseEnPageSchemaApplication, reconstruireSchemaApplicationDepuisFichier } from './commandes/schemas-application.ts'
 import { enregistrerSchema, genererSchema, regenererSchema, retirerCibleSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
 import { importerTranscription } from './commandes/transcription.ts'
@@ -143,7 +150,7 @@ import { proposerDecisionsComparables } from './commandes/jurisprudence-assistan
 import { lireSchema } from './requetes/schema.ts'
 import { err, type Result } from '@cadre/domaine'
 import { validation, type ErreurCommande } from './commandes/commun.ts'
-import { creerRegistre } from './chat/registre.ts'
+import { combinerRegistres, creerRegistre } from './chat/registre.ts'
 import { creerOutilProposerCommande } from './chat/outils-commande.ts'
 import { confirmerCommande, type ExecuterCommande } from './commandes/chat-commande.ts'
 import { simulerAvec, type ResultatSimulation } from './simulation/jouer.ts'
@@ -174,6 +181,7 @@ import { exporterSchemaApplication } from './requetes/exporter-schema-applicatio
 import { importerGrapheMarkdownApplication, modifierGrapheApplication, trancherContradictionApplication, validerGrapheApplication } from './commandes/graphe-application.ts'
 import { noterAdequationFonctionnelle, noterAdequationTechnique } from './commandes/noter-adequation.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
+import { marquerAdequationRevue } from './commandes/marquer-adequation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
 import { creerDonneeMaitre } from './commandes/creer-donnee-maitre.ts'
@@ -214,7 +222,9 @@ import type { DepsApplication } from './deps-application.ts'
 export const composerUseCases = (deps: DepsApplication) => {
   const base = composerBase(deps)
   // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
-  const registre = deps.registreOutils ?? creerRegistre(base, extensionsActives(deps))
+  // Avec les tools du MCP, l'assistant garde du registre en processus les seuls outils sans équivalent (`OUTILS_GARDES_AVEC_MCP`).
+  const local = creerRegistre(base, extensionsActives(deps))
+  const registre = deps.registreOutils === undefined ? local : combinerRegistres(deps.registreOutils, local)
   // Cas d'usage appelés à la confirmation : chaque écriture porte la trace de la saisie de l'assistant (`canal`, `saisie`, UX-E13-L1).
   const casTraces = (trace: TraceSaisie) => composerBase({ ...deps, depot: tracerSaisie(deps.depot, trace) })
   // Le « oui » tapé : le code confirme la proposition en attente (création ou modification), canal `saisie`, sans appeler le modèle.
@@ -318,6 +328,8 @@ const composerBase = (deps: DepsApplication) => {
     definirParametresPortefeuilleExercice: definirParametresPortefeuilleExercice(deps),
     definirFonctionTransverse: definirFonctionTransverse(deps),
     lireMontantsInitiative: lireMontantsInitiative(deps),
+    lireTotauxInitiative: lireTotauxInitiative(deps),
+    lireSynthesePortefeuilles: lireSynthesePortefeuilles(deps),
     listerMontantsExercice: listerMontantsExercice(deps),
     definirSousEnveloppes: definirSousEnveloppes(deps),
     definirRunInitiative: definirRunInitiative(deps),
@@ -336,6 +348,7 @@ const composerBase = (deps: DepsApplication) => {
     previsualiserResteAFaire: previsualiserResteAFaire(deps),
     // Synthèses de campagne et atterrissage (UX-E04-F13)
     listerSynthesesCampagnes: listerSynthesesCampagnes(deps),
+    lireSyntheseExercice: lireSyntheseExercice(deps),
     lireSyntheseCampagne: lireSyntheseCampagne(deps),
     previsualiserCloture: previsualiserCloture(deps),
     previsualiserOuvertureCampagne: previsualiserOuvertureCampagne(deps),
@@ -429,6 +442,8 @@ const composerBase = (deps: DepsApplication) => {
     // Validation : revues d'engagement (portes A et B, revues intermédiaires), complexité (L4-E10, UX-E21)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),
+    lireGesteDecision: lireGesteDecision(deps),
+    lireSeanceGeste: lireSeanceGeste(deps),
     proposerComplexite: proposerComplexite(deps),
     validerComplexite: validerComplexite(deps),
     marquerInitiativeLivree: marquerInitiativeLivree(deps),
@@ -496,10 +511,14 @@ const composerBase = (deps: DepsApplication) => {
     retenirVerdictsProposesApplication: retenirVerdictsProposesApplication(deps),
     ecarterVerdictProposeApplication: ecarterVerdictProposeApplication(deps),
     exporterSchemaApplication: exporterSchemaApplication(deps),
+    enregistrerSchemaApplication: enregistrerSchemaApplication(deps),
+    proposerMiseEnPageSchemaApplication: proposerMiseEnPageSchemaApplication(deps),
+    reconstruireSchemaApplicationDepuisFichier: reconstruireSchemaApplicationDepuisFichier(deps),
     importerGrapheMarkdownApplication: importerGrapheMarkdownApplication(deps),
     trancherContradictionApplication: trancherContradictionApplication(deps),
     validerGrapheApplication: validerGrapheApplication(deps),
     marquerNotationRevue: marquerNotationRevue(deps),
+    marquerAdequationRevue: marquerAdequationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),
     // Référentiel des technologies et endoflife.date (UX-E10-L2)
@@ -626,6 +645,13 @@ const composerBase = (deps: DepsApplication) => {
     proposerOrdreDuJour: proposerOrdreDuJour(deps),
     validerOrdreDuJour: validerOrdreDuJour(deps),
     cloreRevue: cloreRevue(deps),
+    demarrerSeance: demarrerSeance(deps),
+    reglerPointSeance: reglerPointSeance(deps),
+    rendreDecision: rendreDecision(deps),
+    comprendreOptionDecision: comprendreOptionDecision(deps),
+    proposerOptionsDecision: proposerOptionsDecision(deps),
+    proposerSuitesDecision: proposerSuitesDecision(deps),
+    lireActionDecision: lireActionDecision(deps),
     gererActionRevue: gererActionRevue(deps),
     redigerCompteRendu: redigerCompteRendu(deps),
     // Transcription des revues

@@ -13,6 +13,7 @@ import type { BaseConnaissance } from './ports/connaissance.ts'
 import type { LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes } from './ports/parametrage-portefeuilles.ts'
 import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
 import type { Cliche, FournisseurTranscription } from '@cadre/domaine'
+import type { DepsSynonymes } from './requetes/rechercher.ts'
 import type { DepsNotifications } from './commandes/notifications.ts'
 import type { ExportReferentiel } from './ports/export-referentiel.ts'
 import type { JournalExport } from './ports/journal-export.ts'
@@ -84,3 +85,4 @@ export type DepsApplication = DepsEcriture
   & DepsChargementApplication
   & DepsDocumentsApplication
   & DepsSeuilsNotation & DepsCycleDeVie & { lots?: DepotLots | undefined }
+  & DepsSynonymes

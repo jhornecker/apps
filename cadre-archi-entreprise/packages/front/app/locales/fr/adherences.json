@@ -25,7 +25,7 @@
   },
   "filtre_obligatoire_titre": "Choisissez un portefeuille",
   "filtre_obligatoire_texte": "Le référentiel compte {total} initiatives, au-delà de {limite} : le filtre par portefeuille est obligatoire pour afficher la matrice.",
-  "reduction_p1": "La matrice peut être réduite aux initiatives P0.",
+  "reduction_p1": "La matrice peut être réduite aux initiatives P1.",
   "mode": "Affichage",
   "mode_initiatives": "Initiatives",
   "mode_lots": "Lots",
@@ -128,7 +128,7 @@
   "exemple_score": "10",
   "exemple_debut": "2027-T1",
   "exemple_fin": "2028-T4",
-  "reduire_p1": "Réduire aux P0",
+  "reduire_p1": "Réduire aux P1",
   "filtre_priorites": "Priorités",
   "score_titre": "ⓘ À quoi correspond ce score ?",
   "score_texte_1_titre": "Une dépendance est une suggestion de l'appli.",
@@ -150,9 +150,9 @@
   "abandon_valider": "Abandonner {id}",
   "abandonnee": "{id} est abandonnée.",
   "priorite": {
-    "p1": "P0",
-    "p2": "P1",
-    "p3": "P2"
+    "p1": "P1",
+    "p2": "P2",
+    "p3": "P3"
   },
   "cellule_conflit_priorite": "prérequis moins prioritaire que le projet"
 }

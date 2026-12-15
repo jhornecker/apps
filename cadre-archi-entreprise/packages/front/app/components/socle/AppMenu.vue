@@ -7,14 +7,14 @@ import { initialeRubrique } from '~/utils/menu-lateral'
 import { accesRubrique, groupeReplieParDefaut, profilDeRoles } from '~/utils/menu-profil'
 
 /**
- * Menu latéral : rubriques et badges de la spec ; en pied, l'état du LLM et de l'index (tirets tant qu'aucune route ne les expose).
+ * Menu latéral : rubriques et badges de la spec.
  * Épinglé, il est ouvert en permanence ; sinon c'est une barre d'icônes (initiales) qui s'ouvre par-dessus le contenu au survol ou au focus.
  */
 const { t, te } = useI18n()
 /** Libellé du menu : `navigation.menu_<cle>` s'il existe (le titre de page, lui, reste `navigation.<cle>`). */
 const libelleMenu = (r: Rubrique): string => (te(`navigation.menu_${r.cle}`) ? t(`navigation.menu_${r.cle}`) : t(`navigation.${r.cle}`))
 const { badges } = useBadges()
-const { actives } = useExtensions()
+const { actives, chargees } = useExtensions()
 const route = useRoute()
 const { etat: session } = useSession()
 const { epingle, ouvert, basculer, ouvrir, fermer } = useMenu()
@@ -37,7 +37,8 @@ const titreBadge = (r: Rubrique): string | undefined => {
 
 /** Regroupements affichés : Flash (sans titre), Pilotage, Décisions & enjeux, Architecture, Administration (toujours présente). */
 const sections = computed(() =>
-  (
+  // Tant que la session et les extensions ne sont pas lues, le menu serait réduit puis complet : on attend de les connaître.
+  !session.value.chargee || !chargees.value ? [] : (
     [
       { cle: 'flash', titre: '', sous: false },
       { cle: 'pilotage', titre: 'navigation.pilotage', sous: false },
@@ -176,10 +177,6 @@ watch(() => route.path, fermer)
         </li>
       </ul>
     </template>
-    <div class="pied">
-      <p>{{ t('navigation.pied_llm', { valeur: t('navigation.pied_inconnu') }) }}</p>
-      <p>{{ t('navigation.pied_index', { valeur: t('navigation.pied_inconnu') }) }}</p>
-    </div>
   </nav>
 </template>
 
@@ -270,15 +267,12 @@ watch(() => route.path, fermer)
 .epingle.actif .punaise { fill: currentColor; }
 .epingle:not(.actif) .punaise { transform: rotate(45deg); }
 .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.pied { margin-top: auto; padding: 1rem 0.5rem 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
-.pied p { margin: 0; }
 
 /* Barre d'icônes (menu non épinglé) et ouverture par-dessus le contenu : écrans larges seulement, en dessous le menu reste empilé. */
 @media (min-width: 901px) {
   .menu.etroit { padding-inline: 0.6rem; overflow-x: hidden; }
   .etroit .libelle,
   .etroit .accroche,
-  .etroit .pied { display: none; }
   .etroit .marque { padding: 0; justify-content: center; text-align: center; }
   .etroit .epingle { display: none; }
   .etroit .nom { font-size: 0; }

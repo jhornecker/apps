@@ -3,7 +3,7 @@ import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Selection } from '~/composables/useEditeurSchema'
 import {
-  HAUTEUR, LARGEUR, teinteDe, traitDe, type Calque, type DonneesCalque, type ElementEdite, type EtatSchema, type RelationEditee,
+  bord, HAUTEUR, LARGEUR, teinteDe, traitDe, type Calque, type DonneesCalque, type ElementEdite, type EtatSchema, type RelationEditee,
 } from '~/utils/editeur-schema'
 import { couper } from '~/utils/schemas'
 
@@ -137,6 +137,18 @@ const enAttente = computed(() => {
   return de === undefined || vers === undefined ? null : traitDe(de, vers)
 })
 const cibleTrace = computed(() => (trace.value?.vers == null ? null : parCle.value.get(trace.value.vers) ?? null))
+/**
+ * Trait du tracé en cours : au-dessus d'une boîte d'arrivée, exactement le trait du flux qui sera créé (`traitDe`), pour que rien ne saute au
+ * relâcher ; sinon, du bord de la boîte de départ, côté souris, jusqu'à la souris.
+ */
+const traitTrace = computed(() => {
+  const t = trace.value
+  const de = t === null ? undefined : parCle.value.get(t.de)
+  if (t === null || de === undefined) return null
+  if (cibleTrace.value !== null) return traitDe(de, cibleTrace.value)
+  const [x1, y1] = bord(de, t.x, t.y)
+  return { x1, y1, x2: t.x, y2: t.y }
+})
 const bulleX = computed(() => (cibleTrace.value === null ? 0 : Math.min(Math.max(4, cibleTrace.value.x + LARGEUR / 2 - 120), largeur.value - 244)))
 const choisi = (cle: string): boolean => props.selection?.genre === 'boite' && props.selection.cle === cle
 const fluxChoisi = (i: number): boolean => props.selection?.genre === 'flux' && props.selection.index === i
@@ -444,10 +456,11 @@ defineExpose({ svg })
       class="trace"
     >
       <line
-        :x1="(parCle.get(trace.de)?.x ?? 0) + LARGEUR"
-        :y1="(parCle.get(trace.de)?.y ?? 0) + HAUTEUR / 2"
-        :x2="cibleTrace ? (trace.x < cibleTrace.x + LARGEUR / 2 ? cibleTrace.x : cibleTrace.x + LARGEUR) : trace.x"
-        :y2="cibleTrace ? cibleTrace.y + HAUTEUR / 2 : trace.y"
+        v-if="traitTrace"
+        :x1="traitTrace.x1"
+        :y1="traitTrace.y1"
+        :x2="traitTrace.x2"
+        :y2="traitTrace.y2"
         :marker-end="`url(#${fleche})`"
       />
       <g v-if="cibleTrace">

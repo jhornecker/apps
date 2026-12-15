@@ -8,10 +8,11 @@ import EditeurSchemaPanneau from '~/components/schemas/EditeurSchemaPanneau.vue'
 import EditeurSchemaToile from '~/components/schemas/EditeurSchemaToile.vue'
 import RechercheApplication from '~/components/schemas/RechercheApplication.vue'
 import { useCalquesSchema } from '~/composables/useCalquesSchema'
-import { useEditeurSchema, type FaceAEnregistrer, type Selection } from '~/composables/useEditeurSchema'
+import { useEditeurSchema, type FaceAEnregistrer, type PortEditeurSchema, type Selection } from '~/composables/useEditeurSchema'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useImportSchema } from '~/composables/useImportSchema'
-import { HAUTEUR, LARGEUR, miseEnPage, TYPES_PALETTE, type Calque } from '~/utils/editeur-schema'
+import { useZoneEditeurSchema } from '~/composables/useZoneEditeurSchema'
+import { HAUTEUR, LARGEUR, TYPES_PALETTE, type Calque } from '~/utils/editeur-schema'
 import { exporterSvg } from '~/utils/exporter-svg'
 import type { Reference } from '~/utils/references'
 import { NIVEAUX_SCHEMA, type Niveau, type VueSchemaApi } from '~/utils/schemas'
@@ -24,17 +25,23 @@ import { applicationsLiees } from '~/utils/vue-schema'
  * Le serveur revalide, contrôle le droit d'architecte et refuse `conflit_version` si le schéma a changé depuis l'ouverture.
  */
 const props = defineProps<{
-  vue: VueSchemaApi; niveau: Niveau; occupe: boolean; erreur: string; meta: string; initiative: string; titreInitiative: string
+  vue: VueSchemaApi; niveau: Niveau; occupe: boolean; erreur: string; meta: string
+  /** Objet édité (initiative ou application) : identifiant et titre du fil. */
+  objet: string; titreObjet: string
   niveauxDispo: Readonly<Record<Niveau, boolean>>; conflit?: boolean
+  /** Commandes propres à l'objet édité ; absent : celles de l'initiative `objet`. */
+  port?: PortEditeurSchema
+  /** Pas de face « Cible » (application : la cible d'une initiative ne remplace jamais son schéma). */
+  sansCible?: boolean
 }>()
 const emit = defineEmits<{ enregistrer: [faces: FaceAEnregistrer[]]; fermer: []; niveau: [n: Niveau]; recharger: [] }>()
 const { t } = useI18n()
 const schemas = useApiSchemas()
 const { traduire } = useEnvoi()
-const e = useEditeurSchema(props.vue, props.niveau, (d) =>
-  schemas.proposerMiseEnPageSchema({ initiative: props.initiative, niveau: props.niveau, contenu: d.contenu, ...(d.consigne === '' ? {} : { consigne: d.consigne }), ...(d.precedente === null ? {} : { precedente: d.precedente }) }))
+const e = useEditeurSchema(props.vue, props.niveau, props.port?.proposerMiseEnPage ?? ((d) =>
+  schemas.proposerMiseEnPageSchema({ initiative: props.objet, niveau: props.niveau, contenu: d.contenu, ...(d.consigne === '' ? {} : { consigne: d.consigne }), ...(d.precedente === null ? {} : { precedente: d.precedente }) })))
 const erreurIa = ref('')
-const imp = useImportSchema(e, props.initiative, props.niveau)
+const imp = useImportSchema(e, props.objet, props.niveau, props.port?.reconstruire)
 const boutonImport = ref<HTMLButtonElement | null>(null)
 // Panneau d'import refermé (Fermer, Appliquer, Refuser) : le focus revient au bouton qui l'a ouvert.
 watch(() => imp.actif.value, (ouvert, avant) => { if (avant && !ouvert) void nextTick(() => boutonImport.value?.focus()) })
@@ -91,33 +98,8 @@ const exporter = (): void => {
 const clavier = (ev: KeyboardEvent): void => {
   if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); if (ev.shiftKey) e.retablir(); else e.annuler() }
 }
-let ajusteDeja = false
-const largeurDe = (els: readonly { x: number }[]): number => Math.max(960, ...els.map((x) => x.x + LARGEUR + 80))
-const ajuster = (): void => {
-  // Un schéma dessiné par le serveur en une seule rangée serait trop petit : on le range par zones avant d'ajuster.
-  // Un schéma servi sans position (généré) et trop large pour la fenêtre reçoit la mise en page classique, sans compter comme une modification.
-  if (!ajusteDeja && e.sansPosition && largeurDe(e.courant.value.elements) > (defile.value?.clientWidth ?? 0)) e.placerParDefaut(miseEnPage(props.niveau, e.actuel.value))
-  ajusteDeja = true
-  const largeur = Math.max(960, ...e.courant.value.elements.map((x) => x.x + LARGEUR + 80))
-  const dispo = defile.value?.clientWidth ?? 0
-  // Jamais sous 80 % : en dessous, le texte des boîtes n'est plus lisible (on défile plutôt).
-  zoom.value = dispo > 0 && dispo < largeur ? Math.max(0.8, Math.floor((dispo / largeur) * 10) / 10) : 1
-  void nextTick(majVue)
-}
-const vueZone = ref({ x: 0, y: 0, l: 0, h: 0 })
-const majVue = (): void => {
-  const d = defile.value
-  if (d === null) return
-  vueZone.value = { x: d.scrollLeft / zoom.value, y: d.scrollTop / zoom.value, l: d.clientWidth / zoom.value, h: d.clientHeight / zoom.value }
-}
+const { ajuster, vueZone, majVue, mini } = useZoneEditeurSchema(e, props.niveau, defile, zoom)
 onMounted(() => { ajuster(); void lireParc().catch(() => undefined); void imp.chargerEtat() })
-watch(zoom, () => void nextTick(majVue))
-const mini = computed(() => {
-  const els = e.courant.value.elements
-  const l = Math.max(960, ...els.map((x) => x.x + LARGEUR + 80))
-  const h = Math.max(620, ...els.map((x) => x.y + HAUTEUR + 80))
-  return { l, h }
-})
 </script>
 
 <template>
@@ -128,7 +110,7 @@ const mini = computed(() => {
   >
     <header class="entete">
       <h2>
-        {{ initiative }}{{ titreInitiative === '' ? '' : ` · ${titreInitiative}` }}
+        {{ objet }}{{ titreObjet === '' ? '' : ` · ${titreObjet}` }}
         <small>{{ t('schemas.editeur.fil') }}</small>
       </h2>
       <div
@@ -175,6 +157,7 @@ const mini = computed(() => {
       :aria-label="t('schemas.editeur.outils')"
     >
       <div
+        v-if="!sansCible"
         class="segments"
         role="group"
         :aria-label="t('schemas.editeur.face')"
@@ -354,7 +337,7 @@ const mini = computed(() => {
             :ajoutes="ajoutes"
             :zoom="zoom"
             :titre="vue.source.titre"
-            :systeme="titreInitiative"
+            :systeme="titreObjet"
             :lecture-seule="false"
             @choisir="choisir($event)"
             @commencer="e.marquer()"

@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 223 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 234 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -13,13 +13,14 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/adherences/{a}/{b}/propose-qualification` | `POST /commandes/proposerQualificationAdherence` | proposerQualificationAdherence |
 | Créer | POST `/adherences/{a}/{b}/qualify` | `POST /commandes/qualifierAdherence` | qualifierAdherence |
 
-## `/applications` (20)
+## `/applications` (24)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/applications` | `POST /commandes/creerApplication` | creerApplication |
 | Créer | POST `/applications/{id}/adequacy/functional/preview` | `POST /commandes/apercuAdequationFonctionnelle` | apercuAdequationFonctionnelle |
 | Créer | POST `/applications/{id}/adequacy/functional/rate` | `POST /commandes/noterAdequationFonctionnelle` | noterAdequationFonctionnelle |
+| Créer | POST `/applications/{id}/adequacy/mark-reviewed` | `POST /commandes/marquerAdequationRevue` | marquerAdequationRevue |
 | Créer | POST `/applications/{id}/adequacy/technical/preview` | `POST /commandes/apercuAdequationTechnique` | apercuAdequationTechnique |
 | Créer | POST `/applications/{id}/adequacy/technical/rate` | `POST /commandes/noterAdequationTechnique` | noterAdequationTechnique |
 | Créer | POST `/applications/{id}/dismiss-proposal` | `POST /commandes/ecarterPropositionNotation` | ecarterPropositionNotation |
@@ -28,6 +29,8 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/applications/{id}/rate` | `POST /commandes/noterApplication` | noterApplication |
 | Créer | POST `/applications/{id}/resolve-contradiction` | `POST /commandes/trancherContradictionApplication` | trancherContradictionApplication |
 | Créer | POST `/applications/{id}/schema/export` | `POST /commandes/exporterSchemaApplication` | exporterSchemaApplication |
+| Créer | POST `/applications/{id}/schemas/{niveau}/propose-layout` | `POST /commandes/proposerMiseEnPageSchemaApplication` | proposerMiseEnPageSchemaApplication |
+| Créer | POST `/applications/{id}/schemas/{niveau}/rebuild-from-file` | `POST /commandes/reconstruireSchemaApplicationDepuisFichier` | reconstruireSchemaApplicationDepuisFichier |
 | Créer | POST `/applications/{id}/select-proposals` | `POST /commandes/retenirPropositionsNotation` | retenirPropositionsNotation |
 | Créer | POST `/applications/{id}/select-ratings` | `POST /commandes/retenirNotes` | retenirNotes |
 | Créer | POST `/applications/{id}/verdicts/dismiss-proposal` | `POST /commandes/ecarterVerdictProposeApplication` | ecarterVerdictProposeApplication |
@@ -37,6 +40,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Modifier | PATCH `/applications/{id}` | `POST /commandes/mettreAJourApplication` | mettreAJourApplication |
 | Modifier | PATCH `/applications/{id}/criteria` | `POST /commandes/renseignerCriteres` | renseignerCriteres |
 | Modifier | PATCH `/applications/{id}/graph` | `POST /commandes/modifierGrapheApplication` | modifierGrapheApplication |
+| Modifier | PATCH `/applications/{id}/schemas/{niveau}` | `POST /commandes/enregistrerSchemaApplication` | enregistrerSchemaApplication |
 
 ## `/budget/campaigns` (5)
 
@@ -112,10 +116,14 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/chat/conversations/{conversation}/files/{fichier}` | `POST /commandes/retirerFichierChat` | retirerFichierChat |
 | Retirer | DELETE `/chat/conversations/{id}` | `POST /commandes/supprimerConversation` | supprimerConversation |
 
-## `/decisions` (12)
+## `/decisions` (17)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
+| Créer | POST `/decisions/{id}/assistant/propose-follow-ups` | `POST /commandes/proposerSuitesDecision` | proposerSuitesDecision |
+| Créer | POST `/decisions/{id}/assistant/propose-options` | `POST /commandes/proposerOptionsDecision` | proposerOptionsDecision |
+| Créer | POST `/decisions/{id}/assistant/read-action` | `POST /commandes/lireActionDecision` | lireActionDecision |
+| Créer | POST `/decisions/{id}/assistant/understand-option` | `POST /commandes/comprendreOptionDecision` | comprendreOptionDecision |
 | Créer | POST `/decisions/adr/{id}/decide` | `POST /commandes/deciderAdr` | deciderAdr |
 | Créer | POST `/decisions/adr/{id}/generate-review-pack` | `POST /commandes/genererPackRevue` | genererPackRevue |
 | Créer | POST `/decisions/adr/{id}/generate-slide` | `POST /commandes/genererSlideDecision` | genererSlideDecision |
@@ -125,6 +133,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/decisions/adr/propose-arbitration` | `POST /commandes/proposerArbitrage` | proposerArbitrage |
 | Modifier | PATCH `/decisions/committee/{decision}/document` | `POST /commandes/definirDocumentDecision` | definirDocumentDecision |
 | Modifier | PATCH `/decisions/committee/{decision}/options` | `POST /commandes/definirOptionsDecision` | definirOptionsDecision |
+| Geste | POST `/decisions/{id}/render` | `POST /commandes/rendreDecision` | rendreDecision |
 | Geste | POST `/decisions/adr/{id}/register-for-review` | `POST /commandes/inscrireAdrARevue` | inscrireAdrARevue |
 | Geste | POST `/decisions/adr/{id}/unregister` | `POST /commandes/desinscrireAdr` | desinscrireAdr |
 | Geste | POST `/decisions/committee/{decision}/render` | `POST /commandes/rendreDecisionRevue` | rendreDecisionRevue |
@@ -292,7 +301,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/releases/{release}` | `POST /commandes/retirerRelease` | retirerRelease |
 | Geste | POST `/releases/{release}/register` | `POST /commandes/inscrireRelease` | inscrireRelease |
 
-## `/reviews` (8)
+## `/reviews` (10)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -300,8 +309,10 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/reviews/{revue}/apply-issues` | `POST /commandes/appliquerIssuesRetenues` | appliquerIssuesRetenues |
 | Créer | POST `/reviews/{revue}/close` | `POST /commandes/cloreRevue` | cloreRevue |
 | Créer | POST `/reviews/{revue}/draft-minutes` | `POST /commandes/redigerCompteRendu` | redigerCompteRendu |
+| Créer | POST `/reviews/{revue}/points/{decision}` | `POST /commandes/reglerPointSeance` | reglerPointSeance |
 | Créer | POST `/reviews/{revue}/propose-agenda` | `POST /commandes/proposerOrdreDuJour` | proposerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/propose-issues` | `POST /commandes/proposerIssuesDepuisTranscription` | proposerIssuesDepuisTranscription |
+| Créer | POST `/reviews/{revue}/start` | `POST /commandes/demarrerSeance` | demarrerSeance |
 | Créer | POST `/reviews/{revue}/validate-agenda` | `POST /commandes/validerOrdreDuJour` | validerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/validate-proposals` | `POST /commandes/validerPropositionsRevue` | validerPropositionsRevue |
 

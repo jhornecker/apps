@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DecisionId, IniId, LotIniId } from './id.ts'
+import { DateIso } from './temps.ts'
 
 /**
  * Dépendances déclarées (spec-roadmap › Dépendances déclarées ; ADR projet « dépendances »). Les attributs sont définis **une fois** :
@@ -30,6 +31,8 @@ export const attributsDependance = {
   livrableAttendu: z.string().trim().min(1).max(500).nullable().default(null),
   /** Proposée (par l'assistant) et pas encore confirmée par un humain : se confirme en redéclarant la dépendance. */
   aConfirmer: z.boolean().default(false),
+  /** Écart accepté par une décision d'arbitrage (UX-E29, option « assumer ») : l'alerte devient « assumée ». */
+  assumee: z.strictObject({ decision: DecisionId, le: DateIso }).nullable().default(null),
 }
 
 export const DependanceDeclaree = z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance })

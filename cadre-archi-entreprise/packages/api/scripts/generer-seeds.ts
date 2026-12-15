@@ -614,11 +614,12 @@ for (const c of COMITES) {
   })
 }
 const decisionDuRegistre = (d: {
-  id: string; typeDecision: string; titre: string; statut: string; portefeuille: string | null; liens: unknown[]; corps: string; arbitrage?: unknown; trace?: unknown[]
+  id: string; typeDecision: string; titre: string; statut: string; portefeuille: string | null; liens: unknown[]; corps: string; arbitrage?: unknown; trace?: unknown[]; options?: unknown[]
 }) =>
   ajouter({
     ...commun('2026-11-20', ARCHI, '2026-11-27'), id: d.id, type: 'decision', typeDecision: d.typeDecision, titre: d.titre, statut: d.statut, decideur: DECIDEUR,
     typeInstance: null, portefeuille: d.portefeuille, dateDecision: null, validePar: null, trace: d.trace ?? [], taches: [], arbitrage: d.arbitrage ?? null, liens: d.liens, corps: d.corps,
+    ...(d.options === undefined ? {} : { options: d.options, compteurOptions: d.options.length }),
   })
 decisionDuRegistre({
   id: 'DEC-012', typeDecision: 'arbitrage', titre: 'Arbitrer le conflit entre le remplacement de l\'ERP et le portail distributeur', statut: 'soumise', portefeuille: 'digital',
@@ -628,12 +629,15 @@ decisionDuRegistre({
     { type: 'inscrit_a', cible: 'INS-01', ordre: 1, dureeMin: 30, issue: null },
   ],
   arbitrage: {
-    nature: 'dependance_non_tenue', ecartJours: 45,
-    options: [
-      { code: 'decaler', initiative: 'INI-001', jours: 45 }, { code: 'avancer', initiative: 'INI-002', jours: 45 },
-      { code: 'abandonner', initiative: 'INI-001', jours: null }, { code: 'abandonner', initiative: 'INI-002', jours: null }, { code: 'assumer', initiative: null, jours: null },
-    ],
+    nature: 'dependance_non_tenue', ecartJours: 45, options: [],
   },
+  options: [
+    { id: 'O1', titre: 'Décaler INI-001', resume: '45 jours à absorber', effet: { code: 'decaler', initiative: 'INI-001', jours: 45, trimestres: null }, origine: 'calcul' },
+    { id: 'O2', titre: 'Avancer INI-002', resume: '45 jours à absorber', effet: { code: 'avancer', initiative: 'INI-002', jours: 45, trimestres: null }, origine: 'calcul' },
+    { id: 'O3', titre: 'Abandonner INI-001', effet: { code: 'abandonner', initiative: 'INI-001', jours: null, trimestres: null }, origine: 'calcul' },
+    { id: 'O4', titre: 'Abandonner INI-002', effet: { code: 'abandonner', initiative: 'INI-002', jours: null, trimestres: null }, origine: 'calcul' },
+    { id: 'O5', titre: 'Assumer l\'écart', effet: { code: 'assumer', initiative: null, jours: null, trimestres: null }, origine: 'calcul' },
+  ],
   corps: '## Contexte\n\nLe portail attend les contrats de l\'ERP, livrés quarante-cinq jours trop tard.\n\n## Options\n\nVoir les options calculées.\n',
   trace: [{ date: '2026-11-27', auteur: ARCHI, nature: 'transition', issue: null, de: 'brouillon', vers: 'soumise', revue: null, motif: '' }],
 })

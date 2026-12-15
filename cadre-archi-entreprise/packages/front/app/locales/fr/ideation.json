@@ -53,7 +53,7 @@
     "gain_par_an": "{montant} € par an"
   },
   "vote": {
-    "valeur": "+{n}",
+    "valeur": "{n} soutien | {n} soutiens",
     "soutenir": "Soutenir cette idée",
     "retirer": "Retirer mon soutien",
     "ferme": "Les votes sont fermés : l'idée n'est plus à l'étude.",

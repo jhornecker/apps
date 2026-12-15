@@ -208,7 +208,7 @@ const lireSeance = async (deps: DepsEcriture, entree: EntreeDeciderAdr, adr: Dec
   if (entree.revue === undefined) return estDecidable(adr) ? ok({ dateSeance: undefined, inscription: undefined }) : err({ code: 'etat_incompatible', id: adr.id, statut: adr.statut })
   const revue = await charger(deps.depot, entree.revue, 'instance')
   if (!revue.ok) return revue
-  if (revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+  if (revue.valeur.statut !== 'ordre_du_jour_valide' && revue.valeur.statut !== 'tenue') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
   const inscription = adr.liens.find((l): l is LienInscription => l.type === 'inscrit_a' && l.cible === entree.revue)
   if (inscription === undefined) return err({ code: 'objet_introuvable', id: entree.revue })
   if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: adr.id, statut: inscription.issue })

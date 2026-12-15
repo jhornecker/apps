@@ -79,7 +79,7 @@ type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, u
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|decrire|lister|comparer|preparer(?!Revue)|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$|ideesProchesDuTexte$|rapprochementIdee$|doublonsInitiatives$)/
-const ECRITURE = /^(forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer|separer|reconstruire)/
+const ECRITURE = /^(forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer|separer|reconstruire|demarrer|regler|comprendre)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -143,6 +143,9 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireValidation: (c) => c.lireValidation({ id: INI }),
   lireRevues: (c) => c.lireRevues({ id: INI }),
   lireDecisionRevue: 'décision de revue (UX-E21) : lue par id de décision liée à une revue ; sans champ d\'extension, couverte par revues-lecture.test.ts',
+  lireGesteDecision: 'geste de décision (UX-E29) : lu par id de décision ; sans champ d\'extension, couvert par geste-decision-lecture.test.ts',
+  lireSeanceGeste: 'points d\'une séance (UX-E29) : lus par id de séance ; sans champ d\'extension, couvert par geste-decision-lecture.test.ts',
+  lireActionDecision: 'action issue d\'une décision (UX-E29) : lue par id ; sans champ d\'extension, couverte par assistant-geste.test.ts',
   apercuValeur: (c) => c.apercuValeur({ id: INI }),
   apercuCalendrier: (c) => c.apercuCalendrier({ id: INI, saisie: { mode: 'debut', debut: '2027-T1', duree: 40 } }),
   lireAlertesDecision: (c) => c.lireAlertesDecision({ id: 'ADR-001' as never }),
@@ -182,6 +185,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   listerExercices: (c) => c.listerExercices(),
   lireExercice: (c) => c.lireExercice({ id: EXE }),
   lireMontantsInitiative: (c) => c.lireMontantsInitiative({ id: INI, exercice: EXE }),
+  lireTotauxInitiative: (c) => c.lireTotauxInitiative({ id: INI, exercice: EXE }),
+  lireSynthesePortefeuilles: (c) => c.lireSynthesePortefeuilles({}),
   listerMontantsExercice: (c) => c.listerMontantsExercice({ exercice: EXE }),
   lireRoadmapCampagne: (c) => c.lireRoadmapCampagne({ exercice: EXE }),
   lireRoadmapBudget: (c) => c.lireRoadmapBudget({ exercice: EXE }),
@@ -189,6 +194,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   previsualiserPassageExercice: (c) => c.previsualiserPassageExercice({ exercice: EXE }),
   previsualiserArbitrage: (c) => c.previsualiserArbitrage({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: (c) => c.lireFicheArbitrage({ id: INI, exercice: EXE }),
+  lireSyntheseExercice: (c) => c.lireSyntheseExercice({ exercice: EXE }),
   listerSynthesesCampagnes: (c) => c.listerSynthesesCampagnes({ exercice: EXE }),
   lireGrilleCampagne: (c) => c.lireGrilleCampagne({ campagne: 'EXE-2027-A' }),
   lireSyntheseCampagne: (c) => c.lireSyntheseCampagne({ campagne: 'EXE-2027-A' }),

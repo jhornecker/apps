@@ -470,7 +470,7 @@ textarea { font: inherit; font-weight: 400; width: 100%; padding: 0.45rem 0.6rem
 .vote { margin: 0 0 0.75rem; font-size: 2.2rem; font-weight: 800; text-align: center; color: var(--couleur-accent); }
 .meta { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; margin: 1rem 0 0; font-size: 0.88rem; }
 .meta dt { color: var(--texte-secondaire); }
-.meta dd { margin: 0; }
+.meta dd { margin: 0; min-width: 0; }
 .gestes { display: grid; gap: 0.5rem; }
 .lien-bouton { font: inherit; padding: 0; color: var(--couleur-accent); background: none; border: 0; cursor: pointer; text-decoration: underline; }
 @media (max-width: 60rem) { .colonnes { grid-template-columns: minmax(0, 1fr); } }

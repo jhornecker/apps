@@ -1,7 +1,8 @@
 import {
-  agregatsCapexOpex, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, pourcentageTransverse, ratiosComposition,
+  agregatsCapexOpex, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, trimestresDeLExercice, pourcentageTransverse, ratiosComposition,
   type AgregatsCapexOpex, type BornesTrimestres, type GroupeTransverse, type TrimestrePhasage, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
 } from '@cadre/domaine'
+import { libelleValeur } from '../chat/modele/libelles-modele.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { capaciteActive, exigerBudget } from '../extensions.ts'
@@ -209,5 +210,85 @@ export const listerMontantsExercice =
     return ok({
       lignes: calculees.map((l) => ({ ...sortieMontants(l.montants, etp), id: l.initiative.id, titre: l.initiative.titre, portefeuille: l.portefeuille, priorite: l.initiative.priorite })),
       agregats: agregatsCapexOpex(calculees.map((l) => ({ ...l.montants, portefeuille: l.portefeuille })), entree.portefeuille === undefined).map(sortieAgregats),
+    })
+  }
+
+// --- UX-E33-F01 : les totaux d'une initiative, calculés par le serveur pour l'assistant et les chats externes ---
+
+/** Exercice qui contient la date du jour (trimestre civil de `aujourdhui` parmi les quatre de l'exercice), sinon le plus récent ; `undefined` sans exercice. */
+export const exerciceDuJour = (exercices: readonly Exercice[], aujourdhui: string): Exercice | undefined => {
+  const [annee, mois] = aujourdhui.split('-').map(Number)
+  const trimestre = annee === undefined || mois === undefined ? '' : `${String(annee)}-T${String(Math.ceil(mois / 3))}`
+  return exercices.find((e) => (trimestresDeLExercice(e) as readonly string[]).includes(trimestre)) ?? exercices.toSorted((a, b) => b.annee - a.annee)[0]
+}
+
+export type EntreeLireTotauxInitiative = { id: IniId; exercice?: ExerciceId | undefined }
+
+/** Les totaux en euros arrondis à l'euro ; `accorde` est nul tant que l'initiative n'est pas arbitrée (retenue dans une campagne ou engagée). */
+export type TotauxInitiative = {
+  readonly unite: 'EUR'
+  readonly initiative: IniId
+  readonly exercice: { readonly id: ExerciceId; readonly titre: string }
+  readonly periode: { readonly debut: string | null; readonly fin: string | null }
+  readonly demande: {
+    readonly total: number
+    readonly sousEnveloppes: readonly { readonly libelle: string; readonly nature: string; readonly montant: number }[]
+    readonly accompagnement: number
+  }
+  readonly accorde: number | null
+  readonly capex: number
+  readonly opex: number
+  readonly run: { readonly annuel: number; readonly debut: string | null } | null
+  readonly exerciceCourant: { readonly build: number; readonly run: number; readonly total: number }
+  readonly anneesPrecedentes: number
+  readonly consomme: null
+  readonly consommeSuivi: false
+  readonly statutBudget: { readonly code: string; readonly libelle: string } | null
+}
+
+/** RG UX-E33-F01 : « accordé » seulement si l'initiative est arbitrée (retenue dans une campagne ou engagée, hors non retenue) ; sinon rien n'est accordé. */
+const estArbitree = (i: Initiative): boolean => i.statutBudget !== null && i.statutBudget !== 'non_retenue' && (i.campagneRetenue !== null || i.statutBudget === 'engagee')
+
+/** Totaux d'une initiative sur un exercice (celui du jour par défaut) : demandé, accordé, capex, opex, run, période. Mêmes droits que `lireMontantsInitiative`. */
+export const lireTotauxInitiative =
+  (deps: DepsRequete) =>
+  async (entree: EntreeLireTotauxInitiative): Promise<Result<TotauxInitiative, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireTotauxInitiative', entree.id)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    let exercice: Exercice | undefined
+    if (entree.exercice === undefined) exercice = exerciceDuJour(await tousVisibles(deps, 'exercice'), deps.horloge.aujourdhui())
+    else {
+      const lu = await lireExerciceIndex(deps, entree.exercice)
+      if (!lu.ok) return lu
+      exercice = lu.valeur
+    }
+    if (exercice === undefined) return err({ code: 'objet_introuvable', id: 'exercice' })
+    const initiative = await deps.index.lire(entree.id)
+    if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
+    const ctx = contexteMontants(exercice, initiative.portefeuille)
+    const m = montantsInitiative(initiative, ctx)
+    const alloue = coutTotalAlloue(initiative, ctx.accompagnementExternePct)
+    const comp = compositionAllouee(initiative, ctx.accompagnementExternePct)
+    return ok({
+      unite: 'EUR',
+      initiative: initiative.id,
+      exercice: { id: exercice.id, titre: exercice.titre },
+      periode: { debut: m.debutEffectif, fin: m.finEffective },
+      demande: {
+        total: r(m.coutTotalDemande),
+        sousEnveloppes: initiative.sousEnveloppes.map((x) => ({ libelle: x.libelle ?? `${libelleValeur(x.source)}, ${libelleValeur(x.nature)}`, nature: x.nature, montant: r(x.montant) })),
+        accompagnement: r(m.accompagnement.demande),
+      },
+      accorde: estArbitree(initiative) ? r(alloue) : null,
+      capex: r(comp.capex),
+      opex: r(comp.opex),
+      run: initiative.run === null ? null : { annuel: r(initiative.run.annuel), debut: m.debutRun },
+      exerciceCourant: { build: r(m.buildExercice), run: r(m.runExercice), total: r(m.totalExercice) },
+      anneesPrecedentes: r(m.partAnterieure),
+      consomme: null,
+      consommeSuivi: false,
+      statutBudget: initiative.statutBudget === null ? null : { code: initiative.statutBudget, libelle: libelleValeur(initiative.statutBudget) },
     })
   }

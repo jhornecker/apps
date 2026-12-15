@@ -8,8 +8,8 @@ import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
-  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieModificationCampagne, SortieReprise, SortieRepriseEngagees,
+  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative, SortieTotauxInitiative,
+  SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseExercice, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieModificationCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
@@ -65,6 +65,8 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/fiscal-years/:id/amounts', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieMontantsExercice,
     (c, e) => c.listerMontantsExercice({ exercice: e.id, portefeuille: e.portefeuille }))
   lecture(serveur, deps, '/budget/initiatives/:id/amounts', z.object({ id: IniId, exercice: ExerciceId }), SortieMontantsInitiative, (c, e) => c.lireMontantsInitiative(e))
+  // UX-E33-F01 : les totaux calculés (exercice facultatif : celui du jour), lus par l'assistant et le MCP.
+  lecture(serveur, deps, '/budget/initiatives/:id/totals', z.object({ id: IniId, exercice: optionnel(ExerciceId) }), SortieTotauxInitiative, (c, e) => c.lireTotauxInitiative(e))
   commande(serveur, deps, 'definirSousEnveloppes', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), sousEnveloppes: z.array(SousEnveloppe).max(20) }), sortieInitiative, (c, e) => c.definirSousEnveloppes(e))
   commande(serveur, deps, 'definirRunInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), run: RunInitiative.nullable() }), sortieInitiative, (c, e) => c.definirRunInitiative(e))
   commande(serveur, deps, 'definirDemarrage', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), demarrage: Trimestre.nullable(), dureeTrimestres: optionnel(DureeTrimestres) }), sortieInitiative, (c, e) => c.definirDemarrage(e))
@@ -119,6 +121,8 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   // Cadre commun (F08) et grille d'arbitrage (F05)
   // Calculs de période (F13) : synthèses de toutes les campagnes de l'exercice et d'une campagne, avec l'atterrissage (le bandeau F08 est retiré en L11).
   lecture(serveur, deps, '/budget/fiscal-years/:id/campaign-summaries', z.object({ id: ExerciceId }), SortieSynthesesCampagnes, (c, e) => c.listerSynthesesCampagnes({ exercice: e.id }))
+  // Total unique de l'exercice pour l'assistant (rejeu du 14 décembre) : la synthèse budgétaire unique, avec ce que chaque chiffre mesure.
+  lecture(serveur, deps, '/budget/fiscal-years/:id/summary', z.object({ id: ExerciceId }), SortieSyntheseExercice, (c, e) => c.lireSyntheseExercice({ exercice: e.id }))
   // Grille d'une campagne (F17) : `tri=colonne:sens`, découpé ici.
   lecture(serveur, deps, '/budget/campaigns/:id/grid', z.object({ id: CampagneId, affichage: optionnel(AffichageGrille), tri: optionnel(triCampagneRequete) }), SortieGrilleCampagne,
     (c, e) => c.lireGrilleCampagne({ campagne: e.id, affichage: e.affichage, tri: e.tri }))

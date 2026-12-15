@@ -142,6 +142,9 @@ export const PERMISSIONS = {
   definirParametresPortefeuilleExercice: ARCHITECTE_DECIDEUR,
   definirFonctionTransverse: ARCHITECTE_DECIDEUR,
   lireMontantsInitiative: TOUS,
+  // UX-E33-F01 : les totaux d'une initiative calculés par le serveur (mêmes droits que ses montants) ; F02 : la synthèse budgétaire d'un portefeuille (la partie budget exige l'extension).
+  lireTotauxInitiative: TOUS,
+  lireSynthesePortefeuilles: TOUS,
   listerMontantsExercice: TOUS,
   definirSousEnveloppes: ARCHITECTE_PORTEUR,
   definirRunInitiative: ARCHITECTE_PORTEUR,
@@ -164,6 +167,7 @@ export const PERMISSIONS = {
   reviserResteAFaire: SAUF_LECTEUR,
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
+  lireSyntheseExercice: TOUS,
   lireSyntheseCampagne: TOUS,
   previsualiserCloture: TOUS,
   previsualiserOuvertureCampagne: TOUS,
@@ -250,8 +254,18 @@ export const PERMISSIONS = {
   inscrireAdrARevue: ARCHITECTE,
   desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
+  // UX-E29 : le décideur rend ; l'animateur de la séance (architecte) rend au nom du décideur, en séance seulement (contrôlé dans le use case).
+  rendreDecision: ARCHITECTE_DECIDEUR,
+  comprendreOptionDecision: ARCHITECTE_DECIDEUR,
+  proposerOptionsDecision: ARCHITECTE_DECIDEUR,
+  proposerSuitesDecision: ARCHITECTE_DECIDEUR,
+  lireActionDecision: ARCHITECTE_DECIDEUR,
+  demarrerSeance: ARCHITECTE,
+  reglerPointSeance: ARCHITECTE,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
+  lireGesteDecision: TOUS,
+  lireSeanceGeste: TOUS,
   remplacerAdr: ARCHITECTE,
   proposerArbitrage: ARCHITECTE,
   // Sorties pptx (sans IA)
@@ -297,10 +311,15 @@ export const PERMISSIONS = {
   // Onglets d'adéquation de la fiche (UX-E19-F02) : l'architecte écrit, un onglet à la fois
   noterAdequationFonctionnelle: ARCHITECTE,
   noterAdequationTechnique: ARCHITECTE,
+  marquerAdequationRevue: ARCHITECTE,
   modifierGrapheApplication: ARCHITECTE,
   importerGrapheMarkdownApplication: ARCHITECTE,
   trancherContradictionApplication: ARCHITECTE,
   validerGrapheApplication: ARCHITECTE,
+  // Schéma C1 / C2 propre à l'application (UX-E22-F08) : même droit que le graphe de l'application
+  enregistrerSchemaApplication: ARCHITECTE,
+  proposerMiseEnPageSchemaApplication: ARCHITECTE,
+  reconstruireSchemaApplicationDepuisFichier: ARCHITECTE,
   ouvrirNcDepuisVerdict: ARCHITECTE,
   proposerVerdictsApplication: ARCHITECTE,
   retenirVerdictsProposesApplication: ARCHITECTE,

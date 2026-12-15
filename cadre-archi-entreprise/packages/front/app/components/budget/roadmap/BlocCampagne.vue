@@ -153,7 +153,7 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
 
 <style scoped>
 .bloc { --c: var(--portefeuille-0); position: relative; z-index: 1; min-width: 0; margin: 0.2rem 0.1rem; }
-.bloc :deep(.infobulle) { display: block; height: 100%; }
+.bloc :deep(.infobulle) { display: block; height: 100%; width: 100%; min-width: 0; }
 .teinte-1 { --c: var(--portefeuille-1); }
 .teinte-2 { --c: var(--portefeuille-2); }
 .teinte-3 { --c: var(--portefeuille-3); }
@@ -172,7 +172,7 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
 .coupe-apres .corps { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
 .compact { margin: 0.15rem 0.1rem; }
 .compact .corps { min-height: 1.9rem; }
-.corps-barre { margin: 0; min-height: 1.9rem; cursor: pointer; }
+.corps-barre { margin: 0; min-height: 1.9rem; width: 100%; max-width: 100%; cursor: pointer; }
 .deplacable .corps-barre { cursor: grab; touch-action: none; }
 /* Retenue : teinte du portefeuille en plein, texte du thème lisible dessus (maquette ; contraste vérifié par thème, contraste-grille.test.ts). */
 .plein .corps { background: linear-gradient(var(--bloc-retenu-voile), var(--bloc-retenu-voile)), var(--c); border-color: transparent; color: var(--bloc-retenu-texte); }

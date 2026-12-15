@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTitreAvecLibelles } from '~/composables/useTitresObjets'
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useApiNotation } from '~/api/notation'
@@ -36,22 +37,31 @@ const libelleBandeau = (c: FicheVue['bandeau'][number]): string => {
 /** Décision de porte proposée et pas encore rendue (UX-E21) : la pastille dit « À trancher », le menu de statut revient une fois la décision rendue. */
 const aTrancher = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && (props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise') && props.figee !== true)
 /** Application (écart 7) : les étiquettes de l'en-tête sont en lecture seule, elles se modifient dans les informations de la fiche ; chacune rappelle sa catégorie. */
+/** Règle « on garde les codes mais avec leur libellé » : un code cité dans un titre généré (« Porte A · Opportunité · INI-001 ») est suivi du titre de l'objet cité. */
+const titreAvecLibelles = useTitreAvecLibelles(() => props.fiche.id, () => props.fiche.titre)
 const etiquettesLecture = computed(() => props.fiche.type === 'application')
 const etiquette = (c: FicheVue['bandeau'][number]): string => `${t(`fiche.champ.${c.cle}`)} : ${libelleBandeau(c)}`
 const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.hierarchie?.orpheline === true)
 </script>
 
 <template>
-  <div class="bandeau">
+  <div
+    class="bandeau"
+    :class="{ 'sur-une-ligne': fiche.type === 'decision' && fiche.brut['arbitrage'] != null }"
+  >
     <span
       class="type"
     >{{ t(`fiche.type.${fiche.type}`) }}</span>
-    <IdLink :id="fiche.id" />
+    <IdLink
+      :id="fiche.id"
+      seul
+    />
     <h1
       v-if="avecTitre === true"
       class="titre"
+      :title="fiche.titre"
     >
-      {{ fiche.titre }}
+      {{ titreAvecLibelles }}
     </h1>
     <Pill
       v-if="aTrancher"
@@ -113,5 +123,7 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
 <style scoped>
 .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .titre { margin: 0; font-size: 1.35rem; }
+.sur-une-ligne { flex-wrap: nowrap; }
+.sur-une-ligne .titre { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .type { color: var(--texte-secondaire); font-size: 0.875rem; }
 </style>

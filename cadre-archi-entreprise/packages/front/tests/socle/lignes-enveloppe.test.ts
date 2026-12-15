@@ -38,14 +38,14 @@ describe('LignesEnveloppe', () => {
     expect(w.emitted('changer')?.[0]).toEqual([[{ libelle: null, nature: 'capex', montant: 1300 * K }, { libelle: null, nature: 'capex', montant: 0 }]])
   })
 
-  it('une ligne par enveloppe : libellé, nature en pastille CAPEX / OPEX, montant en euros ; le total est celui du serveur', () => {
+  it('une ligne par enveloppe : libellé, nature en pastille CAPEX / OPEX, montant en k€ ; le total est celui du serveur', () => {
     const w = monter()
     const texte = net(w.text())
     // Libellé et montant se saisissent sur place (champs) ; le libellé par défaut est le repli de la ligne sans libellé.
     const champs = w.findAll('input').map((i) => (i.element as HTMLInputElement).value)
     expect(champs).toContain('Projets')
-    expect(champs.map((v) => v.replace(/\s/g, ''))).toContain('900000')
-    expect(champs.map((v) => v.replace(/\s/g, ''))).toContain('400000')
+    expect(champs.map((v) => v.replace(/\s/g, ''))).toContain('900')
+    expect(champs.map((v) => v.replace(/\s/g, ''))).toContain('400')
     expect(w.findAll('input').map((i) => (i.element as HTMLInputElement).placeholder)).toContain('Ligne 2')
     expect(texte).toContain('CAPEX')
     expect(texte).toContain('OPEX')
@@ -64,12 +64,12 @@ describe('LignesEnveloppe', () => {
     expect(w.emitted('changer')?.[0]).toEqual([[LIGNES[1]]])
   })
 
-  it('le montant se saisit en euros et part tel quel', async () => {
+  it('le montant se saisit en k€ et part en euros', async () => {
     const w = monter()
     const champ = w.get('[aria-label^="Montant · Projets"]')
     await champ.trigger('click')
     const saisie = w.get('input[aria-label^="Montant · Projets"]')
-    await saisie.setValue('950 000')
+    await saisie.setValue('950')
     await saisie.trigger('blur')
     expect(w.emitted('changer')?.[0]).toEqual([[{ ...LIGNES[0], montant: 950 * K }, LIGNES[1]]])
   })

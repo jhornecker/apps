@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import type { OptionGesteApi } from '~/api/instances.types'
 import Pill from '~/components/socle/Pill.vue'
 import TexteAvecIds from '~/components/socle/TexteAvecIds.vue'
-import { LIGNES_EFFET, type OptionGeste } from '~/utils/geste-decision'
+import { LIGNES_EFFET, texteCellule, type LigneEffet } from '~/utils/geste-decision'
 
 /**
- * Les options d'un arbitrage, côte à côte (UX-E29-F02, PNG `fiche-decision`) : recommandée en vert léger, choisie en contour ambre, un clic sur une colonne la choisit.
- * Les chiffres sont des effets d'exemple (SIMULÉ, `utils/geste-decision.ts`) ; la colonne « Aujourd'hui » est un état d'exemple.
+ * Les options d'une décision, côte à côte (UX-E29-F02, PNG `fiche-decision`) : recommandée en vert léger, choisie en contour ambre, un clic sur une colonne la choisit.
+ * Les effets sont calculés par le serveur ; ici on ne fait que les mettre en mots. Une option dont l'effet n'est pas calculable (`ignore`) reste en texte seul.
  */
-const props = defineProps<{ options: readonly OptionGeste[]; autres: readonly OptionGeste[]; choisie: string | null; figee: boolean }>()
+const props = defineProps<{ options: readonly OptionGesteApi[]; autres: readonly OptionGesteApi[]; choisie: string | null; figee: boolean; aujourdhui: Readonly<Partial<Record<LigneEffet, string>>> }>()
 const emit = defineEmits<{ choisir: [id: string] }>()
 const { t } = useI18n()
-const choisir = (o: OptionGeste): void => { if (!props.figee) emit('choisir', o.id) }
+const choisir = (o: OptionGesteApi): void => { if (!props.figee) emit('choisir', o.id) }
+const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: string | null; ton: string } | null => {
+  const c = o.lignes[l]
+  return c === undefined ? null : texteCellule(c, (cle, v) => t(cle, v))
+}
 </script>
 
 <template>
@@ -51,7 +56,7 @@ const choisir = (o: OptionGeste): void => { if (!props.figee) emit('choisir', o.
                 type="button"
                 class="choix"
                 :aria-pressed="choisie === o.id"
-                :aria-label="t('geste_decision.options.choisir', { option: o.phrase })"
+                :aria-label="t('geste_decision.options.choisir', { option: o.titre })"
                 :disabled="figee"
                 @click="choisir(o)"
               >
@@ -60,7 +65,11 @@ const choisir = (o: OptionGeste): void => { if (!props.figee) emit('choisir', o.
                   :class="{ plein: choisie === o.id }"
                   aria-hidden="true"
                 />
-                <span class="phrase-tete"><TexteAvecIds :texte="o.phrase" /></span>
+                <span class="phrase-tete"><TexteAvecIds :texte="o.titre" /></span>
+                <span
+                  v-if="o.ignore"
+                  class="aide"
+                >{{ t(`geste_decision.ignore.${o.ignore}`) }}</span>
                 <Pill
                   v-if="o.recommandee"
                   couleur="conforme"
@@ -82,19 +91,24 @@ const choisir = (o: OptionGeste): void => { if (!props.figee) emit('choisir', o.
               {{ t(`geste_decision.options.ligne.${l}`) }}
             </th>
             <td class="auj">
-              {{ t(`geste_decision.options.aujourdhui_valeur.${l}`) }}
+              {{ aujourdhui[l] ?? t('geste_decision.options.vide') }}
             </td>
             <td
               v-for="o in options"
               :key="o.id"
               class="o"
-              :class="[`ton-${o.effets[l].ton}`, { reco: o.recommandee, choisie: choisie === o.id }]"
+              :class="[`ton-${cellule(o, l)?.ton ?? 'neutre'}`, { reco: o.recommandee, choisie: choisie === o.id }]"
             >
-              {{ o.effets[l].texte }}
-              <span
-                v-if="o.effets[l].calcule"
-                class="calcule"
-              >{{ o.effets[l].calcule }}</span>
+              <template v-if="cellule(o, l)">
+                {{ cellule(o, l)?.texte }}
+                <span
+                  v-if="cellule(o, l)?.precision"
+                  class="calcule"
+                >{{ cellule(o, l)?.precision }}</span>
+              </template>
+              <template v-else>
+                {{ t('geste_decision.options.vide') }}
+              </template>
             </td>
           </tr>
         </tbody>

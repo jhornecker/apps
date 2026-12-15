@@ -125,9 +125,9 @@ const soutenir = async (l: LigneIdee): Promise<void> => {
             :disabled="envoi"
             @click="soutenir(ligne as unknown as LigneIdee)"
           >
-            {{ t('ideation.vote.valeur', { n: (ligne as unknown as LigneIdee).votes }) }}
+            {{ t('ideation.vote.valeur', { n: (ligne as unknown as LigneIdee).votes }, (ligne as unknown as LigneIdee).votes) }}
           </button>
-          <span v-else>{{ t('ideation.vote.valeur', { n: (ligne as unknown as LigneIdee).votes }) }}</span>
+          <span v-else>{{ t('ideation.vote.valeur', { n: (ligne as unknown as LigneIdee).votes }, (ligne as unknown as LigneIdee).votes) }}</span>
         </template>
         <template #cell-titre="{ ligne }">
           <NuxtLink

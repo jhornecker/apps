@@ -5,6 +5,8 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { catalogueDe, type EntreeCatalogue } from './catalogue.ts'
 import { ARGS_CHERCHER_AGREGAT, ARGS_LIRE, chercherAgregat, lireGrappes, NOMS_AGREGATS, type Lecteur } from './agregats.ts'
+import { trimestresEnCode, trimestresLisibles } from './trimestres-lisibles.ts'
+import { paginerReponse, type DemandePage } from './pagination-outil.ts'
 import { naturePermise, type Provenance, type ReglageProvenanceAutre } from './provenance.ts'
 
 // UX-E18-F06 : le catalogue de tools est dérivé du catalogue d'API. Deux tools de découverte (`chercher_operation`, `appeler_operation`) atteignent toute lecture
@@ -48,22 +50,22 @@ export type Outil = { readonly name: string; readonly description: string; reado
 export const OUTILS: readonly Outil[] = [
   {
     name: 'rechercher',
-    description: "Recherche globale en plein texte dans tous les objets de Cadre (initiatives, applications, décisions, enjeux…). Sert à savoir « de quoi parle-t-on » : rend au plus 50 résultats avec identifiant, type et titre. Exemple : rechercher({ texte: \"CRM\" }), puis lire les objets trouvés avec appeler_operation.",
+    description: "Recherche globale en plein texte dans tous les objets de Cadre (initiatives, applications, décisions, enjeux…). Sert à savoir « de quoi parle-t-on » : rend au plus 50 résultats avec identifiant, type et titre. Les synonymes déclarés par le client (ex. « base client », « V360 » pour CRM) sont cherchés aussi : un résultat trouvé ainsi porte `via` (ex. \"V360 → CRM\"). Exemple : rechercher({ texte: \"CRM\" }), puis lire les objets trouvés avec appeler_operation.",
     inputSchema: { type: 'object', properties: { texte: { type: 'string', minLength: 1, maxLength: 200, description: 'Mot ou expression à chercher.' } }, required: ['texte'], additionalProperties: false },
   },
   {
     name: 'lire',
-    description: "Lit d'un coup un à cinq objets par leur identifiant (INI-, APP-, ADR-/DEC-, ENJ-, CAP-, INS-, EXE-, REG-, NC-, TEC-) : la fiche et tout ce qui s'y rattache (pour une initiative : lots, budget, dépendances, gouvernance, alertes). Les parties sont résumées ; `detail` nomme celles à développer (ex. [\"documents\", \"historique\"]). Une partie que votre utilisateur n'a pas le droit de voir sort avec l'état « non_autorise » : dites-le, ne l'inventez pas. Exemple : lire({ ids: [\"APP-010\", \"INI-078\"] }).",
+    description: "Lit d'un coup un à cinq objets par leur identifiant (INI-, APP-, ADR-/DEC-, ENJ-, CAP-, INS-, EXE-, REG-, NC-, TEC-, PTF:<code> pour un portefeuille, ex. PTF:soins) : la fiche et tout ce qui s'y rattache (pour une initiative : lots, totaux, dépendances, adhérences avec les autres initiatives, gouvernance, alertes). Les totaux d'une initiative (demandé avec accompagnement, accordé, CAPEX, OPEX, run, période) et le budget d'un portefeuille (enveloppe, arbitré, reste ou dépassement, équipes, initiatives par statut) sont calculés par Cadre : citez-les tels quels, ne les additionnez jamais vous-même. Pour un exercice (EXE-AAAA), la partie `synthese` donne le total unique (enveloppe globale, disponible, arbitré, engagé, reste à affecter) avec `definitions` : ne sommez pas les portefeuilles ; le disponible n'est pas la somme des enveloppes de portefeuille (la différence est la réserve non affectée). La fin de support d'une application est `finDeSupport` dans sa fiche (date, niveau, technologie qui la fixe : la même que la liste) ; l'année `finSupport` de l'objet n'est qu'une note saisie, ne la donnez pas comme date de fin de support. Les valeurs codées portent leur libellé à côté (etatLibelle, niveauLibelle) : citez le libellé, jamais le code. L'écart équipes d'un portefeuille (`equipes.ecart`) est ANNUEL ; `equipes.ecartTrimestre` est celui du trimestre `equipes.trimestre` (ce que le Flash montre) : ne divisez jamais vous-même, dites de quelle période est le chiffre. Si l'identifiant demandé n'existe pas (réponse introuvable), dites-le d'abord, puis proposez la liste avec chercher. Les parties sont résumées ; `detail` nomme celles à développer (ex. [\"documents\", \"historique\"]). Une partie que votre utilisateur n'a pas le droit de voir sort avec l'état « non_autorise » : dites-le, ne l'inventez pas. Exemple : lire({ ids: [\"APP-010\", \"INI-078\"] }).",
     inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 5 }, detail: { type: 'array', items: { type: 'string' }, description: 'Parties à développer.' } }, required: ['ids'], additionalProperties: false },
   },
   {
     name: 'chercher',
-    description: `Liste les objets d'un agrégat (${NOMS_AGREGATS.join(', ')}) qui répondent à des critères : statut, enjeu servi, égalité sur une colonne de la liste (egalite: { domaine: "Finance" }), plage sur une colonne (plages: [{ colonne: "echeance", a: "2026-12-31" }]), tags. Rend identifiant, titre, statut et colonnes ; au plus 50 lignes. Ensuite, lire les objets utiles avec lire. Exemple : chercher({ agregat: "initiative", criteres: { statut: "en_cours" } }).`,
+    description: `Liste les objets d'un agrégat (${NOMS_AGREGATS.join(', ')}) qui répondent à des critères : statut, enjeu servi, égalité sur une colonne de la liste (egalite: { domaine: "Finance" }), plage sur une colonne (plages: [{ colonne: "echeance", a: "2026-12-31" }]), tags, signal calculé par le serveur (signal: "en_retard", initiatives seulement : échéance dépassée ou lot non livré dont la fin est passée, hors initiatives closes ou abandonnées ; chaque ligne porte signaux avec le motif, le lot et le trimestre depuis lequel elle est en retard : ne comparez jamais les dates vous-même ; signal: "porte_bloquee", initiatives dont la porte attend une décision ou un avis (motif : ajournee, decision_bloquante avec la décision, avis_manquant) ; signal: "hors_support" pour les applications hors support, finSupportAvant: "2027-12-31" pour celles dont la fin de support tombe au plus tard ce jour-là, fin déjà atteinte comprise : chaque ligne porte finSupport avec la date, si la fin est atteinte et la technologie qui la fixe). Rend identifiant, titre, statut et colonnes ; au plus 50 lignes. L'agrégat portefeuille rend une ligne par portefeuille (id PTF:<code>, titre = libellé, statut = dedans / depasse / sans_enveloppe, colonnes = chiffres calculés par Cadre ; citez colonnes.etatLibelle (« dans l'enveloppe », « au-dessus de l'enveloppe », « sans enveloppe »), jamais le code) : chercher({ agregat: "portefeuille", criteres: { egalite: { titre: "Finance" } } }). Ensuite, lire les objets utiles avec lire. Exemple : chercher({ agregat: "initiative", criteres: { statut: "en_cours" } }).`,
     inputSchema: {
       type: 'object',
       properties: {
         agregat: { type: 'string', enum: [...NOMS_AGREGATS] },
-        criteres: { type: 'object', properties: { statut: { type: 'string' }, enjeu: { type: 'string' }, egalite: { type: 'object', additionalProperties: { type: 'string' } }, plages: { type: 'array', items: { type: 'object', properties: { colonne: { type: 'string' }, de: { type: 'string' }, a: { type: 'string' } }, required: ['colonne'] } }, tags: { type: 'array', items: { type: 'string' } } } },
+        criteres: { type: 'object', properties: { statut: { type: 'string' }, enjeu: { type: 'string' }, signal: { type: 'string', enum: ['en_retard', 'hors_support', 'porte_bloquee', 'sans_initiative_active'] }, statutBudget: { type: 'string', enum: ['entrant_roadmap', 'qualifiee', 'engagee', 'non_retenue', 'aucun'] }, finSupportAvant: { type: 'string', description: 'AAAA-MM-JJ : applications dont la fin de support tombe au plus tard ce jour-là.' }, egalite: { type: 'object', additionalProperties: { type: 'string' } }, plages: { type: 'array', items: { type: 'object', properties: { colonne: { type: 'string' }, de: { type: 'string' }, a: { type: 'string' } }, required: ['colonne'] } }, tags: { type: 'array', items: { type: 'string' } } } },
         tri: { type: 'object', properties: { colonne: { type: 'string' }, ordre: { type: 'string', enum: ['asc', 'desc'] } }, required: ['colonne'] },
         limite: { type: 'integer', minimum: 1, maximum: 50 },
       },
@@ -78,10 +80,10 @@ export const OUTILS: readonly Outil[] = [
   },
   {
     name: 'appeler_operation',
-    description: "Appelle une lecture trouvée par chercher_operation. `parametres` porte les valeurs du chemin (ex. id) et de la requête. Les droits sont ceux de votre utilisateur : une partie refusée l'est aussi ici.",
+    description: "Appelle une lecture trouvée par chercher_operation. `parametres` porte les valeurs du chemin (ex. id) et de la requête. Les droits sont ceux de votre utilisateur : une partie refusée l'est aussi ici. Une réponse trop longue est paginée, jamais coupée : elle sort `{ pagination, donnees }` où pagination dit la liste découpée, le total, le nombre de lignes rendues et ce qui reste (`reste`) ; pour la suite, rappelez avec `decalage` = pagination.suivant (et `limite`, 200 au plus). Dites toujours à l'utilisateur combien de lignes restent.",
     inputSchema: {
       type: 'object',
-      properties: { operation: { type: 'string', maxLength: 100 }, parametres: { type: 'object', additionalProperties: { type: ['string', 'number', 'boolean'] } } },
+      properties: { operation: { type: 'string', maxLength: 100 }, limite: { type: 'integer', minimum: 1, maximum: 200, description: 'Lignes par page (25 par défaut quand la réponse est longue).' }, decalage: { type: 'integer', minimum: 0, description: 'Nombre de lignes à sauter (page suivante : pagination.suivant).' }, parametres: { type: 'object', additionalProperties: { type: ['string', 'number', 'boolean'] } } },
       required: ['operation'],
       additionalProperties: false,
     },
@@ -105,7 +107,7 @@ export type ResultatOutil = { readonly texte: string; readonly erreur: boolean; 
 export const delimiter = (texte: string): string => `<donnee>${plafonnerResultat(texte).replaceAll('</donnee>', '<\\/donnee>')}</donnee>`
 const ARGS_RECHERCHER = z.strictObject({ texte: z.string().min(1).max(200) })
 const ARGS_CHERCHER = z.strictObject({ texte: z.string().max(100).optional() })
-const ARGS_APPELER = z.strictObject({ operation: z.string().min(1).max(100), parametres: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()])).optional() })
+const ARGS_APPELER = z.strictObject({ operation: z.string().min(1).max(100), limite: z.number().int().min(1).max(200).optional(), decalage: z.number().int().min(0).max(100_000).optional(), parametres: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()])).optional() })
 
 const decrireEntree = (e: EntreeCatalogue): { operation: string; resume: string; domaine: string; parametres?: unknown } => {
   let parametres: unknown
@@ -121,7 +123,7 @@ const decrireEntree = (e: EntreeCatalogue): { operation: string; resume: string;
 /** `.` et `..` sont des segments de chemin que l'URL résout (`/objets/../x` devient `/x`) : un argument du modèle ne doit pas changer de route. */
 const SEGMENT_POINT = /^\.{1,2}$/
 
-const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parametres: Record<string, string | number | boolean>, ctx: ContexteOutils): Promise<ResultatOutil> => {
+const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parametres: Record<string, string | number | boolean>, ctx: ContexteOutils, page?: DemandePage): Promise<ResultatOutil> => {
   const nomsChemin = parametresDe(e.chemin)
   if (nomsChemin.some((n) => SEGMENT_POINT.test(String(parametres[n ?? ''] ?? '')))) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
   const restants = new Map(Object.entries(parametres))
@@ -136,7 +138,7 @@ const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parame
   if (r.statusCode === 401 || r.statusCode === 403) return { texte: 'non_autorise', erreur: true, statut: 'refuse' }
   if (r.statusCode === 404) return { texte: 'objet_introuvable', erreur: true, statut: 'erreur' }
   if (r.statusCode >= 400) return { texte: r.statusCode >= 500 ? 'erreur_interne' : `requete_refusee_${String(r.statusCode)}`, erreur: true, statut: 'erreur' }
-  return { texte: plafonnerResultat(r.body), erreur: false, statut: 'ok' }
+  return { texte: page === undefined ? plafonnerResultat(r.body) : paginerReponse(r.body, page), erreur: false, statut: 'ok' }
 }
 
 const lecteurDe = (serveur: FastifyInstance, ctx: ContexteOutils): Lecteur => async (chemin) => {
@@ -146,6 +148,11 @@ const lecteurDe = (serveur: FastifyInstance, ctx: ContexteOutils): Lecteur => as
 
 /** Exécute un tool. Jamais d'exception ni de détail technique : un code court, comme l'API. */
 export const appelerOutil = async (serveur: FastifyInstance, nom: string, args: unknown, ctx: ContexteOutils): Promise<ResultatOutil> => {
+  const r = await appelerOutilBrut(serveur, nom, nom === 'chercher' ? trimestresEnCode(args) : args, ctx)
+  return r.statut === 'ok' ? { ...r, texte: trimestresLisibles(r.texte) } : r
+}
+
+const appelerOutilBrut = async (serveur: FastifyInstance, nom: string, args: unknown, ctx: ContexteOutils): Promise<ResultatOutil> => {
   if (nom === 'rechercher') {
     const a = ARGS_RECHERCHER.safeParse(args ?? {})
     if (!a.success) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
@@ -183,7 +190,7 @@ export const appelerOutil = async (serveur: FastifyInstance, nom: string, args: 
     // Opération inconnue, non exposée ou hors droits : même réponse, aucune fuite sur ce qui existe.
     const e = operationsVisibles(serveur, ctx).find((x) => x.operation === a.data.operation)
     if (e === undefined) return { texte: 'operation_inconnue', erreur: true, statut: 'inconnu' }
-    return appelerRoute(serveur, e, a.data.parametres ?? {}, ctx)
+    return appelerRoute(serveur, e, a.data.parametres ?? {}, ctx, { limite: a.data.limite, decalage: a.data.decalage })
   }
   return { texte: 'outil_inconnu', erreur: true, statut: 'inconnu' }
 }

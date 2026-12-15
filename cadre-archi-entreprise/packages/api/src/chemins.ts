@@ -101,6 +101,13 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
 
   // Décisions
   deciderAdr: P('/decisions/adr/:id/decide'),
+  rendreDecision: P('/decisions/:id/render'),
+  comprendreOptionDecision: P('/decisions/:id/assistant/understand-option'),
+  proposerOptionsDecision: P('/decisions/:id/assistant/propose-options'),
+  lireActionDecision: P('/decisions/:id/assistant/read-action'),
+  proposerSuitesDecision: P('/decisions/:id/assistant/propose-follow-ups'),
+  demarrerSeance: P('/reviews/:revue/start'),
+  reglerPointSeance: P('/reviews/:revue/points/:decision'),
   soumettreDecision: P('/decisions/adr/:id/submit'),
   remplacerAdr: P('/decisions/adr/:id/replace'),
   inscrireAdrARevue: P('/decisions/adr/:id/register-for-review'),
@@ -186,6 +193,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   // Adéquation d'une application (a remplacé les évaluations d'architecture)
   noterAdequationFonctionnelle: P('/applications/:id/adequacy/functional/rate'),
   noterAdequationTechnique: P('/applications/:id/adequacy/technical/rate'),
+  marquerAdequationRevue: P('/applications/:id/adequacy/mark-reviewed'),
   apercuAdequationFonctionnelle: P('/applications/:id/adequacy/functional/preview'),
   apercuAdequationTechnique: P('/applications/:id/adequacy/technical/preview'),
   modifierGrapheApplication: M('/applications/:id/graph'),
@@ -196,6 +204,9 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   ecarterVerdictProposeApplication: P('/applications/:id/verdicts/dismiss-proposal'),
   ouvrirNcDepuisVerdict: P('/applications/:id/verdicts/open-non-conformity'),
   exporterSchemaApplication: P('/applications/:id/schema/export'),
+  enregistrerSchemaApplication: M('/applications/:id/schemas/:niveau'),
+  proposerMiseEnPageSchemaApplication: P('/applications/:id/schemas/:niveau/propose-layout'),
+  reconstruireSchemaApplicationDepuisFichier: P('/applications/:id/schemas/:niveau/rebuild-from-file'),
 
   // Idéation
   supprimerIdee: P('/ideas/:id/delete'),

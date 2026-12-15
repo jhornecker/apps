@@ -73,6 +73,10 @@ export type NoteRetenue = z.infer<typeof NoteRetenue>
 export const AvisGeneral = z.strictObject({ texte: z.string().trim().min(1).max(2000), par: Personne, le: DateIso })
 export type AvisGeneral = z.infer<typeof AvisGeneral>
 
+/** Confirmation d'un onglet « revu sans changement » : l'auteur et la date, jamais de texte. */
+export const ConfirmationRevue = z.strictObject({ par: Personne, le: DateIso })
+export type ConfirmationRevue = z.infer<typeof ConfirmationRevue>
+
 // --- Propositions de l'assistant pour la notation (UX-E10-F12, LLD docs/lld/UX-E10-F12.md) ---
 
 /** Critères que l'assistant peut proposer : les cinq critères saisis. */
@@ -160,6 +164,9 @@ export const champsNotationApplication = {
   /** UX-E19 (D6) : avis général de chaque onglet ; nul tant que l'onglet n'est pas enregistré. */
   avisFonctionnel: AvisGeneral.nullable().default(null),
   avisTechnique: AvisGeneral.nullable().default(null),
+  /** « Revu sans changement » (UX-E19) : qui a confirmé l'onglet et quand, sans toucher aux notes ; remis à nul dès que l'onglet est réenregistré. */
+  confirmationFonctionnelle: ConfirmationRevue.nullable().default(null),
+  confirmationTechnique: ConfirmationRevue.nullable().default(null),
   /** Propositions de l'assistant (UX-E10-F12) ; omises du fichier tant qu'elles sont nulles. */
   propositionsNotation: PropositionsNotation.nullable().default(null),
 } as const

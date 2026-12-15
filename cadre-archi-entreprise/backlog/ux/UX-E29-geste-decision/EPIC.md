@@ -20,3 +20,7 @@
 - L'**application automatique** de l'option retenue (déplacer le démarrage, reporter le budget, marquer la dépendance) : affichée, pas appliquée. La décision, elle, est vraiment rendue (`deciderAdr`) et les actions « à la main » gardées sont vraiment créées comme tâches.
 - Les **actions proposées par l'assistant** : liste fixe par option.
 - Dans la séance : durée par point, « Démarrer la séance », dossier complet ou incomplet (non montrés ici).
+
+## Serveur (LLD)
+
+Conception détaillée : `docs/lld/geste-decision-serveur.md` (14 décembre 2026). Options structurées (effet par option), effets calculés par le serveur, commande `rendreDecision` (décision, effets appliqués et suites en une écriture), `reglerPointSeance`, `demarrerSeance`, dossier complet calculé, décision comparable. Étapes D1 à D6. Le filtre par profil du Flash est hors de ce lot.

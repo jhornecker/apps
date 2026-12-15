@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { creerApiNotation } from '~/api/notation'
 import { transportMemoire } from '../socle/transport-memoire'
 
+const CONTENU = { elements: [{ cle: 'a', nom: 'A', type: 'composant' as const, description: '', application: null, technologies: '', x: 40, y: 40 }], relations: [] }
+
 describe('client notation', () => {
   it('lit la notation, le parc, la carte, les seuils sur les bons chemins', async () => {
     const t = transportMemoire()
@@ -49,6 +51,10 @@ describe('client notation', () => {
       ['exporterNotationParc', () => api.exporterNotationParc(), {}],
       ['previsualiserImportNotation', () => api.previsualiserImportNotation({ nom: 'a.xlsx', contenuBase64: 'QQ==' }), { nom: 'a.xlsx', contenuBase64: 'QQ==' }],
       ['appliquerImportNotation', () => api.appliquerImportNotation({ nom: 'a.xlsx', contenuBase64: 'QQ==', retenus: ['APP-001'] }), { nom: 'a.xlsx', contenuBase64: 'QQ==', retenus: ['APP-001'] }],
+      // Schéma propre à l'application (UX-E22-F08)
+      ['enregistrerSchemaApplication', () => api.enregistrerSchemaApplication({ id: 'APP-001', niveau: 'c2', revision: 2, contenu: CONTENU }), { id: 'APP-001', niveau: 'c2', revision: 2, contenu: CONTENU }],
+      ['proposerMiseEnPageSchemaApplication', () => api.proposerMiseEnPageSchemaApplication({ id: 'APP-001', niveau: 'c2', contenu: CONTENU, consigne: 'x' }), { id: 'APP-001', niveau: 'c2', contenu: CONTENU, consigne: 'x' }],
+      ['reconstruireSchemaApplicationDepuisFichier', () => api.reconstruireSchemaApplicationDepuisFichier({ id: 'APP-001', niveau: 'c1', fichier: 'iVBORw==', diapositive: 2 }), { id: 'APP-001', niveau: 'c1', fichier: 'iVBORw==', diapositive: 2 }],
     ]
     for (const [, appel] of appels) await appel()
     expect(t.appels).toEqual(appels.map(([nom, , corps]) => ({ methode: 'POST', chemin: `commandes/${nom}`, corps })))

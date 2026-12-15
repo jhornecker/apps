@@ -192,10 +192,10 @@ describe('EtapeCloturer : campagne annuelle', () => {
     expect(net(bilan.text())).toContain('provisoire')
     const entetes = bilan.findAll('[data-testid="entete-budget"]').map((e) => e.findAll(':scope > strong, :scope > span:not(.extra), :scope > b').map((x) => net(x.text())).join(' '))
     expect(entetes).toEqual([
-      'Digital 4 initiatives enveloppe 900 engagé 800 projeté 240 atterrissage 1 040 dépassement 140',
-      'Data 2 initiatives enveloppe 600 engagé 400 projeté 185 atterrissage 585 reste 15',
-      'Réserve non affectée enveloppe 705 engagé 0 projeté 0 atterrissage 705 reste 0',
-      'Exercice 6 initiatives enveloppe 2 205 engagé 1 200 projeté 425 atterrissage 2 330 dépassement 125',
+      'Digital 4 initiatives enveloppe 900 engagé 800 projeté 240 atterrissage 1 040 dépassement 140 à l\'atterrissage',
+      'Data 2 initiatives enveloppe 600 engagé 400 projeté 185 atterrissage 585 reste 15 à l\'atterrissage',
+      'Réserve non affectée enveloppe 705 engagé 0 projeté 0 atterrissage 705 reste 0 à l\'atterrissage',
+      'Exercice 6 initiatives enveloppe 2 205 engagé 1 200 projeté 425 atterrissage 2 330 dépassement 125 à l\'atterrissage',
     ])
     const lignes = bilan.findAll('tbody tr').map(cellules)
     expect(lignes[0]).toBe('Campagne T1 2027 Digital, Data en cours à définir à définir')

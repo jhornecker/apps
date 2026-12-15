@@ -1,5 +1,4 @@
 {
-  "simule": "Simulé dans la maquette : les effets des options, la lecture des phrases, l'application automatique et les actions proposées par l'assistant ne sont pas encore calculés par le serveur. La décision rendue et les actions gardées sont, elles, vraiment enregistrées.",
   "bandeau": {
     "qui": "Qui tranche",
     "quand": "Quand",
@@ -42,7 +41,8 @@
     "autres": "2 autres options calculées : abandonner l'une ou l'autre des deux initiatives",
     "autres_n": "▸ {n} autre option calculée : abandonner une initiative | ▸ {n} autres options calculées : abandonner une initiative",
     "aucune": "Cette décision n'a pas d'options calculées.",
-    "choisir": "Choisir l'option « {option} »"
+    "choisir": "Choisir l'option « {option} »",
+    "vide": "—"
   },
   "frise": {
     "titre": "Calendrier avec l'option choisie",
@@ -114,13 +114,9 @@
     "options": "3 · Les options",
     "options_aide": "une phrase par option, comme vous la diriez",
     "option_ph": "Une phrase par option",
-    "compris": "Cadre a compris :",
-    "non_compris": "Cadre n'a pas lu cette phrase : l'option reste en texte seul.",
     "recommandee": "recommandée",
     "recommander": "recommander",
     "ajouter": "+ Ajouter une option",
-    "assistant": "✦ Proposer avec l'assistant",
-    "assistant_aide": "propose les options à partir de la question, ou d'un document",
     "facultatif": "▸ Facultatif : séance, date limite, document",
     "facultatif_ouvert": "▾ Facultatif : séance, date limite, document",
     "seance": "Séance",
@@ -134,7 +130,14 @@
   "seance": {
     "fait_symbole": "✓",
     "deja_tranche": "Déjà tranchée",
-    "tranche": "Tranche : {qui}",
+    "erreur": "La séance n'a pas pu être lue ou modifiée.",
+    "avancement": "{rendus} décision(s) rendue(s) sur {total}",
+    "duree_totale": "{n} min prévues sur {prevu} min",
+    "depassement": "Dépassement : {n} min",
+    "demarrer": "Démarrer la séance",
+    "duree": "Durée (min)",
+    "dossier_complet": "Dossier complet",
+    "dossier_incomplet": "Dossier incomplet ({n} manquant(s))",
     "options": "{n} option | {n} options",
     "recommandee": "recommandée : {option}",
     "budget": "{montant} sur l'année",
@@ -156,12 +159,58 @@
     "ouvrir": "Ouvrir le dossier",
     "inscrire": "Inscrire à une séance",
     "attente": "en attente depuis {n} jour | en attente depuis {n} jours",
-    "sans_seance": "aucune séance prévue",
     "tranche": "Tranche : {qui}",
+    "sans_seance": "aucune séance prévue",
+    "erreur": "Les décisions en attente n'ont pas pu être lues.",
+    "avancement": "{rendus} décision(s) rendue(s) sur {total}",
+    "duree_totale": "{n} min prévues sur {prevu} min",
+    "depassement": "Dépassement : {n} min",
+    "demarrer": "Démarrer la séance",
+    "duree": "Durée (min)",
+    "dossier_complet": "Dossier complet",
+    "dossier_incomplet": "Dossier incomplet ({n} manquant(s))",
     "vide": "Aucune décision à rendre.",
-    "erreur": "Les décisions en attente n'ont pas pu être lues."
+    "chargement": "Chargement…"
   },
   "symbole": {
     "croix": "✕"
-  }
+  },
+  "cellule": {
+    "abandonnee": "Abandonnée",
+    "inchange": "Inchangé",
+    "decale": "Décalé de {trimestres} trimestre(s) : {avant} → {apres}",
+    "avance": "Avancé de {trimestres} trimestre(s) : {avant} → {apres}",
+    "montant": "{montant} k€ sur l'année",
+    "non_chiffre": "Non chiffré",
+    "depassement": "Dépassement de {montant} k€",
+    "reste": "Il reste {montant} k€",
+    "liberee": "Équipe libérée",
+    "dans_capacite": "Dans la capacité",
+    "depassee": "Capacité dépassée : {etp} ETP en {trimestre}",
+    "supprimee": "Dépendance supprimée",
+    "assumee": "Dépendance assumée ({jours} jours de retard)",
+    "tenue": "Dépendance tenue",
+    "non_tenue": "Dépendance non tenue : {jours} jours manquent",
+    "inchangee": "Dépendance inchangée ({jours} jours d'écart)",
+    "texte": "{texte}"
+  },
+  "precision": {
+    "libere": "{montant} k€ libérés",
+    "glisse": "{montant} k€ glissent sur l'année suivante"
+  },
+  "ignore": {
+    "initiative_requise": "Effet non lu : aucune initiative visée",
+    "initiative_non_liee": "Effet non lu : l'initiative n'est pas liée à la décision",
+    "initiative_introuvable": "Effet non lu : initiative introuvable ou non visible",
+    "initiative_terminee": "Effet non lu : initiative terminée",
+    "un_seul_lot": "Effet non lu : un seul lot, rien à découper",
+    "initiative_non_datee": "Effet non lu : initiative sans date de début",
+    "trimestres_hors_limites": "Effet non lu : trimestres hors limites"
+  },
+  "comparable": {
+    "titre": "Décision comparable",
+    "texte": "« {titre} » : option retenue, {option}.",
+    "sans_option": "sans option structurée"
+  },
+  "erreur_lecture": "Le geste de décision n'a pas pu être lu."
 }

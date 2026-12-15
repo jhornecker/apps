@@ -3,7 +3,7 @@ import {
   aimanter, cadreDe, cleDe, contenuDe, copie, depuisSource, ecartApercu, emplacementLibre, erreursDe, miseEnPage, sansPositions, TYPES_PAR_NIVEAU,
   type ElementEdite, type EtatSchema, type RelationEditee,
 } from '~/utils/editeur-schema'
-import type { EcartApi, ModeEchangeApi, Niveau, PositionApi, PropositionMiseEnPageApi, RelationApi, VueSchemaApi } from '~/utils/schemas'
+import type { EcartApi, ModeEchangeApi, Niveau, PositionApi, PropositionImportApi, PropositionMiseEnPageApi, RelationApi, VueSchemaApi } from '~/utils/schemas'
 
 export type Selection = { genre: 'boite'; cle: string } | { genre: 'flux'; index: number } | { genre: 'nouveau_flux'; de: string; vers: string } | null
 export type Face = 'actuel' | 'cible'
@@ -11,6 +11,14 @@ export type Face = 'actuel' | 'cible'
 export type FaceAEnregistrer = { face: Face; revision: number; contenu: ReturnType<typeof contenuDe> }
 /** Demande de mise en page : le contenu courant, la consigne de l'architecte et la proposition précédente (« Autre proposition »). */
 export type DemandeMiseEnPage = { contenu: ReturnType<typeof contenuDe>; consigne: string; precedente: PositionApi[] | null }
+/**
+ * Ce que l'éditeur demande à l'objet qu'il édite (initiative : commandes de l'initiative ; application : celles de l'application, `useSchemaApplication`).
+ * L'enregistrement, lui, sort de l'éditeur par l'événement `enregistrer` : chaque écran l'écrit à sa façon.
+ */
+export type PortEditeurSchema = {
+  proposerMiseEnPage: (d: DemandeMiseEnPage) => Promise<PropositionMiseEnPageApi>
+  reconstruire: (e: { fichier: string; diapositive?: number; consigne?: string }) => Promise<PropositionImportApi>
+}
 type Instantane = { actuel: EtatSchema; cible: EtatSchema | null }
 
 /**

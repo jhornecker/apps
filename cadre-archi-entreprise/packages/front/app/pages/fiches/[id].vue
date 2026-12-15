@@ -146,9 +146,16 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         @rendre="rendre++"
       >
         <template
-          v-if="parentCapacite"
+          v-if="parentCapacite || fiche.type === 'instance'"
           #autres
         >
+          <BoutonExportSlide
+            v-if="fiche.type === 'instance'"
+            commande="exporterSlideInstance"
+            :libelle="t('export.slide_instance')"
+            :corps="{ revue: fiche.id }"
+            testid="exporter-slide-instance"
+          />
           <GestesCapacite
             v-if="parentCapacite"
             :capacite="parentCapacite"
@@ -163,13 +170,6 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
     <TuilesDecisionPorte
       v-if="fichePorte && decisionRevue.vue.value && !edition"
       :vue="decisionRevue.vue.value"
-    />
-    <BoutonExportSlide
-      v-if="!edition && fiche.type === 'instance'"
-      commande="exporterSlideInstance"
-      :libelle="t('export.slide_instance')"
-      :corps="{ revue: fiche.id }"
-      testid="exporter-slide-instance"
     />
     <EnteteBudgetInitiative
       v-if="!edition && fiche.type === 'initiative' && extensionActive('budget')"

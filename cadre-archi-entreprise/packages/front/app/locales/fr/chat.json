@@ -67,7 +67,7 @@
     "connexion_perdue": "La connexion a été interrompue. La réponse, si elle aboutit, apparaîtra ici.",
     "tour_en_cours": "L'assistant répond encore à votre précédent message. Patientez un instant.",
     "trop_de_messages": "Cette conversation a atteint sa limite de messages. Ouvrez une nouvelle conversation.",
-    "trop_de_conversations": "Vous avez atteint le nombre maximal de conversations. Supprimez-en une.",
+    "trop_de_conversations": "Vous avez atteint le nombre maximal de conversations. Ouvrez la liste des conversations et supprimez les plus anciennes.",
     "vide": "Le message est vide.",
     "trop_long": "Le message est trop long.",
     "non_autorise": "Votre rôle ne permet pas cette action.",
@@ -312,7 +312,9 @@
     "filtres": "{n} filtre | {n} filtres",
     "campagne": "Campagne {campagne}",
     "aucun": "Aucun objet ouvert : nommez l'objet dans votre demande.",
-    "utilise": "Contexte utilisé :"
+    "utilise": "Contexte utilisé :",
+    "nouvelle_conversation": "Nouvelle conversation pour cette page. La précédente reste dans l'historique.",
+    "reprendre_precedente": "Reprendre la conversation précédente"
   },
   "modification": {
     "titre": "Modification proposée",

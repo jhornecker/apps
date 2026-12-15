@@ -415,6 +415,9 @@ importers:
 
   packages/mcp:
     dependencies:
+      '@cadre/adaptateur-assistant':
+        specifier: workspace:*
+        version: link:../adaptateurs/assistant
       '@cadre/adaptateur-configuration':
         specifier: workspace:*
         version: link:../adaptateurs/configuration

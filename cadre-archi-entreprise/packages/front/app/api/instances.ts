@@ -3,7 +3,7 @@ import type {
   EntreeStatutTacheAdr, EntreeValiderPropositionsRevue, FournisseurTranscription, FournisseursTranscriptionApi, GroupeDecisionsEnAttenteApi,
   InvitationApi, ResultatAppliquerIssuesApi, ResultatImporterCommentairesApi, ResultatImporterTranscriptionApi, ResultatPlanifierRevueApi,
   ResultatProposerArbitrageApi, ResultatProposerIssuesApi, ResultatProposerOrdreDuJourApi, ResultatValiderOrdreDuJourApi,
-  ResultatValiderPropositionsRevueApi, SourceTranscription, VueJurisprudenceApi, VuePropositionsApi, VueTranscriptionApi,
+  ResultatValiderPropositionsRevueApi, SourceTranscription, GesteDecisionApi, SeanceGesteApi, EntreeRendreDecisionApi, OptionComprise, OptionProposeeApi, SuiteProposeeApi, VueJurisprudenceApi, VuePropositionsApi, VueTranscriptionApi,
 } from './instances.types'
 import type { TransportApi } from './transport'
 
@@ -27,6 +27,11 @@ export const creerApiInstances = (t: TransportApi) => ({
     t.lire<GroupeDecisionsEnAttenteApi[]>(`decisions-en-attente?groupe=${e.groupe}`),
   lireJurisprudence: (e: { id: string }): Promise<VueJurisprudenceApi> => t.lire<VueJurisprudenceApi>(`jurisprudence/${encodeURIComponent(e.id)}`),
 
+  /** Le geste d'une décision : options avec leurs effets calculés, dossier, « à savoir », droit de rendre. */
+  lireGesteDecision: (e: { id: string }): Promise<GesteDecisionApi> => t.lire<GesteDecisionApi>(`decisions/${encodeURIComponent(e.id)}/geste`),
+  /** Les points d'une séance dans l'ordre, avec durée, dossier, avancement et dépassement. */
+  lireSeanceGeste: (e: { id: string }): Promise<SeanceGesteApi> => t.lire<SeanceGesteApi>(`instances/${encodeURIComponent(e.id)}/seance`),
+
   // Séances
   planifierRevue: (e: EntreePlanifierRevue): Promise<ResultatPlanifierRevueApi> => t.ecrire<ResultatPlanifierRevueApi>('commandes/planifierRevue', 'POST', e),
   proposerOrdreDuJour: (e: { revue: string }): Promise<ResultatProposerOrdreDuJourApi> => t.ecrire<ResultatProposerOrdreDuJourApi>('commandes/proposerOrdreDuJour', 'POST', e),
@@ -36,6 +41,9 @@ export const creerApiInstances = (t: TransportApi) => ({
   gererActionRevue: (e: EntreeGererActionRevue): Promise<void> => t.ecrire<undefined>('commandes/gererActionRevue', 'POST', e),
   redigerCompteRendu: (e: { revue: string; compteRendu: string }): Promise<void> => t.ecrire<undefined>('commandes/redigerCompteRendu', 'POST', e),
   cloreRevue: (e: { revue: string; actions: [] }): Promise<void> => t.ecrire<undefined>('commandes/cloreRevue', 'POST', e),
+
+  demarrerSeance: (e: { revue: string }): Promise<void> => t.ecrire<undefined>('commandes/demarrerSeance', 'POST', e),
+  reglerPointSeance: (e: { revue: string; decision: string; dureeMin?: number; ordre?: number }): Promise<void> => t.ecrire<undefined>('commandes/reglerPointSeance', 'POST', e),
 
   // Transcriptions
   importerTranscription: (e: { revue: string; fournisseur: FournisseurTranscription } & SourceTranscription): Promise<ResultatImporterTranscriptionApi> =>
@@ -50,6 +58,11 @@ export const creerApiInstances = (t: TransportApi) => ({
 
   // Décisions
   proposerArbitrage: (e: EntreeProposerArbitrage): Promise<ResultatProposerArbitrageApi> => t.ecrire<ResultatProposerArbitrageApi>('commandes/proposerArbitrage', 'POST', e),
+  rendreDecision: (e: EntreeRendreDecisionApi): Promise<void> => t.ecrire<undefined>('commandes/rendreDecision', 'POST', e),
+  comprendreOptionDecision: (e: { id: string; phrase: string }): Promise<OptionComprise> => t.ecrire<OptionComprise>('commandes/comprendreOptionDecision', 'POST', e),
+  proposerOptionsDecision: (e: { id: string }): Promise<{ options: OptionProposeeApi[]; degrade: boolean }> => t.ecrire<{ options: OptionProposeeApi[]; degrade: boolean }>('commandes/proposerOptionsDecision', 'POST', e),
+  lireActionDecision: (e: { id: string; phrase: string }): Promise<{ libelle: string; responsable: unknown; echeance: string | null }> => t.ecrire<{ libelle: string; responsable: unknown; echeance: string | null }>('commandes/lireActionDecision', 'POST', e),
+  proposerSuitesDecision: (e: { id: string; option: string }): Promise<{ actions: SuiteProposeeApi[]; degrade: boolean }> => t.ecrire<{ actions: SuiteProposeeApi[]; degrade: boolean }>('commandes/proposerSuitesDecision', 'POST', e),
   gererTacheAdr: (e: EntreeStatutTacheAdr): Promise<void> => t.ecrire<undefined>('commandes/gererTacheAdr', 'POST', e),
   proposerDecisionsComparables: (e: { initiative: string }): Promise<DecisionsProposeesApi> => t.ecrire<DecisionsProposeesApi>('commandes/proposerDecisionsComparables', 'POST', e),
 })

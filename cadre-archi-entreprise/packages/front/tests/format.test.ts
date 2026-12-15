@@ -94,3 +94,13 @@ describe('datesIsoEnTexte', () => {
     expect(datesIsoEnTexte('Code 2026-13-45 et REV-2026-09')).toBe('Code 2026-13-45 et REV-2026-09')
   })
 })
+
+describe('libellePersonne : texte en forme d’identifiant', () => {
+  it('lit le nom du jeu, sinon un nom déduit ; un texte ordinaire ou un identifiant technique reste tel quel', async () => {
+    const { libellePersonne } = await import('../app/utils/personnes')
+    expect(libellePersonne('p.morel', { 'p.morel': { nom: 'Pierre Morel', direction: null } })).toBe('Pierre Morel')
+    expect(libellePersonne('p.morel', undefined)).toBe('P. Morel')
+    expect(libellePersonne('Direction commerciale', undefined)).toBe('Direction commerciale')
+    expect(libellePersonne('u-ines', undefined)).toBe('u-ines')
+  })
+})

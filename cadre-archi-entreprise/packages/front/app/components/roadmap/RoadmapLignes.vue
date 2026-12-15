@@ -133,10 +133,11 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
               class="barre lot"
               :class="[`teinte-${String(r.ligne.teinte)}`, { suite: r.lot.aLaSuite, alerte: r.lot.avantDemarrage, 'coupe-avant': place(r.lot.debut, r.lot.duree)?.coupeAvant, 'coupe-apres': place(r.lot.debut, r.lot.duree)?.coupeApres }]"
               role="img"
+              :title="r.lot.equipe ?? undefined"
               :aria-label="etiquetteBarre(`${r.lot.lot} ${r.lot.titre}`, r.lot.debut, r.lot.fin, [r.lot.equipe ?? '', r.lot.aLaSuite ? t('roadmap.lot.a_la_suite') : '', r.lot.avantDemarrage ? t('roadmap.lot.avant_demarrage') : ''].filter((s) => s !== '').join(', '))"
               :style="{ gridColumn: `${String(place(r.lot.debut, r.lot.duree)?.colonne ?? 1)} / span ${String(place(r.lot.debut, r.lot.duree)?.etendue ?? 1)}`, gridRow: String(rangee + 1 + k) }"
             >
-              {{ r.lot.equipe ?? '' }}<span
+              {{ r.lot.titre }}<span
                 v-if="r.lot.avantDemarrage"
                 :title="t('roadmap.lot.avant_demarrage')"
                 aria-hidden="true"
@@ -176,7 +177,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
   --c: var(--portefeuille-0); z-index: 1; min-width: 0; margin: 0.25rem 0.1rem; padding: 0 0.45rem; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
   font-size: 0.76rem; font-weight: 600; border-radius: var(--rayon-petit); color: var(--bloc-retenu-texte); background: linear-gradient(var(--bloc-retenu-voile), var(--bloc-retenu-voile)), var(--c);
 }
-.barre.lot { margin: 0.4rem 0.1rem; font-weight: 500; opacity: 0.85; }
+.barre.lot { margin: 0.4rem 0.1rem; font-weight: 500; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barre.suite { outline: 2px dashed color-mix(in srgb, var(--bloc-retenu-texte) 75%, transparent); outline-offset: -3px; }
 .barre.alerte { box-shadow: 0 0 0 2px var(--statut-ecart); }
 .coupe-avant { border-top-left-radius: 0; border-bottom-left-radius: 0; }

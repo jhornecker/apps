@@ -187,8 +187,8 @@ const recharger = async (n: Niveau): Promise<void> => {
             :occupe="etats[n].occupe"
             :erreur="etats[n].erreur"
             :meta="metaDe(n)"
-            :initiative="id"
-            :titre-initiative="titreInitiative"
+            :objet="id"
+            :titre-objet="titreInitiative"
             :niveaux-dispo="disponibles"
             :conflit="etats[n].conflit"
             @niveau="changerNiveau(n, $event)"
@@ -298,13 +298,15 @@ const recharger = async (n: Niveau): Promise<void> => {
       v-if="enGrand && etats[niveauActif].vue"
       :titre="t(`schemas.${niveauActif}.titre`)"
       variante="simple"
-      largeur="large"
+      largeur="plein"
+      croix
       @ferme="enGrand = false"
     >
       <VueSchema
         :disposition="etats[niveauActif].vue!.disposition"
         :titre="etats[niveauActif].vue!.source.titre"
         :systeme="titreInitiative"
+        plein
       />
       <template #pied>
         <button

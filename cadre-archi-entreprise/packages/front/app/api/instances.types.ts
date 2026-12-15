@@ -85,3 +85,40 @@ export type EntreePlanifierRevue = { typeInstance: string; date: string; dureeMi
 export type ResultatPlanifierRevueApi = { id?: string } | null
 /** Une action de suivi d'une revue, telle que la porte la fiche. */
 export type ActionSuivi = { libelle: string; responsable: PersonneApi; echeance: string; statut: string }
+
+// --- Geste de décision (UX-E29) : lectures calculées par le serveur, aucune règle côté front ---
+export type ValeursCelluleApi = Readonly<Record<string, string | number | null>>
+export type CelluleEffetApi = { code: string; ton: 'neutre' | 'bien' | 'mal'; valeurs: ValeursCelluleApi; precision?: { code: string; valeurs: ValeursCelluleApi } }
+export type BarreCalendrierApi = { initiative: string; debut: string | null; fin: string | null; abandonnee: boolean }
+export type DossierDecisionApi = { complet: boolean; presents: number; attendus: number; manquants: string[] }
+export type EffetOptionApi = { code: string; initiative: string | null; jours: number | null; trimestres: number | null }
+export type OptionGesteApi = {
+  id: string; titre: string; resume: string; recommandee: boolean; accepte: string; origine: 'personne' | 'assistant' | 'calcul'; effet: EffetOptionApi | null
+  lignes: Record<string, CelluleEffetApi>; automatiques: string[]; calendrier: BarreCalendrierApi[]; signaux: string[]; ignore: string | null
+}
+export type GesteDecisionApi = {
+  id: string; titre: string; statut: string; decideur: unknown; nature: string | null; ecartJours: number | null; optionRetenue: string | null
+  options: OptionGesteApi[]; aujourdhui: BarreCalendrierApi[]; dossier: DossierDecisionApi
+  aSavoir: {
+    initiatives: { initiative: string; titre: string; debut: string | null; montantAnnee: number | null }[]
+    comparable: { decision: string; titre: string; optionRetenue: string | null; titreOption: string | null; raisons: string[] } | null
+  }
+  peutRendre: { permis: boolean; raison: 'role' | 'etat' | 'porte' | null; auNomDuDecideur: boolean }
+  empreintes: Record<string, string>
+  application: { le: string; lignes: { cle: string; objet: string; avant: string | null; apres: string | null }[]; retirees: string[] } | null
+}
+export type PointSeanceApi = {
+  decision: string; titre: string; statut: string; ordre: number; dureeMin: number | null; issue: string | null; optionRetenue: string | null
+  dossier: DossierDecisionApi; options: { id: string; titre: string; recommandee: boolean; code: string | null }[]; application: { lignes: number; retirees: number } | null
+}
+export type SeanceGesteApi = {
+  revue: string; titre: string; statut: string; date: string; demarreeLe: string | null; dureeMin: number; animateur: unknown; points: PointSeanceApi[]
+  avancement: { rendus: number; total: number }; dureePoints: number; depassement: number | null; peutDemarrer: boolean; peutRendre: boolean
+}
+export type EntreeRendreDecisionApi = {
+  id: string; revue?: string; optionRetenue: string; motif?: string; retirees?: string[]
+  taches?: { libelle: string; responsable?: unknown; echeance?: string | null }[]; empreintes: Record<string, string>
+}
+export type OptionComprise = { titre: string; effet: EffetOptionApi | null; accepte: string; origine: 'assistant' | 'personne'; degrade: boolean }
+export type OptionProposeeApi = { titre: string; resume: string; accepte: string; effet: EffetOptionApi; origine: 'assistant' | 'calcul' }
+export type SuiteProposeeApi = { libelle: string; responsable: string | null; delaiJours: number | null }

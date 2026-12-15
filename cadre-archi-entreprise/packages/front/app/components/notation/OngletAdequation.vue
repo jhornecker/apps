@@ -64,6 +64,21 @@ const valider = async (): Promise<void> => {
   enregistre.value = ok
   if (ok) await relire()
 }
+const marquage = ref(false)
+const erreurMarquage = ref('')
+/** « Marquer comme revue » : le serveur date l'onglet et garde qui l'a confirmé ; les notes ne bougent pas. */
+const marquer = async (): Promise<void> => {
+  marquage.value = true
+  erreurMarquage.value = ''
+  try {
+    await api.marquerAdequationRevue({ id: props.id, onglet: props.volet })
+    await relire()
+  } catch {
+    erreurMarquage.value = t('adequation.maj.marquer_erreur')
+  } finally {
+    marquage.value = false
+  }
+}
 const modifiable = computed(() => lu.value?.gestes.noter.permis === true)
 const peutEnregistrer = computed(() => !envoi.value && modifie.value && apercuAJour.value && brouillon.avis.trim() !== '')
 const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
@@ -138,6 +153,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
             :nom="lu.application.titre"
             :graphe="(lu as AdequationTechniqueApi).graphe"
             :gestes="(lu as AdequationTechniqueApi).gestes"
+            :noms="lu.noms"
             @change="relire"
           />
         </template>
@@ -190,6 +206,10 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
           :revue="lu.revue"
           :avis="lu.avis"
           :noms="lu.noms"
+          :peut-marquer="lu.gestes.marquerRevue.permis && !modifie"
+          :occupe="marquage"
+          :erreur="erreurMarquage"
+          @marquer="marquer"
         />
       </div>
     </div>

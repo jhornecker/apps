@@ -166,7 +166,7 @@ type EcritureFace = {
 }
 
 /** Applications citées : chacune existe dans le référentiel et est bien une application. */
-const applicationsConnues = async (deps: DepsSchemas, contenu: ContenuSchema): Promise<boolean> => {
+const applicationsConnues = async (deps: Pick<DepsSchemas, 'depot'>, contenu: ContenuSchema): Promise<boolean> => {
   for (const e of contenu.elements) {
     if (e.application === null) continue
     const a = await deps.depot.lire(e.application)
@@ -175,16 +175,23 @@ const applicationsConnues = async (deps: DepsSchemas, contenu: ContenuSchema): P
   return true
 }
 
+/** Contenu envoyé par l'éditeur : relu par zod, puis par les règles du niveau (premier code renvoyé), applications citées vérifiées dans le référentiel. */
+export const contenuEditeurValide = async (deps: Pick<DepsSchemas, 'depot'>, niveau: SourceSchema['niveau'], contenu: ContenuSchema): Promise<Result<ContenuSchema, ErreurCommande>> => {
+  const lu = ContenuSchema.safeParse(contenu)
+  if (!lu.success) return err(validation('contenu', 'source_invalide'))
+  const erreurs = erreursSchema(niveau, lu.data)
+  if (erreurs.length > 0) return err(validation('contenu', erreurs[0] ?? 'source_invalide'))
+  if (!(await applicationsConnues(deps, lu.data))) return err(validation('contenu', 'application_inconnue'))
+  return ok(lu.data)
+}
+
 /**
  * Écrit une face (actuel ou cible) : contenu relu par zod puis par le domaine, applications vérifiées, cible seulement avec un
  * actuel, contrôle de version, source en origine `manuel` avec genèse recopiée et révision + 1 ; pptx pour l'actuel seulement.
  */
 const ecrireFace = async (deps: DepsSchemas, e: EcritureFace): Promise<Result<{ source: SourceSchema; pieces: readonly PieceJointe[] }, ErreurCommande>> => {
-  const lu = ContenuSchema.safeParse(e.contenu)
-  if (!lu.success) return err(validation('contenu', 'source_invalide'))
-  const erreurs = erreursSchema(e.niveau, lu.data)
-  if (erreurs.length > 0) return err(validation('contenu', erreurs[0] ?? 'source_invalide'))
-  if (!(await applicationsConnues(deps, lu.data))) return err(validation('contenu', 'application_inconnue'))
+  const lu = await contenuEditeurValide(deps, e.niveau, e.contenu)
+  if (!lu.ok) return lu
   if (e.face === 'cible' && !e.initiative.piecesJointes.some((p) => p.nom === nomSourceFace(e.niveau, e.initiative.id, 'actuel'))) {
     return err(validation('face', 'schema_absent'))
   }
@@ -197,11 +204,11 @@ const ecrireFace = async (deps: DepsSchemas, e: EcritureFace): Promise<Result<{ 
   if (!refus.ok) return refus
 
   const positions = new Map((e.garderPositions ? (avant.source?.elements ?? []) : []).flatMap((x) => (x.x === null || x.y === null ? [] : [[x.cle, { x: x.x, y: x.y }] as const])))
-  const elements = lu.data.elements.map((x) => ({ ...x, ...(x.x === null && x.y === null ? (positions.get(x.cle) ?? {}) : {}) }))
+  const elements = lu.valeur.elements.map((x) => ({ ...x, ...(x.x === null && x.y === null ? (positions.get(x.cle) ?? {}) : {}) }))
   const aujourdhui = deps.horloge.aujourdhui()
   const source: SourceSchema = {
     niveau: e.niveau, titre: avant.source?.titre ?? titreDe(e.niveau, e.initiative), origine: 'manuel', genereLe: aujourdhui,
-    elements, relations: lu.data.relations,
+    elements, relations: lu.valeur.relations,
     face: e.face, genese: avant.source?.genese ?? { origine: 'manuel', le: aujourdhui }, revision: avant.revision + 1,
   }
   // Sous verrou, l'initiative est relue : la révision est vérifiée une seconde fois (deux enregistrements simultanés).
