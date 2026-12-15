@@ -173,6 +173,8 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
   await jouer('preparerRevue', { id: 'INI-007', type: 'b' })
   const proposee = await jouer('proposerDecisionRevue', { id: 'INI-007', revue: 'INI-007-E2', issue: null, decideur: { annuaire: 'c.bernard' } }) as { id?: string } | undefined
   const idDecision = proposee?.id
+  // La porte B est planifiée au comité d'investissement du 21 janvier 2027 : la décision y est inscrite (blocs de la séance, parcours porte B).
+  await jouer('modifierRevue', { id: 'INI-007', revue: 'INI-007-E2', seance: 'INS-04' })
   if (idDecision?.startsWith('DEC-')) await jouer('modifierObjet', { id: idDecision, champs: { titre: 'Porte B · Lancement · Entrepôt de données cloud' } })
   if (idDecision === 'DEC-037') {
     await jouer('definirOptionsDecision', { decision: idDecision, options: [

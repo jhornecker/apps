@@ -157,7 +157,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
     await flushPromises()
     /* Un seul ordre du jour : les décisions à traiter sont les points de la séance (UX-E29), le tableau ne garde que celles déjà tranchées. */
-    const lignes = w.findAll('tbody tr')
+    const lignes = w.findAll('tbody tr:not(.point-bloc)')
     expect(lignes).toHaveLength(1)
     expect(lignes[0]?.text()).toContain('Reporté')
     expect(lignes[0]?.find('button').exists()).toBe(false)

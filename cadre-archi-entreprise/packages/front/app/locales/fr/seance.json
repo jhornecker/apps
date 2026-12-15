@@ -58,5 +58,24 @@
   "retenir": "Retenir",
   "raisons": "Pourquoi",
   "retenir_sujet": "Retenir {id} à l'ordre du jour",
-  "taches_ouvertes": "{n} tâche ouverte | {n} tâches ouvertes"
+  "taches_ouvertes": "{n} tâche ouverte | {n} tâches ouvertes",
+  "blocs": {
+    "design_authority": "Design Authority à rendre",
+    "gate_a": "Portes A à décider",
+    "gate_b": "Portes B à décider",
+    "autres": "Autres points",
+    "pretes": "{n} sur {total} prêtes",
+    "aucune": "Aucune décision de ce type inscrite à cette séance.",
+    "col_decision": "Décision",
+    "col_dossier": "Dossier de décision",
+    "col_avancement": "Avancement",
+    "col_action": "Action",
+    "rendue": "Rendue",
+    "complet": "Finalisé",
+    "en_cours": "En cours",
+    "voir": "Voir la décision",
+    "rendre": "Ouvrir et rendre la décision",
+    "ouvrir": "Ouvrir le dossier",
+    "aide": "La décision se rend sur place, dans son dossier. Les décisions sans dossier finalisé sont signalées avant la séance."
+  }
 }
