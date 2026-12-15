@@ -142,3 +142,67 @@ export const etaler = (situation: SituationAtterrissage, options: { readonly jus
   for (const t of restants) if (!(t.trimestre in proposition)) proposition[t.trimestre] = 0
   return { proposition, nonAbsorbe: Math.max(0, -aEngager) }
 }
+
+// --- Écritures : relevé du consommé et modulation (UX-E36, LLD § 4.1 et 4.2) ---
+
+export const RefusConsomme = z.enum(['sans_trimestre', 'trimestre_futur', 'trimestre_avant_debut', 'trimestre_releve', 'trimestre_passe', 'hors_duree', 'montant_invalide', 'trop_de_trimestres'])
+export type RefusConsomme = z.infer<typeof RefusConsomme>
+
+type CalendrierConsomme = { readonly debut: Trimestre | null; readonly duree: number }
+export type InitiativeConsomme = {
+  readonly demarrage: Trimestre | null
+  readonly dateSouhaitee: Trimestre | null
+  readonly dureeTrimestres: number | null
+  readonly consomme: readonly ReleveConsomme[]
+  readonly modulation: readonly ModulationTrimestre[]
+}
+
+const calendrier = (i: InitiativeConsomme): CalendrierConsomme => ({ debut: i.demarrage ?? i.dateSouhaitee ?? null, duree: i.dureeTrimestres ?? 1 })
+const parTrimestre = <T extends { readonly trimestre: Trimestre }>(l: readonly T[]): T[] => [...l].sort((a, b) => indexDe(a.trimestre) - indexDe(b.trimestre))
+const entierPositif = (n: number): boolean => Number.isInteger(n) && n >= 0 && n <= 1_000_000_000_000
+
+export type SaisieReleve = { readonly trimestre: Trimestre; readonly euros: number | null; readonly jours?: number | null; readonly source?: 'saisie' | 'import' }
+export type TraceReleve = { readonly le: string; readonly par: string }
+
+/**
+ * Relève le consommé d'un trimestre. Un relevé remplace celui du même trimestre ; `euros` nul le retire (correction). Le trimestre relevé n'est plus
+ * modulable : sa modulation tombe. Refus : `sans_trimestre` (initiative sans début), `trimestre_avant_debut`, `trimestre_futur` (après `courant`),
+ * `montant_invalide`, `trop_de_trimestres` (80 relevés au plus).
+ */
+export const releverLeConsomme = <I extends InitiativeConsomme>(i: I, s: SaisieReleve, courant: Trimestre, trace: TraceReleve): { ok: true; valeur: I } | { ok: false; erreur: RefusConsomme } => {
+  const { debut } = calendrier(i)
+  if (debut === null) return { ok: false, erreur: 'sans_trimestre' }
+  if (indexDe(s.trimestre) < indexDe(debut)) return { ok: false, erreur: 'trimestre_avant_debut' }
+  if (indexDe(s.trimestre) > indexDe(courant)) return { ok: false, erreur: 'trimestre_futur' }
+  const autres = i.consomme.filter((r) => r.trimestre !== s.trimestre)
+  if (s.euros === null) return { ok: true, valeur: { ...i, consomme: autres } }
+  if (!entierPositif(s.euros) || (s.jours !== undefined && s.jours !== null && !(s.jours >= 0 && s.jours <= 100_000))) return { ok: false, erreur: 'montant_invalide' }
+  if (autres.length >= 80) return { ok: false, erreur: 'trop_de_trimestres' }
+  const releve: ReleveConsomme = { trimestre: s.trimestre, euros: s.euros, jours: s.jours ?? null, source: s.source ?? 'saisie', le: trace.le, par: trace.par }
+  return { ok: true, valeur: { ...i, consomme: parTrimestre([...autres, releve]), modulation: i.modulation.filter((m) => m.trimestre !== s.trimestre) } }
+}
+
+export type ChangementModulation = { readonly trimestre: Trimestre; readonly montant: number | null }
+
+/**
+ * Module le prévu de trimestres sans relevé (`null` remet le prévu d'origine). Refus : `trimestre_releve`, `trimestre_passe` (avant `courant`),
+ * `hors_duree` (avant le début, ou plus de 8 trimestres après la fin prévue), `montant_invalide`, `trop_de_trimestres` (40 au plus). N'écrit que l'initiative.
+ */
+export const modulerLesTrimestres = <I extends InitiativeConsomme>(i: I, changements: readonly ChangementModulation[], courant: Trimestre): { ok: true; valeur: I } | { ok: false; erreur: RefusConsomme } => {
+  const { debut, duree } = calendrier(i)
+  if (debut === null) return { ok: false, erreur: 'sans_trimestre' }
+  const fin = indexDe(debut) + duree - 1
+  let modulation = [...i.modulation]
+  for (const c of changements) {
+    const q = indexDe(c.trimestre)
+    if (i.consomme.some((r) => r.trimestre === c.trimestre)) return { ok: false, erreur: 'trimestre_releve' }
+    if (q < indexDe(debut) || q > fin + TRIMESTRES_APRES_FIN_MAX) return { ok: false, erreur: 'hors_duree' }
+    if (q < indexDe(courant)) return { ok: false, erreur: 'trimestre_passe' }
+    modulation = modulation.filter((m) => m.trimestre !== c.trimestre)
+    if (c.montant === null) continue
+    if (!entierPositif(c.montant)) return { ok: false, erreur: 'montant_invalide' }
+    modulation.push({ trimestre: c.trimestre, montant: c.montant })
+  }
+  if (modulation.length > 40) return { ok: false, erreur: 'trop_de_trimestres' }
+  return { ok: true, valeur: { ...i, modulation: parTrimestre(modulation) } }
+}

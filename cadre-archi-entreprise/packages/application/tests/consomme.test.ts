@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import type { IniId, Result } from '@cadre/domaine'
+import { lireMontantsInitiative, lireHistoriqueObjet, modulerTrimestres, ParametragePortefeuillesMemoire, releverConsomme } from '../src/index.ts'
+import { monde, objets, type Monde } from './outils.ts'
+
+// Consommé réel et modulation (UX-E36, étape C2) : commandes `releverConsomme` et `modulerTrimestres`, lecture de l'atterrissage. Montants fictifs.
+const I = 'INI-009' as IniId
+const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'finance', libelle: 'Finance' }] })
+const deps = (m: Monde, extensions: readonly ('architecture' | 'budget')[] = ['architecture', 'budget']) => ({ ...m.deps, extensions, portefeuilles: PTF })
+const ok = <T>(r: Result<T, unknown>): T => {
+  if (!r.ok) throw new Error(`échec inattendu : ${JSON.stringify(r.erreur)}`)
+  return r.valeur
+}
+const ini = (surcharge: object = {}) =>
+  objets.initiative({
+    id: I, portefeuille: 'finance', statut: 'en_instruction', statutBudget: 'engagee', sousEnveloppes: [{ libelle: null, montant: 100_000, nature: 'capex', source: 'interne' }],
+    demarrage: '2026-T3', dureeTrimestres: 4, titre: 'INI-009', ...surcharge,
+  })
+const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand', ...inis: ReturnType<typeof ini>[]) => {
+  const m = monde(roles, id)
+  await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'finance', enveloppe: 2_400_000 }] }), ...(inis.length === 0 ? [ini()] : inis))
+  return m
+}
+const lue = async (m: Monde) => {
+  const r = await m.depot.lire(I)
+  if (!r.ok || r.valeur.type !== 'initiative') throw new Error(I)
+  return r.valeur
+}
+
+describe('releverConsomme', () => {
+  it('relève le premier trimestre : atterrissage 115, écart +15, un relevé remplace le précédent, trace et historique', async () => {
+    const m = await monter()
+    // La date du jour de l'horloge fixe tombe au-delà de 2026-T3 : le relevé est permis.
+    ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000 }))
+    ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000, jours: 55 }))
+    const i = await lue(m)
+    expect(i.consomme).toHaveLength(1)
+    expect(i.consomme[0]).toMatchObject({ trimestre: '2026-T3', euros: 40_000, jours: 55, source: 'saisie' })
+    const l = ok(await lireMontantsInitiative(deps(m))({ id: I, exercice: 'EXE-2027' as never })).complements.atterrissage
+    expect(l).toMatchObject({ budget: 100_000, consomme: 40_000, atterrissage: 115_000, ecart: 15_000, releves: 1, restants: 3 })
+    expect(l.etaler?.proposition).toEqual({ '2026-T4': 20_000, '2027-T1': 20_000, '2027-T2': 20_000 })
+    expect(l.dernierReleve).toMatchObject({ trimestre: '2026-T3', euros: 40_000 })
+    expect(l.gestes.relever).toEqual({ permis: true, raison: null })
+    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I })).entrees
+    expect(histo[0]?.note).toMatchObject({ action: 'releverConsomme' })
+  })
+
+  it('euros nul retire le relevé ; un relevé efface la modulation du même trimestre', async () => {
+    const m = await monter()
+    ok(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2026-T4', montant: 10_000 }] }))
+    ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T4', euros: 30_000 }))
+    expect((await lue(m)).modulation).toEqual([])
+    ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T4', euros: null }))
+    expect((await lue(m)).consomme).toEqual([])
+  })
+
+  it('refuse un trimestre avant le début, une initiative sans début, un montant négatif', async () => {
+    const m = await monter()
+    expect(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T2', euros: 1 })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'trimestre', detail: 'trimestre_avant_debut' } })
+    expect((await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: -5 })).ok).toBe(false)
+    const m2 = await monter(['architecte'], 'a.durand', ini({ demarrage: null, dateSouhaitee: null }))
+    expect(await releverConsomme(deps(m2))({ id: I, trimestre: '2026-T3', euros: 1 })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'trimestre', detail: 'sans_trimestre' } })
+  })
+
+  it('refuse un trimestre futur (après le trimestre courant)', async () => {
+    const m = await monter()
+    expect(await releverConsomme(deps(m))({ id: I, trimestre: '2099-T1', euros: 1 })).toMatchObject({ ok: false })
+  })
+
+  it('refuse sans l\'extension Budget, à un lecteur, à un porteur étranger', async () => {
+    const m = await monter()
+    expect(await releverConsomme(deps(m, []))({ id: I, trimestre: '2026-T3', euros: 1 })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    const lecteur = await monter(['lecteur'], 'l.martin')
+    expect(await releverConsomme(deps(lecteur))({ id: I, trimestre: '2026-T3', euros: 1 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    const autre = await monter(['porteur'], 'p.etranger')
+    expect(await releverConsomme(deps(autre))({ id: I, trimestre: '2026-T3', euros: 1 })).toMatchObject({ ok: false })
+  })
+})
+
+describe('modulerTrimestres', () => {
+  it('module un trimestre restant ; un trimestre relevé est refusé ; null remet le prévu', async () => {
+    const m = await monter()
+    ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000 }))
+    ok(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2026-T4', montant: 20_000 }, { trimestre: '2027-T1', montant: 20_000 }, { trimestre: '2027-T2', montant: 20_000 }] }))
+    const l = ok(await lireMontantsInitiative(deps(m))({ id: I, exercice: 'EXE-2027' as never })).complements.atterrissage
+    expect(l).toMatchObject({ atterrissage: 100_000, ecart: 0, etaler: null })
+    expect(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2026-T3', montant: 1 }] })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'trimestres', detail: 'trimestre_releve' } })
+    ok(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2026-T4', montant: null }] }))
+    expect((await lue(m)).modulation.map((x) => x.trimestre)).toEqual(['2027-T1', '2027-T2'])
+  })
+
+  it('allonge la durée (trimestre après la fin prévue), refuse au-delà de 8 trimestres', async () => {
+    const m = await monter()
+    ok(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2027-T3', montant: 5_000 }] }))
+    const l = ok(await lireMontantsInitiative(deps(m))({ id: I, exercice: 'EXE-2027' as never })).complements.atterrissage
+    expect(l.finProjetee).toBe('2027-T3')
+    expect(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2030-T1', montant: 5_000 }] })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'trimestres', detail: 'hors_duree' } })
+  })
+})

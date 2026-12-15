@@ -173,6 +173,8 @@ export const PERMISSIONS = {
   // Reste à faire (UX-E04-F14, V14-10) : tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case) ; l'aperçu est une lecture.
   // Synthèses de campagne et atterrissage (UX-E04-F13) : lectures ouvertes.
   reviserResteAFaire: SAUF_LECTEUR,
+  releverConsomme: SAUF_LECTEUR,
+  modulerTrimestres: SAUF_LECTEUR,
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
   lireSyntheseExercice: TOUS,

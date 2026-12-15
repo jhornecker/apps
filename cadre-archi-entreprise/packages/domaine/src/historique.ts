@@ -23,6 +23,8 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'ouvrirCampagne', 'ajouterPortefeuilleACampagne', 'modifierCampagne', 'annulerOuvertureCampagne', 'rouvrirCampagne', 'retenirDansCampagne', 'retirerDeCampagne', 'reprendreEngagees',
   // Reste à faire (UX-E04-F14).
   'reviserResteAFaire',
+  // Consommé réel et modulation (UX-E36).
+  'releverConsomme', 'modulerTrimestres',
   // Clôture de campagne et de l'exercice (UX-E04-F15).
   'cloturerCampagne', 'cloturerExercice',
   // Libère un exercice figé par la conversion des TJM (UX-E34).

@@ -12,6 +12,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'
+import { lireAtterrissage, type LectureAtterrissage } from './atterrissage.ts'
 
 // Montants d'une initiative sur un exercice (UX-E04-F02) : lectures calculées par le domaine (`montantsInitiative`), jamais stockées.
 // Les montants en euros sont arrondis à l'euro **en sortie** seulement ; les j/h et les ETP gardent leurs décimales. Les ETP sont retirés
@@ -111,12 +112,14 @@ export type ComplementsInitiative = {
   readonly tableau: TableauSousEnveloppes
   /** Ce que l'utilisateur peut saisir sur cette initiative : chiffrage, calendrier, run, % transverses ; statut budget. */
   readonly droits: { readonly chiffrer: boolean; readonly statuer: boolean }
+  /** UX-E36 : consommé, atterrissage, écart et proposition « Étaler », calculés par le serveur. */
+  readonly atterrissage: LectureAtterrissage
 }
 
 const r2 = (n: number): number => Math.round(n * 100) / 100
 const FINALS_BUDGET: readonly string[] = ['cloturee', 'abandonnee']
 
-const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul, m: MontantsInitiative, utilisateur: Utilisateur, avecEtp: boolean): ComplementsInitiative => {
+const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul, m: MontantsInitiative, utilisateur: Utilisateur, avecEtp: boolean, aujourdhui: string): ComplementsInitiative => {
   const ctx = contexteMontants(exercice, initiative.portefeuille, initiative.equipe)
   const taux = ctx.accompagnementExternePct
   const alloue = coutTotalAlloue(initiative, taux)
@@ -158,6 +161,7 @@ const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul,
       chiffrer: ouvert && !final && permis('definirSousEnveloppes') && roleSurObjet(initiative, utilisateur),
       statuer: ouvert && !final && permis('definirStatutBudget'),
     },
+    atterrissage: lireAtterrissage(initiative, m, utilisateur, aujourdhui),
   }
 }
 
@@ -168,7 +172,7 @@ export type LectureMontantsInitiative = { readonly montants: MontantsInitiativeS
 /** La lecture d'une initiative déjà chargée (montants arrondis, empreinte, compléments) : une seule fonction pour l'onglet Budget et la fiche d'arbitrage (F07 V7-2). */
 export const lectureMontants = (deps: DepsRequete, initiative: Initiative, exercice: ExerciceCalcul, utilisateur: Utilisateur): LectureMontantsInitiative => {
   const m = montantsInitiative(initiative, contexteMontants(exercice, initiative.portefeuille, initiative.equipe))
-  return { montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice, m, utilisateur, capaciteActive(deps)) }
+  return { montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice, m, utilisateur, capaciteActive(deps), deps.horloge.aujourdhui()) }
 }
 
 /** Situation chiffrée d'une initiative sur un exercice : demandé, alloué, antérieure, exercice, report, run, phasage, charge interne et transverse. */

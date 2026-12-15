@@ -82,6 +82,9 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     id: IniId, empreinte, exercice: ExerciceId, campagne: optionnel(CampagneId), resteAFaire: z.number().min(0), dureeRestante: z.number().int().min(1).max(40),
     featuresLivreesPct: nul(Pourcentage), motif: optionnel(z.string().max(500)),
   }), sortieInitiative, (c, e) => c.reviserResteAFaire(e))
+  // Consommé réel et modulation des trimestres restants (UX-E36).
+  commande(serveur, deps, 'releverConsomme', strict({ id: IniId, empreinte, trimestre: Trimestre, euros: z.number().int().min(0).nullable(), jours: optionnel(nul(z.number().min(0).max(100_000))) }), sortieInitiative, (c, e) => c.releverConsomme(e))
+  commande(serveur, deps, 'modulerTrimestres', strict({ id: IniId, empreinte, trimestres: z.array(z.strictObject({ trimestre: Trimestre, montant: z.number().int().min(0).nullable() })).min(1).max(40) }), sortieInitiative, (c, e) => c.modulerTrimestres(e))
   lecture(serveur, deps, '/budget/initiatives/:id/remaining-work', z.object({
     id: IniId, exercice: ExerciceId, campagne: optionnel(CampagneId), resteAFaire: optionnel(nombreRequete), duree: optionnel(z.coerce.number().int().min(1).max(40)),
   }), SortieApercuResteAFaire, (c, e) => c.previsualiserResteAFaire({ id: e.id, exercice: e.exercice, campagne: e.campagne, resteAFaire: e.resteAFaire, dureeRestante: e.duree }))

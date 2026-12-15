@@ -97,6 +97,8 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   acterAjustement: P('/budget/initiatives/:id/record-adjustment'),
   definirAnnotationArbitrage: M('/budget/initiatives/:id/arbitration-note'),
   reviserResteAFaire: P('/budget/initiatives/:id/revise-remaining-work'),
+  releverConsomme: P('/budget/initiatives/:id/record-actuals'),
+  modulerTrimestres: P('/budget/initiatives/:id/modulate-quarters'),
   definirStatutBudget: M('/budget/initiatives/:id/status'),
   definirTransversesInitiative: M('/budget/initiatives/:id/cross-cutting'),
 
