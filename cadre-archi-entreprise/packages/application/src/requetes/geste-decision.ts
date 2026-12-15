@@ -34,6 +34,7 @@ import { objetVisible as visibleDomaine } from '@cadre/domaine'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { extensionsActives } from '../extensions.ts'
 import { tous, tousVisibles } from './commun.ts'
+import { dossierPorteDe } from './dossier-porte.ts'
 
 // --- Sorties (UX-E29, LLD geste-decision-serveur § 3) : rien n'est écrit, tout est calculé par le code ---
 
@@ -156,8 +157,10 @@ const optionVue = (d: Decision, e: EffetsOption): GesteDecisionVue['options'][nu
   }
 }
 
-const dossierDe = (d: Decision, effets: { options: readonly EffetsOption[] }) => {
-  const r = dossierDecision(d, { sansEffetCalculable: new Set<OptionId>(effets.options.filter((e) => e.ignore !== null).map((e) => e.id)) })
+const dossierDe = async (deps: DepsRoadmap, d: Decision, effets: { options: readonly EffetsOption[] }) => {
+  // Une décision de revue (porte) a sa propre règle : celle de sa revue (UX-E35 § 2.2), la même sur la porte, dans le dossier et dans la séance.
+  const attendusPorte = await dossierPorteDe(deps, d)
+  const r = dossierDecision(d, { attendusPorte, sansEffetCalculable: new Set<OptionId>(effets.options.filter((e) => e.ignore !== null).map((e) => e.id)) })
   return { ...r, manquants: [...r.manquants] }
 }
 
@@ -209,7 +212,7 @@ export const lireGesteDecision =
     const liees = initiativesDeLaDecision(d)
     return ok({
       id: d.id, titre: d.titre, statut: d.statut, decideur: d.decideur, nature: d.arbitrage?.nature ?? null, ecartJours: d.arbitrage?.ecartJours ?? null, optionRetenue: d.optionRetenue,
-      options: effets.options.map((e) => optionVue(d, e)), aujourdhui: effets.aujourdhui.map((b) => ({ ...b })), dossier: dossierDe(d, effets),
+      options: effets.options.map((e) => optionVue(d, e)), aujourdhui: effets.aujourdhui.map((b) => ({ ...b })), dossier: await dossierDe(deps, d, effets),
       aSavoir: {
         initiatives: liees.flatMap((i) => {
           const g = ctx.initiatives.get(i)
@@ -235,14 +238,14 @@ export const lireSeanceGeste =
     const decisions = (await tousVisibles(deps, 'decision')).filter((d) => d.liens.some((l) => l.type === 'inscrit_a' && l.cible === s.id))
     const lien = (d: Decision) => d.liens.find((l): l is Extract<Decision['liens'][number], { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.cible === s.id)
     const tries = [...decisions].sort((a, b) => (lien(a)?.ordre ?? 9999) - (lien(b)?.ordre ?? 9999) || a.id.localeCompare(b.id))
-    const points = tries.map((d, k) => {
+    const points = await Promise.all(tries.map(async (d, k) => {
       const effets = effetsOptions(d, { initiatives: ctx.initiatives, budget: null, charge: null })
       return {
         decision: d.id, titre: d.titre, statut: d.statut, ordre: lien(d)?.ordre ?? k + 1, dureeMin: lien(d)?.dureeMin ?? null, issue: lien(d)?.issue ?? null, optionRetenue: d.optionRetenue,
-        dossier: dossierDe(d, effets), options: d.options.map((o) => ({ id: o.id, titre: o.titre, recommandee: o.recommandee, code: o.effet?.code ?? null })),
+        dossier: await dossierDe(deps, d, effets), options: d.options.map((o) => ({ id: o.id, titre: o.titre, recommandee: o.recommandee, code: o.effet?.code ?? null })),
         application: d.application === null ? null : { lignes: d.application.lignes.length, retirees: d.application.retirees.length },
       }
-    })
+    }))
     const dureePoints = points.reduce((n, p) => n + (p.dureeMin ?? 0), 0)
     const u = deps.identite.utilisateur()
     const animateur = s.animateur ?? s.creePar

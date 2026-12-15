@@ -1,4 +1,4 @@
-import type { LotIniId } from './id.ts'
+import type { DecisionId, LotIniId } from './id.ts'
 import type { Initiative } from './objets/initiative.ts'
 import { type IssueRevue, type TypeRevue } from './parametrage-validation.ts'
 import type { NatureDemande, RevueEngagement } from './revues-engagement.ts'
@@ -16,6 +16,12 @@ const FRANCHIES: readonly IssueRevue[] = ['go', 'go_reserves', 'go_partiel']
 const COUVRANTES: readonly IssueRevue[] = ['confirme', 'reduit']
 
 export const revueTranchee = (r: Pick<RevueEngagement, 'issue'>): boolean => r.issue !== null
+/**
+ * Re-tranchage (UX-E35, LLD parcours-portes-serveur § 2.4 et 4.7) : une revue tranchée se tranche de nouveau seulement par la décision qui remplace celle qui l'a tranchée
+ * (`remplace` : la décision remplacée par la nouvelle). Une revue non tranchée n'est pas « re »-tranchée.
+ */
+export const retranchable = (r: Pick<RevueEngagement, 'issue' | 'decision'>, remplace: DecisionId | null): boolean => r.issue !== null && r.decision !== null && r.decision === remplace
+
 export const revueFranchie = (r: Pick<RevueEngagement, 'issue'>): boolean => r.issue !== null && FRANCHIES.includes(r.issue)
 
 /**

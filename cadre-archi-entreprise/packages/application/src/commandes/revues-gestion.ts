@@ -131,7 +131,7 @@ export const preparerRevue =
       if (!budget.ok) return budget
       const revue: RevueEngagement = {
         id: id.data, type: e.type, perimetre, motif: e.motif ?? null, precision: e.precision ?? null, seance: e.seance ?? null, instance: null, nature: e.nature ?? null,
-        budgetPropose: budget.valeur ?? null, attendus: [], instantane: null, avisArchi: null, avis: null, decision: null, issue: null, trancheeLe: null,
+        budgetPropose: budget.valeur ?? null, attendus: [], instantane: null, avisArchi: null, avis: null, decision: null, issue: null, trancheeLe: null, reouvertures: [],
         creeLe: deps.horloge.aujourdhui(), creePar: c.utilisateur.id,
       }
       const ecrit = await ecrireInitiative(deps, { ...i, revues: [...i.revues, revue], compteurRevues: compteur }, c.utilisateur.id, 'preparerRevue', revue.id)

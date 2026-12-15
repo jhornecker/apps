@@ -84,5 +84,10 @@ describe('initiative : revues et compteurRevues', () => {
     expect(sansRevuesVides({ type: 'initiative', revues: [], compteurRevues: 0, id: 'INI-009' })).toEqual({ type: 'initiative', id: 'INI-009' })
     expect(sansRevuesVides({ type: 'initiative', revues: [{}], compteurRevues: 1 })).toEqual({ type: 'initiative', revues: [{}], compteurRevues: 1 })
     expect(sansRevuesVides({ type: 'decision', revues: [] })).toEqual({ type: 'decision', revues: [] })
+    // UX-E35 : `reouvertures` vides est omis de chaque revue, rempli il est gardé.
+    expect(sansRevuesVides({ type: 'initiative', revues: [{ id: 'a', reouvertures: [] }, { id: 'b', reouvertures: [{ motif: 'x' }] }], compteurRevues: 2 })).toEqual({
+      type: 'initiative', revues: [{ id: 'a' }, { id: 'b', reouvertures: [{ motif: 'x' }] }], compteurRevues: 2,
+    })
+    expect(RevueEngagement.parse(revue()).reouvertures).toEqual([])
   })
 })

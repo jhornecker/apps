@@ -8,7 +8,7 @@ import { err, ok, type Result } from './result.ts'
 import { issueDuType, type IssueDePorte, type IssueRevue } from './parametrage-validation.ts'
 import type { InstantaneRevue, LigneVolet, RevueEngagement } from './revues-engagement.ts'
 import { ATTENDUS_DERIVES, attendusDeriveRevue, statutEffectifAttendu, type ContexteAttendus } from './revues-attendus.ts'
-import { maturiteChiffrageRevues, natureRevue, revueFranchie, revueTranchee } from './revues-lecture.ts'
+import { maturiteChiffrageRevues, natureRevue, retranchable, revueFranchie, revueTranchee } from './revues-lecture.ts'
 import { refusRevue } from './revues-regles.ts'
 import { voletBudget, type SyntheseRevue } from './revues-volet.ts'
 import type { DateIso } from './temps.ts'
@@ -27,6 +27,11 @@ export type EffetRevue = {
   readonly dureeTrimestres?: number | null
   readonly optionRetenue?: OptionId | 'aucune' | null
   readonly decideur?: PersonneDesignee | null
+  /**
+   * Réouverture (UX-E35 § 2.4) : la décision qui rend remplace celle qui avait tranché la revue. Seule cette décision peut trancher de nouveau une revue tranchée ;
+   * l'issue et l'instantané d'avant sont versés dans `reouvertures`, avec qui a rouvert, quand et pourquoi.
+   */
+  readonly remplace?: { readonly decision: DecisionId; readonly le: DateIso; readonly par: string; readonly motif: string } | null
 }
 
 export type ContexteEffetRevue = {
@@ -133,7 +138,8 @@ const aEcrire = (i: Initiative, revue: RevueEngagement, effet: EffetRevue, conte
 export const appliquerIssueRevue = <T extends Initiative>(initiative: T, revueId: RevueIniId, effet: EffetRevue, contexte: ContexteEffetRevue): Result<ResultatEffetRevue<T>, ErreurMetier> => {
   const revue = initiative.revues.find((r) => r.id === revueId)
   if (revue === undefined) return err({ code: 'objet_introuvable', id: revueId })
-  if (revueTranchee(revue)) return err(refusRevue('revue_tranchee', revue.id))
+  const retranche = revueTranchee(revue) && retranchable(revue, effet.remplace?.decision ?? null)
+  if (revueTranchee(revue) && !retranche) return err(refusRevue('revue_tranchee', revue.id))
   if (!issueDuType(revue.type, effet.issue)) return err(refusRevue('issue_hors_type', revue.id, effet.issue))
   if (revue.type === 'intermediaire' && initiative.validation !== 'en_realisation' && initiative.validation !== 'suspendue') return err(refusRevue('revue_intermediaire_hors_realisation', revue.id))
   const ecrit = aEcrire(initiative, revue, effet, contexte.budget)
@@ -153,7 +159,11 @@ export const appliquerIssueRevue = <T extends Initiative>(initiative: T, revueId
   if (effet.issue === 'arrete' && modifiee.statut !== 'abandonnee' && modifiee.statut !== 'cloturee') {
     modifiee = { ...modifiee, statut: 'abandonnee', motifAbandon: motifAbandonRevue(revue.id), dateAbandon: effet.date, statutAvantAbandon: initiative.statut as Exclude<Initiative['statut'], 'abandonnee' | 'cloturee'> }
   }
-  const tranchee: RevueEngagement = { ...revue, issue: effet.issue, decision: effet.decision, trancheeLe: effet.date }
+  // Re-tranchage : l'issue et l'instantané d'avant sont versés dans l'historique (jamais retirés), l'issue est remplacée.
+  const reouvertures = retranche && effet.remplace != null && revue.issue !== null && revue.decision !== null
+    ? [...revue.reouvertures, { le: effet.remplace.le, par: effet.remplace.par, motif: effet.remplace.motif, ancienne: revue.decision, issue: revue.issue, instantane: revue.instantane }]
+    : revue.reouvertures
+  const tranchee: RevueEngagement = { ...revue, issue: effet.issue, decision: effet.decision, trancheeLe: effet.date, reouvertures }
   const revues = modifiee.revues.map((r) => (r.id === revue.id ? tranchee : r))
   const apres = { ...modifiee, revues }
   const figee: RevueEngagement = { ...tranchee, instantane: instantane(initiative, apres, revue, effet, contexte, syntheseCourante(initiative, contexte.budget)) }
