@@ -58,7 +58,15 @@ export type ServiceVoulu = {
   readonly cible?: { readonly arn: string; readonly port: number }
 }
 
-export type EtatService = { readonly voulu: number; readonly enCours: number; readonly deploiement: 'termine' | 'en_cours' | 'echec' }
+export type EtatService = {
+  readonly voulu: number
+  readonly enCours: number
+  readonly deploiement: 'termine' | 'en_cours' | 'echec'
+  /** Santé vue par l'ALB (cibles saines) ; absent : brique sans cible ALB. */
+  readonly sain?: boolean
+  /** Cause lisible (derniers événements du service, raison du déploiement, état des cibles ALB) ; jamais de secret. */
+  readonly detail?: string
+}
 
 export type PortAws = {
   /** Crée ou remplace la valeur JSON du secret ; retourne son ARN. */
@@ -76,6 +84,8 @@ export type PortAws = {
   /** Groupes de sécurité du client, un par brique, règles remplacées à l'identique ; retourne brique → ID. */
   readonly assurerGroupes: (code: string, groupes: readonly GroupeVoulu[]) => Promise<ReadonlyMap<NomBriqueEcs, string>>
   readonly supprimerGroupes: (code: string) => Promise<void>
+  /** Désinscrit toutes les révisions des définitions de tâche du client (`cadre-<code>-<brique>`), puis les supprime. */
+  readonly supprimerDefinitions: (code: string) => Promise<void>
   readonly enregistrerDefinition: (definition: RegisterTaskDefinitionCommandInput) => Promise<string>
   /** Groupes cibles et règles de l'écouteur (hôte, chemins, en-tête d'origine) ; retourne brique → ARN du groupe cible. */
   readonly assurerEntree: (code: string, routes: readonly RouteVoulue[], entete?: { readonly nom: string; readonly valeur: string }) => Promise<ReadonlyMap<NomBriqueEcs, string>>

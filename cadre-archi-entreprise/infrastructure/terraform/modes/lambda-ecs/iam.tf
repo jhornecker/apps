@@ -32,6 +32,9 @@ locals {
   arn_iam      = "arn:${data.aws_partition.p.partition}:iam::${local.compte}"
   arn_region   = "${data.aws_partition.p.partition}:%s:${var.region}:${local.compte}"
   roles_client = "${local.arn_iam}:role/cadre-clients/*"
+  # Les actions IAM qui ne reçoivent que le NOM du rôle (GetRole, PutRolePolicy, DeleteRole…) sont autorisées sur un ARN
+  # SANS chemin : `role/cadre-<code>-tache`. Le motif avec chemin seul ne les couvrirait donc jamais.
+  roles_client_par_nom = ["${local.arn_iam}:role/cadre-clients/*", "${local.arn_iam}:role/cadre-*-tache"]
 }
 
 # --- Exécution des tâches (commun) : tirer les images, lire le secret du client, écrire les journaux -----------------
@@ -126,14 +129,14 @@ resource "aws_iam_role_policy" "spawner" {
         Sid       = "RolesDeTacheDesClients"
         Effect    = "Allow"
         Action    = ["iam:CreateRole", "iam:PutRolePolicy"]
-        Resource  = local.roles_client
+        Resource  = local.roles_client_par_nom
         Condition = { StringEquals = { "iam:PermissionsBoundary" = aws_iam_policy.limite_clients.arn } }
       },
       {
         Sid      = "RolesDeTacheLecture"
         Effect   = "Allow"
-        Action   = ["iam:GetRole", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:TagRole"]
-        Resource = local.roles_client
+        Action   = ["iam:GetRole", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:TagRole", "iam:GetRolePolicy", "iam:ListRolePolicies"]
+        Resource = local.roles_client_par_nom
       },
       {
         Sid       = "PasserLesRoles"
@@ -147,8 +150,9 @@ resource "aws_iam_role_policy" "spawner" {
         Effect = "Allow"
         Action = [
           "ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition", "ecs:DescribeTaskDefinition",
+          "ecs:ListTaskDefinitions", "ecs:DeleteTaskDefinitions",
           "ecs:CreateService", "ecs:UpdateService", "ecs:DeleteService", "ecs:DescribeServices",
-          "ecs:ListServices", "ecs:TagResource",
+          "ecs:ListServices", "ecs:TagResource", "ecs:ListTasks", "ecs:DescribeTasks",
         ]
         Resource  = "*"
         Condition = { StringEqualsIfExists = { "ecs:cluster" = aws_ecs_cluster.cadre.arn } }
@@ -178,7 +182,7 @@ resource "aws_iam_role_policy" "spawner" {
           "elasticloadbalancing:CreateTargetGroup", "elasticloadbalancing:DeleteTargetGroup",
           "elasticloadbalancing:DescribeTargetGroups", "elasticloadbalancing:CreateRule",
           "elasticloadbalancing:ModifyRule", "elasticloadbalancing:DeleteRule", "elasticloadbalancing:DescribeRules",
-          "elasticloadbalancing:DescribeTags", "elasticloadbalancing:AddTags",
+          "elasticloadbalancing:DescribeTags", "elasticloadbalancing:AddTags", "elasticloadbalancing:DescribeTargetHealth",
         ]
         Resource = "*"
       },

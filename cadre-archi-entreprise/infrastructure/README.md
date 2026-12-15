@@ -48,7 +48,7 @@ Clé de chiffrement des secrets (une fois par machine) :
 
 ```sh
 mkdir -p ~/cadre-registre ~/.config/sops/age
-age-keygen -o ~/.config/sops/age/keys.txt         # affiche la clé publique « age1… » : la noter
+age-keygen -pq=false -o ~/.config/sops/age/keys.txt   # clé classique (les age récents créent par défaut une clé post-quantique, que sops ne gère pas) ; affiche la clé publique « age1… » : la noter
 cat > ~/cadre-registre/.sops.yaml <<'YAML'
 creation_rules:
   - path_regex: .*secrets.*\.yaml$
@@ -217,6 +217,7 @@ Ensuite, ouvrir https://acme.localhost et accepter le certificat auto-signé.
 
 - `domaines_autorises` liste les suffixes de courriel admis. Les messageries grand public sont refusées, et un domaine n'appartient qu'à un seul client.
 - Vos propres domaines (opérateur) s'ajoutent à TOUS les clients via `CADRE_DOMAINES_OPERATEUR`, à mettre dans `spawner/.env` ET `hub/.env`, puis `./spawner.sh appliquer-tout` et redémarrer le hub.
+- `CADRE_CHARGEMENT` (`spawner/.env`, facultatif) : `actif` autorise le chargement d'un jeu de données depuis Paramétrage chez TOUS les clients, `inactif` (défaut, recommandé en production) le bloque. Rendu vers l'API de chaque stack par `appliquer`.
 - `version: local` sert pour des images construites sur le poste.
 
 ---

@@ -24,7 +24,7 @@ import {
  * par brique (traduction des NetworkPolicies du chart), un espace de noms Service Connect `cadre-<code>` (les briques se
  * joignent par `api:4000` et `rendu:8000`, comme dans Kubernetes), un secret Secrets Manager `cadre/clients/<code>`
  * (lu par ECS au démarrage, jamais écrit dans une définition de tâche), et des points d'accès EFS (uid 1000) sur
- * `/clients/<code>/donnees/<volume>`, la même arborescence que `CADRE_VOLUMES=registre` sur la VM.
+ * `/registre/clients/<code>/<volume>` (le registre du spawner : un point d'accès EFS accepte 4 niveaux au plus).
  */
 
 export type NomBriqueEcs = 'front' | 'api' | 'rendu' | 'mcp'
@@ -37,6 +37,8 @@ export type OptionsEcs = {
   readonly groupeJournaux: string
   readonly urlHub?: string
   readonly domainesOperateur?: readonly string[]
+  /** Verrou du chargement d'un jeu de données (CADRE_CHARGEMENT) ; absent : inactif. */
+  readonly chargement?: 'actif' | 'inactif'
   /** Secret de l'en-tête posé par CloudFront : exigé aussi par les règles de l'ALB (défense en profondeur). */
   readonly enteteOrigine?: string
 }
@@ -65,6 +67,10 @@ export type ConteneurEcs = {
   readonly commande?: readonly string[]
   /** Conteneur à attendre (seeds) avant de démarrer. */
   readonly attend?: string
+  /** Conteneur d'initialisation supplémentaire à attendre (droits de /tmp). */
+  readonly attendInit?: string
+  /** Utilisateur du conteneur (uid) ; absent = celui de l'image. */
+  readonly utilisateur?: string
 }
 
 /** Règle d'entrée ou de sortie d'un groupe de sécurité : toujours par groupe source/cible, jamais par plage d'adresses interne. */
@@ -109,6 +115,15 @@ export type PlanEcs = {
 }
 
 export const prefixeEcs = (code: string): string => `cadre-${code}`
+/**
+ * Racine, sur l'EFS, du dossier que le spawner monte en `/mnt/cadre` (point d'accès « registre » de Terraform). Les points d'accès des
+ * clients doivent être SOUS cette racine : sinon le spawner ne voit ni les données (sauvegarde) ni les jeux de démonstration qu'il copie.
+ */
+export const RACINE_EFS = '/registre'
+
+/** Dossier d'un volume de données d'un client, vu du spawner (`<racine>/clients/<code>/<volume>`, voir `RACINE_EFS`). */
+export const dossierVolumeEcs = (racine: string, code: string, volume: (typeof VOLUMES)[number]): string => `${racine}/clients/${code}/${volume}`
+
 export const nomSecretEcs = (code: string): string => `cadre/clients/${code}`
 export const UID_DONNEES = 1000
 
@@ -170,6 +185,21 @@ const santeNode = (port: number, chemin: string): string[] => [
 /** /tmp inscriptible (le système de fichiers racine est en lecture seule ; Fargate n'a pas de tmpfs). */
 const TMP: MontageEcs = { volume: 'tmp', dans: '/tmp', lectureSeule: false }
 
+/**
+ * Sur Fargate, le volume éphémère monté sur /tmp appartient à root : l'utilisateur `node` de l'API n'y crée pas son index
+ * SQLite (SQLITE_CANTOPEN). Ce conteneur, lancé en root avant l'API, rend /tmp inscriptible pour tous (mode 1777).
+ */
+const initTmp = (o: OptionsEcs, d: Descripteur): ConteneurEcs => ({
+  nom: 'init-tmp',
+  image: image(o, 'api', d),
+  essentiel: false,
+  environnement: {},
+  secrets: {},
+  montages: [TMP],
+  utilisateur: '0',
+  commande: ['sh', '-c', 'chmod 1777 /tmp'],
+})
+
 const portSmtp = (d: Descripteur): number => d.offre.notifications.smtp_port ?? (d.offre.notifications.smtp_tls_implicite === true ? 465 : 587)
 
 const valeursSecret = (d: Descripteur, secrets: Secrets): Record<string, string> => {
@@ -191,12 +221,12 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
   const hote = new URL(d.url).hostname
   const r = d.ressources
   const mcpActif = d.offre.mcp.actif
-  const donnees = (v: (typeof VOLUMES)[number]): VolumeEcs => ({ nom: v, chemin: `/clients/${d.code}/donnees/${v}` })
+  const donnees = (v: (typeof VOLUMES)[number]): VolumeEcs => ({ nom: v, chemin: `${RACINE_EFS}/clients/${d.code}/${v}` })
   const volumes: VolumeEcs[] = VOLUMES.map(donnees)
-  if (d.donnees_depart !== 'aucun') volumes.push({ nom: `jeu-${d.donnees_depart}`, chemin: `/jeux/${d.donnees_depart}`, partage: true })
-  if (d.offre.gabarits_rendu) volumes.push({ nom: 'gabarits', chemin: `/clients/${d.code}/gabarits` })
+  if (d.donnees_depart !== 'aucun') volumes.push({ nom: `jeu-${d.donnees_depart}`, chemin: `${RACINE_EFS}/jeux/${d.donnees_depart}`, partage: true })
+  if (d.offre.gabarits_rendu) volumes.push({ nom: 'gabarits', chemin: `${RACINE_EFS}/clients/${d.code}/gabarits` })
 
-  const api = separer(variablesApi(d, secrets, ADRESSES_ECS, o.urlHub !== undefined ? { url: o.urlHub } : undefined, o.domainesOperateur))
+  const api = separer(variablesApi(d, secrets, ADRESSES_ECS, o.urlHub !== undefined ? { url: o.urlHub } : undefined, o.domainesOperateur, o.chargement))
   const front = separer(variablesFront(d, ADRESSES_ECS))
   const mcp = separer(variablesMcp(d))
   const rendu = separer(variablesRendu(d))
@@ -216,7 +246,13 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
           secrets: {},
           montages: [{ volume: `jeu-${d.donnees_depart}`, dans: '/seeds', lectureSeule: true }, { volume: 'referentiel', dans: '/data/referentiel', lectureSeule: false }, TMP],
           // Copie seulement au premier démarrage : appliquer.sh ne remplace jamais un référentiel existant.
-          commande: ['sh', '/seeds/appliquer.sh', '/seeds/referentiel', '/data/referentiel'],
+          // Le jeu doit avoir été copié sur l'EFS du registre (/jeux/<nom>, comme /srv/cadre/jeux sur la VM). Absent : on démarre
+          // sans données plutôt que de bloquer l'API (le conteneur seeds est un prérequis de son démarrage).
+          commande: [
+            'sh',
+            '-c',
+            `if [ -f /seeds/appliquer.sh ]; then sh /seeds/appliquer.sh /seeds/referentiel /data/referentiel; else echo "seeds : jeu ${d.donnees_depart} absent de l'EFS (${RACINE_EFS}/jeux/${d.donnees_depart}), démarrage sans données" >&2; mkdir -p /data/referentiel; fi`,
+          ],
         }
 
   const briques: BriqueEcs[] = [
@@ -236,6 +272,7 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
       ...tailleFargate(r.cpu_api, r.memoire_api),
       conteneurs: [
         ...(seeds !== undefined ? [seeds] : []),
+        initTmp(o, d),
         {
           nom: 'api',
           image: image(o, 'api', d),
@@ -250,6 +287,7 @@ export const rendreEcs = (d: Descripteur, secrets: Secrets, o: OptionsEcs): Plan
             TMP,
           ],
           sante: santeNode(PORT_API, '/sante'),
+          attendInit: 'init-tmp',
           ...(seeds !== undefined ? { attend: 'seeds' } : {}),
         },
       ],
@@ -367,8 +405,11 @@ export const definitionTache = (plan: PlanEcs, b: BriqueEcs, c: CablageTache): R
         .sort(([a], [z]) => a.localeCompare(z))
         .map(([name, cle]) => ({ name, valueFrom: `${c.arnSecret}:${cle}::` })),
       mountPoints: x.montages.map((m) => ({ sourceVolume: m.volume, containerPath: m.dans, readOnly: m.lectureSeule })),
-      ...(x.sante !== undefined ? { healthCheck: { command: [...x.sante], interval: 30, timeout: 5, retries: 3, startPeriod: 60 } } : {}),
-      ...(x.attend !== undefined ? { dependsOn: [{ containerName: x.attend, condition: 'SUCCESS' as const }] } : {}),
+      ...(x.sante !== undefined ? { healthCheck: { command: [...x.sante], interval: 30, timeout: 10, retries: 5, startPeriod: 120 } } : {}),
+      ...(x.utilisateur !== undefined ? { user: x.utilisateur } : {}),
+      ...(x.attend !== undefined || x.attendInit !== undefined
+        ? { dependsOn: [x.attend, x.attendInit].filter((n): n is string => n !== undefined).map((containerName) => ({ containerName, condition: 'SUCCESS' as const })) }
+        : {}),
       logConfiguration: {
         logDriver: 'awslogs' as const,
         options: { 'awslogs-group': c.groupeJournaux, 'awslogs-region': c.region, 'awslogs-stream-prefix': `${plan.code}/${b.nom}` },

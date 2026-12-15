@@ -1,4 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { parse, stringify } from 'yaml'
 import type { Descripteur } from './descripteur.ts'
 import type { Executeur } from './executeur.ts'
@@ -111,15 +114,24 @@ export const lireSecretsChiffres = async (chemin: string, executeur: Executeur):
 }
 
 /**
- * Chiffre des secrets avec `sops -e` : le clair passe par l'entrée standard (jamais sur disque ni en argument).
+ * Chiffre des secrets avec `sops -e`. Le clair passe par un fichier temporaire (dossier 0700, fichier 0600, effacé aussitôt
+ * après), jamais en argument : `/dev/stdin` n'est pas ouvrable partout (AWS Lambda : « no such device or address »).
  * Les destinataires age viennent de `.sops.yaml` (par `--filename-override`) ou de SOPS_AGE_RECIPIENTS.
  */
 export const chiffrerSecrets = async (secrets: Secrets, cheminSortie: string, executeur: Executeur, cwd?: string): Promise<string> => {
   const clair = stringify(secrets)
-  const r = await executeur('sops', ['-e', '--input-type', 'yaml', '--output-type', 'yaml', '--filename-override', cheminSortie, '/dev/stdin'], {
-    entree: clair,
-    ...(cwd !== undefined ? { cwd } : {}),
-  })
-  if (r.code !== 0 || r.sortie.trim() === '') throw new ErreurSecrets(`Chiffrement SOPS impossible pour ${cheminSortie} (code ${String(r.code)}) : vérifier .sops.yaml ou SOPS_AGE_RECIPIENTS`)
-  return r.sortie
+  const dossier = await mkdtemp(join(tmpdir(), 'cadre-sops-'))
+  try {
+    const fichier = join(dossier, 'clair.yaml')
+    await writeFile(fichier, clair, { mode: 0o600 })
+    const r = await executeur('sops', ['-e', '--input-type', 'yaml', '--output-type', 'yaml', '--filename-override', cheminSortie, fichier], {
+      ...(cwd !== undefined ? { cwd } : {}),
+    })
+    if (r.code !== 0 || r.sortie.trim() === '') {
+      throw new ErreurSecrets(`Chiffrement SOPS impossible pour ${cheminSortie} (code ${String(r.code)}) : vérifier .sops.yaml ou SOPS_AGE_RECIPIENTS${r.erreur.trim() === '' ? '' : ` — ${r.erreur.trim().replace(/\s+/g, ' ').slice(0, 300)}`}`)
+    }
+    return r.sortie
+  } finally {
+    await rm(dossier, { recursive: true, force: true })
+  }
 }

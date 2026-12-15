@@ -41,6 +41,7 @@ export const AVIS: Readonly<Record<string, string>> = {
   creer: 'Client créé : le spawner prépare la stack. L\'état se met à jour dès qu\'il l\'a remontée.',
   arreter: 'Demande d\'arrêt déposée : le spawner l\'applique.',
   demarrer: 'Demande de démarrage déposée : le spawner l\'applique.',
+  appliquer: 'Demande d\'application déposée : le spawner (re)déploie la stack puis contrôle que chaque brique répond.',
   sauvegarder: 'Demande de sauvegarde déposée : le spawner l\'applique.',
   'mettre-a-jour': 'Demande de mise à jour déposée : une sauvegarde est faite avant le changement de version.',
   supprimer: 'Demande de suppression déposée.',
@@ -70,7 +71,7 @@ export const abregerId = (id: string): string => (id.length > 12 ? `${id.slice(0
 export const lienConsentement = (tenant: string, appId: string): string => `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/adminconsent?client_id=${encodeURIComponent(appId)}`
 export const lienEntra = (appId: string): string => `https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Overview/appId/${encodeURIComponent(appId)}`
 
-/** Le hub ne peut pas savoir si le consentement est donné (il n'a pas le droit de le lire) : « à donner » tant qu'on ne sait pas. */
+/** Le hub ne peut pas lire le consentement dans Entra : « à donner » jusqu'à ce que l'opérateur déclare l'avoir donné (bouton). */
 const carteAppli = (a: ArgsResume): Brut | '' => {
   const x = a.appli
   if (x === undefined) return ''
@@ -79,10 +80,10 @@ const carteAppli = (a: ArgsResume): Brut | '' => {
 <div><div class="sec petit">ID d'application</div><span class="mono" title="${x.appId}">${abregerId(x.appId)}</span></div>
 <div><div class="sec petit">Créée</div>${x.creeeParHub ? 'par le hub, le ' : 'le '}${formaterDateCourte(x.creeeLe)}</div>
 <div><div class="sec petit">Secret</div>expire le ${formaterDateCourte(x.secretExpire).slice(0, 10)}</div>
-<div><div class="sec petit">Consentement</div><span class="pill att">à donner</span></div>
+<div><div class="sec petit">Consentement</div>${x.consentementLe !== undefined ? h`<span class="pill ok">donné le ${formaterDateCourte(x.consentementLe).slice(0, 10)}</span>` : h`<span class="pill att">à donner</span>`}</div>
 <div><div class="sec petit">Premier architecte</div>${x.premierArchitecte}</div></div>
-<div class="rangee">${a.tenant !== undefined ? h`<a class="btn p" href="${lienConsentement(a.tenant, x.appId)}" target="_blank" rel="noopener noreferrer">Donner le consentement (admin du tenant)</a>` : h`<span class="btn p off" aria-disabled="true" title="Mode développement : aucun tenant">Donner le consentement (admin du tenant)</span>`}<a class="btn" href="${lienEntra(x.appId)}" target="_blank" rel="noopener noreferrer">Ouvrir dans Entra</a></div>
-<div class="hint">Le lien ouvre la page Microsoft de consentement : un administrateur du tenant l'accepte une fois. Sans lui, personne ne peut se connecter.</div></div>`
+<div class="rangee">${a.tenant !== undefined ? h`<a class="btn p" href="${lienConsentement(a.tenant, x.appId)}" target="_blank" rel="noopener noreferrer">Donner le consentement (admin du tenant)</a>` : h`<span class="btn p off" aria-disabled="true" title="Mode développement : aucun tenant">Donner le consentement (admin du tenant)</span>`}${x.consentementLe === undefined ? post(a, '/consentement', h`<button class="btn" type="submit">J'ai donné le consentement</button>`) : ''}<a class="btn" href="${lienEntra(x.appId)}" target="_blank" rel="noopener noreferrer">Ouvrir dans Entra</a></div>
+<div class="hint">Le lien ouvre la page Microsoft de consentement : un administrateur du tenant l'accepte une fois. Sans lui, personne ne peut se connecter. Après l'acceptation, Microsoft renvoie vers l'adresse du client et Cadre peut afficher {&quot;erreur&quot;:&quot;connexion_invalide&quot;} : c'est normal, le consentement est donné. Revenez ici et cliquez sur « J'ai donné le consentement ».</div></div>`
 }
 
 export const contenuResume = (a: ArgsResume): Brut => {
@@ -92,9 +93,9 @@ export const contenuResume = (a: ArgsResume): Brut => {
   const e = c.etat
   const plusRecente = a.versionCible !== undefined && a.versionCible !== (e?.version_installee ?? d.version)
   const lignes = (e?.briques ?? []).map(
-    (b) => h`<tr><td>${b.nom}</td><td><span class="dot${CLASSE_POINT[b.etat]}"></span> ${LIBELLE_BRIQUE[b.etat]}</td><td class="sec">${b.etat === 'desactivee' ? 'hors de l\'offre' : ilYa(b.controle, maintenant)}</td></tr>`,
+    (b) => h`<tr><td>${b.nom}</td><td><span class="dot${CLASSE_POINT[b.etat]}"></span> ${LIBELLE_BRIQUE[b.etat]}${b.detail !== undefined ? h`<div class="sec petit">${b.detail}</div>` : ''}</td><td class="sec">${b.etat === 'desactivee' ? 'hors de l\'offre' : ilYa(b.controle, maintenant)}</td></tr>`,
   )
-  const avisAppli = a.appli !== undefined && a.avisAppli === 'creee' ? h`<div class="card bandeau-info"><b>Application Entra créée.</b> Il reste une étape : un administrateur du tenant donne le consentement (bouton dans la carte « Application Entra »).</div>` : ''
+  const avisAppli = a.appli !== undefined && a.appli.consentementLe === undefined && a.avisAppli === 'creee' ? h`<div class="card bandeau-info"><b>Application Entra créée.</b> Il reste une étape : un administrateur du tenant donne le consentement (bouton dans la carte « Application Entra »).</div>` : ''
   return h`
 ${avisAppli}${avisAppli === '' ? avis(a.demande) : ''}
 ${e?.derniere_erreur !== undefined ? h`<div class="card bandeau-erreur"><b>Dernière erreur du spawner (${formaterDate(e.derniere_erreur.quand)}).</b> <span class="sec">${e.derniere_erreur.message}</span></div>` : ''}
@@ -118,7 +119,7 @@ ${
     : post(a, '/mettre-a-jour', h`<div class="vers"><input class="in mono" name="version" required pattern="[A-Za-z0-9_][A-Za-z0-9_.\\-]{0,127}" placeholder="2026.12.18" aria-label="Version cible" autocomplete="off"><button class="btn" type="submit">Mettre à jour</button></div>`)
 }</div>
 <div class="card p carte-actions"><h2>Actions</h2><div class="sec">Dernière sauvegarde : ${sauvegardeDe(c)}</div>
-<div class="rangee">${d.etat === 'arrete' ? post(a, '/demarrer', h`<button class="btn" type="submit">Démarrer</button>`) : post(a, '/arreter', h`<button class="btn" type="submit">Arrêter</button>`)}${post(a, '/sauvegarder', h`<button class="btn" type="submit">Sauvegarder maintenant</button>`)}</div></div>
+<div class="rangee">${d.etat === 'arrete' ? post(a, '/demarrer', h`<button class="btn" type="submit">Démarrer</button>`) : post(a, '/arreter', h`<button class="btn" type="submit">Arrêter</button>`)}${post(a, '/appliquer', h`<button class="btn" type="submit">Appliquer / Réessayer</button>`)}${post(a, '/sauvegarder', h`<button class="btn" type="submit">Sauvegarder maintenant</button>`)}</div></div>
 <div class="card p danger"><h2>Zone dangereuse</h2><div class="sec">Supprimer un client est irréversible. Une sauvegarde est faite d'abord.</div><a class="btn d" href="/clients/${c.code}/supprimer">Supprimer ce client…</a></div>
 </div></div>`
 }
@@ -201,6 +202,7 @@ const ACTIONS: Readonly<Record<string, string>> = {
   demarrage: 'Démarrage',
   suppression: 'Suppression',
   application: 'Application',
+  consentement: 'Consentement Entra',
   domaines: 'Changement de domaines',
   'personne.inviter': 'Invitation d\'une personne',
   'personne.role': 'Changement de rôle',

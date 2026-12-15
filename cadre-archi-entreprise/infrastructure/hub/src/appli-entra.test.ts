@@ -246,6 +246,20 @@ describe('adaptateur Graph : création de l\'application', () => {
 })
 
 describe('création d\'un client : application Entra automatique', () => {
+  it('consentement : déclaré par l\'opérateur, la fiche passe à « donné » et le bandeau de création disparaît', async () => {
+    const f = fauxGraph()
+    const b = await bancGraph(f)
+    await b.post('/clients', formAuto())
+    expect((await b.get('/clients/acme?appli=creee')).body).toContain("J'ai donné le consentement")
+    const r = await b.post('/clients/acme/consentement', {})
+    expect(r.statusCode).toBe(302)
+    const appli = JSON.parse(readFileSync(join(b.racine, 'clients', 'acme', 'appli-entra.json'), 'utf8')) as { consentementLe?: string }
+    expect(appli.consentementLe).toBeDefined()
+    const fiche = (await b.get('/clients/acme?appli=creee')).body
+    expect(fiche).toContain('donné le')
+    expect(fiche).not.toContain('Application Entra créée.')
+  })
+
   it('auto : application créée, descripteur rempli, secret chiffré, appli-entra.json sans secret, fiche avec consentement', async () => {
     const f = fauxGraph()
     const b = await bancGraph(f)
@@ -263,7 +277,7 @@ describe('création d\'un client : application Entra automatique', () => {
     const appli = JSON.parse(readFileSync(join(b.racine, 'clients', 'acme', 'appli-entra.json'), 'utf8')) as Record<string, unknown>
     expect(appli).toEqual({ appId: APP, objectId: OBJ, nom: 'Cadre ACME Industrie (acme)', creeeLe: '2026-12-11T14:32:00.000Z', secretExpire: '2028-12-11T14:32:00.000Z', premierArchitecte: ARCHITECTE, creeeParHub: true })
 
-    // le secret généré n'est chiffré que par l'entrée standard de sops ; nulle part en clair
+    // le secret généré n'est chiffré que par un fichier temporaire de sops ; nulle part en clair
     const sops = b.appels.filter((x) => x.commande === 'sops')
     expect(sops).toHaveLength(1)
     expect(sops[0]?.options?.entree).toContain(`CADRE_OIDC_CLIENT_SECRET: ${SECRET_GENERE}`)

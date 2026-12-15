@@ -1,0 +1,45 @@
+{
+  "interne": "TJM moyen interne",
+  "externe": "TJM moyen externe",
+  "unite": "€ / jour",
+  "origine": {
+    "propre": "valeur propre",
+    "equipe": "hérité · équipe",
+    "portefeuille": "hérité · portefeuille",
+    "global": "hérité · global"
+  },
+  "global": {
+    "titre": "TJM moyen du client",
+    "aide": "Tarif journalier moyen par défaut, utilisé partout où ni le portefeuille ni l'équipe n'ont leur propre valeur.",
+    "surcharges": "Surcharges en place :",
+    "nb_portefeuilles": "{n} portefeuille(s) ›",
+    "nb_equipes": "{n} équipe(s) ›"
+  },
+  "priorite": "Ordre de priorité : équipe, puis portefeuille, puis valeur globale. L'exercice budgétaire n'a plus de TJM à saisir : il en hérite.",
+  "portefeuille": {
+    "titre": "TJM du portefeuille (facultatif)",
+    "aide": "Vide : hérite de la valeur globale du client.",
+    "lien_global": "Valeur globale : Paramétrage › Général",
+    "lien_equipes": "Équipes de ce portefeuille avec un TJM propre :"
+  },
+  "equipe": {
+    "titre": "TJM de l'équipe (facultatif)",
+    "aide": "Vide : hérite du portefeuille, puis de la valeur globale.",
+    "lien_portefeuille": "Portefeuille :",
+    "lien_global": "Valeur globale : Paramétrage › Général",
+    "lien_portefeuille_nom": "Portefeuille : {nom} ›"
+  },
+  "exercice": {
+    "titre": "TJM hérités du Paramétrage",
+    "aide": "Les TJM ne se saisissent plus dans l'exercice. Chaque lien ouvre l'endroit où la valeur se modifie.",
+    "col_interne": "TJM interne",
+    "col_externe": "TJM externe",
+    "col_origine": "Origine",
+    "lien_global": "Global ›",
+    "lien_portefeuille": "Portefeuille ›"
+  },
+  "enregistrer": "Enregistrer",
+  "enregistre": "Enregistré (simulé : conservé dans ce navigateur).",
+  "erreur": "Saisissez un nombre entier de jours-euros (0 à 99 999).",
+  "montant": "{v} €"
+}
