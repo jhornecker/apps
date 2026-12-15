@@ -6,6 +6,7 @@ import { useApiRevues } from '~/api/revues'
 import { useApiMep } from '~/api/mep'
 import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
 import type { DocumentApi } from '~/utils/mep'
+import { nomAffiche } from '~/utils/personnes'
 import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import AlertesValidation from './AlertesValidation.vue'
@@ -47,6 +48,8 @@ const donnees = ref<ValidationApi | undefined>(undefined)
 const revues = ref<RevuesApi | undefined>(undefined)
 /** Lots de l'initiative (choix du périmètre d'une demande) : lus sur la fiche. */
 const lots = ref<readonly LotRevueApi[]>([])
+/** Chiffres de la fiche (calendrier et charge calculés par le serveur) rappelés dans le recueil. */
+const chiffrage = ref<{ debut: string | null; fin: string | null; jh: number | null } | null>(null)
 const { erreur, dire } = useEnvoi()
 const message = ref('')
 const occupe = ref(false)
@@ -54,10 +57,13 @@ const { date: formaterDate } = useFormat()
 
 const chargerLots = async (): Promise<void> => {
   try {
-    const o = (await api.lireFiche({ id: props.id })).objet
+    const fiche = await api.lireFiche({ id: props.id })
+    const o = fiche.objet
+    chiffrage.value = { debut: fiche.calendrier?.debut ?? null, fin: fiche.calendrier?.fin ?? null, jh: fiche.calcules?.chargeInterneJh ?? null }
     lots.value = Array.isArray(o['lots']) ? (o['lots'] as { id: string; titre: string; statut?: string }[]).filter((l) => l.statut !== 'abandonne').map((l) => ({ id: l.id, titre: l.titre })) : []
   } catch {
     lots.value = []
+    chiffrage.value = null
   }
 }
 const charger = async (): Promise<void> => {
@@ -195,6 +201,8 @@ const seancesLiees = computed(() => {
       :complexite="donnees.complexite.valeur"
       :complexite-proposee="donnees.complexite.proposee ?? null"
       :documents="documents"
+      :chiffrage="chiffrage"
+      :valide-par="donnees.complexite.validePar ? nomAffiche(donnees.noms, donnees.complexite.validePar) : null"
       :maturite="revues?.maturite"
       :budget-visible="budgetVisible"
       :noms="donnees.noms"

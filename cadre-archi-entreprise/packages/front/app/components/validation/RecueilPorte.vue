@@ -1,8 +1,14 @@
+<script lang="ts">
+/** Chiffres que la ligne « Macro chiffrage » et « Charge transverse » rappellent (lus sur la fiche : calendrier et charge calculés par le serveur). */
+export type ChiffragePorte = { debut: string | null; fin: string | null; jh: number | null }
+</script>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AttenduRevueApi, RevueApi } from '~/api/revues.types'
 import type { DocumentApi } from '~/api/mep.types'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
@@ -18,6 +24,9 @@ const props = defineProps<{
   complexite: string | null
   /** Niveau proposé par l'assistant (affiché tant que la complexité n'est pas validée). */
   complexiteProposee?: string | null
+  /** Nom de la personne qui a validé la complexité. */
+  validePar?: string | null
+  chiffrage?: ChiffragePorte | null
   /** Documents de gouvernance de l'initiative (note de cadrage, HLD, formulaires). */
   documents: readonly DocumentApi[]
   occupe: boolean
@@ -26,7 +35,15 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ demanderAvis: []; forcer: [code: string, motif: string]; attendu: [code: string, statut: string] }>()
 const { t, te } = useI18n()
-const { date: formaterDate } = useFormat()
+const { date: formaterDate, nombre } = useFormat()
+const { formaterMontantK } = useFormatBudget()
+/** « T2 → T4 2027 » à partir de « 2027-T2 » et « 2027-T4 » (mise en forme seulement, les bornes viennent du serveur). */
+const periode = (debut: string | null, fin: string | null): string => {
+  const d = /^(\d{4})-T(\d)$/.exec(debut ?? '')
+  const f = /^(\d{4})-T(\d)$/.exec(fin ?? '')
+  if (d === null || f === null) return ''
+  return d[1] === f[1] ? t('recueil.periode.meme_annee', { debut: `T${d[2]}`, fin: `T${f[2]}`, annee: f[1] }) : t('recueil.periode.deux_annees', { debut: `T${d[2]} ${d[1]}`, fin: `T${f[2]} ${f[1]}` })
+}
 
 type Etat = 'fait' | 'manque' | 'alerte'
 type Action = { libelle: string; onglet?: string; fiche?: string; defiler?: string; evenement?: 'demanderAvis' | 'cocher'; href?: string }
@@ -56,6 +73,15 @@ const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action'>
   return { etat: avis.position === 'apres' ? 'alerte' : 'manque', texte: position === '' ? demandee : `${demandee} : ${position}`, action: avis.decision === null ? null : { libelle: t('recueil.avancer_revue'), fiche: avis.decision } }
 }
 
+const macroTexte = (): string => {
+  const total = props.revue.demandeProposee?.total ?? null
+  if (total === null || total.montant === null) return t('recueil.macro_chiffrage.fait')
+  const duree = total.dureeTrimestres === null ? '' : t('revue.budget.trimestres', { n: total.dureeTrimestres }, total.dureeTrimestres)
+  const p = periode(props.chiffrage?.debut ?? null, props.chiffrage?.fin ?? null)
+  return [formaterMontantK(total.montant), duree === '' ? '' : t('recueil.macro_chiffrage.sur', { duree })].filter((x) => x !== '').join(' ') + (p === '' ? '' : ` (${p})`)
+}
+const chargeTexte = (): string => (props.chiffrage?.jh == null ? t('recueil.charge_transverse.fait') : t('recueil.charge_transverse.jh', { n: nombre(Math.round(props.chiffrage.jh)) }))
+
 const ligneDe = (a: AttenduRevueApi): Ligne => {
   const fait = a.statut === 'fourni'
   const base = { code: a.code, libelle: libelle(a.code), lien: null, forcable: a.forcer?.permis === true }
@@ -65,9 +91,9 @@ const ligneDe = (a: AttenduRevueApi): Ligne => {
   switch (a.code) {
     case 'macro_chiffrage':
     case 'chiffrage_ferme':
-      return { ...base, etat, texte: t(fait ? 'recueil.macro_chiffrage.fait' : 'recueil.macro_chiffrage.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
+      return { ...base, etat, texte: fait ? macroTexte() : t('recueil.macro_chiffrage.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
     case 'charge_transverse':
-      return { ...base, etat, texte: t(fait ? 'recueil.charge_transverse.fait' : 'recueil.charge_transverse.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
+      return { ...base, etat, texte: fait ? chargeTexte() : t('recueil.charge_transverse.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
     case 'lots':
       return { ...base, etat, texte: fait ? t('recueil.lots.fait', { n: props.lots.length }, props.lots.length) : t('recueil.lots.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'realisation' } : { libelle: t('recueil.decouper'), onglet: 'realisation' } }
     case 'hld':
@@ -88,7 +114,7 @@ const ligneDe = (a: AttenduRevueApi): Ligne => {
     case 'complexite': {
       const proposee = props.complexiteProposee ?? null
       const texte = props.complexite !== null && fait
-        ? t('recueil.complexite.fait', { niveau: niveau(props.complexite) })
+        ? (props.validePar ? t('recueil.complexite.fait_par', { niveau: niveau(props.complexite), personne: props.validePar }) : t('recueil.complexite.fait', { niveau: niveau(props.complexite) }))
         : proposee === null ? t('recueil.complexite.manque') : t('recueil.complexite.propose', { niveau: niveau(proposee) })
       return { ...base, etat, texte, action: fait ? null : qualification }
     }

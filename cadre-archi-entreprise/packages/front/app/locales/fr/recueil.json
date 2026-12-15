@@ -1,9 +1,6 @@
 {
   "titre": "Recueil des éléments",
   "compteur": "{fournis} sur {total}",
-  "compteur_aide": "le compteur compte exactement les lignes ci-dessous",
-  "note_b": "Plus de pastille « macro (± 30 %) » : le chiffrage ferme, c'est ce que la porte B accorde. Le HLD, le formulaire sécurité et la note de cadrage sont cochés dès que le lien existe ; l'avis de la Design Authority est sa propre ligne, cochée seulement quand l'avis est rendu (une demande ne coche pas).",
-  "note_a": "Chaque ligne se coche toute seule dès que Cadre constate l'élément ; une demande d'avis ne coche pas la ligne d'architecture.",
   "voir": "Voir",
   "cocher": "Marquer comme fourni",
   "decocher": "Retirer la coche",
@@ -16,7 +13,8 @@
   "demander_da": "Demander une revue Design Authority",
   "macro_chiffrage": {
     "fait": "Montant et durée saisis dans Planning et budget",
-    "manque": "Montant et durée à saisir dans Planning et budget"
+    "manque": "Montant et durée à saisir dans Planning et budget",
+    "sur": "sur {duree}"
   },
   "lots": {
     "fait": "{n} lot | {n} lots",
@@ -24,7 +22,8 @@
   },
   "charge_transverse": {
     "fait": "Charge transverse estimée",
-    "manque": "Charge transverse à estimer dans Planning et budget"
+    "manque": "Charge transverse à estimer dans Planning et budget",
+    "jh": "{n} j/h estimés"
   },
   "document": {
     "fait": "Lien renseigné le {date}",
@@ -43,7 +42,8 @@
     "aide": "Non obligatoire : l'assistant la propose à la création de l'initiative. La porte B lit ce champ.",
     "fait": "Complexité {niveau}",
     "manque": "Non renseignée",
-    "propose": "Non renseignée (l'assistant propose : {niveau})"
+    "propose": "Non renseignée (l'assistant propose : {niveau})",
+    "fait_par": "{niveau}, validée par {personne}"
   },
   "valeur": {
     "fait": "Valeur et ROI renseignés",
@@ -96,7 +96,8 @@
     "retirer": "Retirer la séance",
     "points": "{n} point sur {minutes} min | {n} points sur {minutes} min",
     "aucun_point": "aucun point",
-    "un_point": "1 point"
+    "un_point": "1 point",
+    "du": "{instance} du"
   },
   "documents": {
     "titre": "Documents de gouvernance",
@@ -125,5 +126,10 @@
     "sautee": "Sautée : l'initiative a avancé sans passer cette porte.",
     "a_regulariser": "À régulariser : l'initiative a avancé sans passer cette porte, la décision peut être régularisée en séance.",
     "regulariser": "Régulariser la porte {porte}"
-  }
+  },
+  "periode": {
+    "meme_annee": "{debut} → {fin} {annee}",
+    "deux_annees": "{debut} → {fin}"
+  },
+  "rappel": "déjà validé {deja} · macro chiffrage {macro}"
 }

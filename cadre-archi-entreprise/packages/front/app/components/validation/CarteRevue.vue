@@ -7,6 +7,7 @@ import VoletBudgetRevue, { type ModificationDemande } from '~/components/validat
 import ProposerDecisionRevue from '~/components/validation/ProposerDecisionRevue.vue'
 import ClotureRevuePorte from '~/components/validation/ClotureRevuePorte.vue'
 import DossierDecisionPorte from '~/components/validation/DossierDecisionPorte.vue'
+import type { ChiffragePorte } from '~/components/validation/RecueilPorte.vue'
 import RecueilPorte from '~/components/validation/RecueilPorte.vue'
 import GuidePorte from '~/components/validation/GuidePorte.vue'
 import MenuChoix from '~/components/socle/MenuChoix.vue'
@@ -26,7 +27,7 @@ import type { ValeurDeclareeApi } from '~/utils/valeur'
  */
 const props = defineProps<{
   revue: RevueApi; occupe: boolean; deplie?: boolean; lots: readonly LotRevueApi[]; maturite?: MaturiteApi; complexite?: string | null
-  complexiteProposee?: string | null; documents?: readonly DocumentApi[]
+  complexiteProposee?: string | null; validePar?: string | null; chiffrage?: ChiffragePorte | null; documents?: readonly DocumentApi[]
   valeurDeclaree?: ValeurDeclareeApi | null; budgetVisible: boolean; noms?: NomsApi
   /** Demande reprise du chiffrage (SIMULÉE, UX-E32-F04), seulement tant que la demande n'est pas enregistrée. */
   proposee?: DemandeProposeeApi | null
@@ -60,7 +61,7 @@ const lotsTexte = computed(() => lotsDuPerimetre(props.revue.perimetre, locale.v
 const perimetreCourt = computed(() => (props.revue.perimetre.portee === 'initiative' ? t('revue.budget.toute') : listeDe(codesLots(props.revue.perimetre.lots), locale.value)))
 const libelleSeance = (s: { typeInstance: string; date: string }): string => t('validation.onglet.seance_option', { instance: instance(s.typeInstance), date: formaterDate(s.date) })
 const seanceChoisie = computed(() => props.revue.seance?.id ?? '')
-const choixSeances = computed(() => [{ valeur: '', libelle: t('recueil.seance.retirer') }, ...options.value.map((x) => ({ valeur: x.id, libelle: libelleSeance(x) })), { valeur: CREER, libelle: t('recueil.seance.creer') }].filter((c) => c.valeur !== '' || props.revue.seance !== null))
+const choixSeances = computed(() => [{ valeur: '', libelle: t('recueil.seance.retirer') }, ...options.value.map((x) => ({ valeur: x.id, libelle: formaterDate(x.date) })), { valeur: CREER, libelle: t('recueil.seance.creer') }].filter((c) => c.valeur !== '' || props.revue.seance !== null))
 const CREER = '__creer__'
 const router = useRouter()
 const choisirSeanceMenu = (id: string): void => { if (id === CREER) { void router.push('/instances'); return } emit('planifier', id === '' ? null : id) }
@@ -179,19 +180,18 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       >{{ libelleSeance(revue.seance) }}</span>
       <div
         v-if="porteB"
-        class="date-gros"
-        :class="{ 'date-gros--choisie': revue.seance !== null }"
+        class="seance-ligne"
         data-testid="date-porte"
       >
-        <span class="note">{{ t('revue.porte_b.seance_du') }}</span>
-        <strong>{{ dateGrosse }}</strong>
+        <span>{{ t('recueil.seance.du', { instance: instance(revue.instance) }) }}</span>
         <MenuChoix
           v-if="peutAgir"
-          :libelle="options.length === 0 ? t('validation.onglet.seance_aucune') : t('validation.onglet.seance_choisir')"
+          :libelle="revue.seance === null ? t('validation.onglet.seance_choisir') : dateGrosse"
           :choix="choixSeances"
           :vide="t('validation.onglet.seance_aucune')"
           @choisir="choisirSeanceMenu"
         />
+        <strong v-else>{{ dateGrosse }}</strong>
       </div>
     </header>
     <div
@@ -301,13 +301,6 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
             :aria-label="t('validation.onglet.attendus', { fournis: revue.score.fournis, total: revue.score.total })"
           />
         </p>
-        <p
-          v-if="porteB"
-          class="note"
-          data-testid="note-recueil"
-        >
-          {{ t(revue.type === 'b' ? 'recueil.note_b' : 'recueil.note_a') }}
-        </p>
         <RecueilPorte
           v-if="porteB"
           :revue="revue"
@@ -315,6 +308,8 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
           :complexite="complexite ?? null"
           :complexite-proposee="complexiteProposee ?? null"
           :documents="documents ?? []"
+          :valide-par="validePar ?? null"
+          :chiffrage="chiffrage ?? null"
           :valeur-declaree="valeurDeclaree ?? null"
           :occupe="occupe"
           @demander-avis="emit('demanderAvis')"
@@ -489,9 +484,8 @@ button { cursor: pointer; }
 .petit { margin-left: 0.5rem; }
 @media (max-width: 1100px) { .corps { grid-template-columns: 1fr; } }
 /* Parcours porte B : date en gros, recueil à gauche (cases vertes), dossier à droite. */
-.date-gros { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; padding: 0.5rem 0.9rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
-.date-gros strong { font-size: 1.6rem; line-height: 1.1; }
-.date-gros--choisie { border: 2px solid var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
+.seance-ligne { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--texte-secondaire); }
+.seance-ligne strong { color: var(--texte); }
 .corps--b .droite { order: -1; }
 .attendus--b { gap: 0.55rem; }
 .attendus--b input[type='checkbox'] { appearance: none; width: 1.4rem; height: 1.4rem; margin: 0 0.5rem 0 0; vertical-align: middle; border-radius: 0.3rem; border: 2px solid var(--statut-attente); background: var(--surface); }

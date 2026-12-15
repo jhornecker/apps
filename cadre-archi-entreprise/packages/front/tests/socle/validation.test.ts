@@ -126,9 +126,9 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
   it('la séance se choisit dans la liste du serveur (menu du design system), jamais saisie ; aucun champ date libre ; « Créer une séance » en dernière ligne', async () => {
     const w = await monter()
     expect(w.find('input[type="date"]').exists()).toBe(false)
-    const menu = w.find('.date-gros .menu-choix')
+    const menu = w.find('.seance-ligne .menu-choix')
     await menu.find('button.declencheur').trigger('click')
-    expect(menu.findAll('[role="menuitem"]').map((o) => o.text())).toEqual(['Comité DSI du 26/01/2027', '+ Créer une séance du comité'])
+    expect(menu.findAll('[role="menuitem"]').map((o) => o.text())).toEqual(['26/01/2027', '+ Créer une séance du comité'])
     await menu.findAll('[role="menuitem"]')[0]?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/modifierRevue', 'POST', { id: 'INI-001', revue: 'REV-B1', seance: 'S-1' })
@@ -136,13 +136,14 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
   it('séance : pas de liste quand le serveur refuse le geste', async () => {
     revues = revuesDe([revueB({ gestes: { ...revueB().gestes, changerSeance: REFUSE('role') } })])
     const w = await monter()
-    expect(w.find('.date-gros .menu-choix').exists()).toBe(false)
+    expect(w.find('.seance-ligne .menu-choix').exists()).toBe(false)
   })
   it('recueil explicite : une ligne par attendu (état, phrase, bouton) ; « n sur total » compte les lignes ; la ligne calculée n\'a pas de case libre', async () => {
     const w = await monter()
     const texte = w.find('section.porte').text()
     expect(texte).toContain('Recueil des éléments')
     expect(texte).toContain('2 sur 3')
+    expect(texte).not.toContain('Plus de pastille')
     const lignes = w.findAll('[data-testid="recueil-porte"] li')
     expect(lignes).toHaveLength(3)
     expect(lignes[0]?.text()).toContain('Note de cadrage')
@@ -217,6 +218,13 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
     const w = await monter()
     expect(w.find('.proposer').exists()).toBe(false)
     expect(w.find('[data-testid="decision-ouverte"]').text()).toContain('DEC-040')
+  })
+  it('revue Design Authority après le comité : ligne rouge avec la date du comité', async () => {
+    revues = revuesDe([revueA(), revueB({ seance: { id: 'S-1', typeInstance: 'comite_dsi', date: '2027-01-26', statut: 'planifiee', jours: 40 }, attendus: [attendu('avis_da')], score: { fournis: 0, total: 1, pourcent: 0 }, avisPrealable: { seance: { id: 'S-9', typeInstance: 'design_authority', date: '2027-02-02', statut: 'planifiee', jours: 50 }, etat: 'demande', position: 'apres', decision: 'DEC-050' } })])
+    const w = await monter()
+    const ligne = w.find('[data-code="avis_da"]')
+    expect(ligne.classes()).toContain('ligne--alerte')
+    expect(ligne.text()).toContain('après le comité du 26/01/2027')
   })
   it('complexité : la ligne du recueil renvoie vers Qualification et valeur (le champ n\'est plus dans la porte)', async () => {
     revues = revuesDe([revueB({ attendus: [attendu('complexite')], score: { fournis: 0, total: 1, pourcent: 0 } })])
