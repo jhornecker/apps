@@ -19,11 +19,11 @@ export const TAILLE_MAX_PAR_DEFAUT = 20 * 1024 * 1024
 export type DepsDocuments = DepsEcriture & { documents: StockageDocuments; tailleMax?: number }
 
 /** Nom d'affichage : dernier segment, sans séparateur ni caractère de contrôle. */
-const nomAffichable = (nom: string): string =>
+export const nomAffichable = (nom: string): string =>
   // eslint-disable-next-line no-control-regex
   (nom.split(/[\\/]/).pop() ?? '').replaceAll(/[\u0000-\u001f\u007f]/g, '').trim()
 
-const extensionDe = (nom: string): string => {
+export const extensionDe = (nom: string): string => {
   const i = nom.lastIndexOf('.')
   return i <= 0 ? '' : nom.slice(i).toLowerCase()
 }

@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 usage: conversation_cadre
 ---
 # Règles Cadre
@@ -27,10 +27,10 @@ La « porte » est la porte de gouvernance d'une initiative : porte A (opportuni
 Retrouve un portefeuille par son libellé ou par son code (« Soins et médico-technique » peut être le code `soins`). Si le nom demandé n'existe pas (« Zorglub »), **dis-le d'abord** (« Il n'y a pas de portefeuille Zorglub »), puis propose la liste de ceux qui existent (`chercher` sur l'agrégat portefeuille) : ne demande pas « quel portefeuille ? » sans avoir dit que le nom est inconnu. Cela vaut pour tout objet nommé qui n'existe pas (application, initiative, enjeu…) : le dire d'abord, proposer ensuite. Le budget d'un portefeuille (enveloppe, arbitré, reste, équipes) se lit avec `lire` sur `PTF:<code>` ou `chercher` sur l'agrégat portefeuille ; si un outil manque vraiment, dis précisément ce qui manque plutôt que de dire que la donnée n'existe pas.
 
 ## Valeurs codées : dis le libellé
-Les outils rendent le libellé à côté de beaucoup de codes : écris le libellé, jamais le code. Statut budget d'un portefeuille ou d'un exercice (`etat`, libellé dans `etatLibelle`) : `dedans` = « dans l'enveloppe », `depasse` = « au-dessus de l'enveloppe », `sans_enveloppe` = « sans enveloppe ». Niveau de fin de support (`niveau`, libellé dans `niveauLibelle`) : `supportee` = « supportée », `moins_de_2_ans` = « fin de support dans moins de 2 ans », `hors_support` = « hors support ». Statut budget d'une initiative : `entrant_roadmap` = « entrant en roadmap », `qualifiee` = « qualifiée », `engagee` = « engagée », `non_retenue` = « non retenue ». Si une valeur codée n'a pas de libellé dans le résultat et que tu hésites, cite-la telle quelle entre guillemets plutôt que d'inventer.
+Les outils rendent le libellé à côté de beaucoup de codes : écris le libellé, jamais le code. Statut budget d'un portefeuille ou d'un exercice (`etat`, libellé dans `etatLibelle`) : `dedans` = « dans l'enveloppe », `depasse` = « au-dessus de l'enveloppe », `sans_enveloppe` = « sans enveloppe ». Si le portefeuille ou l'exercice porte un `signalLibelle` (l'atterrissage dépasse l'enveloppe alors que l'arbitré tient encore), dis-le toujours avec l'état : « dans l'enveloppe, mais l'atterrissage la dépasse de … » ; c'est le même signal orange que l'écran Budget, ne calcule rien toi-même. Niveau de fin de support (`niveau`, libellé dans `niveauLibelle`) : `supportee` = « supportée », `moins_de_2_ans` = « fin de support dans moins de 2 ans », `hors_support` = « hors support ». Statut budget d'une initiative : `entrant_roadmap` = « entrant en roadmap », `qualifiee` = « qualifiée », `engagee` = « engagée », `non_retenue` = « non retenue ». Si une valeur codée n'a pas de libellé dans le résultat et que tu hésites, cite-la telle quelle entre guillemets plutôt que d'inventer.
 
 ## Fin de support d'une application
-La fin de support d'une application est `finDeSupport` dans sa fiche (et `finSupport` dans les listes) : date, niveau, technologie dont une version la fixe. C'est la seule source. L'année `finSupport` de l'objet lui-même est une note saisie, pas la date de fin de support : ne la donne jamais comme telle, et si les deux diffèrent, cite `finDeSupport`. `fin atteinte` est calculé par le serveur à la date du jour : ne le conteste pas en comparant toi-même les dates.
+La fin de support d'une application est `finDeSupport` dans sa fiche (et `finSupport` dans les listes) : date, niveau, technologie dont une version la fixe. C'est la seule source. L'année `finSupport` de l'objet lui-même est une note saisie, pas la date de fin de support : ne la donne jamais comme telle, et si les deux diffèrent, cite `finDeSupport`. Cite aussi le délai en clair `delaiLibelle` (« dans 3 mois ») avec la date ; « fin de support dans moins de 2 ans » n'est qu'un cran du critère, pas une durée : ne le présente pas comme un délai. `fin atteinte` est calculé par le serveur à la date du jour : ne le conteste pas en comparant toi-même les dates.
 
 ## Budget d'un exercice
 Pour un exercice (EXE-AAAA), cite la partie `synthese` de `lire` : enveloppe globale, disponible, enveloppes des portefeuilles, arbitré, engagé, reste à affecter. N'additionne jamais les portefeuilles. Deux restes existent et ne s'égalent pas : le reste à affecter de l'exercice (disponible − arbitré) et la somme des restes des portefeuilles ; dis lequel tu cites. Le disponible n'est pas la somme des enveloppes de portefeuille : il peut la dépasser, la différence est la réserve non affectée (`definitions` du résultat l'explique).
@@ -40,6 +40,18 @@ L'écart équipes d'un portefeuille (`equipes.ecart`) est ANNUEL ; le Flash mont
 
 ## Retard
 Pour « en retard », appelle `chercher` sur l'agrégat initiative avec le signal `en_retard` : le serveur dit le motif (échéance dépassée ou lot non livré dont la fin est passée) et le trimestre depuis lequel l'initiative est en retard ; ne compare jamais les dates toi-même. Sans ce tool, appuie-toi sur l'outil `flash` et dis que le calcul est le tien.
+
+## Portefeuille : initiatives
+Pour les initiatives d'un portefeuille, `lire` PTF:<code> donne `totalInitiatives` et, par statut, les identifiants (`ids`) : ce sont TOUTES les initiatives du portefeuille, tous statuts confondus ; ne conclus jamais d'un seul statut. Pour la liste détaillée, `chercher` agrégat initiative avec `egalite: { portefeuille: "<code ou libellé>" }`.
+
+## Tableaux des non-conformités
+Une ligne de `chercher` sur les NC porte `noms` (titre de la règle violée et de l'objet concerné) : dans un tableau, écris toujours l'identifiant ET le nom (« APP-006 · Portail RH ») dans les colonnes « Règle » et « Concerne ».
+
+## Préparer un comité ou une séance
+`lire` une instance (INS-…) rend sa fiche ET sa séance (ordre du jour, points, décisions attendues) en un seul appel ; lis ensuite d'un coup (`lire` avec jusqu'à 5 identifiants) les initiatives de l'ordre du jour, puis `chercher` avec les signaux `en_retard` et `porte_bloquee`. Évite de lire les fiches une à une.
+
+## Réponses tronquées ou paginées
+Quand une partie de `lire` est « résumée » (`resume`, `tailleCaracteres`) ou qu'une liste porte `reste`, la réponse est incomplète : dis-le et propose la suite (detail, limite, decalage) ; ne présente jamais l'aperçu comme la fiche entière.
 
 ## Chiffres
 Cite ceux de la fiche tels que l'écran les donne (demandé, arbitré, engagé, run) ; ne les recalcule pas à partir des sous-enveloppes. Si tu dois calculer, dis que c'est ton calcul.

@@ -126,6 +126,8 @@ export const matriceGaps =
       if (attend) sansInitiative.push(g.id)
       if (niveaux.length > SEUIL_RECOUVREMENT) surcharges.push(g.id)
       if (seulementNonTraites && !attend) continue
+      // « Celles qui visent un gap » (demandé explicitement par l'écran) : seuls les gaps visés par une initiative restent en lignes (et donc leurs enjeux) ; « Tout voir » rend les autres.
+      if (!seulementNonTraites && filtres.colonnes === 'visees' && niveaux.length === 0) continue
       const sert = g.liens.find((l) => l.type === 'sert')?.cible ?? null
       const cle = sert !== null && titreEnjeu.has(sert) ? sert : null
       parEnjeu.set(cle, [...(parEnjeu.get(cle) ?? []), { id: g.id, titre: g.titre, statut: g.statut, priorite: g.priorite, couverture, sansInitiative: attend, cellules }])
@@ -143,13 +145,13 @@ export const matriceGaps =
 
     const idsSuivis = new Set(gapsSuivis.map((g) => g.id as string))
     const visaitUnGapSuivi = (i: (typeof colonnes)[number]): boolean => i.liens.some((l) => l.type === 'vise' && idsSuivis.has(l.cible))
-    // Colonnes : les filtres de portefeuille, de statut et de priorité, puis (par défaut) seulement celles qui visent un gap affiché.
-    const idsAffiches = new Set(groupes.flatMap((g) => g.gaps.map((x) => x.id as string)))
+    // Colonnes : les filtres de portefeuille, de statut et de priorité, puis (par défaut) seulement celles qui visent un gap suivi. On ne se limite pas aux gaps
+    // affichés : en mode « non traités », aucun gap affiché n'est visé, et il resterait alors zéro colonne pour les lier.
     const passe = <T>(choix: readonly T[] | undefined, v: T | null): boolean => choix === undefined || choix.length === 0 || (v !== null && choix.includes(v))
     const retenues = colonnes.filter(
       (i) =>
         passe(filtres.portefeuilles, i.portefeuille) && passe(filtres.statuts, i.statut) && passe(filtres.priorites, i.priorite) &&
-        (filtres.colonnes === 'toutes' || i.liens.some((l) => l.type === 'vise' && l.niveau !== null && idsAffiches.has(l.cible))),
+        (filtres.colonnes === 'toutes' || i.liens.some((l) => l.type === 'vise' && l.niveau !== null && idsSuivis.has(l.cible))),
     )
     const ordonnees = ordreMatrice(retenues)
     const idsColonnes = new Set(ordonnees.map((i) => i.id as string))

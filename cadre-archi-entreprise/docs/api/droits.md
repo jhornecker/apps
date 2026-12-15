@@ -126,6 +126,7 @@
 | POST | `/commandes/analyserJeuDonnees` | commande | analyserJeuDonnees | architecte |
 | POST | `/commandes/appliquerImportNotation` | commande | appliquerImportNotation | architecte |
 | POST | `/commandes/chargerJeuDonnees` | commande | chargerJeuDonnees | architecte |
+| POST | `/commandes/deposerDossierPresente` | commande | deposerDossierPresente | architecte, porteur |
 | POST | `/commandes/deposerFichierChat` | commande | deposerFichierChat | architecte, decideur, porteur |
 | POST | `/commandes/deposerIdee` | commande | deposerIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/extraireDepuisDocuments` | commande | extraireDepuisDocuments | architecte |
@@ -146,25 +147,29 @@
 | GET | `/daily-rates` | lecture | lireTjm | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/daily-rates` | commande | definirTjmGlobal | architecte |
 | GET | `/daily-rates/valuation` | lecture | valoriserCharge | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/decisions/:decision/propose-scenarios` | commande | proposerScenariosDossier | architecte, porteur |
+| POST | `/decisions/:decision/reschedule` | commande | replanifierPoint | architecte |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/assistant/propose-follow-ups` | commande | proposerSuitesDecision | architecte, decideur |
 | POST | `/decisions/:id/assistant/propose-options` | commande | proposerOptionsDecision | architecte, decideur |
 | POST | `/decisions/:id/assistant/read-action` | commande | lireActionDecision | architecte, decideur |
 | POST | `/decisions/:id/assistant/understand-option` | commande | comprendreOptionDecision | architecte, decideur |
 | GET | `/decisions/:id/geste` | lecture | lireGesteDecision | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/decisions/:id/presented-file` | lecture | telechargerDossierPresente | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/render` | commande | rendreDecision | architecte, decideur |
 | POST | `/decisions/adr/:id/decide` | commande | deciderAdr | decideur |
 | POST | `/decisions/adr/:id/generate-review-pack` | commande | genererPackRevue | architecte |
 | POST | `/decisions/adr/:id/generate-slide` | commande | genererSlideDecision | architecte |
 | POST | `/decisions/adr/:id/register-for-review` | commande | inscrireAdrARevue | architecte |
 | POST | `/decisions/adr/:id/replace` | commande | remplacerAdr | architecte |
-| POST | `/decisions/adr/:id/submit` | commande | soumettreDecision | architecte |
+| POST | `/decisions/adr/:id/submit` | commande | soumettreDecision | architecte, porteur |
 | POST | `/decisions/adr/:id/unregister` | commande | desinscrireAdr | architecte |
 | POST | `/decisions/adr/draft` | commande | redigerBrouillonDecision | architecte |
 | POST | `/decisions/adr/propose-arbitration` | commande | proposerArbitrage | architecte |
 | PATCH | `/decisions/committee/:decision/document` | commande | definirDocumentDecision | architecte, porteur |
 | PATCH | `/decisions/committee/:decision/options` | commande | definirOptionsDecision | architecte, porteur |
 | POST | `/decisions/committee/:decision/render` | commande | rendreDecisionRevue | decideur |
+| POST | `/decisions/committee/:decision/reopen` | commande | rouvrirPorte | architecte, decideur |
 | GET | `/decisions/committee/:decision/review` | lecture | lireDecisionRevue | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/dependencies/unmet` | lecture | lireDependancesNonTenues | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/exports/list` | lecture | exporterListe | architecte, decideur, porteur, lecteur, responsable_production |
@@ -325,6 +330,7 @@
 | POST | `/reviews/:revue/points/:decision` | commande | reglerPointSeance | architecte |
 | POST | `/reviews/:revue/propose-agenda` | commande | proposerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/propose-issues` | commande | proposerIssuesDepuisTranscription | architecte |
+| POST | `/reviews/:revue/register-decision` | commande | inscrireDecision | architecte |
 | POST | `/reviews/:revue/retain-minutes` | commande | retenirCompteRendu | architecte |
 | POST | `/reviews/:revue/start` | commande | demarrerSeance | architecte |
 | POST | `/reviews/:revue/validate-agenda` | commande | validerOrdreDuJour | architecte |

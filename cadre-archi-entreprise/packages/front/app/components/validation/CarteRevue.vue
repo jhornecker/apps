@@ -5,6 +5,8 @@ import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.v
 import type { DemandeProposeeApi } from '~/api/revues.types'
 import VoletBudgetRevue, { type ModificationDemande } from '~/components/validation/VoletBudgetRevue.vue'
 import ProposerDecisionRevue from '~/components/validation/ProposerDecisionRevue.vue'
+import ClotureRevuePorte from '~/components/validation/ClotureRevuePorte.vue'
+import DossierDecisionPorte from '~/components/validation/DossierDecisionPorte.vue'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
@@ -31,11 +33,19 @@ const emit = defineEmits<{
   demanderAvis: []
   modifier: [modification: ModificationDemande]
   forcer: [code: string, motif: string]
+  /** Une porte tranchée a été rouverte : la décision qui la remplacera est créée (son identifiant). */
+  rouverte: [nouvelle: string | undefined]
 }>()
 const { t, te, locale } = useI18n()
 const { date: formaterDate } = useFormat()
 
 const tranchee = computed(() => estTranchee(props.revue))
+/** Parcours porte B (PNG du 15 déc.) : date en gros, recueil à gauche, dossier de décision à droite. */
+/** Même parcours pour les portes A et B (dossier de décision, avancement, séance, clôture) ; seul le budget validé à la clôture est propre à la porte B. */
+const porteB = computed(() => props.revue.type === 'a' || props.revue.type === 'b')
+const budgetPorte = computed(() => props.revue.type === 'b')
+const dateGrosse = computed(() => (props.revue.seance === null ? t('revue.porte_b.date_non_choisie') : formaterDate(props.revue.seance.date)))
+const ouvrirDossier = (): void => emit('proposer', null, null, null)
 const editable = computed(() => props.revue.gestes.modifier.permis)
 const peutAgir = computed(() => props.revue.gestes.changerSeance.permis)
 const instance = (code: string): string => (te(`validation.porte.instance.${code}`) ? t(`validation.porte.instance.${code}`) : code)
@@ -113,6 +123,14 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
         couleur="brouillon"
       />
     </summary>
+    <ClotureRevuePorte
+      v-if="porteB"
+      :revue="revue"
+      :occupe="occupe"
+      :avec-budget="budgetPorte"
+      :noms="noms"
+      @rouverte="(id) => emit('rouverte', id)"
+    />
     <VoletBudgetRevue
       v-if="revue.instantane?.volet"
       figee
@@ -150,10 +168,49 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
         v-if="revue.type === 'intermediaire' && revue.seance"
         class="note"
       >{{ libelleSeance(revue.seance) }}</span>
+      <div
+        v-if="porteB"
+        class="date-gros"
+        :class="{ 'date-gros--choisie': revue.seance !== null }"
+        data-testid="date-porte"
+      >
+        <span class="note">{{ t('revue.porte_b.seance_du') }}</span>
+        <strong>{{ dateGrosse }}</strong>
+        <select
+          v-if="peutAgir"
+          :value="seanceChoisie"
+          :disabled="occupe"
+          :aria-label="t('validation.onglet.seance')"
+          @change="choisirSeance"
+        >
+          <option value="">
+            {{ options.length === 0 ? t('validation.onglet.seance_aucune') : t('validation.onglet.seance_choisir') }}
+          </option>
+          <option
+            v-for="s in options"
+            :key="s.id"
+            :value="s.id"
+          >
+            {{ libelleSeance(s) }}
+          </option>
+        </select>
+      </div>
     </header>
-    <div class="corps">
+    <div
+      class="corps"
+      :class="{ 'corps--b': porteB }"
+    >
       <div class="gauche">
-        <dl class="faits">
+        <DossierDecisionPorte
+          v-if="porteB"
+          :revue="revue"
+          :occupe="occupe"
+          @ouvrir="ouvrirDossier"
+        />
+        <dl
+          v-else
+          class="faits"
+        >
           <dt>{{ t('validation.onglet.seance') }}</dt>
           <dd>
             <select
@@ -233,7 +290,9 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
 
       <div class="droite">
         <p class="score">
-          <strong>{{ t('validation.onglet.attendus', { fournis: revue.score.fournis, total: revue.score.total }) }}</strong>
+          <strong v-if="porteB">{{ t('revue.porte_b.recueil') }}</strong>
+          <strong v-if="porteB">{{ t('revue.porte_b.sur', { fournis: revue.score.fournis, total: revue.score.total }) }}</strong>
+          <strong v-else>{{ t('validation.onglet.attendus', { fournis: revue.score.fournis, total: revue.score.total }) }}</strong>
           <progress
             :value="revue.score.pourcent"
             max="100"
@@ -249,11 +308,13 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
         <ul
           v-else
           class="attendus"
+          :class="{ 'attendus--b': porteB }"
           :aria-label="t('revue.attendus_de', { revue: titre })"
         >
           <li
             v-for="a in attendus"
             :key="a.code"
+            :class="{ 'a-faire': porteB && a.statut !== 'fourni' }"
           >
             <label>
               <input
@@ -311,6 +372,13 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
               </form>
             </template>
             <NuxtLink
+              v-if="porteB && (a.code === 'hld' || a.code === 'analyse_secu') && a.statut !== 'fourni'"
+              class="completer"
+              :to="{ query: { onglet: 'architecture' } }"
+            >
+              {{ t('revue.porte_b.ajouter_architecture') }}
+            </NuxtLink>
+            <NuxtLink
               v-if="a.code === 'valeur_declaree'"
               class="completer"
               :to="{ query: { onglet: 'qualification-valeur' } }"
@@ -322,11 +390,50 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
               :detail="valeurDeclaree"
             />
           </li>
+          <li
+            v-if="porteB"
+            :class="{ 'a-faire': avis.etat === 'a_demander' }"
+          >
+            <label>
+              <input
+                type="checkbox"
+                :checked="avis.etat !== 'a_demander'"
+                disabled
+              >
+              {{ t('validation.onglet.avis_prealable') }}
+              <template v-if="avis.seance">
+                · {{ t('revue.porte.avis_da', { date: formaterDate(avis.seance.date) }) }}
+              </template>
+              · {{ etatAvis }}<template v-if="avis.position">
+                · {{ t(`revue.avis.position.${avis.position}`) }}
+              </template>
+            </label>
+            <button
+              v-if="avis.etat === 'a_demander' && revue.gestes.demanderAvis.permis"
+              type="button"
+              class="completer"
+              :disabled="occupe"
+              @click="emit('demanderAvis')"
+            >
+              {{ t('validation.avis.demander') }}
+            </button>
+          </li>
+          <li v-if="porteB">
+            <label>
+              <input
+                type="checkbox"
+                :checked="!!complexite"
+                disabled
+              >
+              {{ t('validation.onglet.complexite') }} · {{ complexite ? libelleComplexite(complexite) : t('validation.complexite.non_renseignee') }}
+            </label>
+            <slot name="complexite" />
+          </li>
         </ul>
       </div>
     </div>
     <VoletBudgetRevue
-      v-if="revue.voletBudget"
+      v-if="revue.voletBudget && !porteB"
       :volet="revue.voletBudget"
       :perimetre="revue.perimetre"
       :hors-demande="revue.horsDemande"
@@ -338,13 +445,17 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       @modifier="emit('modifier', $event)"
     />
     <p
-      v-if="revue.budgetPropose?.budgetChangeDepuis"
+      v-if="revue.budgetPropose?.budgetChangeDepuis && !porteB"
       class="hors"
       role="status"
     >
       {{ t('revue.budget.a_change') }}
     </p>
-    <div class="gestes">
+    <!-- Porte B : le budget, les issues et « Rendre la décision » se font dans le dossier de décision ; la porte ne garde que le bouton « Ouvrir un dossier de décision ». -->
+    <div
+      v-if="!porteB"
+      class="gestes"
+    >
       <BoutonGeste
         :geste="revue.gestes.preparerDossier"
         :libelle="dossierLibelle"
@@ -394,4 +505,16 @@ button, select, input[type='text'] { font: inherit; padding: 0.2rem 0.6rem; bord
 button { cursor: pointer; }
 .petit { margin-left: 0.5rem; }
 @media (max-width: 1100px) { .corps { grid-template-columns: 1fr; } }
+/* Parcours porte B : date en gros, recueil à gauche (cases vertes), dossier à droite. */
+.date-gros { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; padding: 0.5rem 0.9rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
+.date-gros strong { font-size: 1.6rem; line-height: 1.1; }
+.date-gros--choisie { border: 2px solid var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
+.corps--b .droite { order: -1; }
+.attendus--b { gap: 0.55rem; }
+.attendus--b input[type='checkbox'] { appearance: none; width: 1.4rem; height: 1.4rem; margin: 0 0.5rem 0 0; vertical-align: middle; border-radius: 0.3rem; border: 2px solid var(--statut-attente); background: var(--surface); }
+.attendus--b input[type='checkbox']:checked { background: var(--statut-conforme); border-color: var(--statut-conforme); }
+.attendus--b input[type='checkbox']:checked::after { content: '\2714'; display: block; color: var(--surface); text-align: center; font-size: 1rem; line-height: 1.2rem; font-weight: 700; }
+.attendus--b input[type='checkbox']:indeterminate { border-color: var(--statut-attente); }
+.attendus--b .a-faire label { color: var(--texte-attente); }
+.completer { background: var(--surface); color: var(--couleur-accent); border: 1px solid var(--couleur-accent); text-decoration: none; }
 </style>

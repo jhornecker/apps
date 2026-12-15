@@ -1,11 +1,11 @@
 import {
-  controlerSeance, demandeDepuisChiffrage, EcartBudgetDemande, err, InstanceId, IniId, MotifDemandeRevue, NatureDemande, ok, PerimetreRevue, refusBudgetRevue, refusModification, refusPerimetre, refusPreparation, REVUES_MAX, RevueIniId,
-  TypeRevue, type BudgetProposeRevue, type ContexteMontants, type DateIso, type Decision, type Initiative, type Lien, type Result, type RevueEngagement,
+  demandeDepuisChiffrage, EcartBudgetDemande, err, InstanceId, IniId, MotifDemandeRevue, NatureDemande, ok, PerimetreRevue, refusBudgetRevue, refusModification, refusPerimetre, refusPreparation, REVUES_MAX, RevueIniId,
+  TypeRevue, type BudgetProposeRevue, type ContexteMontants, type DateIso, type Decision, type Initiative, type Result, type RevueEngagement,
 } from '@cadre/domaine'
 import { z } from 'zod'
-import { charger, ecrireObjet, preparer, validation, type ErreurCommande } from './commun.ts'
+import { ecrireObjet, preparer, validation, type ErreurCommande } from './commun.ts'
 import {
-  contexteBudgetRevue, decisionOuverteDe, decisionsDeRevue, ecrireInitiative, instanceDeRevue, revueDeLInitiative, surInitiative, syntheseDeRevue, trouverRevue, type DepsRevues, type ContexteRevue,
+  contexteBudgetRevue, decisionOuverteDe, decisionsDeRevue, ecrireInitiative, liensApresSeance, revueDeLInitiative, surInitiative, syntheseDeRevue, trouverRevue, verifierSeanceRevue, type DepsRevues,
 } from './revues-commun.ts'
 import { evenementDecision } from './trace-decision.ts'
 
@@ -78,15 +78,6 @@ const construireBudget = (
 /** Qui enregistre la demande, quand, et sur quel périmètre (pour reconnaître une demande reprise du chiffrage). */
 type AuteurSaisie = { readonly par: string; readonly le: DateIso; readonly perimetre: RevueEngagement['perimetre'] }
 
-/** Séance choisie : elle existe, convient (type d'instance, portefeuille) ; passée ou close, elle est acceptée et signalée (RG-REV-05). */
-const verifierSeance = async (
-  deps: DepsRevues, c: ContexteRevue, revue: Pick<RevueEngagement, 'id' | 'type' | 'instance'>, seance: z.output<typeof InstanceId>,
-): Promise<Result<{ regularisation: boolean }, ErreurCommande>> => {
-  const lue = await charger(deps.depot, seance, 'instance')
-  if (!lue.ok) return lue
-  return controlerSeance(revue, lue.valeur, { portefeuille: c.initiative.portefeuille, instanceDuType: instanceDeRevue(c.param, revue), aujourdhui: deps.horloge.aujourdhui() })
-}
-
 /** Le budget (avec son contexte) n'est lu que si une demande chiffrée est saisie : une revue sans budget ne dépend pas d'un exercice. */
 const budgetSaisi = async (
   deps: DepsRevues, i: Initiative, type: RevueEngagement['type'], revue: string, saisie: z.output<typeof EntreeBudgetPropose> | null | undefined, auteur: AuteurSaisie,
@@ -123,7 +114,7 @@ export const preparerRevue =
       if (!id.success) return err(validation('revues', 'trop_de_revues'))
       let regularisation = false
       if (e.seance !== undefined && e.seance !== null) {
-        const s = await verifierSeance(deps, c, { id: id.data, type: e.type, instance: null }, e.seance)
+        const s = await verifierSeanceRevue(deps, c, { id: id.data, type: e.type, instance: null }, e.seance)
         if (!s.ok) return s
         regularisation = s.valeur.regularisation
       }
@@ -131,19 +122,13 @@ export const preparerRevue =
       if (!budget.ok) return budget
       const revue: RevueEngagement = {
         id: id.data, type: e.type, perimetre, motif: e.motif ?? null, precision: e.precision ?? null, seance: e.seance ?? null, instance: null, nature: e.nature ?? null,
-        budgetPropose: budget.valeur ?? null, attendus: [], instantane: null, avisArchi: null, avis: null, decision: null, issue: null, trancheeLe: null,
+        budgetPropose: budget.valeur ?? null, attendus: [], instantane: null, avisArchi: null, avis: null, decision: null, issue: null, trancheeLe: null, reouvertures: [],
         creeLe: deps.horloge.aujourdhui(), creePar: c.utilisateur.id,
       }
       const ecrit = await ecrireInitiative(deps, { ...i, revues: [...i.revues, revue], compteurRevues: compteur }, c.utilisateur.id, 'preparerRevue', revue.id)
       return ecrit.ok ? ok({ revue, regularisation }) : ecrit
     })
   }
-
-/** Lien d'inscription de la décision à la séance de la revue : l'ancienne inscription (sans issue) est remplacée. */
-const liensApresSeance = (liens: readonly Lien[], avant: string | null, apres: z.output<typeof InstanceId> | null): Lien[] => [
-  ...liens.filter((l) => !(l.type === 'inscrit_a' && l.cible === avant && l.issue === null)),
-  ...(apres === null ? [] : [{ type: 'inscrit_a' as const, cible: apres, ordre: null, dureeMin: null, issue: null }]),
-]
 
 /**
  * Modifie une revue non tranchée : séance, périmètre, motif, précision, nature, budget proposé. Refusée si tranchée ; la séance seule se change même quand une décision est
@@ -173,7 +158,7 @@ export const modifierRevue =
       if (e.motif !== undefined && (avant.type === 'intermediaire' ? e.motif === null : e.motif !== null)) return err(validation('motif', avant.type === 'intermediaire' ? 'motif_requis' : 'motif_intermediaire_seulement'))
       let regularisation = false
       if (e.seance !== undefined && e.seance !== null) {
-        const s = await verifierSeance(deps, c, avant, e.seance)
+        const s = await verifierSeanceRevue(deps, c, avant, e.seance)
         if (!s.ok) return s
         regularisation = s.valeur.regularisation
       }

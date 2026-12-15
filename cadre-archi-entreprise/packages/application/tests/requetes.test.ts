@@ -152,12 +152,12 @@ describe('MatriceGaps : colonnes, portée, filtres et mise en avant', () => {
     expect(r.alertes.gapsSansInitiative).toEqual(['G-03', 'G-04'])
   })
 
-  it('« non_traites » ne garde que les gaps de l\'alerte ; sans « toutes », plus aucune colonne ; les alertes ne changent pas', async () => {
+  it('« non_traites » ne garde que les gaps de l\'alerte ; les colonnes restent celles qui visent un gap suivi ; les alertes ne changent pas', async () => {
     const m = await jeu()
     const complet = await lire(m)
     const r = await lire(m, { portee: 'non_traites' })
     expect(r.groupes.flatMap((g) => ids(g.gaps))).toEqual(['G-03', 'G-04'])
-    expect(r.initiatives).toEqual([])
+    expect(ids(r.initiatives)).toEqual(ids(complet.initiatives))
     expect(r.alertes).toEqual(complet.alertes)
     const avecToutes = await lire(m, { portee: 'non_traites', colonnes: 'toutes' })
     expect(ids(avecToutes.initiatives)).toHaveLength(4)
@@ -443,9 +443,9 @@ describe('ListerObjets : fin de support des applications (UX-E33-F06)', () => {
     const m = await monde6()
     const r = await listerObjets(m.deps)({ type: 'application', signal: 'hors_support' })
     expect(r.ok && r.valeur.map((l) => [l.id, l.signaux, l.finSupport])).toEqual([
-      ['APP-001', [{ code: 'hors_support' }], { le: '2025-04-30', atteinte: true, niveau: 'hors_support', niveauLibelle: 'hors support', technologie: { id: 'TEC-001', titre: 'Node.js' } }],
-      ['APP-003', [{ code: 'hors_support' }], { le: null, atteinte: true, niveau: 'hors_support', niveauLibelle: 'hors support', technologie: { id: 'TEC-002', titre: 'PHP' } }],
-      ['APP-004', [{ code: 'hors_support' }], { le: '2024-12-31', atteinte: true, niveau: 'hors_support', niveauLibelle: 'hors support', technologie: null }],
+      ['APP-001', [{ code: 'hors_support' }], { le: '2025-04-30', atteinte: true, niveau: 'hors_support', niveauLibelle: 'hors support', delaiLibelle: expect.any(String), technologie: { id: 'TEC-001', titre: 'Node.js' } }],
+      ['APP-003', [{ code: 'hors_support' }], { le: null, atteinte: true, niveau: 'hors_support', niveauLibelle: 'hors support', delaiLibelle: null, technologie: { id: 'TEC-002', titre: 'PHP' } }],
+      ['APP-004', [{ code: 'hors_support' }], { le: '2024-12-31', atteinte: true, niveau: 'hors_support', niveauLibelle: 'hors support', delaiLibelle: expect.any(String), technologie: null }],
     ])
   })
   it('finSupportAvant : fin au plus tard à cette date (incluse), fin atteinte comprise, sans date exclue ; la ligne porte la fin sans signal', async () => {

@@ -47,13 +47,13 @@ const monter = (statut = 'ordre_du_jour_valide') =>
   mount(CarteTranscription, { props: { revue: 'REV-2026-12', statut }, global: { plugins: [creerI18n()], components: { Carte } } })
 
 describe('CarteTranscription', () => {
-  it('état vide, Teams proposé par défaut, invitation avec la mention d\'enregistrement', async () => {
+  it('état vide, Teams proposé par défaut, plus d\'invitation', async () => {
     const w = monter()
     await flushPromises()
     await w.vm.$nextTick()
     expect(w.text()).toContain('Transcription importée')
     expect(w.text()).toContain('Lien d\'invitation Teams')
-    expect(w.text()).toContain('enregistrée et transcrite')
+    expect(w.text()).not.toContain('enregistrée et transcrite')
   })
 
   it('importe par Teams : envoie le lien, recharge, affiche le résumé', async () => {

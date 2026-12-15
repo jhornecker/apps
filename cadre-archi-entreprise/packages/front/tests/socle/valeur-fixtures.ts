@@ -243,6 +243,7 @@ export const revueB = {
   },
   "horsDemande": [],
   "instantane": null,
+  "reouvertures": [],
   "issue": null,
   "trancheeLe": null,
   "decision": null,
@@ -279,6 +280,16 @@ export const revueB = {
     "proposerDecision": {
       "permis": true,
       "raison": null
+    },
+    "rouvrir": {
+      "permis": false,
+      "raison": "revue_non_tranchee",
+      "decision": null
+    },
+    "telechargerDossier": {
+      "permis": false,
+      "raison": "aucun_dossier",
+      "decision": null
     },
     "issuesProposables": [
       {
@@ -457,6 +468,7 @@ export const revueBSansValeur = {
   },
   "horsDemande": [],
   "instantane": null,
+  "reouvertures": [],
   "issue": null,
   "trancheeLe": null,
   "decision": null,
@@ -493,6 +505,16 @@ export const revueBSansValeur = {
     "proposerDecision": {
       "permis": true,
       "raison": null
+    },
+    "rouvrir": {
+      "permis": false,
+      "raison": "revue_non_tranchee",
+      "decision": null
+    },
+    "telechargerDossier": {
+      "permis": false,
+      "raison": "aucun_dossier",
+      "decision": null
     },
     "issuesProposables": [
       {

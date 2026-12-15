@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 239 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 243 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -123,10 +123,12 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Modifier | PATCH `/daily-rates` | `POST /commandes/definirTjmGlobal` | definirTjmGlobal |
 
-## `/decisions` (17)
+## `/decisions` (20)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
+| Créer | POST `/decisions/{decision}/propose-scenarios` | `POST /commandes/proposerScenariosDossier` | proposerScenariosDossier |
+| Créer | POST `/decisions/{decision}/reschedule` | `POST /commandes/replanifierPoint` | replanifierPoint |
 | Créer | POST `/decisions/{id}/assistant/propose-follow-ups` | `POST /commandes/proposerSuitesDecision` | proposerSuitesDecision |
 | Créer | POST `/decisions/{id}/assistant/propose-options` | `POST /commandes/proposerOptionsDecision` | proposerOptionsDecision |
 | Créer | POST `/decisions/{id}/assistant/read-action` | `POST /commandes/lireActionDecision` | lireActionDecision |
@@ -138,6 +140,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/decisions/adr/{id}/submit` | `POST /commandes/soumettreDecision` | soumettreDecision |
 | Créer | POST `/decisions/adr/draft` | `POST /commandes/redigerBrouillonDecision` | redigerBrouillonDecision |
 | Créer | POST `/decisions/adr/propose-arbitration` | `POST /commandes/proposerArbitrage` | proposerArbitrage |
+| Créer | POST `/decisions/committee/{decision}/reopen` | `POST /commandes/rouvrirPorte` | rouvrirPorte |
 | Modifier | PATCH `/decisions/committee/{decision}/document` | `POST /commandes/definirDocumentDecision` | definirDocumentDecision |
 | Modifier | PATCH `/decisions/committee/{decision}/options` | `POST /commandes/definirOptionsDecision` | definirOptionsDecision |
 | Geste | POST `/decisions/{id}/render` | `POST /commandes/rendreDecision` | rendreDecision |
@@ -309,7 +312,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/releases/{release}` | `POST /commandes/retirerRelease` | retirerRelease |
 | Geste | POST `/releases/{release}/register` | `POST /commandes/inscrireRelease` | inscrireRelease |
 
-## `/reviews` (11)
+## `/reviews` (12)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -324,6 +327,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/reviews/{revue}/start` | `POST /commandes/demarrerSeance` | demarrerSeance |
 | Créer | POST `/reviews/{revue}/validate-agenda` | `POST /commandes/validerOrdreDuJour` | validerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/validate-proposals` | `POST /commandes/validerPropositionsRevue` | validerPropositionsRevue |
+| Geste | POST `/reviews/{revue}/register-decision` | `POST /commandes/inscrireDecision` | inscrireDecision |
 
 ## `/roadmap` (1)
 

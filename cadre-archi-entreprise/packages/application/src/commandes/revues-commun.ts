@@ -1,6 +1,6 @@
 import {
-  err, estPersonneDesignee, ok, placementsDeInitiative, RevueIniId, syntheseCourante,
-  type ContexteAttendus, type ContexteMontants, type Decision, type Initiative, type IniId, type ParametrageValidation, type Result, type RevueEngagement, type TypeInstance, type TypeRevue,
+  controlerSeance, err, estPersonneDesignee, ok, placementsDeInitiative, RevueIniId, syntheseCourante, type InstanceId,
+  type ContexteAttendus, type ContexteMontants, type Decision, type Initiative, type IniId, type Lien, type ParametrageValidation, type Result, type RevueEngagement, type TypeInstance, type TypeRevue,
   contexteMontants,
 } from '@cadre/domaine'
 import { budgetActif } from '../extensions.ts'
@@ -114,3 +114,32 @@ export const instanceDeRevue = (param: ParametrageValidation, revue: Pick<RevueE
 /** Libellé composé par le code (ID et paramétrage seulement, jamais de saisie libre) : « Porte B · Lancement ». */
 export const libelleDeType = (param: ParametrageValidation, type: TypeRevue): string =>
   type === 'intermediaire' ? param.revues.intermediaire.libelle : `Porte ${type.toUpperCase()} · ${param.portes[type].libelle}`
+
+/** Séance choisie pour une revue : elle existe, convient (type d'instance, portefeuille) ; passée ou close, elle est acceptée et signalée (RG-REV-05). Partagé par `modifierRevue` et `replanifierPoint`. */
+export const verifierSeanceRevue = async (
+  deps: DepsRevues, c: Pick<ContexteRevue, 'initiative' | 'param'>, revue: Pick<RevueEngagement, 'id' | 'type' | 'instance'>, seance: InstanceId,
+): Promise<Result<{ regularisation: boolean }, ErreurCommande>> => {
+  const lue = await charger(deps.depot, seance, 'instance')
+  if (!lue.ok) return lue
+  return controlerSeance(revue, lue.valeur, { portefeuille: c.initiative.portefeuille, instanceDuType: instanceDeRevue(c.param, revue), aujourdhui: deps.horloge.aujourdhui() })
+}
+
+/** Liens d'une décision après un changement de séance de sa revue : l'ancienne inscription (sans issue) est remplacée par la nouvelle (ordre et durée repris si donnés). */
+export const liensApresSeance = (
+  liens: readonly Lien[], avant: string | null, apres: InstanceId | null, reprise: { readonly ordre: number | null; readonly dureeMin: number | null } = { ordre: null, dureeMin: null },
+): Lien[] => [
+  ...liens.filter((l) => !(l.type === 'inscrit_a' && l.cible === avant && l.issue === null)),
+  ...(apres === null ? [] : [{ type: 'inscrit_a' as const, cible: apres, ordre: reprise.ordre, dureeMin: reprise.dureeMin, issue: null }]),
+]
+
+/** Revue d'engagement visée par une décision `porte` (lien `franchit`) avec son initiative ; `null` pour toute autre décision. Une revue ou une initiative introuvable est une erreur. */
+export const revueDeLaDecision = async (
+  deps: Pick<DepsRevues, 'depot'>, d: Pick<Decision, 'typeDecision' | 'liens'>,
+): Promise<Result<{ readonly initiative: Initiative; readonly revue: RevueEngagement } | null, ErreurCommande>> => {
+  const franchit = d.liens.find((l): l is Extract<Lien, { type: 'franchit' }> => l.type === 'franchit')
+  if (d.typeDecision !== 'porte' || franchit === undefined) return ok(null)
+  const ini = await charger(deps.depot, franchit.cible, 'initiative')
+  if (!ini.ok) return ini
+  const revue = trouverRevue(ini.valeur, franchit.revue)
+  return revue.ok ? ok({ initiative: ini.valeur, revue: revue.valeur }) : revue
+}

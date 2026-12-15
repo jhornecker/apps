@@ -173,6 +173,10 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
   await jouer('preparerRevue', { id: 'INI-007', type: 'b' })
   const proposee = await jouer('proposerDecisionRevue', { id: 'INI-007', revue: 'INI-007-E2', issue: null, decideur: { annuaire: 'c.bernard' } }) as { id?: string } | undefined
   const idDecision = proposee?.id
+  // Une seconde séance du comité d'investissement permet de replanifier la porte B (parcours porte B).
+  await jouer('planifierRevue', { typeInstance: 'comite_investissement', date: '2027-02-18', dureeMin: 120, titre: 'Comité d\'investissement de février' })
+  // La porte B est planifiée au comité d'investissement du 21 janvier 2027 : la décision y est inscrite (blocs de la séance, parcours porte B).
+  await jouer('modifierRevue', { id: 'INI-007', revue: 'INI-007-E2', seance: 'INS-04' })
   if (idDecision?.startsWith('DEC-')) await jouer('modifierObjet', { id: idDecision, champs: { titre: 'Porte B · Lancement · Entrepôt de données cloud' } })
   if (idDecision === 'DEC-037') {
     await jouer('definirOptionsDecision', { decision: idDecision, options: [
@@ -180,5 +184,15 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
       { titre: 'Lancer le socle et l\'ingestion, décaler la suite', resume: 'Premier lot seul, le reste après la revue du premier trimestre.', demande: { perimetre: { portee: 'lots', lots: ['INI-007-L1'] }, ecart: { montant: 180000, dureeTrimestres: 1 } } },
     ] })
     await jouer('definirDocumentDecision', { decision: idDecision, document: { nature: 'lien', url: 'https://documents.exemple.fr/entrepot-donnees/dossier-de-decision.pdf', libelle: 'Dossier de décision de l\'entrepôt de données (fictif)' } })
+  }
+  // Porte A d'INI-001 (DEC-014, tranchée « go » le 15 septembre) rouverte à la demande, puis la nouvelle décision rendue (UX-E35-P6) : « Rouvrir sur demande » et la ligne des réouvertures passées
+  // se jouent sur les vraies commandes ; l'ancienne décision passe « remplacée ». Le décideur désigné (c.bernard) rend.
+  const decideur = { utilisateur: () => ({ id: 'c.bernard', roles: ['decideur'] as const }) }
+  const rouverte = await jouer('rouvrirPorte', { decision: 'DEC-014', motif: 'Le périmètre de l\'opportunité a été revu avec le métier : nouvelle demande au comité.' }) as { id?: string } | undefined
+  if (rouverte?.id !== undefined) {
+    await jouer('definirOptionsDecision', { decision: rouverte.id, options: [{ titre: 'Confirmer l\'opportunité', resume: 'Opportunité confirmée avec le périmètre revu.', recommandee: true }] })
+    await jouer('soumettreDecision', { id: rouverte.id })
+    const rendue = await routeur.appeler('POST', '/commandes/rendreDecisionRevue', { decision: rouverte.id, optionRetenue: 'O1', choix: 'valide', motif: 'Périmètre confirmé' }, decideur)
+    if (rendue === undefined || rendue.statut >= 400) throw new Error(`scenario_maquette_revue_engagement: rendreDecisionRevue -> ${JSON.stringify(rendue?.corps)}`)
   }
 }

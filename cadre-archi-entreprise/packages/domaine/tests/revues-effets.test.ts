@@ -167,3 +167,41 @@ describe('contrôles dès la préparation (RG-AJU-01) et cycle', () => {
     expect(r && instantane(i, i, r, effet('go'), CONTEXTE, syntheseCourante(i, CTX)).volet?.apres).toEqual({ montant: 340_000, dureeTrimestres: 7 })
   })
 })
+
+describe('re-tranchage d’une revue rouverte (UX-E35 § 2.4)', () => {
+  const NOUVELLE = 'DEC-032' as DecisionId
+  const rouverture = { decision: DEC, le: '2027-03-01' as DateIso, par: 'a.durand', motif: 'Fait nouveau sur le périmètre' }
+  const tranchee = () => {
+    const r = appliquer(avantB(), effet('go'))
+    if (!r.ok) throw new Error('go refusé')
+    return r.valeur.initiative
+  }
+
+  it('refuse de trancher une revue tranchée, sauf par la décision qui remplace celle qui l’a tranchée', () => {
+    const i = tranchee()
+    expect(appliquerIssueRevue(i, E1, effet('go'), CONTEXTE)).toMatchObject({ ok: false, erreur: { code: 'revue_refusee', raison: 'revue_tranchee' } })
+    expect(appliquerIssueRevue(i, E1, { ...effet('go', { decision: NOUVELLE }), remplace: { ...rouverture, decision: 'DEC-099' as DecisionId } }, CONTEXTE)).toMatchObject({ ok: false, erreur: { raison: 'revue_tranchee' } })
+    expect(appliquerIssueRevue(i, E1, { ...effet('go', { decision: NOUVELLE }), remplace: rouverture }, CONTEXTE).ok).toBe(true)
+  })
+
+  it('verse l’issue et l’instantané précédents dans les réouvertures, remplace l’issue, passe l’écart par la règle d’ajustement', () => {
+    const i = tranchee()
+    const avant = i.revues[0]
+    const r = appliquerIssueRevue(i, E1, { ...effet('go_reserves', { decision: NOUVELLE, date: '2027-03-02' as DateIso, montant: 10_000 }), remplace: rouverture }, CONTEXTE)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur.revue).toMatchObject({ issue: 'go_reserves', decision: NOUVELLE, trancheeLe: '2027-03-02' })
+    expect(r.valeur.revue.reouvertures).toEqual([{ le: '2027-03-01', par: 'a.durand', motif: 'Fait nouveau sur le périmètre', ancienne: DEC, issue: 'go', instantane: avant?.instantane }])
+    expect(r.valeur.revue.instantane).toMatchObject({ decision: NOUVELLE })
+    // Q2 : la nouvelle décision remplace l'ancienne : budget d'avant la première décision + 10 k€, jamais cumulé avec l'écart remplacé.
+    const base = avant?.instantane?.volet?.avant.montant ?? 0
+    expect(r.valeur.initiative.coutTotalAlloue).toBe(base + 10_000)
+    expect(r.valeur.revue.instantane?.volet?.avant.montant).toBe(base)
+  })
+
+  it('un refus de la règle d’ajustement bloque le re-tranchage', () => {
+    const i = tranchee()
+    const r = appliquerIssueRevue(i, E1, { ...effet('go', { decision: NOUVELLE, montant: -10_000_000 }), remplace: rouverture }, CONTEXTE)
+    expect(r).toMatchObject({ ok: false, erreur: { raison: 'ajustement_impossible' } })
+  })
+})

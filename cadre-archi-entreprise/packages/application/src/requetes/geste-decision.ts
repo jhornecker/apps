@@ -2,7 +2,11 @@ import type {
   InstanceId,
   DecisionId} from '@cadre/domaine';
 import {
+  CATEGORIES_POINT,
+  categoriePoint,
+  compareDatesIso,
   deplacer,
+  seanceConvient,
   dossierDecision,
   effetsOptions,
   err,
@@ -29,17 +33,29 @@ import { z } from 'zod'
 import { type ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
+import type { Utilisateur } from '../ports/identite.ts'
+import { peutAgirSurRevues } from '../commandes/revues-commun.ts'
 import { chargerRoadmap, type Chargee, type DepsRoadmap } from './roadmap-campagne.ts'
 import { objetVisible as visibleDomaine } from '@cadre/domaine'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { extensionsActives } from '../extensions.ts'
-import { tous, tousVisibles } from './commun.ts'
+import { joursEntre, tous, tousVisibles } from './commun.ts'
+import { dossierPorteDe, revueDeLaDecisionLue } from './dossier-decision-porte.ts'
 
 // --- Sorties (UX-E29, LLD geste-decision-serveur § 3) : rien n'est écrit, tout est calculé par le code ---
 
 const Valeurs = z.record(z.string(), z.union([z.string(), z.number(), z.null()]))
 export const CelluleEffetVue = z.strictObject({ code: z.string(), ton: z.enum(['neutre', 'bien', 'mal']), valeurs: Valeurs, precision: z.strictObject({ code: z.string(), valeurs: Valeurs }).optional() })
 const Barre = z.strictObject({ initiative: z.string(), debut: z.string().nullable(), fin: z.string().nullable(), abandonnee: z.boolean() })
+/** Séance que le geste propose pour inscrire ou replanifier une décision (UX-E35 § 4.2) : à venir, planifiée ou à l'ordre du jour validé, du bon type d'instance. */
+export const SeancePossibleVue = z.strictObject({ id: z.string(), typeInstance: z.string(), date: z.string(), statut: z.string(), jours: z.number().nullable() })
+export type SeancePossibleVue = z.infer<typeof SeancePossibleVue>
+/** Dossier présenté de la décision (UX-E35 § 2.3) : un lien, ou un fichier joint (son nom ; le chemin de stockage ne sort jamais) ; qui l'a posé et quand. */
+export const DocumentGesteVue = z.discriminatedUnion('nature', [
+  z.strictObject({ nature: z.literal('lien'), url: z.string(), libelle: z.string(), par: z.string(), le: z.string() }),
+  z.strictObject({ nature: z.literal('fichier'), nom: z.string(), par: z.string(), le: z.string() }),
+])
 const Dossier = z.strictObject({ complet: z.boolean(), presents: z.number(), attendus: z.number(), manquants: z.array(z.string()) })
 
 export const OptionGesteVue = z.strictObject({
@@ -51,6 +67,11 @@ export const ComparableVue = z.strictObject({ decision: z.string(), titre: z.str
 export const GesteDecisionVue = z.strictObject({
   id: z.string(), titre: z.string(), statut: z.string(), decideur: PersonneDesignee.nullable(), nature: z.string().nullable(), ecartJours: z.number().nullable(),
   optionRetenue: z.string().nullable(), options: z.array(OptionGesteVue), aujourdhui: z.array(Barre), dossier: Dossier,
+  /** Séance où la décision est inscrite sans issue (le point à replanifier), et séances possibles pour l'inscrire ou la replanifier (UX-E35 § 4.2) ; la séance courante figure toujours. */
+  seance: SeancePossibleVue.nullable(), seancesPossibles: z.array(SeancePossibleVue),
+  /** Geste « Proposer » (UX-E35 § 4.3) : brouillon → soumise par `soumettreDecision` ; raisons `etat`, `role`, `decision_sans_texte`. */
+  proposer: z.strictObject({ permis: z.boolean(), raison: z.enum(['etat', 'role', 'decision_sans_texte']).nullable() }),
+  document: DocumentGesteVue.nullable(),
   aSavoir: z.strictObject({ initiatives: z.array(z.strictObject({ initiative: z.string(), titre: z.string(), debut: z.string().nullable(), montantAnnee: z.number().nullable() })), comparable: ComparableVue.nullable() }),
   peutRendre: z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'etat', 'porte']).nullable(), auNomDuDecideur: z.boolean() }),
   /** Empreintes de la décision et des initiatives visibles qu'elle vise : renvoyées à `rendreDecision`, qui refuse (409) si l'une a changé depuis. */
@@ -60,7 +81,7 @@ export const GesteDecisionVue = z.strictObject({
 export type GesteDecisionVue = z.infer<typeof GesteDecisionVue>
 
 export const PointSeanceVue = z.strictObject({
-  decision: z.string(), titre: z.string(), statut: z.string(), ordre: z.number(), dureeMin: z.number().nullable(), issue: z.string().nullable(), optionRetenue: z.string().nullable(),
+  decision: z.string(), titre: z.string(), statut: z.string(), categorie: z.enum(CATEGORIES_POINT), ordre: z.number(), dureeMin: z.number().nullable(), issue: z.string().nullable(), optionRetenue: z.string().nullable(),
   dossier: Dossier, options: z.array(z.strictObject({ id: z.string(), titre: z.string(), recommandee: z.boolean(), code: z.string().nullable() })),
   application: z.strictObject({ lignes: z.number(), retirees: z.number() }).nullable(),
 })
@@ -156,8 +177,10 @@ const optionVue = (d: Decision, e: EffetsOption): GesteDecisionVue['options'][nu
   }
 }
 
-const dossierDe = (d: Decision, effets: { options: readonly EffetsOption[] }) => {
-  const r = dossierDecision(d, { sansEffetCalculable: new Set<OptionId>(effets.options.filter((e) => e.ignore !== null).map((e) => e.id)) })
+const dossierDe = async (deps: DepsRoadmap, d: Decision, effets: { options: readonly EffetsOption[] }) => {
+  // Une décision de revue (porte) a sa propre règle : celle de sa revue (UX-E35 § 2.2), la même sur la porte, dans le dossier et dans la séance.
+  const attendusPorte = await dossierPorteDe(deps, d)
+  const r = dossierDecision(d, { attendusPorte, sansEffetCalculable: new Set<OptionId>(effets.options.filter((e) => e.ignore !== null).map((e) => e.id)) })
   return { ...r, manquants: [...r.manquants] }
 }
 
@@ -193,6 +216,50 @@ const empreintesDe = async (deps: DepsRoadmap, d: Decision, liees: readonly stri
 /** Visible selon les extensions actives (une décision ADR ou une séance de revue n'existe pas sans l'extension Architecture). */
 const objetVisible = (o: object, deps: DepsRoadmap): boolean => visibleDomaine(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))
 
+/** Initiative dont la décision franchit une revue (porte), lue telle quelle pour le contrôle du porteur ; `null` sinon. */
+const initiativeDeLaPorte = async (deps: DepsRoadmap, d: Decision): Promise<Initiative | null> => {
+  const franchit = d.liens.find((l): l is Extract<Decision['liens'][number], { type: 'franchit' }> => l.type === 'franchit' && l.revue !== undefined)
+  const ini = franchit === undefined ? undefined : await deps.index.lire(franchit.cible)
+  return ini?.type === 'initiative' ? ini : null
+}
+
+const proposerDe = (d: Decision, u: Utilisateur, porte: Initiative | null): GesteDecisionVue['proposer'] => {
+  if (d.statut !== 'brouillon') return { permis: false, raison: 'etat' }
+  if (!u.roles.some((r) => (PERMISSIONS.soumettreDecision as readonly string[]).includes(r))) return { permis: false, raison: 'role' }
+  // Même règle que `soumettreDecision` : hors architecte, seulement la décision de porte d'une initiative que l'on porte.
+  if (!u.roles.includes('architecte')) {
+    if (d.typeDecision !== 'porte' || porte === null || !peutAgirSurRevues(porte, u)) return { permis: false, raison: 'role' }
+  }
+  return d.corps.trim() === '' ? { permis: false, raison: 'decision_sans_texte' } : { permis: true, raison: null }
+}
+
+const documentVue = (d: Decision): GesteDecisionVue['document'] => {
+  const doc = d.document
+  if (doc === null) return null
+  if (doc.nature === 'lien') return { nature: 'lien', url: doc.url, libelle: doc.libelle, par: doc.par, le: doc.le }
+  return { nature: 'fichier', nom: d.piecesJointes.find((p) => p.chemin === doc.chemin)?.nom ?? (doc.chemin.split('/').pop() ?? doc.chemin), par: doc.par, le: doc.le }
+}
+
+const seanceVue = (s: Instance, aujourdhui: string): SeancePossibleVue => ({
+  id: s.id, typeInstance: s.typeInstance, date: s.date, statut: s.statut, jours: compareDatesIso(s.date, aujourdhui) >= 0 ? joursEntre(aujourdhui, s.date) : null,
+})
+
+/**
+ * Séances où la décision peut être inscrite ou replanifiée (UX-E35 § 4.2), pour toute décision : à venir, planifiées ou à l'ordre du jour validé, qui conviennent à son type d'instance ;
+ * celle où elle est inscrite figure toujours. Triées par date puis par ID. Une décision rendue n'en a aucune.
+ */
+const seancesPossibles = async (deps: DepsRoadmap, d: Decision, courante: Instance | null): Promise<SeancePossibleVue[]> => {
+  const aujourdhui = deps.horloge.aujourdhui()
+  const revue = await revueDeLaDecisionLue(deps, d)
+  const modele = revue === undefined ? d : { ...d, typeInstance: revue.revue.instance ?? d.typeInstance }
+  const convient = (await tousVisibles(deps, 'instance'))
+    .filter((s) => (d.statut === 'brouillon' || d.statut === 'soumise') && ((SEANCES_OUVERTES.includes(s.statut) && compareDatesIso(s.date, aujourdhui) >= 0) || s.id === courante?.id))
+    .filter((s) => s.id === courante?.id || seanceConvient(modele, s))
+  return convient.toSorted((a, b) => compareDatesIso(a.date, b.date) || a.id.localeCompare(b.id)).map((s) => seanceVue(s, aujourdhui))
+}
+
+const SEANCES_OUVERTES: readonly string[] = ['planifiee', 'ordre_du_jour_valide']
+
 export const lireGesteDecision =
   (deps: DepsRoadmap) =>
   async (entree: { id: DecisionId }): Promise<Result<GesteDecisionVue, ErreurCommande>> => {
@@ -207,9 +274,12 @@ export const lireGesteDecision =
     const seance = seanceLue?.type === 'instance' && objetVisible(seanceLue, deps) ? seanceLue : null
     const autres = await tousVisibles(deps, 'decision')
     const liees = initiativesDeLaDecision(d)
+    const possibles = await seancesPossibles(deps, d, seance)
     return ok({
       id: d.id, titre: d.titre, statut: d.statut, decideur: d.decideur, nature: d.arbitrage?.nature ?? null, ecartJours: d.arbitrage?.ecartJours ?? null, optionRetenue: d.optionRetenue,
-      options: effets.options.map((e) => optionVue(d, e)), aujourdhui: effets.aujourdhui.map((b) => ({ ...b })), dossier: dossierDe(d, effets),
+      options: effets.options.map((e) => optionVue(d, e)), aujourdhui: effets.aujourdhui.map((b) => ({ ...b })), dossier: await dossierDe(deps, d, effets),
+      seance: seance === null ? null : seanceVue(seance, deps.horloge.aujourdhui()), seancesPossibles: possibles,
+      proposer: proposerDe(d, acces.valeur, await initiativeDeLaPorte(deps, d)), document: documentVue(d),
       aSavoir: {
         initiatives: liees.flatMap((i) => {
           const g = ctx.initiatives.get(i)
@@ -235,14 +305,15 @@ export const lireSeanceGeste =
     const decisions = (await tousVisibles(deps, 'decision')).filter((d) => d.liens.some((l) => l.type === 'inscrit_a' && l.cible === s.id))
     const lien = (d: Decision) => d.liens.find((l): l is Extract<Decision['liens'][number], { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.cible === s.id)
     const tries = [...decisions].sort((a, b) => (lien(a)?.ordre ?? 9999) - (lien(b)?.ordre ?? 9999) || a.id.localeCompare(b.id))
-    const points = tries.map((d, k) => {
+    const points = await Promise.all(tries.map(async (d, k) => {
       const effets = effetsOptions(d, { initiatives: ctx.initiatives, budget: null, charge: null })
+      const revue = await revueDeLaDecisionLue(deps, d)
       return {
-        decision: d.id, titre: d.titre, statut: d.statut, ordre: lien(d)?.ordre ?? k + 1, dureeMin: lien(d)?.dureeMin ?? null, issue: lien(d)?.issue ?? null, optionRetenue: d.optionRetenue,
-        dossier: dossierDe(d, effets), options: d.options.map((o) => ({ id: o.id, titre: o.titre, recommandee: o.recommandee, code: o.effet?.code ?? null })),
+        decision: d.id, titre: d.titre, statut: d.statut, categorie: categoriePoint(d, revue?.revue ?? null), ordre: lien(d)?.ordre ?? k + 1, dureeMin: lien(d)?.dureeMin ?? null, issue: lien(d)?.issue ?? null, optionRetenue: d.optionRetenue,
+        dossier: await dossierDe(deps, d, effets), options: d.options.map((o) => ({ id: o.id, titre: o.titre, recommandee: o.recommandee, code: o.effet?.code ?? null })),
         application: d.application === null ? null : { lignes: d.application.lignes.length, retirees: d.application.retirees.length },
       }
-    })
+    }))
     const dureePoints = points.reduce((n, p) => n + (p.dureeMin ?? 0), 0)
     const u = deps.identite.utilisateur()
     const animateur = s.animateur ?? s.creePar

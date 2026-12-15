@@ -46,8 +46,13 @@ export type InstantaneRevueApi = {
   figeLe: string; attendus: readonly { code: string; statut: string; auto: boolean; force: boolean }[]; volet: VoletBudgetApi | null; perimetre: { portee: 'initiative' | 'lots'; lots?: readonly string[] }
   maturite: MaturiteApi; avis: { decision: string; avis: string } | null; decision: string | null; decideur: string | { annuaire: string } | null; optionRetenue: string | null; nature: NatureDemandeApi
 }
+export type ReouvertureRevueApi = { le: string; par: unknown; motif: string; ancienne: string; issue: IssueRevueApi; instantane: InstantaneRevueApi | null }
 export type GestesRevueApi = {
   modifier: Geste; changerSeance: Geste; retirer: Geste; demanderAvis: Geste; preparerDossier: Geste; proposerDecision: Geste
+  /** « Rouvrir » une porte tranchée : `decision` est celle en vigueur (à remplacer). */
+  rouvrir: Geste & { decision: string | null }
+  /** « Télécharger le dossier de choix » : `decision` est celle dont on télécharge le dossier présenté. */
+  telechargerDossier: Geste & { decision: string | null }
   issuesProposables: readonly { issue: IssueRevueApi; geste: Geste; /** Axes de valeur sans note (raison `valeur_non_declaree`). */ manque?: readonly string[] }[]
 }
 export type RevueApi = {
@@ -58,6 +63,8 @@ export type RevueApi = {
   /** La demande reprise du chiffrage, tant qu'elle n'est pas enregistrée (UX-E32-F04) : écrite par le serveur. */
   demandeProposee: DemandeProposeeApi | null
   voletBudget: VoletBudgetApi | null; horsDemande: readonly LotRevueApi[]; instantane: InstantaneRevueApi | null
+  /** Réouvertures passées (la plus ancienne d'abord), jamais retirées. */
+  reouvertures: readonly ReouvertureRevueApi[]
   issue: IssueRevueApi | null; trancheeLe: string | null; decision: { id: string; statut: string; titre: string } | null
   avisPrealable: AvisPrealableApi; alertes: readonly string[]; gestes: GestesRevueApi
 }
@@ -101,3 +108,5 @@ export type EntreeDocumentApi = { nature: 'lien'; url: string; libelle: string }
 export type EntreeRendreDecisionApi = {
   decision: string; optionRetenue: string; choix: ChoixDecisionApi; avecReserves?: boolean; montantAccorde?: number | null; dureeAccordee?: number | null; motif?: string
 }
+
+export type ResultatDepotDossierApi = { piece: { nom: string }; passages: number }

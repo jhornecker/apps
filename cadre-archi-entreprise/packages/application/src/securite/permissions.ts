@@ -249,6 +249,8 @@ export const PERMISSIONS = {
   definirOptionsDecision: ARCHITECTE_PORTEUR,
   definirDocumentDecision: ARCHITECTE_PORTEUR,
   rendreDecisionRevue: DECIDEUR,
+  // UX-E35 § 4.7 : rouvrir une porte tranchée crée seulement une décision en brouillon ; la décision en vigueur ne change qu'au rendu de la nouvelle.
+  rouvrirPorte: ARCHITECTE_DECIDEUR,
   lireRevues: TOUS,
   lireDecisionRevue: TOUS,
   proposerComplexite: ARCHITECTE_PORTEUR,
@@ -258,7 +260,7 @@ export const PERMISSIONS = {
   preparerDossierRevue: ARCHITECTE_PORTEUR,
   // ADR
   redigerBrouillonDecision: ARCHITECTE,
-  soumettreDecision: ARCHITECTE,
+  soumettreDecision: ARCHITECTE_PORTEUR,
   inscrireAdrARevue: ARCHITECTE,
   desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
@@ -270,6 +272,14 @@ export const PERMISSIONS = {
   lireActionDecision: ARCHITECTE_DECIDEUR,
   demarrerSeance: ARCHITECTE,
   reglerPointSeance: ARCHITECTE,
+  // UX-E35 : inscrire une décision à une séance et replanifier un point (comme `validerOrdreDuJour` : architecte).
+  inscrireDecision: ARCHITECTE,
+  replanifierPoint: ARCHITECTE,
+  // UX-E35 : dossier présenté d'une décision, déposé par l'architecte ou le porteur (décision de revue de SON initiative, contrôlé dans le use case) ; téléchargé par qui lit la décision.
+  deposerDossierPresente: ARCHITECTE_PORTEUR,
+  telechargerDossierPresente: TOUS,
+  // UX-E35 : l'assistant propose des scénarios (rien n'est écrit) ; porteur sur SON initiative, contrôlé dans le use case.
+  proposerScenariosDossier: ARCHITECTE_PORTEUR,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
   lireGesteDecision: TOUS,

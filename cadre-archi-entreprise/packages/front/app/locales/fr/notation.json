@@ -166,7 +166,12 @@
       "choix_hors_type": "Ce choix n'existe pas pour ce type de revue.",
       "issue_non_parametree": "Cette issue n'est pas paramétrée pour ce type de revue.",
       "budget_non_visible": "Le budget n'est pas visible avec votre rôle.",
-      "partiel_sans_budget": "« Validé en partie » suppose un budget demandé."
+      "partiel_sans_budget": "« Validé en partie » suppose un budget demandé.",
+      "revue_non_tranchee": "La revue n'est pas encore tranchée.",
+      "aucune_decision_en_vigueur": "Aucune décision en vigueur à rouvrir.",
+      "aucun_dossier": "Aucun dossier de décision n'est encore déposé.",
+      "etat": "La décision n'est plus à l'état de brouillon.",
+      "decision_sans_texte": "Rédigez d'abord le texte de la décision."
     }
   },
   "onglet": {

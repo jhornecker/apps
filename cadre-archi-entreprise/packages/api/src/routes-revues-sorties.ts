@@ -37,10 +37,11 @@ export const SortieRevue = z.object({
   score: z.object({ fournis: z.number().int(), total: z.number().int(), pourcent: z.number() }),
   budgetPropose: BudgetProposeRevue.extend({ budgetChangeDepuis: z.boolean() }).nullable(),
   demandeProposee: z.strictObject({ total: LigneVolet, ecart: LigneVolet, mention: z.enum(['chiffrage_initiative', 'chiffrage_lots']).nullable() }).nullable(), voletBudget: VoletBudget.nullable(), horsDemande: z.array(Lot), instantane: InstantaneRevue.nullable(),
+  reouvertures: z.array(z.strictObject({ le: DateIso, par: z.string(), motif: z.string(), ancienne: DecisionId, issue: IssueRevue, instantane: InstantaneRevue.nullable() })),
   issue: IssueRevue.nullable(), trancheeLe: DateIso.nullable(), decision: z.object({ id: DecisionId, statut: StatutDecision, titre: z.string() }).nullable(), avisPrealable: AvisPrealable,
   alertes: z.array(z.enum(ALERTES_REVUE)),
   gestes: z.object({
-    modifier: Geste, changerSeance: Geste, retirer: Geste, demanderAvis: Geste, preparerDossier: Geste, proposerDecision: Geste,
+    modifier: Geste, changerSeance: Geste, retirer: Geste, demanderAvis: Geste, preparerDossier: Geste, proposerDecision: Geste, rouvrir: Geste.extend({ decision: DecisionId.nullable() }), telechargerDossier: Geste.extend({ decision: DecisionId.nullable() }),
     issuesProposables: z.array(z.object({ issue: IssueRevue, geste: Geste, manque: z.array(z.string()).optional() })),
   }),
 })

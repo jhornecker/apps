@@ -1,5 +1,5 @@
 import type { CouleurStatut } from '~/utils/statuts'
-import type { EtatRevueApi, IssueRevueApi, LotRevueApi, PerimetreRevueApi, RevueApi, SeanceRevueApi } from '~/api/revues.types'
+import type { EntreeOptionApi, EtatRevueApi, IssueRevueApi, LotRevueApi, OptionRevueApi, PerimetreRevueApi, RevueApi, SeanceRevueApi } from '~/api/revues.types'
 
 /**
  * Affichage des revues d'engagement (UX-E21-R6) : mise en forme seulement. Aucune règle ici : gestes, volet budgétaire, phrases par code et préremplissage
@@ -46,3 +46,9 @@ export const eurosDepuisK = (saisie: string): number | null => {
   const n = Number(saisie.replaceAll(/[\s\u00a0\u202f]/g, '').replace(',', '.'))
   return saisie.trim() === '' || !Number.isFinite(n) ? null : Math.round(n * 1000)
 }
+
+/** Liste actuelle des options, renvoyée telle quelle à `definirOptionsDecision` (identifiants gardés) ; `O1`, la demande du projet, n'a pas de demande propre. */
+export const entreesDesOptions = (options: readonly OptionRevueApi[]): EntreeOptionApi[] => options.map((o) => ({
+  id: o.id, titre: o.titre, resume: o.resume, recommandee: o.recommandee,
+  ...(o.id === 'O1' ? {} : { demande: { perimetre: o.demande.perimetre.portee === 'initiative' ? { portee: 'initiative' as const } : { portee: 'lots' as const, lots: o.demande.perimetre.lots.map((l) => l.id) }, ecart: o.demande.ecart } }),
+}))

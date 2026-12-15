@@ -13,7 +13,7 @@ const D = (chemin: string): CheminCommande => ({ methode: 'DELETE', chemin })
 
 /**
  * Restent sur `/commandes/<nom>` (pas dans la table) : les dépôts de fichiers et de jeux de données (plafonds de corps propres au chemin dans `serveur.ts`), `gererLien` et
- * `gererTacheAdr` (entrées en union), `joindreDocument*`, `deposerIdee` et `modifierIdee` (le BFF relève leur plafond de corps par chemin) et les imports de notation (corps volumineux). Ils migrent avec leur plafond, dans une étape à part.
+ * `gererTacheAdr` (entrées en union), `joindreDocument*`, `deposerDossierPresente` (UX-E35), `deposerIdee` et `modifierIdee` (le BFF relève leur plafond de corps par chemin) et les imports de notation (corps volumineux). Ils migrent avec leur plafond, dans une étape à part.
  */
 export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   // Lots d'une initiative : l'identifiant d'un lot (`INI-001-L1`) contient celui de l'initiative, le lot a donc son propre chemin.
@@ -109,6 +109,9 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   proposerSuitesDecision: P('/decisions/:id/assistant/propose-follow-ups'),
   demarrerSeance: P('/reviews/:revue/start'),
   reglerPointSeance: P('/reviews/:revue/points/:decision'),
+  inscrireDecision: P('/reviews/:revue/register-decision'),
+  replanifierPoint: P('/decisions/:decision/reschedule'),
+  proposerScenariosDossier: P('/decisions/:decision/propose-scenarios'),
   soumettreDecision: P('/decisions/adr/:id/submit'),
   remplacerAdr: P('/decisions/adr/:id/replace'),
   inscrireAdrARevue: P('/decisions/adr/:id/register-for-review'),
@@ -301,6 +304,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   definirOptionsDecision: M('/decisions/committee/:decision/options'),
   definirDocumentDecision: M('/decisions/committee/:decision/document'),
   rendreDecisionRevue: P('/decisions/committee/:decision/render'),
+  rouvrirPorte: P('/decisions/committee/:decision/reopen'),
 }
 
 /** Ancien chemin d'une commande. */

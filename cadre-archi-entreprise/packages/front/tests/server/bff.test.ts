@@ -201,6 +201,8 @@ describe('proxy : corps et téléchargements', () => {
   it('plafonne à 1 Mo, sauf le dépôt d\'un document qui suit la taille maximale (base64 compris)', () => {
     const MAX = 20 * 1024 * 1024
     expect(limiteCorps('commandes/creerInitiative', MAX)).toBe(1_048_576)
+    expect(limiteCorps('commandes/deposerDossierPresente', MAX)).toBe(limiteCorps('commandes/joindreDocument', MAX))
+    expect(limiteCorps('commandes/deposerDossierPresente', MAX)).toBe(Math.ceil(MAX * 1.4) + 4096)
     expect(limiteCorps('commandes/reconstruireSchemaDepuisFichier', MAX)).toBe(30 * 1024 * 1024)
     // Chemin par ressource, celui qu'envoie réellement le transport du front
     expect(limiteCorps('initiatives/INI-001/schemas/c2/rebuild-from-file', MAX)).toBe(30 * 1024 * 1024)

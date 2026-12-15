@@ -39,6 +39,7 @@ import {
 import { jeuFictif, lecteurJson, ZIP } from './jeu-donnees-outils.ts'
 import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from '../src/commandes/revues-attendus.ts'
 import { proposerDecisionRevue, rendreDecisionRevue } from '../src/commandes/revues-decision.ts'
+import { rouvrirPorte } from '../src/commandes/rouvrir-porte.ts'
 import { rendreDecision } from '../src/commandes/rendre-decision.ts'
 import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from '../src/commandes/assistant-geste.ts'
 import { demarrerSeance, reglerPointSeance } from '../src/commandes/seances.ts'
@@ -210,6 +211,14 @@ const decisionRevue = () =>
     ...objets.adr(), id: 'DEC-050', typeDecision: 'porte', statut: 'soumise', decideur: 'a_designer', corps: 'Décision de la porte A', options: [{ id: 'O1', titre: 'Demande du projet', recommandee: true }], compteurOptions: 1,
     liens: [{ type: 'franchit', cible: 'INI-001', revue: 'INI-001-E1', issue: null }],
   })
+
+/** Porte A tranchée « go » par une décision rendue (DEC-050) : de quoi rouvrir. */
+const iniTranchee = (i: Identite) =>
+  objets.initiative({
+    porteur: i.utilisateur()?.id ?? 'x', statut: 'en_instruction', validation: 'avant_projet', compteurRevues: 1,
+    revues: [{ id: 'INI-001-E1', type: 'a', creeLe: '2026-11-20', creePar: 'a.durand', issue: 'go', decision: 'DEC-050', trancheeLe: '2026-11-25' }],
+  })
+const decisionTranchee = () => Objet.parse({ ...decisionRevue(), statut: 'acceptee', optionRetenue: 'O1', dateDecision: '2026-11-25' })
 
 const USECASES: Readonly<Record<string, Lanceur>> = {
   envoyerAlertes: async (i, j) => envoyerAlertes(await notifs(i, j))(),
@@ -417,7 +426,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   qualifierDepuisEdb: async (i, j) => qualifierDepuisEdb(await base(i, j))({ id: INI, documents: [{ nom: 'e.md', nature: 'edb', texte: 'x' }] }),
   genererBrouillonAdr: async (i, j) => genererBrouillonAdr(await base(i, j))({ initiative: INI, decideur: 'DSI', bloquant: false }),
   redigerBrouillonDecision: async (i, j) => redigerBrouillonDecision(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
-  soumettreDecision: async (i, j) => soumettreDecision(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
+  // Porte de l'initiative dont l'utilisateur est porteur (UX-E35) : l'architecte comme le porteur la proposent.
+  soumettreDecision: async (i, j) => soumettreDecision(await avec(i, j, iniRevue(i), Objet.parse({ ...decisionRevue(), statut: 'brouillon' })))({ id: DEC_REVUE }),
   desinscrireAdr: async (i, j) => desinscrireAdr(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: null, dureeMin: null, issue: null }] }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
   inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'soumise' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
   deciderAdr: async (i, j) =>
@@ -434,6 +444,15 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   demarrerSeance: async (i, j) => demarrerSeance(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV }),
   reglerPointSeance: async (i, j) =>
     reglerPointSeance(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: 10, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV, decision: 'ADR-001' as never, dureeMin: 20 }),
+  inscrireDecision: async (i, j) => application.inscrireDecision(await avec(i, j, objets.adr({ statut: 'soumise' }), objets.revue({ statut: 'planifiee' })))({ revue: REV, decision: 'ADR-001' as never }),
+  replanifierPoint: async (i, j) =>
+    application.replanifierPoint(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: 10, issue: null }] }), objets.revue({ statut: 'planifiee' }), objets.revue({ id: 'REV-2027-01', statut: 'planifiee', date: '2027-01-20' })))({ decision: 'ADR-001' as never, de: REV, vers: 'REV-2027-01' as never }),
+  deposerDossierPresente: async (i, j) =>
+    application.deposerDossierPresente({ ...(await avec(i, j, iniRevue(i), decisionRevue())), lecteurDocuments: { lire: () => ({ ok: true, valeur: { format: 'pptx', passages: [] } }) } })({ decision: DEC_REVUE, nom: 'a.pptx', contenu: Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 1]) }),
+  proposerScenariosDossier: async (i, j) =>
+    application.proposerScenariosDossier({ ...(await avec(i, j, iniRevue(i), decisionRevue())), lecteurDocuments: { lire: () => ({ ok: true, valeur: { format: 'pptx', passages: [] } }) } })({ decision: DEC_REVUE, source: 'echange', message: 'Deux scénarios' }),
+  telechargerDossierPresente: async (i, j) =>
+    application.telechargerDossierPresente(await avec(i, j, objets.adr({ statut: 'soumise', document: { nature: 'lien', url: 'https://documents.exemple.fr/revue/note.pdf', libelle: 'Note', par: 'a.durand', le: '2026-11-29' } })))({ decision: 'ADR-001' as never }),
   remplacerAdr: async (i, j) =>
     remplacerAdr(await avec(i, j, objets.adr({ statut: 'acceptee' }), objets.adr({ id: 'ADR-002', statut: 'acceptee' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
   genererSchema: async (i, j) => genererSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
@@ -559,6 +578,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirOptionsDecision: async (i, j) => definirOptionsDecision(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, options: [{ id: 'O1' as never, titre: 'Demande du projet' }] }),
   definirDocumentDecision: async (i, j) => definirDocumentDecision(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, document: { nature: 'lien', url: 'https://documents.exemple.fr/revue/note.pdf', libelle: 'Note' } }),
   rendreDecisionRevue: async (i, j) => rendreDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, optionRetenue: 'O1' as never, choix: 'valide' }),
+  rouvrirPorte: async (i, j) => rouvrirPorte(await avec(i, j, iniTranchee(i), decisionTranchee()))({ decision: DEC_REVUE, motif: 'Fait nouveau' }),
   lireRevues: async (i, j) => lireRevues(await avec(i, j, iniRevue(i)))({ id: INI }),
   lireDecisionRevue: async (i, j) => lireDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE }),
   lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),
@@ -859,5 +879,21 @@ describe('autoriser', () => {
       depot, index: new IndexMemoire(), horloge, identite: IdentiteMemoire.avecRoles('z.martin', 'architecte'), journal: new JournalAccesMemoire(),
     })({ id: ID, ref })
     expect(r.ok && r.valeur.modifiePar).toBe('z.martin')
+  })
+})
+
+describe('soumettreDecision : le porteur ne propose que la porte de son initiative (UX-E35)', () => {
+  const porteur = (): Identite => IdentiteMemoire.avecRoles('u', 'porteur')
+  it("refuse un ADR au porteur", async () => {
+    const j = new JournalAccesMemoire()
+    const r = await soumettreDecision(await avec(porteur(), j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never })
+    expect(r).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'soumettreDecision' } })
+    expect(j.refus_[0]).toMatchObject({ usecase: 'soumettreDecision', raison: 'role_insuffisant' })
+  })
+  it("refuse la porte d'une initiative portée par un autre", async () => {
+    const j = new JournalAccesMemoire()
+    const autre = IdentiteMemoire.avecRoles('quelqu.un', 'porteur')
+    const r = await soumettreDecision(await avec(porteur(), j, iniRevue(autre), Objet.parse({ ...decisionRevue(), statut: 'brouillon' })))({ id: DEC_REVUE })
+    expect(r).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'soumettreDecision' } })
   })
 })

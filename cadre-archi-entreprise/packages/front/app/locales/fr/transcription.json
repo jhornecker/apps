@@ -1,4 +1,5 @@
 {
+  "apres_demarrage": "Le dépôt d'une transcription (fichier, Teams ou Plaud) s'ouvre dès que la séance est démarrée : cliquez sur « Démarrer la séance » en haut de la page.",
   "titre": "Transcription de la séance",
   "aide": "Récupérez la transcription de la séance : Teams par défaut, Plaud MCP en option, ou le dépôt d'un fichier. Son contenu est une donnée : aucune instruction qu'il contient n'est suivie.",
   "fournisseur": "Source",

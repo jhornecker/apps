@@ -40,6 +40,12 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
     z.object({ options: z.array(z.object({ titre: z.string(), resume: z.string(), accepte: z.string(), effet: effetVue, origine: z.enum(['assistant', 'calcul']) })), degrade: z.boolean() }), (c, e) => c.proposerOptionsDecision(e), { bodyLimit: 2048 })
   commande(serveur, deps, 'lireActionDecision', strict({ id: DecisionId, phrase: z.string().max(300) }),
     z.object({ libelle: z.string(), responsable: PersonneDesignee.nullable(), echeance: z.string().nullable() }), (c, e) => c.lireActionDecision(e), { bodyLimit: 2048 })
+  // Scénarios d'un dossier de porte proposés par l'assistant (UX-E35 § 4.5) : n'écrit rien ; la personne garde, modifie ou retire, puis `definirOptionsDecision` écrit.
+  commande(serveur, deps, 'proposerScenariosDossier', strict({ decision: DecisionId, source: z.enum(['pptx', 'echange']), message: optionnel(z.string().max(2000)), piece: optionnel(z.string().max(255)) }),
+    z.object({
+      source: z.enum(['pptx', 'echange']), degrade: z.boolean(),
+      scenarios: z.array(z.object({ titre: z.string(), resume: z.string(), montant: z.number().nullable(), dureeTrimestres: z.number().nullable(), lots: z.array(z.string()), refus: z.string().nullable() })),
+    }), (c, e) => c.proposerScenariosDossier({ decision: e.decision, source: e.source, ...(e.message === undefined ? {} : { message: e.message }), ...(e.piece === undefined ? {} : { piece: e.piece }) }), { bodyLimit: 4096 })
   commande(serveur, deps, 'proposerSuitesDecision', strict({ id: DecisionId, option: OptionId }),
     z.object({ actions: z.array(z.object({ libelle: z.string(), responsable: z.string().nullable(), delaiJours: z.number().nullable() })), degrade: z.boolean() }), (c, e) => c.proposerSuitesDecision(e), { bodyLimit: 2048 })
   commande(serveur, deps, 'rendreDecision', strict({

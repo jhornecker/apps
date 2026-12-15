@@ -54,7 +54,7 @@ const preparer = async (extensions?: readonly Extension[]) => {
 
 type Synthese = {
   code: string; libelle: string; budget: string; unite: string; enveloppe: number | null; arbitre: number | null; etat: string | null; reste: number | null; depassement: number | null
-  exercice: { id: string } | null; initiatives: { statut: string; libelle: string; nombre: number }[]; equipes: { nombre: number } | null
+  exercice: { id: string } | null; initiatives: { statut: string; libelle: string; nombre: number; ids: string[] }[]; totalInitiatives: number; equipes: { nombre: number } | null
 }
 
 describe('F02 : synthèse budgétaire par portefeuille', () => {
@@ -67,7 +67,8 @@ describe('F02 : synthèse budgétaire par portefeuille', () => {
     expect(soins).toMatchObject({ libelle: 'Soins et médico-technique', unite: 'EUR', budget: 'ok', exercice: { id: 'EXE-2027' }, enveloppe: 900_000, etat: 'dedans', etatLibelle: "dans l'enveloppe" })
     expect(soins?.arbitre).toBeGreaterThan(0)
     expect((soins?.arbitre ?? 0) + (soins?.reste ?? 0)).toBe(900_000)
-    expect(soins?.initiatives).toEqual([{ statut: 'brouillon', libelle: 'brouillon', nombre: 1 }])
+    expect(soins?.initiatives).toEqual([{ statut: 'brouillon', libelle: 'brouillon', nombre: 1, ids: ['INI-001'] }])
+    expect(soins?.totalInitiatives).toBe(1)
     expect(tous[1]).toMatchObject({ code: 'finance', budget: 'hors_exercice', enveloppe: null, arbitre: null, initiatives: [] })
     const un = (await h.get('/portfolios/soins/summary?exercice=EXE-2027', 'porteur')).json<Synthese[]>()
     expect(un).toHaveLength(1)
@@ -90,7 +91,7 @@ describe('F02 : synthèse budgétaire par portefeuille', () => {
     await h.post('creerInitiative', { titre: 'Dossier patient', categorie: 'evolution', portefeuille: 'soins' }, 'porteur')
     const [soins] = (await h.get('/portfolios/summaries', 'porteur')).json<Synthese[]>()
     expect(soins).toMatchObject({ libelle: 'Soins et médico-technique', budget: 'non_autorise', enveloppe: null, arbitre: null, etat: null, exercice: null })
-    expect(soins?.initiatives).toEqual([{ statut: 'brouillon', libelle: 'brouillon', nombre: 1 }])
+    expect(soins?.initiatives).toEqual([{ statut: 'brouillon', libelle: 'brouillon', nombre: 1, ids: ['INI-001'] }])
     expect((await h.get('/portfolios/summaries', 'sansRole')).statusCode).toBe(403)
   })
 
@@ -146,5 +147,56 @@ describe('lire EXE : total unique de l\'exercice calculé par le serveur (rejeu 
   it('extension Budget inactive : refusé, sans chiffre', async () => {
     const h = await demarrer(['architecture'])
     expect((await h.get('/budget/fiscal-years/EXE-2027/summary', 'porteur')).statusCode).toBe(422)
+  })
+})
+
+describe('corrections du banc du 15 décembre (assistant)', () => {
+  it('chercher initiative filtre par portefeuille : le code comme le libellé du paramétrage', async () => {
+    const h = await preparer()
+    await h.post('creerInitiative', { titre: 'Autre', categorie: 'evolution', portefeuille: 'soins' }, 'porteur')
+    await h.post('creerInitiative', { titre: 'Hors portefeuille', categorie: 'evolution', portefeuille: 'finance' }, 'porteur')
+    for (const valeur of ['soins', 'Soins et médico-technique', 'soins ET médico-technique']) {
+      const r = await h.outil('arch', 'chercher', { agregat: 'initiative', criteres: { egalite: { portefeuille: valeur } } }) as { total: number; lignes: { id: string }[] }
+      expect(r.lignes.map((l) => l.id), valeur).toEqual(['INI-001', 'INI-002'])
+    }
+    const finance = await h.outil('arch', 'chercher', { agregat: 'initiative', criteres: { egalite: { portefeuille: 'Finance' } } }) as { lignes: { id: string }[] }
+    expect(finance.lignes.map((l) => l.id)).toEqual(['INI-003'])
+  })
+
+  it('une liste trop grosse n\'est jamais coupée en pleine ligne : des lignes entières, le reste dit', async () => {
+    const h = await preparer()
+    for (let i = 0; i < 12; i++) await h.post('creerInitiative', { titre: `Initiative ${String(i)} ${'très longue '.repeat(40)}`.slice(0, 190), categorie: 'evolution', portefeuille: 'soins', sponsor: 'x'.repeat(100) }, 'porteur')
+    const r = await h.outil('arch', 'chercher', { agregat: 'initiative', limite: 50 }) as { total: number; retournes: number; reste?: number; lignes: unknown[] }
+    expect(r.total).toBe(13)
+    expect(r.retournes).toBe(r.lignes.length)
+    expect(r.retournes + (r.reste ?? 0)).toBe(r.total)
+  })
+
+  it('le portefeuille porte le total des initiatives et le signal d\'atterrissage dans ses colonnes', async () => {
+    const h = await preparer()
+    const r = await h.outil('arch', 'chercher', { agregat: 'portefeuille', criteres: { egalite: { titre: 'Soins et médico-technique' } } }) as { lignes: { colonnes: Record<string, unknown> }[] }
+    expect(r.lignes[0]?.colonnes).toHaveProperty('atterrissageAuDessus')
+    expect(r.lignes[0]?.colonnes).toHaveProperty('signalLibelle')
+  })
+
+  it('une NC rend le titre de sa règle et de l\'objet concerné à côté des identifiants', async () => {
+    const h = await preparer()
+    const regle = await h.post('creerRegle', { famille: 'saas', titre: 'Réversibilité', niveau: 'standard_technique', force: 'obligatoire', verification: 'entretien', critere: 'Clause' })
+    const nc = await h.post('ouvrirNc', { titre: 'Pas de clause', regle: 'REG-SAAS-01', concerne: 'INI-001', gravite: 'majeure', source: 'instruction' })
+    const r = await h.get('/objects?type=nc')
+    expect([regle.statusCode, nc.statusCode, r.statusCode], r.body).toEqual([200, 200, 200])
+    const lignes = r.json<{ libelles?: Record<string, string> }[]>()
+    expect(lignes).toHaveLength(1)
+    expect(lignes[0]?.libelles).toMatchObject({ concerne: 'Dossier patient' })
+  })
+
+  it('une grosse fiche est résumée par partie, jamais coupée ; la partie demandée en detail reste entière', async () => {
+    const gros = JSON.stringify({ blocs: Array.from({ length: 400 }, (_, i) => ({ n: i, texte: 'x'.repeat(40) })) })
+    const lecteur: Lecteur = async (chemin) => ({ statut: 200, corps: chemin.includes('/work-packages') ? gros : '{"objet":{"titre":"T"}}' })
+    const [g] = JSON.parse(await lireGrappes({ ids: ['INI-014'] }, lecteur)) as { parties: { partie: string; donnee?: { resume?: boolean; tailleCaracteres?: number; note?: string } }[] }[]
+    const lots = g?.parties.find((p) => p.partie === 'lots')
+    expect(lots?.donnee).toMatchObject({ resume: true, tailleCaracteres: gros.length })
+    expect(lots?.donnee?.note).toContain('detail')
+    expect(g?.parties.find((p) => p.partie === 'fiche')?.donnee).toEqual({ objet: { titre: 'T' } })
   })
 })

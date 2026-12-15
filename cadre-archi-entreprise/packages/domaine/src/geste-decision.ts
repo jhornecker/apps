@@ -1,5 +1,6 @@
 import type { DecisionId, IniId, OptionId } from './id.ts'
 import type { Decision, EffetOption, NatureEcart, OptionDecision } from './objets/decision.ts'
+import type { TypeRevue } from './parametrage-validation.ts'
 import { ajouterJours, indexDe, trimestreDe, type DateIso, type Trimestre } from './temps.ts'
 
 // Le geste de décision (UX-E29, LLD geste-decision-serveur § 2.1 à 2.7) : effets calculés d'une option, ce que le code applique, dossier complet ou
@@ -311,6 +312,54 @@ export const dossierDecision = (
   ]
   const manquants = verifs.filter(([, ok]) => !ok).map(([code]) => code)
   return { complet: manquants.length === 0, presents: verifs.length - manquants.length, attendus: verifs.length, manquants }
+}
+
+// --- Dossier d'une porte (UX-E35, LLD parcours-portes-serveur § 2.2, règle tranchée par le porteur le 15 décembre) ---
+
+/**
+ * Ce que le dossier d'une porte compte : les pièces attendues du recueil de la revue (mêmes codes que `scoreRevue`), la séance planifiée, au moins un scénario
+ * (l'option `O1`, demande du projet, compte), l'architecture et la sécurité (`hld`, `analyse_secu` fournis) et la Design Authority passée (avis rendu).
+ * Le décideur et le dossier présenté ne comptent pas. Porte A : mêmes critères ; l'architecture et la sécurité ne comptent que si son recueil les exige,
+ * la Design Authority que si son paramétrage l'exige (prérequis `avis_architecture`).
+ */
+export type EntreeDossierPorte = {
+  readonly type: TypeRevue
+  /** Codes des pièces attendues du recueil de la revue (paramétrage du type). */
+  readonly recueil: readonly string[]
+  /** Codes constatés « fourni » parmi le recueil, `hld` et `analyse_secu` compris. */
+  readonly fournis: ReadonlySet<string>
+  readonly seancePlanifiee: boolean
+  readonly scenarios: number
+  /** La Design Authority est exigée par le paramétrage de la porte (porte B : toujours). */
+  readonly designAuthorityExigee: boolean
+  readonly designAuthorityPassee: boolean
+}
+
+/** Codes d'architecture et de sécurité que la porte B exige toujours, même si son recueil paramétré ne les liste plus. */
+const ATTENDUS_ARCHI_PORTE_B = ['hld', 'analyse_secu'] as const
+
+export const dossierDePorte = (e: EntreeDossierPorte): { readonly presents: number; readonly attendus: number; readonly manquants: readonly string[] } => {
+  const extras = e.type === 'b' ? ATTENDUS_ARCHI_PORTE_B.filter((c) => !e.recueil.includes(c)) : []
+  const verifs: (readonly [string, boolean])[] = [
+    ...[...e.recueil, ...extras].map((code): readonly [string, boolean] => [code, e.fournis.has(code)]),
+    ['seance', e.seancePlanifiee],
+    ['scenario', e.scenarios >= 1],
+    ...(e.designAuthorityExigee ? [['design_authority', e.designAuthorityPassee] as const] : []),
+  ]
+  const manquants = verifs.filter(([, ok]) => !ok).map(([code]) => code)
+  return { presents: verifs.length - manquants.length, attendus: verifs.length, manquants }
+}
+
+// --- Catégorie d'un point de séance (UX-E35, LLD parcours-portes-serveur § 2.1) : calculée, rien n'est stocké, le titre n'est jamais lu ---
+
+export const CATEGORIES_POINT = ['design_authority', 'porte_a', 'porte_b', 'autres'] as const
+export type CategoriePoint = (typeof CATEGORIES_POINT)[number]
+
+/** Bloc de la séance d'une décision : avis d'architecture et ADR (Design Authority), porte A, porte B (selon le type de sa revue), sinon les autres points. */
+export const categoriePoint = (decision: Pick<Decision, 'typeDecision'>, revue?: { readonly type: TypeRevue } | null): CategoriePoint => {
+  if (decision.typeDecision === 'avis_architecture' || decision.typeDecision === 'adr') return 'design_authority'
+  if (decision.typeDecision !== 'porte' || revue === undefined || revue === null) return 'autres'
+  return revue.type === 'a' ? 'porte_a' : revue.type === 'b' ? 'porte_b' : 'autres'
 }
 
 // --- Lecture d'une phrase d'action (LLD § 5, déterministe) ---

@@ -3,7 +3,7 @@ import type {
   EntreeStatutTacheAdr, EntreeValiderPropositionsRevue, FournisseurTranscription, FournisseursTranscriptionApi, GroupeDecisionsEnAttenteApi,
   InvitationApi, ResultatAppliquerIssuesApi, ResultatImporterCommentairesApi, ResultatImporterTranscriptionApi, ResultatPlanifierRevueApi,
   ResultatProposerArbitrageApi, ResultatProposerIssuesApi, ResultatProposerOrdreDuJourApi, ResultatValiderOrdreDuJourApi,
-  ResultatValiderPropositionsRevueApi, SourceTranscription, GesteDecisionApi, SeanceGesteApi, EntreeRendreDecisionApi, OptionComprise, OptionProposeeApi, SuiteProposeeApi, VueJurisprudenceApi, VuePropositionsApi, VueTranscriptionApi,
+  ResultatValiderPropositionsRevueApi, SourceTranscription, GesteDecisionApi, SeanceGesteApi, EntreeProposerScenariosApi, ResultatScenariosApi, EntreeRendreDecisionApi, OptionComprise, OptionProposeeApi, SuiteProposeeApi, VueJurisprudenceApi, VuePropositionsApi, VueTranscriptionApi,
 } from './instances.types'
 import type { TransportApi } from './transport'
 
@@ -43,6 +43,10 @@ export const creerApiInstances = (t: TransportApi) => ({
   redigerCompteRendu: (e: { revue: string; compteRendu: string }): Promise<void> => t.ecrire<undefined>('commandes/redigerCompteRendu', 'POST', e),
   cloreRevue: (e: { revue: string; actions: [] }): Promise<void> => t.ecrire<undefined>('commandes/cloreRevue', 'POST', e),
 
+  /** Inscrit UN point en dernier, sans toucher aux autres ni au statut de la séance (≠ `validerOrdreDuJour`, qui valide la liste entière). */
+  inscrireDecision: (e: { revue: string; decision: string; dureeMin?: number }): Promise<unknown> => t.ecrire<unknown>('commandes/inscrireDecision', 'POST', e),
+  /** Déplace le point d'une décision (quelle qu'elle soit) de la séance `de` vers la séance `vers`. */
+  replanifierPoint: (e: { decision: string; de: string; vers: string }): Promise<unknown> => t.ecrire<unknown>('commandes/replanifierPoint', 'POST', e),
   demarrerSeance: (e: { revue: string }): Promise<void> => t.ecrire<undefined>('commandes/demarrerSeance', 'POST', e),
   reglerPointSeance: (e: { revue: string; decision: string; dureeMin?: number; ordre?: number }): Promise<void> => t.ecrire<undefined>('commandes/reglerPointSeance', 'POST', e),
 
@@ -64,6 +68,10 @@ export const creerApiInstances = (t: TransportApi) => ({
   proposerOptionsDecision: (e: { id: string }): Promise<{ options: OptionProposeeApi[]; degrade: boolean }> => t.ecrire<{ options: OptionProposeeApi[]; degrade: boolean }>('commandes/proposerOptionsDecision', 'POST', e),
   lireActionDecision: (e: { id: string; phrase: string }): Promise<{ libelle: string; responsable: unknown; echeance: string | null }> => t.ecrire<{ libelle: string; responsable: unknown; echeance: string | null }>('commandes/lireActionDecision', 'POST', e),
   proposerSuitesDecision: (e: { id: string; option: string }): Promise<{ actions: SuiteProposeeApi[]; degrade: boolean }> => t.ecrire<{ actions: SuiteProposeeApi[]; degrade: boolean }>('commandes/proposerSuitesDecision', 'POST', e),
+  /** « Proposer » : la décision passe de brouillon à soumise (geste `proposer` de la lecture du geste). */
+  soumettreDecision: (e: { id: string }): Promise<unknown> => t.ecrire<unknown>('commandes/soumettreDecision', 'POST', e),
+  /** Scénarios proposés depuis le pptx déposé ou un échange : ne rien écrit, la personne garde ou retire, puis `definirOptionsDecision` écrit. */
+  proposerScenariosDossier: (e: EntreeProposerScenariosApi): Promise<ResultatScenariosApi> => t.ecrire<ResultatScenariosApi>('commandes/proposerScenariosDossier', 'POST', e),
   gererTacheAdr: (e: EntreeStatutTacheAdr): Promise<void> => t.ecrire<undefined>('commandes/gererTacheAdr', 'POST', e),
   proposerDecisionsComparables: (e: { initiative: string }): Promise<DecisionsProposeesApi> => t.ecrire<DecisionsProposeesApi>('commandes/proposerDecisionsComparables', 'POST', e),
 })

@@ -3,7 +3,7 @@ import {
   maturiteChiffrageRevues, natureRevue, ok, refusFranchissementRevue, revueTranchee, scoreRevue, seanceConvient, syntheseCourante, voletBudget,
   ISSUES_PAR_TYPE, ATTENDUS_FORCABLES,
   type AlerteRevueCode, type AvisArchitecture, type BudgetProposeRevue, type ContexteMontants, type Decision, type DecisionId, type EtatRevueEngagement, type Initiative, type IniId,
-  type InstantaneRevue, type Instance, type IssueRevue, type LotIniId, type MaturiteChiffrage, type MotifDemandeRevue, type NatureDemande, type ParametrageValidation, type PerimetreRevue, type Result,
+  type InstantaneRevue, type ReouvertureRevue, type Instance, type IssueRevue, type LotIniId, type MaturiteChiffrage, type MotifDemandeRevue, type NatureDemande, type ParametrageValidation, type PerimetreRevue, type Result,
   type RevueEngagement, type RevueIniId, type ScoreRevue, type StatutAttendu, type SyntheseRevue, type TypeInstance, type TypeRevue, type ValidationInitiative, type VoletBudget, type DateIso, type DemandeProposee,
 } from '@cadre/domaine'
 import { attendusParametres, contexteAttendusRevue, instanceDeRevue, libelleDeType, peutAgirSurRevues } from '../commandes/revues-commun.ts'
@@ -67,6 +67,10 @@ export type GestesRevue = {
   /** « Préparer le dossier » (R5) : revue non tranchée, architecte ou porteur de l'initiative. */
   readonly preparerDossier: GesteRevue
   readonly proposerDecision: GesteRevue
+  /** « Rouvrir » (UX-E35 § 4.7) : revue tranchée par une décision rendue, sans décision ouverte ; architecte ou décideur. */
+  readonly rouvrir: GesteRevue & { readonly decision: DecisionId | null }
+  /** « Télécharger le dossier de choix » (UX-E35 § 4.6) : permis dès que la décision de la revue a un dossier présenté, tranchée ou non ; `decision` : celle dont on le télécharge. */
+  readonly telechargerDossier: GesteRevue & { readonly decision: DecisionId | null }
   /** Une entrée par issue du type : proposable, ou refusée avec sa raison (valeur non déclarée, chiffre manquant…). */
   readonly issuesProposables: readonly { readonly issue: IssueRevue; readonly geste: GesteRevue; /** Axes de valeur sans note quand la raison est `valeur_non_declaree` : l'écran les nomme. */ readonly manque?: readonly string[] | undefined }[]
 }
@@ -95,6 +99,8 @@ export type RevueVue = {
   /** Lots ni couverts ni demandés (« hors de cette demande »). */
   readonly horsDemande: readonly LotVue[]
   readonly instantane: InstantaneRevue | null
+  /** Historique des réouvertures (jamais retiré), la plus ancienne d'abord. */
+  readonly reouvertures: readonly (Omit<ReouvertureRevue, 'instantane'> & { readonly instantane: InstantaneRevue | null })[]
   readonly issue: IssueRevue | null
   readonly trancheeLe: DateIso | null
   readonly decision: { readonly id: DecisionId; readonly statut: Decision['statut']; readonly titre: string } | null
@@ -243,6 +249,8 @@ const gestesDe = (d: Donnees, revue: RevueEngagement, decisions: readonly Decisi
   const role = (action: Action): GesteRevue => gesteRole(action, d)
   const sauf = (g: GesteRevue, raison: string | null): GesteRevue => (!g.permis || raison === null ? g : refus(raison))
   const proposer = sauf(role('proposerDecisionRevue'), tranchee ? 'revue_tranchee' : ouverte === undefined ? null : 'decision_ouverte')
+  // Le dossier présenté est celui de la décision ouverte ; une porte rouverte garde celui de la décision en vigueur tant que la nouvelle n'en a pas.
+  const avecDossier = [ouverte, decisions.find((x) => x.id === revue.decision)].find((x) => x?.document != null)
   const issues = ISSUES_PAR_TYPE[revue.type].filter((i) => issuePermiseRevue(d.param, revue.type, i))
   return {
     modifier: sauf(role('modifierRevue'), tranchee ? 'revue_tranchee' : decisions.some((x) => x.statut === 'soumise') ? 'decision_soumise' : null),
@@ -251,6 +259,14 @@ const gestesDe = (d: Donnees, revue: RevueEngagement, decisions: readonly Decisi
     demanderAvis: sauf(role('demanderAvisArchitectureRevue'), avisDe(d, revue.id).some((x) => x.statut === 'brouillon' || x.statut === 'soumise') ? 'avis_deja_demande' : null),
     preparerDossier: sauf(role('preparerDossierRevue'), tranchee ? 'revue_tranchee' : null),
     proposerDecision: proposer,
+    rouvrir: ((): GestesRevue['rouvrir'] => {
+      const base = role('rouvrirPorte')
+      const enVigueur = decisions.find((x) => x.id === revue.decision && x.statut === 'acceptee')
+      const raison = !tranchee ? 'revue_non_tranchee' : ouverte !== undefined ? 'decision_ouverte' : enVigueur === undefined ? 'aucune_decision_en_vigueur' : null
+      const g = sauf(base, raison)
+      return { ...g, decision: enVigueur?.id ?? null }
+    })(),
+    telechargerDossier: avecDossier === undefined ? { ...refus('aucun_dossier'), decision: null } : { ...PERMIS, decision: avecDossier.id },
     issuesProposables: issues.map((issue) => {
       const r = refusFranchissementRevue(d.ini, revue, issue, { budgetActif: d.visible, budgetIssue: { montant: null, dureeTrimestres: null } })
       // « réduit » et « suspendu » demandent leur budget à la proposition : ce n'est pas un refus de l'issue, le geste le saisit.
@@ -279,7 +295,7 @@ const revueVue = (d: Donnees, revue: RevueEngagement, alertes: readonly AlerteRe
     demandeProposee: d.visible && demande === null && !revueTranchee(revue) ? demandeDepuisChiffrage(d.ini, revue, d.contexte, d.synthese) : null,
     voletBudget: volet(voletBudget(revue, d.synthese, choix), d.visible),
     horsDemande: lotsVue(d.ini, lotsHorsDemande(d.ini, revue.perimetre)),
-    instantane: instantaneVisible(revue.instantane, d.visible), issue: revue.issue, trancheeLe: revue.trancheeLe,
+    instantane: instantaneVisible(revue.instantane, d.visible), reouvertures: revue.reouvertures.map((r) => ({ ...r, instantane: instantaneVisible(r.instantane, d.visible) })), issue: revue.issue, trancheeLe: revue.trancheeLe,
     decision: decision === null ? null : { id: decision.id, statut: decision.statut, titre: decision.titre },
     avisPrealable: av, alertes, gestes: gestesDe(d, revue, decisions),
   }

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { FournisseurTranscription as Fournisseur, InvitationApi, SourceTranscription, VueTranscriptionApi as Vue } from '~/api/instances.types'
+import type { FournisseurTranscription as Fournisseur, SourceTranscription, VueTranscriptionApi as Vue } from '~/api/instances.types'
 import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
-import { datesIsoEnTexte } from '~/utils/dates'
 import { base64 } from '~/utils/base64'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
@@ -14,7 +13,7 @@ import { nomAffiche } from '~/utils/personnes'
 
 /**
  * Transcription de la séance : import (Teams par défaut, Plaud MCP en option, dépôt d'un fichier), résumé, texte repéré
- * par segment, texte d'invitation avec la mention d'enregistrement. Le contenu d'une transcription est une donnée non fiable :
+ * par segment. Le contenu d'une transcription est une donnée non fiable :
  * il n'est jamais rendu en HTML (interpolation seulement), et rien n'y est exécuté.
  */
 
@@ -31,9 +30,6 @@ const vue = ref<Vue | null>(null)
 const fournisseurs = ref<Fournisseur[]>(['manuel'])
 const fournisseur = ref<Fournisseur>('manuel')
 const reunion = ref('')
-const invitation = ref<InvitationApi | null>(null)
-/** Dates en jj/mm/aaaa dans le texte à copier comme à l'écran. */
-const texteInvitation = computed(() => datesIsoEnTexte(invitation.value?.texte ?? ''))
 const { erreur, envoi: occupe, executer } = useEnvoi()
 const info = ref('')
 const texteVisible = ref(false)
@@ -73,7 +69,6 @@ const charger = async (): Promise<void> => {
       const f = await api.lireFournisseursTranscription()
       fournisseurs.value = f.fournisseurs
       fournisseur.value = f.defaut
-      invitation.value = await api.lireInvitation({ revue: props.revue })
     }
   } catch {
     erreur.value = t('transcription.erreur_chargement')
@@ -97,15 +92,6 @@ const deposer = async (fichiers: File[]): Promise<void> => {
   await importer({ fichier: { nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) } })
 }
 const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
-const copier = async (): Promise<void> => {
-  if (invitation.value === null) return
-  try {
-    await navigator.clipboard.writeText(datesIsoEnTexte(invitation.value.texte))
-    info.value = t('transcription.invitation_copie')
-  } catch {
-    info.value = ''
-  }
-}
 </script>
 
 <template>
@@ -212,6 +198,13 @@ const copier = async (): Promise<void> => {
       </p>
     </div>
 
+    <p
+      v-if="aRole('architecte') && statut === 'planifiee'"
+      class="aide"
+      role="status"
+    >
+      {{ t('transcription.apres_demarrage') }}
+    </p>
     <form
       v-if="peutImporter"
       class="import"
@@ -272,24 +265,6 @@ const copier = async (): Promise<void> => {
     >
       {{ info }}
     </p>
-
-    <section
-      v-if="invitation"
-      class="invitation"
-    >
-      <h3>{{ t('transcription.invitation') }}</h3>
-      <p class="aide">
-        {{ t('transcription.invitation_aide') }}
-      </p>
-      <pre>{{ texteInvitation }}</pre>
-      <button
-        type="button"
-        class="discret"
-        @click="copier"
-      >
-        {{ t('transcription.invitation_copier') }}
-      </button>
-    </section>
   </Carte>
 </template>
 
@@ -305,9 +280,7 @@ input, select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--
 .segments td { padding: 0.4rem 0.5rem; border-top: 1px solid var(--bordure); vertical-align: top; overflow-wrap: anywhere; }
 .erreur { margin: 0.75rem 0 0; }
 .info { margin: 0.75rem 0 0; }
-.invitation { margin-top: 1.25rem; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
-.invitation h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
 pre { white-space: pre-wrap; margin: 0 0 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface-secondaire); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; }
 button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.discret { background: var(--surface); color: var(--couleur-accent); padding: 0.2rem 0.7rem; }

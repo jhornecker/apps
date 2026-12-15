@@ -125,7 +125,7 @@ const assistant = z.strictObject({
   max_jetons: entierPositif.optional(),
   reflexion: texteSimple.optional(),
   chat_contexte_jetons: entierPositif.default(24000),
-  chat_conservation_jours: entierPositif.default(30),
+  chat_conservation_jours: entierPositif.default(7),
 })
 
 const notifications = z.strictObject({

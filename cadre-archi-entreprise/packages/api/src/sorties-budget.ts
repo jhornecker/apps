@@ -97,9 +97,10 @@ export const SortieSynthesePortefeuille = z.strictObject({
   etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']).nullable(),
   etatLibelle: z.string().nullable(),
   reste: z.number().nullable(),
-  depassement: z.number().nullable(), atterrissageAuDessus: z.number().nullable(),
+  depassement: z.number().nullable(), atterrissageAuDessus: z.number().nullable(), signalLibelle: z.string().nullable(),
   equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable(), trimestre: z.string(), ecartTrimestre: z.number().nullable() }).nullable(),
-  initiatives: z.array(z.strictObject({ statut: z.string(), libelle: z.string(), nombre: z.number().int() })),
+  initiatives: z.array(z.strictObject({ statut: z.string(), libelle: z.string(), nombre: z.number().int(), ids: z.array(z.string()) })),
+  totalInitiatives: z.number().int(),
 })
 export const SortieSynthesesPortefeuilles = z.array(SortieSynthesePortefeuille)
 

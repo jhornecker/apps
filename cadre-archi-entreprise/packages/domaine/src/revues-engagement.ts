@@ -123,6 +123,23 @@ export const InstantaneRevue = z.strictObject({
 })
 export type InstantaneRevue = z.infer<typeof InstantaneRevue>
 
+/**
+ * Réouverture d'une porte tranchée (UX-E35, LLD parcours-portes-serveur § 2.4) : posée au rendu de la décision qui remplace la précédente. Garde l'issue et l'instantané
+ * d'avant (jamais retirés) : qui a rouvert, quand, pourquoi, quelle décision était en vigueur.
+ */
+export const ReouvertureRevue = z.strictObject({
+  le: DateIso,
+  par: Personne,
+  motif: z.string().trim().min(1).max(4000),
+  ancienne: DecisionId,
+  issue: IssueRevue,
+  instantane: InstantaneRevue.nullable().default(null),
+})
+export type ReouvertureRevue = z.infer<typeof ReouvertureRevue>
+
+/** Nombre maximal de réouvertures d'une revue. */
+export const REOUVERTURES_MAX = 20
+
 /** Une revue d'engagement (§ 2.2). `type` est fixe une fois créée ; A : toujours l'initiative entière ; `motif` requis pour l'intermédiaire seulement. */
 export const RevueEngagement = z
   .strictObject({
@@ -146,6 +163,8 @@ export const RevueEngagement = z
     decision: DecisionId.nullable().default(null),
     issue: IssueRevue.nullable().default(null),
     trancheeLe: DateIso.nullable().default(null),
+    /** Historique des réouvertures (UX-E35) ; vide par défaut, omis du fichier tant qu'il est vide. */
+    reouvertures: z.array(ReouvertureRevue).max(REOUVERTURES_MAX).default([]),
     creeLe: DateIso,
     creePar: Personne,
   })
@@ -164,8 +183,15 @@ export type RevueEngagement = z.infer<typeof RevueEngagement>
 /** Nombre maximal de revues par initiative. */
 export const REVUES_MAX = 60
 
+/** Une revue sans `reouvertures` vides (UX-E35) : un fichier d'avant se relit et se réécrit sans changement. */
+const sansReouverturesVides = (revue: unknown): unknown =>
+  revue !== null && typeof revue === 'object' && Array.isArray((revue as { reouvertures?: unknown }).reouvertures) && (revue as { reouvertures: unknown[] }).reouvertures.length === 0
+    ? Object.fromEntries(Object.entries(revue).filter(([k]) => k !== 'reouvertures'))
+    : revue
+
 /** Retire d'une initiative les champs de revue vides : un fichier d'avant se relit et se réécrit sans changement (aucune migration). */
 export const sansRevuesVides = (entete: Record<string, unknown>): Record<string, unknown> => {
   if (entete['type'] !== 'initiative') return entete
-  return Object.fromEntries(Object.entries(entete).filter(([k, v]) => !((k === 'compteurRevues' && v === 0) || (k === 'revues' && Array.isArray(v) && v.length === 0))))
+  const sans = Object.entries(entete).filter(([k, v]) => !((k === 'compteurRevues' && v === 0) || (k === 'revues' && Array.isArray(v) && v.length === 0)))
+  return Object.fromEntries(sans.map(([k, v]) => (k === 'revues' && Array.isArray(v) ? [k, v.map(sansReouverturesVides)] : [k, v])))
 }

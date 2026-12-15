@@ -41,7 +41,7 @@ const invalide = (e: z.ZodError): ErreurCommande => validation(e.issues[0]?.path
 type Revue = { readonly initiative: Initiative; readonly revue: RevueEngagement }
 
 /** Garde commune : lit la décision (et sa revue, s'il y en a une), contrôle le droit (porteur : décision de revue de son initiative), exécute sous le verrou d'écriture. */
-const surDecision = async <T>(
+export const surDecision = async <T>(
   deps: DepsRevues, action: Action, id: z.output<typeof DecisionId>,
   faire: (decision: Decision, revue: Revue | null, auteur: string) => Promise<Result<T, ErreurCommande>>,
 ): Promise<Result<T, ErreurCommande>> => {

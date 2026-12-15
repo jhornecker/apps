@@ -104,6 +104,11 @@ const proposer = async (r: RevueApi, issue: IssueRevueApi | null, montant: numbe
 const demanderAvis = async (r: RevueApi): Promise<void> => {
   if ((await ecrire(() => apiRevues.demanderAvisArchitecture({ id: props.id, revue: r.id }))) !== undefined) message.value = t('validation.action.avis_demande')
 }
+/** Porte rouverte : la nouvelle décision est créée ; l'ancienne reste en vigueur jusqu'à son rendu. */
+const rouverte = async (nouvelle: string | undefined): Promise<void> => {
+  await charger()
+  if (nouvelle !== undefined) message.value = t('revue.porte_b.rouverte', { id: nouvelle })
+}
 const preparer = (type: 'a' | 'b'): Promise<unknown> => ecrire(() => apiRevues.preparerRevue({ id: props.id, type }))
 
 // --- Demander une revue intermédiaire ---
@@ -188,6 +193,7 @@ const seancesLiees = computed(() => {
       @demander-avis="demanderAvis(r)"
       @modifier="(m) => modifier(r, m)"
       @forcer="(c, m) => forcer(r, c, m)"
+      @rouverte="rouverte"
     >
       <template #complexite>
         <span

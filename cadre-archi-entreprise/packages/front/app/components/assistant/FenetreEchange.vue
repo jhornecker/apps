@@ -210,7 +210,7 @@ const envoyerMessage = async (): Promise<void> => {
 .bulle.moi { background: var(--surface-secondaire, var(--surface)); border: 1px solid var(--bordure); justify-self: end; }
 .qui { color: var(--texte-secondaire); font-size: 0.78rem; }
 .attente, .discret { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }
-.erreur { color: var(--statut-alerte-texte, var(--texte)); margin: 0.4rem 0; }
+.erreur { color: var(--texte-ecart); margin: 0.4rem 0; }
 .depot { display: grid; gap: 0.5rem; margin-top: 0.4rem; padding: 0.6rem; border: 1px dashed var(--bordure); border-radius: var(--rayon); }
 .depot textarea { font: inherit; width: 100%; box-sizing: border-box; resize: vertical; }
 ul.manque { margin: 0; padding-left: 1.2rem; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  appliquerOption, automatiquesDe, definirOptions, dossierDecision, effetsOptions, lireAction, raisonEffetIgnore, trimestresDeLEffet,
+  appliquerOption, automatiquesDe, categoriePoint, definirOptions, dossierDecision, dossierDePorte, effetsOptions, lireAction, raisonEffetIgnore, trimestresDeLEffet,
   type CalculsBudget, type DateIso, type DecisionId, type EffetOption, type InitiativeDuGeste, type IniId, type OptionDecision, type OptionId, type Trimestre,
 } from '../src/index.ts'
 
@@ -116,5 +116,47 @@ describe('dossier et lecture d’action', () => {
     const b = definirOptions({ ...dec, options: [...a.valeur.options], compteurOptions: a.valeur.compteurOptions }, [{ id: 'O1' as OptionId, titre: 'Décaler plus' }])
     expect(b.ok && b.valeur.options[0]?.effet?.code).toBe('decaler')
     expect(definirOptions(dec, [{ titre: 'x', effet: effet({ code: 'decaler' }) }]).ok).toBe(false)
+  })
+})
+
+describe('catégorie d’un point de séance (UX-E35 § 2.1)', () => {
+  it('lit le type de la décision et le type de sa revue, jamais le titre', () => {
+    expect(categoriePoint({ typeDecision: 'avis_architecture' })).toBe('design_authority')
+    expect(categoriePoint({ typeDecision: 'adr' })).toBe('design_authority')
+    expect(categoriePoint({ typeDecision: 'porte' }, { type: 'a' })).toBe('porte_a')
+    expect(categoriePoint({ typeDecision: 'porte' }, { type: 'b' })).toBe('porte_b')
+    expect(categoriePoint({ typeDecision: 'porte' }, { type: 'intermediaire' })).toBe('autres')
+    expect(categoriePoint({ typeDecision: 'porte' })).toBe('autres')
+    expect(categoriePoint({ typeDecision: 'arbitrage' }, { type: 'b' })).toBe('autres')
+    expect(categoriePoint({ typeDecision: 'arbitrage_budgetaire' })).toBe('autres')
+  })
+})
+
+describe('dossier d’une porte (UX-E35 § 2.2, règle tranchée)', () => {
+  const B_RECUEIL = ['cadrage', 'chiffrage_ferme', 'valeur_declaree', 'hld', 'analyse_secu', 'lots', 'charge_transverse']
+  const tout = (extra: Partial<Parameters<typeof dossierDePorte>[0]> = {}): Parameters<typeof dossierDePorte>[0] => ({
+    type: 'b', recueil: B_RECUEIL, fournis: new Set(B_RECUEIL), seancePlanifiee: true, scenarios: 1, designAuthorityExigee: true, designAuthorityPassee: true, ...extra,
+  })
+  it('porte B : 100 % quand pièces, séance, scénario, architecture, sécurité et Design Authority sont là ; complet par dossierDecision', () => {
+    const r = dossierDePorte(tout())
+    expect(r).toEqual({ presents: 10, attendus: 10, manquants: [] })
+    expect(dossierDecision({ decideur: null, options: [] }, { attendusPorte: r, sansEffetCalculable: new Set() })).toMatchObject({ complet: true, presents: 10, attendus: 10 })
+  })
+  it('chaque critère manquant est nommé ; le décideur et le dossier présenté ne comptent pas', () => {
+    const r = dossierDePorte(tout({ fournis: new Set(['cadrage', 'lots']), seancePlanifiee: false, scenarios: 0, designAuthorityPassee: false }))
+    expect(r.manquants).toEqual(['chiffrage_ferme', 'valeur_declaree', 'hld', 'analyse_secu', 'charge_transverse', 'seance', 'scenario', 'design_authority'])
+    expect(r).toMatchObject({ presents: 2, attendus: 10 })
+  })
+  it('porte B : l’architecture et la sécurité comptent même si le recueil paramétré ne les liste plus', () => {
+    const r = dossierDePorte(tout({ recueil: ['cadrage'], fournis: new Set(['cadrage']) }))
+    expect(r.manquants).toEqual(['hld', 'analyse_secu'])
+    expect(r.attendus).toBe(6)
+  })
+  it('porte A : l’architecture et la sécurité et la Design Authority ne comptent que si son paramétrage les exige', () => {
+    const A = ['valeur', 'macro_chiffrage', 'complexite', 'archi_simple', 'portefeuille_origine']
+    const base = { type: 'a' as const, recueil: A, fournis: new Set(A), designAuthorityExigee: false, designAuthorityPassee: false }
+    expect(dossierDePorte(tout(base))).toEqual({ presents: 7, attendus: 7, manquants: [] })
+    expect(dossierDePorte(tout({ ...base, designAuthorityExigee: true }))).toMatchObject({ attendus: 8, manquants: ['design_authority'] })
+    expect(dossierDePorte(tout({ ...base, recueil: [...A, 'hld'], fournis: new Set(A) })).manquants).toEqual(['hld'])
   })
 })

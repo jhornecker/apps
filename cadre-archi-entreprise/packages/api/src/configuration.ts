@@ -92,7 +92,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_CONVERSATIONS', defaut: './conversations-local' },
     { nom: 'CADRE_LOTS', defaut: './lots-local' },
     { nom: 'CADRE_CHAT_CONTEXTE_JETONS', defaut: '24000', valider: entierEntre(2000, 200000) },
-    { nom: 'CADRE_CHAT_CONSERVATION_JOURS', defaut: '30', valider: entierEntre(1, 3650) },
+    { nom: 'CADRE_CHAT_CONSERVATION_JOURS', defaut: '7', valider: entierEntre(1, 3650) },
     { nom: 'CADRE_IMPORT_TAILLE_MAX', defaut: String(10 * 1024 * 1024), valider: entierEntre(1, 50 * 1024 * 1024) },
     { nom: 'CADRE_DOCUMENTS_TAILLE_MAX', defaut: String(20 * 1024 * 1024), valider: entierEntre(1, 200 * 1024 * 1024) },
     { nom: 'CADRE_URL_PUBLIQUE', defaut: 'http://localhost:3000', valider: urlSure },

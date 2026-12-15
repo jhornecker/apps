@@ -39,9 +39,13 @@ export type SynthesePortefeuille = {
   readonly depassement: number | null
   /** Signal orange : dépassement de l'enveloppe À L'ATTERRISSAGE (à consommation identique) alors que l'arbitré tient encore dedans ; 0 sinon, nul hors `ok`. L'état reste `dedans` : le signal informe sans bloquer. */
   readonly atterrissageAuDessus: number | null
+  /** Le signal ci-dessus en clair (« l'atterrissage dépasse l'enveloppe de 40 500 € »), `null` s'il n'y en a pas : à dire avec l'état, qui reste « dans l'enveloppe » tant que l'arbitré tient. */
+  readonly signalLibelle: string | null
   /** `ecart` est ANNUEL (capacité annuelle − coût annuel) ; `ecartTrimestre` est celui du trimestre `trimestre` (le quart de la capacité), le chiffre que le Flash montre : ne divisez jamais l'écart annuel vous-même. */
   readonly equipes: { readonly nombre: number; readonly coutAnnuel: number | null; readonly ecart: number | null; readonly trimestre: string; readonly ecartTrimestre: number | null } | null
-  readonly initiatives: readonly { readonly statut: string; readonly libelle: string; readonly nombre: number }[]
+  /** Toutes les initiatives du portefeuille visibles par l'appelant, par statut : `total` est leur somme (aucune n'est omise), `ids` les nomme. */
+  readonly initiatives: readonly { readonly statut: string; readonly libelle: string; readonly nombre: number; readonly ids: readonly string[] }[]
+  readonly totalInitiatives: number
 }
 
 export const lireSynthesePortefeuilles =
@@ -73,21 +77,23 @@ export const lireSynthesePortefeuilles =
     return ok(connus.map((p): SynthesePortefeuille => {
       const c = chiffres?.portefeuilles.find((x) => x.portefeuille === p.code)
       const e = ecarts.ok ? ecarts.valeur.portefeuilles.find((x) => x.portefeuille === p.code) : undefined
-      const parStatut = new Map<string, number>()
-      for (const i of initiatives) if (i.portefeuille === p.code) parStatut.set(i.statut, (parStatut.get(i.statut) ?? 0) + 1)
+      const parStatut = new Map<string, string[]>()
+      for (const i of initiatives) if (i.portefeuille === p.code) parStatut.set(i.statut, [...(parStatut.get(i.statut) ?? []), i.id])
       const base = {
         code: p.code, libelle: p.libelle, unite: 'EUR' as const,
         exercice: charge?.ok === true ? { id: charge.valeur.exercice.id, titre: charge.valeur.exercice.titre } : null,
         equipes: e === undefined ? null : { nombre: equipesDeclarees.filter((x) => x.active && x.portefeuille === p.code).length, coutAnnuel: e.coutAnnuel, ecart: e.ecartAnnuel, trimestre: ecarts.ok ? ecarts.valeur.trimestre : '', ecartTrimestre: e.ecart },
-        initiatives: [...parStatut].map(([statut, nombre]) => ({ statut, libelle: libelleValeur(statut), nombre })).toSorted((a, b) => a.statut.localeCompare(b.statut)),
+        initiatives: [...parStatut].map(([statut, ids]) => ({ statut, libelle: libelleValeur(statut), nombre: ids.length, ids })).toSorted((a, b) => a.statut.localeCompare(b.statut)),
+        totalInitiatives: [...parStatut.values()].reduce((t, ids) => t + ids.length, 0),
       }
       if (c === undefined) {
-        return { ...base, budget: !budgetActif ? 'non_autorise' : chiffres === undefined ? 'sans_exercice' : 'hors_exercice', enveloppe: null, arbitre: null, engage: null, projete: null, atterrissage: null, etat: null, etatLibelle: null, reste: null, depassement: null, atterrissageAuDessus: null }
+        return { ...base, budget: !budgetActif ? 'non_autorise' : chiffres === undefined ? 'sans_exercice' : 'hors_exercice', enveloppe: null, arbitre: null, engage: null, projete: null, atterrissage: null, etat: null, etatLibelle: null, reste: null, depassement: null, atterrissageAuDessus: null, signalLibelle: null }
       }
       const etat = c.ecart.etat === 'sans_reference' ? 'sans_enveloppe' : c.ecart.etat
       return {
         ...base, budget: 'ok', enveloppe: c.enveloppe, arbitre: c.arbitre, engage: c.retenu, projete: c.projete, atterrissage: c.entete.atterrissage,
         etat, etatLibelle: libelleEtatEnveloppe(etat), reste: c.ecart.reste, depassement: c.ecart.depassement, atterrissageAuDessus: c.atterrissageAuDessus,
+        signalLibelle: c.atterrissageAuDessus > 0 ? `l'atterrissage dépasse l'enveloppe de ${c.atterrissageAuDessus.toLocaleString('fr-FR')} €` : null,
       }
     }))
   }

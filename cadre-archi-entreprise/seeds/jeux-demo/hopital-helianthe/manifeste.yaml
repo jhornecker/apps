@@ -183,8 +183,8 @@ fichiers:
     taille: 1201
     sha256: c058b858fd2e0445771bc3fd82a3ff4c9a6d385dd71483264776cbbd0c552210
   - chemin: decisions/ADR-002.md
-    taille: 968
-    sha256: 5c6702387eacb6dd63c1abfb097d536a60f865464a848251c46f5509636d35b8
+    taille: 972
+    sha256: d5f779636d782a503bc17894e3f2c199027f0065b6442a442148f308b698b4d6
   - chemin: decisions/ADR-003.md
     taille: 1008
     sha256: 354fedb3fafcaa93b06648746cea22e32a64b2e054640ee3465f8ea276385352

@@ -22,13 +22,14 @@ export const volet = (surcharge: Partial<VoletBudgetApi> = {}): VoletBudgetApi =
 })
 
 const base = {
-  motif: null, precision: null, nature: 'initiale' as const, regularisation: false, alertes: [], instantane: null, horsDemande: [], budgetPropose: null, demandeProposee: null,
+  motif: null, precision: null, nature: 'initiale' as const, regularisation: false, alertes: [], instantane: null, reouvertures: [] as RevueApi['reouvertures'], horsDemande: [], budgetPropose: null, demandeProposee: null,
   perimetre: { portee: 'initiative' as const, lots: [] }, trancheeLe: null, issue: null, decision: null,
   score: { fournis: 0, total: 0, pourcent: 0 },
   avisPrealable: { seance: null, etat: 'a_demander' as const, position: null, decision: null },
 }
 const gestes = (surcharge: Partial<RevueApi['gestes']> = {}): RevueApi['gestes'] => ({
   modifier: PERMIS, changerSeance: PERMIS, retirer: PERMIS, demanderAvis: PERMIS, preparerDossier: REFUSE('a_venir'), proposerDecision: PERMIS,
+  rouvrir: { ...REFUSE('revue_non_tranchee'), decision: null }, telechargerDossier: { ...REFUSE('aucun_dossier'), decision: null },
   issuesProposables: issues(['go', 'go_reserves', 'ajourne', 'no_go']), ...surcharge,
 })
 

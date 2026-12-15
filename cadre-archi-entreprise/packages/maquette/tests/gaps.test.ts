@@ -84,12 +84,21 @@ describe('faux serveur : écran Matrice des gaps', () => {
     const seuls = await s.fetcher<Matrice>('/api/matrice-gaps?portee=non_traites')
     expect(seuls.groupes.flatMap((g) => g.gaps).map((x) => x.id).sort()).toEqual([...m.alertes.gapsSansInitiative].sort())
     expect(seuls.groupes.flatMap((g) => g.gaps).every((x) => x.sansInitiative && x.couverture === 'aucune')).toBe(true)
-    // Aucun gap affiché n'a d'initiative : sans « Tout voir », aucune colonne ; avec, toutes
-    expect(seuls.initiatives).toEqual([])
+    // Aucun gap affiché n'a d'initiative, mais les colonnes restent celles qui visent un gap suivi (pour pouvoir en lier un) ; « Tout voir » rend toutes
+    expect(seuls.initiatives.map((i) => i.id).sort()).toEqual(m.initiatives.map((i) => i.id).sort())
     const seulsEtToutes = await s.fetcher<Matrice>('/api/matrice-gaps?portee=non_traites&colonnes=toutes')
     expect(seulsEtToutes.initiatives.length).toBe(seulsEtToutes.totalInitiatives)
     // Alertes inchangées par la portée
     expect(seuls.alertes).toEqual(m.alertes)
+  })
+
+  it('demandé en « visees », seuls les gaps visés par une initiative restent en lignes, et leurs enjeux', async () => {
+    const s = creerFauxServeur()
+    const m = await s.fetcher<Matrice>('/api/matrice-gaps?colonnes=visees')
+    const gaps = m.groupes.flatMap((g) => g.gaps)
+    expect(gaps.length).toBeGreaterThan(0)
+    expect(gaps.every((x) => Object.keys(x.cellules).length > 0 || m.initiatives.length === 0)).toBe(true)
+    expect(gaps.some((x) => x.id === 'G-16')).toBe(false)
   })
 
   it('un lien manuel posé sous « Tout voir » apparaît ensuite en colonne par défaut et traite le gap', async () => {
