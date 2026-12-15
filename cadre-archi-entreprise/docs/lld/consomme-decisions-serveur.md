@@ -71,7 +71,9 @@ Exemple de la règle : budget 100, 4 × 25 ; relevé 40 au T1 → atterrissage 4
 
 Calcul pur `etaler(trimestres, budget)` : l'écart courant est réparti **à parts égales** sur les trimestres sans relevé, en partant de leur prévu effectif (+15 sur 3 trimestres : 25 → 20 chacun). Arrondi à l'euro, le reste sur le dernier trimestre. Aucun trimestre sous 0 : ce qui ne peut pas être retiré est rendu comme `nonAbsorbe` (l'écran le dit, la rallonge reste possible). Marge (écart négatif) : même calcul, les trimestres restants montent. Trimestres relevés jamais touchés.
 
-La proposition est **servie par la lecture** ; l'écrire reste un geste (`modulerTrimestres` avec les valeurs proposées, modifiables à la main avant l'envoi). Le serveur n'impose pas le total constant : une modulation à la main qui laisse un écart est acceptée et l'écart reste affiché (« Il reste 2 k€ »).
+« Étaler » n'est qu'une **proposition** : le projet peut en changer **la durée et la répartition** (précision du porteur, 15 décembre 21h47). La proposition est **servie par la lecture** pour la durée prévue ; l'écran peut la redemander sur une autre durée (`etaler(trimestres, budget, { jusqua })`, `jusqua` = dernier trimestre voulu, plus tôt ou plus tard que la fin prévue). L'écrire reste un geste (`modulerTrimestres` avec les valeurs proposées, modifiables une à une avant l'envoi). Le serveur n'impose pas le total constant : une modulation à la main qui laisse un écart est acceptée et l'écart reste affiché (« Il reste 2 k€ »).
+
+Durée : allonger = moduler des trimestres **après** la fin prévue (ils deviennent servis, 8 de plus au plus) ; raccourcir = mettre à 0 les derniers trimestres restants. La **fin projetée** (dernier trimestre servi non nul) est lue avec l'atterrissage ; les dates du calendrier de l'initiative ne bougent pas toutes seules (elles se modifient à leur seul endroit), l'écran signale l'écart « Fin projetée T3 2027, fin prévue T1 2027 ».
 
 La modulation ne change **que l'atterrissage** de l'initiative, pas le phasage de l'exercice budgétaire (Q5 tranchée le 15 décembre).
 
@@ -170,7 +172,7 @@ Entrée `{ initiative, trimestre, euros: number | null, jours?: number | null }`
 
 ### 4.2 `modulerTrimestres` (nouvelle)
 
-Entrée `{ initiative, trimestres: { trimestre, montant: number | null }[] }` ; `null` remet le prévu d'origine. Refus : `trimestre_releve`, trimestre hors des trimestres restants servis, montant négatif. N'écrit que l'initiative (aucun effet sur l'exercice, Q5).
+Entrée `{ initiative, trimestres: { trimestre, montant: number | null }[] }` ; `null` remet le prévu d'origine. Refus : `trimestre_releve`, trimestre passé ou au-delà de 8 trimestres après la fin prévue (`hors_duree`), montant négatif. Un trimestre après la fin prévue devient servi (durée allongée) ; un 0 sur les derniers la raccourcit. N'écrit que l'initiative (aucun effet sur l'exercice, Q5).
 
 ### 4.3 `demanderRallonge` / `retirerRallonge` (nouvelles)
 
@@ -191,7 +193,8 @@ Entrée `{ initiative, trimestres: { trimestre, montant: number | null }[] }` ; 
   budget, consomme, atterrissage, ecart, releves, restants,
   trimestres: { trimestre, prevu, module, consomme, ecart, etat: 'clos' | 'en_cours' | 'a_venir' }[],
   dernierReleve: { trimestre, euros, le, par } | null,
-  etaler: { proposition: Record<Trimestre, number>, nonAbsorbe: number } | null,   // null sans écart
+  etaler: { proposition: Record<Trimestre, number>, nonAbsorbe: number } | null,   // null sans écart ; durée prévue (autre durée : ?etalerJusqua=T3-2027)
+  finProjetee: Trimestre | null,                                                   // dernier trimestre servi non nul
   rallonge: { decision, statut, montant, capex, opex, justification, demandeLe, demandePar, budgetSiAccordee } | null,
   gestes: { relever, moduler, demanderRallonge, retirerRallonge }   // permis + raison, comme les autres gestes
 }
@@ -251,6 +254,6 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 - **Q2 — Afficher le dépassement projeté dans l'exercice budgétaire ?** **Tranchée (15 décembre)** : oui, en signal par portefeuille dans « Clôture et suivi », sans toucher aux enveloppes (§ 4.5).
 - **Q3 — Lignes « Cadre » de l'ADR.** **Tranchée (15 décembre)** : aucune ligne calculée ; un ADR n'a que des critères libres (§ 2.5).
 - **Q4 — Rattachement.** **Tranchée (15 décembre)** : seulement les portes non rendues ; une porte rendue sans revue reste en historique ; plus de création de porte sans revue (§ 2.8).
-- **Q5 — « Étaler » change-t-il le phasage de l'exercice ?** **Tranchée (15 décembre)** : non, seulement l'atterrissage de l'initiative (§ 2.2).
+- **Q5 — « Étaler » change-t-il le phasage de l'exercice ?** **Tranchée (15 décembre)** : non, seulement l'atterrissage de l'initiative (§ 2.2). Précision 21h47 : « Étaler » est une proposition, le projet peut en modifier la durée et la répartition.
 
 **Toutes les questions sont tranchées : LLD close, prête pour le développement (C1 à F), un serveur à la fois, sur feu vert du coordinateur.**
