@@ -79,6 +79,17 @@ describe('bloc « Consommé et atterrissage » (simulé)', () => {
     expect(w.find('[data-testid="bandeau-depassement"]').exists()).toBe(false)
   })
 
+  it('« Étaler » : +15 sur 3 trimestres restants retire 5 à chacun, puis reste modifiable', async () => {
+    const w = monter()
+    await saisirT1(w, '40')
+    await w.get('[data-testid="ouvrir-modulation"]').trigger('click')
+    await w.get('[data-testid="modulation-etaler"]').trigger('click')
+    for (const q of ['T2', 'T3', 'T4']) expect((w.get(`[data-testid="modulation-${q}"]`).element as HTMLInputElement).value).toBe('20')
+    expect(texte(w.get('[data-testid="modulation-message"]'))).toContain('Le dépassement est rattrapé')
+    await w.get('[data-testid="modulation-T2"]').setValue('22')
+    expect(texte(w.get('[data-testid="modulation-message"]'))).toContain('Il reste 2 k€')
+  })
+
   it('moduler à moitié : il reste un écart rouge et le total n\'est pas atteint', async () => {
     const w = monter()
     await saisirT1(w, '40')

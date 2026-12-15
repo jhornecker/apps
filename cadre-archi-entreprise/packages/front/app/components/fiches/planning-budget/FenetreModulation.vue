@@ -40,6 +40,13 @@ const egal = (): void => {
   const parts = repartirLineaire(Math.max(0, budgetK.value - consommeK.value), libelles.length)
   saisie.value = Object.fromEntries(libelles.map((lib, i) => [lib, String(parts[i] ?? 0)]))
 }
+/** Étale l'écart à parts égales sur les trimestres restants : +15 sur 3 trimestres, −5 chacun ; une sous-consommation joue dans l'autre sens. Le résultat reste modifiable. */
+const etaler = (): void => {
+  const libelles = Object.keys(saisie.value)
+  if (libelles.length === 0) return
+  const part = ecartKe.value / libelles.length
+  saisie.value = Object.fromEntries(libelles.map((lib) => [lib, String(Number(((nombre(saisie.value[lib]) ?? 0) / 1_000 - part).toFixed(2)))]))
+}
 const valider = (): void => {
   if (invalide.value) return
   emit('valider', nouveaux.value)
@@ -166,6 +173,14 @@ const valider = (): void => {
       <span>{{ t(`fiche.planning_budget.consomme.mod_${etat}_texte`) }}</span>
     </div>
     <template #pied>
+      <button
+        type="button"
+        class="bouton"
+        data-testid="modulation-etaler"
+        @click="etaler"
+      >
+        {{ t('fiche.planning_budget.consomme.mod_etaler') }}
+      </button>
       <button
         type="button"
         class="bouton egal"

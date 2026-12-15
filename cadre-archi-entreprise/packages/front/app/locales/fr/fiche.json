@@ -509,7 +509,8 @@
       "carte_accorde_texte": "Budget retenu {nouveau}, atterrissage {atterrissage}, écart {ecart}. Le budget de l'exercice et l'enveloppe du portefeuille sont mis à jour : reste de l'enveloppe diminué de {montant}, signalé en rouge si elle est dépassée.",
       "carte_refuse": "Si le comité refuse",
       "carte_refuse_texte": "Budget retenu inchangé {budget}, dépassement toujours +{ecart}. Retour à la voie A : moduler les trimestres restants pour rattraper.",
-      "auteur_inconnu": "vous"
+      "auteur_inconnu": "vous",
+      "mod_etaler": "Étaler sur les trimestres restants"
     }
   },
   "enjeu_applications": {
