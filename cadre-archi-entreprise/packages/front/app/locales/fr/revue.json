@@ -248,6 +248,8 @@
     "seance_un": "1 séance",
     "avis_un": "1 avis d'architecture",
     "savoir": "À savoir avant de trancher",
+    "rappel_macro": "Chiffrage macro de l'initiative : {montant} (rappel ; le budget se valide à la porte B).",
+    "rappel_macro_sans": "Pas de chiffrage macro à rappeler pour cette porte.",
     "aucune_alerte": "Rien de particulier à signaler.",
     "a_trancher": "À trancher",
     "document_url_ph": "https://…",
@@ -281,7 +283,8 @@
     "aller": "Aller sur le dossier de décision",
     "init": {
       "avancement": "Avancement du dossier",
-      "reperes": "{scenarios} scénario(s) · pièces du dossier {presents}/{total}",
+      "reperes": "{scenarios} · pièces du dossier {presents}/{total}",
+      "scenarios": "{n} scénario | {n} scénario | {n} scénarios",
       "titre": "Initialiser le dossier",
       "au_choix": "au choix, tout reste modifiable",
       "pptx": "Partir d'un PPTX",

@@ -61,9 +61,11 @@ const attributsInitiative = computed(() => {
 })
 /** Règle et non-conformité : les faits courts passent en tuiles (4 au plus, comme sur les autres fiches) ; la carte garde le reste. */
 const TUILES_PAR_TYPE: Readonly<Record<string, readonly string[]>> = { regle: ['verification', 'origine', 'version'], nc: ['responsable', 'echeance'], decision: ['decideur', 'dateDecision', 'validePar'] }
-const clesTuiles = computed(() => TUILES_PAR_TYPE[props.fiche.type] ?? [])
+/** Décision rendue : le décideur est déjà dans le bandeau et la validation ; la tuile du bas ferait doublon. */
+const masquees = computed<readonly string[]>(() => (props.fiche.type === 'decision' && (props.fiche.statut === 'acceptee' || props.fiche.statut === 'rejetee') ? ['decideur'] : []))
+const clesTuiles = computed(() => (TUILES_PAR_TYPE[props.fiche.type] ?? []).filter((c) => !masquees.value.includes(c)))
 const tuiles = computed(() => props.fiche.attributs.filter((a) => clesTuiles.value.includes(a.cle) && formater(a) !== '').map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), valeur: formater(a) })))
-const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle)))
+const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle) && !masquees.value.includes(a.cle)))
 /** Le titre de la carte dit déjà « Description » : un titre identique en tête du texte n'est pas répété. */
 const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')
 </script>

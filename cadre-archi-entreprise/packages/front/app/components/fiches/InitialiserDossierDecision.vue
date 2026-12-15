@@ -118,7 +118,7 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
         max="100"
         :aria-label="t('revue.dossier_decision.avancement', { n: pourcent })"
       />
-      <span class="note">{{ t('revue.dossier_decision.init.reperes', { scenarios: vue.options.length, presents: presentsAttendus.presents, total: presentsAttendus.attendus }) }}</span>
+      <span class="note">{{ t('revue.dossier_decision.init.reperes', { scenarios: t('revue.dossier_decision.init.scenarios', { n: vue.options.length }, vue.options.length), presents: presentsAttendus.presents, total: presentsAttendus.attendus }) }}</span>
       <span class="dossier-presente">
         <a
           v-if="vue.document && lienDocument"

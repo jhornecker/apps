@@ -7,6 +7,7 @@ import PastillesDepliables, { type PastilleDepliable } from './PastillesDepliabl
 import OptionsDecision from './OptionsDecision.vue'
 import InitialiserDossierDecision from './InitialiserDossierDecision.vue'
 import PanneauRendreDecision from './PanneauRendreDecision.vue'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -23,6 +24,7 @@ const props = defineProps<{ fiche: FicheVue; vue: DecisionRevueApi; /** Compteur
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date: formaterDate } = useFormat()
+const { formaterMontantK } = useFormatBudget()
 const api = useApiObjets()
 
 const revue = computed(() => props.vue.revue)
@@ -48,6 +50,11 @@ const optionVolet = computed(() => props.vue.options.find((o) => o.etat === 'ret
 /** Volet qui suit le scénario en cours (sa demande saisie), sinon celui de la décision : le serveur le calcule pour chaque option. */
 const voletCourant = computed(() => (rendue.value ? revue.value.instantane?.volet : (optionVolet.value === undefined ? undefined : props.vue.voletParOption[optionVolet.value.id]) ?? optionVolet.value?.volet ?? props.vue.volet))
 const demande = computed(() => optionVolet.value?.demande ?? props.vue.demande)
+/** Porte A : pas de validation budgétaire, seulement le rappel du chiffrage macro de l'initiative. */
+const rappelMacro = computed(() => {
+  const m = voletCourant.value?.demande.ecart.montant ?? voletCourant.value?.apres.montant ?? null
+  return m === null ? t('revue.decision.rappel_macro_sans') : t('revue.decision.rappel_macro', { montant: formaterMontantK(m) })
+})
 const decideur = computed(() => libellePersonne(props.vue.decideur, props.vue.noms))
 const issues = computed(() => props.vue.choix.filter((c) => c.geste.permis && c.issue !== null).map((c) => c.issue as string))
 const pastilles = computed<readonly PastilleDepliable[]>(() => [
@@ -77,8 +84,15 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
       @change="emit('change')"
     />
 
+    <p
+      v-if="voletCourant && revue.type === 'a'"
+      class="rappel"
+      data-testid="rappel-macro"
+    >
+      {{ rappelMacro }}
+    </p>
     <VoletBudgetRevue
-      v-if="voletCourant"
+      v-else-if="voletCourant"
       :volet="voletCourant"
       :perimetre="demande.perimetre"
       :hors-demande="optionVolet?.horsDemande"
@@ -130,7 +144,10 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
           </p>
         </template>
       </PastillesDepliables>
-      <section class="bloc">
+      <section
+        v-if="!rendue"
+        class="bloc"
+      >
         <h2>{{ t('revue.decision.savoir') }}</h2>
         <p
           v-for="s in vue.aSavoirAvantDeTrancher"
@@ -158,6 +175,7 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
 .decision { display: grid; gap: 1rem; }
 .bloc { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .bloc p { margin: 0; }
+.rappel { margin: 0; padding: 0.6rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte-secondaire); font-size: 0.875rem; }
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .detail { color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { padding: 0.5rem 0.7rem; margin-bottom: 0.4rem !important; border-left: 4px solid var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
