@@ -33,6 +33,15 @@ const detail = (o: OptionRevueApi): string => {
   const reste = o.horsDemande.length === 0 ? '' : t('revue.decision.repasse', { lots: listeDe(codesLots(o.horsDemande), locale.value) }, o.horsDemande.length)
   return [chiffres, reste].filter((x) => x !== '').join(', ')
 }
+/** Rappel en lecture seule au moment de choisir : ce qui est déjà validé et ce qui avait été macro chiffré ; la demande se saisit dans le scénario. */
+const rappel = computed(() => {
+  const avant = props.vue.volet?.avant ?? props.vue.revue.voletBudget?.avant ?? null
+  const macro = props.vue.revue.demandeProposee?.total ?? null
+  const deja = formaterMontantK(avant?.montant ?? 0)
+  if (macro === null || macro.montant === null) return t('revue.decision.rappel_sans_macro', { deja })
+  const duree = macro.dureeTrimestres === null ? '' : t('revue.budget.trimestres', { n: macro.dureeTrimestres }, macro.dureeTrimestres)
+  return t('revue.decision.rappel', { deja, macro: formaterMontantK(macro.montant), duree })
+})
 const numero = (o: OptionRevueApi): string => o.id.slice(1)
 
 const sauvegarder = (options: readonly EntreeOptionApi[]): Promise<boolean> => executer(async () => {
@@ -157,6 +166,11 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
           v-if="o.etat === 'ecartee'"
           class="pastille-grise"
         >{{ t('revue.decision.ecartee') }}</span>
+        <br>
+        <span
+          class="rappel"
+          data-testid="rappel-chiffrage"
+        >{{ rappel }}</span>
         <br>
         <span class="detail">{{ detail(o) }}<template v-if="o.resume && detail(o)"> · </template>{{ o.resume }}</span>
       </li>
@@ -331,6 +345,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
 </template>
 
 <style scoped>
+.rappel { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .bloc { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .bloc p { margin: 0; }
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }

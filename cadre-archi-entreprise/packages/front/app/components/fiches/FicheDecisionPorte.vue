@@ -47,6 +47,8 @@ const rendue_ = (): void => { panneau.value = false; emit('change') }
 
 /** Option dont le volet suit les chiffres : la retenue après la décision, sinon la recommandée. */
 const optionVolet = computed(() => props.vue.options.find((o) => o.etat === 'retenue') ?? props.vue.options.find((o) => o.recommandee) ?? props.vue.options[0])
+/** Volet qui suit le scénario en cours (sa demande saisie), sinon celui de la décision : le serveur le calcule pour chaque option. */
+const voletCourant = computed(() => (rendue.value ? revue.value.instantane?.volet : (optionVolet.value === undefined ? undefined : props.vue.voletParOption[optionVolet.value.id]) ?? optionVolet.value?.volet ?? props.vue.volet))
 const demande = computed(() => optionVolet.value?.demande ?? props.vue.demande)
 const texteDemande = computed(() => {
   const d = demande.value
@@ -93,8 +95,8 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
     />
 
     <VoletBudgetRevue
-      v-if="(rendue ? revue.instantane?.volet : vue.volet)"
-      :volet="(rendue ? revue.instantane?.volet : vue.volet)!"
+      v-if="voletCourant"
+      :volet="voletCourant"
       :perimetre="demande.perimetre"
       :hors-demande="optionVolet?.horsDemande"
       :issues="issues"

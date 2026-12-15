@@ -62,6 +62,7 @@
     "titre": "Documents de gouvernance",
     "aide": "liens vers les documents que la Design Authority et le comité valident",
     "type": {
+      "cadrage": "Note de cadrage",
       "hld": "HLD",
       "securite": "Formulaire sécurité",
       "conformite": "Formulaire de conformité (RGPD, etc.)"

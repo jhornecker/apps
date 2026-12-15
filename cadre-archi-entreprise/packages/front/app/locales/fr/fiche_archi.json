@@ -1,12 +1,13 @@
 {
   "documents": {
-    "titre": "Documents attendus",
+    "titre": "Documents de gouvernance",
     "colonne": {
       "document": "Document",
       "pour": "Pour",
       "etat": "État"
     },
     "pour": {
+      "cadrage": "Porte B",
       "hld": "Porte B",
       "securite": "Porte B",
       "conformite": "Mise en production"

@@ -7,6 +7,10 @@ import VoletBudgetRevue, { type ModificationDemande } from '~/components/validat
 import ProposerDecisionRevue from '~/components/validation/ProposerDecisionRevue.vue'
 import ClotureRevuePorte from '~/components/validation/ClotureRevuePorte.vue'
 import DossierDecisionPorte from '~/components/validation/DossierDecisionPorte.vue'
+import RecueilPorte from '~/components/validation/RecueilPorte.vue'
+import GuidePorte from '~/components/validation/GuidePorte.vue'
+import MenuChoix from '~/components/socle/MenuChoix.vue'
+import type { DocumentApi } from '~/api/mep.types'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
@@ -22,6 +26,7 @@ import type { ValeurDeclareeApi } from '~/utils/valeur'
  */
 const props = defineProps<{
   revue: RevueApi; occupe: boolean; deplie?: boolean; lots: readonly LotRevueApi[]; maturite?: MaturiteApi; complexite?: string | null
+  complexiteProposee?: string | null; documents?: readonly DocumentApi[]
   valeurDeclaree?: ValeurDeclareeApi | null; budgetVisible: boolean; noms?: NomsApi
   /** Demande reprise du chiffrage (SIMULÉE, UX-E32-F04), seulement tant que la demande n'est pas enregistrée. */
   proposee?: DemandeProposeeApi | null
@@ -55,6 +60,10 @@ const lotsTexte = computed(() => lotsDuPerimetre(props.revue.perimetre, locale.v
 const perimetreCourt = computed(() => (props.revue.perimetre.portee === 'initiative' ? t('revue.budget.toute') : listeDe(codesLots(props.revue.perimetre.lots), locale.value)))
 const libelleSeance = (s: { typeInstance: string; date: string }): string => t('validation.onglet.seance_option', { instance: instance(s.typeInstance), date: formaterDate(s.date) })
 const seanceChoisie = computed(() => props.revue.seance?.id ?? '')
+const choixSeances = computed(() => [{ valeur: '', libelle: t('recueil.seance.retirer') }, ...options.value.map((x) => ({ valeur: x.id, libelle: libelleSeance(x) })), { valeur: CREER, libelle: t('recueil.seance.creer') }].filter((c) => c.valeur !== '' || props.revue.seance !== null))
+const CREER = '__creer__'
+const router = useRouter()
+const choisirSeanceMenu = (id: string): void => { if (id === CREER) { void router.push('/instances'); return } emit('planifier', id === '' ? null : id) }
 const choisirSeance = (e: Event): void => { const id = (e.target as HTMLSelectElement).value; emit('planifier', id === '' ? null : id) }
 const options = computed(() => {
   const l = [...props.revue.seancesPossibles]
@@ -176,24 +185,13 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       >
         <span class="note">{{ t('revue.porte_b.seance_du') }}</span>
         <strong>{{ dateGrosse }}</strong>
-        <select
+        <MenuChoix
           v-if="peutAgir"
-          :value="seanceChoisie"
-          :disabled="occupe"
-          :aria-label="t('validation.onglet.seance')"
-          @change="choisirSeance"
-        >
-          <option value="">
-            {{ options.length === 0 ? t('validation.onglet.seance_aucune') : t('validation.onglet.seance_choisir') }}
-          </option>
-          <option
-            v-for="s in options"
-            :key="s.id"
-            :value="s.id"
-          >
-            {{ libelleSeance(s) }}
-          </option>
-        </select>
+          :libelle="options.length === 0 ? t('validation.onglet.seance_aucune') : t('validation.onglet.seance_choisir')"
+          :choix="choixSeances"
+          :vide="t('validation.onglet.seance_aucune')"
+          @choisir="choisirSeanceMenu"
+        />
       </div>
     </header>
     <div
@@ -201,6 +199,10 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       :class="{ 'corps--b': porteB }"
     >
       <div class="gauche">
+        <GuidePorte
+          v-if="porteB"
+          :revue="revue"
+        />
         <DossierDecisionPorte
           v-if="porteB"
           :revue="revue"
@@ -300,7 +302,27 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
           />
         </p>
         <p
-          v-if="attendus.length === 0"
+          v-if="porteB"
+          class="note"
+          data-testid="note-recueil"
+        >
+          {{ t(revue.type === 'b' ? 'recueil.note_b' : 'recueil.note_a') }}
+        </p>
+        <RecueilPorte
+          v-if="porteB"
+          :revue="revue"
+          :lots="lots"
+          :complexite="complexite ?? null"
+          :complexite-proposee="complexiteProposee ?? null"
+          :documents="documents ?? []"
+          :valeur-declaree="valeurDeclaree ?? null"
+          :occupe="occupe"
+          @demander-avis="emit('demanderAvis')"
+          @attendu="(c, st) => emit('attendu', c, st)"
+          @forcer="(c, m) => emit('forcer', c, m)"
+        />
+        <p
+          v-else-if="attendus.length === 0"
           class="note"
         >
           {{ t('validation.vide_porte') }}
@@ -389,45 +411,6 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
               v-if="a.code === 'valeur_declaree' && valeurDeclaree"
               :detail="valeurDeclaree"
             />
-          </li>
-          <li
-            v-if="porteB"
-            :class="{ 'a-faire': avis.etat === 'a_demander' }"
-          >
-            <label>
-              <input
-                type="checkbox"
-                :checked="avis.etat !== 'a_demander'"
-                disabled
-              >
-              {{ t('validation.onglet.avis_prealable') }}
-              <template v-if="avis.seance">
-                · {{ t('revue.porte.avis_da', { date: formaterDate(avis.seance.date) }) }}
-              </template>
-              · {{ etatAvis }}<template v-if="avis.position">
-                · {{ t(`revue.avis.position.${avis.position}`) }}
-              </template>
-            </label>
-            <button
-              v-if="avis.etat === 'a_demander' && revue.gestes.demanderAvis.permis"
-              type="button"
-              class="completer"
-              :disabled="occupe"
-              @click="emit('demanderAvis')"
-            >
-              {{ t('validation.avis.demander') }}
-            </button>
-          </li>
-          <li v-if="porteB">
-            <label>
-              <input
-                type="checkbox"
-                :checked="!!complexite"
-                disabled
-              >
-              {{ t('validation.onglet.complexite') }} · {{ complexite ? libelleComplexite(complexite) : t('validation.complexite.non_renseignee') }}
-            </label>
-            <slot name="complexite" />
           </li>
         </ul>
       </div>
