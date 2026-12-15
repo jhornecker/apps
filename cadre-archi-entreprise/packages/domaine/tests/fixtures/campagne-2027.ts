@@ -1,4 +1,4 @@
-import { Exercice, Objet, trimestreDe, type Initiative } from '../../src/index.ts'
+import { Exercice, Objet, trimestreDe, type ExerciceCalcul, type Initiative, type TjmDesNiveaux } from '../../src/index.ts'
 
 // Jeu de la campagne « Budget 2027 » du prototype (`docs/maquettes/campagne-budgetaire/cadre-proto/assets/data.js`), montants × 1 000 (euros).
 // 0 = 2027-T1, 1 = 2027-T2 … 4 = 2028-T1 ; négatif = 2026. Codes de portefeuille : digital, finance, data, socle (le prototype dit DIG, FIN, DAT, SOC).
@@ -35,18 +35,27 @@ const SOURCES: readonly Source[] = [
   { id: 'INI-017', titre: 'Bus événementiel Kafka', ptf: 'socle', statut: 'entrant_roadmap', prio: 'p3', int: 200, ext: 100, run: 45, runNature: 'hebergement', runDebut: 'livraison', souhaite: 3, duree: 3, demarrage: null, deps: ['INI-015'] },
 ]
 
+/** Les TJM de la démonstration (UX-E34) : 700 partout, sauf `data` à 800 (les valeurs d'avant la conversion : aucun chiffre ne change). */
+export const TJM_2027: TjmDesNiveaux = { global: { interne: 700, externe: null }, portefeuilles: { data: { interne: 800, externe: null } }, equipes: {} }
+
+/** Un exercice prêt au calcul : l'exercice et les TJM qui s'appliquent à lui (ce que construit `exerciceCalcul` côté application). */
+export const calcul = (e: Exercice, tjm: TjmDesNiveaux = TJM_2027): ExerciceCalcul => ({ ...e, tjm })
+
+/** L'exercice sans ses TJM, pour le re-valider par `Exercice.parse` (schéma strict) après l'avoir modifié. */
+export const sansTjm = (e: ExerciceCalcul): Exercice => Exercice.parse(Object.fromEntries(Object.entries(e).filter(([cle]) => cle !== 'tjm')))
+
 /** L'exercice de la démonstration : enveloppe 7 200, structure 1 500, run existant 2 600 (K€) ; disponible 2 205, réserve 305 avec 895 de reliquats. */
-export const exercice2027 = (): Exercice =>
-  Exercice.parse({
+export const exercice2027 = (): ExerciceCalcul =>
+  calcul(Exercice.parse({
     ...communs, id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, titre: 'Budget 2027',
     enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000,
     portefeuilles: [
       { portefeuille: 'digital', enveloppe: 900_000 },
       { portefeuille: 'finance', enveloppe: 400_000 },
-      { portefeuille: 'data', enveloppe: 600_000, tj: 800 },
+      { portefeuille: 'data', enveloppe: 600_000 },
       { portefeuille: 'socle' },
     ],
-  })
+  }))
 
 /** Les 20 initiatives de la démonstration (2 reliquats engagés, 18 nouvelles demandes), avec leurs liens `depend_de`. */
 export const initiatives2027 = (): Initiative[] =>
@@ -68,7 +77,7 @@ export const DEPENDANCES_2027: Readonly<Record<string, readonly string[]>> = Obj
 
 // --- Calcul de la campagne à partir de la fixture (ce que fait la requête de l'application) ---
 
-import { capacitesDesEquipes, contexteMontants, montantsInitiative, type CapaciteParTrimestre, type Equipe, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice, type Exercice as ExerciceType, type LigneCampagne, type SyntheseExercice } from '../../src/index.ts'
+import { capacitesDesEquipes, contexteMontants, montantsInitiative, type CapaciteParTrimestre, type Equipe, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice, type ExerciceCalcul as ExerciceType, type LigneCampagne, type SyntheseExercice } from '../../src/index.ts'
 
 export const CODES_PORTEFEUILLES = ['digital', 'finance', 'data', 'socle'] as const
 
@@ -76,21 +85,25 @@ export const CODES_PORTEFEUILLES = ['digital', 'finance', 'data', 'socle'] as co
 export const lignesCampagne = (
   exercice: ExerciceType = exercice2027(), initiatives: readonly Initiative[] = initiatives2027(), lots: Readonly<Record<string, number>> = {},
 ): LigneCampagne[] =>
-  initiatives.map((i) => ({
-    initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite,
-    dependances: i.liens.filter((l) => l.type === 'depend_de').map((l) => l.cible),
-    lotsActifs: lots[i.id] ?? 0,
-    montants: montantsInitiative(i, contexteMontants(exercice, i.portefeuille)),
-  }))
+  initiatives.map((i) => {
+    const ctx = contexteMontants(exercice, i.portefeuille, i.equipe)
+    return {
+      initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite,
+      dependances: i.liens.filter((l) => l.type === 'depend_de').map((l) => l.cible),
+      lotsActifs: lots[i.id] ?? 0,
+      tjInterne: ctx.tj,
+      montants: montantsInitiative(i, ctx),
+    }
+  })
 
 /** Les équipes du Paramétrage de la démonstration : capacité staffée 12 / 4 / 5 / 5 ETP (26 au total), sans période. */
 export const EQUIPES_2027: readonly Equipe[] = [
-  { code: 'dig_front', libelle: 'Digital front', portefeuille: 'digital', personnes: 8, active: true },
-  { code: 'dig_mobile', libelle: 'Digital mobile', portefeuille: 'digital', personnes: 4, active: true },
-  { code: 'fin', libelle: 'Finance', portefeuille: 'finance', personnes: 4, active: true },
-  { code: 'dat', libelle: 'Data', portefeuille: 'data', personnes: 5, active: true },
-  { code: 'soc', libelle: 'Socle', portefeuille: 'socle', personnes: 5, active: true },
-  { code: 'dig_ancienne', libelle: 'Ancienne équipe', portefeuille: 'digital', personnes: 3, active: false },
+  { code: 'dig_front', libelle: 'Digital front', portefeuille: 'digital', personnes: 8, active: true, tjmInterne: null, tjmExterne: null },
+  { code: 'dig_mobile', libelle: 'Digital mobile', portefeuille: 'digital', personnes: 4, active: true, tjmInterne: null, tjmExterne: null },
+  { code: 'fin', libelle: 'Finance', portefeuille: 'finance', personnes: 4, active: true, tjmInterne: null, tjmExterne: null },
+  { code: 'dat', libelle: 'Data', portefeuille: 'data', personnes: 5, active: true, tjmInterne: null, tjmExterne: null },
+  { code: 'soc', libelle: 'Socle', portefeuille: 'socle', personnes: 5, active: true, tjmInterne: null, tjmExterne: null },
+  { code: 'dig_ancienne', libelle: 'Ancienne équipe', portefeuille: 'digital', personnes: 3, active: false, tjmInterne: null, tjmExterne: null },
 ]
 
 /** La capacité staffée par trimestre de la démonstration (ce que l'application déduit des équipes). */
@@ -122,5 +135,5 @@ import { ligneHorizon, type LigneHorizon } from '../../src/index.ts'
 /** Lignes de campagne avec l'horizon de huit trimestres (la requête de l'application les assemble de même). */
 export const lignesHorizon = (exercice: ExerciceType = exercice2027(), initiatives: readonly Initiative[] = initiatives2027(), lots: Readonly<Record<string, number>> = {}): LigneHorizon[] => {
   const lignes = lignesCampagne(exercice, initiatives, lots)
-  return lignes.map((l, k) => ligneHorizon(l, initiatives[k] as Initiative, contexteMontants(exercice, l.portefeuille)))
+  return lignes.map((l, k) => ligneHorizon(l, initiatives[k] as Initiative, contexteMontants(exercice, l.portefeuille, (initiatives[k] as Initiative).equipe)))
 }

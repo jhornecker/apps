@@ -3,7 +3,7 @@ import { CodeParametre } from './codes.ts'
 import { CampagneId, ExerciceId, IniId } from './id.ts'
 import { Etp, MontantEuros, MontantSigne, NatureCampagne, NatureRun, Pourcentage, type RunInitiative } from './budget.ts'
 import { arrondi2 } from './capacite.ts'
-import { tjDuPortefeuille } from './budget-exercice.ts'
+import { tjDuPortefeuille, type ExerciceCalcul } from './budget-exercice.ts'
 import { capaciteMaximale, capaciteSurTrimestres, SANS_CAPACITE, type CapaciteParTrimestre } from './capacite-staffee.ts'
 import { TRIMESTRES_HORIZON, trimestresHorizon, type ContexteMontants, type InitiativeMontants, type TrimestreHorizon } from './budget-montants.ts'
 import { estDatee, perimetre, type LigneCampagne, type PerimetreCampagne } from './budget-campagne.ts'
@@ -413,7 +413,7 @@ const habiller = (b: SerieBrute, trimestres: readonly Trimestre[], plafondPct: n
  * (`capacites`, LLD exercice-budgetaire § 2.2) ; le total compare à la somme des portefeuilles.
  */
 export const seriesCharge = (
-  lignes: readonly LigneHorizon[], exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours'>, codes: readonly string[], trimestres: readonly Trimestre[],
+  lignes: readonly LigneHorizon[], exercice: Pick<ExerciceCalcul, 'tjm' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours'>, codes: readonly string[], trimestres: readonly Trimestre[],
   avecProjetees = false, capacites: CapaciteParTrimestre = SANS_CAPACITE,
 ): { readonly series: SerieCharge[]; readonly total: SerieCharge } => {
   const sur = (code: string | null): (number | null)[] => {
@@ -428,8 +428,8 @@ export const seriesCharge = (
   const series = codes.map((c) => habiller(serieBrute(lignes, c, sur(c), avecProjetees), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, tjDuPortefeuille(exercice, c)))
   // RG-PAR-03 : une série « sans portefeuille » (capacité nulle) quand une retenue datée n'a pas de portefeuille de l'exercice : Σ séries = total.
   const sans = (l: LigneHorizon): boolean => l.portefeuille === null || !codes.includes(l.portefeuille)
-  if (datees(lignes).some(sans)) series.push(habiller(serieBrute(lignes, null, trimestres.map(() => null), avecProjetees, sans), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne))
-  const brut = habiller(serieBrute(lignes, null, sur(null), avecProjetees), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne)
+  if (datees(lignes).some(sans)) series.push(habiller(serieBrute(lignes, null, trimestres.map(() => null), avecProjetees, sans), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjm.global.interne))
+  const brut = habiller(serieBrute(lignes, null, sur(null), avecProjetees), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjm.global.interne)
   // RG-PER-12 : le total d'un trimestre est la somme des arrondis des séries (sans portefeuille comprise), pas l'arrondi de la somme.
   const total = {
     ...brut,

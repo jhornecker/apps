@@ -17,7 +17,7 @@ describe('ecartMontantBudget : la règle unique du dépassement', () => {
 // Signal orange (15 déc.) : l'arbitré tient dans l'enveloppe, mais à consommation identique l'atterrissage la dépasse.
 const K = 1_000
 const cadreMono = (enveloppe: number): CadrePeriode => ({
-  exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois: 1, portefeuilles: [{ portefeuille: 'dig', enveloppe: enveloppe * K, tj: null }] as CadrePeriode['exercice']['portefeuilles'], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }] },
+  exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois: 1, portefeuilles: [{ portefeuille: 'dig', enveloppe: enveloppe * K }] as CadrePeriode['exercice']['portefeuilles'], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }] },
   disponible: enveloppe * K, reserve: 0, runExistant: 0, bilans: {},
 })
 const ligneRetenue = (conso: number[]): LignePeriode => ({

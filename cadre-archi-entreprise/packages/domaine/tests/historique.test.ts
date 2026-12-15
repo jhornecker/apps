@@ -11,8 +11,8 @@ const transition = (avant: Objet, apres: Objet, extra: Partial<TransitionObjet> 
   instant: '2027-01-09T11:04:00.000Z', auteur: 'c.lemaire', horsApplication: false, note: null, avant, apres, ...extra,
 })
 const PORTEFEUILLES = (data: number, digital: number) => [
-  { portefeuille: 'data', enveloppe: data, tj: 700 },
-  { portefeuille: 'digital', enveloppe: digital, tj: 700 },
+  { portefeuille: 'data', enveloppe: data },
+  { portefeuille: 'digital', enveloppe: digital },
 ]
 
 describe('NoteModification : source (UX-E13-L3)', () => {
@@ -102,11 +102,19 @@ describe('RG-HIS-02 et RG-HIS-03 : changements suivis', () => {
       { champ: 'enveloppe', cle: 'digital', avant: 900_000, apres: 950_000 },
     ])
   })
-  it('portefeuille ajouté : une ligne tj, les sous-champs nuls des deux côtés ne font pas de ligne ; retiré : apres nul', () => {
+  it('portefeuille ajouté : une ligne d\'enveloppe, les sous-champs nuls des deux côtés ne font pas de ligne ; retiré : apres nul', () => {
     const avant = exe({ portefeuilles: PORTEFEUILLES(600_000, 900_000) })
-    const apres = exe({ portefeuilles: [...PORTEFEUILLES(600_000, 900_000), { portefeuille: 'socle', enveloppe: null, tj: 650 }] })
-    expect(changementsSuivis('exercice', avant, apres)).toEqual([{ champ: 'tj', cle: 'socle', avant: null, apres: 650 }])
-    expect(changementsSuivis('exercice', apres, avant)).toEqual([{ champ: 'tj', cle: 'socle', avant: 650, apres: null }])
+    const apres = exe({ portefeuilles: [...PORTEFEUILLES(600_000, 900_000), { portefeuille: 'socle', enveloppe: 200_000 }] })
+    expect(changementsSuivis('exercice', avant, apres)).toEqual([{ champ: 'enveloppe', cle: 'socle', avant: null, apres: 200_000 }])
+    expect(changementsSuivis('exercice', apres, avant)).toEqual([{ champ: 'enveloppe', cle: 'socle', avant: 200_000, apres: null }])
+    const sansValeur = exe({ portefeuilles: [...PORTEFEUILLES(600_000, 900_000), { portefeuille: 'socle', enveloppe: null }] })
+    expect(changementsSuivis('exercice', avant, sansValeur)).toEqual([])
+  })
+  it('la photo des TJM (tjmFige) est un champ suivi : posée par la clôture, retirée par « hériter du Paramétrage »', () => {
+    const avant = exe()
+    const apres = exe({ tjmFige: { global: { interne: 700, externe: null }, portefeuilles: {}, equipes: {}, le: '2027-12-31T10:00:00.000Z', raison: 'cloture' } })
+    expect(changementsSuivis('exercice', avant, apres).map((c) => c.champ)).toEqual(['tjmFige'])
+    expect(changementsSuivis('exercice', apres, avant).map((c) => c.champ)).toEqual(['tjmFige'])
   })
   it('transverses d\'exercice : une ligne par code et sous-champ (pourcentage, capacité, active)', () => {
     const avant = exe()

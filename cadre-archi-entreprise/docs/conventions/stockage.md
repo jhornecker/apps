@@ -65,6 +65,12 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - L'index se reconstruit entièrement au démarrage et via la commande `Reindexer` ; il n'est jamais la source de vérité.
 - Navigation : fiche = objet + voisins directs (liens sortants et entrants) ; parcours longs uniquement dans des vues nommées (Flash, matrice des gaps, ADR en attente).
 
+## TJM interne et externe dans le Paramétrage (UX-E34, LLD `docs/lld/tjm-parametrage.md`)
+
+- `parametrage/portefeuilles.yaml` gagne la clé `tjm: { interne, externe }` (interne 700 par défaut, externe omis tant qu'il n'est pas saisi) et, sur chaque entrée de `portefeuilles` et d'`equipes`, `tjm_interne` et `tjm_externe` (**omis tant qu'ils sont nuls** : la valeur vide hérite). Même file d'écriture que les portefeuilles et les équipes ; port `EcrivainTjm` (valeur nulle : clé retirée du fichier, reste du fichier intact). Pas d'historique de version (règle de `parametrage/`).
+- `exercices/EXE-AAAA.md` : `tj_interne` et `portefeuilles[].tj` n'existent plus ; la clé `tjm_fige` (`{ global, portefeuilles, equipes, le, raison }`, omise tant qu'elle est nulle) s'écrit après `cout_integration_etp_jours`. Elle est posée par la clôture de l'exercice (`raison: cloture`, dans la même écriture) et par la conversion (`raison: conversion`) ; N+1 naît sans elle et hérite du Paramétrage. Historique : `tjmFige` est un champ suivi (`CHAMPS_SUIVIS`). Note d'écriture `heriterTjmExercice` (retire la photo d'un exercice ouvert).
+- Lecture tolérante et étape de migration `tjm_parametrage` : lots suivants (adaptateur fichiers).
+
 ## Passage d'exercice (UX-E04-F10)
 
 - Aucune migration. `exercice.reprise` (`{ depuis, runExistantReconduit, runBascule[] }`) est nul par défaut et **omis du fichier** ; il trace l'exercice d'origine et le run basculé. Il est suivi par l'historique.

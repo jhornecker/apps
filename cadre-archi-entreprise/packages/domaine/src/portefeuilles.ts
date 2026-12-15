@@ -6,6 +6,7 @@ import { ParametrageAdherences } from './adherences.ts'
 import { PLAFOND_P1_PAR_DEFAUT } from './priorisation.ts'
 import { champsCapacitePortefeuille, EquipeTransverse, ParametresCaf } from './capacite.ts'
 import { Equipe } from './equipes.ts'
+import { Tjm, TjmGlobal } from './tjm.ts'
 
 export { CodeParametre } from './codes.ts'
 
@@ -20,6 +21,9 @@ export const Portefeuille = z.object({
   /** Instance qui arbitre : un ID d'instance (`INS-NN`), résolu en lien à la lecture (`lirePortefeuilles`) ; tout autre texte est affiché tel quel. */
   instance: z.string().trim().min(1).max(40).nullable().default(null),
   plafondP1: z.number().int().min(0).nullable().default(null),
+  /** TJM propres du portefeuille (UX-E34) : nul = hérite du global. */
+  tjmInterne: Tjm.nullable().default(null),
+  tjmExterne: Tjm.nullable().default(null),
   /** Extension Capacité (L5-E01) : enveloppe de squads, gabarits, % d'accompagnement par défaut. Jamais rendus tant qu'elle est inactive. */
   ...champsCapacitePortefeuille,
 })
@@ -37,6 +41,8 @@ export const ParametragePortefeuilles = z
     horizonMois: z.number().int().min(1).max(120).default(24),
     /** Plafond de P1 de tout portefeuille qui n'a pas le sien (L4-E05, défaut 10). */
     plafondP1: z.number().int().min(0).default(PLAFOND_P1_PAR_DEFAUT),
+    /** TJM moyens du client (UX-E34) : interne requis (700 par défaut), externe nul = non renseigné. */
+    tjm: TjmGlobal.prefault({}),
     portefeuilles: z.array(Portefeuille).max(100).default([]),
     /** Cycle de validation (L4-E10) : complexités et portes A et B (noms, attendus, issues, instance, prérequis). */
     complexites: ParametrageValidation.shape.complexites,

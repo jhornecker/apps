@@ -6,6 +6,7 @@ import { Trimestre } from './consolidation.ts'
 import { trimestresDeExercice, type AnneeExercice } from './budget.ts'
 import { FonctionTransverse, type Exercice, type ParametresPortefeuilleExercice } from './objets/exercice.ts'
 import type { ContexteMontants } from './budget-montants.ts'
+import { TjmResolu, tjmInterne, resoudreTjm, type TjmDesNiveaux } from './tjm.ts'
 
 // Règles de l'exercice budgétaire (UX-E04-F01, RG-EXE-00 à 10) : disponible, réserve, enveloppes par portefeuille, TJ, capacités,
 // alertes. Fonctions pures. Montants en euros, non arrondis. « Cadre alerte, ne bloque jamais ».
@@ -13,12 +14,20 @@ import type { ContexteMontants } from './budget-montants.ts'
 // Décision du porteur (V1-4) : le run existant est **global** ; le run nouveau d'un portefeuille est calculé (F02 RG-BUD-20) et se
 // défalque de l'enveloppe du portefeuille, jamais du run existant.
 
-type SurExercice = Pick<Exercice, 'annee' | 'debutMois' | 'enveloppe' | 'fraisStructure' | 'runExistant' | 'tjInterne' | 'joursProductifsEtpAn' | 'accompagnementExternePct' | 'transverses'> & {
-  /** Seuls l'enveloppe totale et le TJ des portefeuilles servent ici : les lignes CAPEX / OPEX (UX-E04-F21) n'entrent pas dans ces règles. */
-  readonly portefeuilles: readonly Pick<ParametresPortefeuilleExercice, 'portefeuille' | 'enveloppe' | 'tj'>[]
+type SurExercice = Pick<Exercice, 'annee' | 'debutMois' | 'enveloppe' | 'fraisStructure' | 'runExistant' | 'joursProductifsEtpAn' | 'accompagnementExternePct' | 'transverses'> & {
+  /** Seule l'enveloppe totale des portefeuilles sert ici : les lignes CAPEX / OPEX (UX-E04-F21) n'entrent pas dans ces règles. */
+  readonly portefeuilles: readonly Pick<ParametresPortefeuilleExercice, 'portefeuille' | 'enveloppe'>[]
   readonly id: Exercice['id']
   readonly reprise?: Exercice['reprise']
+  /** TJM des trois niveaux : le Paramétrage courant, ou la photo de l'exercice (RG-TJM-04). */
+  readonly tjm: TjmDesNiveaux
 }
+
+/**
+ * Exercice prêt au calcul (UX-E34) : l'exercice et les TJM qui s'appliquent à lui (`tjmDeLExercice`). Construit par l'application
+ * (`exerciceCalcul`) ; remplace tout `Pick<Exercice, 'tjInterne' | 'portefeuilles'>` d'avant.
+ */
+export type ExerciceCalcul = Exercice & { readonly tjm: TjmDesNiveaux }
 
 export const DetailDisponible = z.strictObject({
   enveloppe: z.number().nullable(),
@@ -39,7 +48,10 @@ export const LignePortefeuilleExercice = z.strictObject({
   runNouveau: z.number(),
   /** `reference − runNouveau`. */
   referenceApresRun: z.number().nullable(),
+  /** TJ interne résolu au niveau du portefeuille (RG-TJM-03). */
   tjEffectif: z.number(),
+  /** Les deux TJM résolus du portefeuille, avec leur origine ; l'externe est nul tant que le global n'est pas saisi. */
+  tjm: z.strictObject({ interne: TjmResolu, externe: TjmResolu.nullable() }),
   capaciteEtp: z.number().nullable(),
   reliquatsEngages: z.number(),
 })
@@ -112,8 +124,8 @@ export const referencePortefeuille = (e: Pick<SurExercice, 'portefeuilles'>, cod
   return enveloppe === null ? { reference: reserve, surReserve: true } : { reference: enveloppe, surReserve: false }
 }
 
-/** RG-EXE-05 : TJ du portefeuille, sinon le TJ global. */
-export const tjDuPortefeuille = (e: Pick<SurExercice, 'portefeuilles' | 'tjInterne'>, code: string): number => e.portefeuilles.find((p) => p.portefeuille === code)?.tj ?? e.tjInterne
+/** RG-EXE-05 (UX-E34) : TJ interne du portefeuille, sinon le global ; l'équipe n'intervient pas à ce niveau. */
+export const tjDuPortefeuille = (e: Pick<SurExercice, 'tjm'>, code: string): number => tjmInterne(e.tjm, { portefeuille: code }).valeur
 
 /** RG-EXE-06 : jours productifs d'un trimestre = jours par ETP et par an ÷ 4. */
 export const joursProductifsTrimestre = (e: Pick<SurExercice, 'joursProductifsEtpAn'>): number => e.joursProductifsEtpAn / 4
@@ -166,6 +178,7 @@ export const syntheseExercice = (e: SurExercice, entree: EntreeSynthese): Synthe
       runNouveau,
       referenceApresRun: reference === null ? null : reference - runNouveau,
       tjEffectif: tjDuPortefeuille(e, code),
+      tjm: { interne: tjmInterne(e.tjm, { portefeuille: code }), externe: resoudreTjm(e.tjm, { portefeuille: code }, 'externe') },
       // Repère de l'exercice : moyenne des quatre trimestres de la capacité staffée (équipes du Paramétrage), jamais saisie.
       capaciteEtp: capaciteMoyenne(entree.capacites ?? SANS_CAPACITE, code, trimestresDeLExercice(e)),
       reliquatsEngages: entree.reliquatsParPortefeuille[code] ?? 0,
@@ -183,13 +196,16 @@ export const syntheseExercice = (e: SurExercice, entree: EntreeSynthese): Synthe
   }
 }
 
-/** Contexte de calcul des montants d'une initiative : TJ de son portefeuille (nul : global), TJ global pour les transverses. */
-export const contexteMontants = (e: SurExercice, portefeuille: string | null): ContexteMontants => ({
+/**
+ * Contexte de calcul des montants d'une initiative : TJ interne résolu pour son portefeuille et son équipe (RG-TJM-01 à 03), TJ interne **global** pour les
+ * transverses (RG-BUD-14).
+ */
+export const contexteMontants = (e: SurExercice, portefeuille: string | null, equipe: string | null): ContexteMontants => ({
   exercice: e.id,
   trimestres: quatre(trimestresDeLExercice(e)),
   accompagnementExternePct: e.accompagnementExternePct,
-  tj: portefeuille === null ? e.tjInterne : tjDuPortefeuille(e, portefeuille),
-  tjTransverse: e.tjInterne,
+  tj: tjmInterne(e.tjm, { portefeuille, equipe }).valeur,
+  tjTransverse: e.tjm.global.interne,
   joursProductifsTrimestre: joursProductifsTrimestre(e),
   transverses: transversesActives(e),
   ...((e.reprise ?? null) === null ? {} : { runAnterieurAuGlobal: true }),

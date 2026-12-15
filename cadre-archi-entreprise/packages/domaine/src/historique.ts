@@ -96,7 +96,7 @@ export type LigneHistorique = z.infer<typeof LigneHistorique>
 export const CHAMPS_SUIVIS = {
   initiative: ['priorite', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'],
   exercice: [
-    'statut', 'enveloppe', 'enveloppeLignes', 'ventilation', 'fraisStructure', 'runExistant', 'tjInterne', 'joursProductifsEtpAn', 'accompagnementExternePct',
+    'statut', 'enveloppe', 'enveloppeLignes', 'ventilation', 'fraisStructure', 'runExistant', 'tjmFige', 'joursProductifsEtpAn', 'accompagnementExternePct',
     'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses', 'reprise', 'campagnes',
   ],
 } as const

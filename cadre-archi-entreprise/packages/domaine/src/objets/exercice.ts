@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { ExerciceId, IniId } from '../id.ts'
 import { CodeParametre } from '../codes.ts'
-import { AnneeExercice, DebutExercice, enveloppeCoherente, EtatCampagne, Etp, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage, Tj } from '../budget.ts'
+import { AnneeExercice, DebutExercice, enveloppeCoherente, EtatCampagne, Etp, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage } from '../budget.ts'
+import { InstantaneTjm } from '../tjm.ts'
 import { ClotureCampagne } from '../budget-bilan.ts'
 import { champsCommuns } from './commun.ts'
 
@@ -19,8 +20,6 @@ export const ParametresPortefeuilleExercice = z.strictObject({
   enveloppe: MontantEuros.nullable().default(null),
   /** UX-E04-F21 : lignes CAPEX / OPEX de l'enveloppe (le total stocké en est la somme) ; omises du fichier tant qu'elles sont vides. */
   enveloppeLignes: z.array(LigneEnveloppe).max(MAX_LIGNES_ENVELOPPE).default([]),
-  /** Nul : TJ global. */
-  tj: Tj.nullable().default(null),
   // La capacité interne en ETP n'est plus saisie ici (LLD exercice-budgetaire § 2.2) : elle se déduit des équipes du Paramétrage (`capacite-staffee.ts`).
   // Une clé `capacite_etp` d'un fichier d'avant est ignorée à la lecture (adaptateur `fichiers`) et n'est plus écrite.
 })
@@ -99,7 +98,8 @@ export const Exercice = z
     /** Run existant, **global** (centralisé) : le seul run existant du modèle, aucune ligne par portefeuille. Dont run induit de N-1 (rempli par F10). */
     runExistant: MontantEuros.nullable().default(null),
     // TJ et capacités
-    tjInterne: Tj.default(700),
+    /** Photo des TJM (UX-E34) : posée par la clôture de l'exercice et par la conversion ; nulle = l'exercice hérite du Paramétrage. Omise du fichier tant qu'elle est nulle. */
+    tjmFige: InstantaneTjm.nullable().default(null),
     joursProductifsEtpAn: z.number().int().min(1).max(366).default(200),
     // Accompagnement et lissage ; nom distinct de `accompagnementPct` (L5-E01, « faire faire »)
     accompagnementExternePct: Pourcentage.default(15),

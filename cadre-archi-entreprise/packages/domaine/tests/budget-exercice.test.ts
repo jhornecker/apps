@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
-  Exercice, alertesExercice, contexteMontants, detailDisponible, exerciceCoherent, idExercice, joursProductifsTrimestre, referencePortefeuille,
+  Exercice, type ExerciceCalcul, alertesExercice, contexteMontants, detailDisponible, exerciceCoherent, idExercice, joursProductifsTrimestre, referencePortefeuille,
   reserveNonAffectee, sommeEnveloppesPortefeuilles, syntheseExercice, tjDuPortefeuille, transversesActives, trimestresDeLExercice,
 } from '../src/index.ts'
 import { EXERCICE } from './fixtures/exemples.ts'
 
-const base = Exercice.parse({
+const exe = Exercice.parse({
   ...EXERCICE,
   portefeuilles: [
     { portefeuille: 'digital', enveloppe: 900_000 },
-    { portefeuille: 'finance', enveloppe: 400_000, tj: 650 },
-    { portefeuille: 'data', enveloppe: 600_000, tj: 750 },
+    { portefeuille: 'finance', enveloppe: 400_000 },
+    { portefeuille: 'data', enveloppe: 600_000 },
     { portefeuille: 'socle' },
   ],
 })
+// Mêmes TJ qu'avant la conversion : global 700, finance 650, data 750 (aucun chiffre ne change).
+const base: ExerciceCalcul = { ...exe, tjm: { global: { interne: 700, externe: null }, portefeuilles: { finance: { interne: 650, externe: null }, data: { interne: 750, externe: null } }, equipes: {} } }
 const CODES = ['digital', 'finance', 'data', 'socle']
 
 describe('RG-EXE : disponible, réserve, enveloppes', () => {
@@ -31,14 +33,14 @@ describe('RG-EXE : disponible, réserve, enveloppes', () => {
   })
 
   it('réserve négative et alerte de dépassement sans erreur', () => {
-    const e = Exercice.parse({ ...base, portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_300_000 }, { portefeuille: 'data', enveloppe: 1_000_000 }] })
+    const e = ({ ...base, portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_300_000 }, { portefeuille: 'data', enveloppe: 1_000_000 }] })
     expect(sommeEnveloppesPortefeuilles(e)).toBe(2_300_000)
     expect(reserveNonAffectee(2_205_000, e)).toBe(-95_000)
     expect(alertesExercice(e, 2_205_000, ['digital', 'data'])).toEqual([{ code: 'enveloppes_depassent_disponible', somme: 2_300_000, disponible: 2_205_000 }])
   })
 
   it('enveloppe nulle : disponible et réserve nuls, aucune alerte de dépassement', () => {
-    const e = Exercice.parse({ ...base, enveloppe: null })
+    const e = ({ ...base, enveloppe: null })
     const d = detailDisponible(e, 100)
     expect(d.disponible).toBeNull()
     expect(reserveNonAffectee(d.disponible, e)).toBeNull()
@@ -84,7 +86,7 @@ describe('RG-EXE : TJ, capacités, trimestres, transverses', () => {
   })
 
   it('transverses inactives exclues', () => {
-    const e = Exercice.parse({ ...base, transverses: [{ code: 'architecture', pourcentage: 5 }, { code: 'pmo', pourcentage: 2, active: false }] })
+    const e = Exercice.parse({ ...exe, transverses: [{ code: 'architecture', pourcentage: 5 }, { code: 'pmo', pourcentage: 2, active: false }] })
     expect(transversesActives(e).map((t) => t.code)).toEqual(['architecture'])
   })
 
@@ -101,7 +103,7 @@ describe('synthèse : le run nouveau se défalque de l’enveloppe du portefeuil
     expect(s.detail.disponible).toBe(2_205_000)
     expect(s.detail.runExistant).toBe(2_600_000)
     expect(s.reserve).toBe(305_000)
-    expect(s.portefeuilles.find((p) => p.portefeuille === 'digital')).toMatchObject({ enveloppe: 900_000, reference: 900_000, runNouveau: 85_000, referenceApresRun: 815_000, tjEffectif: 700, capaciteEtp: 9, reliquatsEngages: 445_000 })
+    expect(s.portefeuilles.find((p) => p.portefeuille === 'digital')).toMatchObject({ enveloppe: 900_000, reference: 900_000, runNouveau: 85_000, referenceApresRun: 815_000, tjEffectif: 700, tjm: { interne: { valeur: 700, origine: 'global' }, externe: null }, capaciteEtp: 9, reliquatsEngages: 445_000 })
     expect(s.portefeuilles.find((p) => p.portefeuille === 'socle')).toMatchObject({ enveloppe: null, surReserve: true, reference: 305_000, referenceApresRun: 305_000 })
     expect(s.portefeuilles.map((p) => p.portefeuille)).toEqual(CODES)
     expect(s.joursProductifsTrimestre).toBe(50)
@@ -110,13 +112,20 @@ describe('synthèse : le run nouveau se défalque de l’enveloppe du portefeuil
   })
 
   it('enveloppe nulle : référence nulle sur réserve', () => {
-    const e = Exercice.parse({ ...base, enveloppe: null })
+    const e = ({ ...base, enveloppe: null })
     const s = syntheseExercice(e, { reliquatsEngages: 0, reliquatsParPortefeuille: {}, runNouveauParPortefeuille: {}, codesConnus: CODES })
     expect(s.detail.disponible).toBeNull()
     expect(s.portefeuilles.find((p) => p.portefeuille === 'socle')).toMatchObject({ reference: null, referenceApresRun: null })
   })
 
+  it('contexte de montants : l\'équipe de l\'initiative l\'emporte, le TJ transverse reste le global', () => {
+    const avecEquipe: ExerciceCalcul = { ...base, tjm: { ...base.tjm, equipes: { dat_offshore: { interne: 520, externe: null, portefeuille: 'data' } } } }
+    expect(contexteMontants(avecEquipe, 'data', 'dat_offshore')).toMatchObject({ tj: 520, tjTransverse: 700 })
+    expect(contexteMontants(avecEquipe, 'data', 'equipe_inconnue').tj).toBe(750)
+    expect(contexteMontants(base, null, null).tj).toBe(700)
+  })
+
   it('contexte de montants', () => {
-    expect(contexteMontants(base, 'data')).toMatchObject({ exercice: 'EXE-2027', tj: 750, tjTransverse: 700, accompagnementExternePct: 15, joursProductifsTrimestre: 50 })
+    expect(contexteMontants(base, 'data', null)).toMatchObject({ exercice: 'EXE-2027', tj: 750, tjTransverse: 700, accompagnementExternePct: 15, joursProductifsTrimestre: 50 })
   })
 })
