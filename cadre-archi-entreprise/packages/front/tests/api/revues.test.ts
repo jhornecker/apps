@@ -42,3 +42,14 @@ describe('client revues d\'engagement', () => {
     ])
   })
 })
+
+describe('client revues : critères libres et rattachement (UX-E36)', () => {
+  it('envoie les trois commandes par leur nom', async () => {
+    const t = transportMemoire()
+    const api = creerApiRevues(t)
+    await api.definirCriteresDecision({ decision: 'DEC-1', criteres: [{ libelle: 'Coût' }] })
+    await api.rouvrirDecision({ decision: 'DEC-1', motif: 'fait nouveau' })
+    await api.rattacherDecisionRevue({ decision: 'DEC-1', id: 'INI-1', revue: 'INI-1-E2' })
+    expect(t.appels.map((a) => a.chemin)).toEqual(['commandes/definirCriteresDecision', 'commandes/rouvrirDecision', 'commandes/rattacherDecisionRevue'])
+  })
+})

@@ -7,7 +7,7 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import { lireMontantK, prevuEffectif, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
 
 /**
- * SIMULÉ (maquette UX-E36) : moduler les trimestres restants pour rattraper un dépassement projeté. Le budget de l'année ne change pas ;
+ * UX-E36 : moduler les trimestres restants pour rattraper un dépassement projeté. Le budget de l'année ne change pas ;
  * un trimestre avec relevé est figé. L'atterrissage se recalcule à la frappe, en k€ ; le message passe du rouge au vert quand l'écart est nul.
  */
 const props = defineProps<{ trimestres: readonly TrimestreAtterrissage[]; budget: number; ecartInitial: number }>()

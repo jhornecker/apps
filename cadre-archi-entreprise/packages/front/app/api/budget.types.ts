@@ -170,6 +170,25 @@ export type ComplementsInitiativeApi = {
 }
 export type LigneSousEnveloppesApi = { ligne: 'capex' | 'opex' | 'total_nature' | 'interne' | 'externe' | 'total_realisation' | 'accompagnement'; total: number; anterieur: number; exercice: number; report: number }
 export type BornesApi = { debut: string; fin: string }
+// --- Consommé et atterrissage d'une initiative (UX-E36) : réponses de `GET /budget/initiatives/:id/landing`, rien n'est recalculé ici ---
+
+export type GesteAtterrissageApi = { permis: boolean; raison: string | null }
+export type LigneAtterrissageApi = { trimestre: string; prevu: number; module: number | null; consomme: number | null; ecart: number | null; etat: 'clos' | 'en_cours' | 'a_venir' }
+export type RallongeAtterrissageApi = {
+  decision: string; statut: string; montant: number; capex: number; opex: number; justification: string; demandeLe: string; demandePar: string; budgetSiAccordee: number
+}
+export type LectureAtterrissageApi = {
+  budget: number; consomme: number; atterrissage: number; ecart: number; releves: number; restants: number; finProjetee: string | null
+  trimestres: readonly LigneAtterrissageApi[]
+  dernierReleve: { trimestre: string; euros: number; le: string; par: string } | null
+  etaler: { proposition: Readonly<Record<string, number>>; nonAbsorbe: number } | null
+  trimestreCourant: string
+  rallonge: RallongeAtterrissageApi | null
+  gestes: { relever: GesteAtterrissageApi; moduler: GesteAtterrissageApi; demanderRallonge: GesteAtterrissageApi; retirerRallonge: GesteAtterrissageApi }
+}
+export type LigneSuiviConsommeApi = { portefeuille: string; initiatives: number; enDepassement: number; depassement: number; marge: number }
+export type SuiviConsommeApi = { exercice: string | null; portefeuilles: readonly LigneSuiviConsommeApi[]; total: Omit<LigneSuiviConsommeApi, 'portefeuille'> }
+
 export type LectureMontantsInitiativeApi = { montants: MontantsInitiativeApi; empreinte: string; complements: ComplementsInitiativeApi }
 
 // --- Snapshots, comparaison et arbitrages (UX-E04-F04) : réponses de `GET /budget/*`, jamais recalculées ici ---

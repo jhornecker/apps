@@ -190,7 +190,7 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
   const decideur = { utilisateur: () => ({ id: 'c.bernard', roles: ['decideur'] as const }) }
   const rouverte = await jouer('rouvrirPorte', { decision: 'DEC-014', motif: 'Le périmètre de l\'opportunité a été revu avec le métier : nouvelle demande au comité.' }) as { id?: string } | undefined
   if (rouverte?.id !== undefined) {
-    await jouer('definirOptionsDecision', { decision: rouverte.id, options: [{ titre: 'Confirmer l\'opportunité', resume: 'Opportunité confirmée avec le périmètre revu.', recommandee: true }] })
+    await jouer('definirOptionsDecision', { decision: rouverte.id, options: [{ titre: 'Confirmer l\'opportunité', resume: 'Opportunité confirmée avec le périmètre revu.', recommandee: true }, { titre: 'Ajourner', resume: 'Reporter la décision à la prochaine séance.', demande: { perimetre: { portee: 'initiative' }, ecart: { montant: null, dureeTrimestres: null } } }] })
     await jouer('soumettreDecision', { id: rouverte.id })
     const rendue = await routeur.appeler('POST', '/commandes/rendreDecisionRevue', { decision: rouverte.id, optionRetenue: 'O1', choix: 'valide', motif: 'Périmètre confirmé' }, decideur)
     if (rendue === undefined || rendue.statut >= 400) throw new Error(`scenario_maquette_revue_engagement: rendreDecisionRevue -> ${JSON.stringify(rendue?.corps)}`)

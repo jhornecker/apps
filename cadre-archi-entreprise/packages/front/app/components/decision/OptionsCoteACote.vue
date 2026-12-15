@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { OptionGesteApi } from '~/api/instances.types'
 import Pill from '~/components/socle/Pill.vue'
 import TexteAvecIds from '~/components/socle/TexteAvecIds.vue'
+import type { CritereDecisionApi, SaisieCritereApi } from '~/api/revues.types'
 import { LIGNES_EFFET, texteCellule, type LigneEffet } from '~/utils/geste-decision'
 
 /**
@@ -13,22 +14,29 @@ import { LIGNES_EFFET, texteCellule, type LigneEffet } from '~/utils/geste-decis
 const props = defineProps<{
   options: readonly OptionGesteApi[]; autres: readonly OptionGesteApi[]; choisie: string | null; figee: boolean; aujourdhui: Readonly<Partial<Record<LigneEffet, string>>>
   /** Fiche décision unique : ✕ pour retirer une option (jamais sous deux options) et « + Ajouter une option ». */ modifiable?: boolean
-  /** ADR : pas de lignes d'arbitrage (calendrier, budget, portefeuille…) ; les lignes d'architecture à la place. */ adr?: boolean
+  /** ADR : pas de lignes d'arbitrage (calendrier, budget, portefeuille…). Un ADR n'a que ses critères libres (UX-E36 Q3). */ adr?: boolean
+  /** Critères libres de la décision (ADR et arbitrage seulement), servis par le serveur ; absents pour une porte. */ criteres?: readonly CritereDecisionApi[]
+  /** Les critères existent pour ce type de décision (ADR, arbitrage). */ avecCriteres?: boolean
 }>()
-const emit = defineEmits<{ choisir: [id: string]; retirer: [id: string]; ajouter: []; recommander: [id: string] }>()
+const emit = defineEmits<{ choisir: [id: string]; retirer: [id: string]; ajouter: []; recommander: [id: string]; definirCriteres: [liste: SaisieCritereApi[]] }>()
 /** ADR : « accepte » seulement parmi les lignes calculées de l'arbitrage. */
 const lignesEffet = computed<readonly LigneEffet[]>(() => (props.adr === true ? ['accepte'] : LIGNES_EFFET))
-/** SIMULÉ : les lignes d'architecture d'un ADR (règles, technologies, applications, réversibilité) et les critères ajoutés ne sont pas servis ni enregistrés par le serveur. */
-/** SIMULÉ : valeurs d'exemple des lignes d'architecture, par rang d'option (le calcul serveur d'un ADR viendra avec sa LLD). */
-const valeurAdr = (l: string, rang: number): string => t(`geste_decision.options.valeur_adr.${l}.r${String(rang % 3)}`)
-const LIGNES_ADR = ['regles', 'technologies', 'applications', 'reversibilite'] as const
-const criteres = ref<string[]>([])
 const critere = ref('')
 const ouvrirCritere = ref(false)
-const ajouterCritere = (): void => { if (critere.value.trim() !== '') { criteres.value = [...criteres.value, critere.value.trim()]; critere.value = ''; ouvrirCritere.value = false } }
-declare const __MAQUETTE__: boolean | undefined
-/** Mentions « simulé » : seulement dans la maquette. */
-const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
+const saisies = computed<SaisieCritereApi[]>(() => (props.criteres ?? []).map((c) => ({ id: c.id, libelle: c.libelle, valeurs: { ...c.valeurs } })))
+const ajouterCritere = (): void => {
+  const libelle = critere.value.trim()
+  if (libelle === '') return
+  emit('definirCriteres', [...saisies.value, { libelle }])
+  critere.value = ''
+  ouvrirCritere.value = false
+}
+const retirerCritere = (id: string): void => emit('definirCriteres', saisies.value.filter((c) => c.id !== id))
+const valeurDe = (c: CritereDecisionApi, option: string): string => c.valeurs[option] ?? ''
+const saisirValeur = (c: CritereDecisionApi, option: string, texte: string): void => {
+  if (texte.trim() === valeurDe(c, option)) return
+  emit('definirCriteres', saisies.value.map((x) => (x.id === c.id ? { ...x, valeurs: { ...x.valeurs, [option]: texte.trim() } } : x)))
+}
 const retirable = computed(() => props.modifiable === true && !props.figee && props.options.length > 2)
 /** Lignes calculées par Cadre (pastille « Cadre ») ; « Ce qu'on accepte » est saisi. */
 const calculee = (l: LigneEffet): boolean => l !== 'accepte'
@@ -139,34 +147,6 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
               {{ o.resume === '' ? t('geste_decision.options.vide') : o.resume }}
             </td>
           </tr>
-          <template v-if="adr">
-            <tr
-              v-for="l in LIGNES_ADR"
-              :key="l"
-            >
-              <th
-                scope="row"
-                class="etiquette"
-              >
-                {{ t(`geste_decision.options.ligne_adr.${l}`) }}
-                <Pill
-                  couleur="brouillon"
-                  :libelle="t('geste_decision.options.cadre')"
-                />
-              </th>
-              <td class="auj">
-                {{ t('geste_decision.options.vide') }}
-              </td>
-              <td
-                v-for="o in options"
-                :key="o.id"
-                class="o"
-                :class="{ choisie: choisie === o.id }"
-              >
-                {{ valeurAdr(l, options.indexOf(o)) }}
-              </td>
-            </tr>
-          </template>
           <tr
             v-for="l in lignesEffet"
             :key="l"
@@ -204,14 +184,25 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
             </td>
           </tr>
           <tr
-            v-for="c in criteres"
-            :key="c"
+            v-for="c in criteres ?? []"
+            :key="c.id"
+            :data-testid="`critere-${c.id}`"
           >
             <th
               scope="row"
               class="etiquette"
             >
-              {{ c }}
+              {{ c.libelle }}
+              <button
+                v-if="modifiable && !figee"
+                type="button"
+                class="croix"
+                :aria-label="t('geste_decision.options.retirer_critere', { critere: c.libelle })"
+                :data-testid="`retirer-critere-${c.id}`"
+                @click="retirerCritere(c.id)"
+              >
+                {{ t('geste_decision.symbole.croix') }}
+              </button>
             </th>
             <td class="auj">
               {{ t('geste_decision.options.vide') }}
@@ -222,18 +213,24 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
               class="o"
               :class="{ choisie: choisie === o.id }"
             >
-              {{ t('geste_decision.options.a_renseigner') }}
+              <input
+                v-if="modifiable && !figee"
+                type="text"
+                class="champ"
+                maxlength="200"
+                :value="valeurDe(c, o.id)"
+                :aria-label="t('geste_decision.options.valeur_critere', { critere: c.libelle, option: o.titre })"
+                :placeholder="t('geste_decision.options.a_renseigner')"
+                :data-testid="`valeur-${c.id}-${o.id}`"
+                @change="saisirValeur(c, o.id, ($event.target as HTMLInputElement).value)"
+              >
+              <template v-else>
+                {{ valeurDe(c, o.id) === '' ? t('geste_decision.options.a_renseigner') : valeurDe(c, o.id) }}
+              </template>
             </td>
           </tr>
         </tbody>
       </table>
-      <p
-        v-if="adr && enMaquette"
-        class="aide"
-        data-testid="valeurs-adr-simulees"
-      >
-        {{ t('geste_decision.options.valeurs_adr_simulees') }}
-      </p>
     </div>
     <p
       v-if="modifiable && !figee"
@@ -248,6 +245,7 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
         {{ t('geste_decision.options.ajouter') }}
       </button>
       <button
+        v-if="avecCriteres"
         type="button"
         class="lien"
         data-testid="ajouter-critere"
@@ -273,10 +271,6 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
       <button type="submit">
         {{ t('geste_decision.options.ajouter_bouton') }}
       </button>
-      <span
-        v-if="enMaquette"
-        class="aide"
-      >{{ t('geste_decision.options.critere_simule') }}</span>
     </form>
     <p
       v-if="autres.length > 0"
