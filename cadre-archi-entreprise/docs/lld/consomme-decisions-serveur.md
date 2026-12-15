@@ -94,7 +94,7 @@ Options **calculées par le code** à la création (origine `calcul`) : `O1` « 
 
 ### 2.4 Rallonge accordée — Q1
 
-`CodeEffetOption` gagne `rallonge` (`EffetOption.montant`, `capex`, `opex` ; initiative requise). Au rendu de `O1`, **proposé** (Q1) : la rallonge relève le budget retenu de l'initiative :
+`CodeEffetOption` gagne `rallonge` (`EffetOption.montant`, `capex`, `opex` ; initiative requise). Au rendu de `O1`, **tranché** (Q1, porteur : « on augmente l'enveloppe ») : la rallonge relève le budget retenu de l'initiative :
 
 1. une sous-enveloppe « Rallonge DEC-NNN » est ajoutée **par nature** (CAPEX, OPEX ; source `interne`), marquée `rallonge: DecisionId` ; le coût demandé monte du montant ;
 2. si un coût alloué est posé, il monte du même montant par la **règle d'ajustement** (RG-AJU-01, jamais en dehors) ;
@@ -265,7 +265,7 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 
 ## 8. Questions ouvertes pour le porteur
 
-- **Q1 — Rallonge accordée : comment relève-t-elle le budget ?** Proposé : une sous-enveloppe « Rallonge DEC-NNN » par nature (CAPEX, OPEX), le coût alloué monte par la règle d'ajustement, et la rallonge est posée sur les trimestres qui ont dépassé (sinon le dépassement est compté deux fois) (§ 2.4).
+- **Q1 — Rallonge accordée : comment relève-t-elle le budget ?** **Tranchée (15 décembre, porteur : « on gère un budget, on augmente l'enveloppe »)** : la rallonge accordée augmente l'enveloppe de l'initiative (100 → 115) ; techniquement par une sous-enveloppe « Rallonge DEC-NNN » par nature et la règle d'ajustement, posée sur le trimestre qui a dépassé pour que l'atterrissage reste juste (115 pour 115) (§ 2.4).
 - **Q2 — Afficher le dépassement projeté dans l'exercice budgétaire ?** Proposé : oui, en signal par portefeuille dans « Clôture et suivi », sans toucher aux enveloppes (§ 4.5).
 - **Q3 — Lignes « Cadre » de l'ADR.** Proposé : technologies, applications et règles calculées depuis l'option (technologie visée, applications, classement cible) ; la réversibilité devient un critère libre prérempli, faute de pouvoir la calculer (§ 2.5).
 - **Q4 — Rattachement.** Proposé : seulement les portes non rendues ; une porte rendue sans revue reste en historique ; plus de création de porte sans revue (§ 2.8).
