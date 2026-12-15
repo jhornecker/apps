@@ -1,4 +1,6 @@
 {
+  "inscrire_decision": "Inscrire une décision",
+  "inscrire_aide": "Cherchez une décision à rendre : elle rejoint le bloc de son type.",
   "odj": "Ordre du jour",
   "odj_valide": "Ordre du jour validé.",
   "odj_vide": "Aucun sujet inscrit",

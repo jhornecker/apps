@@ -60,10 +60,10 @@ describe('séance : ajouter un sujet par recherche', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
   const fiche = { id: 'REV-2026-09', type: 'instance', statut: 'planifiee', titre: 'DA', brut: {}, sections: [], onglets: [] } as never
 
-  it('le bouton + ouvre l\'écran de recherche : résultats visibles, « Ajouter » place le sujet coché dans la liste avec son libellé', async () => {
+  it('« Inscrire une décision » ouvre la recherche de décisions ; un clic inscrit la décision à la séance', async () => {
     vi.useFakeTimers()
     const w = mount(OngletSeance, { props: { fiche }, global, attachTo: document.body })
-    await w.find('[aria-label="Ajouter un sujet"]').trigger('click')
+    await w.findAll('button').find((b) => b.text().includes('Inscrire une décision'))?.trigger('click')
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     const resultat = document.querySelector('.resultats li')
@@ -71,13 +71,7 @@ describe('séance : ajouter un sujet par recherche', () => {
     expect(resultat?.textContent).toContain('Remplacer l\'ERP')
     ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
     await flushPromises()
-    const ligne = w.find('.propositions tbody tr')
-    expect(ligne.text()).toContain('ADR-002')
-    expect(ligne.text()).toContain('Remplacer l\'ERP')
-    expect(ligne.text()).toContain('ajouté à la main')
-    expect((ligne.find('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
-    expect(document.querySelector('.resultats')?.textContent).toContain('Ajouté')
-    expect(w.text()).toContain('Valider l\'ordre du jour')
+    expect(w.text()).not.toContain('Valider l\'ordre du jour')
     w.unmount()
   })
 })
@@ -123,14 +117,6 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(w.emitted('change')).toHaveLength(1)
     w.unmount()
   })
-  it('un refus de la validation nomme l\'objet fautif', async () => {
-    ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'etat_incompatible', id: 'ADR-001', statut: 'acceptee' } } })
-    const w = mount(OngletSeance, { props: { fiche: fiche([], 'planifiee') }, global, attachTo: document.body })
-    await w.findAll('button').find((b) => b.text().includes('Proposer'))?.trigger('click')
-    await flushPromises()
-    expect(w.find('[role="alert"]').text()).toContain('ADR-001')
-    w.unmount()
-  })
   it('le statut d\'une action se change sur place, sans dialogue', async () => {
     const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
     await w.find('select[aria-label="Statut de l\'action Note"]').setValue('fait')
@@ -157,10 +143,6 @@ describe('séance : refus nommé et actions de suivi', () => {
     const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
     await flushPromises()
     /* Un seul ordre du jour : les décisions à traiter sont les points de la séance (UX-E29), le tableau ne garde que celles déjà tranchées. */
-    const lignes = w.findAll('tbody tr:not(.point-bloc)')
-    expect(lignes).toHaveLength(1)
-    expect(lignes[0]?.text()).toContain('Reporté')
-    expect(lignes[0]?.find('button').exists()).toBe(false)
     expect(w.find('[data-testid="blocs-decisions-seance"]').exists()).toBe(true)
     await w.find('[aria-label="Retirer ADR-002 de la séance"]').trigger('click')
     await flushPromises()

@@ -96,16 +96,17 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
 
 <template>
   <div
-    v-if="seance !== null"
+    v-if="seance !== null || $slots['haut']"
     class="blocs"
     data-testid="blocs-decisions-seance"
   >
     <p
-      v-if="seance.peutDemarrer"
+      v-if="(seance !== null && seance.peutDemarrer) || $slots['haut']"
       class="haut"
     >
+      <slot name="haut" />
       <button
-        v-if="seance.peutDemarrer"
+        v-if="seance !== null && seance.peutDemarrer"
         type="button"
         class="bouton plein"
         :disabled="occupe"
@@ -114,142 +115,145 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         {{ t('geste_decision.seance.demarrer') }}
       </button>
     </p>
-    <section
-      v-for="b in blocs"
-      :key="b.type"
-      class="bloc"
-      :data-type="b.type"
-    >
-      <header>
-        <h3>{{ t(`seance.blocs.${b.type}`) }}</h3>
-        <Pill
-          v-if="b.points.length > 0"
-          :libelle="t('seance.blocs.pretes', { n: pretes(b.points), total: b.points.length })"
-          :couleur="pretes(b.points) === b.points.length ? 'conforme' : 'attente'"
-        />
-      </header>
-      <p
-        v-if="b.points.length === 0"
-        class="note"
+    <template v-if="seance !== null">
+      <section
+        v-for="b in blocs"
+        :key="b.type"
+        class="bloc"
+        :data-type="b.type"
       >
-        {{ t('seance.blocs.aucune') }}
-      </p>
-      <Tableau
-        v-else
-        :colonnes="colonnes"
-        :lignes="b.points.map((p) => ({ id: p.decision, p }))"
-        cle-ligne="id"
-        lisible
-        :classe-ligne="() => 'point-bloc'"
-      >
-        <template #cell-decision="{ ligne }">
-          <strong>{{ pt(ligne).decision }}</strong> {{ pt(ligne).titre }}
-        </template>
-        <template #cell-dossier="{ ligne }">
+        <header>
+          <h3>{{ t(`seance.blocs.${b.type}`) }}</h3>
           <Pill
-            :libelle="rendue(pt(ligne)) ? t('seance.blocs.rendue') : pt(ligne).dossier.complet ? t('seance.blocs.complet') : t('seance.blocs.en_cours')"
-            :couleur="rendue(pt(ligne)) || pt(ligne).dossier.complet ? 'conforme' : 'attente'"
+            v-if="b.points.length > 0"
+            :libelle="t('seance.blocs.pretes', { n: pretes(b.points), total: b.points.length })"
+            :couleur="pretes(b.points) === b.points.length ? 'conforme' : 'attente'"
           />
-        </template>
-        <template #cell-avancement="{ ligne }">
-          <span class="avance">
-            <progress
-              :class="{ fini: pourcent(pt(ligne)) === 100 }"
-              :value="pourcent(pt(ligne))"
-              max="100"
-              :aria-label="t('revue.dossier_decision.avancement', { n: pourcent(pt(ligne)) })"
+        </header>
+        <p
+          v-if="b.points.length === 0"
+          class="note"
+        >
+          {{ t('seance.blocs.aucune') }}
+        </p>
+        <Tableau
+          v-else
+          :colonnes="colonnes"
+          :lignes="b.points.map((p) => ({ id: p.decision, p }))"
+          cle-ligne="id"
+          lisible
+          :classe-ligne="() => 'point-bloc'"
+        >
+          <template #cell-decision="{ ligne }">
+            <strong>{{ pt(ligne).decision }}</strong> {{ pt(ligne).titre }}
+          </template>
+          <template #cell-dossier="{ ligne }">
+            <Pill
+              :libelle="rendue(pt(ligne)) ? t('seance.blocs.rendue') : pt(ligne).dossier.complet ? t('seance.blocs.complet') : t('seance.blocs.en_cours')"
+              :couleur="rendue(pt(ligne)) || pt(ligne).dossier.complet ? 'conforme' : 'attente'"
             />
-            {{ pourcent(pt(ligne)) }} %
-          </span>
-        </template>
-        <template #cell-duree="{ ligne }">
-          <input
-            v-if="retrait && !rendue(pt(ligne))"
-            class="duree"
-            type="number"
-            min="1"
-            max="1440"
-            :value="pt(ligne).dureeMin ?? ''"
-            :disabled="occupe"
-            :aria-label="t('geste_decision.seance.duree')"
-            @change="regler(pt(ligne).decision, $event)"
-          >
-          <span v-else>{{ pt(ligne).dureeMin === null ? '—' : t('seance.blocs.minutes', { n: pt(ligne).dureeMin }) }}</span>
-        </template>
-        <template #cell-action="{ ligne }">
-          <span class="actions">
-            <button
+          </template>
+          <template #cell-avancement="{ ligne }">
+            <span class="avance">
+              <progress
+                :class="{ fini: pourcent(pt(ligne)) === 100 }"
+                :value="pourcent(pt(ligne))"
+                max="100"
+                :aria-label="t('revue.dossier_decision.avancement', { n: pourcent(pt(ligne)) })"
+              />
+              {{ pourcent(pt(ligne)) }} %
+            </span>
+          </template>
+          <template #cell-duree="{ ligne }">
+            <input
               v-if="retrait && !rendue(pt(ligne))"
-              type="button"
-              class="bouton"
+              class="duree"
+              type="number"
+              min="1"
+              max="1440"
+              :value="pt(ligne).dureeMin ?? ''"
               :disabled="occupe"
-              :aria-label="t('seance.retirer_sujet', { id: pt(ligne).decision })"
-              @click="emit('retirer', pt(ligne).decision)"
+              :aria-label="t('geste_decision.seance.duree')"
+              @change="regler(pt(ligne).decision, $event)"
             >
-              {{ t('geste_decision.seance.retirer') }}
-            </button>
-            <button
-              v-if="retrait && !rendue(pt(ligne))"
-              type="button"
-              class="bouton"
-              :class="{ plein: deborde }"
-              :disabled="occupe"
-              @click="ouvrirReplanif(pt(ligne).decision)"
-            >
-              {{ t('seance.blocs.replanifier') }}
-            </button>
-            <NuxtLink
-              class="bouton"
-              :class="{ plein: pt(ligne).dossier.complet && !rendue(pt(ligne)) }"
-              :to="`/fiches/${pt(ligne).decision}`"
-            >
-              {{ rendue(pt(ligne)) ? t('seance.blocs.voir') : pt(ligne).dossier.complet ? t('seance.blocs.rendre') : t('seance.blocs.ouvrir') }}
-            </NuxtLink>
-          </span>
-          <span
-            v-if="replanif?.decision === pt(ligne).decision"
-            class="replanif"
-          >
-            <MenuChoix
-              v-if="replanif.vue"
-              :libelle="t('seance.blocs.replanifier_vers')"
-              :choix="autresSeances.map((x) => ({ valeur: x.id, libelle: libelleSeance(x) }))"
-              :vide="t('seance.blocs.aucune_autre')"
-              @choisir="replanifier"
-            />
+            <span v-else>{{ pt(ligne).dureeMin === null ? '—' : t('seance.blocs.minutes', { n: pt(ligne).dureeMin }) }}</span>
+          </template>
+          <template #cell-action="{ ligne }">
+            <span class="actions">
+              <button
+                v-if="retrait && !rendue(pt(ligne))"
+                type="button"
+                class="bouton"
+                :disabled="occupe"
+                :aria-label="t('seance.retirer_sujet', { id: pt(ligne).decision })"
+                @click="emit('retirer', pt(ligne).decision)"
+              >
+                {{ t('geste_decision.seance.retirer') }}
+              </button>
+              <button
+                v-if="retrait && !rendue(pt(ligne))"
+                type="button"
+                class="bouton"
+                :class="{ plein: deborde }"
+                :disabled="occupe"
+                @click="ouvrirReplanif(pt(ligne).decision)"
+              >
+                {{ t('seance.blocs.replanifier') }}
+              </button>
+              <NuxtLink
+                class="bouton"
+                :class="{ plein: pt(ligne).dossier.complet && !rendue(pt(ligne)) }"
+                :to="`/fiches/${pt(ligne).decision}`"
+              >
+                {{ rendue(pt(ligne)) ? t('seance.blocs.voir') : pt(ligne).dossier.complet ? t('seance.blocs.rendre') : t('seance.blocs.ouvrir') }}
+              </NuxtLink>
+            </span>
             <span
-              v-else-if="replanif.refus"
-              class="note"
-              role="status"
-            >{{ t('seance.blocs.replanifier_refus') }}</span>
-          </span>
-        </template>
-      </Tableau>
-    </section>
-    <p class="note resume">
-      {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }) }}
-      · {{ t('geste_decision.seance.duree_totale', { n: String(seance.dureePoints), prevu: String(seance.dureeMin) }) }}
-      <progress
-        :class="{ depasse: deborde }"
-        :value="Math.min(capacite.prevu, capacite.total)"
-        :max="Math.max(capacite.total, 1)"
-        :aria-label="t('seance.blocs.capacite')"
-      />
-      <strong
-        v-if="seance.depassement !== null && seance.depassement > 0"
-        class="depasse"
-        role="status"
-      >{{ t('geste_decision.seance.depassement', { n: String(seance.depassement) }) }}</strong>
-    </p>
-    <p class="note">
-      {{ t('seance.blocs.aide') }}
-    </p>
+              v-if="replanif?.decision === pt(ligne).decision"
+              class="replanif"
+            >
+              <MenuChoix
+                v-if="replanif.vue"
+                :libelle="t('seance.blocs.replanifier_vers')"
+                :choix="autresSeances.map((x) => ({ valeur: x.id, libelle: libelleSeance(x) }))"
+                :vide="t('seance.blocs.aucune_autre')"
+                @choisir="replanifier"
+              />
+              <span
+                v-else-if="replanif.refus"
+                class="note"
+                role="status"
+              >{{ t('seance.blocs.replanifier_refus') }}</span>
+            </span>
+          </template>
+        </Tableau>
+      </section>
+      <p class="note resume">
+        {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }) }}
+        · {{ t('geste_decision.seance.duree_totale', { n: String(seance.dureePoints), prevu: String(seance.dureeMin) }) }}
+        <progress
+          :class="{ depasse: deborde }"
+          :value="Math.min(capacite.prevu, capacite.total)"
+          :max="Math.max(capacite.total, 1)"
+          :aria-label="t('seance.blocs.capacite')"
+        />
+        <strong
+          v-if="seance.depassement !== null && seance.depassement > 0"
+          class="depasse"
+          role="status"
+        >{{ t('geste_decision.seance.depassement', { n: String(seance.depassement) }) }}</strong>
+      </p>
+      <p class="note">
+        {{ t('seance.blocs.aide') }}
+      </p>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .blocs { display: grid; gap: 0.75rem; }
-.haut { margin: 0; display: flex; justify-content: flex-end; }
+.haut { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+.haut > :last-child { margin-left: auto; }
 .bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
 h3 { margin: 0; font-size: 1.05rem; }
