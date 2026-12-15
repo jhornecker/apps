@@ -209,10 +209,12 @@ const decider = async (adr: string): Promise<void> => {
     />
     <PointsSeance
       v-if="!cloturee"
-      :ids="inscrits.filter((l) => l.type === 'decision').map((l) => l.id)"
+      :revue="fiche.id"
+      :cle="inscrits.map((l) => l.id).join(',') + fiche.statut"
       :retrait="peutGerer && fiche.statut !== 'tenue'"
       :occupe="occupe"
       @retirer="retirerInscrit"
+      @change="emit('change')"
     />
     <ListeGeree
       :titre="t('seance.odj')"

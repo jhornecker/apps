@@ -141,6 +141,12 @@
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/decisions/:id/assistant/propose-follow-ups` | commande | proposerSuitesDecision | architecte, decideur |
+| POST | `/decisions/:id/assistant/propose-options` | commande | proposerOptionsDecision | architecte, decideur |
+| POST | `/decisions/:id/assistant/read-action` | commande | lireActionDecision | architecte, decideur |
+| POST | `/decisions/:id/assistant/understand-option` | commande | comprendreOptionDecision | architecte, decideur |
+| GET | `/decisions/:id/geste` | lecture | lireGesteDecision | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/decisions/:id/render` | commande | rendreDecision | architecte, decideur |
 | POST | `/decisions/adr/:id/decide` | commande | deciderAdr | decideur |
 | POST | `/decisions/adr/:id/generate-review-pack` | commande | genererPackRevue | architecte |
 | POST | `/decisions/adr/:id/generate-slide` | commande | genererSlideDecision | architecte |
@@ -240,6 +246,7 @@
 | POST | `/initiatives/:source/dependencies` | commande | declarerDependance | architecte, porteur |
 | DELETE | `/initiatives/:source/dependencies/:cible` | commande | retirerDependance | architecte, porteur |
 | GET | `/initiatives/duplicates` | lecture | doublonsInitiatives | architecte, decideur |
+| GET | `/instances/:id/seance` | lecture | lireSeanceGeste | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/instances/:revue/invitation` | lecture | lireInvitationRevue | architecte |
 | GET | `/instances/:revue/proposals` | lecture | lirePropositionsRevue | architecte, decideur |
 | GET | `/instances/:revue/transcription` | lecture | lireTranscriptionRevue | architecte, decideur |
@@ -308,8 +315,10 @@
 | POST | `/reviews/:revue/apply-issues` | commande | appliquerIssuesRetenues | decideur |
 | POST | `/reviews/:revue/close` | commande | cloreRevue | architecte |
 | POST | `/reviews/:revue/draft-minutes` | commande | redigerCompteRendu | architecte |
+| POST | `/reviews/:revue/points/:decision` | commande | reglerPointSeance | architecte |
 | POST | `/reviews/:revue/propose-agenda` | commande | proposerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/propose-issues` | commande | proposerIssuesDepuisTranscription | architecte |
+| POST | `/reviews/:revue/start` | commande | demarrerSeance | architecte |
 | POST | `/reviews/:revue/validate-agenda` | commande | validerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/validate-proposals` | commande | validerPropositionsRevue | architecte |
 | POST | `/roadmap/export` | lecture | exporterRoadmap | architecte, decideur, porteur, lecteur, responsable_production |

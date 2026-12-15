@@ -5,57 +5,78 @@ import BandeauDecision from './BandeauDecision.vue'
 import FriseOption from './FriseOption.vue'
 import OptionsCoteACote from './OptionsCoteACote.vue'
 import RendreDecision from './RendreDecision.vue'
+import { useApiInstances } from '~/api/instances'
+import type { GesteDecisionApi } from '~/api/instances.types'
 import { useApiObjets } from '~/api/objets'
 import { useTitresObjets } from '~/composables/useTitresObjets'
-import { optionsDeLArbitrage, type ArbitrageBrut } from '~/utils/geste-decision'
+import { friseDe, type LigneEffet } from '~/utils/geste-decision'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
  * Le geste de décision sur la fiche d'un arbitrage (UX-E29-F02 et F03, PNG `fiche-decision`) : bandeau ambre, options côte à côte, calendrier de l'option choisie, avis et
- * document, puis « Rendre la décision » avec ses suites. Les options viennent du serveur (`arbitrage.options`) ; leurs effets sont SIMULÉS (`utils/geste-decision.ts`).
+ * document, puis « Rendre la décision » avec ses suites. Tout est calculé par le serveur (`GET decisions/:id/geste`) : options, effets, calendrier, dossier, droit de rendre.
  */
-declare const __MAQUETTE__: boolean | undefined
-/** Mention « simulé » : seulement dans la maquette (`false` à la construction de production ; `undefined` sous test). */
-const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const { etat: session } = useSession()
-const api = useApiObjets()
+const api = useApiInstances()
+const apiObjets = useApiObjets()
 
-const arbitrage = computed(() => (props.fiche.brut['arbitrage'] ?? null) as ArbitrageBrut | null)
+const geste = ref<GesteDecisionApi | null>(null)
+const erreurLecture = ref(false)
+const recharger = async (): Promise<void> => {
+  try { geste.value = await api.lireGesteDecision({ id: props.fiche.id }); erreurLecture.value = false } catch { geste.value = null; erreurLecture.value = true }
+}
 const { charger: chargerTitres, titre, date: dates } = useTitresObjets()
-const listes = computed(() => (arbitrage.value === null ? { principales: [], autres: [] } : optionsDeLArbitrage(arbitrage.value, titre)))
+const toutes = computed(() => geste.value?.options ?? [])
+const abandons = (o: { effet: { code: string } | null }): boolean => o.effet?.code === 'abandonner'
+const listes = computed(() => ({ principales: toutes.value.filter((o) => !abandons(o)), autres: toutes.value.filter(abandons) }))
 const aRendre = computed(() => props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise')
 const choisie = ref<string | null>(null)
-watch(() => props.fiche.id, () => { choisie.value = listes.value.principales.find((o) => o.recommandee)?.id ?? null }, { immediate: true })
-const option = computed(() => [...listes.value.principales, ...listes.value.autres].find((o) => o.id === choisie.value) ?? null)
+const choisirParDefaut = (): void => { choisie.value = geste.value?.optionRetenue ?? listes.value.principales.find((o) => o.recommandee)?.id ?? null }
+watch(() => geste.value?.id, choisirParDefaut)
+const option = computed(() => toutes.value.find((o) => o.id === choisie.value) ?? null)
 
 const liens = computed(() => (Array.isArray(props.fiche.brut['liens']) ? (props.fiche.brut['liens'] as { type?: string; cible?: string }[]) : []))
 const seance = computed(() => liens.value.find((l) => l.type === 'inscrit_a')?.cible)
 const initiatives = computed(() => liens.value.filter((l) => l.type === 'decide_pour' && typeof l.cible === 'string').map((l) => l.cible as string))
-const idA = computed(() => option.value?.initiative ?? initiatives.value[0])
+const idA = computed(() => option.value?.effet?.initiative ?? initiatives.value[0])
 const nomA = computed(() => (idA.value === undefined ? t('geste_decision.frise.prerequis') : titre(idA.value)))
 const nomB = computed(() => { const b = initiatives.value.find((i) => i !== idA.value); return b === undefined ? t('geste_decision.frise.prerequis') : titre(b) })
-onMounted(() => { void chargerTitres([...initiatives.value, ...(seance.value === undefined ? [] : [seance.value])]) })
-watch(() => props.fiche.id, () => { void chargerTitres([...initiatives.value, ...(seance.value === undefined ? [] : [seance.value])]) })
-/** « À savoir avant de trancher » (UX-E29-F02) : l'écart, ce que ça touche. La décision comparable n'existe pas encore dans les données (SIMULÉ : non montrée). */
-const savoir = computed(() => (arbitrage.value === null || arbitrage.value.ecartJours === null || arbitrage.value.ecartJours === undefined ? undefined : t('geste_decision.savoir.ecart', { n: arbitrage.value.ecartJours }, arbitrage.value.ecartJours)))
-/** Décision rendue : la phrase de l'option retenue est écrite dans le motif de la dernière issue (voir `RendreDecision`). */
-const retenue = computed(() => {
-  const trace = Array.isArray(props.fiche.brut['trace']) ? (props.fiche.brut['trace'] as { nature?: string; motif?: string }[]) : []
-  const m = [...trace].reverse().find((e) => e.nature === 'issue')?.motif ?? ''
-  return m.replace(/^[^:]+:\s*/, '').split('. ')[0]
+const frise = computed(() => friseDe(geste.value?.aujourdhui ?? [], option.value, idA.value))
+const charge = async (): Promise<void> => { await Promise.all([recharger(), chargerTitres([...initiatives.value, ...(seance.value === undefined ? [] : [seance.value])])]); choisirParDefaut() }
+onMounted(charge)
+watch(() => props.fiche.id, charge)
+
+/** « Aujourd'hui » : l'état actuel, tel que le serveur le sert (calendrier de chaque initiative, budget de l'année de la première). */
+const aujourdhui = computed<Partial<Record<LigneEffet, string>>>(() => {
+  const g = geste.value
+  if (g === null) return {}
+  const dit = (b: { debut: string | null; fin: string | null } | undefined): string | undefined => (b === undefined || b.debut === null ? undefined : `${b.debut} → ${b.fin ?? ''}`)
+  const a = g.aujourdhui.find((b) => b.initiative === idA.value) ?? g.aujourdhui[0]
+  const b = g.aujourdhui.find((x) => x !== a)
+  const montant = g.aSavoir.initiatives.find((i) => i.initiative === a?.initiative)?.montantAnnee
+  return {
+    ...(dit(a) === undefined ? {} : { calendrier_a: dit(a) as string }), ...(dit(b) === undefined ? {} : { calendrier_b: dit(b) as string }),
+    ...(montant === null || montant === undefined ? {} : { budget: t('geste_decision.cellule.montant', { montant: Math.round(montant / 1000) }) }),
+  }
 })
-/** La séance liée n'accueille une décision que si son ordre du jour est validé ; sinon la décision se rend hors séance. */
+/** « À savoir avant de trancher » (UX-E29-F02) : l'écart, ce que ça touche, la décision comparable. */
+const savoir = computed(() => (geste.value?.ecartJours == null ? undefined : t('geste_decision.savoir.ecart', { n: geste.value.ecartJours }, geste.value.ecartJours)))
+const comparable = computed(() => geste.value?.aSavoir.comparable ?? null)
+/** Décision rendue : l'option retenue est celle que le serveur a posée dans la décision. */
+const retenue = computed(() => toutes.value.find((o) => o.id === geste.value?.optionRetenue)?.titre ?? '')
+/** La séance liée n'accueille une décision que si son ordre du jour est validé (ou si elle est tenue) ; sinon la décision se rend hors séance. */
 const seanceValidee = ref(false)
 watch(seance, async (id) => {
   seanceValidee.value = false
   if (id === undefined) return
-  try { seanceValidee.value = (await api.lireFiche({ id })).objet['statut'] === 'ordre_du_jour_valide' } catch { seanceValidee.value = false }
+  try { const s = String((await apiObjets.lireFiche({ id })).objet['statut']); seanceValidee.value = s === 'ordre_du_jour_valide' || s === 'tenue' } catch { seanceValidee.value = false }
 }, { immediate: true })
-const peutRendre = computed(() => session.value.roles.includes('decideur'))
+const peutRendre = computed(() => geste.value?.peutRendre.permis === true)
+const auNomDuDecideur = computed(() => geste.value?.peutRendre.auNomDuDecideur === true)
 const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (props.fiche.brut['commentaires'] as { texte?: string; auteur?: unknown }[]) : []).filter((c) => typeof c.texte === 'string'))
+const rendue = async (): Promise<void> => { await recharger(); emit('change') }
 </script>
 
 <template>
@@ -81,6 +102,7 @@ const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (
       :options="listes.principales"
       :autres="listes.autres"
       :choisie="choisie"
+      :aujourdhui="aujourdhui"
       :figee="!aRendre"
       @choisir="choisie = $event"
     />
@@ -91,7 +113,7 @@ const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (
       <section class="carte">
         <h2>{{ t('geste_decision.frise.titre') }}</h2>
         <FriseOption
-          :barres="option.barres"
+          :frise="frise"
           :nom-a="nomA"
           :nom-b="nomB"
         />
@@ -116,22 +138,34 @@ const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (
         </p>
       </section>
     </div>
+    <section
+      v-if="comparable"
+      class="savoir"
+      data-testid="comparable"
+    >
+      <h2>{{ t('geste_decision.comparable.titre') }}</h2>
+      <p>{{ t('geste_decision.comparable.texte', { titre: comparable.titre, option: comparable.titreOption ?? t('geste_decision.comparable.sans_option') }) }}</p>
+    </section>
+    <p
+      v-if="erreurLecture"
+      class="aide"
+      role="alert"
+    >
+      {{ t('geste_decision.erreur_lecture') }}
+    </p>
     <RendreDecision
       v-if="aRendre"
       :fiche="fiche"
       :option="option"
       :peut-rendre="peutRendre"
+      :au-nom-du-decideur="auNomDuDecideur"
+      :dossier="geste?.dossier ?? null"
+      :empreintes="geste?.empreintes ?? {}"
       :seance="seance"
       :seance-validee="seanceValidee"
-      @rendue="emit('change')"
+      @rendue="rendue"
       @retiree="emit('change')"
     />
-    <p
-      v-if="enMaquette"
-      class="simule"
-    >
-      {{ t('geste_decision.simule') }}
-    </p>
   </div>
 </template>
 

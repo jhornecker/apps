@@ -20,6 +20,8 @@ export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   'enregistrerSchemaApplication', 'proposerMiseEnPageSchemaApplication', 'reconstruireSchemaApplicationDepuisFichier',
   // Éditeur de circulation des données maîtres (UX-E23) : mêmes gestes de l'écran que l'éditeur de schéma.
   'enregistrerCirculation', 'retirerCibleCirculation', 'proposerMiseEnPageCirculation', 'reconstruireCirculationDepuisFichier',
+  // Geste de décision (UX-E29) : rendre une décision est le droit du décideur (ou de l'animateur en séance), jamais celui d'un assistant ; les lectures et propositions de l'écran n'écrivent rien.
+  'rendreDecision', 'comprendreOptionDecision', 'proposerOptionsDecision', 'proposerSuitesDecision', 'lireActionDecision',
 ]
 
 /**

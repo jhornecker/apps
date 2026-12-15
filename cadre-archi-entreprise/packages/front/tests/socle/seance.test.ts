@@ -91,7 +91,10 @@ describe('séance : refus nommé et actions de suivi', () => {
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
     vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
-    vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire }))
+    const dossier = { complet: true, presents: 0, attendus: 0, manquants: [] }
+    const point = (decision: string) => ({ decision, titre: `Titre ${decision}`, statut: 'soumise', ordre: 1, dureeMin: 15, issue: null, optionRetenue: null, dossier, options: [], application: null })
+    const seance = { revue: 'REV-2026-09', titre: 'DA', statut: 'planifiee', date: '2026-12-20', demarreeLe: null, dureeMin: 60, animateur: null, points: [point('ADR-002')], avancement: { rendus: 0, total: 1 }, dureePoints: 15, depassement: null, peutDemarrer: false, peutRendre: false }
+    vi.stubGlobal('useApi', () => ({ lire: async (chemin: string) => (chemin.endsWith('/seance') ? seance : []), ecrire }))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('ref', ref)

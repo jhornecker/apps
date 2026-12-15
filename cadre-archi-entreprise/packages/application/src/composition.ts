@@ -3,6 +3,9 @@ import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
+import { demarrerSeance, reglerPointSeance } from './commandes/seances.ts'
+import { rendreDecision } from './commandes/rendre-decision.ts'
+import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from './commandes/assistant-geste.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
 import { accepterNcParAdr, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { rattacherCapacite } from './commandes/rattacher-capacite.ts'
@@ -73,6 +76,7 @@ import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import { marquerInitiativeLivree, proposerComplexite, validerComplexite } from './commandes/validation.ts'
 import { lireValidation } from './requetes/validation.ts'
 import { lireGestesDecision } from './requetes/gestes-decision.ts'
+import { lireGesteDecision, lireSeanceGeste } from './requetes/geste-decision.ts'
 import { preparerDossierRevue } from './commandes/dossier-porte.ts'
 import { composerRevues } from './commandes/revues-composition.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
@@ -438,6 +442,8 @@ const composerBase = (deps: DepsApplication) => {
     // Validation : revues d'engagement (portes A et B, revues intermédiaires), complexité (L4-E10, UX-E21)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),
+    lireGesteDecision: lireGesteDecision(deps),
+    lireSeanceGeste: lireSeanceGeste(deps),
     proposerComplexite: proposerComplexite(deps),
     validerComplexite: validerComplexite(deps),
     marquerInitiativeLivree: marquerInitiativeLivree(deps),
@@ -639,6 +645,13 @@ const composerBase = (deps: DepsApplication) => {
     proposerOrdreDuJour: proposerOrdreDuJour(deps),
     validerOrdreDuJour: validerOrdreDuJour(deps),
     cloreRevue: cloreRevue(deps),
+    demarrerSeance: demarrerSeance(deps),
+    reglerPointSeance: reglerPointSeance(deps),
+    rendreDecision: rendreDecision(deps),
+    comprendreOptionDecision: comprendreOptionDecision(deps),
+    proposerOptionsDecision: proposerOptionsDecision(deps),
+    proposerSuitesDecision: proposerSuitesDecision(deps),
+    lireActionDecision: lireActionDecision(deps),
     gererActionRevue: gererActionRevue(deps),
     redigerCompteRendu: redigerCompteRendu(deps),
     // Transcription des revues

@@ -37,6 +37,8 @@ export const EvenementDecision = z.strictObject({
   /** Séance (instance) concernée ; le champ garde son nom du MVP (`revue`). */
   revue: InstanceId.nullable().default(null),
   motif: z.string().trim().max(MOTIF_MAX).default(''),
+  /** « Rendue par X pour Y » (UX-E29, Q2) : le décideur au nom duquel l'animateur de la séance a rendu la décision ; nul quand l'auteur est le décideur. */
+  pour: PersonneDesignee.nullable().default(null),
 })
 export type EvenementDecision = z.infer<typeof EvenementDecision>
 
@@ -100,6 +102,25 @@ export type DemandeOption = z.infer<typeof DemandeOption>
 /** Nombre maximal d'options d'une décision (RG-REV-32). */
 export const OPTIONS_MAX = 8
 
+/** Ce qu'une option fait, de façon que le code puisse le calculer et l'appliquer (UX-E29, LLD geste-decision-serveur § 2.1). `libre` : option en texte, sans effet automatique. */
+export const CodeEffetOption = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'assumer', 'libre'])
+export type CodeEffetOption = z.infer<typeof CodeEffetOption>
+
+export const EffetOption = z.strictObject({
+  code: CodeEffetOption,
+  /** Initiative concernée ; nulle pour `assumer` et `libre`. */
+  initiative: IniId.nullable().default(null),
+  /** Durée de l'écart à absorber, en jours, quand elle est connue. */
+  jours: z.number().int().min(1).max(100_000).nullable().default(null),
+  /** Décalage ou avance, en trimestres (de 1 à 8) ; nul : arrondi supérieur de `jours` / 91. */
+  trimestres: z.number().int().min(1).max(8).nullable().default(null),
+})
+export type EffetOption = z.infer<typeof EffetOption>
+
+/** Qui a proposé l'option : une personne, l'assistant, ou le calcul d'un arbitrage (trace, jamais un droit). */
+export const OrigineOption = z.enum(['personne', 'assistant', 'calcul'])
+export type OrigineOption = z.infer<typeof OrigineOption>
+
 /** Option d'une décision (§ 8.1) : `demande` nulle pour une option d'ADR, d'arbitrage ou d'avis (RG-REV-35). */
 export const OptionDecision = z.strictObject({
   id: OptionId,
@@ -107,6 +128,11 @@ export const OptionDecision = z.strictObject({
   resume: z.string().trim().max(300).default(''),
   recommandee: z.boolean().default(false),
   demande: DemandeOption.nullable().default(null),
+  /** Effet structuré (UX-E29) ; nul : option en texte seul. */
+  effet: EffetOption.nullable().default(null),
+  /** « Ce qu'on accepte » avec cette option (300 caractères). */
+  accepte: z.string().trim().max(300).default(''),
+  origine: OrigineOption.default('personne'),
 })
 export type OptionDecision = z.infer<typeof OptionDecision>
 
@@ -120,6 +146,14 @@ export const DocumentDecision = z.discriminatedUnion('nature', [
   z.strictObject({ nature: z.literal('fichier'), chemin: CheminPieceJointe, par: Personne, le: DateIso }),
 ])
 export type DocumentDecision = z.infer<typeof DocumentDecision>
+
+/** Ce que le code a vraiment écrit au rendu de la décision, et ce qui a été décoché (UX-E29, LLD § 2.7). */
+export const ApplicationDecision = z.strictObject({
+  le: DateIso,
+  lignes: z.array(z.strictObject({ cle: z.string().max(60), objet: z.string().max(40), avant: z.string().max(80).nullable().default(null), apres: z.string().max(80).nullable().default(null) })).max(40),
+  retirees: z.array(z.string().max(60)).max(40).default([]),
+})
+export type ApplicationDecision = z.infer<typeof ApplicationDecision>
 
 export const Decision = z.strictObject({
   id: DecisionId,
@@ -151,6 +185,8 @@ export const Decision = z.strictObject({
   optionRetenue: OptionRetenueDecision.nullable().default(null),
   /** Un seul document lié à la décision ; nul par défaut. */
   document: DocumentDecision.nullable().default(null),
+  /** Posée par `rendreDecision` ; nulle avant et pour une décision rendue autrement. */
+  application: ApplicationDecision.nullable().default(null),
   ...champsCommuns,
 }).superRefine((d, ctx) => {
   if ((d.arbitrageBudgetaire !== null) !== (d.typeDecision === 'arbitrage_budgetaire')) ctx.addIssue({ code: 'custom', path: ['arbitrageBudgetaire'], message: 'arbitrage_budgetaire_incoherent' })

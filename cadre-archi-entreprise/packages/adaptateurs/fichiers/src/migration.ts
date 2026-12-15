@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, validationDepuisStatut, type Initiative, type Nc, type Objet } from '@cadre/domaine'
+import { Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, validationDepuisStatut, type Initiative, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { versCamelCase } from './casse.ts'
 import { convertirCalendrierAncien } from './calendrier-ancien.ts'
@@ -825,7 +825,55 @@ export const etapeCapaciteEquipes: EtapeMigration = {
 }
 
 /** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes]
+// --- UX-E29 : options structurées (LLD geste-decision-serveur § 6) ---
+
+const VERBES_OPTION: Readonly<Record<string, string>> = { decaler: 'Décaler', avancer: 'Avancer', decouper: 'Découper', abandonner: 'Abandonner' }
+
+/** Titre posé par le code d'une option d'arbitrage calculée (jamais un texte inventé : le verbe de l'option et l'initiative). */
+const titreOptionCalcule = (code: string, initiative: string | null): string => (code === 'assumer' ? 'Assumer l\'écart' : `${VERBES_OPTION[code] ?? code} ${initiative ?? ''}`.trim())
+
+const traiterOptionsDecision = (ctx: ContexteMigration): Traitement => async (id, { texte }, entrees) => {
+  const etape = 'options_decision'
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'decision') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const d = lu.valeur
+  const anciennes = d.arbitrage?.options ?? []
+  // Rien à convertir (déjà migrée, ou pas un arbitrage proposé depuis une alerte) : aucune entrée de journal.
+  if (anciennes.length === 0) return
+  if (d.options.length > 0) {
+    entrees.push({ etape, id, action: 'a_saisir', detail: 'options_en_double' })
+    return
+  }
+  const options = anciennes.map((o, k) => ({
+    id: `O${String(k + 1)}`, titre: titreOptionCalcule(o.code, o.initiative), resume: o.jours === null ? '' : `${String(o.jours)} jours à absorber`, recommandee: false, demande: null,
+    effet: { code: o.code, initiative: o.initiative, jours: o.jours, trimestres: null }, accepte: '', origine: 'calcul' as const,
+  }))
+  const candidat = Decision.safeParse({ ...d, options, compteurOptions: options.length, arbitrage: d.arbitrage === null ? null : { ...d.arbitrage, options: [] } })
+  if (!candidat.success) {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, candidat.data)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: `options:${String(options.length)}` })
+}
+
+/** Les options d'un arbitrage proposé depuis une alerte passent de `arbitrage.options` à `options` structurées. Idempotente ; à blanc, rien n'est écrit. */
+export const etapeOptionsDecision: EtapeMigration = {
+  code: 'options_decision',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'decisions')
+    return parcourir('options_decision', ctx.racine, 'decisions', await noms(dossier), (nom) => NOM_DECISION.exec(nom)?.[1], traiterOptionsDecision(ctx))
+  },
+}
+
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes, etapeOptionsDecision]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>
