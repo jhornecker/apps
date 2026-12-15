@@ -198,9 +198,9 @@ Entrée `{ initiative, trimestres: { trimestre, montant: number | null }[] }` ; 
 
 `appliquerOption` reçoit l'effet `rallonge` : lignes d'application « Budget retenu 687 → 758 k€ », « Sous-enveloppe Rallonge DEC-NNN (CAPEX 71 k€) » ; clé automatique décochable `releve_budget` (décochée : la décision est rendue, une tâche « Relever le budget » est posée, comme les autres lignes décochées). Cellules de la comparaison : ligne `budget` (« +71 k€ · 758 k€ ») et `portefeuille` (reste ou dépassement du portefeuille, calcul existant).
 
-### 4.5 Exercice budgétaire — Q2
+### 4.5 Exercice budgétaire — Q2 tranchée
 
-Proposé : l'étape « Clôture et suivi » affiche, par portefeuille, la **somme des dépassements et marges projetés** de ses initiatives (atterrissage − budget), en signal seulement, sans toucher aux enveloppes ni à l'arbitrage. Lecture servie par `synthese-campagnes` (une ligne de plus). À confirmer (Q2) avant d'écrire.
+**Tranché (15 décembre)** : l'étape « Clôture et suivi » affiche, par portefeuille, la **somme des dépassements et marges projetés** de ses initiatives (atterrissage − budget), en signal seulement, sans toucher aux enveloppes ni à l'arbitrage. Lecture servie par `synthese-campagnes` (une ligne de plus).
 
 ### 4.6 Lecture `GET /budget/initiatives/:id/montants` : `complements.atterrissage`
 
@@ -266,7 +266,7 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 ## 8. Questions ouvertes pour le porteur
 
 - **Q1 — Rallonge accordée : comment relève-t-elle le budget ?** **Tranchée (15 décembre, porteur : « on gère un budget, on augmente l'enveloppe »)** : la rallonge accordée augmente l'enveloppe de l'initiative (100 → 115) ; techniquement par une sous-enveloppe « Rallonge DEC-NNN » par nature et la règle d'ajustement ; le trimestre en dépassement est figé (jamais réécrit) et le prévu des trimestres restants ne bouge pas, donc l'atterrissage reste juste (115 pour 115) (§ 2.4).
-- **Q2 — Afficher le dépassement projeté dans l'exercice budgétaire ?** Proposé : oui, en signal par portefeuille dans « Clôture et suivi », sans toucher aux enveloppes (§ 4.5).
+- **Q2 — Afficher le dépassement projeté dans l'exercice budgétaire ?** **Tranchée (15 décembre)** : oui, en signal par portefeuille dans « Clôture et suivi », sans toucher aux enveloppes (§ 4.5).
 - **Q3 — Lignes « Cadre » de l'ADR.** Proposé : technologies, applications et règles calculées depuis l'option (technologie visée, applications, classement cible) ; la réversibilité devient un critère libre prérempli, faute de pouvoir la calculer (§ 2.5).
 - **Q4 — Rattachement.** Proposé : seulement les portes non rendues ; une porte rendue sans revue reste en historique ; plus de création de porte sans revue (§ 2.8).
 - **Q5 — « Étaler » change-t-il le phasage de l'exercice ?** Proposé : non en V1, seulement l'atterrissage de l'initiative (§ 2.2).
