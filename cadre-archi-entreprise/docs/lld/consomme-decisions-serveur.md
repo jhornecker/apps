@@ -138,9 +138,9 @@ Déjà réel (`revues-attendus.ts`, `revues-vue.ts`) : HLD, formulaire sécurit�
 
 À ajouter : l'attendu dérivé **`conformite`** (« Formulaire conformité »), fourni dès que `documentsGouvernance.conformite` existe, dans `ATTENDUS_DERIVES.b`, dans le paramétrage par défaut de la porte B et dans les seeds. Un client dont le paramétrage n'a pas le code ne le voit pas (aucune conversion). Le dossier de porte (UX-E35 § 2.2) le compte comme toute pièce attendue.
 
-### 2.8 Rattachement d'une décision existante (morceau D) — Q4
+### 2.8 Rattachement d'une décision existante (morceau D) — Q4 tranchée
 
-Rien de neuf dans le modèle : le lien `franchit { revue, issue: null }` est posé par une commande nouvelle sur une décision `porte` existante. Règles proposées :
+Rien de neuf dans le modèle : le lien `franchit { revue, issue: null }` est posé par une commande nouvelle sur une décision `porte` existante. Règles (Q4 tranchée le 15 décembre : portes non rendues seulement) :
 
 - seulement une porte **non rendue** (`brouillon` ou `soumise`) sans lien `franchit` ;
 - la revue appartient à l'initiative de la décision (lien `decide_pour` ou `franchit` vers elle ; à défaut, l'initiative de la revue est posée) et n'est pas tranchée ;
@@ -250,5 +250,5 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 - **Q1 — Rallonge accordée : comment relève-t-elle le budget ?** **Tranchée (15 décembre, porteur : « on gère un budget, on augmente l'enveloppe »)** : la rallonge accordée augmente l'enveloppe de l'initiative (100 → 115) ; techniquement par une sous-enveloppe « Rallonge DEC-NNN » par nature et la règle d'ajustement ; le trimestre en dépassement est figé (jamais réécrit) et le prévu des trimestres restants ne bouge pas, donc l'atterrissage reste juste (115 pour 115) (§ 2.4).
 - **Q2 — Afficher le dépassement projeté dans l'exercice budgétaire ?** **Tranchée (15 décembre)** : oui, en signal par portefeuille dans « Clôture et suivi », sans toucher aux enveloppes (§ 4.5).
 - **Q3 — Lignes « Cadre » de l'ADR.** **Tranchée (15 décembre)** : aucune ligne calculée ; un ADR n'a que des critères libres (§ 2.5).
-- **Q4 — Rattachement.** Proposé : seulement les portes non rendues ; une porte rendue sans revue reste en historique ; plus de création de porte sans revue (§ 2.8).
+- **Q4 — Rattachement.** **Tranchée (15 décembre)** : seulement les portes non rendues ; une porte rendue sans revue reste en historique ; plus de création de porte sans revue (§ 2.8).
 - **Q5 — « Étaler » change-t-il le phasage de l'exercice ?** Proposé : non en V1, seulement l'atterrissage de l'initiative (§ 2.2).
