@@ -427,7 +427,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 .tuile:last-child { border-right: 0; }
 .tuile strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .tuile small { color: var(--texte-secondaire); }
-.tuile--rouge strong, .tuile--rouge small { color: var(--statut-ecart); }
+.tuile--rouge strong, .tuile--rouge small { color: var(--texte-ecart); }
 .lib { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); font-weight: 600; }
 .bandeau { margin: 0.8rem 0; padding: 0.8rem 1rem; border: 1px solid; border-radius: var(--rayon); }
 .bandeau p { margin: 0.3rem 0 0; }
@@ -453,7 +453,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 .carte-issue { padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .carte-issue p { margin: 0.3rem 0 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .carte-issue--accorde strong { color: var(--statut-conforme); }
-.carte-issue--refuse strong { color: var(--statut-ecart); }
+.carte-issue--refuse strong { color: var(--texte-ecart); }
 .champ-k { width: 5.5rem; font: inherit; text-align: right; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.rouge { color: var(--statut-ecart); font-weight: 700; }
+.rouge { color: var(--texte-ecart); font-weight: 700; }
 </style>

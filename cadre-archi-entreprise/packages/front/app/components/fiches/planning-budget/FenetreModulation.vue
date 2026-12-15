@@ -205,7 +205,7 @@ const valider = (): void => {
 .mod tfoot th, .mod tfoot td { font-weight: 700; border-top: 2px solid var(--bordure); }
 .fige { color: var(--texte-secondaire); }
 .champ-k { width: 5.5rem; font: inherit; text-align: right; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.rouge { color: var(--statut-ecart); font-weight: 700; }
+.rouge { color: var(--texte-ecart); font-weight: 700; }
 .vert { color: var(--statut-conforme); font-weight: 700; }
 .message { display: grid; gap: 0.15rem; margin-top: 0.8rem; padding: 0.7rem 0.9rem; border-radius: var(--rayon); border: 1px solid; }
 .message--rattrape, .message--marge { border-color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }

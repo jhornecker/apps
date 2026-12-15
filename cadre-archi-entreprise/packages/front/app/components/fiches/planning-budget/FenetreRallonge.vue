@@ -154,6 +154,6 @@ const valider = (): void => {
 .bloc { display: grid; gap: 0.3rem; margin-top: 0.8rem; }
 textarea { font: inherit; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; }
 .champ-k { width: 6rem; font: inherit; text-align: right; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.rouge { color: var(--statut-ecart); font-weight: 600; margin: 0.3rem 0 0; }
+.rouge { color: var(--texte-ecart); font-weight: 600; margin: 0.3rem 0 0; }
 .lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
 </style>
