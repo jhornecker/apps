@@ -13,8 +13,9 @@ import InfoCalcul from '~/components/socle/InfoCalcul.vue'
 const props = defineProps<{ entete: EnteteBandeApi; nom?: string; total?: boolean; sansInitiatives?: boolean; /** Décomposition de l'atterrissage servie par le serveur : sans elle, le « i » ne donne que la définition. */ atterrissage?: Pick<AtterrissageApi, 'engage' | 'restant' | 'reserveComptee' | 'total' | 'disponible' | 'ecart'> | undefined }>()
 const { t } = useI18n()
 const f = useFormatBudget()
-const k = (v: number | null): string => (v === null ? t('budget.roadmap.indefini') : f.formaterK(v))
-const ligne = (cle: string, v: number | null): { libelle: string; valeur: string } => ({ libelle: t(`definitions_budget.ligne.${cle}`), valeur: k(v) })
+const k = (v: number | null): string => (v === null ? t('budget.roadmap.indefini') : `${f.formaterK(v)} k€`)
+const kLigne = (v: number | null): string => (v === null ? t('budget.roadmap.indefini') : f.formaterK(v))
+const ligne = (cle: string, v: number | null): { libelle: string; valeur: string } => ({ libelle: t(`definitions_budget.ligne.${cle}`), valeur: kLigne(v) })
 const etiquette = (terme: string): string => t('definitions_budget.etiquette', { terme })
 /** Calcul de l'atterrissage : chaque ligne est un montant du serveur, rien n'est additionné ici. */
 const calculAtterrissage = computed(() => {
@@ -60,7 +61,7 @@ const calculEcart = computed(() => {
     <span v-if="entete.ecart !== null"><b
       :class="entete.ecart > 0 ? 'depasse' : 'reste'"
       data-testid="entete-ecart"
-    >{{ f.resteOuDepassement(entete.ecart) }} {{ t('budget.format.a_l_atterrissage') }}</b><InfoCalcul
+    >{{ f.resteOuDepassement(entete.ecart) }} k€ {{ t('budget.format.a_l_atterrissage') }}</b><InfoCalcul
       :definition="t('definitions_budget.ecart')"
       :lignes="calculEcart"
       :etiquette="etiquette(t('budget.roadmap.entete.atterrissage'))"
