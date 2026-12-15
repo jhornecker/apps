@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import OngletSchemas from '~/components/fiches/OngletSchemas.vue'
 import VueSchema from '~/components/schemas/VueSchema.vue'
 import Carte from '~/components/socle/Carte.vue'
@@ -98,6 +98,22 @@ describe('VueSchema', () => {
 })
 
 describe('OngletSchemas', () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.show = function () { this.setAttribute('open', '') }
+  })
+  afterEach(() => { document.body.innerHTML = '' })
+  const proposer = (w: ReturnType<typeof monter>) => w.findAll('button').filter((b) => b.text() === 'Proposer avec l\'assistant')
+  /** Ouvre la fenêtre d'échange du niveau (0 = C1, 1 = C2), saisit le message et l'envoie. */
+  const echanger = async (w: ReturnType<typeof monter>, rang: number, message: string) => {
+    await proposer(w)[rang]?.trigger('click')
+    await flushPromises()
+    const fenetre = w.get('[data-testid="fenetre-echange"]')
+    await fenetre.get('textarea').setValue(message)
+    await fenetre.findAll('button').find((b) => b.text() === 'Envoyer')?.trigger('click')
+    await flushPromises()
+    return fenetre
+  }
   it('affiche le C1 conservé (aperçu, liens de téléchargement) et un état vide pour le C2', async () => {
     const w = monter()
     await flushPromises()
@@ -106,19 +122,23 @@ describe('OngletSchemas', () => {
     expect(liens).toContain('/api/objects/INI-001/documents?chemin=documents%2FINI-001%2F0001.pptx')
     expect(w.text()).toContain('Aucun schéma pour l\'instant')
     expect(w.text()).toContain('Proposer avec l\'assistant')
-    expect(w.text()).toContain('Générer')
+    expect(proposer(w)).toHaveLength(2)
   })
 
   it('génère : envoie la précision, recharge, signale le mode dégradé', async () => {
     reponses['commandes/genererSchema'] = { degrade: true, source: SOURCE, pieces: [] }
     const w = monter()
     await flushPromises()
-    const zone = w.findAll('textarea')[1] // précision du C2 (le C1 a la sienne en premier)
-    await zone?.setValue('  s\'appuie sur le CRM ')
-    const bouton = w.findAll('button').find((b) => b.text() === 'Générer')
-    await bouton?.trigger('click')
+    // Le clic ouvre la fenêtre d'échange sans rien générer ; la génération part à l'envoi du message.
+    await proposer(w)[1]?.trigger('click')
+    await flushPromises()
+    expect(appels).toEqual([])
+    const fenetre = w.get('[data-testid="fenetre-echange"]')
+    await fenetre.get('textarea').setValue('  s\'appuie sur le CRM ')
+    await fenetre.findAll('button').find((b) => b.text() === 'Envoyer')?.trigger('click')
     await flushPromises()
     expect(appels).toEqual([{ url: 'commandes/genererSchema', corps: { initiative: 'INI-001', niveau: 'c2', precision: 's\'appuie sur le CRM' } }])
+    expect(w.text()).toContain('squelette des faits de l\'initiative (C2)')
     expect(w.text()).toContain('squelette pré-rempli des faits')
     expect(w.emitted('change')).toHaveLength(1)
   })
@@ -182,8 +202,7 @@ describe('OngletSchemas', () => {
     reponses['commandes/genererSchema'] = Object.assign(new Error('x'), { statusCode: 422, data: { erreur: { code: 'validation', detail: 'sortie_assistant_invalide' } } })
     const w = monter()
     await flushPromises()
-    await w.findAll('button').find((b) => b.text() === 'Générer')?.trigger('click')
-    await flushPromises()
+    await echanger(w, 1, 'Montre le CRM')
     expect(w.find('[role="alert"]').text()).toContain('réponse inutilisable')
   })
 

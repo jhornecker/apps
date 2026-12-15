@@ -500,21 +500,39 @@ export const revueBSansValeur = {
         "geste": {
           "permis": false,
           "raison": "valeur_non_declaree"
-        }
+        },
+        "manque": [
+          "valeurMetier",
+          "urgence",
+          "reductionRisque",
+          "effetLevier"
+        ]
       },
       {
         "issue": "go_reserves",
         "geste": {
           "permis": false,
           "raison": "valeur_non_declaree"
-        }
+        },
+        "manque": [
+          "valeurMetier",
+          "urgence",
+          "reductionRisque",
+          "effetLevier"
+        ]
       },
       {
         "issue": "go_partiel",
         "geste": {
           "permis": false,
           "raison": "valeur_non_declaree"
-        }
+        },
+        "manque": [
+          "valeurMetier",
+          "urgence",
+          "reductionRisque",
+          "effetLevier"
+        ]
       },
       {
         "issue": "ajourne",
