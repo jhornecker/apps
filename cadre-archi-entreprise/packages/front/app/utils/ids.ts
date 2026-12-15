@@ -12,7 +12,7 @@ const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['instance', String.raw`(?:INS-\d{2,}|REV-\d{4}-\d{2})`],
   ['nc', String.raw`NC-\d{3,}`],
   ['technologie', String.raw`TEC-\d{3,}`],
-  ['evaluation', String.raw`EVA-\d{3,}`],
+  ['donnee_maitre', String.raw`DM-\d{2,}`],
 ]
 
 /** Une idée (UX-E17) a son écran mais pas de statut d'objet : hors `MOTIFS`, qui alimente les tables par type. */
@@ -27,8 +27,8 @@ export const estId = (texte: string): boolean => COMPLET.test(texte)
 export const typeDeId = (id: string): TypeObjet | undefined => MOTIFS.find(([, m]) => new RegExp(`^${m}$`).test(id))?.[0]
 
 /** Route de la fiche d'un objet : un seul endroit à changer quand les rubriques auront les leurs (E08). */
-/** Une évaluation d'architecture a son écran (UX-E10-F11). */
-export const lienFiche = (id: string): string => (id.startsWith('IDE-') ? `/idees/${encodeURIComponent(id)}` : typeDeId(id) === 'evaluation' ? `/evaluations/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`)
+export const lienFiche = (id: string): string =>
+  id.startsWith('IDE-') ? `/idees/${encodeURIComponent(id)}` : id.startsWith('DM-') ? `/donnees-maitres/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`
 
 export type Morceau = { readonly texte: string; readonly id: boolean }
 

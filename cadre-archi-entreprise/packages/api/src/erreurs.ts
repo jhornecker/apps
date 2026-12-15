@@ -13,6 +13,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'validation':
     case 'nc_obligatoire_au_rejet':
     case 'url_invalide':
+    case 'option_titre_double':
+    case 'piece_inconnue':
     case 'chemin_hors_racine':
     case 'piece_jointe_refusee':
       return erreur.code === 'piece_jointe_refusee' && erreur.raison === 'taille' ? 413 : 400
@@ -22,6 +24,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'etat_incompatible':
     case 'capacite_referencee':
     case 'conflit_modification':
+    case 'conflit_version':
     case 'snapshot_sans_budget':
     case 'annuelle_existante':
     case 'campagne_existante':
@@ -34,9 +37,15 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'snapshot_deja_acte':
     case 'nc_bloquante_ouverte':
     case 'version_deja_utilisee':
+    case 'decision_figee':
     case 'maximum_strategiques_atteint':
     case 'strategique_avec_operationnels':
+    case 'titre_deja_pris':
+    case 'plafond_donnees_maitres':
+    case 'paire_deja_decidee':
       return 409
+    case 'revue_refusee':
+      return 422
     case 'fichier_invalide':
     case 'transformation_interrompue':
       return 500
@@ -57,6 +66,27 @@ export const statutHttp = (erreur: ErreurCommande): number => {
       return 503
     case 'rendu_refuse':
       return 502
+    case 'referentiel_en_chargement':
+      return 503
+    case 'chargement_refuse':
+      switch (erreur.raison) {
+        case 'en_cours':
+          return 429
+        case 'trop_gros':
+          return 413
+        case 'archive_invalide':
+        case 'archive_dangereuse':
+        case 'manifeste_absent':
+        case 'manifeste_invalide':
+        case 'version_plus_recente':
+        case 'migration_impossible':
+        case 'jeu_invalide':
+          return 422
+        case 'echec_remplacement':
+          return 500
+        default:
+          return 503
+      }
     case 'export_refuse':
       if (erreur.raison === 'volume') return 413
       if (erreur.raison === 'en_cours') return 429
@@ -73,6 +103,9 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'accepte_hors_adr':
     case 'nc_remediation_sans_gap':
     case 'initiative_transitoire_sans_echeance':
+    case 'calendrier_incomplet':
+    case 'duree_hors_bornes':
+    case 'tjm_non_renseigne':
       return 422
   }
 }

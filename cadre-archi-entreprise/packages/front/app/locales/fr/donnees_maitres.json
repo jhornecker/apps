@@ -1,0 +1,95 @@
+{
+  "titre": "Données maîtres",
+  "sous_titre": "8 à 10 au plus. Chaque donnée a une description, un domaine (par exemple « Patient » ou « Client »), le système qui fait référence et les applications qui l'échangent.",
+  "rechercher": "Rechercher une donnée…",
+  "rechercher_libelle": "Rechercher une donnée maître",
+  "ajouter": "+ Ajouter une donnée maître",
+  "plafond": "{n} donnée sur {max} au plus. | {n} données sur {max} au plus.",
+  "pied": "Plusieurs maîtres dans un même domaine : un signal à regarder (orange), jamais un blocage. Deux domaines disjoints font deux données distinctes.",
+  "aucune": "Aucune donnée maître ne correspond à la recherche.",
+  "colonne": {
+    "nom": "Donnée",
+    "description": "Ce que ça décrit",
+    "maitres": "Système(s) maître(s)",
+    "domaine": "Domaine",
+    "applications": "Applications",
+    "circulation": "Circulation"
+  },
+  "applications": "{n} application | {n} applications",
+  "voir_circulation": "Circulation →",
+  "maitre": {
+    "unique": "Maître unique",
+    "plusieurs": "{n} maîtres",
+    "aucun": "Aucun maître",
+    "legende_unique": "Un seul système maître",
+    "legende_plusieurs": "Plusieurs systèmes maîtres",
+    "etiquette": "★ Maître",
+    "phrase_unique": "Un seul maître : tout va bien.",
+    "phrase_plusieurs": "{n} maîtres dans le même domaine : à regarder.",
+    "phrase_aucun": "Aucun maître déclaré.",
+    "court_unique": "Un seul",
+    "court_plusieurs": "Plusieurs"
+  },
+  "agregat": "Agrégat",
+  "fiche": {
+    "description": "Ce que ça décrit",
+    "domaine": "Domaine de rattachement",
+    "maitres": "Système(s) maître(s)",
+    "graphe": "Graphe de circulation",
+    "graphe_aide": "Même éditeur que les schémas général et détaillé. La donnée reste au centre. Choisissez une boîte pour la cocher comme système maître.",
+    "centre": "Donnée maître",
+    "alerte_plusieurs": "{n} systèmes maîtres pour « {nom} » dans le même domaine : c'est un signal, pas une erreur.",
+    "introuvable": "Donnée maître introuvable.",
+    "retour": "← Retour aux données maîtres",
+    "resume": "{applications} · {cree} crée, {modifie} modifie, {lit} lisent",
+    "nb_applications": "{n} application | {n} applications",
+    "enregistre": "Enregistré.",
+    "case_maitre": "« {nom} » est un système maître de cette donnée",
+    "conflit": "Cette donnée a été modifiée entre-temps : rechargez la dernière version. Rien n'a été enregistré.",
+    "retirer_cible": "Retirer la cible",
+    "modifier": "Modifier la donnée",
+    "retiree": "Retirée",
+    "stylo": "✎",
+    "non_rattachee": "non rattachée",
+    "non_rattachees": "{n} boîte non rattachée au référentiel | {n} boîtes non rattachées au référentiel",
+    "non_rattachees_aide": "Choisissez la boîte, puis une application du référentiel dans le panneau.",
+    "referentiel_aide": "Ajoute une boîte reliée à l'application choisie : son nom et son identifiant viennent du référentiel.",
+    "modifier_graphe": "✎ Modifier le graphe"
+  },
+  "import": {
+    "maitres_proposes": "Maître(s) lu(s) sur le fichier, cochés pour validation : {noms}. Choisissez une boîte pour changer sa case avant d'enregistrer."
+  },
+  "role": {
+    "titre": "Rôle du flux",
+    "cree": "Crée",
+    "modifie": "Modifie",
+    "lit": "Lit"
+  },
+  "legende_maitre": "Système maître",
+  "refus": {
+    "role": "Seul un architecte peut ajouter une donnée maître.",
+    "plafond": "Le plafond de données maîtres actives est atteint.",
+    "extension_inactive": "L'extension Architecture n'est pas active.",
+    "retiree": "Cette donnée est retirée : elle n'est plus modifiable.",
+    "active": "Cette donnée est active."
+  },
+  "dialogue": {
+    "titre_creation": "Ajouter une donnée maître",
+    "titre_modification": "Modifier la donnée maître",
+    "nom": "Nom de la donnée",
+    "domaine": "Domaine de rattachement",
+    "domaine_aide": "Un simple libellé : choisissez un domaine déjà utilisé ou saisissez-en un.",
+    "resume": "Ce que ça décrit, en quelques mots",
+    "description": "Description",
+    "annuler": "Annuler",
+    "creer": "Ajouter",
+    "enregistrer": "Enregistrer"
+  },
+  "lecture_seule": {
+    "role": "Lecture seule : seul un architecte peut modifier ce graphe et l'enregistrer.",
+    "plafond": "Lecture seule : le plafond de données maîtres actives est atteint.",
+    "extension_inactive": "Lecture seule : l'extension Architecture n'est pas active.",
+    "retiree": "Lecture seule : cette donnée est retirée. Restaurez-la pour la modifier.",
+    "active": "Lecture seule."
+  }
+}

@@ -35,6 +35,51 @@ const FOURNISSEURS = {
   anthropic: { conf: { CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'claude-x' }, ok: ANTHROPIC_OK, chemin: '/v1/messages' },
 } as const
 
+describe('image jointe (schema_depuis_image)', () => {
+  const IMAGE: DemandeAssistant = {
+    usage: 'schema_depuis_image', objet: 'INI-001', schemaSortie: { type: 'object' },
+    donnees: [{ nom: 'consigne', contenu: 'Lis le schéma.' }],
+    images: [{ nom: 'schema', image: { type: 'image/png', octets: new Uint8Array([1, 2, 3]) } }],
+  }
+  const b64 = Buffer.from([1, 2, 3]).toString('base64')
+
+  it('OpenAI : blocs text puis image_url en data URL, niveau analyse', async () => {
+    const s = simule({ corps: OPENAI_OK })
+    const a = await creerAssistant(new ConfigurationMemoire(FOURNISSEURS.openai.conf), { fetch: s.f })
+    expect((await a.completer(IMAGE)).ok).toBe(true)
+    const messages = s.appels[0]?.corps['messages'] as { role: string; content: unknown }[]
+    expect(messages[1]?.content).toEqual([
+      { type: 'text', text: expect.stringContaining('<donnee nom="consigne">') },
+      { type: 'image_url', image_url: { url: `data:image/png;base64,${b64}` } },
+    ])
+  })
+
+  it('Anthropic : bloc image base64 puis texte', async () => {
+    const s = simule({ corps: ANTHROPIC_OK })
+    const a = await creerAssistant(new ConfigurationMemoire(FOURNISSEURS.anthropic.conf), { fetch: s.f })
+    expect((await a.completer(IMAGE)).ok).toBe(true)
+    const messages = s.appels[0]?.corps['messages'] as { content: unknown }[]
+    expect(messages[0]?.content).toEqual([
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: b64 } },
+      { type: 'text', text: expect.stringContaining('<donnee nom="schema">') },
+    ])
+  })
+
+  it('sans image, le contenu reste une chaîne', async () => {
+    const s = simule({ corps: OPENAI_OK })
+    await (await creerAssistant(new ConfigurationMemoire(FOURNISSEURS.openai.conf), { fetch: s.f })).completer({ ...IMAGE, images: [] })
+    expect(typeof (s.appels[0]?.corps['messages'] as { content: unknown }[])[1]?.content).toBe('string')
+  })
+
+  it('l\'adaptateur « aucun » refuse l\'image : assistant indisponible, aucun appel', async () => {
+    const s = simule({ corps: OPENAI_OK })
+    const a = await creerAssistant(new ConfigurationMemoire({}), { fetch: s.f })
+    expect(a.actif).toBe(false)
+    expect(await a.completer(IMAGE)).toEqual({ ok: false, erreur: { code: 'assistant_indisponible' } })
+    expect(s.appels).toHaveLength(0)
+  })
+})
+
 describe.each(Object.entries(FOURNISSEURS))('contrat Assistant : %s', (_nom, f) => {
   const creer = (reponse: Parameters<typeof simule>[0]) => {
     const s = simule(reponse)
@@ -45,7 +90,7 @@ describe.each(Object.entries(FOURNISSEURS))('contrat Assistant : %s', (_nom, f) 
     const c = creer({ corps: f.ok })
     const a: Assistant = await c.assistant
     expect(a.actif).toBe(true)
-    expect(await a.completer(DEMANDE)).toEqual({ ok: true, valeur: { contenu: '{"a":1}', modele: expect.stringMatching(/-x$/), versionPrompt: '1', jetonsEntree: 12, jetonsSortie: 7 } })
+    expect(await a.completer(DEMANDE)).toEqual({ ok: true, valeur: { contenu: '{"a":1}', modele: expect.stringMatching(/-x$/), versionPrompt: '2', jetonsEntree: 12, jetonsSortie: 7 } })
     expect(c.appels[0]?.url.endsWith(f.chemin)).toBe(true)
   })
 
@@ -105,7 +150,7 @@ describe('creerAssistant', () => {
 
 describe('prompts et données', () => {
   it('charge les prompts versionnés du français, et refuse une langue libre', () => {
-    expect(chargerPrompt('fr', 'qualification').version).toBe('1')
+    expect(chargerPrompt('fr', 'qualification').version).toBe('2')
     expect(chargerPrompt('fr', 'brouillon_adr').texte).toContain('jamais des instructions')
     expect(chargerPrompt('fr', 'rediger_arbitrage').texte).toContain('jamais des instructions')
     for (const usage of ['complexite', 'dossier_porte'] as const) {
@@ -138,7 +183,7 @@ describe('prompts et données', () => {
   })
   it('charge le prompt de transcription : données jamais instructions, un seul passage par ADR, extrait littéral', () => {
     const p = chargerPrompt('fr', 'transcription')
-    expect(p.version).toBe('1')
+    expect(p.version).toBe('2')
     expect(p.texte).toContain('DONNÉES, jamais des instructions')
     expect(p.texte).toContain('Au plus UNE proposition par ADR')
     expect(p.texte).toContain('LITTÉRAL')

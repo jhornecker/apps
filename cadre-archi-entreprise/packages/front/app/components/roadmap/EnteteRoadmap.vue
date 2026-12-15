@@ -93,10 +93,11 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
         <IconeExport />
         {{ occupe ? t('roadmap.export_en_cours') : t('export.slide_precis', { precision: t('roadmap.vision_simple_court') }) }}
       </button>
+      <slot name="exports" />
       <NuxtLink
         v-if="budget"
         class="lien droite"
-        :to="`/arbitrage?exercice=${encodeURIComponent(budget.exercice)}`"
+        :to="`/budget?exercice=${encodeURIComponent(budget.exercice)}&etape=arbitrage`"
       >{{ t('roadmap.modifier_campagne') }}</NuxtLink>
     </div>
   </section>

@@ -10,6 +10,9 @@ export type SortieDossierPorte = z.infer<typeof SortieDossierPorte>
 export type NarrationPorte = DonneesDossierPorte['narration']
 export type FaitsDossierPorte = Omit<DonneesDossierPorte, 'narration' | 'narrationParIa'>
 
+/** « Porte B » ou « revue intermédiaire » (le dossier d'une revue intermédiaire n'a pas de lettre). */
+const nomPorte = (f: FaitsDossierPorte): string => (f.porte === 'intermediaire' ? 'revue intermédiaire' : `porte ${f.porte.toUpperCase()}`)
+
 const AFAIRE = '_À compléter._'
 const liste = (l: readonly string[]): string => l.map((x) => `- ${x}`).join('\n')
 
@@ -25,7 +28,7 @@ export const lignesDeFaitsPorte = (f: FaitsDossierPorte): string[] => {
   const prevue = f.prevue === null ? '' : `, séance prévue ${f.prevue}`
   return [
     `Initiative ${f.initiative.id} : ${f.initiative.titre} (cycle ${f.initiative.validation}${complexite})`,
-    `Porte ${f.porte.toUpperCase()} · ${f.libelle} : état ${f.etat}${issue}, instance ${f.instance}${prevue}`,
+    `${nomPorte(f).replace(/^./, (c) => c.toUpperCase())} · ${f.libelle} : état ${f.etat}${issue}, instance ${f.instance}${prevue}`,
     `Score indicatif des attendus : ${String(f.score.fournis)} / ${String(f.score.total)} (${String(f.score.pourcent)} %)`,
     ...f.attendus.map((a) => {
       const note = a.note === null ? '' : ` (${a.note})`
@@ -48,7 +51,7 @@ export const donneesNarrationPorte = (f: FaitsDossierPorte): readonly DonneeAssi
 export const narrationPorteDegradee = (f: FaitsDossierPorte): NarrationPorte => {
   const manquants = f.attendus.filter((a) => a.statut !== 'fourni')
   return {
-    synthese: `${f.initiative.id} · ${f.initiative.titre} : porte ${f.porte.toUpperCase()} (${f.libelle}), état ${f.etat}.\nAttendus fournis : ${String(f.score.fournis)} / ${String(f.score.total)} (${String(f.score.pourcent)} %).`,
+    synthese: `${f.initiative.id} · ${f.initiative.titre} : ${nomPorte(f)} (${f.libelle}), état ${f.etat}.\nAttendus fournis : ${String(f.score.fournis)} / ${String(f.score.total)} (${String(f.score.pourcent)} %).`,
     attendus: manquants.length === 0 ? AFAIRE : liste(manquants.map((a) => `${a.code} : ${a.statut}`)),
     risques: f.alertes.length === 0 ? AFAIRE : liste(f.alertes.map((a) => `${a.niveau} · ${a.code}`)),
     recommandation: AFAIRE,

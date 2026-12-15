@@ -13,8 +13,8 @@ import { StatutRegle } from './objets/regle.ts'
 import { StatutInstance } from './objets/instance.ts'
 import { StatutExercice } from './objets/exercice.ts'
 import { StatutTechnologie } from './objets/technologie.ts'
-import { StatutEvaluation } from './objets/evaluation.ts'
 import { StatutIdee } from './objets/idee.ts'
+import { StatutDonneeMaitre } from './objets/donnee-maitre.ts'
 
 type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 
@@ -30,8 +30,8 @@ const SCHEMA_STATUT = {
   nc: StatutNc,
   exercice: StatutExercice,
   technologie: StatutTechnologie,
-  evaluation: StatutEvaluation,
   idee: StatutIdee,
+  donnee_maitre: StatutDonneeMaitre,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type StatutDe<T extends TypeObjet> = Statut<T>
@@ -99,11 +99,6 @@ export const TRANSITIONS = {
     clos: [],
   },
   // UX-E10-F04 : une technologie retirée reste lisible (historique, calcul) et peut revenir.
-  // UX-E10-F07 : une évaluation validée est figée ; on en lance une nouvelle.
-  evaluation: {
-    brouillon: ['validee'],
-    validee: [],
-  },
   // UX-E17 : une idée à l'étude est incorporée ou écartée ; un écart se défait (`remettreALEtude`) ; `archivee` : ménage (I5).
   idee: {
     a_l_etude: ['incorporee', 'ecartee', 'archivee'],
@@ -112,6 +107,11 @@ export const TRANSITIONS = {
     archivee: ['a_l_etude', 'incorporee', 'ecartee'],
   },
   technologie: {
+    active: ['retiree'],
+    retiree: ['active'],
+  },
+  // UX-E23 : une donnée maître retirée reste lisible et se restaure ; pas de suppression en V1.
+  donnee_maitre: {
     active: ['retiree'],
     retiree: ['active'],
   },

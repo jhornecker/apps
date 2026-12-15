@@ -2,19 +2,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
-import BandeauVerdictsAssistant from '~/components/evaluation/BandeauVerdictsAssistant.vue'
-import NoteArchitectureEvaluation from '~/components/evaluation/NoteArchitectureEvaluation.vue'
-import ReglesEvaluation from '~/components/evaluation/ReglesEvaluation.vue'
-import VerdictProposeAssistant from '~/components/evaluation/VerdictProposeAssistant.vue'
 import CelluleNote from '~/components/notation/CelluleNote.vue'
 import DialogueImportNotation from '~/components/notation/DialogueImportNotation.vue'
 import GestesParc from '~/components/notation/GestesParc.vue'
-import OngletNotation from '~/components/notation/OngletNotation.vue'
+import OngletNotation from '~/components/notation/OngletAdequation.vue'
 import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { creerI18n } from '~/i18n/options'
 import type { ApercuImportNotationApi, LigneParc } from '~/utils/notation'
 import * as F from './assistant-fixtures'
+import * as N from './notation-fixtures'
 
 // UX-E10-L6 : gestes d'écriture de l'assistant et de l'import (retenir, rejeter, tout retenir, demander, aperçu puis application,
 // refus). Données générées par packages/application/tests/assistant-fixtures.test.ts.
@@ -45,9 +42,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const monterOnglet = async (onglet = F.onglet) => {
-  lire.mockImplementation(async (c) => (c.endsWith('/onglet') ? onglet : { ...F.apercu }))
-  const w = mount(OngletNotation, { props: { id: 'APP-001' }, global: global() })
+const monterOnglet = async (onglet = F.onglet, volet: 'technique' | 'fonctionnelle' = 'technique') => {
+  lire.mockImplementation(async (c) => {
+    if (c.endsWith('/adequation/technique')) return { ...N.adequationTechnique, application: { ...N.adequationTechnique.application, id: 'APP-001' } }
+    if (c.endsWith('/adequation/fonctionnelle')) return { ...N.adequationFonctionnelle, application: { ...N.adequationFonctionnelle.application, id: 'APP-001' } }
+    return c.endsWith('/onglet') ? onglet : { ...F.apercu }
+  })
+  const w = mount(OngletNotation, { props: { id: 'APP-001', volet }, global: global() })
   await flushPromises()
   return w
 }
@@ -56,7 +57,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
   it('affiche chaque proposition, sa preuve et son effet ; « Retenir » puis « Rejeter » écrivent et relisent la fiche', async () => {
     const w = await monterOnglet()
     const lignes = w.findAll('.propose')
-    expect(lignes).toHaveLength(3)
+    expect(lignes).toHaveLength(2)
     expect(lignes[0]?.text()).toContain('propose forte : Module de tarification sans tests.')
     expect(lignes[0]?.text()).toContain('Santé technique proposée : 1')
     expect(lignes[0]?.find('.preuve').text()).toBe('Preuve')
@@ -66,13 +67,14 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirPropositionsNotation', 'POST', { id: 'APP-001', criteres: ['dette'] })
     expect(lire.mock.calls.filter(([c]) => c.endsWith('/onglet')).length).toBe(lectures + 1)
-    await w.findAll('.propose')[2]?.findAll('button').find((b) => b.text() === 'Rejeter')?.trigger('click')
+    const fonctionnelle = await monterOnglet(F.onglet, 'fonctionnelle')
+    await fonctionnelle.findAll('.propose')[0]?.findAll('button').find((b) => b.text() === 'Rejeter')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/ecarterPropositionNotation', 'POST', { id: 'APP-001', critere: 'contournements' })
   })
 
   it('synthèse de la fiche : chaque proposition en attente sous son axe, avec son effet ; « 3 propositions de l’assistant attendent »', async () => {
-    lire.mockImplementation(async () => F.synthese)
+    lire.mockImplementation(async (c) => (c.endsWith('/adequation/synthese') ? N.syntheseAdequation : F.synthese))
     const w = mount(SyntheseNotation, { props: { id: 'APP-001' }, global: global() })
     await flushPromises()
     const lignes = w.findAll('.propositions-synthese li').map((l) => l.text())
@@ -89,7 +91,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirPropositionsNotation', 'POST', { id: 'APP-001' })
     ecrire.mockImplementation(async () => ({ degrade: false, resultats: [{ application: 'APP-001', statut: 'propose', propositions: 2, ecartees: 1 }], propositions: 2 }))
-    await w.findAll('.assistant button').find((b) => b.text() === 'Redemander à l\'assistant')?.trigger('click')
+    await w.findAll('.assistant button').find((b) => b.text() === 'Proposer à nouveau avec l\'assistant')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/demanderPropositionsNotation', 'POST', { applications: ['APP-001'] })
     expect(w.find('.assistant [role="status"]').text()).toContain('L\'assistant propose 2 valeurs. 1 proposition est écartée')
@@ -97,7 +99,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
 
   it('refus : un lecteur voit les propositions sans geste permis (raison « rôle »), rien n’est écrit ; un refus du serveur s’affiche', async () => {
     const lecteur = await monterOnglet(F.ongletLecteur)
-    expect(lecteur.findAll('.propose [data-raison="role"]')).toHaveLength(6)
+    expect(lecteur.findAll('.propose [data-raison="role"]')).toHaveLength(4)
     await lecteur.find('.propose [data-raison="role"]').trigger('click')
     expect(ecrire).not.toHaveBeenCalled()
     ecrire.mockImplementation(async () => { throw refus() })
@@ -128,7 +130,7 @@ describe('UX-E10-F12, F14 : parc', () => {
     const w = mount(GestesParc, { props: { gestes: F.parc.gestes }, global: global() })
     // Le total vient du serveur (audit m6) : le front ne somme rien.
     ecrire.mockImplementation(async () => ({ degrade: false, resultats: [{ application: 'APP-002', statut: 'propose', propositions: 2, ecartees: 0 }], propositions: 5 }))
-    await w.findAll('button').find((b) => b.text().startsWith('Demander à l\'assistant'))?.trigger('click')
+    await w.findAll('button').find((b) => b.text().startsWith('Proposer avec l\'assistant'))?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/demanderPropositionsNotation', 'POST', { sansNote: true })
     expect(w.emitted('change')).toHaveLength(1)
@@ -186,65 +188,5 @@ describe('UX-E10-F12, F14 : parc', () => {
     expect(ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/previsualiserImportNotation'])
     const lecteur = mount(GestesParc, { props: { gestes: F.parcLecteur.gestes }, global: global() })
     expect(lecteur.find('[data-raison="role"]').text()).toContain('Importer un xlsx rempli')
-  })
-})
-
-describe('UX-E10-F13 : verdicts proposés', () => {
-  const regles = F.evaluation.familles.flatMap((f) => f.regles)
-
-  it('« Retenir » et « Rejeter » un verdict proposé ; « Tout retenir (2) » rend le compte du serveur', async () => {
-    const p = regles.find((r) => r.id === 'REG-INT-02')?.proposition ?? null
-    if (p === null) throw new Error('proposition absente')
-    // Extension Architecture active : « NC proposée · gravité Moyenne », « Créer la NC » retient le verdict puis crée sa NC.
-    const avecNc = mount(VerdictProposeAssistant, { props: { evaluation: 'EVA-001', proposition: p, gestes: F.evaluation.gestes }, global: global() })
-    expect(avecNc.text()).toContain('NC proposée · gravité Moyenne')
-    expect(avecNc.text()).toContain('Export nocturne par fichier plat.')
-    await avecNc.findAll('button').find((b) => b.text() === 'Créer la NC')?.trigger('click')
-    await flushPromises()
-    expect(ecrire.mock.calls.slice(-2)).toEqual([
-      ['commandes/retenirVerdictsProposes', 'POST', { id: 'EVA-001', regles: ['REG-INT-02'] }], ['commandes/creerNcDepuisEvaluation', 'POST', { id: 'EVA-001', regles: ['REG-INT-02'] }],
-    ])
-    const w = mount(VerdictProposeAssistant, { props: { evaluation: 'EVA-001', proposition: p, gestes: { ...F.evaluation.gestes, creerNcPropose: null } }, global: global() })
-    expect(w.text()).toContain('Écart proposé · gravité Moyenne')
-    await w.findAll('button').find((b) => b.text() === 'Retenir')?.trigger('click')
-    await flushPromises()
-    expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirVerdictsProposes', 'POST', { id: 'EVA-001', regles: ['REG-INT-02'] })
-    await w.findAll('button').find((b) => b.text() === 'Rejeter')?.trigger('click')
-    await flushPromises()
-    expect(ecrire).toHaveBeenLastCalledWith('commandes/ecarterVerdictPropose', 'POST', { id: 'EVA-001', regle: 'REG-INT-02' })
-    const b = mount(BandeauVerdictsAssistant, { props: { lecture: F.evaluation }, global: global() })
-    expect(b.find('.titre').text()).toBe('2 verdicts proposés par l\'assistant')
-    ecrire.mockImplementation(async () => ({ evaluation: {}, retenues: ['REG-INT-02'], ignorees: ['REG-INT-01'] }))
-    await b.findAll('button').find((x) => x.text() === 'Tout retenir (2)')?.trigger('click')
-    await flushPromises()
-    expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirVerdictsProposes', 'POST', { id: 'EVA-001' })
-    expect(b.find('[role="status"]').text()).toBe('1 verdict retenu. 1 règle déjà tranchée n\'a pas été touchée.')
-  })
-
-  it('règles : verdicts proposés comptés et filtrés à leur statut, preuve nommée par sa source ; note d\'architecture proposée avec ses sources', async () => {
-    const w = mount(ReglesEvaluation, { props: { lecture: F.evaluation }, global: global() })
-    expect(w.find('.kpis .ia').text()).toBe('2 proposés par l\'assistant, à retenir')
-    expect(w.find('.kpis .ko b').text()).toBe(String(F.evaluation.compteursAffiches.ecarts))
-    expect(w.text()).toContain('NC proposée · gravité Moyenne')
-    expect(w.text()).not.toContain('Non évaluée')
-    expect(w.text()).toContain('Initiative INI-004 · Refonte du portail')
-    await w.findAll('.filtres button').find((b) => b.text() === 'Indéterminées')?.trigger('click')
-    expect(w.text()).toContain('Le contrat d\'API est-il écrit ?')
-    expect(w.text()).not.toContain('NC proposée · gravité Moyenne')
-    expect(F.evaluation.propositionArchitecture).toMatchObject({ critere: 'architecture', valeur: 3, etat: 'propose' })
-    const architecture = F.evaluation.architecture
-    if (architecture === null) throw new Error('note d\'architecture absente')
-    const note = mount(NoteArchitectureEvaluation, { props: { lecture: F.evaluation, architecture }, global: global() })
-    expect(note.find('.propose').text()).toContain('Retenir 3')
-    expect(note.find('.propose a.sources').attributes('href')).toBe('/evaluations/EVA-001?etape=graphe')
-  })
-
-  it('mode dégradé : « Demander à l’assistant » désactivé avec sa raison, aucune écriture', async () => {
-    const lecture = { ...F.evaluation, gestes: { ...F.evaluation.gestes, assistant: { permis: false, raison: 'assistant_inactif' as const } } }
-    const b = mount(BandeauVerdictsAssistant, { props: { lecture }, global: global() })
-    const bouton = b.find('[data-raison="assistant_inactif"]')
-    expect(bouton.text()).toContain('L\'assistant n\'est pas configuré')
-    await bouton.trigger('click')
-    expect(ecrire).not.toHaveBeenCalled()
   })
 })

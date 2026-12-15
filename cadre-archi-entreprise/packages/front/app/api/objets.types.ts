@@ -12,10 +12,6 @@ export type AlertesRattachementApi = { alertes: string[] }
 export type MoiApi = { roles: readonly string[] }
 /** `genererDossier` : dossier d'architecture complet d'une initiative. */
 export type ResultatDossierApi = { degrade: boolean; version: number; piece: { nom: string } }
-/** `preparerDossierPorte` : dossier de porte préparé. */
-export type ResultatDossierPorteApi = { degrade: boolean; piece: { nom: string } }
-/** `proposerPorte` : la décision ouverte, si elle l'est. */
-export type ResultatProposerPorteApi = { id?: string }
 /** `proposerComplexite` : niveau proposé, justification et mode de l'assistant. */
 export type ComplexiteProposeeApi = { propose: string | null; justification: string | null; mode: string }
 /** Création rapide d'un objet (gap, application) : son identifiant. */
@@ -23,4 +19,16 @@ export type ObjetCreeApi = { id: string }
 /** Lien à ajouter ou à retirer : type et cible, plus les attributs propres au type de lien. */
 export type LienEcritApi = { type: string; cible: string } & Record<string, unknown>
 /** Un résultat de la recherche globale (`GET /recherche`). */
-export type ResultatRecherche = { id: string; type: 'regle' | 'enjeu' | 'capacite' | 'gap' | 'application' | 'initiative' | 'decision' | 'instance' | 'nc'; titre: string; statut: string }
+export type ResultatRecherche = { id: string; type: 'regle' | 'enjeu' | 'capacite' | 'gap' | 'application' | 'initiative' | 'decision' | 'instance' | 'nc'; titre: string; statut: string; /** Code hiérarchique d'un enjeu (S1, O1.1), calculé par le serveur. */ code?: string }
+
+/** Saisie du calendrier d'une initiative : par le début, par la fin avec une durée, ou par la fin seule (durée tirée du budget). */
+export type SaisieCalendrierApi =
+  | { mode: 'debut'; debut: string; duree: number }
+  | { mode: 'fin'; fin: string; duree: number | null }
+/** `GET /initiatives/:id/calendrier/apercu` et réponse de `definirCalendrier` : calendrier calculé par le serveur, rien n'est recalculé dans le front. */
+export type SortieCalendrierApi = {
+  calendrier: { debut: string | null; duree: number; fin: string | null; provisoire: boolean; lotsFinissentLe: string | null }
+  origineDuree: 'saisie' | 'budget'
+  /** Rendu seulement à qui voit le budget. */
+  coutTrimestriel?: number
+}

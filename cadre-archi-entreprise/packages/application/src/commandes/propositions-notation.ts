@@ -1,10 +1,10 @@
 import { comparerCodes,
   AppId, axeDuCritere, CitationNotation, CritereProposable, err, noteProposee, ok, PropositionsNotation,
-  propositionDejaEnPlace, retenirNote, valeurProposeeValide, avecPropositions, type Application, type NoteRetenue, type PropositionCritere, type Result,
+  propositionDejaEnPlace, retenirNote, valeurProposeeValide, avecPropositions, type Application, type NoteRetenue, type PropositionCritere, type Regle, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
-import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
+import { entreesProposition, technologiesDe } from '../requetes/notation.ts'
 import { actif, appeler, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type ErreurCommande } from './commun.ts'
 import { sourcesApplication, verifierCitation, type DepsSources } from './sources-notation.ts'
@@ -26,6 +26,8 @@ export const SortieNoterApplication = z.strictObject({
   }).refine((p) => valeurProposeeValide(p.critere, p.valeur), { message: 'valeur_invalide', path: ['valeur'] }))
     .max(CritereProposable.options.length)
     .refine((l) => new Set(l.map((p) => p.critere)).size === l.length, { message: 'critere_en_double' }),
+  /** Avis général proposé (UX-E32) : texte seulement, aucune citation ; la personne le relit et l'enregistre. */
+  avis: z.strictObject({ fonctionnel: z.string().trim().min(1).max(2000).nullable().default(null), technique: z.string().trim().min(1).max(2000).nullable().default(null) }).nullable().default(null),
 })
 
 const CONSIGNE = [
@@ -35,7 +37,6 @@ const CONSIGNE = [
   '  completude : complete | partielle | insuffisante',
   '  satisfaction : bonne | moyenne | mauvaise',
   '  contournements : aucun | quelques_uns | nombreux',
-  '  architecture : note entière de 1 à 5',
   'Citer pour chaque proposition le nom exact du bloc source et un extrait recopié mot pour mot.',
 ].join('\n')
 
@@ -86,7 +87,7 @@ const proposerPourApplication = async (
   }
   const bloc = PropositionsNotation.parse({
     demandeeLe: le, demandeePar: par, modele: r.valeur.reponse.modele.slice(0, 200), versionPrompt: r.valeur.reponse.versionPrompt.slice(0, 40),
-    sources: lues.sources, propositions: verifiees.map((p) => ({ ...p, statut: 'propose' })),
+    sources: lues.sources, propositions: verifiees.map((p) => ({ ...p, statut: 'propose' })), avis: r.valeur.sortie.avis,
   })
   const ecrit = await enEcriture(async () => {
     const actuel = await charger(deps.depot, id, 'application')
@@ -135,7 +136,7 @@ const avecStatut = (bloc: PropositionsNotation, criteres: ReadonlySet<string>, s
 
 /**
  * Retient des propositions en attente (N12-9, N12-10) : sans `criteres` ni `axe`, toutes ; un critère prend la provenance `assistant`
- * (auteur : celui qui retient) ; `architecture` pose la note de l'architecte. Avec `axe` (case ✓ du parc) : les propositions de l'axe
+ * (auteur : celui qui retient). Avec `axe` (case ✓ du parc) : les propositions de l'axe
  * **et** la note proposée qui en résulte, retenue en mode `proposee` avec la provenance `assistant`. Une seule écriture.
  */
 export const retenirPropositionsNotation =
@@ -164,7 +165,7 @@ export const retenirPropositionsNotation =
       const champs: Record<string, unknown> = {}
       if (axe !== null) {
         const technologies = await technologiesDe(modifiee, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined })
-        const proposee = noteProposee(axe.data, entreesProposition(modifiee, technologies, le, evaluationRetenueDe(modifiee, await deps.depot.lister('evaluation')))).note
+        const proposee = noteProposee(axe.data, entreesProposition(modifiee, technologies, le, (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle'))).note
         if (proposee === null) return err(validation('axe', 'aucune_note_proposee'))
         const note = retenirNote(axe.data, { mode: 'proposee' }, proposee)
         if (!note.ok) return note

@@ -6,18 +6,24 @@
   "applications": "Applications impactées",
   "applications_detail": "touchées par l'initiative",
   "decisions": "Décisions en attente",
-  "decisions_bloquantes": "{n} bloquante(s)",
+  "decisions_bloquantes": "dont bloquantes : {n}",
   "gouvernance": "Étape de gouvernance",
   "gouvernance_indisponible": "La gouvernance n'a pas pu être lue.",
   "etape_inconnue": "Étape non déterminée",
   "valeur": {
-    "titre": "Valeur et coût",
-    "build": "Coût de réalisation",
-    "run": "Coût de run annuel",
+    "titre": "Valeur",
     "nature": "Nature de la valeur",
     "attendue": "Valeur attendue",
     "horizon": "Horizon",
-    "horizon_mois": "{n} mois"
+    "horizon_mois": "{n} mois",
+    "legende": "Valeur",
+    "aucune": "—",
+    "sur_cinq": "{n} / 5"
   },
-  "sur_dix": "/10"
+  "sur_dix": "/10",
+  "qualification": "Qualification",
+  "qualification_valeur": "{n} / 10 réponses",
+  "decisions_valeur": "{n} (bloquantes : {b})",
+  "lots": "Lots livrés",
+  "lots_valeur": "{n} / {total}"
 }

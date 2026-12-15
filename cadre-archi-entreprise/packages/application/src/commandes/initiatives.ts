@@ -40,7 +40,8 @@ const modifierInitiative = async (
 }
 
 /** Champs de valeur à poser ; un champ absent (ou `undefined`) reste inchangé. */
-export type ValeurPartielle = { [K in keyof Valeur]?: Valeur[K] | undefined }
+/** UX-E20-F07 : le coût n'est plus un champ de valeur (le budget fait foi) ; il passe par les sous-enveloppes et le run. */
+export type ValeurPartielle = { [K in Exclude<keyof Valeur, 'cout'>]?: Valeur[K] | undefined }
 
 const fusionnerValeur = (actuelle: Valeur, ajout: ValeurPartielle): Valeur => ({
   ...actuelle,
@@ -52,11 +53,12 @@ export type EntreeCreerInitiative = {
   categorie: Initiative['categorie']
   sponsor?: string | undefined
   porteur?: PersonneDesignee | undefined
-  echeance?: Echeance | undefined
   /** Codes du paramétrage ; un code inconnu est enregistré et signalé, jamais refusé (L4-E01-F01). */
   portefeuille?: string | undefined
   origine?: string | undefined
   dateSouhaitee?: string | undefined
+  /** Durée en trimestres ; la fin est calculée (UX-E20-F06), l'échéance n'est plus saisie. */
+  dureeTrimestres?: number | undefined
   tags?: string[] | undefined
   corps?: string | undefined
   valeur?: ValeurPartielle | undefined
@@ -81,10 +83,10 @@ export const creerInitiative =
         categorie: entree.categorie,
         sponsor: entree.sponsor ?? null,
         porteur: entree.porteur ?? auteur,
-        echeance: entree.echeance ?? null,
         portefeuille: entree.portefeuille ?? null,
         origine: entree.origine ?? null,
         dateSouhaitee: entree.dateSouhaitee ?? null,
+        dureeTrimestres: entree.dureeTrimestres ?? null,
         tags: entree.tags ?? [],
         corps: entree.corps ?? '',
         valeur: fusionnerValeur(Valeur.parse({}), entree.valeur ?? {}),
@@ -115,10 +117,20 @@ export const repondreQualification =
       return err(validation('valide', 'validation_sans_reponse'))
     }
     return modifierInitiative(deps, entree.id, acces.valeur.id, (i) => {
+      // UX-E32 : la trace est posée par le code à la validation ; `assistant` seulement si le texte validé est celui qui était proposé (non corrigé).
+      const avant = i.qualification[entree.question]
+      const memeTexte = avant.reponse !== null && avant.reponse === entree.reponse?.trim()
+      // Seule `proposerQualification` pose une citation : le client ne peut pas forger l'origine « assistant » avec la source qu'il envoie.
+      const etaitPropose = !avant.valide && avant.citation !== null && memeTexte
+      const trace = !entree.valide ? null
+        : avant.valide && memeTexte ? avant.trace
+          : { par: acces.valeur.id, le: deps.horloge.aujourdhui(), origine: etaitPropose ? 'assistant' as const : 'personne' as const }
       const reponse: Reponse = {
         reponse: entree.reponse,
         valide: entree.valide,
         ...(entree.source === undefined ? {} : { source: entree.source }),
+        trace,
+        citation: memeTexte ? avant.citation : null,
       }
       return ok({ ...i, qualification: { ...i.qualification, [entree.question]: reponse } })
     })

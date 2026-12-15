@@ -1,4 +1,4 @@
-import { comparerCodes, capaciteEquipesPortefeuille, coutFacialTrimestriel, CoutAnnuelEquipe, err, type Result, GROUPES_CHOIX_EQUIPE, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, type Equipe, type EquipeResolue } from '@cadre/domaine'
+import { Tjm, comparerCodes, capaciteEquipesPortefeuille, coutFacialTrimestriel, CoutAnnuelEquipe, err, type Result, GROUPES_CHOIX_EQUIPE, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, type Equipe, type EquipeResolue } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
@@ -16,6 +16,8 @@ export const EquipeVue = z.object({
   externes: z.number().int().min(0).nullable(), coutExternes: z.number().int().min(0).nullable(),
   /** Coût facial sur un trimestre, calculé ici (le quart de l'enveloppe annuelle) ; nul tant qu'aucun coût n'est renseigné. Affichage seul : le Budget n'en tient pas compte. */
   coutTrimestriel: z.number().int().min(0).nullable(),
+  /** TJM propres de l'équipe (UX-E34), nuls = hérite du portefeuille puis du global ; la valeur résolue est servie par `lireTjm`. */
+  tjmInterne: Tjm.nullable(), tjmExterne: Tjm.nullable(),
   /** Période d'activité (trimestres « AAAA-Tn »), nulle si l'équipe compte sur tous les trimestres. */
   debut: z.string().nullable(), fin: z.string().nullable(),
   /** Initiatives auxquelles l'équipe est affectée, et lots (non abandonnés) qu'elle porte, la sienne ou héritée. */
@@ -89,7 +91,7 @@ export const lireEquipes =
     }
     const vue = (e: Equipe): EquipeVue => ({
       ...e, internes: e.internes ?? null, coutInternes: e.coutInternes ?? null, externes: e.externes ?? null, coutExternes: e.coutExternes ?? null,
-      coutTrimestriel: coutFacialTrimestriel(e), debut: e.debut ?? null, fin: e.fin ?? null, initiatives: usage.get(e.code)?.initiatives ?? 0, lots: usage.get(e.code)?.lots ?? 0,
+      coutTrimestriel: coutFacialTrimestriel(e), tjmInterne: e.tjmInterne, tjmExterne: e.tjmExterne, debut: e.debut ?? null, fin: e.fin ?? null, initiatives: usage.get(e.code)?.initiatives ?? 0, lots: usage.get(e.code)?.lots ?? 0,
     })
     const codes = [...portefeuilles.map((p) => ({ code: p.code, libelle: p.libelle })), ...[...new Set(equipes.flatMap((e) => (e.portefeuille !== null && !portefeuilles.some((p) => p.code === e.portefeuille) ? [e.portefeuille] : [])))].toSorted(comparerCodes).map((code) => ({ code, libelle: code }))]
     const groupes = [

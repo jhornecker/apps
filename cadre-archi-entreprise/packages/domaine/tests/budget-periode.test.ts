@@ -7,7 +7,7 @@ import {
 // UX-E04-F13 : calculs de période (RG-PER-01 à 13, Q1 à Q6). Exemple de la maquette, montants fictifs en K€ (× 1 000 ici).
 const K = 1_000
 type Campagnes = CadrePeriode['exercice']['campagnes']
-const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K, tj: null })
+const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K })
 const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}, portefeuilles = [ptf('dig', 4000), ptf('fin', 2400), ptf('dat', 2400)], debutMois: CadrePeriode['exercice']['debutMois'] = 1): CadrePeriode => ({
   exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois, portefeuilles: portefeuilles as CadrePeriode['exercice']['portefeuilles'], campagnes },
   disponible: 10_000 * K, reserve: 1_200 * K, runExistant: 7_500 * K, bilans: {}, ...p,
@@ -15,7 +15,7 @@ const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}, portefeuille
 const campagne = (periode: PeriodeCampagne, portefeuilles: string[], etat: 'en_cours' | 'cloturee' = 'en_cours') => ({ periode, portefeuilles, etat, cloture: null })
 const DEPART: Campagnes = [campagne('annuelle', []), campagne('t1', ['dig', 'dat']), campagne('s1', ['fin'])]
 const ligne = (initiative: string, portefeuille: string | null, conso: number[], p: Partial<LignePeriode> = {}): LignePeriode => ({
-  initiative: initiative as IniId, portefeuille, retenue: true, finale: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
+  initiative: initiative as IniId, portefeuille, retenue: true, finale: false, nonRetenue: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
   runTrimestre: [0, 0, 0, 0], montantExercice: conso.reduce((a, b) => a + b, 0) * K, runExercice: 0, capexTrimestre: [0, 0, 0, 0], capexExercice: 0, ...p,
 })
 const LIGNES: LignePeriode[] = [
@@ -214,5 +214,15 @@ describe('arrondi des ETP (RG-PER-12)', () => {
     expect(r.total.arrondi).toBe(7.5)
     expect(r.total.calcule).toBeCloseTo(7.02, 9)
     expect(r.valeurs.map((x) => x.arrondi)).toEqual([5, 0.5, 2])
+  })
+})
+
+describe('atterrissage borné au retenu (décision porteur 13 déc.)', () => {
+  it('un portefeuille sans trimestre traité : l\'atterrissage ne descend jamais sous le retenu et peut dépasser l\'enveloppe', () => {
+    const c = cadre([campagne('annuelle', [])], {}, [ptf('dig', 1000)])
+    const l = [ligne('INI-001', 'dig', [600, 600, 600, 600])]
+    const a = atterrissagePortefeuille(c, l, 'dig')
+    expect(a.total).toBeGreaterThanOrEqual(2400 * K)
+    expect(kE(a.ecart)).toBe(1400)
   })
 })

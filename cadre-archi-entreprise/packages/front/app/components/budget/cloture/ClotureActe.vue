@@ -190,8 +190,10 @@ const cloturer = async (): Promise<void> => {
 .effets { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.875rem; }
 .reunion { display: grid; gap: 0.3rem; }
 .reunion > label { font-weight: 600; font-size: 0.875rem; }
-.champs { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.champs > :first-child { flex: 1 1 14rem; min-width: 0; }
+.champs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; align-items: center; }
+.champs > :first-child { min-width: 0; }
+.champs > button { grid-column: 1 / -1; }
+.champs :deep(.saisie input) { min-width: 0; width: 100%; box-sizing: border-box; }
 .champs input[type='date'] { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }

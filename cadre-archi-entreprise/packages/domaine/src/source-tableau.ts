@@ -153,7 +153,7 @@ export type DecisionArbitrage = z.infer<typeof DecisionArbitrage>
  * (aucune ligne d'en-têtes parmi les 10 premières), `trop_de_lectures` (10 par conversation).
  */
 export const REFUS_SOURCE_TABLEAU = [
-  'types_melanges', 'source_illisible', 'source_vide', 'trop_de_lignes', 'aucune_colonne_utilisable', 'type_inconnu', 'en_tetes_introuvables', 'trop_de_lectures',
+  'types_melanges', 'source_illisible', 'source_vide', 'trop_de_lignes', 'aucune_colonne_utilisable', 'type_inconnu', 'en_tetes_introuvables', 'trop_de_lectures', 'fichier_retire',
 ] as const
 export const RefusSourceTableau = z.enum(REFUS_SOURCE_TABLEAU)
 export type RefusSourceTableau = z.infer<typeof RefusSourceTableau>

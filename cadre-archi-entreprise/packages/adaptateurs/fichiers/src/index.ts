@@ -12,13 +12,18 @@ export { ParametragePortefeuillesFichiers, type OptionsParametragePortefeuilles 
 export { ParametrageEnjeuxFichiers } from './parametrage-enjeux.ts'
 export { ParametragePerimetresFichiers } from './parametrage-perimetres.ts'
 export { ParametrageIdeesFichiers } from './parametrage-idees.ts'
+export { NomsPersonnesJeuFichiers } from './noms-personnes-jeu.ts'
 export { JournalVisitesFichiers } from './journal-visites.ts'
+export { DepotPairesRapprochementFichiers } from './paires-rapprochement.ts'
 export { CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers } from './reactions-idees.ts'
 export { ParametrageNotationFichiers } from './parametrage-notation.ts'
 export { JournalSynchronisationFichiers } from './journal-synchronisation.ts'
 export {
-  ACTIONS_JOURNAL, ETAPES_MIGRATION, dossiersAMigrer, etapeDecisionsEtInstances, etapeEnjeuxOkr, etapeInitiatives, migrer,
+  ACTIONS_JOURNAL, ETAPES_MIGRATION, dossiersAMigrer, etapeDecisionsEtInstances, etapeEnjeuxOkr, etapeOptionsDecision, etapeInitiatives, etapeTjmParametrage, migrer,
   type ActionJournal, type ContexteMigration, type EntreeJournal, type EtapeMigration, type OptionsMigration, type RapportMigration,
 } from './migration.ts'
 export { DepotDocumentsFigesFichiers } from './depot-documents-figes.ts'
 export { ExportReferentielFichiers, EXPORT_OCTETS_MAX, texteLisezMoi } from './export-referentiel.ts'
+export { RemplacementReferentielFichiers } from './remplacement-referentiel.ts'
+export { DOSSIER_CHARGEMENTS, reprendreChargements, retablirAncien, type BilanReprise, type EtatChargement, type EvenementReprise, type OperationsRenommage } from './reprise-chargement.ts'
+export { lireInstructionsClient } from './instructions-client.ts'

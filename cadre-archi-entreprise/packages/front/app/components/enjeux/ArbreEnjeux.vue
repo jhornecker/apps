@@ -61,6 +61,7 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
       <div
         v-show="ouvert(s.code)"
         :id="`ops-${s.code}`"
+        class="ops"
       >
         <div
           v-for="o in s.operationnels"
@@ -117,7 +118,11 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
                 </span>
               </div>
               <div class="kr-valeur">
-                <b>{{ valeurActuelle(r) ?? t('enjeux.a_mesurer') }}</b> <span v-if="valeurCibleFormatee(r) !== null">{{ t('enjeux.cible', { cible: valeurCibleFormatee(r) }) }}</span>
+                <b>{{ valeurActuelle(r) ?? t('enjeux.a_mesurer') }}</b> <span v-if="valeurCibleFormatee(r) !== null">{{ t('enjeux.cible', { cible: valeurCibleFormatee(r) }) }}</span> <span
+                  v-if="r.progression !== null"
+                  class="muted"
+                  data-testid="progression-resultat"
+                >{{ t('enjeux.progression_atteinte', { n: r.progression }) }}</span>
               </div>
               <div
                 class="barre"
@@ -165,8 +170,9 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
 
 <style scoped>
 .arbre { display: grid; gap: 1rem; }
-.strat { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; }
-.entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.7rem; padding: 0.9rem 1.1rem; background: var(--surface-douce); }
+.strat { background: var(--surface); border: 1px solid var(--bordure); border-left: 6px solid var(--couleur-accent); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; }
+.entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.7rem; padding: 0.9rem 1.1rem; background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); }
+.ops { display: grid; gap: 0.8rem; padding: 0.9rem 1rem 1rem; background: var(--surface-douce); }
 .titre-strat { margin: 0; font-size: 1.1rem; }
 .espace { flex: 1; }
 .muted { color: var(--texte-secondaire); font-size: 0.85rem; }
@@ -175,7 +181,7 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
 .code { font-family: var(--police-mono); font-size: 0.78rem; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--surface-douce); color: var(--texte); text-decoration: none; white-space: nowrap; }
 .code--strat { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .etiquette-strat { font-size: 0.72rem; color: var(--couleur-accent); border: 1px solid var(--couleur-accent); border-radius: 999px; padding: 0.05rem 0.5rem; }
-.op { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: 'titre porteur gaps statut' 'krs krs krs krs'; align-items: center; gap: 1rem 1.5rem; padding: 1.1rem 1.4rem 1.2rem 2.8rem; border-top: 1px solid var(--bordure); }
+.op { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: 'titre porteur gaps statut' 'krs krs krs krs'; align-items: center; gap: 1rem 1.5rem; padding: 1.1rem 1.4rem 1.2rem 1.4rem; background: var(--surface); border: 1px solid var(--bordure); border-left: 4px solid color-mix(in srgb, var(--couleur-accent) 45%, var(--bordure)); border-radius: calc(var(--rayon) - 2px); }
 .op-titre { grid-area: titre; }
 .op > .muted { grid-area: porteur; }
 .op > .gaps { grid-area: gaps; }
@@ -184,6 +190,7 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
 .op-titre { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
 .intitule { font-weight: 600; }
 .krs { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem 1.5rem; min-width: 0; padding-top: 0.9rem; border-top: 1px dashed var(--bordure); }
+.kr { background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: 6px; padding: 0.55rem 0.7rem 0.65rem; }
 .krs-entete { grid-column: 1 / -1; }
 .kr-ligne { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .kr-libelle { font-size: 0.8rem; color: var(--texte-secondaire); }

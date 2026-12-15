@@ -1,5 +1,5 @@
 import {
-  atterrissageExercice, bilansFiges, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
+  atterrissageAuDessus, atterrissageExercice, bilansFiges, chiffresBudget, ecartMontantBudget, enteteDePortee, type ChiffresBudget, type EnteteBudget, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
   synthesesDeCampagnes, type AtterrissageExercice, type LecturePortefeuille, type PeriodeAOuvrirLue, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -45,7 +45,24 @@ export const sortieAtterrissage = (a: AtterrissageExercice): AtterrissageExercic
   })),
 })
 
+/** Les chiffres du budget arrondis à l'euro ; l'écart est recalculé sur les montants arrondis pour que l'état et les montants affichés se lisent ensemble. */
+export const sortieChiffresBudget = (c: ChiffresBudget): ChiffresBudget => {
+  const portefeuilles = c.portefeuilles.map((p) => {
+    const retenu = r(p.retenu), projete = r(p.projete), enveloppe = arrondi(p.enveloppe)
+    const ecart = ecartMontantBudget(retenu + projete, enveloppe)
+    return { ...p, enveloppe, retenu, projete, arbitre: retenu + projete, ecart, atterrissageAuDessus: atterrissageAuDessus(ecart, p.entete.ecart) }
+  })
+  const retenu = r(c.retenu), projete = r(c.projete), disponible = arrondi(c.disponible)
+  const ecartExercice = ecartMontantBudget(retenu + projete, disponible)
+  return {
+    ...c, disponible, enveloppes: arrondi(c.enveloppes), retenu, projete, arbitre: retenu + projete, ecart: ecartExercice, atterrissageAuDessus: atterrissageAuDessus(ecartExercice, c.entete.ecart),
+    portefeuilles, portefeuillesEnDepassement: portefeuilles.filter((p) => p.ecart.etat === 'depasse').length,
+  }
+}
+
 export type SynthesesCampagnes = {
+  /** La synthèse budgétaire unique (`chiffresBudget`) : tous les écrans et exports lisent ces chiffres. */
+  readonly budget: ChiffresBudget
   readonly exercice: ExerciceId; readonly disponible: number | null; readonly campagnes: SyntheseDeCampagne[]; readonly atterrissage: AtterrissageExercice
   /** F16 : campagnes « prévues » (calculées) et leur base, une ligne par portefeuille, rang du dernier trimestre traité (0 à 4). */
   readonly aOuvrir: PeriodeAOuvrirLue[]; readonly portefeuilles: LecturePortefeuille[]; readonly dernierTraite: number
@@ -65,7 +82,8 @@ export type BandeauPeriode = {
   /** UX-E04-F21, V5 : base, retenu et écart d'une campagne de période ventilés ; nul pour l'annuelle et une période clôturée. */
   readonly ventilationPeriode: VentilationPeriode | null
 }
-export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice; readonly bandeau: BandeauPeriode }
+/** `entete` : la ligne de pilotage de la portée de la campagne (l'exercice pour l'annuelle), lue dans la synthèse budgétaire unique. */
+export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice; readonly bandeau: BandeauPeriode; readonly entete: EnteteBudget }
 
 const part = (n: number): number => Math.round(n * 10_000) / 10_000
 /** RG-VAR-03 : les compléments du bandeau d'une campagne. */
@@ -91,15 +109,17 @@ export const bandeauPeriode = (s: SyntheseDeCampagne, lignes: readonly LignePeri
  * UX-E04-F21 : la ventilation de l'annuelle. Les non retenues chiffrées sont le groupe « ni retenues ni projetées » de `perimetreAnnuelle` (relu, jamais
  * recopié : la grille et le bandeau ne divergent pas) ; les non chiffrées, `sansBudget` de l'annuelle.
  */
-const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeriode, lignes: readonly LignePeriode[]): VentilationAnnuelle => {
+export const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeriode, lignes: readonly LignePeriode[]): VentilationAnnuelle => {
   const retenues: LigneRetenue[] = charge.lignes.flatMap((l) => {
     const i = charge.initiatives.get(l.initiative)
     return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]
   })
   const autres = new Set(perimetreAnnuelle(charge.exercice, retenues).autres.map((l) => l.initiative))
-  return ventilationAnnuelle(
+  const v = ventilationAnnuelle(
     cadre, charge.exercice, reliquatsParNature(charge.lignes.map((l) => l.montants)), lignes, lignes.filter((l) => autres.has(l.initiative)), sansBudget(retenues, null).length,
   )
+  // A15 : le nombre est LE compteur de la synthèse unique (non retenues, sans budget comprises), pas le seul groupe chiffré de la grille.
+  return { ...v, nonRetenues: { ...v.nonRetenues, nombre: lignes.filter((l) => l.nonRetenue).length } }
 }
 
 const EntreeExercice = z.strictObject({ exercice: ExerciceId })
@@ -119,6 +139,7 @@ export const listerSynthesesCampagnes =
     if (!charge.ok) return charge
     const { cadre, lignes } = chargerPeriode(charge.valeur)
     return ok({
+      budget: sortieChiffresBudget(chiffresBudget(cadre, lignes)),
       exercice: cadre.exercice.id, disponible: arrondi(cadre.disponible),
       campagnes: synthesesDeCampagnes(cadre, lignes).map(sortieSynthese), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
       aOuvrir: periodesAOuvrirLues(cadre, lignes).map((x) => ({ ...x, base: arrondi(x.base), portefeuilles: x.portefeuilles.map((p) => ({ ...p, base: arrondi(p.base) })) })),
@@ -146,9 +167,11 @@ export const lireSyntheseCampagne =
     const { cadre, lignes } = chargerPeriode(charge.valeur)
     const s = syntheseDeCampagne(cadre, lignes, periode)
     if (s === undefined) return err({ code: 'objet_introuvable', id: lu.data.campagne })
+    const chiffres = sortieChiffresBudget(chiffresBudget(cadre, lignes))
     const bandeau = bandeauPeriode(s, lignes, cadre.exercice.campagnes.some((c) => c.periode !== 'annuelle' && c.etat === 'en_cours'))
     return ok({
       synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
+      entete: periode === 'annuelle' ? chiffres.entete : enteteDePortee(chiffres, s.portefeuilles.map((p) => p.portefeuille)),
       bandeau: periode === 'annuelle'
         ? { ...bandeau, ventilation: ventilationDeLAnnuelle(charge.valeur, cadre, lignes) }
         : { ...bandeau, ventilationPeriode: ventilationPeriode(cadre, lignes, periode, charge.valeur.exercice.ventilation) },

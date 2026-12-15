@@ -7,7 +7,9 @@ export type RoleUtilisateur = 'architecte' | 'decideur' | 'responsable_productio
 /** Référentiel des équipes tel que `GET /equipes` le rend, et ce que les écrans en lisent (le serveur calcule capacités, usages et niveaux). */
 export type EquipeApi = { code: string; libelle: string; portefeuille: string | null; personnes: number; active: boolean; initiatives: number; lots: number
   /** Enveloppe de coût (euros) et période (« AAAA-Tn »), nulles tant qu'elles ne sont pas renseignées ; `coutTrimestriel` est calculé par le serveur. */
-  internes: number | null; coutInternes: number | null; externes: number | null; coutExternes: number | null; coutTrimestriel: number | null; debut: string | null; fin: string | null }
+  internes: number | null; coutInternes: number | null; externes: number | null; coutExternes: number | null; coutTrimestriel: number | null; debut: string | null; fin: string | null
+  /** UX-E34 : TJM moyens propres de l'équipe (nul : hérite du portefeuille, puis du global) ; la valeur résolue vient de `GET /daily-rates`. */
+  tjmInterne: number | null; tjmExterne: number | null }
 export type GroupeEquipesApi = { portefeuille: string | null; libelle: string | null; capacite: number; equipes: readonly EquipeApi[] }
 export type TexteNonReconnuApi = { texte: string; lots: number; initiatives: number }
 export type EquipesApi = {
@@ -59,7 +61,9 @@ export type LecturePersonnesApi = {
 export type AccesUtilisateursApi = { ouvert: boolean }
 /** Paramétrage des portefeuilles et des origines tel que `GET /portefeuilles` le rend (L4-E01-F01). */
 /** `instanceLien` : l'instance du portefeuille résolue en objet par le serveur (ID connu), sinon `null` : le texte `instance` reste affiché. */
-export type PortefeuilleApi = { code: string; libelle: string; proprietaire: string | null; instance: string | null; instanceLien?: { id: string; titre: string } | null; plafondP1: number | null }
+export type PortefeuilleApi = { code: string; libelle: string; proprietaire: string | null; instance: string | null; instanceLien?: { id: string; titre: string } | null; plafondP1: number | null
+  /** UX-E34 : TJM moyens propres du portefeuille (nul : hérite du global). */
+  tjmInterne: number | null; tjmExterne: number | null }
 export type ParametrageApi = { origines: readonly string[]; portefeuilles: readonly PortefeuilleApi[]; erreur: string | null; source: 'fichier' | 'defaut' }
 /** Contrat de `GET /licence` (voir `VueLicence` côté API) : le front n'importe jamais le domaine. Aucun champ ne désigne une personne. */
 export type AlerteLicenceApi = { code: string; gravite: 'information' | 'avertissement'; valeur?: number; seuil?: number }
@@ -96,3 +100,8 @@ export type BilanEnvoiAlertesApi = { alertesEnvoyees: number; resumesEnvoyes: nu
 // --- Extensions, export du référentiel ---
 export type ExtensionsActivesApi = { actives: readonly string[] }
 export type ResumeExportReferentielApi = { nom: string; type: string; contenuBase64: string; taille: number; genereLe: string; totalObjets: number; fichiers: number; ignores: number }
+
+/** Aperçu d'un jeu de données à charger (UX-E19) : effectifs actuels et après chargement ; rien n'est modifié. */
+export type ApercuJeuDonneesApi = { nom: string; taille: number; valide: boolean; totalAvant: number; totalApres: number; rejetes: number; lignes: { type: string; avant: number; apres: number }[] }
+/** Résultat du remplacement : objets chargés et supprimés, et la sauvegarde de l'existant (zip) si elle a été demandée. */
+export type ResultatChargementJeuApi = { charges: number; supprimes: number; sauvegarde?: ResumeExportReferentielApi | undefined }

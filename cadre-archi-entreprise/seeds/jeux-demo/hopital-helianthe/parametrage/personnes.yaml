@@ -1,0 +1,8 @@
+# Personnes citées par le jeu (fictives) : nom affiché quand aucun annuaire n'est branché. Rechargé quand le fichier change.
+personnes:
+  - { id: p.morel, nom: Pierre Morel }
+  - { id: h.vidal, nom: Hélène Vidal }
+  - { id: e.girard, nom: Étienne Girard }
+  - { id: dr.lacroix, nom: Dr Antoine Lacroix }
+  - { id: c.fabre, nom: Camille Fabre }
+  - { id: n.perrin, nom: Nadia Perrin }

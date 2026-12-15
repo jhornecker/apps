@@ -58,16 +58,6 @@
         "aide": "Une application dont l'adéquation retenue est à ce niveau ou en dessous reçoit une priorité.",
         "unite": "/ 5"
       },
-      "utilisateursHaute": {
-        "libelle": "Priorité haute dès",
-        "aide": "Nombre d'utilisateurs de l'application.",
-        "unite": "util."
-      },
-      "utilisateursMoyenne": {
-        "libelle": "Priorité moyenne dès",
-        "aide": "En dessous : priorité basse ; nombre d'utilisateurs inconnu : basse.",
-        "unite": "util."
-      },
       "delaiRevueMois": {
         "libelle": "Délai de revue",
         "aide": "Une application notée passe « à revoir » quand sa dernière revue est plus ancienne. Pour une application notée avant cet écran : date de dernière modification de sa fiche.",

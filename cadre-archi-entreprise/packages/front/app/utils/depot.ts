@@ -28,3 +28,10 @@ export const familleDe = (extension: string): 'document' | 'tableur' | 'presenta
       return 'document'
   }
 }
+
+/** Contenu d'un fichier en base64, par blocs (un gros fichier ne passe pas d'un seul `fromCodePoint`) : l'enveloppe JSON des dépôts de pièces. */
+export const octetsVersBase64 = (octets: Uint8Array): string => {
+  let binaire = ''
+  for (let i = 0; i < octets.length; i += 0x8000) binaire += String.fromCodePoint(...octets.subarray(i, i + 0x8000))
+  return btoa(binaire)
+}

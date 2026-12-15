@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PortesInitiative, ajustementAEcrire, controlerAjustement, etalementAEcrire, etatArbitrageArrondi, imputerAjustement, indexDe, montantsInitiative, repartirAuPlusFortReste,
+  ajustementAEcrire, controlerAjustement, etalementAEcrire, etatArbitrageArrondi, imputerAjustement, indexDe, montantsInitiative, repartirAuPlusFortReste,
   trimestreDe, trimestresDeExercice, apercuArbitrage, type ContexteMontants, type InitiativeMontants,
 } from '../src/index.ts'
 import { entierEntre, mulberry32 } from './fixtures/alea.ts'
@@ -14,7 +14,7 @@ const CTX: ContexteMontants = {
 const E0 = indexDe(CTX.trimestres[0])
 const ini = (p: Partial<InitiativeMontants>): InitiativeMontants => ({
   id: 'INI-001' as InitiativeMontants['id'], sousEnveloppes: [], coutTotalAlloue: null, run: null, demarrage: null, etalement: null, statutBudget: 'qualifiee',
-  transversesPct: {}, dateSouhaitee: null, dureeTrimestres: null, validation: 'idee', portes: PortesInitiative.parse({}), ...p,
+  transversesPct: {}, dateSouhaitee: null, dureeTrimestres: null, validation: 'idee', revues: [], ...p,
 })
 const m = (i: InitiativeMontants) => montantsInitiative(i, CTX)
 const somme = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)

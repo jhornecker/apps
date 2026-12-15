@@ -1,34 +1,54 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rubriquesVisibles, type Rubrique } from '~/utils/menu'
+import { masqueIconeMenu } from '~/utils/icones-menu'
 import { initialeRubrique } from '~/utils/menu-lateral'
+import { accesRubrique, groupeReplieParDefaut, profilDeRoles } from '~/utils/menu-profil'
 
 /**
- * Menu latéral : rubriques et badges de la spec ; en pied, l'état du LLM et de l'index (tirets tant qu'aucune route ne les expose).
+ * Menu latéral : rubriques et badges de la spec.
  * Épinglé, il est ouvert en permanence ; sinon c'est une barre d'icônes (initiales) qui s'ouvre par-dessus le contenu au survol ou au focus.
  */
-const { t } = useI18n()
+const { t, te } = useI18n()
+/** Libellé du menu : `navigation.menu_<cle>` s'il existe (le titre de page, lui, reste `navigation.<cle>`). */
+const libelleMenu = (r: Rubrique): string => (te(`navigation.menu_${r.cle}`) ? t(`navigation.menu_${r.cle}`) : t(`navigation.${r.cle}`))
 const { badges } = useBadges()
-const { actives } = useExtensions()
+const { actives, chargees } = useExtensions()
 const route = useRoute()
 const { etat: session } = useSession()
 const { epingle, ouvert, basculer, ouvrir, fermer } = useMenu()
-const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, session.value.roles, session.value.sansRole === true).filter((r) => r.groupe === g)
+const profil = computed(() => profilDeRoles(session.value.roles))
+const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, session.value.roles, session.value.sansRole === true).filter((r) => r.groupe === g && accesRubrique(profil.value, r.cle) !== 'masque')
+const enLecture = (r: Rubrique): boolean => accesRubrique(profil.value, r.cle) === 'lecture'
+/** Groupes ouverts ou fermés à la main ; sans choix, le défaut du profil (Architecture replié pour gouvernance, manager, lecteur). */
+const choix = ref<Partial<Record<Rubrique['groupe'], boolean>>>({})
+const replie = (g: Rubrique['groupe']): boolean => !(choix.value[g] ?? !groupeReplieParDefaut(profil.value, g))
+const basculerGroupe = (g: Rubrique['groupe']): void => { choix.value = { ...choix.value, [g]: replie(g) } }
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
+/** Infobulle explicite du badge : ce que le nombre compte (et l'ancienneté quand il alerte). */
+const titreBadge = (r: Rubrique): string | undefined => {
+  const b = badgeDe(r)
+  if (b === undefined || r.badge === undefined) return undefined
+  if (b.alerte) return t('navigation.badge_alerte', { n: b.valeur })
+  return te(`navigation.badge_titre.${r.badge}`) ? t(`navigation.badge_titre.${r.badge}`, { n: b.valeur }) : undefined
+}
 
-/** Regroupements affichés : Gouvernance (avec son sous-bloc Arbitrages), Architecture, Administratif (toujours présent). */
+/** Regroupements affichés : Flash (sans titre), Pilotage, Décisions & enjeux, Architecture, Administration (toujours présente). */
 const sections = computed(() =>
-  (
+  // Tant que la session et les extensions ne sont pas lues, le menu serait réduit puis complet : on attend de les connaître.
+  !session.value.chargee || !chargees.value ? [] : (
     [
-      { cle: 'gouvernance', titre: 'navigation.gouvernance', sous: false },
-      { cle: 'arbitrages', titre: 'navigation.arbitrages', sous: true },
+      { cle: 'flash', titre: '', sous: false },
+      { cle: 'pilotage', titre: 'navigation.pilotage', sous: false },
+      { cle: 'decisions_enjeux', titre: 'navigation.decisions_enjeux', sous: false },
       { cle: 'architecture', titre: 'navigation.architecture', sous: false },
-      { cle: 'administratif', titre: 'navigation.administratif', sous: false },
+      { cle: 'administration', titre: 'navigation.administration', sous: false },
     ] as const
   )
     .map((g) => ({ ...g, rubriques: groupe(g.cle) }))
-    .filter((g) => g.rubriques.length > 0 || g.cle === 'administratif'),
+    .filter((g) => g.rubriques.length > 0 || g.cle === 'administration'),
 )
 
 // Le focus qui quitte le menu le referme ; Échap aussi (au clavier, on ne dépend jamais du survol).
@@ -93,13 +113,36 @@ watch(() => route.path, fermer)
       :key="g.cle"
     >
       <p
-        v-if="g.titre"
+        v-if="g.titre && !groupeReplieParDefaut(profil, g.cle)"
         class="titre-groupe"
         :class="{ sous: g.sous }"
       >
         {{ t(g.titre) }}
+        <span
+          v-if="g.rubriques.length === 0"
+          class="etat-groupe"
+        >{{ t('navigation.groupe_masque') }}</span>
       </p>
-      <ul class="rubriques">
+      <button
+        v-else-if="g.titre"
+        type="button"
+        class="titre-groupe repliable"
+        :aria-expanded="!replie(g.cle)"
+        @click="basculerGroupe(g.cle)"
+      >
+        <span>{{ t(g.titre) }}</span>
+        <span class="etat-groupe">{{ replie(g.cle) ? t('navigation.groupe_replie') : t('navigation.groupe_deplie') }}</span>
+      </button>
+      <p
+        v-if="replie(g.cle) && g.rubriques.length > 0"
+        class="resume-groupe"
+      >
+        {{ t('navigation.groupe_resume', { n: g.rubriques.length }) }}
+      </p>
+      <ul
+        v-show="!replie(g.cle)"
+        class="rubriques"
+      >
         <li
           v-for="r in g.rubriques"
           :key="r.cle"
@@ -108,25 +151,32 @@ watch(() => route.path, fermer)
             :to="r.route"
             class="entree"
             :class="{ actif: actif(r) }"
-            :data-initiale="initialeRubrique(t(`navigation.${r.cle}`))"
-            :title="t(`navigation.${r.cle}`)"
+            :data-initiale="initialeRubrique(libelleMenu(r))"
+            :title="libelleMenu(r)"
             :aria-current="actif(r) ? 'page' : undefined"
           >
-            <span class="libelle">{{ t(`navigation.${r.cle}`) }}</span>
+            <span
+              class="pastille-menu"
+              aria-hidden="true"
+            ><i
+              class="pictogramme"
+              :style="{ '--masque': masqueIconeMenu(r.cle) }"
+            /></span>
+            <span class="libelle">{{ libelleMenu(r) }}</span>
             <span
               v-if="badgeDe(r)"
               class="badge"
               :class="{ alerte: badgeDe(r)?.alerte }"
-              :title="badgeDe(r)?.alerte ? t('navigation.badge_alerte', { n: badgeDe(r)?.valeur }) : undefined"
+              :title="titreBadge(r)"
             >{{ badgeDe(r)?.valeur }}</span>
+            <span
+              v-if="enLecture(r)"
+              class="lecture"
+            >{{ t('navigation.lecture') }}</span>
           </NuxtLink>
         </li>
       </ul>
     </template>
-    <div class="pied">
-      <p>{{ t('navigation.pied_llm', { valeur: t('navigation.pied_inconnu') }) }}</p>
-      <p>{{ t('navigation.pied_index', { valeur: t('navigation.pied_inconnu') }) }}</p>
-    </div>
   </nav>
 </template>
 
@@ -156,23 +206,21 @@ watch(() => route.path, fermer)
   color: var(--texte);
   text-decoration: none;
 }
-/* Pastille d'initiale : repère visuel du menu replié, en CSS pour ne pas entrer dans le texte de l'entrée. */
-.entree::before {
-  content: attr(data-initiale);
+/* Pastille de l'entrée : un pictogramme par rubrique (masque CSS, couleur du thème), repère visuel du menu replié. */
+.pastille-menu {
   flex: none;
   display: grid;
   place-items: center;
   width: 1.6rem;
   height: 1.6rem;
   border-radius: var(--rayon-petit);
-  font-size: 0.8125rem;
-  font-weight: 700;
   color: var(--couleur-accent);
   background: var(--surface-douce);
 }
+.pictogramme { width: 1rem; height: 1rem; background: currentColor; mask: var(--masque) center / contain no-repeat; -webkit-mask: var(--masque) center / contain no-repeat; }
 .entree:hover { background: var(--surface-douce); }
 .entree.actif { background: var(--surface-douce); color: var(--couleur-accent); font-weight: 600; }
-.entree.actif::before { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.entree.actif .pastille-menu { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .libelle { flex: 1; min-width: 0; }
 .badge {
   min-width: 1.6rem;
@@ -193,6 +241,11 @@ watch(() => route.path, fermer)
   text-transform: uppercase;
   color: var(--texte-secondaire);
 }
+.titre-groupe:has(.etat-groupe) { display: flex; justify-content: space-between; }
+.titre-groupe.repliable { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }
+.etat-groupe { font-weight: 500; text-transform: none; letter-spacing: 0; }
+.resume-groupe { margin: 0 0 0.4rem; padding: 0 1rem; color: var(--texte-secondaire); font-size: 0.85rem; }
+.entree .lecture { margin-left: auto; padding: 0 0.45rem; border: 1px solid var(--bordure); border-radius: 999px; font-size: 0.7rem; color: var(--texte-secondaire); background: var(--surface-douce); }
 .titre-groupe.sous { margin-top: 0.4rem; font-weight: 500; }
 .epingle {
   flex: none;
@@ -214,15 +267,12 @@ watch(() => route.path, fermer)
 .epingle.actif .punaise { fill: currentColor; }
 .epingle:not(.actif) .punaise { transform: rotate(45deg); }
 .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.pied { margin-top: auto; padding: 1rem 0.5rem 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
-.pied p { margin: 0; }
 
 /* Barre d'icônes (menu non épinglé) et ouverture par-dessus le contenu : écrans larges seulement, en dessous le menu reste empilé. */
 @media (min-width: 901px) {
   .menu.etroit { padding-inline: 0.6rem; overflow-x: hidden; }
   .etroit .libelle,
   .etroit .accroche,
-  .etroit .pied { display: none; }
   .etroit .marque { padding: 0; justify-content: center; text-align: center; }
   .etroit .epingle { display: none; }
   .etroit .nom { font-size: 0; }

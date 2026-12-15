@@ -1,9 +1,10 @@
-import { ok, type Result } from '@cadre/domaine'
+import { nomPersonneDesignee, ok, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { DonneesSlideObjet, RenduDocuments } from '../ports/rendu-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { decisionsEnAttente } from './decisions-en-attente.ts'
+import { nomsDesDesignees } from './noms.ts'
 
 export type DepsExportSlideDecisions = DepsRequete & { rendu: RenduDocuments }
 
@@ -38,6 +39,7 @@ export const exporterSlideDecisions =
       .toSorted((a, b) => b.attenteJours - a.attenteJours || a.adr.localeCompare(b.adr))
       .slice(0, MAX_CARTES)
     const decisions = new Map((await tousVisibles(deps, 'decision')).map((d) => [d.id as string, d]))
+    const noms = await nomsDesDesignees(deps, [...decisions.values()].map((d) => d.decideur))
     const date = deps.horloge.aujourdhui()
     const faits: DonneesSlideObjet = {
       type: 'decisions',
@@ -47,7 +49,7 @@ export const exporterSlideDecisions =
         cartes: attente.flatMap((a) => {
           const d = decisions.get(a.adr)
           return d === undefined ? [] : [{
-            titre: COURT(a.titre), statut: d.statut, texte: resumeCorps(d.corps), decideur: COURT(d.decideur), reference: d.id,
+            titre: COURT(a.titre), statut: d.statut, texte: resumeCorps(d.corps), decideur: COURT(nomPersonneDesignee(d.decideur, noms) ?? ''), reference: d.id,
             bloque: a.bloquant ? a.initiative : null, attente_jours: a.attenteJours,
           }]
         }),

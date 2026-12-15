@@ -5,11 +5,13 @@ import CarteValeur from '~/components/fiches/CarteValeur.vue'
 import AxesValeur from '~/components/valeur/AxesValeur.vue'
 import CalculValeur from '~/components/valeur/CalculValeur.vue'
 import OngletValeur from '~/components/valeur/OngletValeur.vue'
-import CartePorte from '~/components/validation/CartePorte.vue'
+import CarteRevue from '~/components/validation/CarteRevue.vue'
+import type { RevueApi } from '~/api/revues.types'
+import { revueB } from './revues-fixtures'
 import { creerI18n } from '~/i18n/options'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { FicheVue } from '~/utils/fiches/types'
-import { ongletDeUrl, ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
+import { ongletAncienInitiative, ongletDeUrl, ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
 import { useOngletUrl } from '~/composables/useOngletUrl'
 import { basculerNature, brouillonValeurDe, corpsNoterValeur, parametresApercuValeur, type InitiativeValeur } from '~/utils/valeur'
 import * as F from './valeur-fixtures'
@@ -29,7 +31,9 @@ beforeEach(() => {
   ecrire.mockReset()
   ecrire.mockImplementation(async () => ({}))
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('useApi', () => ({ lire: async () => ({}), ecrire }))
   vi.stubGlobal('computed', computed)
+  vi.stubGlobal('useFormat', () => ({ date: (iso: string) => iso.split('-').reverse().join('/') }))
   vi.stubGlobal('useChat', () => ({ preparer: vi.fn() }))
   vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle: (c: string) => (c === 'dig' ? 'Digital' : c) }))
 })
@@ -65,24 +69,30 @@ describe('utilitaires de la valeur', () => {
       sections: [], citePar: [], commentaires: [], piecesJointes: [], brut: { id: 'X', type, titre: 'X', statut: 'x' }, modifiable: [], empreinte: null, hierarchie: null,
     })
     const cles = (type: TypeObjet) => ongletsFiche(fiche(type), (c) => c, false).map((o) => o.cle)
-    expect(cles('initiative').slice(0, 3)).toEqual(['synthese', 'qualification', 'valeur'])
+    expect(cles('initiative')).toEqual(['synthese', 'qualification-valeur', 'planning-budget', 'realisation', 'gouvernance', 'architecture', 'echanges'])
     expect(cles('application')).not.toContain('valeur')
     expect(ongletDeUrl('valeur')).toBe('valeur')
+    expect(ongletAncienInitiative('valeur')).toBe('qualification-valeur')
     expect(propsOngletValeur({ ...fiche('initiative'), brut: { ...fiche('initiative').brut, portefeuille: 'dig' } })).toMatchObject({ id: 'X', titre: 'X', portefeuille: 'dig' })
   })
-  it('useOngletUrl : suit `?onglet=` ; un choix à la main retire `?onglet=` ; un autre objet relit l’URL (audit m6)', async () => {
+  it('useOngletUrl : suit `?onglet=` ; un choix de la main change l’URL (retour arrière) ; la synthèse est sans paramètre ; un onglet absent de l’objet ouvre la synthèse ; les anciens liens sont redirigés', async () => {
     const route = reactive<{ params: { id: string }; query: Record<string, string | undefined> }>({ params: { id: 'INI-001' }, query: { onglet: 'valeur' } })
     const naviguer = vi.fn(async (cible: { query: Record<string, string | undefined> }) => { route.query = cible.query })
     vi.stubGlobal('useRoute', () => route)
     vi.stubGlobal('navigateTo', naviguer)
-    const onglet = useOngletUrl(computed(() => route.params.id))
+    const valides = ref<readonly string[]>(['synthese', 'valeur', 'lots', 'budget'])
+    const onglet = useOngletUrl(computed(() => route.params.id), valides)
     expect(onglet.value).toBe('valeur')
     onglet.value = 'lots'
     await nextTick()
-    expect(naviguer).toHaveBeenCalledWith({ query: { onglet: undefined } }, { replace: true })
-    route.query = { onglet: 'budget' }
+    expect(naviguer).toHaveBeenLastCalledWith({ query: { onglet: 'lots' } })
+    onglet.value = 'synthese'
+    expect(naviguer).toHaveBeenLastCalledWith({ query: { onglet: undefined } })
+    route.query = { onglet: 'planning' }
+    expect(onglet.value).toBe('synthese')
+    route.query = { onglet: 'notation' }
     await nextTick()
-    expect(onglet.value).toBe('budget')
+    expect(naviguer).toHaveBeenLastCalledWith({ query: { onglet: 'adequation-fonctionnelle' } }, { replace: true })
     route.query = {}
     route.params.id = 'INI-002'
     await nextTick()
@@ -119,12 +129,12 @@ describe('taille WSJF', () => {
     expect(l.emitted('taille')).toBeUndefined()
     expect(l.find('[aria-labelledby="axe-taille"]').findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
   })
-  it('l\'astérisque de WSJF renvoie à sa traduction, dans la carte Calculé et dans l\'aide de la taille', () => {
+  it('le score de priorité s\'écrit en clair, dans la carte Calculé et dans l\'aide de la taille', () => {
     const w = mount(CalculValeur, { props: { apercu: F.apercu, taille: 3 }, global: global() })
-    expect(w.findAll('dt').map((d) => d.text())).toEqual(['Valeur (moyenne des notes saisies)', 'Coût du retard WSJF* (valeur métier + urgence + risque)', 'Taille (WSJF*)', 'Score WSJF* proposé'])
-    expect(w.find('.renvoi').text()).toBe('* Weighted Shortest Job First : priorité au travail le plus court, pondérée par le coût du retard')
+    expect(w.findAll('dt').map((d) => d.text())).toEqual(['Valeur (moyenne des notes saisies)', 'Coût du retard (valeur métier + urgence + risque)', 'Effort relatif', 'Score de priorité proposé'])
+    expect(w.find('.renvoi').exists()).toBe(false)
     const a = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, taille: 3, modifiable: true }, global: global() })
-    expect(a.text()).toContain('dans le score WSJF*.')
+    expect(a.text()).toContain('dans le score de priorité.')
   })
 })
 
@@ -263,12 +273,18 @@ describe('synthèse de la fiche : carte Valeur', () => {
   })
 })
 
+// Les attendus de la porte B viennent du serveur (`lireRevues`) : on reprend les codes et statuts des fixtures générées pour en faire une revue.
+const revueDePorte = (porte: typeof F.revueB): RevueApi => revueB({
+  attendus: (porte['attendus'] as { code: string; statut: 'fourni' | 'partiel' | 'non_demarre' }[]).map((a) => ({ code: a.code, statut: a.statut, auto: false, force: false, note: null, indication: null, forcer: null })),
+})
+const monterCarte = (revue: RevueApi, valeurDeclaree: typeof F.valeurDeclaree) => mount(CarteRevue, { props: { revue, occupe: false, lots: [], budgetVisible: true, valeurDeclaree }, global: global() })
+
 describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
-  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => mount(CartePorte, { props: { porte: F.porteB, modifiable: true, occupe: false, valeurDeclaree }, global: global() })
+  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => monterCarte(revueDePorte(F.revueB), valeurDeclaree)
   it('détail rendu par le serveur et lien « Compléter » vers l’onglet Valeur ; aucune liste de statut (attendu calculé)', () => {
     const w = monter(F.valeurDeclaree)
     expect(w.text()).toContain('3,5 / 5 · 4 notes sur 4 · valeur attendue décrite')
-    expect(w.find('a.completer').attributes('href')).toBe('?onglet=valeur')
+    expect(w.find('a.completer').attributes('href')).toBe('?onglet=qualification-valeur')
     const ligne = w.findAll('li').find((l) => l.text().includes('Valeur déclarée'))
     expect(ligne?.find('select').exists()).toBe(false)
   })
@@ -284,26 +300,25 @@ describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
 })
 
 describe('porte B : « on n’engage pas sans valeur » (RG-VPB-06)', () => {
-  const monter = (porte: typeof F.porteB) => mount(CartePorte, { props: { porte, modifiable: true, occupe: false, valeurDeclaree: F.valeurDeclareeVide }, global: global() })
-  it('sans valeur déclarée, proposer un go est désactivé avec la raison du serveur ; ajourné reste permis', async () => {
-    const w = monter(F.porteBSansValeur)
-    const formulaire = w.find('form.proposer')
-    await formulaire.find('select').setValue('go')
-    const bouton = formulaire.find('button')
-    expect(bouton.attributes('aria-disabled')).toBe('true')
-    expect(bouton.attributes('data-raison')).toBe('valeur_non_declaree')
-    expect(w.text()).toContain('notez les quatre axes de valeur pour franchir la porte B')
-    await bouton.trigger('click')
-    await formulaire.trigger('submit')
+  it('le serveur refuse « go » sans valeur déclarée : l\'issue est grisée avec sa raison, les autres restent permises', async () => {
+    const refuse = { permis: false, raison: 'valeur_non_declaree' as const }
+    // Porte B : les issues se rendent dans le dossier de décision ; le menu « Proposer la décision » reste sur les autres portes.
+    const revue = revueB({ type: 'intermediaire', gestes: { ...revueB().gestes, issuesProposables: [{ issue: 'go', geste: refuse }, { issue: 'go_reserves', geste: refuse }, { issue: 'ajourne', geste: { permis: true, raison: null } }, { issue: 'no_go', geste: { permis: true, raison: null } }] } })
+    const w = monterCarte(revue, F.valeurDeclareeVide)
+    await w.find('.proposer > button').trigger('click')
+    const items = w.findAll('.proposer [role="menuitem"]')
+    const go = items.find((i) => i.text().startsWith('Go') && !i.text().startsWith('Go avec'))
+    expect(go?.attributes('aria-disabled')).toBe('true')
+    expect(go?.attributes('data-raison')).toBe('valeur_non_declaree')
+    await go?.trigger('click')
     expect(w.emitted('proposer')).toBeUndefined()
-    await formulaire.find('select').setValue('ajourne')
-    await formulaire.find('button').trigger('click')
-    expect(w.emitted('proposer')).toEqual([['b', 'ajourne']])
+    await items.find((i) => i.text() === 'Ajourné')?.trigger('click')
+    expect(w.emitted('proposer')).toEqual([['ajourne', null, null]])
   })
   it('valeur déclarée : go permis', async () => {
-    const w = monter(F.porteB)
-    await w.find('form.proposer select').setValue('go')
-    await w.find('form.proposer button').trigger('click')
-    expect(w.emitted('proposer')).toEqual([['b', 'go']])
+    const w = monterCarte(revueB({ type: 'intermediaire' }), F.valeurDeclaree)
+    await w.find('.proposer > button').trigger('click')
+    await w.findAll('.proposer [role="menuitem"]').find((i) => i.text() === 'Go')?.trigger('click')
+    expect(w.emitted('proposer')).toEqual([['go', null, null]])
   })
 })

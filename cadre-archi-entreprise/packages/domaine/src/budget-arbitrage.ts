@@ -2,11 +2,10 @@ import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
 import { ExerciceId, IniId } from './id.ts'
 import { MontantEuros, MontantSigne, StatutBudget, Tj } from './budget.ts'
-import { tjDuPortefeuille } from './budget-exercice.ts'
+import { tjDuPortefeuille, type ExerciceCalcul } from './budget-exercice.ts'
 import { estProjetee } from './budget-campagnes.ts'
 import { CapaciteTrimestreCampagne, estDatee, type LigneCampagne, type LigneEnveloppeCampagne, type SyntheseCampagne } from './budget-campagne.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
-import type { Exercice } from './objets/exercice.ts'
 import { comparerIds, numeroFinal } from './ordre-ids.ts'
 import { etatsPlafond, Priorite, type InitiativeClassable, type ParametragePlafond } from './priorisation.ts'
 import { DureeTrimestres } from './temps.ts'
@@ -288,20 +287,21 @@ export const flottaison = (lignes: readonly LigneCumulee[], reference: number | 
   return x === undefined || x.cumul === null ? null : { avant: x.ligne.initiative, cumul: x.cumul, provisoire: !estDatee(x.ligne.montants) }
 }
 
-/** RG-ARB-14 : charge de l'exercice d'un portefeuille (reliquats compris) : interne, externe, accompagnement, run, convertis en j/h au TJ du portefeuille. */
-export const chargePortefeuille = (lignes: readonly LigneCampagne[], exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne'>, code: string): ChargePortefeuille => {
+/** RG-ARB-14 : charge de l'exercice d'un portefeuille (reliquats compris) : interne, externe, accompagnement, run ; j/h converties ligne par ligne au TJ interne de l'initiative. */
+export const chargePortefeuille = (lignes: readonly LigneCampagne[], exercice: Pick<ExerciceCalcul, 'tjm'>, code: string): ChargePortefeuille => {
   const retenues = lignes.filter((l) => l.portefeuille === code && estProjetee(l.montants))
   const tj = tjDuPortefeuille(exercice, code)
   const interneEuros = somme(retenues.map((l) => l.montants.compositionExercice.interne))
   const accompagnementEuros = somme(retenues.map((l) => l.montants.compositionExercice.accompagnement))
+  // UX-E34 : j/h par ligne à son TJM interne résolu (deux équipes d'un même portefeuille peuvent différer) ; `tj` affiché = celui du portefeuille.
   return {
-    interneEuros, interneJh: interneEuros / tj, externeEuros: somme(retenues.map((l) => l.montants.compositionExercice.externe)),
-    accompagnementEuros, accompagnementJh: accompagnementEuros / tj, run: somme(retenues.map((l) => l.montants.runExercice)), tj,
+    interneEuros, interneJh: somme(retenues.map((l) => l.montants.compositionExercice.interne / l.tjInterne)), externeEuros: somme(retenues.map((l) => l.montants.compositionExercice.externe)),
+    accompagnementEuros, accompagnementJh: somme(retenues.map((l) => l.montants.compositionExercice.accompagnement / l.tjInterne)), run: somme(retenues.map((l) => l.montants.runExercice)), tj,
   }
 }
 
 /** RG-ARB-14 : les deux lignes d'en-tête d'un portefeuille. Calculé sur toutes les lignes du portefeuille, jamais sur le filtre ; nul si le portefeuille n'est pas dans la synthèse. */
-export const entetePortefeuille = (lignes: readonly LigneCampagne[], synthese: Pick<SyntheseCampagne, 'portefeuilles'>, exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne'>, code: string): EntetePortefeuille | null => {
+export const entetePortefeuille = (lignes: readonly LigneCampagne[], synthese: Pick<SyntheseCampagne, 'portefeuilles'>, exercice: Pick<ExerciceCalcul, 'tjm'>, code: string): EntetePortefeuille | null => {
   const l: LigneEnveloppeCampagne | undefined = synthese.portefeuilles.find((x) => x.portefeuille === code)
   if (l === undefined) return null
   return {
@@ -322,7 +322,7 @@ export type BlocCalcule = {
  * RG-ARB-09 : blocs de la grille. Classique : un bloc. Par portefeuille : un bloc par portefeuille de l'exercice ayant au moins une ligne après filtres, dans
  * l'ordre de l'exercice, puis un bloc `null` pour les initiatives sans portefeuille. Chaque bloc : ordre (RG-ARB-03 ou 04), cumul, référence, flottaison.
  */
-export const blocs = (lignes: readonly LigneCampagne[], criteres: CriteresGrille, synthese: SyntheseCampagne, exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne'>): BlocCalcule[] => {
+export const blocs = (lignes: readonly LigneCampagne[], criteres: CriteresGrille, synthese: SyntheseCampagne, exercice: Pick<ExerciceCalcul, 'tjm'>): BlocCalcule[] => {
   const base = lignesDeLaGrille(lignes)
   const ordonnees = (ls: readonly LigneCampagne[]): LigneCampagne[] => (criteres.tri === null ? ordonner(ls, criteres.ordre) : trierParColonne(ls, criteres.tri))
   const filtrees = filtrer(base, criteres)

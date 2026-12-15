@@ -17,7 +17,7 @@ const ok = <T>(r: Result<T, unknown>): T => {
 const sous = [{ libelle: null, montant: 1_000_000, nature: 'capex' as const, source: 'interne' as const }]
 const ini = (id: string, surcharge: object = {}) =>
   objets.initiative({ id, portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: sous, demarrage: '2027-T1', dureeTrimestres: 2, titre: id, priorite: 'p2', ...surcharge })
-const exercice = (surcharge: object = {}) => objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 9_000_000, tj: 700 }], ...surcharge })
+const exercice = (surcharge: object = {}) => objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 9_000_000 }], ...surcharge })
 const monter = async () => {
   const m = monde(['architecte'])
   await m.poser(exercice(), ini('INI-021'), ini('INI-022', { run: { annuel: 120_000, debut: 'livraison', nature: 'licences' } }))
@@ -99,6 +99,13 @@ describe('ouvrirExerciceSuivant : atomicité (V10-11)', () => {
         expect(rejeu.dejaOuvert).toBe(false)
         await passageComplet(m)
       })
+
+  it('UX-E34 (RG-TJM-05) : N clos par le passage porte sa photo des TJM (raison cloture) ; N+1 n’en a pas', async () => {
+    const m = await monter()
+    ok(await lancer(m))
+    expect(await lire(m, EXE)).toMatchObject({ statut: 'clos', tjmFige: { raison: 'cloture', global: { interne: 700 } } })
+    expect(await lire(m, SUIV)).toMatchObject({ tjmFige: null })
+  })
 
   it('cliché de clôture écrit puis exception : N est rouvert, N+1 retirée ; le rejeu réutilise le cliché si N n’a pas changé', async () => {
     const m = await monter()

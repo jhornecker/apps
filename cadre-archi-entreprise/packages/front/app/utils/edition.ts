@@ -1,7 +1,7 @@
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ChampForm } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
-import { encoderPersonne, decoderPersonne } from '~/utils/personnes'
+import { encoderPersonne, encoderPersonnes, decoderPersonne, decoderPersonnes } from '~/utils/personnes'
 import { PRIORITES } from '~/utils/priorisation'
 
 /**
@@ -21,11 +21,12 @@ export type ChampEdition = ChampForm & {
 }
 
 const texte = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'texte', requis: true } : { cle, kind: 'texte', nullable: true })
-const personne = (cle: string): ChampEdition => ({ cle, kind: 'personne', nullable: true })
+const personne = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'personne', requis: true } : { cle, kind: 'personne', nullable: true })
 const long = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'long', requis: true } : { cle, kind: 'long', nullable: true })
 const nombre = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'nombre', requis: true } : { cle, kind: 'nombre', nullable: true })
 const date = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'date', requis: true } : { cle, kind: 'date', nullable: true })
 const liste = (cle: string): ChampEdition => ({ cle, kind: 'liste' })
+const personnes = (cle: string): ChampEdition => ({ cle, kind: 'personnes' })
 const choix = (cle: string, espace: string, options: readonly string[], requis = true): ChampEdition =>
   requis ? { cle, kind: 'choix', espace, options, requis: true } : { cle, kind: 'choix', espace, options, nullable: true }
 const parametre = (cle: string, source: 'portefeuilles' | 'origines'): ChampEdition => ({ cle, kind: 'choix', espace: cle, nullable: true, parametre: source })
@@ -38,17 +39,13 @@ const CORPS: ChampEdition = { ...long('corps'), nullable: false, videEnChaine: t
 export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>> = {
   initiative: [
     texte('titre', true), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']), texte('sponsor'), personne('porteur'),
-    { ...texte('echeance'), exemple: '2027-T3' }, parametre('portefeuille', 'portefeuilles'), parametre('origine', 'origines'),
-    { ...texte('dateSouhaitee'), exemple: '2027-T3' }, nombre('dureeTrimestres'),
-    // Extension Capacité (L5-E01) : le serveur ne les annonce modifiables que si elle est active.
-    choix('taille', 'taille', ['XS', 'S', 'M', 'L', 'XL'], false), nombre('chargeJh'), choix('confiance', 'confiance', ['faible', 'moyenne', 'haute'], false), nombre('accompagnementPct'),
+    parametre('portefeuille', 'portefeuilles'), parametre('origine', 'origines'),
+    // Ni échéance, ni début, ni durée (`definirCalendrier`), ni taille, charge, accompagnement (calculés), ni coût ni devise (le budget fait foi), ni confiance (maturité servie).
     TAGS,
     sous('valeur.valeurAttendue', long('valeur.valeurAttendue')), sous('valeur.horizonMois', nombre('valeur.horizonMois')),
-    sous('valeur.cout.build', nombre('valeur.cout.build')), sous('valeur.cout.runAnnuel', nombre('valeur.cout.runAnnuel')),
-    { ...sous('valeur.cout.devise', texte('valeur.cout.devise')), exemple: 'EUR' },
     CORPS,
   ],
-  decision: [texte('titre', true), texte('decideur', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture'], false), parametre('portefeuille', 'portefeuilles'), TAGS, CORPS],
+  decision: [texte('titre', true), personne('decideur', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_investissement'], false), parametre('portefeuille', 'portefeuilles'), TAGS, CORPS],
   gap: [texte('titre', true), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), long('etatActuel', true), long('etatCible', true), TAGS, CORPS],
   enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), personne('porteur'), nombre('horizon'), TAGS, CORPS],
   capacite: [
@@ -60,19 +57,19 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     personne('responsable'), date('echeance'), TAGS, CORPS,
   ],
   instance: [
-    texte('titre', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep']), choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false),
+    texte('titre', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement']), choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false),
     parametre('portefeuille', 'portefeuilles'), date('date', true),
-    nombre('dureeMin', true), liste('membres'), TAGS, CORPS,
+    nombre('dureeMin', true), personnes('membres'), TAGS, CORPS,
   ],
   exercice: [texte('titre', true), TAGS, CORPS],
   technologie: [],
-  evaluation: [],
+  donnee_maitre: [],
   regle: [
     texte('titre', true), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']),
     choix('verification', 'verification', ['code', 'flux', 'entretien']), long('critere', true), liste('applicabilite'), texte('source'), CORPS,
   ],
   application: [
-    texte('titre', true), texte('domaine'), texte('responsableMetier'), texte('responsableIt'),
+    texte('titre', true), texte('domaine'), personne('responsableMetier'), personne('responsableIt'),
     choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), texte('editeur'), texte('version'), liste('stack'),
     choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), nombre('finSupport'),
     choix('time', 'time', ['tolerate', 'invest', 'migrate', 'eliminate'], false), long('timeJustification'),
@@ -97,9 +94,10 @@ const lire = (objet: Record<string, unknown>, chemin: string): unknown =>
   chemin.split('.').reduce<unknown>((n, m) => (typeof n === 'object' && n !== null ? (n as Record<string, unknown>)[m] : undefined), objet)
 
 /** Valeur d'un champ telle qu'elle se saisit : liste séparée par des virgules, nombre en texte, null en vide. */
-export const valeurInitiale = (objet: ObjetApi, cle: string): string => {
+export const valeurInitiale = (objet: ObjetApi, cle: string, kind?: ChampEdition['kind']): string => {
   const v = lire(objet, cle)
   if (v === null || v === undefined) return ''
+  if (kind === 'personnes') return encoderPersonnes(v)
   if (Array.isArray(v)) return v.join(', ')
   // Personne désignée : le texte libre, ou la référence d'annuaire (forme de formulaire de `encoderPersonne`).
   if (typeof v === 'object') return encoderPersonne(v)
@@ -107,11 +105,13 @@ export const valeurInitiale = (objet: ObjetApi, cle: string): string => {
 }
 
 export type SaisieEdition = Readonly<Record<string, string>>
-export type ErreurEdition = { cle: string; code: 'requis' | 'nombre_invalide' | 'cout_incomplet' }
+export type ErreurEdition = { cle: string; code: 'requis' | 'nombre_invalide' }
 
 const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code: ErreurEdition['code'] } => {
   const t = brut.trim()
   // Liste : sans éléments vides ni doublons (le schéma accepte les doublons, ils n'ont aucun sens pour des étiquettes ou des membres).
+  // Choix multiple de personnes désignées : chacune en texte libre ou `{ annuaire }`.
+  if (c.kind === 'personnes') return { valeur: decoderPersonnes(brut) }
   if (c.kind === 'liste') return { valeur: t === '' ? [] : [...new Set(t.split(',').map((x) => x.trim()).filter((x) => x !== ''))] }
   if (t === '') {
     if (c.videEnChaine === true) return { valeur: '' }
@@ -127,35 +127,15 @@ const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code:
   return { valeur: t }
 }
 
-/** Le coût se saisit en entier (build, run annuel, devise) : `null` s'il est vidé, sinon on signale ce qui manque ou ce qui n'est pas un nombre. */
-const lireCout = (saisie: SaisieEdition, erreurs: ErreurEdition[]): Record<string, unknown> | null | undefined => {
-  const parties = ['build', 'runAnnuel', 'devise'].map((k) => [k, (saisie[`valeur.cout.${k}`] ?? '').trim()] as const)
-  const remplies = parties.filter(([, v]) => v !== '')
-  if (remplies.length === 0) return null
-  if (remplies.length < parties.length) {
-    for (const [k, v] of parties) {
-      if (v === '') erreurs.push({ cle: `valeur.cout.${k}`, code: 'cout_incomplet' })
-    }
-    return undefined
-  }
-  const [b, r, d] = parties.map(([, v]) => v) as [string, string, string]
-  const [nb, nr] = [Number(b), Number(r)]
-  if (!Number.isFinite(nb)) erreurs.push({ cle: 'valeur.cout.build', code: 'nombre_invalide' })
-  if (!Number.isFinite(nr)) erreurs.push({ cle: 'valeur.cout.runAnnuel', code: 'nombre_invalide' })
-  return { build: nb, runAnnuel: nr, devise: d.toUpperCase() }
-}
-
 /** `valeur` reconstruite à partir de la valeur actuelle (le serveur remplace l'objet en entier) avec les sous-champs modifiés. */
 const modifierValeur = (sousChamps: readonly ChampEdition[], saisie: SaisieEdition, objet: ObjetApi, erreurs: ErreurEdition[]): Record<string, unknown> => {
   const valeur: Record<string, unknown> = { ...(objet['valeur'] as Record<string, unknown> | undefined) }
-  for (const c of sousChamps.filter((x) => !x.cle.startsWith('valeur.cout.'))) {
+  // `valeur.cout` est retiré du modèle (le budget fait foi) : jamais renvoyé, le serveur le refuse.
+  delete valeur['cout']
+  for (const c of sousChamps) {
     const r = convertir(c, saisie[c.cle] ?? '')
     if ('code' in r) erreurs.push({ cle: c.cle, code: r.code })
     else valeur[c.cle.slice('valeur.'.length)] = r.valeur
-  }
-  if (sousChamps.some((x) => x.cle.startsWith('valeur.cout.'))) {
-    const cout = lireCout(saisie, erreurs)
-    if (cout !== undefined) valeur['cout'] = cout
   }
   return valeur
 }
@@ -174,7 +154,7 @@ export const construireModification = (
 ): { corps: Record<string, unknown>; erreurs: ErreurEdition[]; vide: boolean } => {
   const modifs: Record<string, unknown> = {}
   const erreurs: ErreurEdition[] = []
-  const changes = champs.filter((c) => (saisie[c.cle] ?? '').trim() !== valeurInitiale(objet, c.cle).trim())
+  const changes = champs.filter((c) => (saisie[c.cle] ?? '').trim() !== valeurInitiale(objet, c.cle, c.kind).trim())
 
   for (const c of changes.filter((x) => racineDe(x) !== 'valeur')) {
     const r = convertir(c, saisie[c.cle] ?? '')

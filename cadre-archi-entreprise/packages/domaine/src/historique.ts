@@ -25,6 +25,8 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'reviserResteAFaire',
   // Clôture de campagne et de l'exercice (UX-E04-F15).
   'cloturerCampagne', 'cloturerExercice',
+  // Libère un exercice figé par la conversion des TJM (UX-E34).
+  'heriterTjmExercice',
 ]
 
 /** Canal d'une saisie : l'assistant (UX-E13-L1) ou le serveur MCP (lot d'écriture) ; nul = saisie à la main. */
@@ -96,7 +98,7 @@ export type LigneHistorique = z.infer<typeof LigneHistorique>
 export const CHAMPS_SUIVIS = {
   initiative: ['priorite', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'],
   exercice: [
-    'statut', 'enveloppe', 'enveloppeLignes', 'ventilation', 'fraisStructure', 'runExistant', 'tjInterne', 'joursProductifsEtpAn', 'accompagnementExternePct',
+    'statut', 'enveloppe', 'enveloppeLignes', 'ventilation', 'fraisStructure', 'runExistant', 'tjmFige', 'joursProductifsEtpAn', 'accompagnementExternePct',
     'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses', 'reprise', 'campagnes',
   ],
 } as const
@@ -155,6 +157,8 @@ const resumerEnveloppeLignes = (valeur: unknown): ValeurHistorique => {
  */
 const MEMBRE_RESUME: ReadonlyMap<string, readonly [string, 'number' | 'string']> = new Map([
   ['etalement', ['build', 'number']], ['resteAFaire', ['arrete', 'string']], ['cloture', ['decision', 'string']], ['run', ['annuel', 'number']],
+  // UX-E34 : la photo des TJM d'un exercice est résumée par sa raison (`cloture` ou `conversion`), jamais en objet brut.
+  ['tjmFige', ['raison', 'string']],
 ])
 
 const membreResume = (valeur: unknown, cle: string, type: 'number' | 'string'): number | string | null => {
@@ -173,7 +177,13 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
   if (champ === 'enveloppeLignes') return resumerEnveloppeLignes(valeur)
   const membre = MEMBRE_RESUME.get(champ)
   if (membre !== undefined) return membreResume(valeur, membre[0], membre[1])
-  if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted(comparerCodes).join(',')
+  // Liste de codes, de textes ou de personnes désignées (membres d'une instance : texte libre ou `{ annuaire: id }`, rendu par l'identifiant).
+  if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string' || (estObjet(v) && Object.keys(v).length === 1 && typeof v['annuaire'] === 'string'))) {
+    const refs = valeur.map((v) => (typeof v === 'string' ? v : String((v as Record<string, unknown>)['annuaire'])))
+    return refs.length === 0 ? null : refs.toSorted(comparerCodes).join(',')
+  }
+  // Personne désignée par l'annuaire (`{ annuaire: id }`) : son identifiant, que l'écran remplace par le nom (LLD annuaire-partout-suite § 2.1).
+  if (estObjet(valeur) && Object.keys(valeur).length === 1 && typeof valeur['annuaire'] === 'string') return valeur['annuaire']
   return scalaire(valeur) ? valeur : null
 }
 

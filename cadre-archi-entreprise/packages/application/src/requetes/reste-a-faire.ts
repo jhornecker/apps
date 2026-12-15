@@ -1,6 +1,6 @@
 import {
   apercuResteAFaire, arreteDeCampagne, arreteParDefaut, campagneDArretValide, CampagneId, contexteMontants, err, estRetenueSurExercice, ExerciceId, IniId, lireCampagneId,
-  montantsInitiative, ok, Pourcentage, type ApercuResteAFaire, type ContexteMontants, type Exercice, type Initiative, type Result, type Trimestre,
+  montantsInitiative, ok, Pourcentage, type ApercuResteAFaire, type ContexteMontants, type ExerciceCalcul, type Initiative, type Result, type Trimestre,
   estPersonneDesignee,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -9,6 +9,7 @@ import type { Utilisateur } from '../ports/identite.ts'
 import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { lireExerciceIndex } from './budget-initiative.ts'
+import { exerciceCalcul } from './tjm-exercice.ts'
 import type { DepsRequete } from './commun.ts'
 
 // Reste à faire (UX-E04-F14 ; LLD `docs/lld/UX-E04-F14.md` §5) : l'aperçu « avant / après » d'une revue, et le contexte partagé avec la commande
@@ -36,8 +37,8 @@ export type ContexteResteAFaire = { readonly ctx: ContexteMontants; readonly arr
  * V14-9 et V14-4 : l'initiative est retenue dans une campagne de l'exercice, dans la campagne, pas `non_retenue`, non finale et datée ; l'arrêt est la fin de la
  * campagne désignée (de période, de l'exercice, portant le portefeuille) ou, à défaut, la fin de la dernière campagne de période clôturée du portefeuille.
  */
-export const contexteResteAFaire = (exercice: Exercice, i: Initiative, campagne: CampagneId | undefined): Result<ContexteResteAFaire, ErreurCommande> => {
-  const ctx = contexteMontants(exercice, i.portefeuille)
+export const contexteResteAFaire = (exercice: ExerciceCalcul, i: Initiative, campagne: CampagneId | undefined): Result<ContexteResteAFaire, ErreurCommande> => {
+  const ctx = contexteMontants(exercice, i.portefeuille, i.equipe)
   if (FINALS.includes(i.statut)) return err({ code: 'etat_incompatible', id: i.id, statut: i.statut })
   const m = montantsInitiative(i, ctx)
   if (!estRetenueSurExercice(i, exercice.id) || !m.dansLaCampagne || m.statutBudget === 'non_retenue') {
@@ -80,7 +81,7 @@ export const previsualiserResteAFaire =
     if (!exercice.ok) return exercice
     const initiative = await deps.index.lire(lu.data.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: lu.data.id })
-    const c = contexteResteAFaire(exercice.valeur, initiative, lu.data.campagne)
+    const c = contexteResteAFaire(await exerciceCalcul(deps, exercice.valeur), initiative, lu.data.campagne)
     if (!c.ok) return c
     const saisie = {
       ...(lu.data.resteAFaire === undefined ? {} : { resteAFaire: lu.data.resteAFaire }),

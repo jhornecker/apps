@@ -1,11 +1,13 @@
 import {
   compareDatesIso,
   err,
+  objetVisible,
   ok,
   typeDepuisId,
   verifierTransition,
   type ActionRevue,
   type Decision,
+  type Objet,
   type DecisionId,
   type DateIso,
   type IniId,
@@ -15,12 +17,13 @@ import {
   type TypeInstance,
   type CodeParametre,
   type Result,
+  type PersonneDesignee,
 } from '@cadre/domaine'
 import { CORPS_MAX } from './modifier-objet.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdInstance, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { typeInstancePermis } from '../extensions.ts'
+import { extensionsActives, typeInstancePermis } from '../extensions.ts'
 
 export type EntreePlanifierRevue = {
   /** Type d'instance (`revue_architecture` par défaut : le MVP ne connaissait que la revue). Le type réservé exige l'extension Architecture. */
@@ -30,7 +33,7 @@ export type EntreePlanifierRevue = {
   portefeuille?: CodeParametre | null | undefined
   date: DateIso
   dureeMin: number
-  membres?: readonly string[] | undefined
+  membres?: readonly PersonneDesignee[] | undefined
   titre?: string | undefined
 }
 
@@ -361,5 +364,84 @@ export const redigerCompteRendu =
       if ((revue.valeur.corps ?? '') === entree.compteRendu) return ok(revue.valeur)
       const ecrit = await enregistrer(deps, { ...revue.valeur, corps: entree.compteRendu }, auteur)
       return ecrit.ok ? ok(ecrit.valeur as Instance) : ecrit
+    })
+  }
+
+/**
+ * Démarre la séance (UX-E29) : une séance planifiée passe par l'ordre du jour validé puis tenue, en une écriture ; l'ordre du jour déjà validé passe à tenue.
+ * La date de démarrage est posée par le code. Sans effet sur une séance déjà tenue ; refusée si elle est close.
+ */
+export const demarrerSeance =
+  (deps: DepsEcriture) =>
+  async (entree: { revue: InstanceId }): Promise<Result<Instance, ErreurCommande>> => {
+    const acces = autoriser(deps, 'demarrerSeance', entree.revue)
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    return enEcriture(async () => {
+      const revue = await charger(deps.depot, entree.revue, 'instance')
+      if (!revue.ok) return revue
+      const r = revue.valeur
+      if (!objetVisible(r, extensionsActives(deps))) return err({ code: 'objet_introuvable', id: r.id })
+      if (r.statut === 'tenue') return ok(r)
+      if (r.statut !== 'planifiee' && r.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: r.id, statut: r.statut })
+      const aujourdhui = deps.horloge.aujourdhui()
+      const valide = r.statut === 'planifiee' ? verifierTransition('instance', 'planifiee', 'ordre_du_jour_valide') : ok('ordre_du_jour_valide')
+      if (!valide.ok) return valide
+      const tenue = verifierTransition('instance', 'ordre_du_jour_valide', 'tenue')
+      if (!tenue.ok) return tenue
+      const prepare = await preparer(deps, { ...r, statut: 'tenue', demarreeLe: aujourdhui, ...(r.statut === 'planifiee' ? { ordreDuJourValideLe: aujourdhui } : {}) }, auteur)
+      if (!prepare.ok) return prepare
+      const ecrit = await ecrireObjet(deps, prepare.valeur, auteur)
+      return ecrit.ok ? ok(ecrit.valeur as Instance) : ecrit
+    })
+  }
+
+export type EntreeReglerPointSeance = { revue: InstanceId; decision: DecisionId; dureeMin?: number | undefined; ordre?: number | undefined }
+
+/** Règle la durée et la place d'un point de la séance (UX-E29) ; l'ordre déplace les autres points. Séance ni tenue ni close seulement pour l'ordre ; refusée si close. */
+export const reglerPointSeance =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeReglerPointSeance): Promise<Result<Instance, ErreurCommande>> => {
+    const acces = autoriser(deps, 'reglerPointSeance', entree.revue)
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    if (entree.dureeMin !== undefined && (!Number.isInteger(entree.dureeMin) || entree.dureeMin < 1 || entree.dureeMin > 1440)) return err(validation('dureeMin', 'valeur_invalide'))
+    if (entree.ordre !== undefined && (!Number.isInteger(entree.ordre) || entree.ordre < 1)) return err(validation('ordre', 'valeur_invalide'))
+    return enEcriture(async () => {
+      const revue = await charger(deps.depot, entree.revue, 'instance')
+      if (!revue.ok) return revue
+      if (!objetVisible(revue.valeur, extensionsActives(deps))) return err({ code: 'objet_introuvable', id: revue.valeur.id })
+      if (revue.valeur.statut === 'close') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+      if (entree.ordre !== undefined && revue.valeur.statut === 'tenue') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+      type Inscrite = { adr: Decision; lien: Extract<Lien, { type: 'inscrit_a' }> }
+      const inscrites: Inscrite[] = []
+      for (const d of await deps.depot.lister('decision')) {
+        if (d.type !== 'decision') continue
+        const lien = d.liens.find((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.cible === entree.revue)
+        if (lien !== undefined) inscrites.push({ adr: d, lien })
+      }
+      const cible = inscrites.find((i) => i.adr.id === entree.decision)
+      if (cible === undefined) return err({ code: 'objet_introuvable', id: entree.decision })
+      inscrites.sort((a, b) => (a.lien.ordre ?? 9999) - (b.lien.ordre ?? 9999) || a.adr.id.localeCompare(b.adr.id))
+      let ordres = new Map(inscrites.map((i, k) => [i.adr.id, k + 1] as const))
+      if (entree.ordre !== undefined) {
+        const rang = inscrites.filter((i) => i.adr.id !== entree.decision)
+        rang.splice(Math.min(entree.ordre, inscrites.length) - 1, 0, cible)
+        ordres = new Map(rang.map((i, k) => [i.adr.id, k + 1] as const))
+      }
+      const aEcrire: Objet[] = []
+      for (const i of inscrites) {
+        const ordre = ordres.get(i.adr.id) ?? null
+        const duree = i.adr.id === entree.decision && entree.dureeMin !== undefined ? entree.dureeMin : i.lien.dureeMin
+        if (ordre === i.lien.ordre && duree === i.lien.dureeMin) continue
+        const p = await preparer(deps, { ...i.adr, liens: i.adr.liens.map((l) => (l === i.lien ? { ...i.lien, ordre, dureeMin: duree } : l)) }, auteur)
+        if (!p.ok) return p
+        aEcrire.push(p.valeur)
+      }
+      for (const o of aEcrire) {
+        const e = await ecrireObjet(deps, o, auteur)
+        if (!e.ok) return e
+      }
+      return ok(revue.valeur)
     })
   }

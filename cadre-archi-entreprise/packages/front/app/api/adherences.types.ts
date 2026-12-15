@@ -44,6 +44,7 @@ export type MatriceAdherencesApi = {
   seuil: number; assistantActif: boolean; total: number; filtreObligatoire: boolean; limite: number; portefeuilles: readonly string[]; origines: readonly string[]
   initiatives: readonly InitiativeMatriceApi[]; adherences: readonly AdherenceApi[]; dependances: readonly DependanceMatriceApi[]
   conflitsPriorite: readonly ConflitPriorite[]
+  arbitragesOuverts: readonly { decision: string; initiatives: readonly string[] }[]
   bandeau: { nonQualifiees: number; dependancesNonTenues: number; conflitsOuverts: number; plusAdherentes: readonly { id: string; titre: string; score: number }[] }
 }
 /** Forme de `GET /adherences/ordre` (contrat `OrdreConstruction` de l'API) : niveaux et groupes déjà ordonnés par le serveur, le front ne fait que les dessiner. */

@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, AssistantFactice, type Utilisateur,
@@ -8,6 +9,7 @@ import { Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { creerServeur } from '../src/index.ts'
+import { lireGrappes } from '../src/agregats.ts'
 
 const UTILISATEURS: Record<string, Utilisateur> = {
   arch: { id: 'a.durand', roles: ['architecte'] },
@@ -47,8 +49,17 @@ const monter = async (assistant?: AssistantFactice): Promise<void> => {
 beforeEach(async () => monter())
 
 const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
-  serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
 const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
+
+describe('adhérences dans la grappe d\'une initiative (UX-E33-F05)', () => {
+  it('la partie adherences rend la paire avec l\'autre initiative, son titre, l\'état et les signaux ; `parmi` ne garde que les paires de l\'initiative', async () => {
+    const lecteur = async (chemin: string) => { const r = await get(chemin); return { statut: r.statusCode, corps: r.body } }
+    const [g] = JSON.parse(await lireGrappes({ ids: ['INI-002'] }, lecteur)) as { parties: { partie: string; etat: string; donnee?: { adherences: Record<string, unknown>[] } }[] }[]
+    const p = g?.parties.find((x) => x.partie === 'adherences')
+    expect(p).toMatchObject({ etat: 'ok', donnee: { seuil: 2, adherences: [{ a: 'INI-001', b: 'INI-002', aTitre: 'Portail', bTitre: 'ERP', etat: 'proposee', qualification: null, signaux: [{ code: 'meme_application', elements: ['APP-001'] }] }] } })
+  })
+})
 
 describe('adhérences (L4-E03)', () => {
   it('GET /adherences rend les paires proposées avec score et signaux, à tout rôle ; 401 sans jeton', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  Application, avecPropositions, axeDuCritere, Evaluation, extraitPresent, propositionDejaEnPlace, PropositionsNotation, propositionsEnAttente, PropositionsVerdicts, sansNotationVide,
+  Application, avecPropositions, axeDuCritere, extraitPresent, propositionDejaEnPlace, PropositionsNotation, propositionsEnAttente, PropositionsVerdicts, sansNotationVide,
 } from '../src/index.ts'
 
 // UX-E10-F12, F13 (LLD docs/lld/UX-E10-F12.md) : données fictives de la maquette 06 (APP-002, transcription du 03/12/2026).
@@ -23,7 +23,7 @@ describe('UX-E10-F12 : schéma des propositions', () => {
   })
 
   it('axe du critère, attente, valeur déjà en place', () => {
-    expect(axeDuCritere('architecture')).toBe('sante')
+    expect(axeDuCritere('dette')).toBe('sante')
     expect(axeDuCritere('contournements')).toBe('adequation')
     const b = bloc([{ critere: 'dette', valeur: 'forte', motif: 'x', citations: [citation] }, { critere: 'completude', valeur: 'partielle', motif: 'x', citations: [citation], statut: 'ecartee' }])
     expect(propositionsEnAttente(b).map((p) => p.critere)).toEqual(['dette'])
@@ -32,11 +32,10 @@ describe('UX-E10-F12 : schéma des propositions', () => {
     expect(propositionDejaEnPlace(app, { critere: 'dette', valeur: 'forte' })).toBe(false)
   })
 
-  it('application en mémoire : provenance assistant, architecture au niveau 1, rien si inchangé', () => {
+  it('application en mémoire : provenance assistant, rien si inchangé', () => {
     const trace = { par: 'b.martin', le: '2026-12-06' }
-    const a = avecPropositions(app, [{ critere: 'dette', valeur: 'forte', motif: 'm' }, { critere: 'architecture', valeur: 3, motif: 'Intégration directe.' }], trace)
+    const a = avecPropositions(app, [{ critere: 'dette', valeur: 'forte', motif: 'm' }], trace)
     expect(a.criteres.dette).toEqual({ valeur: 'forte', provenance: 'assistant', par: 'b.martin', le: '2026-12-06' })
-    expect(a.architecture.noteArchitecte).toMatchObject({ note: 3, commentaire: 'Intégration directe.', provenance: 'assistant' })
     expect(avecPropositions(app, [{ critere: 'completude', valeur: 'partielle', motif: 'm' }], trace)).toBe(app)
     expect(avecPropositions(app, [{ critere: 'stabilite', valeur: 'bonne', motif: 'm' }], trace, 'importe').criteres.stabilite?.provenance).toBe('importe')
   })
@@ -63,10 +62,5 @@ describe('UX-E10-F13 : verdicts proposés', () => {
     expect(() => v({ regle: 'REG-EVT-02', statut: 'conforme', question: 'q ?' })).toThrow()
     expect(() => v({ regle: 'REG-EVT-02', statut: 'non_applicable' })).toThrow()
     expect(() => PropositionsVerdicts.parse({ demandeeLe: '2026-12-06', demandeePar: 'a', modele: 'm', versionPrompt: '1', propositions: [{ regle: 'REG-A-01', statut: 'conforme' }, { regle: 'REG-A-01', statut: 'conforme' }] })).toThrow()
-  })
-  it("l'évaluation porte le bloc, omis du fichier tant qu'il est nul", () => {
-    const e = Evaluation.parse({ ...communs, id: 'EVA-001', type: 'evaluation', statut: 'brouillon', titre: 'É', liens: [{ type: 'porte_sur', cible: 'APP-002' }] })
-    expect(e.propositionsVerdicts).toBeNull()
-    expect(sansNotationVide({ ...e } as Record<string, unknown>)).not.toHaveProperty('propositionsVerdicts')
   })
 })

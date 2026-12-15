@@ -92,3 +92,81 @@ export const bulle = (p: Placable, voisins: readonly Placable[] = []): Bulle => 
   const k = Math.max(memeCase.length, p.rang + 1)
   return k > 1 ? bulleEnCercle(p, r, memeCase, k) : bulleSeule(p, r, voisins)
 }
+
+/** Longueur maximale du nom court affiché dans la carte (le nom complet et le détail sont dans l'infobulle). */
+export const LONGUEUR_NOM_COURT = 18
+
+/** Nom court d'une application : le sigle entre parenthèses s'il existe, sinon le titre coupé au dernier mot entier qui tient. */
+export const nomCourt = (titre: string): string => {
+  const sigle = /\(([^()\s]{2,10})\)\s*$/.exec(titre)?.[1]
+  if (sigle !== undefined) return sigle
+  const propre = titre.replace(/\s*\([^()]*\)\s*$/, '').trim()
+  if (propre.length <= LONGUEUR_NOM_COURT) return propre
+  const coupe = propre.slice(0, LONGUEUR_NOM_COURT + 1)
+  const mots = coupe.slice(0, coupe.lastIndexOf(' ') > 3 ? coupe.lastIndexOf(' ') : LONGUEUR_NOM_COURT)
+  return `${mots.trimEnd()}…`
+}
+
+const COINS: Record<CodeTime, { santeHaute: boolean; adequationHaute: boolean }> = {
+  migrate: { santeHaute: false, adequationHaute: true },
+  invest: { santeHaute: true, adequationHaute: true },
+  eliminate: { santeHaute: false, adequationHaute: false },
+  tolerate: { santeHaute: true, adequationHaute: false },
+}
+
+/**
+ * Notes servant au placement : la case DÉCIDÉE fait foi. Quand le TIME décidé diffère de la case calculée, les notes sont ramenées
+ * au centre de la case décidée (1,5 ou 4), pour que la bulle y soit dessinée ; les notes d'origine restent dans l'infobulle.
+ */
+export const notesPlacement = (p: Pick<PointCarte, 'sante' | 'adequation' | 'decide' | 'ecart'>): { sante: number; adequation: number } => {
+  if (!p.ecart || p.decide === null) return { sante: p.sante, adequation: p.adequation }
+  const c = COINS[p.decide]
+  const ramene = (note: number, haute: boolean): number => (haute ? (note >= 3 ? note : 4) : note <= 2 ? note : 1.5)
+  return { sante: ramene(p.sante, c.santeHaute), adequation: ramene(p.adequation, c.adequationHaute) }
+}
+
+/** Jeu minimal entre deux bulles voisines après écartement. */
+const JEU_BULLES = 3
+const TOURS_ECARTEMENT = 60
+
+const deplacer = (b: Bulle, dx: number, dy: number): Bulle => ({
+  ...b, cx: b.cx + dx, cy: b.cy + dy,
+  etiquette: { ...b.etiquette, x: b.etiquette.x + dx, y: b.etiquette.y + dy },
+  revoir: { x: b.revoir.x + dx, y: b.revoir.y + dy },
+  decide: { x: b.decide.x + dx, y: b.decide.y + dy },
+})
+
+/**
+ * Écarte les bulles qui se chevauchent (grosses bulles de notes voisines) : chaque paire en recouvrement est repoussée de moitié chacune le long de leur axe, en gardant
+ * les bulles dans le cadre. Déterministe (ordre d'entrée) ; une bulle qui n'en touche aucune autre ne bouge pas. Les notes exactes restent dans l'infobulle.
+ */
+export const ecarterBulles = (bulles: readonly Bulle[]): readonly Bulle[] => {
+  const pos = bulles.map((x) => ({ r: x.r, cx: x.cx, cy: x.cy }))
+  for (let tour = 0; tour < TOURS_ECARTEMENT; tour++) {
+    let bouge = false
+    pos.forEach((a, i) => {
+      for (const c of pos.slice(i + 1)) {
+        let dx = c.cx - a.cx
+        let dy = c.cy - a.cy
+        let d = Math.hypot(dx, dy)
+        const mini = a.r + c.r + JEU_BULLES
+        if (d >= mini) continue
+        if (d < 0.01) { dx = 1; dy = 0; d = 1 }
+        const pousse = (mini - d) / 2
+        a.cx -= (dx / d) * pousse; a.cy -= (dy / d) * pousse
+        c.cx += (dx / d) * pousse; c.cy += (dy / d) * pousse
+        bouge = true
+      }
+    })
+    for (const p of pos) {
+      p.cx = Math.min(Math.max(p.cx, X0 + p.r), X1 - p.r)
+      p.cy = Math.min(Math.max(p.cy, Y0 + p.r), Y1 - p.r)
+    }
+    if (!bouge) break
+  }
+  return bulles.map((x, i) => {
+    const dx = Math.round(((pos[i]?.cx ?? x.cx) - x.cx) * 10) / 10
+    const dy = Math.round(((pos[i]?.cy ?? x.cy) - x.cy) * 10) / 10
+    return dx === 0 && dy === 0 ? x : deplacer(x, dx, dy)
+  })
+}

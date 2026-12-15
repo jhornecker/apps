@@ -16,7 +16,7 @@
   "vide_titre": "Comment puis-je vous aider ?",
   "vide_texte": "Posez-moi une question sur vos initiatives, vos décisions ou vos règles, ou sur le fonctionnement de Cadre.",
   "suggestions": {
-    "adr": "Quelles ADR attendent une décision ?",
+    "adr": "Quelles décisions d'architecture attendent d'être tranchées ?",
     "initiatives": "Quelles initiatives sont en instruction ?",
     "time": "À quoi sert le classement TIME ?"
   },
@@ -35,8 +35,8 @@
     "matrice_gaps": "matrice des gaps",
     "carte_capacites": "carte des capacités",
     "matrice_time": "matrice TIME",
-    "adr_en_attente": "ADR en attente",
-    "lire_jurisprudence": "jurisprudence",
+    "adr_en_attente": "Décision d'architecture en attente",
+    "lire_jurisprudence": "décisions comparables",
     "lire_schema": "schéma",
     "lister_versions": "historique",
     "consulter_connaissance": "documentation",
@@ -67,7 +67,7 @@
     "connexion_perdue": "La connexion a été interrompue. La réponse, si elle aboutit, apparaîtra ici.",
     "tour_en_cours": "L'assistant répond encore à votre précédent message. Patientez un instant.",
     "trop_de_messages": "Cette conversation a atteint sa limite de messages. Ouvrez une nouvelle conversation.",
-    "trop_de_conversations": "Vous avez atteint le nombre maximal de conversations. Supprimez-en une.",
+    "trop_de_conversations": "Vous avez atteint le nombre maximal de conversations. Ouvrez la liste des conversations et supprimez les plus anciennes.",
     "vide": "Le message est vide.",
     "trop_long": "Le message est trop long.",
     "non_autorise": "Votre rôle ne permet pas cette action.",
@@ -183,6 +183,7 @@
     "refus_source": {
       "types_melanges": "Le tableau parle de plusieurs types d'objets : une mise à jour ne porte que sur un type à la fois.",
       "source_illisible": "Le tableau n'a pas pu être lu.",
+      "fichier_retire": "Ce fichier a été retiré de la conversation : il ne peut plus être lu.",
       "source_vide": "Le tableau ne contient aucune ligne.",
       "trop_de_lignes": "Le tableau compte {nombre} lignes ; le plafond est de {plafond}.",
       "aucune_colonne_utilisable": "Aucune colonne du tableau ne peut être utilisée.",
@@ -262,7 +263,7 @@
       "collecte_autre": "Ligne refusée ({detail})."
     },
     "erreur_code": {
-      "adr_bloquant_non_tranche": "Un ADR bloquant ne peut pas viser une initiative déjà décidée.",
+      "adr_bloquant_non_tranche": "Une décision d'architecture bloquante ne peut pas viser une initiative déjà décidée.",
       "non_autorise": "Votre rôle ne permet pas cette création.",
       "validation": "Une valeur est refusée par les règles de l'application.",
       "objet_introuvable": "Un objet référencé n'existe plus.",
@@ -311,7 +312,9 @@
     "filtres": "{n} filtre | {n} filtres",
     "campagne": "Campagne {campagne}",
     "aucun": "Aucun objet ouvert : nommez l'objet dans votre demande.",
-    "utilise": "Contexte utilisé :"
+    "utilise": "Contexte utilisé :",
+    "nouvelle_conversation": "Nouvelle conversation pour cette page. La précédente reste dans l'historique.",
+    "reprendre_precedente": "Reprendre la conversation précédente"
   },
   "modification": {
     "titre": "Modification proposée",
@@ -726,5 +729,34 @@
   },
   "progression": {
     "lecture": "Lecture du tableau : {lues} / {total} lignes"
+  },
+  "commande": {
+    "titre": "Action proposée",
+    "etat": {
+      "en_attente": "En attente de votre accord",
+      "en_cours": "Exécution…",
+      "executee": "Exécutée",
+      "echec": "Non exécutée",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une autre demande",
+      "expiree": "Expirée"
+    },
+    "sans_apercu": "Aperçu impossible : cette action a des effets hors des données de Cadre, listés ci-dessous.",
+    "nature": {
+      "creation": "Créé",
+      "modification": "Modifié",
+      "suppression": "Supprimé"
+    },
+    "champs": "Champs : {champs}",
+    "confirmer": "Oui, exécuter",
+    "annuler": "Annuler",
+    "en_cours": "Exécution…",
+    "erreur": {
+      "conflit_modification": "L’objet a changé depuis l’aperçu : rien n’a été fait, demandez à nouveau.",
+      "non_autorise": "Vous n’avez pas le droit de faire cette action.",
+      "objet_introuvable": "Un objet concerné n’existe plus.",
+      "commande_inconnue": "Cette action n’est plus disponible.",
+      "inconnue": "L’action n’a pas pu être exécutée."
+    }
   }
 }

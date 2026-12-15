@@ -1,35 +1,35 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import ChampCritere from '~/components/notation/ChampCritere.vue'
-import ExplicationNote from '~/components/notation/ExplicationNote.vue'
-import LigneChamp from '~/components/notation/LigneChamp.vue'
 import PropositionAssistant from '~/components/notation/PropositionAssistant.vue'
-import type { Brouillon } from '~/composables/useNotationBrouillon'
-import { CRITERES_ADEQUATION, propositionDe, type OngletNotationApi, type ApercuNotation } from '~/utils/notation'
+import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
+import { CRITERES_ADEQUATION, propositionDe, type OngletNotationApi } from '~/utils/notation'
 
 /** Bloc « Adéquation fonctionnelle » de l'onglet Notation : complétude, satisfaction, contournements (et la proposition de l'assistant), note proposée. */
-defineProps<{ lu: OngletNotationApi; apercu: ApercuNotation; modifiable: boolean }>()
+defineProps<{ lu: OngletNotationApi; modifiable: boolean; /** Propositions de l'assistant par critère (SIMULÉES, UX-E32). */ simulee?: Readonly<Record<string, { valeur: string; source: string; extrait: string }>> | null }>()
 /** Le brouillon de l'onglet (`useNotationBrouillon`), modifié sur place. */
-const brouillon = defineModel<Brouillon>('brouillon', { required: true })
+const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 </script>
 
 <template>
-  <Carte :titre="t('notation.onglet.adequation_titre')">
+  <Carte :titre="t('adequation.fonctionnelle.metier')">
     <template #action>
       <span class="entete">
-        <small>{{ t('notation.onglet.adequation_sous') }}</small>
-        <span>{{ t('notation.onglet.proposee_entete', { note: apercu.adequation.proposition.note ?? t('notation.tiret') }) }}</span>
+        <small>{{ t('adequation.fonctionnelle.metier_sous') }}</small>
       </span>
     </template>
     <ChampCritere
       v-for="c in CRITERES_ADEQUATION"
       :key="c"
-      v-model="brouillon.criteres[c]"
+      :model-value="brouillon.criteres[c] ?? ''"
       :critere="c"
       :trace="lu.notation.criteres[c]"
       :modifiable="modifiable"
+      :noms="lu.noms"
+      :propose="simulee?.[c] ?? null"
+      @update:model-value="brouillon.criteres[c] = $event"
     >
       <PropositionAssistant
         :application="lu.application.id"
@@ -38,9 +38,6 @@ const { t } = useI18n()
         @change="emit('change')"
       />
     </ChampCritere>
-    <LigneChamp :libelle="t('notation.onglet.note_proposee')">
-      <ExplicationNote :proposition="apercu.adequation.proposition" />
-    </LigneChamp>
   </Carte>
 </template>
 

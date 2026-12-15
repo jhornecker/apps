@@ -71,7 +71,7 @@
     "livraison": "livraison",
     "fin_support": "fin de support qui approche",
     "referentiel_techno": "référentiel des technologies",
-    "revue_architecture": "revue d'architecture"
+    "revue_architecture": "Design Authority"
   },
   "seuil": {
     "adequation_max": "adéquation au plus",
@@ -82,10 +82,16 @@
     "synchronisation_auto": "synchronisation automatique avec endoflife.date"
   },
   "time": {
-    "invest": "Invest",
-    "migrate": "Migrate",
-    "tolerate": "Tolerate",
-    "eliminate": "Eliminate"
+    "invest": "Investir",
+    "migrate": "Migrer",
+    "tolerate": "Tolérer",
+    "eliminate": "Décommissionner"
+  },
+  "time_bulle": {
+    "invest": "Investir : l'application est saine et utile, on la renforce.",
+    "migrate": "Migrer : elle est utile mais techniquement fragile, on la remplace ou la modernise.",
+    "tolerate": "Tolérer : elle est saine mais peu utile, on la maintient sans investir.",
+    "eliminate": "Décommissionner : elle est fragile et peu utile, on l'arrête."
   },
   "criticite_aide": {
     "basse": "arrêt toléré plusieurs jours",
@@ -140,14 +146,32 @@
       "extension_inactive": "L'extension Architecture n'est pas active.",
       "aucune_nc": "Aucun écart sans NC.",
       "aucun_point": "Aucun point à trancher en revue.",
-      "adr_deja_redige": "Une ADR cite déjà cette évaluation.",
+      "adr_deja_redige": "Une décision d'architecture cite déjà cette évaluation.",
       "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière.",
       "valeur_non_declaree": "On n'engage pas sans valeur : notez les quatre axes de valeur pour franchir la porte B.",
       "qualification_vide": "Répondez d'abord à la Qualification.",
       "statut": "Impossible dans le statut actuel de l'idée.",
       "perimetre": "Cette idée ne relève pas de votre périmètre.",
       "sans_perimetre": "Aucun périmètre ne vous est attribué.",
-      "incorporee": "L'idée est incorporée : l'initiative la cite. Archivez-la plutôt."
+      "incorporee": "L'idée est incorporée : l'initiative la cite. Archivez-la plutôt.",
+      "revue_tranchee": "La revue est tranchée : elle ne change plus.",
+      "decision_ouverte": "Une décision est déjà ouverte pour cette revue.",
+      "decision_soumise": "La décision est soumise : la revue ne se modifie plus.",
+      "avis_deja_demande": "Un avis d'architecture est déjà demandé.",
+      "forcage_sans_cause": "Rien à forcer : l'attendu n'est pas partiel à cause d'un avis avec réserves.",
+      "decision_rendue": "La décision est déjà rendue.",
+      "decision_non_soumise": "Soumettez d'abord la décision à la séance.",
+      "decision_figee": "La décision est rendue : ses options et son document ne changent plus.",
+      "chiffre_manquant": "On n'engage pas sans chiffre : renseignez le montant et la durée demandés.",
+      "choix_hors_type": "Ce choix n'existe pas pour ce type de revue.",
+      "issue_non_parametree": "Cette issue n'est pas paramétrée pour ce type de revue.",
+      "budget_non_visible": "Le budget n'est pas visible avec votre rôle.",
+      "partiel_sans_budget": "« Validé en partie » suppose un budget demandé.",
+      "revue_non_tranchee": "La revue n'est pas encore tranchée.",
+      "aucune_decision_en_vigueur": "Aucune décision en vigueur à rouvrir.",
+      "aucun_dossier": "Aucun dossier de décision n'est encore déposé.",
+      "etat": "La décision n'est plus à l'état de brouillon.",
+      "decision_sans_texte": "Rédigez d'abord le texte de la décision."
     }
   },
   "onglet": {
@@ -159,7 +183,7 @@
     "revue_a_noter": "À noter",
     "assistant_titre": "Propositions de l'assistant",
     "assistant_texte": "depuis les documents de l'application · elles ne comptent qu'une fois retenues",
-    "assistant_bouton": "Demander à l'assistant",
+    "assistant_bouton": "Proposer avec l'assistant",
     "criticite_titre": "Criticité et poids",
     "criticite_sous": "ne font pas la note",
     "criticite": "Criticité",
@@ -250,7 +274,7 @@
     "planifiee": "Revue planifiée",
     "planifiee_texte": "dernière revue le {le}, prochaine le {prochaine}.",
     "planifiee_jamais": "jamais revue.",
-    "autres": "Autres événements qui marquent « à revoir » : fin de support qui approche ({mois} mois), revue d'architecture, livraison d'une initiative.",
+    "autres": "Autres événements qui marquent « à revoir » : fin de support qui approche ({mois} mois), Design Authority, livraison d'une initiative.",
     "marquer": "Marquer comme revue",
     "marquee": "Revue enregistrée.",
     "aucun": "Rien à revoir.",
@@ -308,7 +332,7 @@
     "aide": "clic sur un en-tête : trier ; clic sur une case : la changer ; ✓ retient la proposition de l'assistant",
     "exporter": "Exporter en xlsx",
     "importer": "Importer un xlsx rempli",
-    "assistant": "Demander à l'assistant (applications sans note)",
+    "assistant": "Proposer avec l'assistant (applications sans note)",
     "colonne": {
       "application": "Application",
       "criticite": "Criticité",
@@ -351,6 +375,7 @@
     "couleur_fin": "Fin de support",
     "exporter": "Exporter en pptx",
     "titre": "Classement TIME",
+    "time_bulle_titre": "TIME : que faire de chaque application ?",
     "titre_aide": "santé technique (abscisse) × adéquation fonctionnelle (ordonnée) · notes retenues · clic sur une application : sa fiche",
     "svg": "Carte TIME des applications ; le tableau qui suit en donne le même contenu.",
     "axe_sante": "Santé technique →",
@@ -368,13 +393,16 @@
     "bulle_decide": ", décidé {time}",
     "decide": "décidé : {time}",
     "marque_main": "M · placée à la main",
+    "marque_main_info": "placée à la main (TIME décidé sans note retenue)",
     "marque_forcee": "note forcée ✎",
     "legende": {
+      "taille_bulle": "taille de la bulle = nombre d'utilisateurs",
+      "plus": "Dans la carte : tailles, contour, forcé, à revoir",
       "taille": "{n} utilisateurs",
       "inconnus": "utilisateurs sans objet ou inconnus",
-      "ecart": "TIME décidé ≠ proposé",
+      "ecart": "TIME forcé (décidé ≠ calculé)",
       "a_revoir": "à revoir",
-      "marques": "M : placée à la main · ✎ : note forcée",
+      "marques": "Case = TIME décidé · survol : nom complet, code, notes, TIME calculé, marques",
       "tranche": {
         "proche": "Fin de support ≤ {a}",
         "moyenne": "{de} à {a}",
@@ -399,7 +427,7 @@
     },
     "vide": "Aucune application placée : il faut les deux notes retenues.",
     "priorite_titre": "Priorité de refonte",
-    "priorite_sous": "très utilisées, peu adaptées",
+    "priorite_sous": "peu adaptées, classées par criticité",
     "priorite_detail": "{utilisateurs} utilisateurs · adéquation {adequation}",
     "priorite_vide": "Aucune refonte prioritaire.",
     "non_placees": "Non placées",
@@ -425,7 +453,7 @@
       "aRevoir": "rien à revoir | {n} à revoir | {n} à revoir"
     },
     "svg_defilement": "Carte TIME, défilable horizontalement",
-    "note_adr": "Un changement de classement TIME passe par un ADR."
+    "note_adr": "Un changement de classement TIME passe par une décision d'architecture."
   },
   "provenance_par": "Par",
   "provenance_le": "Le",

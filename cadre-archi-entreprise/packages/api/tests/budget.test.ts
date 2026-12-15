@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotDocumentsFigesMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -30,7 +31,7 @@ const demarrer = async (extensions: readonly Extension[], equipes: readonly obje
       portefeuilles: new ParametragePortefeuillesMemoire({ ...PARAM, equipes }), extensions, cliches: new DepotDocumentsFigesMemoire(),
     },
   })
-  const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
   /** Pose un statut d'initiative sans passer par les portes (le parcours de validation n'est pas l'objet de ces tests). */
   const poserStatut = async (id: string, statut: string) => {
@@ -48,7 +49,8 @@ describe('API Budget : extension active', () => {
     const h = await demarrer(['architecture', 'budget'])
     const c = await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
     expect(c.statusCode).toBe(200)
-    expect(c.json()).toMatchObject({ id: 'EXE-2027', statut: 'ouvert', tjInterne: 700, accompagnementExternePct: 15 })
+    expect(c.json()).toMatchObject({ id: 'EXE-2027', statut: 'ouvert', accompagnementExternePct: 15 })
+    expect(c.json()).not.toHaveProperty('tjInterne')
     expect((await h.post('creerExercice', { annee: 2027, titre: 'Doublon' })).statusCode).toBe(409)
     expect((await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000 }, 'decideur')).json()).toMatchObject({ enveloppe: 7_200_000 })
     expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000 })).json().portefeuilles).toHaveLength(1)
@@ -78,7 +80,8 @@ describe('API Budget : extension active', () => {
       expect((await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 1 }, qui)).statusCode).toBe(403)
       expect((await h.post('creerExercice', { annee: 2030, titre: 'x' }, qui)).statusCode).toBe(403)
     }
-    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', tjInterne: 0 })).statusCode).toBe(400)
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', tjInterne: 700 })).statusCode).toBe(400)
+    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', tj: 700 })).statusCode).toBe(400)
     expect((await h.post('definirParametresExercice', { id: 'EXE-2027', runExistantParPortefeuille: 1 })).statusCode).toBe(400)
     expect((await h.post('creerExercice', { annee: 2030, debutMois: 5, titre: 'x' })).statusCode).toBe(400)
   })
@@ -86,7 +89,7 @@ describe('API Budget : extension active', () => {
   it('initiative : sous-enveloppes, run, démarrage, statut, transverses ; montants et agrégats', async () => {
     const h = await demarrer(['architecture', 'budget'])
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
-    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700 })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000 })
     await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
     const se = await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }, { montant: 160_000, nature: 'opex', source: 'externe' }] }, 'porteur')
     expect(se.statusCode).toBe(200)
@@ -173,7 +176,7 @@ describe('API Budget : cadre commun (F08) et grille d\'arbitrage (F05)', () => {
     const h = await demarrer(['architecture', 'budget'])
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
     await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000 })
-    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700 })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000 })
     await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
     await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }] }, 'porteur')
     await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'decideur')
@@ -199,7 +202,7 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
   const preparer = async () => {
     const h = await demarrer(['architecture', 'budget'])
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
-    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700 })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000 })
     await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
     await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }] }, 'porteur')
     await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'decideur')
@@ -290,7 +293,7 @@ describe('API Budget : Roadmap de campagne (F09) et passage d\'exercice (F10)', 
   const preparer = async (extensions: readonly Extension[] = ['architecture', 'budget', 'capacite']) => {
     const h = await demarrer(extensions, [{ code: 'dig', libelle: 'Digital', portefeuille: 'digital', personnes: 4 }])
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
-    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700 })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000 })
     await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
     await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }] }, 'porteur')
     await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'decideur')

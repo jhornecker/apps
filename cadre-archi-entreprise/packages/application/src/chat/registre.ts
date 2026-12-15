@@ -1,3 +1,4 @@
+import { libeller, titrer } from './modele/libeller-sortie.ts'
 import { EXTENSIONS_PAR_DEFAUT, NiveauSchema, nomPersonneDesignee, ObjetId, TypeObjet, IniId, type Extension, type PersonneDesignee, type Result, type Role } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -87,12 +88,15 @@ const coupe = (s: string, max: number): string => (s.length > max ? `${s.slice(0
 const REFS = ['initiatives', 'decisions', 'referentiel'] as const satisfies readonly Perimetre[]
 
 /** Personnes désignées d'une fiche rendues par leur nom affiché (texte, nom d'annuaire ou identifiant) : l'assistant ne lit jamais la forme `{ annuaire }`. */
-const nomsDesDesignes = (f: Fiche): Record<string, string | null> => {
+const nomsDesDesignes = (f: Fiche): Record<string, unknown> => {
   const o = f.objet
   const nom = (p: PersonneDesignee | null): string | null => nomPersonneDesignee(p, f.noms)
   if (o.type === 'initiative' || o.type === 'enjeu') return { porteur: nom(o.porteur) }
   if (o.type === 'nc') return { responsable: nom(o.responsable) }
   if (o.type === 'capacite') return { responsableMetier: nom(o.responsableMetier) }
+  if (o.type === 'application') return { responsableMetier: nom(o.responsableMetier), responsableIt: nom(o.responsableIt) }
+  if (o.type === 'decision') return { decideur: nom(o.decideur), taches: o.taches.map((t) => ({ ...t, responsable: nom(t.responsable) })) }
+  if (o.type === 'instance') return { membres: o.membres.map((m) => nom(m)), actions: o.actions.map((a) => ({ ...a, responsable: nom(a.responsable) })) }
   return {}
 }
 
@@ -295,7 +299,30 @@ export const creerRegistre = (cas: CasOutils, extensions: readonly Extension[] =
       return erreur('erreur_interne')
     }
     if (!r.ok) return { ok: false, contenu: plafonnerResultat(JSON.stringify({ ok: false, erreur: erreurVisible(r.erreur) })), code: r.erreur.code }
-    const projete = o.projeter(r.valeur)
-    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: masquerExtensions(projete, extensions) })), code: null }
+    const projete = await titrer(o.projeter(r.valeur), async (id, type) => {
+      const refs = await cas.chercherReferences({ texte: id, types: [type as never], limite: 5 })
+      if (!refs.ok) return null
+      const trouve = (refs.valeur as readonly { id: string; titre: string; code?: string }[]).find((x) => x.id === id)
+      return trouve === undefined ? null : { titre: trouve.titre, code: trouve.code }
+    })
+    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: masquerExtensions(libeller(projete), extensions) })), code: null }
   },
+})
+
+/**
+ * Outils du registre en processus gardés à côté des tools du MCP (UX-E33) : ils n'ont pas d'équivalent parmi les tools de lecture
+ * (trouver un objet par un morceau de libellé pour une question à choix, aide à l'utilisation de Cadre).
+ */
+export const OUTILS_GARDES_AVEC_MCP: readonly string[] = ['chercher_references', 'consulter_connaissance']
+
+/** Registre des tools du MCP complété des outils gardés du registre en processus ; à nom égal, le MCP l'emporte. */
+export const combinerRegistres = (mcp: Registre, local: Registre, gardes: readonly string[] = OUTILS_GARDES_AVEC_MCP): Registre => ({
+  outils: mcp.outils,
+  definitions: (roles, filtre) => {
+    const premiers = mcp.definitions(roles, filtre)
+    const noms = new Set(premiers.map((d) => d.nom))
+    return [...premiers, ...local.definitions(roles, filtre).filter((d) => gardes.includes(d.nom) && !noms.has(d.nom))]
+  },
+  // Les tools du MCP (rechercher, lire, chercher…) ne portent aucun de ces noms : un outil gardé va au registre en processus.
+  executer: (nom, entree) => (gardes.includes(nom) ? local.executer(nom, entree) : mcp.executer(nom, entree)),
 })

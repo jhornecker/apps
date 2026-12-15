@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { err, ok, REGLAGES_IDEES_PAR_DEFAUT, ReglagesIdees, type ErreurMetier, type Result } from '@cadre/domaine'
-import type { EtatParametrageIdees, ParametrageIdees } from '@cadre/application'
+import type { CacheReferentiel, EtatParametrageIdees, ParametrageIdees } from '@cadre/application'
 import { parse, stringify, YAMLParseError } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
@@ -15,7 +15,7 @@ const TAILLE_MAX = 16 * 1024
  * donc pris en compte sans redémarrage. Fichier absent : le défaut. Fichier invalide : le dernier valide reste servi, `erreur` décrit le problème (code, jamais le
  * contenu) et le fichier n'est jamais écrasé. Écriture atomique (temporaire puis `rename`), sérialisée dans le processus.
  */
-export class ParametrageIdeesFichiers implements ParametrageIdees {
+export class ParametrageIdeesFichiers implements ParametrageIdees, CacheReferentiel {
   readonly #racine: string
   #dernierValide: ReglagesIdees | null = null
   #file: Promise<unknown> = Promise.resolve()
@@ -28,6 +28,11 @@ export class ParametrageIdeesFichiers implements ParametrageIdees {
     const c = sousRacine(this.#racine, 'parametrage', NOM)
     if (c === null) throw new Error('chemin_refuse')
     return c
+  }
+
+  /** Vide le « dernier paramétrage valide » : après un chargement, il vient de l'ancien référentiel (port `CacheReferentiel`). */
+  vider(): void {
+    this.#dernierValide = null
   }
 
   async lire(): Promise<EtatParametrageIdees> {

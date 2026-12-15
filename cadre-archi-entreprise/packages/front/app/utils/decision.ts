@@ -20,7 +20,7 @@ export const configDecision = (revue?: string): ActionConfig => ({
     { cle: 'motif', kind: 'long', requis: true },
     { cle: 'dateRevue', kind: 'date', visibleSi: { cle: 'issue', valeurs: ['accepte'] } },
     { cle: 'tache.libelle', kind: 'texte', requis: true, visibleSi: { cle: 'issue', valeurs: A_REPORTER } },
-    { cle: 'tache.responsable', kind: 'texte', requis: true, visibleSi: { cle: 'issue', valeurs: A_REPORTER } },
+    { cle: 'tache.responsable', kind: 'personne', requis: true, visibleSi: { cle: 'issue', valeurs: A_REPORTER } },
     { cle: 'tache.echeance', kind: 'date', requis: true, visibleSi: { cle: 'issue', valeurs: A_REPORTER } },
   ],
   transformer: (corps) => {

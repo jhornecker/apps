@@ -27,7 +27,7 @@ const jeu = async (roles: Parameters<typeof monde>[0] = ['architecte'], campagne
   await m.poser(
     objets.exercice({
       statut, enveloppe: 3_000_000, campagnes,
-      portefeuilles: [{ portefeuille: 'data', enveloppe: 800_000, tj: null }, { portefeuille: 'digital', enveloppe: 1_200_000, tj: null }],
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 800_000 }, { portefeuille: 'digital', enveloppe: 1_200_000 }],
     }),
     objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null }),
     ini('INI-001', { campagneRetenue: T1 }),
@@ -212,6 +212,24 @@ describe('cloturerExercice (RG-CLO-07, 08, Q4, Q6) et passage d’exercice (V15-
     expect(passage.snapshotCloture).toBe(r.cloture?.snapshot)
     expect((await m.deps.cliches.lister()).filter((c) => c.nature === 'cloture_exercice')).toHaveLength(1)
     expect((await lire(m, 'EXE-2028')).type).toBe('exercice')
+  })
+
+  it('UX-E34 : la clôture de l\'exercice fige ses TJM (Paramétrage courant) ; N+1 naît sans photo ; la clôture d\'une campagne de période ne fige rien', async () => {
+    const tjm = new ParametragePortefeuillesMemoire({ tjm: { interne: 720, externe: 800 }, portefeuilles: [{ code: 'digital', libelle: 'digital', tjmInterne: 650 }, { code: 'data', libelle: 'data' }] })
+    const m = await jeu()
+    const d = { ...deps(m), portefeuilles: tjm }
+    ok(await cloturerCampagne(d)(ENTREE))
+    expect((await exercice(m)).tjmFige).toBeNull()
+    ok(await cloturerExercice(d)({ exercice: EXE, titre: 'Clôture 2027' }))
+    const clos = await exercice(m)
+    expect(clos.tjmFige).toMatchObject({ raison: 'cloture', global: { interne: 720, externe: 800 }, portefeuilles: { digital: { interne: 650, externe: null } }, equipes: {} })
+    expect(clos.tjmFige?.le).toBe(m.deps.horloge.maintenant())
+    // Le Paramétrage change ensuite : l'exercice clos garde sa photo (aucun chiffre passé ne bouge).
+    tjm.definir({ tjm: { interne: 900 }, portefeuilles: [{ code: 'digital', libelle: 'digital', tjmInterne: 999 }] })
+    expect((await exercice(m)).tjmFige?.global.interne).toBe(720)
+    ok(await ouvrirExerciceSuivant(d)({ exercice: EXE, titre: 'Budget 2028' }))
+    const suivant = await lire(m, 'EXE-2028')
+    expect(suivant.type === 'exercice' && suivant.tjmFige).toBeNull()
   })
 
   it('une période jamais ouverte ne bloque pas ; sans annuelle : objet_introuvable', async () => {

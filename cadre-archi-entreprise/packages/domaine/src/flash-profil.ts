@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { estSeanceATenir } from './decisions.ts'
 import { CRITERES_SAISIS } from './notation-champs.ts'
 import type { Role } from './role.ts'
 import { ajouterJours, type DateIso } from './temps.ts'
@@ -20,6 +21,8 @@ export const REPLI_OKR_RETARD_PCT = 50
 export const REPLI_OKR_ROUGE_PCT = 30
 /** Nombre de lignes montrées par un bloc de liste. */
 export const LIGNES_PAR_BLOC = 3
+/** Le signal des équipes montre tous les portefeuilles (huit au plus) : en couper un en cacherait un dépassement. */
+const LIGNES_SIGNAL_EQUIPES = 8
 
 // --- Forme de la sortie ---------------------------------------------------------------------------------------------------------------------
 
@@ -30,7 +33,8 @@ export type ProfilFlash = z.infer<typeof ProfilFlash>
 export const CouleurFlash = z.enum(['conforme', 'attente', 'ecart', 'nuance', 'brouillon', 'accent'])
 export type CouleurFlash = z.infer<typeof CouleurFlash>
 
-export const PastilleFlash = z.object({ code: z.string(), n: z.number().optional(), couleur: CouleurFlash })
+/** `periode` : la période du chiffre (trimestre `2027-T2`), écrite à côté du montant pour qu'un « disponible » ne se lise jamais sans son unité de temps. */
+export const PastilleFlash = z.object({ code: z.string(), n: z.number().optional(), periode: z.string().optional(), couleur: CouleurFlash })
 export type PastilleFlash = z.infer<typeof PastilleFlash>
 
 export const LienFlash = z.object({ cle: z.string(), chemin: z.string() })
@@ -177,9 +181,16 @@ export const etatQualificationInitiative = (statut: string): EtatQualification |
 /** Nombre de critères de notation saisis (`CRITERES_SAISIS`) : un critère nul ou absent ne compte pas. */
 export const nombreCriteresSaisis = (criteres: Readonly<Record<string, unknown>>): number => CRITERES_SAISIS.filter((k) => criteres[k] !== undefined && criteres[k] !== null).length
 
-/** RG-FLP-05 : aucun des cinq critères saisis, à qualifier ; de 1 à 4, en cours ; les cinq, qualifiée. */
-export const etatQualificationApplication = (criteresSaisis: number): EtatQualification =>
-  criteresSaisis <= 0 ? 'a_qualifier' : criteresSaisis < CRITERES_SAISIS.length ? 'en_cours' : 'qualifiee'
+/**
+ * RG-FLP-05 (B1, définition de la fiche d'adéquation, la même que la carte TIME) : une application est qualifiée quand ses DEUX notes sont retenues
+ * (adéquation fonctionnelle et santé technique : proposées puis retenues ou forcées, sur la fiche) ; en cours dès qu'un critère est saisi ou qu'une
+ * des deux notes est retenue ; à qualifier sinon. Une note retenue vaut avec ou sans critères : la notation reste libre.
+ */
+export const etatQualificationApplication = (a: { readonly criteresSaisis: number; readonly adequationFonctionnelle: number | null; readonly santeTechnique: number | null }): EtatQualification => {
+  const notes = (a.adequationFonctionnelle === null ? 0 : 1) + (a.santeTechnique === null ? 0 : 1)
+  if (notes === 2) return 'qualifiee'
+  return notes > 0 || a.criteresSaisis > 0 ? 'en_cours' : 'a_qualifier'
+}
 
 // --- Composition ----------------------------------------------------------------------------------------------------------------------------
 
@@ -188,9 +199,10 @@ export type LecturesFlashProfil = {
   readonly aujourdhui: DateIso
   readonly derniereVisite: DateIso
   readonly simule: readonly string[]
-  readonly seances: readonly { date: DateIso; titre: string; typeInstance: string; statut: string; decisions: readonly { statut: string }[] }[]
+  /** `revuesSansDecision` : revues d'engagement ouvertes inscrites à la séance dont aucune décision n'est soumise (elles restent à préparer). */
+  readonly seances: readonly { date: DateIso; titre: string; typeInstance: string; statut: string; decisions: readonly { statut: string }[]; revuesSansDecision?: number }[]
   readonly initiatives: readonly { id: string; titre: string; statut: string; completude: number; echeance: string | null }[]
-  readonly applications: readonly { id: string; titre: string; criteresSaisis: number }[]
+  readonly applications: readonly { id: string; titre: string; criteresSaisis: number; adequationFonctionnelle: number | null; santeTechnique: number | null }[]
   readonly aArbitrer: readonly { adr: string; titre: string; attenteJours: number; initiative: string | null }[]
   readonly decisionsAArbitrer: { readonly total: number; readonly plusDe30Jours: number }
   readonly couvertureGaps: { readonly couverts: number; readonly total: number }
@@ -199,7 +211,11 @@ export type LecturesFlashProfil = {
   readonly resultatsCles: readonly ResultatCleSuivi[]
   /** Enveloppes des portefeuilles de la campagne retenue : seules celles qui ont une enveloppe. */
   readonly budget: readonly { libelle: string; enveloppe: number; retenu: number }[]
+  /** Chiffres du budget de l'exercice, lus tels que le serveur les synthétise (`chiffresBudget`) ; absents sans exercice. Utilisés par les profils sans périmètre de portefeuille. */
+  readonly budgetExercice?: { readonly disponible: number | null; readonly arbitre: number; readonly depassement: number } | undefined
   readonly ecarts: readonly { libelle: string; ecart: number | null }[]
+  /** Trimestre auquel se rapportent les écarts d'équipes (`2027-T2`). */
+  readonly trimestreEcarts?: string | undefined
   readonly decisionsRecentes: readonly { id: string; titre: string; statut: string; dateDecision: string | null }[]
   /** Enjeux opérationnels servis par une initiative du périmètre (progression : la plus basse de leurs résultats clés). */
   readonly enjeuxServis: readonly { id: string; code: string; titre: string; progression: number | null }[]
@@ -223,16 +239,16 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const actives = l.initiatives.filter((i) => etatQualificationInitiative(i.statut) !== null)
   const iniAQualifier = actives.filter((i) => etatQualificationInitiative(i.statut) === 'a_qualifier')
   const iniEnCours = actives.filter((i) => etatQualificationInitiative(i.statut) === 'en_cours')
-  const appsAQualifier = l.applications.filter((a) => etatQualificationApplication(a.criteresSaisis) === 'a_qualifier')
-  const appsEnCours = l.applications.filter((a) => etatQualificationApplication(a.criteresSaisis) === 'en_cours')
+  const appsAQualifier = l.applications.filter((a) => etatQualificationApplication(a) === 'a_qualifier')
+  const appsEnCours = l.applications.filter((a) => etatQualificationApplication(a) === 'en_cours')
   const appsQualifiees = l.applications.length - appsAQualifier.length - appsEnCours.length
 
-  // Échéances de gouvernance : séances planifiées dans l'horizon
+  // Échéances de gouvernance : séances planifiées dans l'horizon ; une revue d'engagement inscrite compte comme un point à arbitrer (UX-E21, LLD § 2.9)
   const limite = ajouterJours(l.aujourdhui, HORIZON_FLASH_ECHEANCES_JOURS)
   const demain = ajouterJours(l.aujourdhui, 1)
-  const seances = l.seances.filter((s) => s.statut === 'planifiee' && s.date >= l.aujourdhui && s.date <= limite)
+  const seances = l.seances.filter((s) => estSeanceATenir(s.statut) && s.date >= l.aujourdhui && s.date <= limite)
   const echeances: LigneEcheanceFlash[] = seances.map((s) => {
-    const nb = s.decisions.filter((d) => d.statut === 'soumise').length
+    const nb = s.decisions.filter((d) => d.statut === 'soumise').length + (s.revuesSansDecision ?? 0)
     return {
       date: s.date,
       instance: s.typeInstance,
@@ -286,15 +302,17 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   }))
 
   // Signal des équipes
-  const signal: LigneListeFlash[] = l.ecarts.slice(0, LIGNES_PAR_BLOC).map((p) => ({
+  // Les dépassements d'abord (le plus fort en tête), puis les marges qui s'amenuisent, puis les coûts non renseignés ; tous les portefeuilles tiennent dans le bloc.
+  const parGravite = l.ecarts.toSorted((a, b) => (a.ecart ?? Number.MAX_SAFE_INTEGER) - (b.ecart ?? Number.MAX_SAFE_INTEGER))
+  const signal: LigneListeFlash[] = parGravite.slice(0, LIGNES_SIGNAL_EQUIPES).map((p) => ({
     id: null,
     titre: p.libelle,
     pastille:
       p.ecart === null
         ? { code: 'cout_non_renseigne', couleur: 'attente' }
         : p.ecart < 0
-          ? { code: 'depassement', n: Math.round(-p.ecart / 1000), couleur: 'ecart' }
-          : { code: 'disponible', n: Math.round(p.ecart / 1000), couleur: 'conforme' },
+          ? { code: 'depassement', n: Math.round(-p.ecart / 1000), ...(l.trimestreEcarts === undefined ? {} : { periode: l.trimestreEcarts }), couleur: 'ecart' }
+          : { code: 'disponible', n: Math.round(p.ecart / 1000), ...(l.trimestreEcarts === undefined ? {} : { periode: l.trimestreEcarts }), couleur: 'conforme' },
     indication: null,
     lien: lien(action('equipes'), '/parametrage'),
   }))
@@ -352,7 +370,15 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const tuileEcheances: TuileFlash = { code: 'echeances', valeur: echeances.length, format: 'entier', precision: { code: 'dont_demain', n: seances.filter((s) => s.date === demain).length }, couleur: 'attente', lien: lien('calendrier', '/instances') }
   const tuileIni: TuileFlash = { code: 'initiatives_a_qualifier', valeur: iniAQualifier.length, format: 'entier', precision: { code: 'en_cours_de_qualification', n: iniEnCours.length }, couleur: null, lien: lien(action('initiatives'), '/initiatives') }
   const tuileApps: TuileFlash = { code: 'applications_a_qualifier', valeur: appsAQualifier.length, format: 'entier', precision: { code: 'en_cours_de_qualification', n: appsEnCours.length }, couleur: null, lien: lien(action('applications'), '/applications') }
-  const tuileBudget: TuileFlash = { code: 'budget_engage', valeur: totalEngage, format: 'euros', sur: totalEnveloppe, precision: { code: 'sur_enveloppes', n: totalEnveloppe, m: part(totalEngage, totalEnveloppe) }, couleur: null, lien: lien(action('budget'), '/budget') }
+  // Profil sans périmètre : le chiffre est celui de l'exercice (le même que le bandeau de l'arbitrage), dépassement compris. Un manager voit ses portefeuilles.
+  const be = l.budgetExercice
+  const tuileBudget: TuileFlash = be !== undefined && be.disponible !== null && profil !== 'manager_portfolio' && profil !== 'directeur_hors_dsi'
+    ? {
+        code: 'budget_engage', valeur: be.arbitre, format: 'euros', sur: be.disponible,
+        precision: be.depassement > 0 ? { code: 'depassement', n: be.depassement } : { code: 'sur_budget', n: be.disponible, m: part(be.arbitre, be.disponible) },
+        couleur: be.depassement > 0 ? 'ecart' : null, lien: lien(action('budget'), '/budget'),
+      }
+    : { code: 'budget_engage', valeur: totalEngage, format: 'euros', sur: totalEnveloppe, precision: { code: 'sur_enveloppes', n: totalEnveloppe, m: part(totalEngage, totalEnveloppe) }, couleur: null, lien: lien(action('budget'), '/budget') }
   const entete: Pick<FlashProfil, 'profil' | 'lectureSeule' | 'perimetre' | 'derniereVisite' | 'simule'> = { profil, lectureSeule, perimetre, derniereVisite: l.derniereVisite, simule: [...l.simule] }
   const liste = (code: string, largeur: number, lienBloc: LienFlash | null, lignes: LigneListeFlash[]): BlocFlash => ({ code, largeur, lien: lienBloc, type: 'liste', lignes })
 

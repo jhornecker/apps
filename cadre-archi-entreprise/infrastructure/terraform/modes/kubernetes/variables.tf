@@ -27,6 +27,10 @@ variable "domaines_operateur" {
   type    = list(string)
   default = []
 }
+variable "chargement" {
+  type    = string
+  default = "inactif"
+}
 variable "ip_operateurs" {
   type    = list(string)
   default = []

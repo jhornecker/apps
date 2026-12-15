@@ -3,12 +3,13 @@ import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Infobulle from '~/components/socle/Infobulle.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { CADRE_CV, echelleCv, graduationsCv, marqueCv, pourcentCv, reperesCv, traceCv, VUE_CV, type CoutValeurApi, type PointCoutValeurApi } from '~/utils/cout-valeur'
+import { CADRE_CV, echelleCv, graduationsCv, marqueCv, pourcentCv, quadrantsCv, reperesCv, traceCv, VUE_CV, type CoutValeurApi, type PointCoutValeurApi } from '~/utils/cout-valeur'
+import { nomCourt } from '~/utils/carte-time'
 import { AXES_VALEUR } from '~/utils/valeur'
 
 /**
  * Nuage Coût × valeur (UX-E08-F04, maquette `docs/maquettes/valeur/arbitrer.html`, écran 4) : coût total en abscisse, valeur sur 5 en ordonnée, zone Quick wins
- * teintée, médiane et seuil en pointillé, effectif de chaque quadrant (rendus par le serveur). Marque pleine : retenue (annuelle : retenue ou projetée), creuse :
+ * teintée, médiane et seuil en pointillé, effectif de chaque quadrant (rendus par le serveur). Charte des visualisations : dégradé continu (coin visé le plus bleu), quatre cases séparées par un filet blanc, points ronds à la couleur du portefeuille, nom court à côté. Marque pleine : retenue (annuelle : retenue ou projetée), contour :
  * les autres. Le dessin est `aria-hidden` ; chaque point a une cible focalisable (bouton) posée par-dessus, avec son `Infobulle` : clic, Entrée ou Espace ouvrent
  * la fiche latérale. Aucun `style` en ligne : la place des cibles est posée par le CSSOM. Le tableau équivalent est à côté (`CoutValeurTableau`).
  */
@@ -17,19 +18,21 @@ const emit = defineEmits<{ ouvrir: [id: string] }>()
 const { t, n } = useI18n()
 const { formaterK } = useFormatBudget()
 const idTitre = useId()
+const idDegrade = `degrade-${useId()}`
 const echelle = computed(() => echelleCv(props.donnees.points))
 const graduations = computed(() => graduationsCv(echelle.value))
 const reperes = computed(() => (props.donnees.medianeCout === null ? null : reperesCv(echelle.value, props.donnees.medianeCout, props.donnees.seuilValeur)))
+const cases = computed(() => quadrantsCv(reperes.value))
 const nomPtf = (code: string | null): string => (code === null ? t('valeur.cout_valeur.sans_portefeuille') : props.libelle(code))
 const points = computed(() => props.donnees.points.map((p) => {
   const x = echelle.value.x(p.cout)
   const y = echelle.value.y(p.valeur)
   const m = marqueCv(props.donnees.ordrePortefeuilles, p.portefeuille)
-  return { p, x, y, trace: traceCv(m.forme, x, y), teinte: m.teinte, place: pourcentCv(x, y) }
+  return { p, x, y, trace: traceCv('rond', x, y), teinte: m.teinte, place: pourcentCv(x, y) }
 }))
 const valeur = (p: PointCoutValeurApi): string => n(p.valeur, 'dixieme')
 const quadrant = (p: PointCoutValeurApi): string => t(`valeur.cout_valeur.quadrant.${p.quadrant}`)
-const situation = (p: PointCoutValeurApi): string => t(`valeur.cout_valeur.situation.${p.situation}`)
+const situation = (p: PointCoutValeurApi): string => t(`situation_exercice.situation.${p.situation}`)
 const etiquette = (p: PointCoutValeurApi): string => t('valeur.cout_valeur.point', {
   id: p.initiative, titre: p.titre, portefeuille: nomPtf(p.portefeuille), cout: formaterK(p.cout), valeur: valeur(p), quadrant: quadrant(p), situation: situation(p),
 })
@@ -57,14 +60,36 @@ const placer = (el: unknown, place: { gauche: number; haut: number }): void => {
         :aria-labelledby="idTitre"
       >
         <title :id="idTitre">{{ t('valeur.cout_valeur.svg_titre') }}</title>
+        <defs>
+          <linearGradient
+            :id="idDegrade"
+            gradientUnits="userSpaceOnUse"
+            :x1="CADRE_CV.x0"
+            :y1="CADRE_CV.y1"
+            :x2="CADRE_CV.x1"
+            :y2="CADRE_CV.y0"
+          >
+            <stop
+              offset="0"
+              class="coin-debut"
+            />
+            <stop
+              offset="1"
+              class="coin-vise"
+            />
+          </linearGradient>
+        </defs>
         <g aria-hidden="true">
           <rect
-            v-if="reperes"
-            class="zone"
-            :x="reperes.zone.x"
-            :y="reperes.zone.y"
-            :width="reperes.zone.largeur"
-            :height="reperes.zone.hauteur"
+            v-for="c in cases"
+            :key="c.code"
+            class="case"
+            :x="c.x"
+            :y="c.y"
+            :width="c.largeur"
+            :height="c.hauteur"
+            rx="8"
+            :fill="`url(#${idDegrade})`"
           />
           <template
             v-for="g in graduations.valeurs"
@@ -111,20 +136,6 @@ const placer = (el: unknown, place: { gauche: number; haut: number }): void => {
             :transform="`translate(15 ${(CADRE_CV.y0 + CADRE_CV.y1) / 2}) rotate(-90)`"
           >{{ t('valeur.cout_valeur.axe_valeur') }}</text>
           <template v-if="reperes && donnees.medianeCout !== null">
-            <line
-              class="coupure"
-              :x1="reperes.xm"
-              :x2="reperes.xm"
-              :y1="CADRE_CV.y0"
-              :y2="CADRE_CV.y1"
-            />
-            <line
-              class="coupure"
-              :x1="CADRE_CV.x0"
-              :x2="CADRE_CV.x1"
-              :y1="reperes.ym"
-              :y2="reperes.ym"
-            />
             <text
               v-for="q in reperes.titres"
               :key="q.code"
@@ -132,18 +143,7 @@ const placer = (el: unknown, place: { gauche: number; haut: number }): void => {
               :x="q.x"
               :y="q.y"
               :text-anchor="q.ancre"
-            >{{ t('valeur.cout_valeur.quadrant_effectif', { nom: t(`valeur.cout_valeur.quadrant.${q.code}`), n: donnees.effectifs[q.code] }) }}</text>
-            <text
-              class="repere"
-              :x="reperes.xm + 5"
-              :y="CADRE_CV.y1 - 26"
-            >{{ t('valeur.cout_valeur.mediane', { montant: formaterK(donnees.medianeCout) }) }}</text>
-            <text
-              class="repere"
-              :x="CADRE_CV.x1 - 8"
-              :y="reperes.ym - 6"
-              text-anchor="end"
-            >{{ t('valeur.cout_valeur.seuil', { seuil: n(donnees.seuilValeur, 'dixieme') }) }}</text>
+            >{{ t(`valeur.cout_valeur.quadrant.${q.code}`) }}</text>
           </template>
           <g
             v-for="m in points"
@@ -158,8 +158,8 @@ const placer = (el: unknown, place: { gauche: number; haut: number }): void => {
             <text
               class="id"
               :x="m.x + 11"
-              :y="m.y - 9"
-            >{{ m.p.initiative.replace(/^[A-Z]+-/, '') }}</text>
+              :y="m.y + 4"
+            >{{ nomCourt(m.p.titre) }}</text>
           </g>
         </g>
       </svg>
@@ -200,18 +200,17 @@ const placer = (el: unknown, place: { gauche: number; haut: number }): void => {
   .dessin { min-width: 34rem; pointer-events: auto; }
 }
 .nuage { display: block; width: 100%; height: auto; }
-.zone { fill: var(--cout-valeur-quick-wins); }
-.grille { stroke: var(--bordure); }
+.coin-debut { stop-color: var(--matrice-coin-debut); }
+.coin-vise { stop-color: var(--matrice-coin-vise); }
+.grille { stroke: var(--matrice-filet); stroke-opacity: 0.7; }
 .abscisse { stroke: var(--texte-secondaire); stroke-opacity: 0.5; }
-.coupure { stroke: var(--texte-secondaire); stroke-dasharray: 4 4; stroke-opacity: 0.7; }
 .axe { font-size: 12px; fill: var(--texte-secondaire); }
 .quadrant { font-size: 12.5px; font-weight: 700; fill: var(--texte-secondaire); }
-.repere { font-size: 11px; fill: var(--texte-secondaire); }
-.id { font-size: 11.5px; fill: var(--texte); }
+.id { font-size: 11.5px; fill: var(--texte); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .marque path { stroke-width: 2; stroke-linejoin: round; }
-.teinte-0 { --cv: var(--texte-secondaire); }
-.teinte-1 { --cv: var(--cout-valeur-1); } .teinte-2 { --cv: var(--cout-valeur-2); } .teinte-3 { --cv: var(--cout-valeur-3); }
-.teinte-4 { --cv: var(--cout-valeur-4); } .teinte-5 { --cv: var(--cout-valeur-5); } .teinte-6 { --cv: var(--cout-valeur-6); }
+.teinte-0 { --cv: var(--portefeuille-0); }
+.teinte-1 { --cv: var(--portefeuille-1); } .teinte-2 { --cv: var(--portefeuille-2); } .teinte-3 { --cv: var(--portefeuille-3); }
+.teinte-4 { --cv: var(--portefeuille-4); } .teinte-5 { --cv: var(--portefeuille-5); } .teinte-6 { --cv: var(--portefeuille-6); }
 .marque path { stroke: var(--cv); }
 .creux { fill: var(--surface); }
 .plein { fill: var(--cv); }

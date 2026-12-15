@@ -1,4 +1,4 @@
-import { err, ok, ConvId, FORMATS_FICHIER_CHAT, MAX_FICHIERS_CHAT, type FichierChat, type Result } from '@cadre/domaine'
+import { err, ok, ConvId, FORMATS_FICHIER_CHAT, MAX_FICHIERS_CHAT, MAX_RANGS_FICHIER_CHAT, FichierId, type FichierChat, type Result } from '@cadre/domaine'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -69,7 +69,7 @@ export const deposerFichierChat =
     const format = FORMATS_FICHIER_CHAT.find((f) => f === extension)
     if (format === undefined || entree.contenu.byteLength === 0) return err({ code: 'import_refuse', raison: 'format' })
     if (entree.contenu.byteLength > (deps.tailleMaxImport ?? TAILLE_MAX_DEFAUT)) return err({ code: 'import_refuse', raison: 'taille' })
-    if (existante.fichiers.length >= Math.min(MAX_FICHIERS_CHAT, LIMITES_CHAT.fichiers)) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
+    if (existante.fichiers.filter((f) => f.retireLe === null).length >= Math.min(MAX_FICHIERS_CHAT, LIMITES_CHAT.fichiers)) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
     const lu = lirePassages(deps, nom, format, entree.contenu)
     if (!lu.ok) return lu
     const caracteres = lu.valeur.passages.reduce((n, p) => n + p.texte.length, 0)
@@ -78,9 +78,10 @@ export const deposerFichierChat =
     const maintenant = deps.horloge.maintenant()
     let ajoute: FichierChat | undefined
     const r = await majConversation(deps, proprietaire, id.data, (c) => {
-      if (c.fichiers.length >= MAX_FICHIERS_CHAT) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
-      const utilises = new Set(c.fichiers.map((f) => f.id))
-      const libre = (['F1', 'F2', 'F3'] as const).find((f) => !utilises.has(f))
+      if (c.fichiers.filter((f) => f.retireLe === null).length >= MAX_FICHIERS_CHAT) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
+      // § 22 : le rang monte toujours (F1 à F9) ; un rang retiré n'est jamais rendu.
+      const prochain = Math.max(0, ...c.fichiers.map((f) => Number(f.id.slice(1)))) + 1
+      const libre = prochain > MAX_RANGS_FICHIER_CHAT ? undefined : FichierId.parse(`F${String(prochain)}`)
       if (libre === undefined) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
       ajoute = { id: libre, nom, format, taille: entree.contenu.byteLength, caracteres, passages: lu.valeur.passages.map((p) => ({ repere: p.repere.slice(0, 120), texte: p.texte })), deposeLe: maintenant, retireLe: null }
       return ok({ ...c, modifieLe: maintenant, fichiers: [...c.fichiers, ajoute] })

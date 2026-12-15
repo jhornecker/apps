@@ -8,19 +8,19 @@
 
 ## Story
 
-En tant qu'intégrateur ou architecte qui lit le catalogue, je veux que chaque route nomme sa ressource (`PATCH /initiatives/INI-012`, `POST /decisions/ADR-004:decider`), afin de voir sur quoi elle agit sans qu'un `/commandes/` le masque.
+En tant qu'intégrateur ou architecte qui lit le catalogue, je veux que chaque route nomme sa ressource (`PATCH /initiatives/INI-012`, `POST /decisions/ADR-004/decider`), afin de voir sur quoi elle agit sans qu'un `/commandes/` le masque.
 
 ## Règles
 
 | RG | Règle |
 | --- | --- |
-| RG-CAT-F11-1 | Créer : `POST /<ressources>`. Modifier : `PATCH /<ressources>/{id}` ou `/<ressources>/{id}/<partie>` quand le groupe de champs a son propre droit. Sous-objets : `POST`, `PATCH`, `DELETE /<ressources>/{id}/<sous-objets>[/{sid}]`. Geste métier : `POST /<ressources>/{id}:<geste>` ; sur une collection : `POST /<ressources>:<geste>`. |
+| RG-CAT-F11-1 | Créer : `POST /<ressources>`. Modifier : `PATCH /<ressources>/{id}` ou `/<ressources>/{id}/<partie>` quand le groupe de champs a son propre droit. Sous-objets : `POST`, `PATCH`, `DELETE /<ressources>/{id}/<sous-objets>[/{sid}]`. Geste métier : `POST /<ressources>/{id}/<geste>` ; sur une collection : `POST /<ressources>/<geste>`. |
 | RG-CAT-F11-2 | Une route = une action de `PERMISSIONS` ; jamais deux actions derrière le même chemin et le même verbe. |
 | RG-CAT-F11-3 | Le nom d'opération (`operationId`, nom du tool) ne change pas. |
 | RG-CAT-F11-4 | L'identifiant est dans le chemin (validé par son motif), plus dans le corps ; corps d'un `PATCH` = champs à changer, `null` efface, `empreinte` gardée. |
-| RG-CAT-F11-5 | Ancien chemin `/commandes/<nom>` en **alias** sur le même gestionnaire, `deprecated` dans l'OpenAPI, en-têtes `Deprecation` et `Link`, compteur d'appels sans argument. |
-| RG-CAT-F11-6 | Deux-points littéral écrit `::` pour Fastify ; maquette et BFF adaptés ; repli `/…/{id}/<geste>` si l'essai échoue. |
-| RG-CAT-F11-7 | Exports : `GET …/export` si les paramètres tiennent dans l'URL, sinon `POST /<ressources>:exporter` (nature `lecture`). |
+| RG-CAT-F11-5 | (RETIRÉ le 14 déc. : plus d'alias) Ancien chemin `/commandes/<nom>` en **alias** sur le même gestionnaire, `deprecated` dans l'OpenAPI, en-têtes `Deprecation` et `Link`, compteur d'appels sans argument. |
+| RG-CAT-F11-6 | Geste métier = dernier segment du chemin, à l'infinitif (`/decisions/{id}/decider`) ; décision du porteur du 14 décembre (pas de deux-points). |
+| RG-CAT-F11-7 | Exports : `GET …/export` si les paramètres tiennent dans l'URL, sinon `POST /<ressources>/exporter` (nature `lecture`). |
 
 ## Critères d'acceptation
 

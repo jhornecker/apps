@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { titreLisible } from '~/utils/dates'
 import { useI18n } from 'vue-i18n'
 
 import type { ElementFil } from '~/utils/menu'
 
 /** Barre haute : fil d'Ariane et titre, recherche globale, thème, utilisateur et rôle. */
-defineProps<{ titre: string; fil?: readonly ElementFil[]; sousTitre?: string | undefined }>()
+const props = defineProps<{ titre: string; fil?: readonly ElementFil[]; sousTitre?: string | undefined }>()
+/** Le fil ne répète pas le titre de la page : on retire son dernier maillon s'il le redit. */
+const filAffiche = computed(() => (props.fil ?? []).filter((e, i, tous) => !(i === tous.length - 1 && !e.to && e.libelle === props.titre)))
 const { t } = useI18n()
 const { etat, deconnecter } = useSession()
 const { basculer: pleinEcran } = usePleinEcran()
@@ -65,12 +68,12 @@ const roleLibelle = computed(() => {
   <header class="barre">
     <div class="titres">
       <nav
-        v-if="fil && fil.length > 0"
+        v-if="filAffiche.length > 0"
         :aria-label="t('socle.fil')"
         class="fil"
       >
         <template
-          v-for="e in fil"
+          v-for="e in filAffiche"
           :key="e.libelle"
         >
           <NuxtLink
@@ -82,7 +85,7 @@ const roleLibelle = computed(() => {
         </template>
       </nav>
       <h1 class="titre">
-        {{ titre }}
+        {{ titreLisible(titre) }}
       </h1>
       <span
         v-if="sousTitre"
@@ -112,7 +115,6 @@ const roleLibelle = computed(() => {
         <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
       </svg>
     </button>
-    <BasculeTheme />
     <div
       ref="conteneur"
       class="utilisateur"
@@ -154,6 +156,7 @@ const roleLibelle = computed(() => {
           >
             {{ roleLibelle }}
           </p>
+          <BasculeTheme class="theme-compte" />
           <button
             type="button"
             class="deconnexion"
@@ -190,7 +193,8 @@ const roleLibelle = computed(() => {
   background: var(--surface);
   border-bottom: 1px solid var(--bordure);
 }
-.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1; min-width: 0; }
+.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1 0 24rem; min-width: 0; }
+.utilisateur { flex: none; white-space: nowrap; }
 .fil { color: var(--texte-secondaire); white-space: nowrap; }
 .fil a { color: inherit; text-decoration: none; }
 .titre { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -231,4 +235,5 @@ const roleLibelle = computed(() => {
   .titres { flex-basis: 100%; }
   .qui { display: none; }
 }
+.theme-compte { margin: 0.4rem 0; }
 </style>

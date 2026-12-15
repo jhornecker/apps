@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BandeauNouvelleConversation from '~/components/chat/BandeauNouvelleConversation.vue'
 import CarteCreation from '~/components/chat/CarteCreation.vue'
+import CarteCommande from '~/components/chat/CarteCommande.vue'
 import CarteMasse from '~/components/chat/CarteMasse.vue'
 import CarteQuestionTableau from '~/components/chat/CarteQuestionTableau.vue'
 import CarteCorrespondance from '~/components/chat/CarteCorrespondance.vue'
@@ -49,30 +51,32 @@ defineExpose({ journal })
     :aria-busy="chat.enCours.value"
   >
     <Chargement v-if="chat.chargement.value" />
-    <EtatVide
-      v-else-if="chat.messages.value.length === 0 && !chat.enCours.value"
-      :titre="t('chat.vide_titre')"
-      :texte="t('chat.vide_texte')"
-    >
-      <template
-        v-if="!props.nonConfigure"
-        #action
+    <template v-else-if="chat.messages.value.length === 0 && !chat.enCours.value">
+      <BandeauNouvelleConversation />
+      <EtatVide
+        :titre="t('chat.vide_titre')"
+        :texte="t('chat.vide_texte')"
       >
-        <ul class="suggestions">
-          <li
-            v-for="s in SUGGESTIONS"
-            :key="s"
-          >
-            <button
-              type="button"
-              @click="emit('envoyer', t(`chat.suggestions.${s}`))"
+        <template
+          v-if="!props.nonConfigure"
+          #action
+        >
+          <ul class="suggestions">
+            <li
+              v-for="s in SUGGESTIONS"
+              :key="s"
             >
-              {{ t(`chat.suggestions.${s}`) }}
-            </button>
-          </li>
-        </ul>
-      </template>
-    </EtatVide>
+              <button
+                type="button"
+                @click="emit('envoyer', t(`chat.suggestions.${s}`))"
+              >
+                {{ t(`chat.suggestions.${s}`) }}
+              </button>
+            </li>
+          </ul>
+        </template>
+      </EtatVide>
+    </template>
     <template v-else>
       <MessageChat
         v-for="(m, i) in chat.messages.value"
@@ -127,6 +131,13 @@ defineExpose({ journal })
                 <ResultatSaisie
                   v-if="b.type === 'resultat'"
                   :proposition="p"
+                />
+                <CarteCommande
+                  v-else-if="p.commande !== null"
+                  :proposition="p"
+                  :occupe="chat.occupees.value.includes(p.id)"
+                  @confirmer="chat.confirmerCommande(p.id, p.jeton ?? '')"
+                  @annuler="chat.annulerProposition(p.id)"
                 />
                 <CarteMasse
                   v-else-if="p.masse !== null"

@@ -10,7 +10,7 @@ import { geometrieGraphe, moisExercice, sensEcartCampagne } from '~/utils/exerci
  */
 const props = defineProps<{ annee: number; debutMois: number; disponible: number; engage: number; total: number; ecart: number | null; dernierTraite: number; description?: string | undefined }>()
 const { t, locale } = useI18n()
-const { formaterK, ecartK } = useFormatBudget()
+const { formaterK, resteOuDepassement } = useFormatBudget()
 const g = computed(() => geometrieGraphe(props.disponible, props.total, props.dernierTraite))
 const reperes = computed(() => {
   const f = new Intl.DateTimeFormat(locale.value, { month: 'short', timeZone: 'UTC' })
@@ -87,7 +87,7 @@ const sens = computed(() => sensEcartCampagne(props.ecart))
         :x="g.x(12) - 6"
         :y="g.y(total) - 8"
         text-anchor="end"
-      >{{ t('budget.exercice_campagnes.graphe.atterrissage', { montant: formaterK(total), ecart: ecartK(ecart) }) }}</text>
+      >{{ t('budget.exercice_campagnes.graphe.atterrissage', { montant: formaterK(total), ecart: resteOuDepassement(ecart) }) }}</text>
       <text
         v-if="g.fin > 0"
         class="lib"

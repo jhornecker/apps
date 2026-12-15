@@ -177,13 +177,13 @@ const couleur = (g: GapMatrice): 'conforme' | 'attente' | 'ecart' | 'brouillon' 
 .defilement { overflow-x: auto; --grille-gap: 21rem; --grille-colonne: 4.6rem; }
 table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .coin { width: var(--grille-gap); }
-thead th { background: var(--marine); color: var(--sur-marine); font-size: 0.75rem; padding: 0.4rem 0.3rem; vertical-align: middle; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
-thead th.coin { text-align: left; padding-left: 0.8rem; font-size: 0.85rem; border-radius: 8px 0 0 0; position: sticky; left: 0; z-index: 2; }
+thead th { background: var(--tableau-entete); color: var(--texte); font-size: 0.75rem; padding: 0.4rem 0.3rem; vertical-align: middle; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
+thead th.coin { text-align: left; padding-left: 0.8rem; font-size: 0.85rem; border-radius: 8px 0 0 0; border-bottom: 1px solid var(--bordure-forte); position: sticky; left: 0; z-index: 2; }
 thead th:last-child { border-radius: 0 8px 0 0; }
-thead th.portefeuille { font-size: 0.78rem; font-weight: 700; border-bottom: 1px solid color-mix(in srgb, var(--sur-marine) 25%, var(--marine)); border-left: 1px solid color-mix(in srgb, var(--sur-marine) 25%, var(--marine)); }
+thead th.portefeuille { font-size: 0.78rem; font-weight: 700; border-bottom: 1px solid var(--bordure-forte); border-left: 1px solid var(--bordure-forte); }
 thead th.colonne { height: 3.6rem; padding: 0; }
 thead th.colonne a { display: flex; flex-direction: column; justify-content: center; height: 100%; min-height: 3.6rem; padding: 0.4rem 0.3rem; color: inherit; text-decoration: none; }
-thead th.colonne a:hover, thead th.colonne a:focus-visible { background: color-mix(in srgb, var(--sur-marine) 14%, var(--marine)); }
+thead th.colonne a:hover, thead th.colonne a:focus-visible { background: var(--surface-douce); }
 thead th b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-weight: 700; }
 thead th span { display: block; font: 400 0.68rem var(--police-mono); opacity: 0.8; margin-top: 0.15rem; }
 tbody td, tbody th { border-bottom: 1px solid var(--bordure); padding: 0; }

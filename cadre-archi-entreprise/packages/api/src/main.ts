@@ -1,11 +1,12 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { creerAnnuairePersonnes } from '@cadre/adaptateur-annuaire'
+import { LecteurArchiveZip } from '@cadre/adaptateur-archives'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, DepotPairesRapprochementFichiers, ParametrageIdeesFichiers, NomsPersonnesJeuFichiers, ParametragePortefeuillesFichiers, RemplacementReferentielFichiers, reprendreChargements, StockageDocumentsFichiers, ZonePreparationFichiers, lireInstructionsClient } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -13,12 +14,14 @@ import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
-import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
-import { NomsPersonnesAnnuaire } from '@cadre/application'
+import { analyserSynonymes, assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { NomsPersonnesAnnuaire, NomsPersonnesAvecSecours, NomsPersonnesRepli } from '@cadre/application'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
 import { creerServeur, journalAccesStructure } from './serveur.ts'
+import { swaggerDemande } from './swagger.ts'
+import { creerSecretsInternes, lireReglageProvenanceAutre } from './provenance.ts'
 
 /** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
 const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] === '1' && process.env['NODE_ENV'] !== 'production'
@@ -42,6 +45,8 @@ try {
   const index = indexObservable(new IndexSqlite({ base: configuration.fichierIndex }), telemetrie)
   // Un référentiel d'avant le registre des décisions (`adr/`, `revues/`) n'est pas lu : `pnpm migrer` est requis (L4-E07).
   for (const d of await dossiersAMigrer(configuration.racineReferentiel)) journal.ecrire('avertissement', 'referentiel_a_migrer', { dossier: d, commande: 'pnpm migrer' })
+  // Chargement d'un jeu de données (UX-E19) : un échange interrompu (arrêt brutal) est défait AVANT toute lecture du référentiel et de l'index.
+  await reprendreChargements(configuration.racineReferentiel, (e) => journal.ecrire('avertissement', e.code, { action: e.action }))
   // L'index est dérivé : il est reconstruit à chaque démarrage depuis les fichiers.
   const objets: Objet[] = []
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
@@ -76,14 +81,20 @@ try {
   })
   // Noms complets de l'idéation (LLD noms-personnes) : correspondance `sub → oid` tenue par les gestes d'idéation, annuaire lu à travers un cache de 5 minutes.
   const correspondancePersonnes = new CorrespondancePersonnesFichiers(configuration.racineReferentiel)
+  const parametrageEnjeux = new ParametrageEnjeuxFichiers(configuration.racineReferentiel)
+  const perimetres = new ParametragePerimetresFichiers(configuration.racineReferentiel)
+  const parametrageIdees = new ParametrageIdeesFichiers(configuration.racineReferentiel)
+  const instructionsClient = await lireInstructionsClient(configuration.racineReferentiel)
   const application = {
     correspondancePersonnes,
-    ...(annuaire.actif ? { nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) } : {}),
-    parametrageEnjeux: new ParametrageEnjeuxFichiers(configuration.racineReferentiel),
-    perimetres: new ParametragePerimetresFichiers(configuration.racineReferentiel),
+    // Sans annuaire (essai local) : le nom vient du jeu (`parametrage/personnes.yaml`), à défaut de l'identifiant (`dr.lacroix` → `Dr Lacroix`).
+    nomsPersonnes: annuaire.actif ? new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) : new NomsPersonnesAvecSecours(new NomsPersonnesJeuFichiers(configuration.racineReferentiel), new NomsPersonnesRepli()),
+    parametrageEnjeux,
+    perimetres,
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),
     reactions: new DepotReactionsIdeesFichiers(configuration.racineReferentiel),
-    parametrageIdees: new ParametrageIdeesFichiers(configuration.racineReferentiel),
+    pairesRapprochement: new DepotPairesRapprochementFichiers(configuration.racineReferentiel),
+    parametrageIdees,
     depot,
     index,
     horloge: horlogeSysteme,
@@ -103,7 +114,9 @@ try {
     assistant: await creerAssistant(source, { journaliser: ecrireLigne }),
     traces: new JournalIaObservable(new JournalIaFichier(configuration.fichierTracesIa), telemetrie),
     // Chat assistant (L3-E01) : même fournisseur et mêmes réglages que `assistant`, conversations par utilisateur hors du référentiel.
-    conversationnel: await creerConversationnel(source, { journaliser: ecrireLigne }),
+    conversationnel: await creerConversationnel(source, { journaliser: ecrireLigne, instructionsClient }),
+    // Synonymes du client (UX-E33-F03) : section `## Synonymes` du même fichier, analysée une fois.
+    synonymes: analyserSynonymes(instructionsClient),
     conversations,
     // Lots d'écriture (UX-E14) : hors du référentiel, par utilisateur ; sans variable, les routes /lots répondent « fonction inactive ».
     lots: lotsEcriture,
@@ -118,6 +131,7 @@ try {
     portefeuilles,
     ecrivainPortefeuilles: portefeuilles,
     ecrivainEquipes: portefeuilles,
+    ecrivainTjm: portefeuilles,
     // Seuils de la notation des applications (UX-E10) : `parametrage/notation.yaml`, défauts du domaine si absent
     seuilsNotation: new ParametrageNotationFichiers(configuration.racineReferentiel),
     // endoflife.date (UX-E10-F05) : désactivable (`CADRE_ENDOFLIFE=inactif`, aucun appel ne part) ; journal `parametrage/synchronisation-technologies.yaml`
@@ -130,13 +144,30 @@ try {
     exportReferentiel: new ExportReferentielFichiers(configuration.racineReferentiel),
     // La nature distingue l'archive complète (`export_referentiel`) de l'export d'une liste (`export_liste`).
     journalExport: { exporte: ({ nature, ...t }: { nature: string } & Readonly<Record<string, string | number>>) => journal.ecrire('info', nature === 'liste' ? 'export_liste' : 'export_referentiel', { ...t }) },
+    // Chargement d'un jeu de données (UX-E19) : sans ces adaptateurs (`CADRE_CHARGEMENT=inactif`), les use cases répondent `chargement_refuse/indisponible`.
+    // Après un chargement réussi le use case reconstruit l'index et vide ces caches ; le paramétrage des portefeuilles referme et rouvre lui-même sa surveillance (`vider()`).
+    ...(configuration.chargement.etat === 'actif' ? { lecteurArchive: new LecteurArchiveZip(), remplacementReferentiel: new RemplacementReferentielFichiers(configuration.racineReferentiel, horlogeSysteme) } : {}),
+    journalChargement: { trace: ({ etape, ...t }: { etape: string } & Readonly<Record<string, unknown>>) => journal.ecrire('info', 'chargement_referentiel', { etape, ...t }) },
+    cachesReferentiel: [parametrageEnjeux, perimetres, parametrageIdees, portefeuilles],
     observabilite: observatoire,
     extensions: configuration.extensions,
     paliersLicence: configuration.paliersLicence,
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }
+  // Provenance (UX-E18-F05). Canal MCP (provenance `autre`) : seulement si `CADRE_MCP_AUDIENCE` est réglée, mêmes émetteur et groupes que l'API, audience distincte.
+  const audienceMcp = process.env['CADRE_MCP_AUDIENCE']
+  if (audienceMcp !== undefined && audienceMcp !== '' && audienceMcp === configuration.oidc.audience) throw new ErreurDemarrage('CADRE_MCP_AUDIENCE doit être distincte de CADRE_OIDC_AUDIENCE (un jeton de l’API ne doit pas servir au canal MCP)')
+  const authentifierMcp = audienceMcp === undefined || audienceMcp === '' ? undefined : creerVerificateurJetons({ emetteur: configuration.oidc.emetteur, audience: audienceMcp, claimGroupes: configuration.oidc.claimGroupes, groupes: configuration.groupes, domainesAutorises: configuration.domainesAutorises })
   const serveur = await creerServeur({
+    swagger: swaggerDemande(process.env),
+    ...(authentifierMcp === undefined ? {} : { authentifierMcp }),
+    provenanceAutre: lireReglageProvenanceAutre(process.env),
+    secretsInternes: creerSecretsInternes(),
+    // MCP unique dans l'API (UX-E18-F06) : `POST /mcp`, seulement si `CADRE_MCP_UNIQUE=actif` (le MCP séparé reste en place jusqu'à la bascule).
+    assistantMcp: process.env['CADRE_ASSISTANT_MCP'] === 'actif',
+    ...(process.env['CADRE_MCP_UNIQUE'] === 'actif' ? { mcp: { journaliser: (a: { outil: string; statut: string; provenance: string; dureeMs: number }) => journal.ecrire('info', 'mcp_appel', { ...a }) } } : {}),
+    refusProvenance: (e) => journal.ecrire('avertissement', 'provenance_non_permise', { ...e }),
     personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },
     authentifier: creerVerificateurJetons(
       {
@@ -148,7 +179,7 @@ try {
       },
       // Diagnostic des jetons : revendications décodées et raison du refus, jamais le jeton. Développement seulement :
       // sans effet dès que NODE_ENV=production (l'image Docker le fixe).
-      { refusDomaine: (r) => journal.ecrire('avertissement', 'acces_refuse_domaine', { raison: r.raison, ...(r.domaine === undefined ? {} : { domaine: r.domaine }) }), ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'diagnostic_jeton', ...d }))) } : {}) },
+      { sansRole: (d) => journal.ecrire('avertissement', 'jeton_sans_role', { revendications: JSON.stringify(d.revendications), noms: d.noms.join(','), attendu: JSON.stringify(d.attendu) }), refusDomaine: (r) => journal.ecrire('avertissement', 'acces_refuse_domaine', { raison: r.raison, ...(r.domaine === undefined ? {} : { domaine: r.domaine }) }), ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'diagnostic_jeton', ...d }))) } : {}) },
     ),
     debit: configuration.debit,
     application,
@@ -161,11 +192,6 @@ try {
   // Synchronisation hebdomadaire des technologies : seulement si la source est active.
   demarrerSynchronisationTechnologies({ deps: application, journaliser: ecrireLigne })
   await serveur.listen({ host: configuration.hote, port: configuration.port })
-  // Écriture par le MCP (UX-E14) : montée dans ce processus (un seul écrivain), seulement si `CADRE_MCP_ECRITURE=actif`.
-  if (process.env['CADRE_MCP_ECRITURE'] === 'actif') {
-    const { demarrerMcpEcriture } = await import('./mcp-ecriture.ts')
-    await demarrerMcpEcriture(source, { depot, index, horloge: horlogeSysteme, journal: application.journal, lots: lotsEcriture, extensions: configuration.extensions, lienBase: configuration.notifications.lienBase, journaliser: ({ evenement, ...champs }) => journal.ecrire('info', String(evenement), champs) })
-  }
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)
 } catch (e) {
   if (e instanceof ErreurDemarrage) {

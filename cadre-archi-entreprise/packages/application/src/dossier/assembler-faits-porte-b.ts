@@ -6,9 +6,11 @@ import { nomsDesDesignees } from '../requetes/noms.ts'
 import { enjeuxServis } from '../requetes/enjeux-servis.ts'
 import { exerciceParDefaut } from '../requetes/exercice.ts'
 import { lireLotsInitiative } from '../requetes/lire-lots.ts'
-import type { PorteVue, ValidationVue } from '../requetes/validation.ts'
+import type { ValidationVue } from '../requetes/validation.ts'
+import type { CarteRevue } from './carte-revue.ts'
 import { exigerBudget } from '../extensions.ts'
 import { lectureMontants } from '../requetes/budget-initiative.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { lireEcartEquipes } from '../requetes/ecart-equipes.ts'
 import { voyantBudget } from '../requetes/exporter-slide-budget.ts'
 import { listerSynthesesCampagnes } from '../requetes/synthese-campagnes.ts'
@@ -27,7 +29,7 @@ export const assemblerFaitsPorteB = async (
   deps: DepsPortefeuilles,
   initiative: Initiative,
   vue: ValidationVue,
-  porte: PorteVue,
+  porte: CarteRevue,
   photographie: { date: string; version: number },
 ): Promise<FaitsPorteB> => {
   const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
@@ -48,7 +50,7 @@ export const assemblerFaitsPorteB = async (
   const budget = await sectionBudget(deps, initiative, vue)
 
   // --- Porteurs : l'architecte référent est le rédacteur de la demande d'avis de la design authority (décision du porteur, Q4).
-  const demande = porte.avis?.demande ?? null
+  const demande = porte.avis.demande
   const objetDemande = demande === null ? undefined : await deps.index.lire(demande.id)
   const equipe = initiative.equipe === null ? undefined : equipes.find((e) => e.code === initiative.equipe)
 
@@ -67,7 +69,7 @@ export const assemblerFaitsPorteB = async (
       porteurIt: nomPersonneDesignee(initiative.porteur, await nomsDesDesignees(deps, [initiative.porteur])),
       sponsor: initiative.sponsor,
       architecteReferent: objetDemande === undefined || objetDemande === null ? null : objetDemande.creePar,
-      avis: porte.avis === null ? null : { requis: porte.avis.requis, avis: porte.avis.avis, decision: porte.avis.decision, seance: porte.avis.prochaineSeance?.date ?? null },
+      avis: porte.avis.requis ? { requis: porte.avis.requis, avis: porte.avis.avis, decision: porte.avis.decision, seance: porte.avis.seance } : null,
       equipe: equipe === undefined
         ? null
         : { ref: `equipe.${equipe.code}`, code: equipe.code, libelle: equipe.libelle, personnes: equipe.personnes, internes: equipe.internes ?? null, externes: equipe.externes ?? null, debut: equipe.debut ?? null, fin: equipe.fin ?? null, coutTrimestre: coutFacialTrimestriel(equipe) },
@@ -137,13 +139,13 @@ const sectionBudget = async (deps: DepsPortefeuilles, initiative: Initiative, vu
   const exercice = exerciceParDefaut(await tousVisibles(deps, 'exercice'))
   const utilisateur = deps.identite.utilisateur()
   if (exercice === undefined || utilisateur === undefined) return INACCESSIBLE
-  const lu = lectureMontants(deps, initiative, exercice, utilisateur)
+  const lu = lectureMontants(deps, initiative, await exerciceCalcul(deps, exercice), utilisateur)
   const enveloppe = exercice.portefeuilles.find((p) => p.portefeuille === initiative.portefeuille)?.enveloppe ?? null
   const trimestres = lu.montants.trimestresExercice.slice(0, BORNES_PORTE_B.trimestres).map((t) => ({ ref: `budget.${t.trimestre}`, trimestre: t.trimestre, build: t.build, run: t.run, total: t.total }))
   const dontInitiative = lu.montants.trimestresExercice.reduce((s, t) => s + t.total, 0)
   return ok({
     exercice: exercice.id,
-    maturite: vue.maturiteChiffrage,
+    maturite: vue.maturite,
     coutTotalAlloue: lu.montants.coutTotalAlloue,
     trimestres,
     enveloppePortefeuille: enveloppe,
@@ -159,7 +161,8 @@ const situationPortefeuille = async (deps: DepsPortefeuilles, initiative: Initia
   if (!lu.ok) return null
   const p = lu.valeur.portefeuilles.find((x) => x.portefeuille === initiative.portefeuille)
   if (p === undefined) return null
-  const arbitre = p.retenu + p.projete
+  // « Arbitré » : le chiffre de la synthèse budgétaire unique (le même que le bandeau, le Flash et la slide), pas une somme refaite ici.
+  const arbitre = lu.valeur.budget.portefeuilles.find((x) => x.portefeuille === initiative.portefeuille)?.arbitre ?? p.retenu + p.projete
   return {
     enveloppe: p.enveloppe, arbitre, consomme: p.retenu, dontInitiative,
     disponible: p.enveloppe === null ? null : p.enveloppe - arbitre,
@@ -168,7 +171,7 @@ const situationPortefeuille = async (deps: DepsPortefeuilles, initiative: Initia
 }
 
 /** Trimestre de référence du signal des équipes : celui du jour s'il est dans l'exercice, sinon le premier de l'exercice. */
-const trimestreDeReference = (aujourdhui: string, annee: number): string => {
+export const trimestreDeReference = (aujourdhui: string, annee: number): string => {
   const [a, m] = aujourdhui.split('-').map(Number)
   return a === annee && m !== undefined ? `${String(annee)}-T${String(Math.floor((m - 1) / 3) + 1)}` : `${String(annee)}-T1`
 }

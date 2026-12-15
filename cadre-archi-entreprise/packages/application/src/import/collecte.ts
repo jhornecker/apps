@@ -127,7 +127,7 @@ export const notationImportee = (app: Application, avant: Application | null, no
       nombreUtilisateurs: importe(saisis.valeur.nombreUtilisateurs, app.nombreUtilisateurs?.valeur !== saisis.valeur.nombreUtilisateurs?.valeur),
     }
   }
-  const entrees = entreesProposition(a, [], le, null)
+  const entrees = entreesProposition(a, [], le)
   for (const [axe, cleNote, cleRetenue] of [['sante', 'santeTechnique', 'retenueSante'], ['adequation', 'adequationFonctionnelle', 'retenueAdequation']] as const) {
     const note = a[cleNote]
     if (note === null || (avant === null ? a[cleRetenue] !== null : avant[cleNote] === note)) continue

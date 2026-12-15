@@ -33,6 +33,18 @@ describe('CSRF', () => {
     }
   })
 
+  it('UX-E34 : les quatre écritures TJM sont refusées sans jeton CSRF ou avec un mauvais jeton, acceptées avec le bon', async () => {
+    const { bff, cookies, csrf } = await connecte()
+    const ecritures: [string, string][] = [
+      ['PATCH', '/api/daily-rates'], ['PATCH', '/api/portfolios/finance/daily-rates'], ['PATCH', '/api/teams/offshore/daily-rates'], ['POST', '/api/budget/fiscal-years/EXE-2027/inherit-daily-rates'],
+    ]
+    for (const [methode, chemin] of ecritures) {
+      expect([chemin, (await bff.controlerEcriture(requete(chemin, cookies, methode, {})))?.corps]).toEqual([chemin, { erreur: 'csrf_invalide' }])
+      expect([chemin, (await bff.controlerEcriture(requete(chemin, cookies, methode, { 'x-csrf-token': 'faux' })))?.statut]).toEqual([chemin, 403])
+      expect([chemin, await bff.controlerEcriture(requete(chemin, cookies, methode, { 'x-csrf-token': csrf, origin: CONFIG.urlPublique }))]).toEqual([chemin, undefined])
+    }
+  })
+
   it('laisse passer les lectures sans jeton, mais exige une session', async () => {
     const { bff, cookies } = await connecte()
     expect(await bff.controlerEcriture(ecrire(cookies, {}, 'GET'))).toBeUndefined()

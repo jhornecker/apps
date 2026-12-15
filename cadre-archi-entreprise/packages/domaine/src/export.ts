@@ -5,6 +5,11 @@ import { TYPES_OBJET } from './id.ts'
 
 export const FORMAT_EXPORT = 'cadre-export'
 export const VERSION_FORMAT_EXPORT = 1
+/**
+ * Version du modèle de données : nombre d'étapes de migration connues (`ETAPES_MIGRATION` de l'adaptateur `fichiers`, égalité vérifiée par un test).
+ * À incrémenter avec chaque étape de migration ajoutée. Écrite dans le manifeste, elle sert au chargement d'un jeu de données (RG-CHG-05).
+ */
+export const VERSION_MODELE = 12
 
 /** Dossier de chaque type d'objet indexé (même table que l'adaptateur `fichiers`, vérifiée par un test). */
 export const DOSSIER_EXPORT_PAR_TYPE = {
@@ -19,8 +24,8 @@ export const DOSSIER_EXPORT_PAR_TYPE = {
   instance: 'instances',
   exercice: 'exercices',
   technologie: 'technologies',
-  evaluation: 'evaluations',
   idee: 'idees',
+  donnee_maitre: 'donnees-maitres',
 } as const satisfies Record<(typeof TYPES_OBJET)[number], string>
 
 /** Documents écrits une fois, hors index (L4-E08) : comptés avec les objets. */
@@ -35,7 +40,7 @@ const DOSSIER_PAR_CATEGORIE: Readonly<Record<CategorieExport, string>> = { ...DO
 /** Liste blanche des dossiers de premier niveau parcourus : tout le reste du répertoire (index, journaux, fichiers cachés) reste dehors. */
 export const DOSSIERS_ARCHIVE: readonly string[] = [
   ...CATEGORIES_EXPORT.map((c) => DOSSIER_PAR_CATEGORIE[c]),
-  '_historique', '_corbeille', 'documents', 'parametrage', 'ideation',
+  '_historique', '_corbeille', 'documents', 'parametrage', 'ideation', 'rapprochement',
 ]
 
 /** Fichiers de `parametrage/` qui ne quittent jamais le référentiel : données personnelles minimales (identifiant et dates de visite du Flash, LLD flash-profil 2.5). */
@@ -75,6 +80,8 @@ export type EmpreinteFichier = z.infer<typeof EmpreinteFichier>
 export const Manifeste = z.object({
   format: z.literal(FORMAT_EXPORT),
   versionFormat: z.literal(VERSION_FORMAT_EXPORT),
+  /** Version du modèle de données de l'instance qui a exporté (`VERSION_MODELE`). */
+  versionModele: z.number().int().min(0),
   genereLe: z.string().min(10).max(40),
   generePar: z.string().min(1).max(200),
   /** Objets par type (les types indexés et les clichés), zéro compris. */
@@ -88,6 +95,18 @@ export const Manifeste = z.object({
   fichiers: z.array(EmpreinteFichier),
 })
 export type Manifeste = z.infer<typeof Manifeste>
+
+/**
+ * Lecture d'un manifeste importé : versions ouvertes (le contrôle de compatibilité est une règle, `compatibilite`),
+ * `versionModele` absent pour un export d'avant (nul).
+ */
+export const ManifesteLu = Manifeste.extend({
+  versionFormat: z.number().int().min(1),
+  versionModele: z.number().int().min(0).nullable().default(null),
+  /** Un export d'avant un nouveau type (ex. les données maîtres) ne le compte pas : les types absents valent zéro. */
+  objets: z.partialRecord(z.enum(CATEGORIES_EXPORT), z.number().int().min(0)),
+})
+export type ManifesteLu = z.infer<typeof ManifesteLu>
 
 /** Un objet courant est `<dossier de type>/<ID>.md` ; les fichiers d'autres dossiers (historique, pièces) n'y comptent pas. */
 export const compterObjets = (chemins: readonly string[]): Record<CategorieExport, number> => {
@@ -120,6 +139,7 @@ export const construireManifeste = (entree: {
   return {
     format: FORMAT_EXPORT,
     versionFormat: VERSION_FORMAT_EXPORT,
+    versionModele: VERSION_MODELE,
     genereLe: entree.genereLe,
     generePar: entree.generePar,
     objets,

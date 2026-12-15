@@ -6,5 +6,7 @@
   "suggestions": "Personnes de l'annuaire",
   "nb_suggestions": "{n} personne proposée | {n} personnes proposées",
   "retirer": "Retirer la personne choisie",
-  "annuaire": "Personne de l'annuaire"
+  "annuaire": "Personne de l'annuaire",
+  "retirer_un": "Retirer {nom}",
+  "ajouter": "Ajouter"
 }

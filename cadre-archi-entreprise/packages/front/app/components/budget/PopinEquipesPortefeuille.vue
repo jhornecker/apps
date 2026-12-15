@@ -48,7 +48,7 @@ const texteBande = computed(() => {
   const staffing = formaterMontantK(l.coutAnnuel ?? 0)
   if (l.statutAnnuel === 'capacite_non_fixee') return t('equipes.ecart.bande_sans_enveloppe', { staffing })
   const ecart = formaterMontantK(Math.abs(l.ecartAnnuel ?? 0))
-  return t('equipes.ecart.bande', { enveloppe, staffing, ecart: t(l.statutAnnuel === 'depassement' ? 'equipes.ecart.annuel_depassement' : l.statutAnnuel === 'disponible' ? 'equipes.ecart.annuel_disponible' : 'equipes.ecart.annuel_equilibre', { ecart }) })
+  return t('equipes.ecart.bande', { enveloppe, staffing, ecart: t(l.statutAnnuel === 'depassement' ? 'equipes.ecart.annuel_depassement' : l.statutAnnuel === 'disponible' ? 'equipes.ecart.annuel_disponible' : 'equipes.ecart.annuel_equilibre', { ecart, annee: props.trimestre.slice(0, 4) }) })
 })
 const couleurBande = computed(() => (ligneEcart.value?.statutAnnuel === 'depassement' ? 'rouge' : ligneEcart.value?.statutAnnuel === 'disponible' || ligneEcart.value?.statutAnnuel === 'equilibre' ? 'vert' : 'gris'))
 const q = (v: string): string => v.split('-').toReversed().join(' ')

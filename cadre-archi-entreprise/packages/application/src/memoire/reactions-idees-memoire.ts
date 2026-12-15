@@ -26,6 +26,22 @@ export class DepotReactionsIdeesMemoire implements DepotReactionsIdees {
     return ok({ votes: suivant.votes.length, aVote: suivant.aVote })
   }
 
+  async ajouterSoutiens(idee: IdeId, personnes: readonly string[]): Promise<Result<readonly string[], ErreurMetier>> {
+    if (this.#invalide) return err(INVALIDE)
+    if (personnes.some((p) => !IdUtilisateurPerimetre.safeParse(p).success)) return err({ code: 'validation', chemin: 'utilisateur', detail: 'invalide' })
+    const actuels = this.#soutiens.get(idee) ?? []
+    const ajoutes = [...new Set(personnes)].filter((p) => !actuels.includes(p))
+    if (ajoutes.length > 0) this.#soutiens.set(idee, [...actuels, ...ajoutes])
+    return ok(ajoutes)
+  }
+
+  async retirerSoutiens(idee: IdeId, personnes: readonly string[]): Promise<Result<void, ErreurMetier>> {
+    if (this.#invalide) return err(INVALIDE)
+    const actuels = this.#soutiens.get(idee)
+    if (actuels !== undefined) this.#soutiens.set(idee, actuels.filter((v) => !personnes.includes(v)))
+    return ok(undefined)
+  }
+
   async passees(personne: string): Promise<Result<readonly IdeId[], ErreurMetier>> {
     if (this.#invalide) return err(INVALIDE)
     return ok([...(this.#passees.get(personne) ?? [])])

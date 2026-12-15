@@ -18,16 +18,23 @@ describe('CreerInitiative', () => {
     expect(await m.index.lister('initiative')).toHaveLength(2)
   })
 
-  it('rejette un titre vide et une échéance invalide', async () => {
+  it('rejette un titre vide et une date souhaitée invalide ; l’échéance n’existe plus', async () => {
     const m = monde()
     expect(await creerInitiative(m.deps)({ titre: ' ', categorie: 'evolution' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'titre' } })
-    expect(await creerInitiative(m.deps)({ titre: 'x', categorie: 'evolution', echeance: '2027-13-40' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await creerInitiative(m.deps)({ titre: 'x', categorie: 'evolution', dateSouhaitee: '2027-13-40' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+
+  it('crée avec un début et une durée (la fin est calculée, jamais saisie)', async () => {
+    const m = monde()
+    const r = await creerInitiative(m.deps)({ titre: 'x', categorie: 'evolution', dateSouhaitee: '2027-T2', dureeTrimestres: 3 })
+    expect(r.ok && r.valeur).toMatchObject({ dateSouhaitee: '2027-T2', dureeTrimestres: 3 })
+    expect(r.ok && 'echeance' in r.valeur).toBe(false)
   })
 
   it('saisit la valeur à la création', async () => {
     const m = monde()
-    const r = await creerInitiative(m.deps)({ titre: 'x', categorie: 'evolution', valeur: { cout: { build: 100000, runAnnuel: 20000, devise: 'EUR' }, nature: ['gain_financier'], horizonMois: 24 } })
-    expect(r.ok && r.valeur.valeur).toMatchObject({ cout: { build: 100000 }, nature: ['gain_financier'], horizonMois: 24 })
+    const r = await creerInitiative(m.deps)({ titre: 'x', categorie: 'evolution', valeur: { nature: ['gain_financier'], horizonMois: 24 } })
+    expect(r.ok && r.valeur.valeur).toMatchObject({ cout: null, nature: ['gain_financier'], horizonMois: 24 })
   })
 })
 
@@ -35,10 +42,20 @@ describe('RepondreQualification', () => {
   it('compte la réponse seulement si elle est validée', async () => {
     const m = monde()
     await m.poser(objets.initiative())
+    // La nature est déduite de la catégorie (Q4 : elle compte comme une réponse validée) ; la question « enjeu » ne compte qu'une fois validée.
     const a = await repondreQualification(m.deps)({ id: INI, question: 'enjeu', reponse: 'Distribution', source: 'saisie', valide: false })
-    expect(a.ok && a.valeur.completude).toBe(0)
+    expect(a.ok && a.valeur.completude).toBe(1)
     const b = await repondreQualification(m.deps)({ id: INI, question: 'enjeu', reponse: 'Distribution', source: 'saisie', valide: true })
-    expect(b.ok && b.valeur.completude).toBe(1)
+    expect(b.ok && b.valeur.completude).toBe(2)
+  })
+
+  it('une réponse déduite (nature, sponsor) est remplacée par celle de l’utilisateur, qui ne compte que validée', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ sponsor: 'Direction commerciale' }))
+    const a = await repondreQualification(m.deps)({ id: INI, question: 'sponsor', reponse: 'DSI', source: 'saisie', valide: false })
+    expect(a.ok && a.valeur.completude).toBe(1) // seule la nature reste déduite
+    const b = await repondreQualification(m.deps)({ id: INI, question: 'sponsor', reponse: 'DSI', source: 'saisie', valide: true })
+    expect(b.ok && b.valeur.completude).toBe(2)
   })
 
   it('refuse de valider une réponse vide', async () => {
@@ -217,7 +234,7 @@ describe('concurrence', () => {
       joindreDocument(m.deps)({ id: INI, nom: 'a.pdf', contenu: new Uint8Array([1]) }),
     ])
     const lu = await m.depot.lire(INI)
-    expect(lu.ok && lu.valeur.type === 'initiative' && [lu.valeur.commentaires.length, lu.valeur.completude, lu.valeur.piecesJointes.length]).toEqual([2, 1, 1])
+    expect(lu.ok && lu.valeur.type === 'initiative' && [lu.valeur.commentaires.length, lu.valeur.completude, lu.valeur.piecesJointes.length]).toEqual([2, 2, 1])
   })
 
   it('un verrou en échec ne bloque pas la file', async () => {

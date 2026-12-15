@@ -71,12 +71,12 @@ describe('inscription depuis la revue (le lien est porté par l\'ADR)', () => {
   it('inscrire puis désinscrire un ADR depuis la revue ; refus après une issue ou une fois la revue tenue', async () => {
     const m = monde(); await m.poser(objets.revue(), objets.adr({ statut: 'soumise' }))
     expect((await inscrireAdrARevue(m.deps)({ id: 'ADR-001' as never, revue: REV })).ok).toBe(true)
-    expect((await desinscrireAdr(m.deps)({ adr: 'ADR-001' as never, revue: REV })).ok).toBe(true)
-    expect(await desinscrireAdr(m.deps)({ adr: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { detail: 'lien_introuvable' } })
+    expect((await desinscrireAdr(m.deps)({ id: 'ADR-001' as never, revue: REV })).ok).toBe(true)
+    expect(await desinscrireAdr(m.deps)({ id: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { detail: 'lien_introuvable' } })
     const d = monde(); await d.poser(objets.revue({ statut: 'ordre_du_jour_valide' }), objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: 'reporte' }] }))
-    expect(await desinscrireAdr(d.deps)({ adr: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { detail: 'lien_decision_prise' } })
+    expect(await desinscrireAdr(d.deps)({ id: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { detail: 'lien_decision_prise' } })
     const c = monde(); await c.poser(objets.revue({ statut: 'close' }), objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: null }] }))
-    expect(await desinscrireAdr(c.deps)({ adr: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await desinscrireAdr(c.deps)({ id: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
   it('la revue gère ses initiatives traitées (ajout, retrait) ; une initiative close est refusée', async () => {
     const m = monde(); await m.poser(objets.revue(), objets.initiative(), objets.initiative({ id: 'INI-002', statut: 'cloturee' }))

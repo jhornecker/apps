@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { actionsVisibles, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
 import { avecGestesDecision } from '~/utils/decision'
+import type { ValidationApi } from '~/utils/validation'
+import type { Geste } from '~/utils/notation'
+import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
-const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean }>()
-const emit = defineEmits<{ change: []; modifier: [] }>()
+const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste }>()
+const emit = defineEmits<{ change: []; modifier: []; ouvrir: [onglet: string]; rendre: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
 const api = useApiObjets()
@@ -28,6 +31,36 @@ watch(
     }
   },
 )
+/**
+ * Initiative (UX-E20) : un seul bouton principal, la prochaine action de gouvernance (« Préparer la porte B ») ; « Modifier » reste à côté et
+ * le reste passe sous « Autres actions ». Les autres types gardent leurs boutons.
+ */
+const estInitiative = computed(() => props.objet.type === 'initiative')
+/** Décision de porte (UX-E21) : même en-tête que l'initiative, bouton principal « Rendre la décision » tant qu'elle n'est pas tranchée. */
+const decisionPorte = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'porte')
+/** Décision d'arbitrage : même en-tête que la porte ; « Rendre la décision » ouvre l'action de décision existante. */
+const decisionArbitrage = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'arbitrage')
+const actionDecider = computed(() => (decisionArbitrage.value && props.objet['arbitrage'] == null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') ? visibles.value.find((a) => a.commande === 'deciderAdr') : undefined))
+/** Fiche unique (UX-E27-F04) : sur tous les objets, au plus un bouton plein, « Modifier », puis « Autres actions » qui contient le reste. */
+const groupee = computed(() => true)
+/** Arbitrage à rendre (UX-E29) : le bouton plein « Rendre la décision » est dans l'en-tête et mène au bloc de décision du bas de la fiche. */
+const arbitrageARendre = computed(() => decisionArbitrage.value && props.objet['arbitrage'] != null && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise') && etat.value.roles.includes('decideur'))
+const versRendreArbitrage = (): void => { document.querySelector('[data-testid="rendre-decision"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+const ouverteDecision = computed(() => decisionPorte.value && props.rendreGeste !== undefined && (props.objet.statut === 'brouillon' || props.objet.statut === 'soumise'))
+const prochaine = ref<'a' | 'b' | undefined>(undefined)
+const chargerProchaine = async (): Promise<void> => {
+  if (!estInitiative.value) return
+  try {
+    const v: ValidationApi = await api.lireValidation({ id: props.objet.id })
+    prochaine.value = v.gouvernance.prochaine?.porte
+  } catch {
+    prochaine.value = undefined
+  }
+}
+onMounted(chargerProchaine)
+watch(() => [props.objet.id, props.objet.statut], () => { void chargerProchaine() })
+const menuOuvert = ref(false)
+const choisir = (a: ActionConfig): void => { menuOuvert.value = false; void ouvrir(a) }
 const peutModifier = computed(() => (props.modifiable?.length ?? 0) > 0 && props.enEdition !== true)
 const ouverte = ref<ActionConfig | undefined>(undefined)
 /** Décider : le formulaire porte les gestes annoncés par le serveur (UX-E08-F02, RG-VPB-06) ; s'ils manquent, le serveur refusera à l'envoi. */
@@ -54,11 +87,47 @@ const fait = (resultat?: unknown): void => {
 
 <template>
   <div
-    v-if="visibles.length > 0 || peutModifier"
+    v-if="!enEdition || peutModifier"
     class="actions"
     role="group"
     :aria-label="t('action.actions')"
   >
+    <button
+      v-if="estInitiative && prochaine !== undefined && !enEdition"
+      type="button"
+      class="principal"
+      data-testid="action-principale"
+      @click="emit('ouvrir', 'gouvernance')"
+    >
+      {{ t('action.preparer_porte', { porte: prochaine.toUpperCase() }) }}
+    </button>
+    <BoutonGeste
+      v-if="ouverteDecision && rendreGeste && !enEdition"
+      :geste="rendreGeste"
+      :libelle="t('revue.decision.rendre')"
+      principal
+      class="decision-rendre"
+      data-testid="action-principale"
+      @clic="emit('rendre')"
+    />
+    <button
+      v-if="arbitrageARendre && !enEdition"
+      type="button"
+      class="principal decision-rendre"
+      data-testid="action-principale"
+      @click="versRendreArbitrage"
+    >
+      {{ t('revue.decision.rendre') }}
+    </button>
+    <button
+      v-if="actionDecider && !enEdition"
+      type="button"
+      class="principal decision-rendre"
+      data-testid="action-principale"
+      @click="ouvrir(actionDecider)"
+    >
+      {{ t('revue.decision.rendre') }}
+    </button>
     <button
       v-if="peutModifier"
       ref="boutonModifier"
@@ -68,14 +137,58 @@ const fait = (resultat?: unknown): void => {
     >
       {{ t('edition.bouton') }}
     </button>
-    <button
-      v-for="a in visibles"
-      :key="a.cle"
-      type="button"
-      @click="ouvrir(a)"
+    <div
+      v-if="groupee && !enEdition"
+      class="autres"
     >
-      {{ t(`action.titre.${a.cle}`) }}
-    </button>
+      <button
+        type="button"
+        aria-haspopup="true"
+        :aria-expanded="menuOuvert"
+        data-testid="autres-actions"
+        @click="menuOuvert = !menuOuvert"
+      >
+        {{ t('action.autres') }}
+      </button>
+      <ul
+        v-if="menuOuvert"
+        class="menu"
+      >
+        <li
+          v-for="a in visibles.filter((x) => x !== actionDecider)"
+          :key="a.cle"
+        >
+          <button
+            type="button"
+            @click="choisir(a)"
+          >
+            {{ t(`action.titre.${a.cle}`) }}
+          </button>
+        </li>
+        <li
+          v-if="$slots['autres']"
+          class="autres-slot"
+        >
+          <slot name="autres" />
+        </li>
+        <li
+          v-if="visibles.filter((x) => x !== actionDecider).length === 0 && !$slots['autres']"
+          class="aucune"
+        >
+          {{ t('action.aucune_autre') }}
+        </li>
+      </ul>
+    </div>
+    <template v-else-if="!groupee">
+      <button
+        v-for="a in visibles"
+        :key="a.cle"
+        type="button"
+        @click="ouvrir(a)"
+      >
+        {{ t(`action.titre.${a.cle}`) }}
+      </button>
+    </template>
     <FormulaireCommande
       v-if="ouverte"
       :key="ouverte.cle"
@@ -97,6 +210,15 @@ const fait = (resultat?: unknown): void => {
 
 <style scoped>
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.principal:hover { color: var(--couleur-sur-accent); opacity: 0.9; }
+.autres { position: relative; }
+.decision-rendre { background: var(--geste-decision); border-color: var(--geste-decision); color: var(--couleur-sur-statut); }
+.decision-rendre:hover { background: var(--geste-decision); color: var(--couleur-sur-statut); opacity: 0.9; }
+.menu { position: absolute; z-index: 5; top: 100%; right: 0; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; min-width: 14rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); box-shadow: 0 4px 14px rgb(0 0 0 / 12%); }
+.menu button { width: 100%; text-align: left; border: 0; }
+.aucune { padding: 0.35rem 0.9rem; color: var(--texte-secondaire); }
+.autres-slot { padding: 0.25rem; }
 .retour { flex-basis: 100%; margin: 0; color: var(--texte-secondaire); }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }

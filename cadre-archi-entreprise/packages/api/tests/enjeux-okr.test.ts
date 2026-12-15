@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametrageEnjeuxMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -25,7 +26,7 @@ beforeEach(async () => {
   })
 })
 
-const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
 
 describe('enjeux en OKR (API)', () => {
   it('crée, rattache, mesure et lit l’arbre', async () => {

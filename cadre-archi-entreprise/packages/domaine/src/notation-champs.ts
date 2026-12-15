@@ -1,7 +1,5 @@
 import { z } from 'zod'
 import { Personne } from './objets/commun.ts'
-import { FamilleRegle } from './objets/regle.ts'
-import { RegId } from './id.ts'
 import { DateIso } from './temps.ts'
 
 // Énumérations et champs stockés de la notation (UX-E10-L1), à part de `notation.ts` pour que `objets/application.ts`
@@ -69,42 +67,21 @@ export const NoteRetenue = z.strictObject({
 })
 export type NoteRetenue = z.infer<typeof NoteRetenue>
 
-// --- Note d'architecture à trois niveaux (UX-E10-F06, LLD docs/lld/UX-E10-F06.md) ---
+// --- Avis général et revue par onglet (UX-E19, LLD docs/lld/UX-E19.md) ---
 
-/** Avis du niveau 2, par famille ou principe : barème 5, 3, 1 (RG-NAR-02). `AvisArchitecture` désigne déjà l'avis d'une initiative. */
-export const AvisFamilleArchitecture = z.enum(['conforme', 'ecarts_mineurs', 'ecart_majeur'])
-export type AvisFamilleArchitecture = z.infer<typeof AvisFamilleArchitecture>
-/** Cible d'un avis : une famille de règles, ou une règle de niveau `principe` (LLD N6-2). */
-export const CibleAvis = z.union([FamilleRegle, RegId])
-export type CibleAvis = z.infer<typeof CibleAvis>
+/** Avis général d'un onglet d'adéquation (D6) : obligatoire à l'enregistrement de l'onglet, jamais rédigé par l'assistant. */
+/** Origine de l'avis (UX-E32) : `assistant` seulement si la personne a enregistré le texte proposé tel quel ; corrigé, il est saisi par la personne. */
+export const AvisGeneral = z.strictObject({ texte: z.string().trim().min(1).max(2000), par: Personne, le: DateIso, origine: z.enum(['personne', 'assistant']).default('personne') })
+export type AvisGeneral = z.infer<typeof AvisGeneral>
 
-/** Niveau 1 : note d'ensemble de l'architecte (RG-NAR-01) ; `assistant` est réservé à une proposition retenue de F12. */
-export const NoteArchitecte = z.strictObject({
-  note: NoteSurCinq,
-  commentaire: z.string().trim().min(1).max(1000).nullable().default(null),
-  /** `assistant` : proposition retenue (F12) ; `importe` : classeur de notation du parc (F14). */
-  provenance: z.enum(['saisi', 'assistant', 'importe']).default('saisi'),
-  par: Personne,
-  le: DateIso,
-})
-export type NoteArchitecte = z.infer<typeof NoteArchitecte>
-
-export const AvisFamille = z.strictObject({ cible: CibleAvis, avis: AvisFamilleArchitecture, par: Personne, le: DateIso })
-export type AvisFamille = z.infer<typeof AvisFamille>
-export const MAX_AVIS_FAMILLES = 50
-
-/** Niveaux 1 et 2, portés par l'application et valables d'une évaluation à l'autre (RG-NAR-05). Le niveau 3 vient de l'évaluation validée. */
-export const NotationArchitecture = z.strictObject({
-  noteArchitecte: NoteArchitecte.nullable().default(null),
-  avisFamilles: z.array(AvisFamille).max(MAX_AVIS_FAMILLES).default([])
-    .refine((a) => new Set(a.map((x) => x.cible)).size === a.length, { message: 'cible_en_double' }),
-})
-export type NotationArchitecture = z.infer<typeof NotationArchitecture>
+/** Confirmation d'un onglet « revu sans changement » : l'auteur et la date, jamais de texte. */
+export const ConfirmationRevue = z.strictObject({ par: Personne, le: DateIso })
+export type ConfirmationRevue = z.infer<typeof ConfirmationRevue>
 
 // --- Propositions de l'assistant pour la notation (UX-E10-F12, LLD docs/lld/UX-E10-F12.md) ---
 
-/** Critères que l'assistant peut proposer : les cinq critères saisis et la note d'architecture (niveau 1). */
-export const CritereProposable = z.enum([...CRITERES_SAISIS, 'architecture'])
+/** Critères que l'assistant peut proposer : les cinq critères saisis. */
+export const CritereProposable = z.enum(CRITERES_SAISIS)
 export type CritereProposable = z.infer<typeof CritereProposable>
 export const StatutPropositionNotation = z.enum(['propose', 'retenue', 'ecartee'])
 export type StatutPropositionNotation = z.infer<typeof StatutPropositionNotation>
@@ -147,7 +124,6 @@ export const VALEURS_PROPOSABLES = {
   completude: NiveauCompletude,
   satisfaction: NiveauSatisfaction,
   contournements: NiveauContournements,
-  architecture: NoteSurCinq,
 } as const satisfies Record<CritereProposable, z.ZodType>
 
 export const valeurProposeeValide = (critere: CritereProposable, valeur: unknown): boolean => VALEURS_PROPOSABLES[critere].safeParse(valeur).success
@@ -172,6 +148,8 @@ export const PropositionsNotation = z.strictObject({
   sources: z.array(SourceProposition).max(MAX_SOURCES_NOTATION).default([]),
   propositions: z.array(PropositionCritere).max(CritereProposable.options.length).default([])
     .refine((l) => new Set(l.map((p) => p.critere)).size === l.length, { message: 'critere_en_double' }),
+  /** UX-E32 : avis général proposé dans le même appel ; il n'est écrit qu'à l'enregistrement de l'onglet, jamais avant. */
+  avis: z.strictObject({ fonctionnel: z.string().trim().min(1).max(2000).nullable().default(null), technique: z.string().trim().min(1).max(2000).nullable().default(null) }).nullable().default(null),
 })
 export type PropositionsNotation = z.infer<typeof PropositionsNotation>
 
@@ -183,8 +161,15 @@ export const champsNotationApplication = {
   retenueAdequation: NoteRetenue.nullable().default(null),
   /** Date de la dernière revue de la notation (RG-REV-01) ; nulle : jamais revue par l'outil. */
   revueNotationLe: DateIso.nullable().default(null),
-  /** Note d'architecture, niveaux 1 et 2 (UX-E10-F06) ; omise du fichier tant qu'elle est vide. */
-  architecture: NotationArchitecture.prefault({}),
+  /** UX-E19 (Q1) : date de mise à jour par onglet ; omises du fichier tant qu'elles sont nulles. `revueNotationLe` disparaît à l'étape 2. */
+  revueFonctionnelLe: DateIso.nullable().default(null),
+  revueTechniqueLe: DateIso.nullable().default(null),
+  /** UX-E19 (D6) : avis général de chaque onglet ; nul tant que l'onglet n'est pas enregistré. */
+  avisFonctionnel: AvisGeneral.nullable().default(null),
+  avisTechnique: AvisGeneral.nullable().default(null),
+  /** « Revu sans changement » (UX-E19) : qui a confirmé l'onglet et quand, sans toucher aux notes ; remis à nul dès que l'onglet est réenregistré. */
+  confirmationFonctionnelle: ConfirmationRevue.nullable().default(null),
+  confirmationTechnique: ConfirmationRevue.nullable().default(null),
   /** Propositions de l'assistant (UX-E10-F12) ; omises du fichier tant qu'elles sont nulles. */
   propositionsNotation: PropositionsNotation.nullable().default(null),
 } as const

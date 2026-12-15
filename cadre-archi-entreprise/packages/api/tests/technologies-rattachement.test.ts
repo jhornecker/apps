@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalSynchronisationMemoire, StockageDocumentsMemoire, RenduFactice, SourceCycleDeVieMemoire,
   ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -30,7 +31,7 @@ beforeEach(async () => {
 })
 
 const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
-  serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
 const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
 
 describe('routes du rattachement (UX-E10-F15)', () => {
@@ -82,7 +83,7 @@ describe('routes du rattachement (UX-E10-F15)', () => {
     expect((await get(`/technologies/ecran?rattachement=${'a'.repeat(21)}`)).statusCode).toBe(400)
     const aucune = new SourceCycleDeVieMemoire({}, false).produits(LISTE)
     const s = await creerServeur({ authentifier: async (j) => UTILISATEURS[j], application: application(aucune) })
-    await s.inject({ method: 'POST', url: '/commandes/creerTechnologie', headers: auth('arch'), payload: { titre: 'Taurus', categorie: 'autre' } })
+    await s.inject({ ...enRequete('creerTechnologie', { titre: 'Taurus', categorie: 'autre' }), headers: auth('arch') })
     const libre = (await s.inject({ method: 'GET', url: '/technologies/ecran', headers: auth('arch') })).json()
     expect(libre.rattachement.liste).toEqual({ etat: 'libre', raison: 'desactivee', ancienne: false, lueLe: null, nombre: null })
     expect(aucune.listes).toBe(0)
@@ -95,7 +96,7 @@ describe('routes du rattachement (UX-E10-F15)', () => {
     const s = await creerServeur({ authentifier: async (j) => UTILISATEURS[j], application: application(new SourceCycleDeVieAucune()) })
     const r = await s.inject({ method: 'GET', url: '/technologies/produits?nom=Node.js&q=nodejs', headers: auth('lecteur') })
     expect(r.json()).toMatchObject({ liste: { etat: 'libre', raison: 'desactivee' }, proposition: { produit: 'nodejs', verifie: false }, resultats: [], connu: true })
-    const c = await s.inject({ method: 'POST', url: '/commandes/creerTechnologie', headers: auth('arch'), payload: { titre: 'X', categorie: 'autre', produitEndoflife: 'nodejsx' } })
+    const c = await s.inject({ ...enRequete('creerTechnologie', { titre: 'X', categorie: 'autre', produitEndoflife: 'nodejsx' }), headers: auth('arch') })
     expect(c.json()).toMatchObject({ produitEndoflife: 'nodejsx' })
   })
 })

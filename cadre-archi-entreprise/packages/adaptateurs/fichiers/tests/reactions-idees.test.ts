@@ -53,6 +53,18 @@ const contrat = (nom: string, creer: () => DepotReactionsIdees): void => {
       expect(await d.retirerIdee('IDE-099' as never)).toEqual({ ok: true, valeur: undefined })
     })
 
+    it('ajouterSoutiens rend ceux réellement ajoutés, retirerSoutiens ignore les absents', async () => {
+      const d = creer()
+      await d.basculerSoutien('IDE-007' as never, 'c.lefevre')
+      expect(await d.ajouterSoutiens('IDE-007' as never, ['c.lefevre', 'm.pinel', 'm.pinel', 'a.durand'])).toEqual({ ok: true, valeur: ['m.pinel', 'a.durand'] })
+      expect(await d.ajouterSoutiens('IDE-007' as never, ['m.pinel'])).toEqual({ ok: true, valeur: [] })
+      expect(await d.soutiens()).toEqual({ ok: true, valeur: { 'IDE-007': { votes: ['c.lefevre', 'm.pinel', 'a.durand'] } } })
+      expect(await d.retirerSoutiens('IDE-007' as never, ['m.pinel', 'z.inconnu'])).toEqual({ ok: true, valeur: undefined })
+      expect(await d.soutiens()).toEqual({ ok: true, valeur: { 'IDE-007': { votes: ['c.lefevre', 'a.durand'] } } })
+      expect(await d.retirerSoutiens('IDE-099' as never, ['a'])).toEqual({ ok: true, valeur: undefined })
+      expect(await d.ajouterSoutiens('IDE-007' as never, ['a b'])).toMatchObject({ ok: false })
+    })
+
     it('refuse un identifiant de personne invalide', async () => {
       expect(await creer().basculerSoutien('IDE-007' as never, 'a b')).toMatchObject({ ok: false })
     })
@@ -88,6 +100,8 @@ describe('DepotReactionsIdeesFichiers', () => {
     expect(await readFile(soutiens(), 'utf8')).toBe('{ pas du json')
     expect(await d.passees('c.lefevre')).toMatchObject({ ok: false })
     expect(await d.definirPassee('c.lefevre', 'IDE-004' as never, true)).toMatchObject({ ok: false })
+    expect(await d.ajouterSoutiens('IDE-007' as never, ['c.lefevre'])).toMatchObject({ ok: false })
+    expect(await d.retirerSoutiens('IDE-007' as never, ['c.lefevre'])).toMatchObject({ ok: false })
     expect(JSON.parse(await readFile(passees(), 'utf8'))).toEqual({ 'c.lefevre': ['INI-004'] })
   })
 })

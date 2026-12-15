@@ -1,9 +1,10 @@
-import type { IniId } from '@cadre/domaine'
+import type { IniId, RevueIniId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { AssistantFactice, chiffresInconnus, JournalIaMemoire, nombresAutorises, preparerDossierPorte, resoudreDeckPorteB, SortieDeckPorteB, type FaitsPorteB } from '../src/index.ts'
+import { AssistantFactice, chiffresInconnus, JournalIaMemoire, nombresAutorises, preparerDossierRevue, resoudreDeckPorteB, SortieDeckPorteB, type FaitsPorteB } from '../src/index.ts'
 import { avecEquipes, monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
+const B = 'INI-001-E1' as RevueIniId
 
 const recit = (surcharge: object = {}) => ({
   garde: null,
@@ -18,7 +19,7 @@ const recit = (surcharge: object = {}) => ({
 const sortie = (surcharge: object = {}, libres: unknown[] = []) => JSON.stringify({ recit: recit(surcharge), libres })
 const libre = (surcharge: object = {}) => ({
   apres: 'decision', titre: 'Focus : le HLD n\'est que partiel', sousTitre: null,
-  gauche: [{ type: 'citation', ref: 'attendu.hld.note' }, { type: 'faits', titre: 'Faits', lignes: [{ libelle: 'Séance du comité', ref: 'garde.seance' }, { libelle: 'Statut du HLD', ref: 'attendu.hld' }] }],
+  gauche: [{ type: 'citation', ref: 'attendu.cadrage.note' }, { type: 'faits', titre: 'Faits', lignes: [{ libelle: 'Séance du comité', ref: 'garde.seance' }, { libelle: 'Statut du HLD', ref: 'attendu.cadrage' }] }],
   droite: [{ type: 'texte', titre: null, contenu: 'Proposition : faire de la clôture du HLD une condition du go.' }],
   ...surcharge,
 })
@@ -33,9 +34,10 @@ const poser = (m: ReturnType<typeof monde>) =>
   m.poser(
     objets.enjeu({ id: 'ENJ-01', niveau: 'strategique', titre: 'Améliorer l\'expérience client' }),
     objets.enjeu({ id: 'ENJ-02', titre: 'Parcours en ligne', liens: [{ type: 'repond_a', cible: 'ENJ-01' }], resultatsCles: [{ id: 'KR-1', libelle: 'Actes en self-care', mode: 'saisi', unite: 'nombre', depart: 8, actuel: 8, cible: 12 }] }),
+    objets.revue({ id: 'INS-01', typeInstance: 'comite_investissement', organe: null, date: '2027-01-14' }),
     objets.initiative({
       portefeuille: 'digital', equipe: 'portail', validation: 'avant_projet', complexite: 'complexe', porteur: 'p.martin',
-      portes: { b: { prevue: '2027-01-14', attendus: [{ code: 'hld', statut: 'partiel', note: 'v0.6' }] } },
+      revues: [{ id: B, type: 'b', creeLe: '2026-11-20', creePar: 'a.durand', seance: 'INS-01', attendus: [{ code: 'cadrage', statut: 'partiel', note: 'v0.6' }] }], compteurRevues: 1,
       liens: [{ type: 'sert', cible: 'ENJ-02' }],
     }),
   )
@@ -50,7 +52,7 @@ describe('deck de la porte B (D2)', () => {
     const a = new AssistantFactice([sortie({}, [libre()])])
     const { m, deps, traces } = avec(a)
     await poser(m)
-    const r = await preparerDossierPorte(deps)({ initiative: INI, porte: 'b' })
+    const r = await preparerDossierRevue(deps)({ revue: B })
     expect(r).toMatchObject({ ok: true, valeur: { degrade: false, motif: null, textesRetires: [], version: 1, piece: { nom: 'dossier-porte-INI-001-b-v1.pptx' } } })
     expect(m.rendu.dossiersPorte).toHaveLength(0)
     const d = m.rendu.decksPorteB[0]
@@ -62,13 +64,13 @@ describe('deck de la porte B (D2)', () => {
     expect(traces.traces[0]).toMatchObject({ usage: 'deck_porte_b', statut: 'ok' })
     const donnees = a.demandes[0]?.donnees ?? []
     expect(donnees.map((x) => x.nom)).toEqual(['consigne', 'faits', 'references'])
-    expect(donnees.find((x) => x.nom === 'references')?.contenu).toContain('attendu.hld.note | hld | v0.6')
+    expect(donnees.find((x) => x.nom === 'references')?.contenu).toContain('attendu.cadrage.note | cadrage | v0.6')
     expect(await pieces(m)).toHaveLength(1)
   })
   it('un nombre absent des faits remplace ce texte seul par « À compléter » ; le reste du récit est gardé et le résultat le dit', async () => {
     const { m, deps } = avec(new AssistantFactice([sortie({ budget: 'Le budget atteint 999 k€.', porteurs: 'Le porteur IT renseigne les attendus.' })]))
     await poser(m)
-    const r = await preparerDossierPorte(deps)({ initiative: INI, porte: 'b' })
+    const r = await preparerDossierRevue(deps)({ revue: B })
     expect(r).toMatchObject({ ok: true, valeur: { degrade: false, textesRetires: ['recit.budget'] } })
     expect(m.rendu.decksPorteB[0]?.recit).toMatchObject({ budget: 'À compléter.', porteurs: 'Le porteur IT renseigne les attendus.' })
   })
@@ -82,7 +84,7 @@ describe('deck de la porte B (D2)', () => {
     for (const brut of mauvaises) {
       const { m, deps } = avec(new AssistantFactice([brut]))
       await poser(m)
-      const r = await preparerDossierPorte(deps)({ initiative: INI, porte: 'b' })
+      const r = await preparerDossierRevue(deps)({ revue: B })
       expect(r).toMatchObject({ ok: true, valeur: { degrade: true, motif: 'sortie_invalide' } })
       expect(m.rendu.decksPorteB[0]).toMatchObject({ narrationParIa: false, recit: null, libres: [] })
       expect(await pieces(m)).toHaveLength(1)
@@ -92,7 +94,7 @@ describe('deck de la porte B (D2)', () => {
     const { m, deps } = avec(new AssistantFactice([sortie({}, [libre({ gauche: [{ type: 'citation', ref: 'attendu.inconnu.note' }] })])]))
     const lignes: Record<string, unknown>[] = []
     await poser(m)
-    await preparerDossierPorte({ ...deps, diagnostic: (e) => void lignes.push(e) })({ initiative: INI, porte: 'b' })
+    await preparerDossierRevue({ ...deps, diagnostic: (e) => void lignes.push(e) })({ revue: B })
     expect(lignes).toContainEqual({ evenement: 'assistant_sortie_refusee', usage: 'deck_porte_b', objet: INI, raison: 'ref_inconnue', ref: 'attendu.inconnu.note' })
     expect(JSON.stringify(lignes)).not.toContain('HLD')
   })
@@ -104,7 +106,7 @@ describe('deck de la porte B (D2)', () => {
     for (const [assistant, motif] of cas) {
       const { m, deps } = avec(assistant)
       await poser(m)
-      expect(await preparerDossierPorte(deps)({ initiative: INI, porte: 'b' })).toMatchObject({ ok: true, valeur: { degrade: true, motif } })
+      expect(await preparerDossierRevue(deps)({ revue: B })).toMatchObject({ ok: true, valeur: { degrade: true, motif } })
       expect(m.rendu.decksPorteB[0]).toMatchObject({ narrationParIa: false, recit: null })
     }
   })
@@ -112,7 +114,7 @@ describe('deck de la porte B (D2)', () => {
     const { m, deps } = avec(new AssistantFactice([sortie()]))
     await poser(m)
     m.rendu.erreur = { code: 'rendu_indisponible' }
-    expect(await preparerDossierPorte(deps)({ initiative: INI, porte: 'b' })).toMatchObject({ ok: false, erreur: { code: 'rendu_indisponible' } })
+    expect(await preparerDossierRevue(deps)({ revue: B })).toMatchObject({ ok: false, erreur: { code: 'rendu_indisponible' } })
     expect(await pieces(m)).toHaveLength(0)
   })
 })

@@ -1,6 +1,6 @@
 import { err, ok, type Result } from '@cadre/domaine'
 import { z } from 'zod'
-import type { Assistant, DemandeAssistant, ErreurAssistant, JournalIa, ReponseAssistant, StatutAppelIa } from '../ports/assistant.ts'
+import { type Assistant, type DemandeAssistant, type ErreurAssistant, type JournalIa, type ReponseAssistant, type StatutAppelIa } from '../ports/assistant.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 /** Ligne de diagnostic (journal d'exploitation) : des faits mesurés, jamais un contenu de prompt ou de réponse. */
@@ -36,6 +36,7 @@ export const appeler = async <S extends z.ZodType>(
       deps.diagnostic?.({
         evenement: 'assistant_appel', usage: demande.usage, objet: demande.objet, statut, dureeMs: duree,
         caracteresEntree: demande.donnees.reduce((n, d) => n + d.contenu.length, 0),
+        ...(demande.images === undefined ? {} : { images: demande.images.length }),
         ...(r.ok ? { modele: r.valeur.modele, jetonsEntree: r.valeur.jetonsEntree, jetonsSortie: r.valeur.jetonsSortie, caracteresReponse: r.valeur.contenu.length, ...champsArret } : {}),
         ...plus,
       })

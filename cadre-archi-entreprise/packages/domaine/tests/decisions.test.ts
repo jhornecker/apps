@@ -53,7 +53,7 @@ describe('schéma de décision', () => {
 describe('instance par défaut', () => {
   it.each([
     ['arbitrage', 'comite_portefeuille'],
-    ['porte', 'comite_dsi'], ['avis_architecture', 'revue_architecture'], ['adr', 'revue_architecture'],
+    ['porte', 'comite_investissement'], ['avis_architecture', 'revue_architecture'], ['adr', 'revue_architecture'],
   ] as const)('%s → %s', (type, instance) => {
     expect(instanceParDefaut(type)).toBe(instance)
   })
@@ -70,7 +70,7 @@ describe('extension Architecture (RG-DEC-02)', () => {
   })
   it('inactive : ni adr ni revue_architecture, le reste demeure', () => {
     expect(typesDecisionDisponibles([])).toEqual(['arbitrage', 'porte', 'avis_architecture'])
-    expect(typesInstanceDisponibles([])).toEqual(['comite_portefeuille', 'comite_dsi', 'comite_mep'])
+    expect(typesInstanceDisponibles([])).toEqual(['comite_portefeuille', 'comite_dsi', 'comite_mep', 'comite_investissement'])
   })
   it('inactive : les objets réservés sont invisibles, les autres restent visibles', () => {
     expect(objetVisible({ type: 'decision', typeDecision: 'adr' }, [])).toBe(false)
@@ -97,7 +97,7 @@ describe('agenda et prochaine séance', () => {
   const s2 = seance('INS-02', '2026-12-03')
   const passee = seance('INS-03', '2026-11-01')
   const validee = seance('INS-04', '2026-12-01', { statut: 'ordre_du_jour_valide' })
-  const dsi = seance('INS-05', '2026-12-02', { typeInstance: 'comite_dsi' })
+  const dsi = seance('INS-05', '2026-12-02', { typeInstance: 'comite_investissement' })
   const pfA = seance('INS-06', '2026-12-04', { typeInstance: 'comite_portefeuille', portefeuille: 'dig' })
   const pfB = seance('INS-07', '2026-12-02', { typeInstance: 'comite_portefeuille', portefeuille: 'ope' })
   const toutes = [s1, s2, passee, validee, dsi, pfA, pfB]

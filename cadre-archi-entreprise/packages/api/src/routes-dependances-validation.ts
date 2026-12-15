@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { DecisionId, DateIso, IniId, PieceJointe, Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, LotIniId, TypeInstance, CodePorte, IssuePorte, StatutAttendu } from '@cadre/domaine'
+import { DecisionId, IniId, PieceJointe, Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, LotIniId, RevueIniId } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieValidation } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -14,18 +14,15 @@ export const enregistrerRoutesDependancesValidation = (serveur: FastifyInstance,
     ...dependance, nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)), livrableAttendu: nul(z.string().max(500)), aConfirmer: optionnel(z.boolean()),
   }), SortieResultatDependance, (c, e) => c.declarerDependance(e))
   commande(serveur, deps, 'retirerDependance', strict(dependance), SortieResultatDependance, (c, e) => c.retirerDependance(e))
-  lecture(serveur, deps, '/objets/:id/dependances', z.object({ id: IniId }), SortieDependancesInitiative, (c, e) => c.lireDependancesInitiative(e))
-  lecture(serveur, deps, '/dependances/non-tenues', z.object({ portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre) }), SortieDependancesNonTenues, (c, e) => c.lireDependancesNonTenues(e))
+  lecture(serveur, deps, '/objects/:id/dependencies', z.object({ id: IniId }), SortieDependancesInitiative, (c, e) => c.lireDependancesInitiative(e))
+  lecture(serveur, deps, '/dependencies/unmet', z.object({ portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre) }), SortieDependancesNonTenues, (c, e) => c.lireDependancesNonTenues(e))
 
-  // Validation (L4-E10) : portes A et B, attendus, avis d'architecture, complexité ; rien ne bloque, les alertes sont calculées à la lecture
-  lecture(serveur, deps, '/objets/:id/validation', z.object({ id: IniId }), SortieValidation, (c, e) => c.lireValidation(e))
-  commande(serveur, deps, 'planifierPorte', strict({ id: IniId, porte: CodePorte, prevue: nul(DateIso), instance: nul(TypeInstance) }), sortieObjet, (c, e) => c.planifierPorte(e))
-  commande(serveur, deps, 'renseignerAttendu', strict({ id: IniId, porte: CodePorte, code: CodeParametre, statut: StatutAttendu, note: nul(z.string().max(500)) }), sortieObjet, (c, e) => c.renseignerAttendu(e))
+  // Validation (L4-E10, UX-E21) : revues d'engagement (portes A et B, revues intermédiaires) en lecture, complexité ; rien ne bloque, les alertes sont calculées à la lecture
+  lecture(serveur, deps, '/objects/:id/validation', z.object({ id: IniId }), SortieValidation, (c, e) => c.lireValidation(e))
   commande(serveur, deps, 'proposerComplexite', strict({ id: IniId }), z.object({ propose: CodeParametre.nullable(), justification: z.string().nullable(), mode: z.enum(['propose', 'indisponible']) }), (c, e) => c.proposerComplexite(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'validerComplexite', strict({ id: IniId, complexite: CodeParametre }), sortieObjet, (c, e) => c.validerComplexite(e))
-  commande(serveur, deps, 'proposerPorte', strict({ id: IniId, porte: CodePorte, issue: nul(IssuePorte), decideur: optionnel(z.string().max(200)) }), sortieObjet, (c, e) => c.proposerPorte(e))
-  commande(serveur, deps, 'demanderAvisArchitecture', strict({ id: IniId, decideur: optionnel(z.string().max(200)) }), sortieObjet, (c, e) => c.demanderAvisArchitecture(e))
-  commande(serveur, deps, 'preparerDossierPorte', strict({ initiative: IniId, porte: CodePorte }), z.object({ degrade: z.boolean(), version: z.number().int(), piece: PieceJointe }), (c, e) => c.preparerDossierPorte(e), { bodyLimit: 16 * 1024 })
+  // Dossier d'une revue d'engagement (UX-E21-R5) : porte A, deck de la porte B ou revue intermédiaire ; les autres commandes de revue sont dans routes-revues.ts
+  commande(serveur, deps, 'preparerDossierRevue', strict({ id: optionnel(IniId), revue: RevueIniId }), z.object({ degrade: z.boolean(), version: z.number().int(), piece: PieceJointe }), (c, e) => c.preparerDossierRevue({ revue: e.revue, ...(e.id === undefined ? {} : { id: e.id }) }), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'marquerInitiativeLivree', strict({ id: IniId }), sortieObjet, (c, e) => c.marquerInitiativeLivree(e))
 
   // Priorité et notes du WSJF (la page Priorisation, le rang et le classement des P1 sont retirés par UX-E12-L4)

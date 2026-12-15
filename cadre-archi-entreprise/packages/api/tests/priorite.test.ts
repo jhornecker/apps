@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotDocumentsFigesMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -31,7 +32,7 @@ beforeEach(async () => {
   })
 })
 
-const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
 const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
 
 const jeu = async () => {
@@ -93,6 +94,5 @@ describe('valeur (UX-E08-F01, F02) : noterValeur, aperçu, porte B', () => {
     expect((await get('/objets/INI-001/valeur/apercu?taille=4')).statusCode).toBe(400)
     const v = (await get('/objets/INI-001/validation')).json()
     expect(v.valeurDeclaree).toEqual({ valeur: 3.5, comptees: 4, total: 4, decrite: true })
-    expect(v.portes[1].attendus.find((x: { code: string }) => x.code === 'valeur_declaree')).toMatchObject({ statut: 'fourni', calcule: true })
   })
 })

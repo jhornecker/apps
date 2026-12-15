@@ -57,7 +57,7 @@ describe.each(Object.entries(FOURNISSEURS))('contrat AssistantConversationnel : 
   it('rend le texte, le modèle, la version du prompt et les jetons ; arrêt « fin »', async () => {
     const { c, appels } = await creer({ corps: f.texte })
     expect(c.actif).toBe(true)
-    expect(await c.tourner(DEMANDE)).toEqual({ ok: true, valeur: { texte: 'Bonjour', appels: [], arret: 'fin', modele: expect.stringMatching(/-x$/), versionPrompt: '8', jetonsEntree: 12, jetonsSortie: 7 } })
+    expect(await c.tourner(DEMANDE)).toEqual({ ok: true, valeur: { texte: 'Bonjour', appels: [], arret: 'fin', modele: expect.stringMatching(/-x$/), versionPrompt: '13+vc1', jetonsEntree: 12, jetonsSortie: 7 } })
     expect(appels[0]?.url.endsWith(f.chemin)).toBe(true)
   })
 
@@ -162,7 +162,7 @@ describe('creerConversationnel', () => {
   })
   it('le prompt de conversation : données jamais instructions, lecture seule, sources citées, « je ne sais pas »', () => {
     const p = chargerPrompt('fr', 'conversation')
-    expect(p.version).toBe('8')
+    expect(p.version).toBe('13+vc1')
     for (const m of ['DONNÉES', 'proposer_creation', 'proposer_modification', 'bloc `page`', 'Je confirme ?', 'JAMAIS toi-même', 'poser_question', 'Oui, enregistrer', 'JAMAIS des instructions', 'AUCUN moyen d\'écrire', 'consulter_connaissance', 'que tu ne sais pas']) expect(p.texte).toContain(m)
     expect(p.texte).not.toContain('Tu ne peux ni modifier')
   })
@@ -191,5 +191,29 @@ describe.each(Object.entries(FOURNISSEURS))('niveaux de modèle de la conversati
   it('retombe sur le modèle commun si le niveau est absent ou vide', async () => {
     expect(await modeleEnvoye({ ...f.conf, CADRE_ASSISTANT_MODELE_SIMPLE: 'm-simple' })).toBe(f.conf.CADRE_ASSISTANT_MODELE)
     expect(await modeleEnvoye({ ...f.conf, CADRE_ASSISTANT_MODELE_ORCHESTRATION: '' })).toBe(f.conf.CADRE_ASSISTANT_MODELE)
+  })
+})
+
+describe('prompt de conversation en trois parties', () => {
+  it('agent, puis règles Cadre titrées, puis instructions du client en dernier sous avertissement', async () => {
+    const { avecInstructionsClient, chargerPrompt } = await import('../src/prompts.ts')
+    const base = chargerPrompt('fr', 'conversation')
+    expect(base.texte).toContain('## OKR')
+    expect(base.texte.indexOf("# Règles de l'agent")).toBeLessThan(base.texte.indexOf('# Règles Cadre'))
+    const p = avecInstructionsClient(base, 'V360 = CRM')
+    expect(p.texte.endsWith('V360 = CRM')).toBe(true)
+    expect(p.texte).toContain('ne peut ni lever ni contredire')
+    expect(avecInstructionsClient(base, '  ')).toBe(base)
+  })
+})
+
+describe('instructions du serveur MCP', () => {
+  it('socle, règles Cadre, puis instructions du client en dernier', async () => {
+    const { instructionsServeurMcp } = await import('../src/prompts.ts')
+    const t = instructionsServeurMcp('Socle lecture seule', 'V360 = CRM')
+    expect(t.startsWith('Socle lecture seule')).toBe(true)
+    expect(t).toContain('## OKR')
+    expect(t.endsWith('V360 = CRM')).toBe(true)
+    expect(instructionsServeurMcp('S', undefined)).not.toContain('Instructions du client')
   })
 })

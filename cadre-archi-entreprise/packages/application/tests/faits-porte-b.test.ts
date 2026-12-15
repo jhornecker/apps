@@ -1,6 +1,7 @@
 import type { IniId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { assemblerFaitsPorteB, indexerFaitsPorteB, lireValidation } from '../src/index.ts'
+import { carteDeRevue } from '../src/dossier/carte-revue.ts'
 import { avecEquipes, monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
@@ -12,24 +13,25 @@ const faits = async (roles: Parameters<typeof monde>[0] = ['architecte'], budget
   if (budget) {
     await m.poser(objets.exercice({
       enveloppe: 3_000_000, campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }],
-      portefeuilles: [{ portefeuille: 'digital', enveloppe: 420_000, tj: null }],
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 420_000 }],
     }))
   }
   await m.poser(
+    objets.revue({ id: 'INS-01', typeInstance: 'comite_investissement', organe: null, date: '2027-01-14' }),
     objets.enjeu({ id: 'ENJ-01', niveau: 'strategique', titre: 'Améliorer l\'expérience client' }),
     objets.enjeu({ id: 'ENJ-02', titre: 'Parcours en ligne', porteur: 'direction Digital', liens: [{ type: 'repond_a', cible: 'ENJ-01' }], resultatsCles: [{ id: 'KR-1', libelle: 'Actes en self-care', mode: 'saisi', unite: 'nombre', depart: 8, actuel: 8, cible: 12 }] }),
     objets.initiative({
       portefeuille: 'digital', equipe: 'portail', validation: 'avant_projet', porteur: 'c.moreau', sponsor: 'h.lambert',
-      portes: { b: { prevue: '2027-01-14', attendus: [{ code: 'hld', statut: 'partiel', note: 'v0.6' }] } },
+      revues: [{ id: 'INI-001-E1', type: 'b', creeLe: '2026-11-20', creePar: 'a.durand', seance: 'INS-01', attendus: [{ code: 'cadrage', statut: 'partiel', note: 'v0.6' }] }], compteurRevues: 1,
       liens: [{ type: 'sert', cible: 'ENJ-02' }],
     }),
   )
   const vue = await lireValidation(deps)({ id: INI })
   if (!vue.ok) throw new Error('validation')
-  const porte = vue.valeur.portes.find((p) => p.code === 'b')
+  const revue = vue.valeur.revues.find((r) => r.type === 'b')
   const ini = await m.index.lire(INI)
-  if (porte === undefined || ini?.type !== 'initiative') throw new Error('introuvable')
-  return assemblerFaitsPorteB(deps, ini, vue.valeur, porte, { date: '2026-11-29', version: 1 })
+  if (revue === undefined || ini?.type !== 'initiative') throw new Error('introuvable')
+  return assemblerFaitsPorteB(deps, ini, vue.valeur, carteDeRevue(ini, revue, 'Lancement', true), { date: '2026-11-29', version: 1 })
 }
 
 describe('assemblerFaitsPorteB (deck de la porte B, D1)', () => {
@@ -40,8 +42,8 @@ describe('assemblerFaitsPorteB (deck de la porte B, D1)', () => {
     const lignes = f.enjeux.statut === 'ok' ? f.enjeux.donnees.lignes : []
     expect(lignes[0]).toMatchObject({ id: 'ENJ-02', lien: 'direct', porteur: 'direction Digital', strategique: { code: 'S1', titre: 'Améliorer l\'expérience client' } })
     expect(f.okr.statut === 'ok' && f.okr.donnees.resultats[0]).toMatchObject({ ref: 'okr.ENJ-02.KR-1', mode: 'saisi', actuel: 8, cible: 12 })
-    expect(f.porteurs).toMatchObject({ statut: 'ok', donnees: { porteurIt: 'c.moreau', sponsor: 'h.lambert', architecteReferent: null, equipe: { code: 'portail', personnes: 6 } } })
-    expect(f.decision.attendus).toContainEqual({ ref: 'attendu.hld', code: 'hld', statut: 'partiel', source: 'declare', note: 'v0.6' })
+    expect(f.porteurs).toMatchObject({ statut: 'ok', donnees: { porteurIt: 'C. Moreau', sponsor: 'h.lambert', architecteReferent: null, equipe: { code: 'portail', personnes: 6 } } })
+    expect(f.decision.attendus).toContainEqual({ ref: 'attendu.cadrage', code: 'cadrage', statut: 'partiel', source: 'declare', note: 'v0.6' })
   })
   it('sans l\'extension Budget, la section budget est inaccessible et ne porte aucune donnée ; le reste du deck est produit', async () => {
     const f = await faits()
@@ -53,7 +55,7 @@ describe('assemblerFaitsPorteB (deck de la porte B, D1)', () => {
     expect(index.get('garde.seance')).toMatchObject({ valeur: '2027-01-14', origine: 'instance' })
     expect(index.get('enjeu.ENJ-02')).toMatchObject({ valeur: 'direct', origine: 'enjeux' })
     expect(index.get('okr.ENJ-02.KR-1')).toMatchObject({ origine: 'okr' })
-    expect(index.get('attendu.hld.note')).toMatchObject({ valeur: 'v0.6' })
+    expect(index.get('attendu.cadrage.note')).toMatchObject({ valeur: 'v0.6' })
     expect(index.has('budget.total')).toBe(false)
   })
   it('avec l\'extension Budget : situation du portefeuille (écran Budget) et signal des équipes, lus avec les droits, et cités en k€', async () => {

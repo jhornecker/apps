@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import flashTextes from '~/locales/fr/flash.json'
 import PageFlash from '~/pages/flash.vue'
@@ -16,6 +17,8 @@ const global = {
 const monter = (api: object) => {
   vi.stubGlobal('useApi', () => api)
   vi.stubGlobal('useFormat', () => ({ date: (iso: string) => iso }))
+  // Le bloc « décisions à rendre » (UX-E27) ne s'affiche qu'aux décideurs et architectes : ici, aucun rôle.
+  vi.stubGlobal('useSession', () => ({ etat: ref({ roles: [] }) }))
   return mount(PageFlash, { global })
 }
 

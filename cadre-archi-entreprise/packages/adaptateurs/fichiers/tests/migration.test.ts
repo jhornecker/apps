@@ -150,7 +150,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees).toEqual([])
-    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives', 'decisions_et_instances', 'validation', 'dependances', 'valeur_sur_5', 'sans_derogation', 'enjeux_okr', 'capacite_equipes'])
+    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['calendrier_initiative', 'initiatives', 'decisions_et_instances', 'decideur_personne', 'validation', 'dependances', 'valeur_sur_5', 'sans_derogation', 'enjeux_okr', 'capacite_equipes', 'options_decision', 'tjm_parametrage'])
     const autre = await migrer(racine, horloge(), { aBlanc: true, etapes: [{ code: 'test', appliquer: async () => [{ etape: 'test', id: 'X', action: 'renomme', detail: 'a>b' }] }] })
     expect(autre.resume.renomme).toBe(1)
   })
@@ -161,10 +161,10 @@ describe('migration : étape initiatives (L4-E01)', () => {
     await copierSeedsSuivis(racine)
     const r = await migrer(racine, horloge())
     expect(r.resume.modifie).toBe(0)
-    // Dix initiatives, quatre portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites, dix aux notes déjà sur 5 ou sans notes ; trois initiatives avancées sans décision de porte (le bus d’événements a ses portes tracées).
-    // + treize enjeux déjà au modèle OKR (étape enjeux_okr) + un exercice sans capacité saisie par portefeuille (étape capacite_equipes).
-    expect(r.resume.ignore).toBe(54)
-    expect(r.resume.a_saisir).toBe(5)
+    // Dix initiatives, quatre portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites, dix aux notes déjà sur 5 ou sans notes ; aucun signalement pour une initiative avancée sans revue : c’est une porte « non passée » (UX-E21, J4).
+    // + treize enjeux déjà au modèle OKR (étape enjeux_okr) + un exercice sans capacité saisie par portefeuille (étape capacite_equipes) + un exercice déjà au modèle des TJM (étape tjm_parametrage, `deja_migre`).
+    expect(r.resume.ignore).toBe(65)
+    expect(r.resume.a_saisir).toBe(2)
   })
 })
 
@@ -386,7 +386,7 @@ const SEULEMENT_VALIDATION = { etapes: ETAPES_MIGRATION.filter((e) => e.code ===
 const avecStatut = (id: string, statut: string, extra = ''): string => ENTETE(id, `portefeuille: digital\norigine: metier\ndate_souhaitee: null\nlots: []\ncompteur_lots: 0\n${extra}`).replace('statut: brouillon', `statut: ${statut}`)
 
 describe('migration : étape cycle de validation (L4-E10)', () => {
-  it('le statut d\'instruction devient le cycle de validation, les portes sont vides, les initiatives avancées sont « à saisir »', async () => {
+  it('le statut d\'instruction devient le cycle de validation ; une initiative avancée sans revue n\'est ni signalée ni inventée (porte non passée)', async () => {
     const racine = await referentiel({
       'INI-001.md': avecStatut('INI-001', 'brouillon'), 'INI-002.md': avecStatut('INI-002', 'en_instruction'), 'INI-003.md': avecStatut('INI-003', 'en_realisation'),
       'INI-004.md': avecStatut('INI-004', 'cloturee'), 'INI-005.md': avecStatut('INI-005', 'abandonnee'), 'INI-006.md': avecStatut('INI-006', 'decidee'),
@@ -396,9 +396,9 @@ describe('migration : étape cycle de validation (L4-E10)', () => {
       ['INI-001', 'statut_vers_validation:idee'], ['INI-002', 'statut_vers_validation:avant_projet'], ['INI-003', 'statut_vers_validation:en_realisation'],
       ['INI-004', 'statut_vers_validation:livree'], ['INI-005', 'statut_vers_validation:abandonnee'], ['INI-006', 'statut_vers_validation:avant_projet'],
     ])
-    expect(ids(r, 'a_saisir')).toEqual(['INI-002', 'INI-003', 'INI-004', 'INI-006'])
+    expect(ids(r, 'a_saisir')).toEqual([])
     const depot = new DepotFichiers(racine, horloge())
-    expect(await depot.lire('INI-003' as never)).toMatchObject({ ok: true, valeur: { validation: 'en_realisation', portes: { a: { decision: null, issue: null }, b: { avisArchi: null } }, complexite: null } })
+    expect(await depot.lire('INI-003' as never)).toMatchObject({ ok: true, valeur: { validation: 'en_realisation', revues: [], complexite: null } })
     expect(await lire(racine, 'INI-003.md')).toMatch(/validation: en_realisation/)
   })
 
@@ -680,7 +680,7 @@ Corps de ${id}
     const depot = new DepotFichiers(racine, horloge())
     const ini = await depot.lire('INI-001' as never)
     const lot2 = ini.ok && ini.valeur.type === 'initiative' ? ini.valeur.lots.find((l) => l.id === 'INI-001-L2') : undefined
-    expect(lot2?.liens).toEqual([{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'souhaitable', justification: 'Écart assumé par DEC-001.', livrableAttendu: null, aConfirmer: false }])
+    expect(lot2?.liens).toEqual([{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'souhaitable', justification: 'Écart assumé par DEC-001.', livrableAttendu: null, aConfirmer: false, assumee: null }])
     const dec1 = await depot.lire('DEC-001' as never)
     expect(dec1.ok && dec1.valeur.type === 'decision' && [dec1.valeur.typeDecision, dec1.valeur.liens]).toEqual(['arbitrage', [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }]])
     const dec2 = await depot.lire('DEC-002' as never)
@@ -739,5 +739,178 @@ Corps de ${id}
     const r = await migrer(racine, horloge(), SEULEMENT_SANS_DEROGATION)
     expect(detail(r, 'DEC-009')).toEqual(['erreur:en_tete_illisible'])
     expect(await readFile(join(racine, 'decisions', 'DEC-009.md'), 'utf8')).toBe('pas un en-tête\n')
+  })
+})
+
+describe('migration : étape decideur_personne (UX-E21, LLD § 8.9)', () => {
+  const SEULE = { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'decideur_personne') }
+  const seance = (id: string, extra: string): string => `---
+id: ${id}
+type: instance
+statut: close
+type_instance: comite_investissement
+organe: null
+portefeuille: null
+date: 2026-05-21
+duree_min: 60
+membres: []
+ordre_du_jour_valide_le: null
+pack_envoye_le: null
+actions: []
+${extra}titre: Comité d'investissement
+tags: []
+cree_le: 2026-05-01
+cree_par: a.durand
+modifie_le: 2026-05-21
+modifie_par: a.durand
+liens: []
+commentaires: []
+pieces_jointes: []
+---
+`
+  const decision = (id: string, decideur: string, revue: string | null): string => `---
+id: ${id}
+type: decision
+type_decision: porte
+statut: acceptee
+decideur: ${decideur}
+type_instance: comite_dsi
+portefeuille: null
+date_decision: 2026-05-21
+genere_par: null
+valide_par: c.bernard
+trace:
+  - date: 2026-05-21
+    auteur: c.bernard
+    nature: issue
+    issue: accepte
+    de: soumise
+    vers: acceptee
+    revue: ${revue ?? 'null'}
+    motif: ''
+taches: []
+arbitrage: null
+titre: Décision ${id}
+tags: []
+cree_le: 2026-05-01
+cree_par: a.durand
+modifie_le: 2026-05-21
+modifie_par: a.durand
+liens: []
+commentaires: []
+pieces_jointes: []
+---
+Corps de ${id}
+`
+  const monter = async (): Promise<string> => {
+    const racine = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
+    nettoyages.push(() => rm(racine, { recursive: true, force: true }))
+    await mkdir(join(racine, 'decisions'), { recursive: true })
+    await mkdir(join(racine, 'instances'), { recursive: true })
+    await writeFile(join(racine, 'instances', 'INS-05.md'), seance('INS-05', 'responsable: k.leroy\n'))
+    await writeFile(join(racine, 'instances', 'INS-06.md'), seance('INS-06', ''))
+    await writeFile(join(racine, 'decisions', 'DEC-001.md'), decision('DEC-001', 'comite_dsi', 'INS-05'))
+    await writeFile(join(racine, 'decisions', 'DEC-002.md'), decision('DEC-002', 'comite_portefeuille', 'INS-06'))
+    await writeFile(join(racine, 'decisions', 'DEC-003.md'), decision('DEC-003', 'comite_dsi', null))
+    await writeFile(join(racine, 'decisions', 'DEC-004.md'), decision('DEC-004', 'c.bernard', 'INS-05'))
+    return racine
+  }
+  const lireDecision = (racine: string, id: string): Promise<string> => readFile(join(racine, 'decisions', `${id}.md`), 'utf8')
+  const detail = (r: Awaited<ReturnType<typeof migrer>>, id: string): string[] => r.entrees.filter((e) => e.id === id).map((e) => `${e.action}:${e.detail}`)
+
+  it('un code d\'instance devient le responsable de la séance où la décision a été tranchée', async () => {
+    const racine = await monter()
+    const r = await migrer(racine, horloge(), SEULE)
+    expect(detail(r, 'DEC-001')).toEqual(['modifie:decideur_vers_responsable_seance'])
+    const apres = await lireDecision(racine, 'DEC-001')
+    expect(apres).toContain('decideur: k.leroy')
+    expect(apres).not.toContain('decideur: comite_dsi')
+    expect(apres).toContain('Corps de DEC-001')
+  })
+
+  it('sans responsable de séance, ou sans séance : le décideur devient nul (« à désigner »), journalisé, le fichier reste lisible', async () => {
+    const racine = await monter()
+    const r = await migrer(racine, horloge(), SEULE)
+    expect(detail(r, 'DEC-002')).toEqual(['modifie:decideur_a_designer'])
+    expect(detail(r, 'DEC-003')).toEqual(['modifie:decideur_a_designer'])
+    for (const id of ['DEC-002', 'DEC-003']) {
+      const lu = analyser(await lireDecision(racine, id))
+      expect(lu.ok && lu.valeur.type === 'decision' && lu.valeur.decideur).toBeNull()
+    }
+  })
+
+  it('un autre texte est gardé comme texte libre', async () => {
+    const racine = await monter()
+    const avant = await lireDecision(racine, 'DEC-004')
+    const r = await migrer(racine, horloge(), SEULE)
+    expect(detail(r, 'DEC-004')).toEqual([])
+    expect(await lireDecision(racine, 'DEC-004')).toBe(avant)
+  })
+
+  it('idempotente : un second passage ne réécrit rien (un décideur nul n’est plus un code d’instance)', async () => {
+    const racine = await monter()
+    await migrer(racine, horloge(), SEULE)
+    const fichiers = await Promise.all(['DEC-001', 'DEC-002', 'DEC-003', 'DEC-004'].map((id) => lireDecision(racine, id)))
+    const second = await migrer(racine, horloge(), SEULE)
+    expect(second.resume.modifie).toBe(0)
+    expect(detail(second, 'DEC-001')).toEqual([])
+    expect(await Promise.all(['DEC-001', 'DEC-002', 'DEC-003', 'DEC-004'].map((id) => lireDecision(racine, id)))).toEqual(fichiers)
+  })
+
+  it('à blanc : rien n\'est écrit', async () => {
+    const racine = await monter()
+    const avant = await lireDecision(racine, 'DEC-001')
+    const r = await migrer(racine, horloge(), { ...SEULE, aBlanc: true })
+    expect(detail(r, 'DEC-001')).toEqual(['modifie:decideur_vers_responsable_seance'])
+    expect(await lireDecision(racine, 'DEC-001')).toBe(avant)
+    expect(r.fichierJournal).toBeNull()
+  })
+})
+
+describe('migration : étape options_decision (UX-E29)', () => {
+  const SEULE = { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'options_decision') }
+  const DECISION = `---
+id: DEC-001
+type: decision
+type_decision: arbitrage
+statut: brouillon
+titre: Arbitrage
+tags: []
+cree_le: 2026-11-20
+cree_par: a.durand
+modifie_le: 2026-11-28
+modifie_par: a.durand
+liens: []
+arbitrage:
+  nature: dependance_non_tenue
+  ecart_jours: 45
+  options:
+    - code: decaler
+      initiative: INI-001
+      jours: 45
+    - code: assumer
+      initiative: null
+      jours: null
+---
+Corps
+`
+  const dossier = async (): Promise<string> => {
+    const racine = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
+    nettoyages.push(() => rm(racine, { recursive: true, force: true }))
+    await mkdir(join(racine, 'decisions'), { recursive: true })
+    await writeFile(join(racine, 'decisions', 'DEC-001.md'), DECISION)
+    return racine
+  }
+  it('convertit arbitrage.options en options structurées, idempotente, rien à blanc', async () => {
+    const racine = await dossier()
+    const blanc = await migrer(racine, horloge(), { ...SEULE, aBlanc: true })
+    expect(blanc.entrees).toEqual([{ etape: 'options_decision', id: 'DEC-001', action: 'modifie', detail: 'options:2' }])
+    expect(await readFile(join(racine, 'decisions', 'DEC-001.md'), 'utf8')).toBe(DECISION)
+    await migrer(racine, horloge(), SEULE)
+    const apres = analyser(await readFile(join(racine, 'decisions', 'DEC-001.md'), 'utf8'))
+    expect(apres.ok && apres.valeur.type === 'decision' && apres.valeur.options.map((o) => [o.id, o.titre, o.effet?.code, o.origine])).toEqual([['O1', 'Décaler INI-001', 'decaler', 'calcul'], ['O2', 'Assumer l\'écart', 'assumer', 'calcul']])
+    expect(apres.ok && apres.valeur.type === 'decision' && apres.valeur.arbitrage?.options).toEqual([])
+    const seconde = await migrer(racine, horloge(), SEULE)
+    expect(seconde.entrees).toEqual([])
   })
 })

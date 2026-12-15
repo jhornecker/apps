@@ -1,68 +1,68 @@
 <script setup lang="ts">
-import { useApiNotation } from '~/api/notation'
 import { useI18n } from 'vue-i18n'
-import BoutonGeste from '~/components/notation/BoutonGeste.vue'
-import { useEnvoi } from '~/composables/useEnvoi'
+import type { AvisGeneralApi, RevueOngletApi } from '~/api/adequation.types'
 import { useFormat } from '~/composables/useFormat'
 import { useSignalRevue } from '~/composables/useSignalRevue'
-import type { Geste, NotationApplication, SignalEcran } from '~/utils/notation'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 
-/** Bloc « À revoir » (maquette 06) : signaux rendus par le serveur, revue planifiée, geste « Marquer comme revue ». Un signal, jamais un blocage. */
-const props = defineProps<{ application: string; revue: NotationApplication['revue']; signaux: readonly SignalEcran[]; horizonMois: number; geste: Geste }>()
-const emit = defineEmits<{ change: [] }>()
+/**
+ * Mise à jour d'un onglet d'adéquation (UX-E19) : date de la dernière mise à jour, prochaine mise à jour conseillée et signaux « à revoir », tous rendus par le serveur.
+ * Mettre à jour, c'est enregistrer l'onglet avec son avis général ; « Marquer comme revue » confirme l'onglet tel quel (revu sans changement, qui et quand), sans toucher aux notes. Un signal, jamais un blocage.
+ */
+defineProps<{ revue: RevueOngletApi; avis: AvisGeneralApi | null; noms?: NomsApi | undefined; peutMarquer?: boolean; occupe?: boolean; erreur?: string }>()
+const emit = defineEmits<{ marquer: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApiNotation()
-const { envoi, erreur, executer } = useEnvoi()
 const { texteSignal: texte } = useSignalRevue()
-const marquer = async (): Promise<void> => {
-  if (await executer(() => api.marquerNotationRevue({ id: props.application }))) emit('change')
-}
 </script>
 
 <template>
-  <Carte :titre="t('notation.revue.titre')">
-    <template #action>
-      <small class="sous">{{ t('notation.revue.sous') }}</small>
-    </template>
+  <Carte :titre="t('adequation.maj.titre')">
     <div class="corps">
-      <p
-        v-if="signaux.length > 0"
-        class="evenements"
-      >
-        <b>{{ t('notation.revue.sur_evenement') }}</b> :
-        <span
-          v-for="s in signaux"
-          :key="`${s.motif}-${s.ref}`"
-          class="signal"
-        >{{ texte(s) }}</span>
-      </p>
-      <p v-else-if="!revue.aRevoir">
-        {{ t('notation.revue.aucun') }}
-      </p>
-      <p>
-        <b>{{ t('notation.revue.planifiee') }}</b> :
-        {{ revue.revueLe ? t('notation.revue.planifiee_texte', { le: date(revue.revueLe), prochaine: date(revue.prochaineRevue) }) : t('notation.revue.planifiee_jamais') }}
-      </p>
+      <dl class="maj">
+        <dt>{{ t('adequation.maj.derniere') }}</dt>
+        <dd>
+          <b>{{ revue.revueLe ? date(revue.revueLe) : t('adequation.maj.jamais') }}</b>
+          <small v-if="revue.sansChangement">{{ t('adequation.maj.sans_changement', { nom: nomAffiche(noms, revue.sansChangement.par), le: date(revue.sansChangement.le) }) }}</small>
+          <small v-else-if="revue.revueLe && avis">{{ t('adequation.maj.par', { nom: nomAffiche(noms, avis.par) }) }}</small>
+        </dd>
+        <dt>{{ t('adequation.maj.prochaine') }}</dt>
+        <dd><b>{{ revue.prochaineRevue ? date(revue.prochaineRevue) : '—' }}</b></dd>
+      </dl>
       <p class="discret">
-        {{ t('notation.revue.autres', { mois: horizonMois }) }}
+        {{ t('adequation.maj.annuelle') }}
       </p>
-      <BoutonGeste
-        :geste="geste"
-        :libelle="t('notation.revue.marquer')"
-        :occupe="envoi"
-        petit
-        @clic="marquer"
-      />
-      <MessageErreur :message="erreur" />
+      <p
+        v-for="s in revue.aRevoir ? revue.motifs : []"
+        :key="`${s.motif}-${s.ref}`"
+        class="signal-pastille"
+      >
+        <Pill
+          :libelle="t('adequation.maj.a_revoir')"
+          couleur="attente"
+        /> {{ texte(s) }}
+      </p>
+      <button
+        v-if="peutMarquer"
+        type="button"
+        class="bouton"
+        :disabled="occupe"
+        @click="emit('marquer')"
+      >
+        {{ t('adequation.maj.marquer') }}
+      </button>
+      <MessageErreur :message="erreur ?? ''" />
     </div>
   </Carte>
 </template>
 
 <style scoped>
-.sous { color: var(--texte-secondaire); font-size: 0.85rem; }
 .corps { display: grid; gap: 0.5rem; justify-items: start; font-size: 0.85rem; }
 .corps p { margin: 0; }
-.signal { display: block; }
 .discret { color: var(--texte-secondaire); }
+.maj { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0; width: 100%; }
+.maj dt { color: var(--texte); }
+.maj dd { margin: 0; text-align: right; display: grid; }
+.maj dd small { color: var(--texte-secondaire); }
+.signal-pastille { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 </style>

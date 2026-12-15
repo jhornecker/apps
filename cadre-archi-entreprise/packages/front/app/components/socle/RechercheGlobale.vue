@@ -109,7 +109,7 @@ const sortie = (e: FocusEvent): void => {
             tabindex="-1"
             @click="ouvert = false; vider()"
           >
-            <span class="id">{{ r.id }}</span>
+            <span class="id">{{ r.code ?? r.id }}</span>
             <span class="titre">{{ r.titre }}</span>
             <Pill
               :type="r.type"
@@ -123,7 +123,7 @@ const sortie = (e: FocusEvent): void => {
 </template>
 
 <style scoped>
-.recherche { position: relative; width: min(28rem, 100%); }
+.recherche { position: relative; width: min(28rem, 100%); flex: 0 100 28rem; min-width: 8rem; }
 .champ { display: block; }
 input {
   font: inherit;

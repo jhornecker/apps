@@ -78,7 +78,7 @@ const poser = (s: EcranSeuilsApi['seuils']): void => {
   message.value = ''
   saisie.value = saisieDe(s)
 }
-const PRIORITE = ['adequationMax', 'utilisateursHaute', 'utilisateursMoyenne'] as const
+const PRIORITE = ['adequationMax'] as const
 const REVUE = ['delaiRevueMois', 'horizonFinSupportMois'] as const
 const defaut = (c: CleNumerique): number => {
   const df = ecran.value?.defauts
@@ -206,7 +206,10 @@ const defaut = (c: CleNumerique): number => {
     </div>
     <div class="colonne">
       <EffetSeuils :apercu="apercu" />
-      <HistoriqueSeuils :historique="ecran.historique" />
+      <HistoriqueSeuils
+        :historique="ecran.historique"
+        :noms="ecran.noms"
+      />
       <p class="aide">
         {{ t('parametrage.seuils.reserve') }}
       </p>

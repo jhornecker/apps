@@ -1,3 +1,5 @@
+import { traduireAncienChemin } from '../../api/src/anciens-chemins.ts'
+import { CHEMINS, requeteDeCommande } from '../../api/src/chemins.ts'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -17,7 +19,7 @@ import { stringify } from 'yaml'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
 import { SortieAgenda, SortieEcheancesInstances, SortieEquipes, SortieFlashProfil } from '../../api/src/sorties.ts'
-import { LectureRoadmap } from '../../application/src/index.ts'
+import { LectureRoadmap, LectureTjm } from '../../application/src/index.ts'
 import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerAnnuaireMaquette } from '../src/donnees-utilisateurs.ts'
@@ -26,7 +28,7 @@ import { genererSeedsTemporaires } from '../../api/tests/seeds-generes.ts'
 
 type Reponse = { statut: number; corps: unknown }
 type RoleJoue = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
-type Joueur = (methode: 'GET' | 'POST' | 'PUT', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
+type Joueur = (methode: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
 
 /** Le paramétrage des portefeuilles de la maquette est le fichier des seeds : le vrai serveur le lit tel quel. */
 const FICHIER_PORTEFEUILLES = join(await genererSeedsTemporaires(), 'parametrage', 'portefeuilles.yaml')
@@ -83,7 +85,7 @@ const creerVraiServeur = async (equipes = false) => {
       depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), visites: new JournalVisitesFichiers(racine), ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
+      portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), visites: new JournalVisitesFichiers(racine), ecrivainPortefeuilles: portefeuilles, ecrivainTjm: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
       ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
       // Les noms viennent de l'annuaire, comme dans la maquette (un seul registre de personnes).
       nomsPersonnes: new NomsPersonnesAnnuaire(creerAnnuaireMaquette(), new CorrespondancePersonnesMemoire()),
@@ -93,7 +95,13 @@ const creerVraiServeur = async (equipes = false) => {
 }
 const vraiServeur = async (equipes = false): Promise<Joueur> => {
   const serveur = await creerVraiServeur(equipes)
-  return async (methode, chemin, corps, role = 'architecte') => {
+  return async (methodeDemandee, cheminDemande, corpsDemande, role = 'architecte') => {
+    // Le scénario parle par nom de commande (`POST /commandes/<nom>`) : le vrai serveur la reçoit sur son chemin par ressource.
+    const nom = methodeDemandee === 'POST' && cheminDemande.startsWith('/commandes/') ? cheminDemande.slice('/commandes/'.length) : ''
+    const c = nom in CHEMINS ? requeteDeCommande(nom, corpsDemande) : undefined
+    const methode = c?.methode ?? methodeDemandee
+    const chemin = c?.url ?? cheminDemande
+    const corps = c === undefined ? corpsDemande : c.corps
     const r = await serveur.inject({ method: methode, url: chemin, headers: { authorization: `Bearer ${JETONS[role].jeton}` }, ...(corps === undefined ? {} : { payload: corps as object }) })
     return { statut: r.statusCode, corps: r.json() }
   }
@@ -304,6 +312,56 @@ const scenarioEquipes = async (jouer: Joueur): Promise<Record<string, Reponse>> 
   return reponses
 }
 
+/**
+ * TJM interne et externe du Paramétrage (UX-E34) : lecture des trois niveaux, écritures (global, portefeuille, équipe), refus (borne, aucun champ, code inconnu, rôle) et
+ * valorisation. Les deux serveurs partent du même jeu fictif : les corps se comparent en entier, aussi après les écritures (valeurs résolues et origine).
+ */
+const scenarioTjm = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
+  const reponses: Record<string, Reponse> = {}
+  // Le faux serveur joue le scénario d'initialisation de la maquette (équipes d'exemple) que le vrai ignore : les lectures se comparent sur le global, les portefeuilles,
+  // le droit et l'équipe du scénario ; les équipes d'exemple et le compte de leurs surcharges sont propres au faux.
+  const lectureTjm = async (role?: RoleJoue): Promise<Reponse> => {
+    const r = await jouer('GET', '/daily-rates', undefined, role)
+    const c = r.corps as { global?: unknown; portefeuilles?: unknown; modifiable?: unknown; equipes?: { code: string }[]; surcharges?: { portefeuilles?: unknown } } | null
+    if (r.statut !== 200 || c === null) return r
+    return { statut: r.statut, corps: { global: c.global, portefeuilles: c.portefeuilles, modifiable: c.modifiable, surchargesPortefeuilles: c.surcharges?.portefeuilles, equipe: c.equipes?.find((e) => e.code === 'equipe_tjm') ?? null } }
+  }
+  reponses['lire'] = await lectureTjm()
+  reponses['lire_lecteur'] = await lectureTjm('lecteur')
+  reponses['global'] = await cmd('definirTjmGlobal', { interne: 710, externe: 830 })
+  reponses['global_zero'] = await cmd('definirTjmGlobal', { interne: 0 })
+  reponses['global_decimal'] = await cmd('definirTjmGlobal', { externe: 12.5 })
+  reponses['global_vide'] = await cmd('definirTjmGlobal', {})
+  reponses['global_champ_inconnu'] = await cmd('definirTjmGlobal', { moyen: 700 })
+  reponses['global_lecteur'] = await cmd('definirTjmGlobal', { interne: 700 }, 'lecteur')
+  reponses['global_porteur'] = await cmd('definirTjmGlobal', { interne: 700 }, 'porteur')
+  reponses['portefeuille'] = await cmd('definirTjmPortefeuille', { code: 'digital', interne: 560, externe: 700 })
+  reponses['portefeuille_herite'] = await cmd('definirTjmPortefeuille', { code: 'finance', interne: null })
+  reponses['portefeuille_inconnu'] = await cmd('definirTjmPortefeuille', { code: 'inconnu', interne: 560 })
+  reponses['portefeuille_vide'] = await cmd('definirTjmPortefeuille', { code: 'digital' })
+  reponses['portefeuille_borne'] = await cmd('definirTjmPortefeuille', { code: 'digital', interne: 100_000 })
+  reponses['portefeuille_lecteur'] = await cmd('definirTjmPortefeuille', { code: 'digital', interne: 560 }, 'lecteur')
+  // L'équipe est créée par la commande existante, puis son TJM s'écrit par le code retourné (ce que fait la fenêtre du front).
+  const creee = await cmd('creerEquipe', { libelle: 'Équipe TJM', portefeuille: 'digital', personnes: 3 })
+  reponses['equipe_creee'] = { statut: creee.statut, corps: (creee.corps as { code?: unknown } | null)?.code ?? null }
+  reponses['equipe'] = await cmd('definirTjmEquipe', { code: 'equipe_tjm', interne: 500, externe: 610 })
+  reponses['equipe_inconnue'] = await cmd('definirTjmEquipe', { code: 'inconnue', interne: 500 })
+  reponses['equipe_lecteur'] = await cmd('definirTjmEquipe', { code: 'equipe_tjm', interne: 500 }, 'lecteur')
+  reponses['relire'] = await lectureTjm()
+  reponses['relire_lecteur'] = await lectureTjm('lecteur')
+  const complete = await jouer('GET', '/daily-rates')
+  reponses['valoriser_global'] = await jouer('GET', '/daily-rates/valuation?jours=120&nature=interne')
+  reponses['valoriser_portefeuille'] = await jouer('GET', '/daily-rates/valuation?jours=120&nature=externe&portefeuille=digital')
+  reponses['valoriser_equipe'] = await jouer('GET', '/daily-rates/valuation?jours=40.5&nature=interne&equipe=equipe_tjm', undefined, 'lecteur')
+  reponses['valoriser_portefeuille_inconnu'] = await jouer('GET', '/daily-rates/valuation?jours=1&nature=interne&portefeuille=inconnu')
+  reponses['valoriser_jours_zero'] = await jouer('GET', '/daily-rates/valuation?jours=0&nature=interne')
+  reponses['valoriser_nature_inconnue'] = await jouer('GET', '/daily-rates/valuation?jours=5&nature=sous-traitant')
+  // La forme seule, contre le contrat de la sortie.
+  reponses['forme_lecture'] = { statut: LectureTjm.safeParse(complete.corps).success ? 200 : 500, corps: null }
+  return reponses
+}
+
 /** Matrice des gaps : colonnes, portée et filtres sont validés par le vrai code des deux côtés ; les refus se comparent tels quels, les lectures réussies par leur statut seul (les jeux diffèrent). */
 const scenarioGaps = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
   const reponses: Record<string, Reponse> = {}
@@ -352,6 +410,103 @@ const normaliser = (x: unknown): unknown => {
   return x
 }
 
+/**
+ * Éditeur de graphe C1/C2 (UX-E22-F05) : lire, enregistrer l'actuel puis la cible avec leur révision, conflit de version, écart servi, retrait de la cible,
+ * mise en page proposée (sans assistant : mise en page classique), refus. Joué sur INI-008 (aucun schéma des deux côtés) ; les dates et les pièces jointes,
+ * propres à l'horloge et au stockage de chaque serveur, sont neutralisées.
+ */
+const scenarioEditeurSchema = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const chemin = (ini: string): string => `/initiatives/${ini}/schemas/c2`
+  const boite = (cle: string, nom: string, type: string, application: string | null, technologies: string, x: number | null, y: number | null) => ({ cle, nom, type, description: '', application, technologies, x, y })
+  const actuel = {
+    elements: [boite('client', 'Client', 'personne', null, '', 40, 100), boite('web', 'Portail web', 'application', 'APP-002', '', 410, 40), boite('base', 'Base', 'base', null, 'PostgreSQL', 410, 300)],
+    relations: [
+      { de: 'client', vers: 'web', libelle: 'Commande', technologie: 'HTTPS', mode: null },
+      { de: 'web', vers: 'base', libelle: 'Lit et écrit', technologie: 'JDBC', mode: 'api_synchrone' },
+      { de: 'web', vers: 'web', libelle: 'Rejeu', technologie: '', mode: 'evenement' },
+      { de: 'web', vers: 'web', libelle: 'Rejeu', technologie: '', mode: 'evenement' },
+    ],
+  }
+  const cible = { elements: [...actuel.elements.slice(0, 2), boite('cache', 'Cache', 'base', null, 'Redis', 410, 300)], relations: [actuel.relations[0], { de: 'web', vers: 'cache', libelle: 'Met en cache', technologie: 'Redis', mode: 'batch' }] }
+  const sansPieces = (r: Reponse): Reponse => ({ statut: r.statut, corps: r.statut === 200 ? { ...(r.corps as object), pieces: (r.corps as { pieces: unknown[] }).pieces.length } : r.corps })
+  const lu = (r: Reponse): Reponse => {
+    const c = r.corps as { schema: Record<string, unknown> | null }
+    if (r.statut !== 200 || c.schema === null) return r
+    const { pptx, fichierSource, ...reste } = c.schema
+    return { statut: r.statut, corps: { schema: { ...reste, pptx: pptx !== null, fichierSource: typeof fichierSource } } }
+  }
+  const reponses: Record<string, Reponse> = {}
+  reponses['lire_vide'] = await jouer('GET', chemin('INI-008'))
+  reponses['lire_niveau_inconnu'] = await jouer('GET', '/initiatives/INI-008/schemas/c9')
+  reponses['enregistrer_actuel'] = sansPieces(await jouer('PATCH', chemin('INI-008'), { face: 'actuel', revision: 0, contenu: actuel }))
+  reponses['lire_apres_actuel'] = lu(await jouer('GET', chemin('INI-008')))
+  reponses['enregistrer_conflit'] = await jouer('PATCH', chemin('INI-008'), { face: 'actuel', revision: 0, contenu: actuel })
+  reponses['enregistrer_cible'] = sansPieces(await jouer('PATCH', chemin('INI-008'), { face: 'cible', revision: 0, contenu: cible }))
+  reponses['lire_avec_cible'] = lu(await jouer('GET', chemin('INI-008')))
+  reponses['cible_sans_actuel'] = await jouer('PATCH', chemin('INI-009'), { face: 'cible', revision: 0, contenu: cible })
+  reponses['application_inconnue'] = await jouer('PATCH', chemin('INI-009'), { face: 'actuel', revision: 0, contenu: { ...actuel, elements: [boite('web', 'Portail', 'application', 'APP-999', '', 10, 10)], relations: [] } })
+  reponses['flux_vers_boite_absente'] = await jouer('PATCH', chemin('INI-009'), { face: 'actuel', revision: 0, contenu: { ...actuel, relations: [{ de: 'web', vers: 'absente', libelle: 'x', technologie: '', mode: null }] } })
+  reponses['mode_inconnu'] = await jouer('PATCH', chemin('INI-009'), { face: 'actuel', revision: 0, contenu: { ...actuel, relations: [{ de: 'web', vers: 'base', libelle: 'x', technologie: '', mode: 'synchrone' }] } })
+  reponses['lecteur_refuse_enregistrer'] = await jouer('PATCH', chemin('INI-008'), { face: 'actuel', revision: 1, contenu: actuel }, 'lecteur')
+  reponses['lecteur_lit'] = lu(await jouer('GET', chemin('INI-008'), undefined, 'lecteur'))
+  reponses['proposer'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: actuel, consigne: 'Flux de gauche à droite' })
+  reponses['proposer_autre'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: actuel, precedente: [{ cle: 'client', x: 40, y: 100 }] })
+  reponses['proposer_contenu_invalide'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: { elements: [], relations: [] } })
+  reponses['lecteur_refuse_proposer'] = await jouer('POST', `${chemin('INI-008')}/propose-layout`, { contenu: actuel }, 'lecteur')
+  // Importer une image ou une diapo : refus identiques (droit, niveau, initiative, entrée). Le succès et le refus « assistant inactif » diffèrent par construction :
+  // la maquette tourne sur un assistant simulé (voir `import-simule.ts`), le vrai serveur de ce test n'en a pas.
+  const PNG = 'iVBORw0KGgoBAg=='
+  reponses['import_lecteur_refuse'] = await jouer('POST', `${chemin('INI-008')}/rebuild-from-file`, { fichier: PNG }, 'lecteur')
+  reponses['import_initiative_inconnue'] = await jouer('POST', `${chemin('INI-099')}/rebuild-from-file`, { fichier: PNG })
+  reponses['import_niveau_inconnu'] = await jouer('POST', '/initiatives/INI-008/schemas/c9/rebuild-from-file', { fichier: PNG })
+  reponses['import_entree_invalide'] = await jouer('POST', `${chemin('INI-008')}/rebuild-from-file`, { fichier: PNG, extra: 1 })
+  reponses['import_consigne_trop_longue'] = await jouer('POST', `${chemin('INI-008')}/rebuild-from-file`, { fichier: PNG, consigne: 'x'.repeat(501) })
+  reponses['lecteur_refuse_retirer'] = await jouer('DELETE', `${chemin('INI-008')}/target`, undefined, 'lecteur')
+  reponses['retirer_cible'] = await jouer('DELETE', `${chemin('INI-008')}/target`)
+  reponses['lire_sans_cible'] = lu(await jouer('GET', chemin('INI-008')))
+  return JSON.parse(JSON.stringify(reponses).replaceAll(/\d{4}-\d{2}-\d{2}/g, '<date>').replaceAll(/documents\/INI-\d+\/\d+\.md/g, '<chemin>')) as Record<string, Reponse>
+}
+
+/**
+ * Schéma propre à une application (UX-E22-F08) : lu avec l'onglet technique (`graphe.propres`), enregistré avec sa révision, conflit de version, refus,
+ * mise en page proposée (sans assistant : classique) et refus de l'import. Joué sur APP-002 ; dates neutralisées.
+ */
+const scenarioSchemaApplication = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const lire = async (role?: RoleJoue): Promise<Reponse> => {
+    const r = await jouer('GET', '/applications/APP-002/adequacy/technical', undefined, role)
+    if (r.statut !== 200) return r
+    const c = r.corps as { graphe: { propres: unknown }; gestes: { schema: unknown } }
+    return { statut: r.statut, corps: { propres: c.graphe.propres, geste: c.gestes.schema } }
+  }
+  const chemin = '/applications/APP-002/schemas/c2'
+  const boite = (cle: string, nom: string, type: string, x: number) => ({ cle, nom, type, description: '', application: null, technologies: '', x, y: 40 })
+  const contenu = {
+    elements: [boite('client', 'Client', 'personne', 40), boite('portail', 'Portail', 'application', 300), boite('base', 'Base', 'base', 560)],
+    relations: [{ de: 'client', vers: 'portail', libelle: 'Commande', technologie: 'HTTPS', mode: 'utilisation' }, { de: 'portail', vers: 'base', libelle: 'Lit', technologie: '', mode: null }],
+  }
+  const PNG = 'iVBORw0KGgoBAg=='
+  const reponses: Record<string, Reponse> = {}
+  reponses['lire_avant'] = await lire()
+  reponses['lecteur_lit_avant'] = await lire('lecteur')
+  reponses['enregistrer'] = await jouer('PATCH', chemin, { revision: 0, contenu })
+  reponses['enregistrer_conflit'] = await jouer('PATCH', chemin, { revision: 0, contenu })
+  reponses['lire_apres'] = await lire()
+  reponses['lecteur_lit_apres'] = await lire('lecteur')
+  reponses['lecteur_refuse_enregistrer'] = await jouer('PATCH', chemin, { revision: 1, contenu }, 'lecteur')
+  reponses['contenu_invalide'] = await jouer('PATCH', chemin, { revision: 1, contenu: { elements: [boite('client', 'Client', 'personne', 40)], relations: [] } })
+  reponses['application_inconnue'] = await jouer('PATCH', '/applications/APP-999/schemas/c2', { revision: 0, contenu })
+  reponses['niveau_inconnu'] = await jouer('PATCH', '/applications/APP-002/schemas/c9', { revision: 0, contenu })
+  reponses['entree_invalide'] = await jouer('PATCH', chemin, { revision: 1, contenu, face: 'cible' })
+  reponses['proposer'] = await jouer('POST', `${chemin}/propose-layout`, { contenu, consigne: 'De gauche à droite' })
+  reponses['lecteur_refuse_proposer'] = await jouer('POST', `${chemin}/propose-layout`, { contenu }, 'lecteur')
+  reponses['import_lecteur_refuse'] = await jouer('POST', `${chemin}/rebuild-from-file`, { fichier: PNG }, 'lecteur')
+  reponses['import_application_inconnue'] = await jouer('POST', '/applications/APP-999/schemas/c2/rebuild-from-file', { fichier: PNG })
+  reponses['import_entree_invalide'] = await jouer('POST', `${chemin}/rebuild-from-file`, { fichier: PNG, extra: 1 })
+  reponses['enregistrer_suivant'] = await jouer('PATCH', chemin, { revision: 1, contenu: { ...contenu, relations: [] } })
+  reponses['lire_fin'] = await lire()
+  return JSON.parse(JSON.stringify(reponses).replaceAll(/\d{4}-\d{2}-\d{2}/g, '<date>')) as Record<string, Reponse>
+}
+
 describe('concordance du faux serveur de la maquette et du vrai serveur', () => {
   it('mêmes refus pour les écritures des écrans Initiatives et Lots', async () => {
     const faux = await scenarioInitiatives(fauxServeur())
@@ -369,6 +524,69 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['dependance_sur_soi_initiative']?.statut).toBe(422)
     expect(vrai['relire_fiche']?.statut).toBe(200)
     expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(2)
+  })
+
+  it('éditeur de graphe C1/C2 : mêmes lectures, mêmes enregistrements (actuel, cible), même conflit de version, mêmes refus et même mise en page proposée', async () => {
+    const faux = await scenarioEditeurSchema(fauxServeur())
+    const vrai = await scenarioEditeurSchema(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    expect(vrai['lire_vide']).toMatchObject({ statut: 200, corps: { schema: null } })
+    expect(vrai['enregistrer_actuel']).toMatchObject({ statut: 200, corps: { revision: 1 } })
+    const apres = (vrai['lire_apres_actuel']?.corps as { schema: { revision: number; cible: unknown; ecart: unknown; source: { elements: { x: number }[] } } }).schema
+    expect(apres).toMatchObject({ revision: 1, cible: null, ecart: null })
+    expect(apres.source.elements[1]?.x).toBe(410)
+    expect(vrai['enregistrer_conflit']).toMatchObject({ statut: 409, corps: { erreur: { code: 'conflit_version', revision: 1 } } })
+    expect(vrai['enregistrer_cible']).toMatchObject({ statut: 200, corps: { revision: 1 } })
+    const avecCible = (vrai['lire_avec_cible']?.corps as { schema: { cible: { revision: number }; ecart: { boitesAjoutees: { nom: string }[]; boitesRetirees: { nom: string }[] } } }).schema
+    expect(avecCible.cible.revision).toBe(1)
+    expect(avecCible.ecart.boitesAjoutees.map((b) => b.nom)).toEqual(['Cache'])
+    expect(avecCible.ecart.boitesRetirees.map((b) => b.nom)).toEqual(['Base'])
+    expect(vrai['cible_sans_actuel']).toMatchObject({ statut: 400, corps: { erreur: { code: 'validation', detail: 'schema_absent' } } })
+    expect(vrai['application_inconnue']).toMatchObject({ statut: 400, corps: { erreur: { detail: 'application_inconnue' } } })
+    expect(vrai['mode_inconnu']?.statut).toBe(400)
+    expect(vrai['lecteur_refuse_enregistrer']?.statut).toBe(403)
+    expect(vrai['proposer']).toMatchObject({ statut: 200, corps: { degrade: true } })
+    expect(vrai['proposer_contenu_invalide']?.statut).toBe(400)
+    expect(vrai['lire_sans_cible']?.corps).toMatchObject({ schema: { cible: null, ecart: null } })
+  })
+
+  it('schémas C1/C2 de la fiche application (UX-E22-F06) : mêmes boîtes liées, mêmes technologies, mêmes modes et même disposition sur les deux serveurs', async () => {
+    const lire = async (jouer: Joueur): Promise<Reponse> => jouer('GET', '/applications/APP-002/adequacy/technical')
+    const faux = await lire(fauxServeur())
+    const vrai = await lire(await vraiServeur())
+    expect(vrai.statut).toBe(200)
+    const schemas = (r: Reponse) => (r.corps as { graphe: { schemas: { c1: { noeuds: { cle: string; application: string | null; technologies: string }[]; liens: { mode: string | null }[] } | null; c2: unknown } } }).graphe.schemas
+    expect(faux.statut).toBe(200)
+    expect(normaliser(schemas(faux))).toEqual(normaliser(schemas(vrai)))
+    const c1 = schemas(vrai).c1
+    expect(c1?.noeuds.find((n) => n.application === 'APP-002')?.technologies).toBe('vue · node · postgresql')
+    expect(c1?.noeuds.filter((n) => n.application !== null).length).toBeGreaterThanOrEqual(2)
+    expect(c1?.liens.some((l) => l.mode !== null)).toBe(true)
+  })
+
+  it('schéma propre à une application (UX-E22-F08) : mêmes lectures, même enregistrement, même conflit, mêmes refus, même mise en page proposée', async () => {
+    const faux = await scenarioSchemaApplication(fauxServeur())
+    const vrai = await scenarioSchemaApplication(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    expect(vrai['lire_avant']).toMatchObject({ statut: 200, corps: { propres: { c1: null, c2: null }, geste: { permis: true } } })
+    expect(vrai['lecteur_lit_avant']).toMatchObject({ statut: 200, corps: { geste: { permis: false } } })
+    expect(vrai['enregistrer']).toMatchObject({ statut: 200, corps: { revision: 1, source: { origine: 'manuel', genese: { origine: 'faits' } } } })
+    expect(vrai['enregistrer_conflit']).toMatchObject({ statut: 409, corps: { erreur: { code: 'conflit_version', revision: 1 } } })
+    expect(vrai['lire_apres']).toMatchObject({ statut: 200, corps: { propres: { c1: null, c2: { revision: 1, fluxAbsents: [] } } } })
+    expect(vrai['lecteur_lit_apres']).toMatchObject({ statut: 200, corps: { propres: { c2: { revision: 1 } } } })
+    expect(vrai['lecteur_refuse_enregistrer']?.statut).toBe(403)
+    expect(vrai['contenu_invalide']?.statut).toBe(400)
+    expect(vrai['application_inconnue']?.statut).toBe(404)
+    expect(vrai['niveau_inconnu']?.statut).toBe(400)
+    expect(vrai['entree_invalide']?.statut).toBe(400)
+    expect(vrai['proposer']).toMatchObject({ statut: 200, corps: { degrade: true } })
+    expect(vrai['lecteur_refuse_proposer']?.statut).toBe(403)
+    expect(vrai['import_lecteur_refuse']?.statut).toBe(403)
+    expect(vrai['import_application_inconnue']?.statut).toBe(404)
+    expect(vrai['enregistrer_suivant']).toMatchObject({ statut: 200, corps: { revision: 2 } })
+    expect(vrai['lire_fin']).toMatchObject({ corps: { propres: { c2: { revision: 2, derniereVersion: { genese: { origine: 'faits' }, origine: 'manuel' } } } } })
   })
 
   it('même statut d\'orpheline fourni par le serveur sur la fiche d\'une capacité, avant et après rattachement', async () => {
@@ -426,6 +644,29 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['rattacher_texte_deja_reconnu']?.statut).toBe(400)
     expect(vrai['forme_equipes']?.statut).toBe(200)
     expect(vrai['forme_roadmap']?.statut).toBe(200)
+  })
+
+  it('mêmes lectures, mêmes écritures et mêmes refus pour les TJM du Paramétrage (global, portefeuille, équipe, valorisation)', async () => {
+    const faux = await scenarioTjm(fauxServeur())
+    const vrai = await scenarioTjm(await vraiServeur(true))
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    expect(vrai['lire']?.statut).toBe(200)
+    expect(vrai['lire']?.corps).toMatchObject({ modifiable: true })
+    expect(vrai['lire_lecteur']?.corps).toMatchObject({ modifiable: false })
+    expect(vrai['global']?.statut).toBe(200)
+    expect(vrai['global_zero']?.statut).toBe(400)
+    expect(vrai['global_vide']).toMatchObject({ statut: 400, corps: { erreur: { detail: 'aucun_champ' } } })
+    expect(vrai['global_lecteur']?.statut).toBe(403)
+    expect(vrai['global_porteur']?.statut).toBe(403)
+    expect(vrai['portefeuille']?.statut).toBe(200)
+    expect(vrai['portefeuille_inconnu']?.statut).toBe(404)
+    expect(vrai['equipe']?.statut).toBe(200)
+    expect(vrai['equipe_inconnue']?.statut).toBe(404)
+    expect(vrai['relire']?.corps).toMatchObject({ global: { interne: 710, externe: 830 }, equipe: { propre: { interne: 500, externe: 610 } } })
+    expect(vrai['valoriser_equipe']?.corps).toMatchObject({ montant: 20_250, tjm: { valeur: 500, origine: 'equipe' } })
+    expect(vrai['valoriser_portefeuille_inconnu']?.statut).toBe(400)
+    expect(vrai['forme_lecture']?.statut).toBe(200)
   })
 
   it('mêmes refus et mêmes droits pour la portée de la matrice des adhérences', async () => {
@@ -616,7 +857,7 @@ const formeDe = (vrai: unknown): z.ZodType => {
   return vrai === null ? z.null() : z.custom((x) => typeof x === typeof vrai)
 }
 const ROUTES_SOCLE: Socle[] = [
-  { methode: 'GET', chemin: '/api/moi', schema: formeDe },
+  { methode: 'GET', chemin: '/api/me', schema: formeDe },
   { methode: 'GET', chemin: '/api/chat/etat', schema: formeDe },
   // BFF du front : le vrai serveur de l'API ne les porte pas ; leur contrat est celui que lit le front (`utils/session.ts`, `useSession`).
   { methode: 'GET', chemin: '/auth/session', schema: () => z.object({ connecte: z.boolean(), csrf: z.string(), utilisateur: z.object({ nom: z.string() }) }).strict() },
@@ -677,14 +918,20 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien', 'POST /api/commandes/analyserJeuDonnees', 'POST /api/commandes/chargerJeuDonnees'].map((r) => {
+  // Une commande est rejouée sur son chemin par ressource (gabarit de la table des chemins).
+  const c = /^POST \/api\/commandes\/(\w+)$/.exec(r)
+  const cible = c?.[1] === undefined ? undefined : CHEMINS[c[1]]
+  if (cible !== undefined) return `${cible.methode} /api${cible.chemin}`
+  const [methode = '', chemin = ''] = r.split(' ')
+  return `${methode} /api${traduireAncienChemin(chemin.slice('/api'.length))}`
+})
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
- * Aucune route n'est plus simulée : le Flash par profil, les enjeux servis, le parc de tags, la transformation de tags et l'export de la liste sont portés par le vrai serveur.
+ * Aucune route n'est plus simulée : le Flash par profil, les enjeux servis, le parc de tags, la transformation de tags, l'export de la liste et le chargement d'un jeu de données sont portés par le vrai serveur.
  */
-const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
-}
+const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {}
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
 const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r) && !(r in ROUTES_PREVUES_SANS_VRAI_SERVEUR))

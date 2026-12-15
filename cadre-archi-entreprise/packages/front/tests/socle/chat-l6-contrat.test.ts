@@ -45,7 +45,8 @@ describe('textes des codes de la lecture et du retrait', () => {
   it('retirer un fichier : bouton, confirmation, pastille, raison d\'annulation et erreur', () => {
     for (const c of ['retirer_fichier', 'retire', 'retirer_titre', 'retirer_texte', 'retirer_confirmer', 'retirer_annuler']) expect(textes.depot[c], c).toBeTruthy()
     expect(textes.annulation['fichier_retire']).toBeTruthy()
-    expect(cleErreurChat('fichier_retire')).toBe('chat.erreur.fichier_retire')
+    // Le code est aussi un refus de lecture de source (UX-E13-L6) : son texte vient des refus de source, l'erreur de retrait garde sa propre clé.
+    expect(cleErreurChat('fichier_retire')).toBe('chat.question.refus_source.fichier_retire')
     expect(textes.erreur['fichier_retire']).toBeTruthy()
     expect(cleErreurChat('non_implemente')).toBe('chat.erreur.non_implemente')
     expect(textes.erreur['non_implemente']).toBeTruthy()

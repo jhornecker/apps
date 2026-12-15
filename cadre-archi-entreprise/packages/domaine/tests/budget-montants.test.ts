@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PortesInitiative, agregatsCapexOpex, buildNominalExercice, chargeInterne, chargeTransverse, composition, contexteMontants, coutTotalAlloue, coutTotalDemande, dansLaCampagne,
+  agregatsCapexOpex, buildNominalExercice, chargeInterne, chargeTransverse, composition, contexteMontants, coutTotalAlloue, coutTotalDemande, dansLaCampagne,
   montantsInitiative, partsExercice, phasage, reliquatsEngages, runNouveauParPortefeuille, sousEnveloppeParDefaut, sousEnveloppesAllouees, statutBudgetCoherent, trimestresDeExercice,
   type ContexteMontants, type InitiativeMontants, type LigneMontants, type SousEnveloppe,
 } from '../src/index.ts'
+import { revueTranchee } from './fixtures/revues.ts'
 
 const T = trimestresDeExercice(2027, 1)
 const CTX: ContexteMontants = {
@@ -28,7 +29,7 @@ const ini = (p: Partial<InitiativeMontants> = {}): InitiativeMontants => ({
   dateSouhaitee: null,
   dureeTrimestres: null,
   validation: 'idee',
-  portes: PortesInitiative.parse({}),
+  revues: [],
   ...p,
 })
 
@@ -281,10 +282,10 @@ describe('montantsInitiative', () => {
   })
 
   it('contexte d’exercice : TJ du portefeuille', () => {
-    const e = { id: 'EXE-2027' as ContexteMontants['exercice'], annee: 2027, debutMois: 1 as const, enveloppe: null, fraisStructure: null, runExistant: null, tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, portefeuilles: [{ portefeuille: 'data', enveloppe: null, tj: 750 }], transverses: [] }
-    expect(contexteMontants(e, 'data').tj).toBe(750)
-    expect(contexteMontants(e, 'digital').tj).toBe(700)
-    expect(contexteMontants(e, null).joursProductifsTrimestre).toBe(50)
+    const e = { id: 'EXE-2027' as ContexteMontants['exercice'], annee: 2027, debutMois: 1 as const, enveloppe: null, fraisStructure: null, runExistant: null, joursProductifsEtpAn: 200, accompagnementExternePct: 15, portefeuilles: [{ portefeuille: 'data', enveloppe: null }], transverses: [], tjm: { global: { interne: 700, externe: null }, portefeuilles: { data: { interne: 750, externe: null } }, equipes: {} } }
+    expect(contexteMontants(e, 'data', null).tj).toBe(750)
+    expect(contexteMontants(e, 'digital', null).tj).toBe(700)
+    expect(contexteMontants(e, null, null).joursProductifsTrimestre).toBe(50)
   })
 })
 
@@ -292,9 +293,12 @@ describe('cohérence, campagne, agrégats', () => {
   it('statut budget et portes', () => {
     expect(statutBudgetCoherent(ini({ statutBudget: 'entrant_roadmap' }))).toBe(true)
     expect(statutBudgetCoherent(ini({ statutBudget: 'qualifiee' }))).toBe(false)
-    expect(statutBudgetCoherent(ini({ statutBudget: 'qualifiee', portes: PortesInitiative.parse({ a: { issue: 'go' } }) }))).toBe(true)
+    expect(statutBudgetCoherent(ini({ statutBudget: 'qualifiee', revues: [revueTranchee({ type: 'a' })] }))).toBe(true)
     expect(statutBudgetCoherent(ini({ statutBudget: 'engagee' }))).toBe(false)
+    expect(statutBudgetCoherent(ini({ statutBudget: 'engagee', revues: [revueTranchee({ type: 'b' })] }))).toBe(true)
+    // Une porte « non passée » (projet lancé sans revue franchie) compte comme atteinte (B5).
     expect(statutBudgetCoherent(ini({ statutBudget: 'engagee', validation: 'en_realisation' }))).toBe(true)
+    expect(statutBudgetCoherent(ini({ statutBudget: 'qualifiee', validation: 'en_realisation' }))).toBe(true)
     const m = montantsInitiative(ini({ statutBudget: 'engagee', sousEnveloppes: [se(10)], demarrage: '2027-T1' }), CTX)
     expect(m.alertes).toContainEqual({ code: 'statut_budget_incoherent', statut: 'engagee' })
   })

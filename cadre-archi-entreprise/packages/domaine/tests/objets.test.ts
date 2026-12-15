@@ -42,7 +42,8 @@ describe('exemples volontairement faux', () => {
     ['complétude au-dessus de 10', 'initiative', { ...INITIATIVE, completude: 11 }],
     ['montant négatif', 'initiative', { ...INITIATIVE, valeur: { ...INITIATIVE.valeur, cout: { build: -1, runAnnuel: 0, devise: 'EUR' } } }],
     ['devise en minuscules', 'initiative', { ...INITIATIVE, valeur: { ...INITIATIVE.valeur, cout: { build: 1, runAnnuel: 0, devise: 'eur' } } }],
-    ['échéance de trimestre impossible', 'initiative', { ...INITIATIVE, echeance: '2027-T5' }],
+    ['trimestre souhaité impossible', 'initiative', { ...INITIATIVE, dateSouhaitee: '2027-T5' }],
+    ['échéance saisie (retirée, la fin est calculée)', 'initiative', { ...INITIATIVE, echeance: '2027-T3' }],
     ['réponse de qualification de source inconnue', 'initiative', { ...INITIATIVE, qualification: { ...INITIATIVE.qualification, enjeu: { reponse: 'x', source: 'rumeur', valide: true } } }],
     ['question de qualification inconnue', 'initiative', { ...INITIATIVE, qualification: { ...INITIATIVE.qualification, budget: { reponse: 'x' } } }],
     ['titre vide', 'gap', { ...EXEMPLES.gap, titre: '   ' }],
@@ -91,7 +92,7 @@ describe('valeurs par défaut', () => {
     expect(minimale.corps).toBe('')
     expect(minimale.classement).toBeNull()
     expect(minimale.completude).toBe(0)
-    expect(minimale.qualification.dureeDeVie).toEqual({ reponse: null, valide: false })
+    expect(minimale.qualification.dureeDeVie).toEqual({ reponse: null, valide: false, trace: null, citation: null })
     expect(Object.keys(minimale.qualification)).toHaveLength(10)
     expect(minimale.valeur).toEqual({ cout: null, nature: [], valeurAttendue: null, horizonMois: null })
   })

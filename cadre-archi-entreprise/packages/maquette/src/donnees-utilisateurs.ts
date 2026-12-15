@@ -30,6 +30,10 @@ export const personnesMaquette = (): PersonneAnnuaire[] => [
   p('c.lefevre', 'Chloé Lefèvre', 'chloe.lefevre@bricodemo.exemple', null, { direction: 'Direction commerciale' }),
   p('m.pinel', 'Marc Pinel', 'marc.pinel@bricodemo.exemple', null, { direction: 'Magasins' }),
   p('s.benali', 'Sonia Benali', 'sonia.benali@bricodemo.exemple', null, { direction: 'Logistique' }),
+  // Personnes citées par le jeu (porteurs, responsables, auteurs des seeds) : toute personne citée par le jeu est dans l'annuaire (LLD annuaire-partout-suite § 2.3).
+  p('l.petit', 'Laure Petit', 'laure.petit@bricodemo.exemple', null, { direction: 'Finance' }),
+  p('j.roux', 'Julien Roux', 'julien.roux@bricodemo.exemple', null, { direction: 'Opérations' }),
+  p('a.dubois', 'Alice Dubois', 'alice.dubois@it.bricodemo.exemple', null),
   // Personnes du bandeau de la maquette (une par rôle) : même registre, le rôle vient d'ici et nulle part ailleurs.
   p('c.bernard', 'Claire Bernard', 'claire.bernard@bricodemo.exemple', 'decideur'),
   p('m.martin', 'Marc Martin', 'marc.martin@bricodemo.exemple', 'porteur'),
@@ -39,3 +43,6 @@ export const personnesMaquette = (): PersonneAnnuaire[] => [
 ]
 
 export const creerAnnuaireMaquette = (): AnnuairePersonnesMemoire => new AnnuairePersonnesMemoire(personnesMaquette(), DOMAINES_MAQUETTE)
+
+/** Personne désignée d'un jeu ou d'un scénario : un identifiant de l'annuaire de la maquette passe en forme `{ annuaire: id }`, un texte libre (direction, nom externe) reste un texte. */
+export const designeeMaquette = <T>(valeur: T): T | { annuaire: string } => (typeof valeur === 'string' && personnesMaquette().some((x) => x.id === valeur) ? { annuaire: valeur } : valeur)

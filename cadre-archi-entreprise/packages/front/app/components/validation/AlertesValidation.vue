@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import BoutonProposerArbitrage from '~/components/fiches/BoutonProposerArbitrage.vue'
@@ -24,6 +25,8 @@ const texte = (a: AlerteValidationApi, partie: 'titre' | 'detail'): string => {
 }
 /** L'arbitrage se propose sur une alerte de dépendance dont la cible est une initiative ou un lot (pas une décision). */
 const arbitrable = (a: AlerteValidationApi): boolean => props.initiative !== undefined && a.cible !== undefined && /^INI-\d+/.test(a.cible) && idFicheDe(a.cible) !== props.initiative && te(`dependances.alerte_validation.${a.code}.titre`)
+/** Un seul bouton « Proposer un arbitrage » sous les alertes : il porte sur la première alerte arbitrable. */
+const aArbitrer = computed(() => props.alertes.find(arbitrable))
 </script>
 
 <template>
@@ -44,25 +47,24 @@ const arbitrable = (a: AlerteValidationApi): boolean => props.initiative !== und
         class="alerte"
         :class="`alerte--${a.niveau}`"
       >
-        <strong>{{ texte(a, 'titre') }}</strong>
-        <span class="niveau">{{ t(`validation.alerte.niveau.${a.niveau}`) }}</span>
-        <span>{{ texte(a, 'detail') }}</span>
-        <BoutonProposerArbitrage
-          v-if="initiative !== undefined && a.cible !== undefined && arbitrable(a)"
-          nature="dependance_non_tenue"
-          :initiatives="[initiative, idFicheDe(a.cible)]"
-        />
+        <span>
+          <strong>{{ texte(a, 'titre') }}</strong>
+          <span class="niveau">{{ t(`validation.alerte.niveau.${a.niveau}`) }}</span>
+          {{ texte(a, 'detail') }}
+        </span>
       </li>
     </ul>
-    <p class="note">
-      {{ t('validation.alerte.rien_bloque') }}
-    </p>
+    <BoutonProposerArbitrage
+      v-if="initiative !== undefined && aArbitrer !== undefined && aArbitrer.cible !== undefined"
+      nature="dependance_non_tenue"
+      :initiatives="[initiative, idFicheDe(aArbitrer.cible)]"
+    />
   </Carte>
 </template>
 
 <style scoped>
 .alertes { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.5rem; }
-.alerte { display: grid; gap: 0.15rem; padding: 0.6rem 0.75rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--alerte-couleur); background: color-mix(in srgb, var(--alerte-couleur) 12%, var(--surface)); }
+.alerte { display: block; padding: 0.6rem 0.75rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--alerte-couleur); background: color-mix(in srgb, var(--alerte-couleur) 12%, var(--surface)); }
 .alerte--rouge { --alerte-couleur: var(--statut-ecart); }
 .alerte--orange { --alerte-couleur: var(--statut-attente); }
 .alerte strong { color: color-mix(in srgb, var(--alerte-couleur) 55%, var(--texte)); }

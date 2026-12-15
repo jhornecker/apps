@@ -20,11 +20,20 @@ const texte = (w: { html: () => string }): string => sansEspace(w.html().replace
 const global = { plugins: [i18n], components: { EtatVide, Chargement, Erreur } }
 
 describe('utils historique : valeurs, champs et sources', () => {
-  it('un montant en K€ : le nombre seul dans un tableau, l\'unité une seule fois dans une phrase', () => {
+  it('un montant en k€ : le nombre seul dans un tableau, l\'unité une seule fois dans une phrase', () => {
     expect(sansEspace(valeurHistorique('coutTotalAlloue', 1_000_000, f, 'tableau'))).toBe('1 000')
     expect(sansEspace(valeurHistorique('coutTotalAlloue', 1_000_000, f, 'phrase'))).toBe('1 000 k€')
     expect(valeurHistorique('enveloppe', 600_000, f, 'phrase')).not.toContain('k€k€')
     expect(valeurHistorique('run', 45_000, f, 'phrase')).not.toContain('k€k€')
+  })
+  it('un champ personne montre le nom de l\'annuaire (liste comprise), l\'identifiant ou le texte libre sinon (annuaire partout, suite)', () => {
+    const noms = { 'l.petit': { nom: 'Laure Petit', direction: null }, 'u-lea': { nom: 'Léa Moreau', direction: null } }
+    expect(valeurHistorique('responsableMetier', 'l.petit', f, 'phrase', noms)).toBe('Laure Petit')
+    expect(valeurHistorique('responsableMetier', 'u-lea', f, 'phrase', noms)).toBe('Léa Moreau')
+    expect(valeurHistorique('membres', 'l.petit,x.inconnu', f, 'phrase', noms)).toBe('Laure Petit, x.inconnu')
+    expect(valeurHistorique('porteur', 'Direction générale', f, 'phrase', noms)).toBe('Direction générale')
+    expect(valeurHistorique('responsableMetier', 'l.petit', f, 'phrase')).toBe('l.petit')
+    expect(valeurHistorique('titre', 'l.petit', f, 'phrase', noms)).toBe('l.petit')
   })
   it('vide, booléen, pourcentage, nombre, code neutre traduit', () => {
     expect(valeurHistorique('rang', null, f, 'tableau')).toBe('—')
@@ -36,6 +45,12 @@ describe('utils historique : valeurs, champs et sources', () => {
     expect(valeurHistorique('statutBudget', 'qualifiee', f, 'tableau')).toBe('qualifiée')
     expect(valeurHistorique('statut', 'ouvert', f, 'tableau')).toBe('Ouvert')
     expect(valeurHistorique('titre', 'Refonte du portail', f, 'tableau')).toBe('Refonte du portail')
+  })
+  it('UX-E34 : la photo des TJM d\'un exercice se lit par sa raison, avec son libellé de champ et d\'action', () => {
+    expect(valeurHistorique('tjmFige', 'cloture', f, 'tableau')).toBe('à la clôture de l\'exercice')
+    expect(valeurHistorique('tjmFige', 'conversion', f, 'tableau')).toBe('à la conversion des TJM')
+    expect(libelleChamp('tjmFige', f)).toBe('TJM figés de l\'exercice')
+    expect(libelleAction('heriterTjmExercice', f)).toBe('retour aux TJM du Paramétrage')
   })
   it('campagnes (UX-E04-F11) : état traduit, nom court de la campagne, libellés des sous-champs (cadence retirée en L9)', () => {
     expect(valeurHistorique('etat', 'en_cours', f, 'tableau')).toBe('en cours')
@@ -89,7 +104,7 @@ describe('Historique d\'un objet : changements et note par version', () => {
     expect(lignes[0]?.text()).toContain('c.lemaire')
     expect(lignes[0]?.find('.avatar').text()).toBe('CL')
   })
-  it('champ, avant → après, en K€ sans doublon d\'unité, ligne de tableau par son libellé', () => {
+  it('champ, avant → après, en k€ sans doublon d\'unité, ligne de tableau par son libellé', () => {
     const w = monterHistorique()
     const c = w.findAll('[data-testid="changement"]').map((x) => texte(x))
     expect(c[0]).toBe('enveloppe · Data 600 k€ → devient 550 k€')

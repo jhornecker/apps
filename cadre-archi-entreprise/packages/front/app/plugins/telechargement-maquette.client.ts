@@ -4,14 +4,14 @@ import { declencherTelechargement } from '~/utils/telechargement'
 declare const __MAQUETTE__: boolean
 
 /**
- * Maquette seulement : un lien de téléchargement (`/api/objets/…/documents?chemin=…`) vise le BFF, qui n'existe pas dans la page statique.
+ * Maquette seulement : un lien de téléchargement (`/api/objects/…/documents?chemin=…`) vise le BFF, qui n'existe pas dans la page statique.
  * Seuls les liens vers les objets sont repris (les autres liens `/api/` suivent leur cours) ; le clic est repris et la pièce jointe est servie par le faux serveur du navigateur, sans changer l'écran.
  */
 export default defineNuxtPlugin((nuxtApp) => {
   if (!__MAQUETTE__) return
   const traduire = nuxtApp.vueApp.config.globalProperties.$t as (cle: string) => string
   document.addEventListener('click', (e) => {
-    const lien = (e.target as Element | null)?.closest?.('a[href^="/api/objets/"]')
+    const lien = (e.target as Element | null)?.closest?.('a[href^="/api/objects/"]')
     if (lien === null || lien === undefined) return
     e.preventDefault()
     const url = lien.getAttribute('href') ?? ''

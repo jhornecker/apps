@@ -97,6 +97,16 @@ describe('EnvoyerAlertes', () => {
     expect(mailA(m2, 'k.leroy@client.fr')).toHaveLength(1)
   })
 
+  it('décideur et membres désignés par l\'annuaire : l\'alerte part vers leur identifiant, comme pour un texte libre', async () => {
+    const m = monde()
+    await dossier(m, { decideur: { annuaire: 'DSI' } })
+    await m.poser(objets.revue({ membres: [{ annuaire: 'k.leroy' }] }))
+    await m.parametrage.ecrireReglages(reglages({ domaineMail: 'client.fr', revueProche: { actif: true, delaiJours: 4, destinataires: ['membre', 'decideur'] } }) as never)
+    await lancer(m)
+    expect(mailA(m, 'dsi@client.fr').length).toBeGreaterThan(0)
+    expect(mailA(m, 'k.leroy@client.fr')).toHaveLength(1)
+  })
+
   it('dossier incomplet sous le seuil, pas au-dessus', async () => {
     const m = monde()
     await dossier(m, {}, { completude: 3 })

@@ -1,6 +1,7 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansIdeationVide, sansMepVide, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansDonneeMaitreVide, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansIdeationVide, sansMepVide, sansNotationVide, sansRevuesVides, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
+import { convertirCalendrierAncien } from './calendrier-ancien.ts'
 
 const DELIMITEUR = '---\n'
 
@@ -12,10 +13,30 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
  * d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais) et `cloture` nulle (UX-E04-F15). Décision : `campagne` et `ecart_atterrissage` de
  * `arbitrage_budgetaire` omis tant qu'ils sont nuls (F15 V15-5 : une décision d'avant reste identique).
  */
-const entete = (objet: Objet): Record<string, unknown> => {
+/** UX-E29 : champs ajoutés au geste de décision, omis du fichier tant qu'ils sont vides (un fichier d'avant reste identique, aucune migration). */
+const sansAssumee = (liens: unknown): unknown =>
+  Array.isArray(liens) ? liens.map((l: unknown) => (l !== null && typeof l === 'object' && (l as { assumee?: unknown }).assumee === null ? sans(l, (k) => k === 'assumee') : l)) : liens
+
+const sansVideGeste = (o: Record<string, unknown>, objet: Objet): Record<string, unknown> => {
+  if (objet.type === 'decision') {
+    const options = objet.options.map((opt) => sans(opt, (k, v) => (k === 'effet' && v === null) || (k === 'accepte' && v === '') || (k === 'origine' && v === 'personne')))
+    const trace = objet.trace.map((e) => sans(e, (k, v) => k === 'pour' && v === null))
+    const arbitrage = objet.arbitrage === null ? null : sans(objet.arbitrage, (k, v) => k === 'options' && Array.isArray(v) && v.length === 0)
+    return { ...sans(o, (k, v) => k === 'application' && v === null), options, trace, arbitrage }
+  }
+  if (objet.type === 'instance') return sans(o, (k, v) => (k === 'demarreeLe' || k === 'animateur') && v === null)
+  if (objet.type === 'initiative') {
+    const lots = Array.isArray(o['lots']) ? o['lots'].map((l: unknown) => (l !== null && typeof l === 'object' ? { ...l, liens: sansAssumee((l as { liens?: unknown }).liens) } : l)) : o['lots']
+    return { ...o, liens: sansAssumee(o['liens']), lots }
+  }
+  return o
+}
+
+const enteteDeBase = (objet: Objet): Record<string, unknown> => {
   // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
-  const sansCorps = sansIdeationVide(sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))))
+  const sansCorps = sansDonneeMaitreVide(sansIdeationVide(sansRevuesVides(sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))))))
   // LLD enjeux-okr : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu tant qu'il est vide (aucune migration).
+  if (objet.type === 'initiative') return { ...sansCorps, valeur: sans(objet.valeur, (k, v) => k === 'cout' && v === null) }
   if (objet.type === 'gap') return sans(sansCorps, (k, v) => k === 'echeance' && v === null)
   if (objet.type === 'enjeu') return sans(sansCorps, (k, v) => k === 'resultatsCles' && Array.isArray(v) && v.length === 0)
   if (objet.type === 'decision') {
@@ -24,7 +45,7 @@ const entete = (objet: Objet): Record<string, unknown> => {
   }
   if (objet.type !== 'exercice') return sansCorps
   // UX-E04-F21 : `ventilation` fausse et `enveloppe_lignes` vides (exercice et lignes de `portefeuilles`) sont omises du fichier (aucune migration).
-  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0) || (k === 'ventilation' && v === false) || (k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
+  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0) || (k === 'ventilation' && v === false) || (k === 'tjmFige' && v === null) || (k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
   if (objet.portefeuilles.some((p) => p.enveloppeLignes.length === 0)) {
     compact['portefeuilles'] = objet.portefeuilles.map((p) => sans(p, (k, v) => k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
   }
@@ -33,6 +54,8 @@ const entete = (objet: Objet): Record<string, unknown> => {
   }
   return compact
 }
+
+const entete = (objet: Objet): Record<string, unknown> => sansVideGeste(enteteDeBase(objet), objet)
 
 /** Texte du fichier : en-tête YAML (clés snake_case, ordre du schéma) puis corps markdown. */
 export const serialiser = (objet: Objet): string => {
@@ -131,14 +154,35 @@ export const sansDerogation = (entete: Record<string, unknown>): Record<string, 
   return { ...entete, typeDecision: entete['typeDecision'] === 'derogation' ? 'arbitrage' : entete['typeDecision'], liens: [...convertis, ...nouveaux], ...(arbitrage === undefined ? {} : { arbitrage }) }
 }
 
-const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
+/**
+ * UX-E34 (LLD tjm-parametrage § 6) : le TJ interne de l'exercice (`tj_interne`) et le TJ par portefeuille (`portefeuilles[].tj`) sont retirés du modèle. Un fichier non
+ * migré (ou une version archivée) qui porte encore l'une de ces clés est lu avec une photo figée (`tjm_fige`, raison `conversion`, `le` = date de dernière modification) :
+ * les mêmes TJ s'appliquent, aucun chiffre ne change. Une photo déjà présente est gardée. La prochaine écriture n'écrit plus les anciennes clés ; l'étape de migration
+ * `tjm_parametrage` convertit le fichier et le Paramétrage.
+ */
+const tjmFigeDepuisAnciennesCles = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const portefeuilles = Array.isArray(entete['portefeuilles']) ? (entete['portefeuilles'] as unknown[]) : []
+  const lignes = portefeuilles.filter((p): p is Record<string, unknown> => p !== null && typeof p === 'object' && !Array.isArray(p))
+  const aTj = lignes.some((p) => 'tj' in p)
+  if (!('tjInterne' in entete) && !aTj) return entete
+  const { tjInterne, ...reste } = entete
+  const nettoye = { ...reste, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && !Array.isArray(p) && 'tj' in p ? sans(p, (k) => k === 'tj') : p)) }
+  const modifieLe = entete['modifieLe']
+  if (entete['tjmFige'] !== undefined && entete['tjmFige'] !== null) return nettoye
+  if (typeof modifieLe !== 'string') return nettoye
+  const surcharges = Object.fromEntries(lignes.flatMap((p) => (typeof p['portefeuille'] === 'string' && typeof p['tj'] === 'number' ? [[p['portefeuille'], { interne: p['tj'], externe: null }]] : [])))
+  return { ...nettoye, tjmFige: { global: { interne: typeof tjInterne === 'number' ? tjInterne : 700, externe: null }, portefeuilles: surcharges, equipes: {}, le: `${modifieLe}T00:00:00.000Z`, raison: 'conversion' } }
+}
+
+const tolerer = (entete: Record<string, unknown>, avecCout = false): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
   // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
   if (courant !== entete) return courant['type'] === 'decision' ? sansDerogation(courant) : courant
   if (entete['type'] === 'decision') return sansDerogation(entete)
-  if (entete['type'] === 'exercice') return sansCadence(entete)
+  if (entete['type'] === 'exercice') return sansCadence(tjmFigeDepuisAnciennesCles(entete))
   if (entete['type'] !== 'initiative') return entete
-  const surCinq = sansAncienneEchelle(entete)
+  // UX-E20 : `echeance`, `taille`, `charge_jh` et `accompagnement_pct` de l'initiative sont retirés, le coût de valeur est repris dans le budget (migration `calendrier_initiative`).
+  const surCinq = sansAncienneEchelle(convertirCalendrierAncien(entete, avecCout).entete)
   // L4-E10 : une initiative d'avant le cycle de validation en reçoit un d'après son étape d'instruction (la migration le journalise).
   const avecValidation = surCinq['validation'] === undefined && typeof surCinq['statut'] === 'string' ? { ...surCinq, validation: validationDepuisStatut(surCinq['statut']) } : surCinq
   if (!('roadmaps' in avecValidation)) return avecValidation
@@ -148,7 +192,8 @@ const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
 }
 
 /** Lit un fichier : sépare l'en-tête et le corps, convertit la casse, valide par le schéma du domaine. */
-export const analyser = (texte: string): Result<Objet, string> => {
+/** `avecCout` : la migration `calendrier_initiative` reprend aussi `valeur.cout` dans le budget (la lecture courante le laisse, le schéma l'accepte encore). */
+export const analyser = (texte: string, avecCout = false): Result<Objet, string> => {
   const normalise = texte.replaceAll('\r\n', '\n')
   if (!normalise.startsWith(DELIMITEUR)) return err('en-tête manquant')
   const fin = normalise.indexOf(`\n${DELIMITEUR}`, DELIMITEUR.length - 1)
@@ -166,7 +211,7 @@ export const analyser = (texte: string): Result<Objet, string> => {
   const camel = versCamelCase(entete) as Record<string, unknown>
   const ancien = wsjfAncien(camel)
   if (ancien !== null && wsjfDepuisAncienneEchelle(ancien) === null) return err('wsjf : note hors de l\'ancienne échelle (1, 2, 3, 5, 8)')
-  const r = Objet.safeParse({ ...tolerer(camel), corps })
+  const r = Objet.safeParse({ ...tolerer(camel, avecCout), corps })
   if (!r.success) {
     const p = r.error.issues[0]
     return err(`${p?.path.join('.') ?? ''} : ${p?.message ?? 'invalide'}`)

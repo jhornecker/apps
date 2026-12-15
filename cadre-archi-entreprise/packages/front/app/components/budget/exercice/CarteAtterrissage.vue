@@ -10,7 +10,7 @@ import GrapheAtterrissage from './GrapheAtterrissage.vue'
 /** Atterrissage de l'exercice (F16, RG-VEX-04) : graphe cumulé et détail du calcul, chaque montant tel que le serveur le rend. */
 const props = defineProps<{ annee: number; debutMois: number; atterrissage: AtterrissageApi; dernierTraite: number }>()
 const { t } = useI18n()
-const { formaterK, ecartK, partSignee } = useFormatBudget()
+const { formaterK, resteOuDepassement, partAbsolue } = useFormatBudget()
 const a = computed(() => props.atterrissage)
 const sens = computed(() => sensEcartCampagne(a.value.ecart))
 const idCalcul = `calcul-${useId()}`
@@ -29,7 +29,7 @@ const traite = computed(() =>
       #action
     >
       <Pill
-        :libelle="t('budget.exercice_campagnes.atterrissage.pastille', { ecart: ecartK(a.ecart), pourcent: partSignee(a.ecartPart) })"
+        :libelle="t('budget.exercice_campagnes.atterrissage.pastille', { ecart: resteOuDepassement(a.ecart), pourcent: partAbsolue(a.ecartPart) })"
         :couleur="sens === 'depasse' ? 'attente' : 'conforme'"
       />
     </template>
@@ -86,7 +86,7 @@ const traite = computed(() =>
               class="eg"
               :class="sens"
             >
-              {{ ecartK(a.ecart) }}
+              {{ resteOuDepassement(a.ecart) }}
             </dd>
           </template>
           <dt class="m">

@@ -43,8 +43,8 @@ describe('lotsAvantDemarrage et alerte (RG-LOT-03)', () => {
     const i = ini({ demarrage: '2027-T2', lots: [lot(1, { demarrage: '2027-T1' }), lot(2)] })
     expect([...lotsAvantDemarrage(i)]).toEqual(['INI-009-L1'])
     expect(lotsAvantDemarrage({ ...i, demarrage: null }).size).toBe(0)
-    expect(alertesLot({ statut: 'a_planifier' }, { porteBFranchie: null, avantDemarrage: true })).toEqual(['lot_avant_demarrage'])
-    expect(alertesLot({ statut: 'a_planifier' }, { porteBFranchie: null })).toEqual([])
+    expect(alertesLot({ statut: 'a_planifier' }, { horsPerimetre: null, avantDemarrage: true })).toEqual(['lot_avant_demarrage'])
+    expect(alertesLot({ statut: 'a_planifier' }, { horsPerimetre: null })).toEqual([])
   })
   it('un lot abandonné ne lève pas l\'alerte', () => {
     expect(lotsAvantDemarrage(ini({ demarrage: '2027-T2', lots: [lot(1, { demarrage: '2027-T1', statut: 'abandonne' })] })).size).toBe(0)

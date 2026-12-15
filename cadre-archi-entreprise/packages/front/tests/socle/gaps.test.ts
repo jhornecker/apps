@@ -36,7 +36,7 @@ describe('utilitaires de la matrice des gaps', () => {
   it('critères de l\'URL : une valeur inconnue retombe sur le défaut ; le défaut ne s\'écrit pas dans la requête', () => {
     expect(criteresGapsDeUrl({})).toEqual({ colonnes: 'visees', portee: 'tous', portefeuilles: [], statuts: [], priorites: [] })
     expect(criteresGapsDeUrl({ colonnes: 'x', portee: 'x', statuts: 'brouillon,decidee', priorites: 'p1,p9' })).toEqual({ colonnes: 'visees', portee: 'tous', portefeuilles: [], statuts: ['brouillon', 'decidee'], priorites: ['p1'] })
-    expect(requeteGaps(criteresGapsDeUrl({}))).toBe('')
+    expect(requeteGaps(criteresGapsDeUrl({}))).toBe('colonnes=visees')
     expect(requeteGaps(criteresGapsDeUrl({ colonnes: 'toutes', portee: 'non_traites', portefeuilles: 'digital,finance', priorites: 'p1' }))).toBe('colonnes=toutes&portee=non_traites&portefeuilles=digital%2Cfinance&priorites=p1')
   })
   it('le compteur de filtres compte chaque case cochée, pas l\'interrupteur ni la portée', () => {
@@ -87,7 +87,7 @@ describe('grille des gaps', () => {
   it('les en-têtes de colonne ouvrent la fiche de l\'initiative et disent son statut et sa priorité en infobulle', () => {
     const th = grille(false).find('thead th.colonne')
     expect(th.find('a').attributes('href')).toBe('/fiches/INI-001')
-    expect(th.attributes('title')).toBe('INI-001 · Portail · En instruction · P0')
+    expect(th.attributes('title')).toBe('INI-001 · Portail · En instruction · P1')
   })
   it('sans colonne, la grille ne garde que la colonne des gaps', () => {
     const w = grille(true, matrice({ initiatives: [] }))
@@ -128,7 +128,7 @@ describe('bandeau et filtres', () => {
   })
 })
 
-describe('page Matrice des gaps', () => {
+describe('page Écarts aux enjeux', () => {
   const lire = vi.fn()
   const naviguer = vi.fn()
   let requeteUrl: Record<string, string> = {}
@@ -151,9 +151,9 @@ describe('page Matrice des gaps', () => {
     lire.mockResolvedValue(matrice())
     const w = page()
     await flushPromises()
-    expect(lire).toHaveBeenCalledWith('matrice-gaps')
+    expect(lire).toHaveBeenCalledWith('matrice-gaps?colonnes=visees')
     expect(w.findAll('section.carte')).toHaveLength(1)
-    expect(w.find('h1').text()).toBe('Matrice des gaps')
+    expect(w.find('h1').text()).toBe('Écarts aux enjeux')
     expect(w.find('table').exists()).toBe(true)
     expect(w.findAll('ul.legende li').map((l) => l.text())).toEqual(['Réduit le gap', 'Y contribue', 'Aucun lien'])
     const groupe = w.find('[role="radiogroup"]')
@@ -176,11 +176,11 @@ describe('page Matrice des gaps', () => {
     await flushPromises()
     await w.find('[data-test="alerte-sans-initiative"]').trigger('click')
     await flushPromises()
-    expect(lire).toHaveBeenLastCalledWith('matrice-gaps?portee=non_traites')
+    expect(lire).toHaveBeenLastCalledWith('matrice-gaps?colonnes=visees&portee=non_traites')
     expect(w.find('[data-test="note-portee"]').text()).toContain('Seuls les gaps non traités sont affichés.')
     await w.find('[data-test="note-portee"] button').trigger('click')
     await flushPromises()
-    expect(lire).toHaveBeenLastCalledWith('matrice-gaps')
+    expect(lire).toHaveBeenLastCalledWith('matrice-gaps?colonnes=visees')
     expect(w.find('[data-test="note-portee"]').exists()).toBe(false)
   })
   it('critères lus dans l\'URL : le même lien rouvre la même vue', async () => {
@@ -197,7 +197,7 @@ describe('page Matrice des gaps', () => {
     await flushPromises()
     await w.find('input[type="checkbox"]').setValue(true)
     await flushPromises()
-    expect(lire).toHaveBeenLastCalledWith('matrice-gaps?portefeuilles=digital')
+    expect(lire).toHaveBeenLastCalledWith('matrice-gaps?colonnes=visees&portefeuilles=digital')
     // Les choix viennent du serveur, avant tout filtre
     expect(w.findAll('fieldset')[0]?.findAll('input')).toHaveLength(2)
   })

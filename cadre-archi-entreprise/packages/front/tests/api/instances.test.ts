@@ -37,7 +37,7 @@ describe('client instances', () => {
     expect(await api.planifierRevue({ typeInstance: 'comite_dsi', date: '2027-03-01', dureeMin: 60, titre: 'Comité' })).toEqual({ id: 'REV-2027-02' })
     await api.proposerOrdreDuJour({ revue: 'REV-2027-01' })
     await api.validerOrdreDuJour({ revue: 'REV-2027-01', sujets: [{ id: 'ADR-001', ordre: 1 }] })
-    await api.desinscrireAdr({ revue: 'REV-2027-01', adr: 'ADR-001' })
+    await api.desinscrireAdr({ revue: 'REV-2027-01', id: 'ADR-001' })
     await api.gererActionRevue({ revue: 'REV-2027-01', operation: 'modifier', index: 0, action })
     await api.gererActionRevue({ revue: 'REV-2027-01', operation: 'retirer', index: 0 })
     await api.redigerCompteRendu({ revue: 'REV-2027-01', compteRendu: 'ok' })
@@ -52,10 +52,20 @@ describe('client instances', () => {
     await api.proposerArbitrage({ nature: 'adherence_conflit', initiatives: ['INI-001', 'INI-002'] })
     await api.gererTacheAdr({ adr: 'ADR-001', operation: 'statut', id: 'T1', statut: 'faite' })
     await api.proposerDecisionsComparables({ initiative: 'INI-001' })
-    expect(t.appels.map((a) => [a.methode, a.chemin])).toEqual([
+    expect(t.appels.slice(0, 18).map((a) => [a.methode, a.chemin])).toEqual([
       ...['planifierRevue', 'proposerOrdreDuJour', 'validerOrdreDuJour', 'desinscrireAdr', 'gererActionRevue', 'gererActionRevue', 'redigerCompteRendu', 'cloreRevue',
         'importerTranscription', 'importerTranscription', 'importerCommentaires', 'proposerIssuesDepuisTranscription', 'validerPropositionsRevue', 'validerPropositionsRevue',
         'appliquerIssuesRetenues', 'proposerArbitrage', 'gererTacheAdr', 'proposerDecisionsComparables'].map((c) => ['POST', `commandes/${c}`]),
+    ])
+    await api.inscrireDecision({ revue: 'REV-2027-01', decision: 'DEC-001' })
+    await api.replanifierPoint({ decision: 'DEC-001', de: 'REV-2027-01', vers: 'REV-2027-02' })
+    await api.soumettreDecision({ id: 'DEC-001' })
+    await api.proposerScenariosDossier({ decision: 'DEC-001', source: 'echange', message: 'Deux scénarios' })
+    expect(t.appels.slice(-4).map((a) => [a.methode, a.chemin, a.corps])).toEqual([
+      ['POST', 'commandes/inscrireDecision', { revue: 'REV-2027-01', decision: 'DEC-001' }],
+      ['POST', 'commandes/replanifierPoint', { decision: 'DEC-001', de: 'REV-2027-01', vers: 'REV-2027-02' }],
+      ['POST', 'commandes/soumettreDecision', { id: 'DEC-001' }],
+      ['POST', 'commandes/proposerScenariosDossier', { decision: 'DEC-001', source: 'echange', message: 'Deux scénarios' }],
     ])
     expect(t.appels[4]?.corps).toEqual({ revue: 'REV-2027-01', operation: 'modifier', index: 0, action })
     expect(t.appels[5]?.corps).toEqual({ revue: 'REV-2027-01', operation: 'retirer', index: 0 })

@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BandeauAnnuelle from '~/components/budget/campagne/BandeauAnnuelle.vue'
 import BandeauPeriode from '~/components/budget/campagne/BandeauPeriode.vue'
+import EnteteBudget from '~/components/budget/EnteteBudget.vue'
 import Accordeon from '~/components/socle/Accordeon.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
@@ -16,7 +17,7 @@ import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
  */
 const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; portee: string; libelle: (code: string) => string }>()
 const { t } = useI18n()
-const { formaterK, ecartK, partSignee } = useFormatBudget()
+const { formaterK, ecartK, partSignee, resteOuDepassement } = useFormatBudget()
 const s = computed(() => props.synthese.synthese)
 const a = computed(() => props.synthese.atterrissage)
 const annuelle = computed(() => s.value.nature === 'annuelle')
@@ -41,11 +42,16 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
       :synthese="synthese"
       :portee="portee"
     />
+    <EnteteBudget
+      :entete="synthese.entete"
+      :atterrissage="synthese.atterrissage"
+      data-testid="bandeau-entete"
+    />
     <Accordeon
       v-if="a.total !== null"
       class="phrase-acc"
       :titre="t('budget.arbitrer.bandeau.atterrissage')"
-      :resume="`${k(a.total)} ${t('budget.arbitrer.unite')} · ${ecartK(a.ecart)}`"
+      :resume="`${k(a.total)} ${t('budget.arbitrer.unite')} · ${resteOuDepassement(a.ecart)}`"
       :ton="depasse ? 'alerte' : 'neutre'"
     >
       <template #icone>

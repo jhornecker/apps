@@ -1,0 +1,156 @@
+import type { Result } from './result.ts'
+import { err, ok } from './result.ts'
+import type { ErreurMetier } from './erreur.ts'
+import type { Initiative } from './objets/initiative.ts'
+import type { TypeRevue } from './parametrage-validation.ts'
+import type { AttenduRevue, RevueEngagement } from './revues-engagement.ts'
+import { revueTranchee } from './revues-lecture.ts'
+import { refusRevue } from './revues-regles.ts'
+import { indexDe, trimestreDeDate } from './consolidation.ts'
+import type { DateIso } from './temps.ts'
+import { statutValeurDeclaree, type StatutAttendu } from './validation.ts'
+
+// Attendus d'une revue (UX-E21, LLD § 2.5, tableau « la seule référence ») : un attendu que Cadre peut constater se coche tout seul et n'est plus
+// déclarable à la main ; seul `cadrage` reste manuel. Un attendu d'architecture partiel à cause d'un avis « avec réserves » peut être forcé (RG-REV-23).
+
+/** Attendus calculés par le code, par type de revue : ils ne se déclarent pas. */
+export const ATTENDUS_DERIVES: Readonly<Record<TypeRevue, readonly string[]>> = {
+  a: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'archi_simple'],
+  b: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'chiffrage_ferme', 'charge_transverse', 'hld', 'analyse_secu'],
+  intermediaire: ['budget_propose', 'avancement_lots', 'raf_reestime'],
+}
+
+/** Attendus d'architecture, les seuls forçables. */
+export const ATTENDUS_FORCABLES = ['archi_simple', 'hld', 'analyse_secu'] as const
+
+type InitiativeAttendus = Pick<Initiative, 'valeur' | 'wsjf' | 'complexite' | 'complexiteProposee' | 'portefeuille' | 'origine' | 'lots' | 'sousEnveloppes' | 'documentsGouvernance' | 'resteAFaire'>
+
+export type ContexteAttendus = {
+  readonly aujourdhui: DateIso
+  /** Exercice de la revue du reste à faire attendue ; absent : n'importe lequel. */
+  readonly exercice?: string | null
+  /** Extension Budget active : sans elle, seule la durée de la demande compte. */
+  readonly budgetActif: boolean
+  /** Trimestre de début des lots (`AAAA-Tn`) d'après les dates de l'initiative et de ses lots ; absent : l'avancement des lots n'est pas évalué (fourni). */
+  readonly debutsLots?: Readonly<Record<string, string>>
+}
+
+const statut = (fournie: boolean, partielle: boolean): StatutAttendu => (fournie ? 'fourni' : partielle ? 'partiel' : 'non_demarre')
+
+const coutSaisi = (i: Pick<Initiative, 'sousEnveloppes'>): boolean => i.sousEnveloppes.some((s) => s.montant > 0)
+
+/** Un attendu dérivé de la revue est-il déclarable à la main ? Non : le serveur refuse `renseignerAttendu` (`attendu_derive`). */
+export const attenduDerive = (type: TypeRevue, code: string): boolean => ATTENDUS_DERIVES[type].includes(code)
+
+export const refusDeclaration = (revue: Pick<RevueEngagement, 'id' | 'type'>, code: string): ErreurMetier | null => (attenduDerive(revue.type, code) ? refusRevue('attendu_derive', revue.id, code) : null)
+
+/** Faits d'architecture lus sur la revue : l'avis de la Design Authority et les documents de gouvernance liés. */
+const faitsArchi = (i: InitiativeAttendus, revue: Pick<RevueEngagement, 'avis'>) => ({
+  favorable: revue.avis === 'favorable',
+  reserves: revue.avis === 'avec_reserves',
+  hld: i.documentsGouvernance.hld !== null,
+  secu: i.documentsGouvernance.securite !== null,
+})
+
+const avancementLotsAJour = (i: Pick<Initiative, 'lots'>, c: ContexteAttendus): boolean => {
+  const courant = indexDe(trimestreDeDate(c.aujourdhui))
+  return i.lots.every((l) => l.statut !== 'planifie' || (c.debutsLots?.[l.id] ?? null) === null || indexDe(c.debutsLots?.[l.id] ?? '') >= courant)
+}
+
+/**
+ * Statut calculé des attendus de la revue (§ 2.5), **sans** les forçages. Rend uniquement les codes que le code sait constater pour le type :
+ * `valeur`, `valeur_declaree`, `complexite`, `portefeuille_origine`, `lots` (inchangés) ; A : `macro_chiffrage` (coût saisi), `archi_simple` (avis favorable, partiel
+ * avec réserves) ; B : `chiffrage_ferme` (budget proposé : durée, et montant avec Budget ; partiel si un seul), `charge_transverse` (coût saisi), `hld` et `analyse_secu` (document
+ * lié **et** avis favorable ; partiel si un seul, ou avis avec réserves) ; intermédiaire : `budget_propose` (écart demandé, ou motif « arbitrage » sans argent, fourni d'office, T9),
+ * `avancement_lots` (aucun lot « planifié » dont le début est passé), `raf_reestime` (reste à faire revu).
+ */
+export const attendusDeriveRevue = (i: InitiativeAttendus, revue: Pick<RevueEngagement, 'type' | 'budgetPropose' | 'motif' | 'avis'>, c: ContexteAttendus): Readonly<Record<string, StatutAttendu>> => {
+  const faits = faitsArchi(i, revue)
+  const ecart = revue.budgetPropose?.ecart
+  const commun: Record<string, StatutAttendu> = {
+    valeur: statut(i.valeur.valeurAttendue !== null, i.valeur.cout !== null || coutSaisi(i)),
+    valeur_declaree: statutValeurDeclaree(i),
+    complexite: statut(i.complexite !== null, i.complexiteProposee !== null),
+    portefeuille_origine: statut(i.portefeuille !== null && i.origine !== null, i.portefeuille !== null || i.origine !== null),
+    lots: i.lots.length > 0 ? 'fourni' : 'non_demarre',
+  }
+  if (revue.type === 'a') return { ...commun, macro_chiffrage: statut(coutSaisi(i), false), archi_simple: statut(faits.favorable, faits.reserves) }
+  if (revue.type === 'b') {
+    const duree = ecart?.dureeTrimestres != null
+    const montant = ecart?.montant != null
+    return {
+      ...commun,
+      chiffrage_ferme: statut(duree && (montant || !c.budgetActif), duree || montant),
+      charge_transverse: statut(coutSaisi(i), false),
+      hld: statut(faits.hld && faits.favorable, faits.hld || faits.favorable || faits.reserves),
+      analyse_secu: statut(faits.secu && faits.favorable, faits.secu || faits.favorable || faits.reserves),
+    }
+  }
+  const montant = ecart?.montant != null
+  const reste = i.resteAFaire !== null && (c.exercice == null || i.resteAFaire.exercice === c.exercice)
+  return {
+    budget_propose: statut(montant || revue.motif === 'arbitrage', ecart?.dureeTrimestres != null),
+    avancement_lots: avancementLotsAJour(i, c) ? 'fourni' : 'partiel',
+    raf_reestime: reste ? 'fourni' : 'non_demarre',
+  }
+}
+
+/** Un forçage est-il possible *maintenant* ? Seulement un attendu d'architecture partiel à cause d'un avis « avec réserves » (pas un document manquant). */
+export const forcageApplicable = (i: InitiativeAttendus, revue: Pick<RevueEngagement, 'type' | 'avis'>, code: string): boolean => {
+  if (revue.avis !== 'avec_reserves') return false
+  if (code === 'archi_simple') return revue.type === 'a'
+  if (code === 'hld') return revue.type === 'b' && i.documentsGouvernance.hld !== null
+  if (code === 'analyse_secu') return revue.type === 'b' && i.documentsGouvernance.securite !== null
+  return false
+}
+
+export type AttenduEvalue = { readonly code: string; readonly statut: StatutAttendu; readonly auto: boolean; readonly force: boolean; readonly note: string | null }
+
+/**
+ * Statut effectif d'un attendu : calculé quand il est dérivé ; **forcé** (`fourni`) si un forçage rangé dans la revue est encore applicable : il tombe de lui-même
+ * quand l'avis devient défavorable ou favorable (RG-REV-23) ; sinon le statut déclaré à la main (`cadrage`), « non démarré » par défaut.
+ */
+export const statutEffectifAttendu = (i: InitiativeAttendus, revue: RevueEngagement, code: string, derives: Readonly<Record<string, StatutAttendu>>): AttenduEvalue => {
+  const declare = revue.attendus.find((a) => a.code === code)
+  const calcule = derives[code]
+  if (calcule === undefined) return { code, statut: declare?.statut ?? 'non_demarre', auto: false, force: false, note: declare?.note ?? null }
+  const force = declare?.force === true && calcule === 'partiel' && forcageApplicable(i, revue, code)
+  return { code, statut: force ? 'fourni' : calcule, auto: true, force, note: declare?.note ?? null }
+}
+
+/** Statut effectif de chaque attendu demandé (paramétrage du type), dérivés, forçages et déclarés ensemble. */
+export const attendusEvalues = (i: InitiativeAttendus, revue: RevueEngagement, attendus: readonly string[], c: ContexteAttendus): readonly AttenduEvalue[] => {
+  const derives = attendusDeriveRevue(i, revue, c)
+  return attendus.map((code) => statutEffectifAttendu(i, revue, code, derives))
+}
+
+export type ScoreRevue = { readonly fournis: number; readonly total: number; readonly pourcent: number }
+
+/** Score de complétude (indicatif, RG-GAT-04) : fournis sur total ; une revue tranchée se lit dans son instantané (D20). */
+export const scoreRevue = (i: InitiativeAttendus, revue: RevueEngagement, attendus: readonly string[], c: ContexteAttendus): ScoreRevue => {
+  const lus = revueTranchee(revue) && revue.instantane !== null ? attendus.map((code) => revue.instantane?.attendus.find((a) => a.code === code)?.statut ?? 'non_demarre') : attendusEvalues(i, revue, attendus, c).map((a) => a.statut)
+  const fournis = lus.filter((s) => s === 'fourni').length
+  return { fournis, total: attendus.length, pourcent: attendus.length === 0 ? 100 : Math.round((fournis * 100) / attendus.length) }
+}
+
+/**
+ * Forcer un attendu (RG-REV-23, commande `forcerAttendu`, architecte) : seulement `archi_simple`, `hld` ou `analyse_secu`, seulement tant que la revue n'est pas tranchée,
+ * seulement si le « partiel » vient d'un avis avec réserves, avec un motif obligatoire. Le forçage est rangé dans la revue (`force`, motif, auteur, date).
+ */
+export const forcerAttendu = (
+  i: InitiativeAttendus,
+  revue: RevueEngagement,
+  code: string,
+  motif: string,
+  par: string,
+  le: DateIso,
+  c: ContexteAttendus,
+): Result<RevueEngagement, ErreurMetier> => {
+  if (!(ATTENDUS_FORCABLES as readonly string[]).includes(code)) return err(refusRevue('forcage_interdit', revue.id, code))
+  if (revueTranchee(revue)) return err(refusRevue('revue_tranchee', revue.id))
+  const texte = motif.trim()
+  if (texte === '' || texte.length > 500) return err(refusRevue('forcage_sans_motif', revue.id, code))
+  if (attendusDeriveRevue(i, revue, c)[code] !== 'partiel' || !forcageApplicable(i, revue, code)) return err(refusRevue('forcage_sans_cause', revue.id, code))
+  const force: AttenduRevue = { code, statut: 'fourni', note: null, force: true, motif: texte, par, le }
+  return ok({ ...revue, attendus: [...revue.attendus.filter((a) => a.code !== code), force] })
+}

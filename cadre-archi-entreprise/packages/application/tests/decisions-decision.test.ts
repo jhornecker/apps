@@ -29,7 +29,7 @@ describe('DeciderAdr : motif, trace, validation', () => {
     expect((await deciderAdr(m.deps)({ id: ADR, revue: REV, issue: 'accepte', motif: 'Conforme à la cible' })).ok).toBe(true)
     const a = await relu(m)
     expect(a.validePar).toBe('d.dsi')
-    expect(a.trace).toEqual([{ date: '2026-11-29', auteur: 'd.dsi', nature: 'issue', issue: 'accepte', de: 'soumise', vers: 'acceptee', revue: REV, motif: 'Conforme à la cible' }])
+    expect(a.trace).toEqual([{ date: '2026-11-29', auteur: 'd.dsi', nature: 'issue', issue: 'accepte', de: 'soumise', vers: 'acceptee', revue: REV, motif: 'Conforme à la cible', pour: null }])
   })
   it('reporter ou demander un complément exige au moins une tâche ; elle est identifiée et rattachée à la revue et à l\'issue', async () => {
     const m = monde(['decideur'], 'd.dsi'); await seance(m)

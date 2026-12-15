@@ -17,7 +17,7 @@ const ini = (id: string, montant: number, surcharge: object = {}) =>
 const jeu = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand') => {
   const m = monde(roles, id)
   await m.poser(
-    objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000, tj: null }, { portefeuille: 'digital', enveloppe: 900_000, tj: null }] }),
+    objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }, { portefeuille: 'digital', enveloppe: 900_000 }] }),
     ini('INI-001', 480_000), ini('INI-002', 300_000), ini('INI-003', 200_000, { portefeuille: 'data' }),
     objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité portefeuille de janvier', date: '2027-01-12' }),
   )
@@ -107,7 +107,7 @@ describe('acterSnapshot', () => {
   it('crée une décision d’arbitrage budgétaire acceptée, liée à la séance, avec le différentiel depuis la référence', async () => {
     const { m, a, b } = await deuxSnapshots()
     const d = ok(await acterSnapshot(deps(m))({ id: b.id, seance: 'INS-01', titre: 'Arbitrage — Avant council', corps: 'Texte' }))
-    expect(d).toMatchObject({ typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: 'Arbitrage — Avant council', decideur: 'a.durand', typeInstance: 'comite_portefeuille', dateDecision: '2026-11-29' })
+    expect(d).toMatchObject({ typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: 'Arbitrage — Avant council', decideur: { annuaire: 'a.durand' }, typeInstance: 'comite_portefeuille', dateDecision: '2026-11-29' })
     expect(d.liens).toEqual([{ type: 'inscrit_a', cible: 'INS-01', ordre: null, dureeMin: null, issue: 'accepte' }])
     expect(d.trace).toMatchObject([{ nature: 'issue', issue: 'accepte', de: 'brouillon', vers: 'acceptee', revue: 'INS-01' }])
     expect(d.arbitrageBudgetaire).toMatchObject({ exercice: EXE, snapshot: b.id, depuis: a.id })

@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
-import ColonnesCartes, { type ColonneListe } from '~/components/socle/ColonnesCartes.vue'
+import ColonnesCartes, { type ColonneListe, type RepliListe } from '~/components/socle/ColonnesCartes.vue'
 import CelluleChamp from '~/components/socle/CelluleChamp.vue'
+import GroupeCases from '~/components/socle/GroupeCases.vue'
 import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
@@ -15,7 +16,8 @@ import { useContextePage } from '~/composables/useContextePage'
 import { declarationListe } from '~/utils/contexte-page'
 import { formaterChamp } from '~/utils/fiches/format'
 import type { ChampVue, ResumeApi } from '~/utils/fiches/types'
-import { lienFiche } from '~/utils/ids'
+import { estId, lienFiche } from '~/utils/ids'
+import { useTitresObjets } from '~/composables/useTitresObjets'
 import { encoderPersonne } from '~/utils/personnes'
 import { LISTES, type FiltreListe } from '~/utils/listes'
 
@@ -31,6 +33,8 @@ const props = defineProps<{
   masquees?: ReadonlySet<string> | undefined
   /** Nombre de filtres posés par la page, ajouté au compteur de l'accordéon. */
   filtresPage?: number
+  /** Regroupement posé par la page (remplace celui d'un champ) : colonnes fixes, et chaque ligne dit sa colonne et sa zone (`fenetre`, ou un repli sous les colonnes). `null` : ligne non montrée en colonnes. */
+  classement?: { colonnes: readonly { cle: string; libelle: string }[]; replis: readonly { cle: string; libelle: string }[]; classer: (l: { id: string; typeDecision: string; statut: string; dateDecision: string | null }) => { colonne: string; zone: string } | null }
 }>()
 /** `requete` : le statut et les filtres de la page posés dans la liste, tels que le serveur les reçoit (pour l'export). */
 const emit = defineEmits<{ affichage: [vue: { colonnes: readonly { cle: string; libelle: string }[]; lignes: readonly Readonly<Record<string, string>>[]; requete: { statut?: string; filtres?: Readonly<Record<string, string>> } }] }>()
@@ -49,6 +53,10 @@ const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const filtresVides = (): Record<string, string> => Object.fromEntries((LISTES[props.rubrique]?.filtres ?? []).map((f) => [f.cle, '']))
 const filtres = ref<Record<string, string>>(filtresVides())
 const statut = ref('')
+/** Rubrique à cases à cocher (`casesCochables`) : valeurs cochées par filtre (clé `statut` pour le statut), appliquées ici sur les lignes reçues. */
+const cochees = ref<Record<string, string[]>>({})
+const cocher = (cle: string, v: string[]): void => { cochees.value = { ...cochees.value, [cle]: v } }
+const nbCochees = computed(() => Object.values(cochees.value).filter((v) => v.length > 0).length)
 const creer = ref(false)
 const creation = computed(() => (config.value ? creationVisible(config.value.type, session.value.roles, extensions.value) : undefined))
 const codesStatut = computed<string[]>(() => {
@@ -63,7 +71,7 @@ const charger = async (silencieux = false): Promise<void> => {
   if (!c) return
   const numero = ++courante
   if (silencieux !== true || etat.value !== 'pret') etat.value = 'chargement'
-  const filtresActifs = Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
+  const filtresActifs = config.value?.casesCochables === true ? {} : Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
   try {
     const r = await api.listerObjets<Ligne>({ type: c.type, statut: statut.value, filtres: filtresActifs })
     if (numero !== courante) return
@@ -79,6 +87,7 @@ onMounted(() => {
 })
 watch(() => props.rubrique, () => {
   statut.value = ''
+  cochees.value = {}
   filtres.value = filtresVides()
 })
 watch([statut, filtres, () => props.rubrique], () => charger(), { deep: true })
@@ -100,17 +109,38 @@ const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: stri
     : parametrage.value.origines.map((o) => ({ valeur: o, libelle: te(`code.origine.${o}`) ? t(`code.origine.${o}`) : o }))
 }
 /** Filtres actifs : le statut et chaque filtre renseigné (ce que montre le compteur de l'accordéon). */
-const nbFiltres = computed(() => (props.filtresPage ?? 0) + (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
+const nbFiltres = computed(() => (props.filtresPage ?? 0) + nbCochees.value + (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
 const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'id', libelle: t('fiche.champ.id') },
   { cle: 'titre', libelle: t('fiche.champ.titre') },
-  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`) })),
+  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`), ...(c.cle === config.value?.triInitial?.cle ? { texte: (l: Readonly<Record<string, unknown>>) => String(l[`brut_${c.cle}`] ?? '') } : {}) })),
   ...(props.supplements?.colonnes ?? []),
   { cle: 'statutTexte', libelle: t('fiche.champ.statut') },
 ])
+/** Ligne retenue par les cases cochées : au moins une valeur cochée par groupe renseigné. */
+const cochee = (l: Ligne): boolean => Object.entries(cochees.value).every(([cle, v]) => v.length === 0 || v.includes(cle === 'statut' ? l.statut : String(l.extrait[cle] ?? '')))
+/** Tri par défaut de la rubrique (`triInitial`) : appliqué à l'ordre des lignes, donc aussi aux cartes des colonnes. */
+const ordonnees = computed<readonly Ligne[]>(() => {
+  const ti = config.value?.triInitial
+  if (ti === undefined) return lignes.value
+  const val = (l: Ligne): string => String(l.extrait[ti.cle] ?? '')
+  const sens = ti.sens === 'desc' ? -1 : 1
+  return lignes.value.map((l, i) => [l, i] as const).sort(([x, i], [y, j]) => {
+    const vx = val(x)
+    const vy = val(y)
+    if (vx === '' || vy === '') return (vx === '' ? 1 : 0) - (vy === '' ? 1 : 0) || i - j
+    return sens * (vx < vy ? -1 : vx > vy ? 1 : 0) || i - j
+  }).map(([l]) => l)
+})
+/** Règle « on garde les codes mais avec leur libellé » : une colonne texte qui ne contient qu'un identifiant (règle violée, objet concerné) le dit avec le titre de l'objet. */
+const citesListe = useTitresObjets()
+const estCite = (v: unknown): v is string => typeof v === 'string' && estId(v)
+const idsCites = computed(() => ordonnees.value.flatMap((l) => (config.value?.colonnes ?? []).filter((c) => c.format === 'texte').map((c) => l.extrait[c.cle]).filter(estCite)))
+watch(idsCites, (ids) => { void citesListe.charger(ids) }, { immediate: true })
+const avecLibelle = (c: { format: string }, valeur: unknown, texte: string): string => (c.format === 'texte' && estCite(valeur) && citesListe.titre(valeur) !== valeur ? `${valeur} ${citesListe.titre(valeur)}` : texte)
 const donnees = computed(() =>
-  lignes.value.filter((l) => props.idsVisibles === undefined || props.idsVisibles.has(l.id)).map((l) => ({
+  ordonnees.value.filter((l) => (props.idsVisibles === undefined || props.idsVisibles.has(l.id)) && cochee(l)).map((l) => ({
     id: l.id,
     titre: l.titre,
     type: l.type,
@@ -121,11 +151,11 @@ const donnees = computed(() =>
     objet: { id: l.id, type: l.type, titre: l.titre, statut: l.statut, ...l.extrait, ...Object.fromEntries(Object.entries(l.designees ?? {}).map(([cle, id]) => [cle, { annuaire: id }])) },
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [`brut_${c.cle}`, l.designees?.[c.cle] === undefined ? (l.extrait[c.cle] ?? null) : encoderPersonne({ annuaire: l.designees[c.cle] })])),
     ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
-    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
+    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, avecLibelle(c, l.extrait[c.cle], formater({ ...c, valeur: l.extrait[c.cle] ?? undefined }))])),
   })),
 )
 const requeteExport = (): { statut?: string; filtres?: Readonly<Record<string, string>> } => {
-  const posés = Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
+  const posés = config.value?.casesCochables === true ? {} : Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
   return { ...(statut.value === '' ? {} : { statut: statut.value }), ...(Object.keys(posés).length === 0 ? {} : { filtres: posés }) }
 }
 /** Ce que le tableau montre (après tous les filtres) : la page s'en sert pour l'export. */
@@ -133,9 +163,10 @@ const affichees = (l: readonly Readonly<Record<string, unknown>>[]): void => {
   emit('affichage', { colonnes: colonnes.value.map((c) => ({ cle: c.cle, libelle: c.libelle })), lignes: l.map((x) => Object.fromEntries(colonnes.value.map((c) => [c.cle, String(x[c.cle] ?? '')]))), requete: requeteExport() })
 }
 const vue = ref<'colonnes' | 'tableau'>('colonnes')
-const groupeActif = computed(() => (config.value?.groupePar !== undefined && vue.value === 'colonnes' ? config.value.groupePar : undefined))
+const groupeActif = computed(() => ((config.value?.groupePar !== undefined || props.classement !== undefined) && vue.value === 'colonnes' ? (config.value?.groupePar ?? 'classement') : undefined))
 /** Colonnes de cartes : une par valeur du filtre du champ de regroupement (même vides), plus « Autres » pour une valeur hors liste. */
 const colonnesCartes = computed<readonly ColonneListe[]>(() => {
+  if (props.classement !== undefined) return colonnesClassees('fenetre')
   const g = config.value?.groupePar
   const f = (config.value?.filtres ?? []).find((x) => x.cle === g)
   if (g === undefined || f === undefined) return []
@@ -154,6 +185,25 @@ const colonnesCartes = computed<readonly ColonneListe[]>(() => {
   const autres = donnees.value.filter((l) => !connues.has(String(brut(l) ?? '')))
   return autres.length === 0 ? colonnes : [...colonnes, { cle: '_autres', libelle: t('liste.colonne_autre'), cartes: autres.map(carte) }]
 })
+/** Classement de la page : les cartes de la zone demandée, rangées dans les colonnes de la page (type, statut et date lus dans les valeurs brutes de la ligne). */
+const colonnesClassees = (zone: string): readonly ColonneListe[] => {
+  const c = props.classement
+  if (c === undefined) return []
+  const reperes = (l: (typeof donnees.value)[number]): { libelle: string; valeur: string }[] =>
+    [...(config.value?.colonnes ?? []), ...(props.supplements?.colonnes ?? [])].flatMap((x) => {
+      const valeur = String((l as Record<string, unknown>)[x.cle] ?? '')
+      return valeur === '' ? [] : [{ libelle: t(`fiche.champ.${x.cle}`, x.cle), valeur }]
+    })
+  const rang = donnees.value.flatMap((l) => {
+    const r = c.classer({ id: l.id, typeDecision: String((l as Record<string, unknown>)['brut_typeDecision'] ?? ''), statut: l.statut, dateDecision: ((l as Record<string, unknown>)['brut_dateDecision'] as string | null) ?? null })
+    return r === null ? [] : [{ l, ...r }]
+  })
+  return c.colonnes.map((col) => ({
+    cle: col.cle, libelle: col.libelle,
+    cartes: rang.filter((x) => x.colonne === col.cle && x.zone === zone).map((x) => ({ id: x.l.id, titre: x.l.titre, type: x.l.type, statut: x.l.statut, atteignables: x.l.atteignables, reperes: reperes(x.l) })),
+  }))
+}
+const replisCartes = computed<readonly RepliListe[]>(() => (props.classement?.replis ?? []).map((r) => ({ cle: r.cle, libelle: r.libelle, colonnes: colonnesClassees(r.cle).filter((c) => c.cartes.length > 0) })).filter((r) => r.colonnes.length > 0))
 const ouvrir = async (l: Readonly<Record<string, unknown>>): Promise<void> => {
   await navigateTo(lienFiche(String(l['id'])))
 }
@@ -176,52 +226,70 @@ const cree = async (resultat: unknown): Promise<void> => {
     </p>
     <div class="barre">
       <FiltresAccordeon :nombre="nbFiltres">
-        <label>
-          <span class="legende">{{ t('fiche.champ.statut') }}</span>
-          <select v-model="statut">
-            <option value="">
-              {{ t('liste.tous_statuts') }}
-            </option>
-            <option
-              v-for="s in codesStatut"
-              :key="s"
-              :value="s"
-            >
-              {{ libelleStatut(config.type, s) }}
-            </option>
-          </select>
-        </label>
-        <label
-          v-for="f in config.filtres"
-          :key="f.cle"
-        >
-          <span class="legende">{{ t(`fiche.champ.${f.cle}`) }}</span>
-          <select
-            v-if="f.kind === 'code' || f.kind === 'parametre'"
-            v-model="filtres[f.cle]"
+        <template v-if="config.casesCochables">
+          <GroupeCases
+            :legende="t('fiche.champ.statut')"
+            :choix="codesStatut.map((s) => ({ valeur: s, libelle: libelleStatut(config!.type, s) }))"
+            :model-value="cochees['statut'] ?? []"
+            @update:model-value="cocher('statut', $event)"
+          />
+          <GroupeCases
+            v-for="f in config.filtres.filter((x) => x.kind !== 'texte')"
+            :key="f.cle"
+            :legende="t(`fiche.champ.${f.cle}`)"
+            :choix="optionsFiltre(f)"
+            :model-value="cochees[f.cle] ?? []"
+            @update:model-value="cocher(f.cle, $event)"
+          />
+        </template>
+        <template v-else>
+          <label>
+            <span class="legende">{{ t('fiche.champ.statut') }}</span>
+            <select v-model="statut">
+              <option value="">
+                {{ t('liste.tous_statuts') }}
+              </option>
+              <option
+                v-for="s in codesStatut"
+                :key="s"
+                :value="s"
+              >
+                {{ libelleStatut(config.type, s) }}
+              </option>
+            </select>
+          </label>
+          <label
+            v-for="f in config.filtres"
+            :key="f.cle"
           >
-            <option value="">
-              {{ te(`liste.tous.${f.cle}`) ? t(`liste.tous.${f.cle}`) : t(`fiche.champ.${f.cle}`) }}
-            </option>
-            <option
-              v-for="o in optionsFiltre(f)"
-              :key="o.valeur"
-              :value="o.valeur"
+            <span class="legende">{{ t(`fiche.champ.${f.cle}`) }}</span>
+            <select
+              v-if="f.kind === 'code' || f.kind === 'parametre'"
+              v-model="filtres[f.cle]"
             >
-              {{ o.libelle }}
-            </option>
-          </select>
-          <input
-            v-else
-            v-model="filtres[f.cle]"
-            type="search"
-            :placeholder="t(`fiche.champ.${f.cle}`)"
-          >
-        </label>
+              <option value="">
+                {{ te(`liste.tous.${f.cle}`) ? t(`liste.tous.${f.cle}`) : t(`fiche.champ.${f.cle}`) }}
+              </option>
+              <option
+                v-for="o in optionsFiltre(f)"
+                :key="o.valeur"
+                :value="o.valeur"
+              >
+                {{ o.libelle }}
+              </option>
+            </select>
+            <input
+              v-else
+              v-model="filtres[f.cle]"
+              type="search"
+              :placeholder="t(`fiche.champ.${f.cle}`)"
+            >
+          </label>
+        </template>
         <slot name="filtres" />
       </FiltresAccordeon>
       <div
-        v-if="config.groupePar"
+        v-if="config.groupePar || classement"
         class="bascule"
         role="group"
         :aria-label="t('liste.vue.etiquette')"
@@ -256,12 +324,14 @@ const cree = async (resultat: unknown): Promise<void> => {
     <ColonnesCartes
       v-else-if="groupeActif"
       :colonnes="colonnesCartes"
+      :replis="replisCartes"
       @change="charger(true)"
     />
     <Tableau
       v-else
       :colonnes="colonnes"
       :lignes="donnees"
+      :tri-initial="config.triInitial"
       cle-ligne="id"
       filtrable
       ouvrable

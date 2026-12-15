@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc, type Objet } from '@cadre/domaine'
+import { Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Initiative, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
+import { versCamelCase } from './casse.ts'
+import { convertirCalendrierAncien } from './calendrier-ancien.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
 import { ParametragePortefeuillesFichiers } from './parametrage-portefeuilles.ts'
@@ -130,6 +132,38 @@ export const etapeInitiatives: EtapeMigration = {
   appliquer: async (ctx) => {
     const dossier = dossierOuRefus(ctx.racine, 'initiatives')
     return parcourir('initiatives', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterInitiative(ctx))
+  },
+}
+
+const traiterCalendrier = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'calendrier_initiative'
+  const conversion = convertirCalendrierAncien(versCamelCase(brut) as Record<string, unknown>)
+  if (!conversion.aConvertir) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migree' })
+    return
+  }
+  const lu = analyser(texte, true)
+  if (!lu.ok || lu.valeur.type !== 'initiative') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) entrees.push(erreur(etape, id, echec))
+  else entrees.push(...conversion.notes.map((n) => ({ etape, id, action: n.action, detail: n.detail })))
+}
+
+/**
+ * UX-E20-F06 et F07 (LLD fiche-initiative-serveur § 3) : `echeance` n'existe plus (la fin est calculée depuis le début et la durée), le coût de `valeur.cout` rejoint le
+ * budget (sous-enveloppe par défaut, run), `taille`, `charge_jh` et `accompagnement_pct` de l'initiative sont retirés (calculés). Sur l'**en-tête brut** : la conversion est celle de la lecture
+ * tolérante (`calendrier-ancien.ts`), l'écriture passe par le dépôt (atomique, historique, auteur `migration`). Journal : `modifie` (`echeance_vers_duree:N`, `echeance_vers_debut`,
+ * `cout_vers_sous_enveloppe`, `cout_vers_run`, `echeance_retiree`, `cout_retire`), `ignore` (`echeance_redondante`, `cout_valeur_different`, `champ_calcule:…`), `a_saisir` (`calendrier`, `devise`).
+ * Première étape de la liste : les autres réécrivent par la lecture tolérante, qui convertit déjà, mais c'est ici que le journal le dit. Idempotente : un fichier sans clé retirée est ignoré. À blanc, rien n'est écrit.
+ */
+export const etapeCalendrierInitiative: EtapeMigration = {
+  code: 'calendrier_initiative',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'initiatives')
+    return parcourir('calendrier_initiative', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterCalendrier(ctx))
   },
 }
 
@@ -266,11 +300,66 @@ export const dossiersAMigrer = async (racine: string): Promise<readonly string[]
   return restants
 }
 
-/** Clés ajoutées à l'initiative par L4-E10 : un fichier qui en manque une est réécrit une fois. */
-const CLES_VALIDATION = ['validation', 'portes', 'complexite', 'complexite_proposee', 'complexite_valide_par'] as const
+const idDecision = (nom: string): string | undefined => {
+  const id = DecisionId.safeParse(nom.replace(/\.md$/, ''))
+  return id.success ? id.data : undefined
+}
 
-const sansDecisionDePorte = (ini: Initiative): boolean =>
-  (ini.validation === 'avant_projet' && !porteFranchie(ini.portes.a)) || ((ini.validation === 'en_realisation' || ini.validation === 'livree') && !porteFranchie(ini.portes.b))
+/** Séance où la décision a été tranchée : la dernière entrée `issue` de sa trace qui nomme une séance (`revue`). */
+const seanceTranchee = (brut: Record<string, unknown>): string | null => {
+  const trace = Array.isArray(brut['trace']) ? (brut['trace'] as unknown[]) : []
+  for (const e of trace.toReversed()) {
+    const ev = objetOuNul(e)
+    const revue = InstanceId.safeParse(ev?.['revue'])
+    if (ev?.['nature'] === 'issue' && revue.success) return revue.data
+  }
+  return null
+}
+
+/** Personne qui préside la séance, lue sur l'**en-tête brut** de la séance : `responsable`, texte ou `{ annuaire }`. `null` : absente ou illisible. */
+const responsableSeance = async (racine: string, seance: string): Promise<string | { annuaire: string } | null> => {
+  const fichier = await lireFichier(racine, DOSSIER_PAR_TYPE.instance, `${seance}.md`)
+  if (typeof fichier === 'string') return null
+  const r = fichier.brut['responsable']
+  if (typeof r === 'string' && r.trim() !== '') return r.trim()
+  const annuaire = objetOuNul(r)?.['annuaire']
+  return typeof annuaire === 'string' && annuaire.trim() !== '' ? { annuaire: annuaire.trim() } : null
+}
+
+const traiterDecideur = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'decideur_personne'
+  const decideur = brut['decideur']
+  // Un décideur déjà désigné (annuaire) ou un texte libre qui n'est pas un code d'instance : gardé tel quel, rien n'est journalisé.
+  if (typeof decideur !== 'string' || !TypeInstance.safeParse(decideur).success) return
+  const seance = seanceTranchee(brut)
+  const responsable = seance === null ? null : await responsableSeance(ctx.racine, seance)
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'decision') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  // Pas de responsable connu : le décideur est « à désigner » (nul, LLD § 8.8) ; le journal le dit pour que la personne soit désignée à la main.
+  const echec = await reecrire(ctx, { ...lu.valeur, decideur: responsable })
+  if (echec !== null) entrees.push(erreur(etape, id, echec))
+  else entrees.push({ etape, id, action: 'modifie', detail: responsable === null ? 'decideur_a_designer' : 'decideur_vers_responsable_seance' })
+}
+
+/**
+ * UX-E21 (LLD revue-engagement § 8.9) : le décideur d'une décision est une **personne** (annuaire ou texte libre). Un décideur égal à un code d'instance (`comite_dsi`,
+ * `comite_portefeuille`…) devient le responsable de la séance où la décision a été tranchée (trace) ; sans séance ou sans responsable, il devient nul (« à désigner » : écrit à `null`,
+ * journalisé `decideur_a_designer`) ; tout autre texte est gardé comme texte libre. Idempotente : une décision dont le décideur n'est
+ * plus un code d'instance est ignorée. À blanc, rien n'est écrit. Placée après `decisions_et_instances` (les décisions sont alors dans leur dossier).
+ */
+export const etapeDecideurPersonne: EtapeMigration = {
+  code: 'decideur_personne',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, DOSSIER_PAR_TYPE.decision)
+    return parcourir('decideur_personne', ctx.racine, DOSSIER_PAR_TYPE.decision, await noms(dossier), idDecision, traiterDecideur(ctx))
+  },
+}
+
+/** Clés ajoutées à l'initiative par L4-E10 : un fichier qui en manque une est réécrit une fois. */
+const CLES_VALIDATION = ['validation', 'complexite', 'complexite_proposee', 'complexite_valide_par'] as const
 
 const traiterValidation = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
   const etape = 'validation'
@@ -281,7 +370,6 @@ const traiterValidation = (ctx: ContexteMigration): Traitement => async (id, { t
   }
   const ini = lu.valeur
   const manquantes = CLES_VALIDATION.filter((c) => !(c in brut))
-  if (sansDecisionDePorte(ini)) entrees.push({ etape, id, action: 'a_saisir', detail: 'portes_non_tracees' })
   if (manquantes.length === 0) {
     entrees.push({ etape, id, action: 'ignore', detail: 'deja_migree' })
     return
@@ -293,9 +381,8 @@ const traiterValidation = (ctx: ContexteMigration): Traitement => async (id, { t
 
 /**
  * L4-E10 : le statut d'instruction devient le **cycle de validation** (`idee`, `avant_projet`, `en_realisation`, `livree`,
- * `abandonnee`) et l'initiative reçoit ses portes A et B (vides) et sa complexité (non renseignée). Une initiative déjà avancée n'a
- * aucune décision de porte : rien n'est inventé, `a_saisir` (`portes_non_tracees`) le dit, et l'alerte `porte_non_tracee` le
- * signale à l'écran (jamais un refus). Idempotente (un fichier qui a toutes ses clés est ignoré), jamais d'écrasement d'un cycle
+ * `abandonnee`) et l'initiative reçoit sa complexité (non renseignée). Une initiative déjà avancée sans revue est une porte « non passée » (UX-E21, LLD § 2.6) : rien
+ * n'est inventé, ni signalé. Le champ `portes` n'existe plus : un fichier qui le porte est refusé par le schéma (`schema_invalide`), sans conversion (Q6). Idempotente (un fichier qui a toutes ses clés est ignoré), jamais d'écrasement d'un cycle
  * déjà saisi, à blanc rien n'est écrit. Quand l'étape `initiatives` a déjà réécrit le fichier, la lecture tolérante a posé le cycle :
  * seul le signalement `a_saisir` reste à faire ici.
  */
@@ -737,8 +824,254 @@ export const etapeCapaciteEquipes: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes` (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes]
+// --- UX-E34 : TJM dans le Paramétrage (LLD tjm-parametrage § 9) ---
+
+const ID_PARAMETRAGE_TJM = 'parametrage'
+const TJM_PAR_DEFAUT = 700
+
+/** Anciens TJ d'un exercice : `interne` (700 si la clé manque, l'ancien défaut) et le TJ par portefeuille (seuls les non nuls). */
+type AnciensTj = { readonly interne: number; readonly portefeuilles: Readonly<Record<string, number>> }
+type ExerciceTjm = { readonly id: string; readonly statut: string; readonly texte: string; readonly brut: Record<string, unknown> }
+
+const estNombre = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+const lignesBrutes = (brut: Record<string, unknown>): Record<string, unknown>[] =>
+  (Array.isArray(brut['portefeuilles']) ? brut['portefeuilles'] : []).filter((l): l is Record<string, unknown> => l !== null && typeof l === 'object' && !Array.isArray(l))
+
+/** L'exercice porte encore `tj_interne` ou un `tj` de portefeuille (fichier non migré). */
+const porteAnciensTj = (brut: Record<string, unknown>): boolean => 'tj_interne' in brut || lignesBrutes(brut).some((l) => 'tj' in l)
+
+const anciensTjDesCles = (brut: Record<string, unknown>): AnciensTj => ({
+  interne: estNombre(brut['tj_interne']) ? brut['tj_interne'] : TJM_PAR_DEFAUT,
+  portefeuilles: Object.fromEntries(lignesBrutes(brut).flatMap((l) => (typeof l['portefeuille'] === 'string' && estNombre(l['tj']) ? [[l['portefeuille'], l['tj']]] : []))),
+})
+
+/** Anciens TJ d'un objet lu : ceux de la photo « conversion » qu'une autre réécriture de l'exercice a déjà posée (la lecture tolérante), sinon `null`. */
+const anciensTjDeLaPhoto = (objet: Objet): AnciensTj | null => {
+  if (objet.type !== 'exercice' || objet.tjmFige === null || objet.tjmFige.raison !== 'conversion') return null
+  return {
+    interne: objet.tjmFige.global.interne,
+    portefeuilles: Object.fromEntries(Object.entries(objet.tjmFige.portefeuilles).flatMap(([code, s]) => (s.interne === null ? [] : [[code, s.interne]]))),
+  }
+}
+
+type EtatTjm = {
+  readonly parametrage: ParametragePortefeuillesFichiers
+  readonly erreur: unknown
+  /** Niveaux courants du Paramétrage, tenus à jour au fil des écritures (le journal à blanc annonce les mêmes conversions). */
+  niveaux: TjmDesNiveaux
+  readonly codesPortefeuilles: ReadonlySet<string>
+  readonly externesPortefeuilles: ReadonlyMap<string, number | null>
+  /** Couples (portefeuille, équipe) distincts des initiatives : une initiative sans portefeuille dont l'équipe est rattachée à un portefeuille se résout (Q2) au TJM de cet autre portefeuille. */
+  readonly cibles: readonly { readonly portefeuille: string | null; readonly equipe: string | null }[]
+}
+
+/** Le Paramétrage porte-t-il déjà la clé `tjm` ? (Lu dans le fichier : le schéma la préremplit toujours.) */
+const parametrageADejaTjm = async (racine: string): Promise<boolean> => {
+  const chemin = sousRacine(racine, 'parametrage', 'portefeuilles.yaml')
+  if (chemin === null) throw new Error('chemin_refuse')
+  const texte = await readFile(chemin, 'utf8').catch(() => '')
+  try {
+    const brut: unknown = parse(texte, { schema: 'core' })
+    return brut !== null && typeof brut === 'object' && !Array.isArray(brut) && 'tjm' in brut
+  } catch {
+    return false
+  }
+}
+
+/** TJM interne de chaque portefeuille (exercice et Paramétrage) avant la conversion, et après d'après les niveaux courants. */
+const resolutionsIdentiques = (anciens: AnciensTj, codes: readonly string[], cibles: EtatTjm['cibles'], niveaux: TjmDesNiveaux): boolean =>
+  codes.every((code) => (anciens.portefeuilles[code] ?? anciens.interne) === tjmInterne(niveaux, { portefeuille: code }).valeur)
+  // Initiatives : avant, le TJ de l'initiative était celui de son portefeuille (ou le global sans portefeuille) ; maintenant l'équipe compte (Q2).
+  && cibles.every((c) => (c.portefeuille === null ? anciens.interne : (anciens.portefeuilles[c.portefeuille] ?? anciens.interne)) === tjmInterne(niveaux, c).valeur)
+
+/** Couples (portefeuille, équipe) des initiatives du référentiel (en-têtes seulement ; un fichier illisible est ignoré ici, les autres étapes le journalisent). */
+const ciblesDesInitiatives = async (racine: string): Promise<EtatTjm['cibles']> => {
+  const dossier = dossierOuRefus(racine, 'initiatives')
+  const vus = new Map<string, { portefeuille: string | null; equipe: string | null }>()
+  for (const nom of await noms(dossier)) {
+    const fichier = await lireFichier(racine, 'initiatives', nom)
+    if (typeof fichier === 'string') continue
+    const code = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
+    const cible = { portefeuille: code(fichier.brut['portefeuille']), equipe: code(fichier.brut['equipe']) }
+    vus.set(`${cible.portefeuille ?? ''}|${cible.equipe ?? ''}`, cible)
+  }
+  return [...vus.values()]
+}
+
+const traiterExerciceTjm = async (ctx: ContexteMigration, etat: EtatTjm, exercice: ExerciceTjm, anciens: AnciensTj | null, entrees: EntreeJournal[]): Promise<void> => {
+  const etape = 'tjm_parametrage'
+  const { id, texte } = exercice
+  if (anciens === null) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
+    return
+  }
+  if (etat.erreur !== null) {
+    entrees.push(erreur(etape, id, 'parametrage_invalide'))
+    return
+  }
+  // La lecture tolérante (`format.ts`) pose déjà la photo « conversion » et ignore les anciennes clés : relire puis réécrire l'objet les retire du fichier.
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'exercice') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const objet = lu.valeur
+  const codes = [...new Set([...objet.portefeuilles.map((p) => p.portefeuille), ...etat.codesPortefeuilles])]
+  const herite = objet.statut === 'ouvert' && resolutionsIdentiques(anciens, codes, etat.cibles, etat.niveaux)
+  const echec = await reecrire(ctx, herite ? { ...objet, tjmFige: null } : objet)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  if (objet.statut === 'clos') entrees.push({ etape, id, action: 'modifie', detail: 'tjm_fige' })
+  else if (herite) entrees.push({ etape, id, action: 'modifie', detail: 'tjm_herite' })
+  else entrees.push({ etape, id, action: 'a_saisir', detail: 'tjm_fige_ecart' })
+}
+
+/** Global et surcharges de portefeuille, tirés de l'exercice de référence ; écrits dans le Paramétrage (sauf à blanc). Retourne `false` si une écriture a échoué. */
+const convertirParametrageTjm = async (ctx: ContexteMigration, etat: EtatTjm, reference: AnciensTj, ecrireGlobal: boolean, entrees: EntreeJournal[]): Promise<boolean> => {
+  const etape = 'tjm_parametrage'
+  if (ecrireGlobal) {
+    const tjm = { interne: reference.interne, externe: null }
+    try {
+      if (!ctx.aBlanc) await etat.parametrage.definirTjmGlobal({ interne: tjm.interne })
+    } catch {
+      entrees.push(erreur(etape, ID_PARAMETRAGE_TJM, 'ecriture_parametrage'))
+      return false
+    }
+    etat.niveaux = { ...etat.niveaux, global: tjm }
+    entrees.push({ etape, id: ID_PARAMETRAGE_TJM, action: 'modifie', detail: 'tjm_global' })
+    entrees.push({ etape, id: ID_PARAMETRAGE_TJM, action: 'a_saisir', detail: 'tjm_externe' })
+  }
+  for (const [code, valeur] of Object.entries(reference.portefeuilles).sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (!etat.codesPortefeuilles.has(code)) {
+      entrees.push({ etape, id: ID_PARAMETRAGE_TJM, action: 'a_saisir', detail: `tjm_portefeuille:${code} portefeuille_inconnu` })
+      continue
+    }
+    const actuelle = etat.niveaux.portefeuilles[code]
+    if (actuelle?.interne === valeur) continue
+    const externe = etat.externesPortefeuilles.get(code) ?? null
+    try {
+      if (!ctx.aBlanc && (await etat.parametrage.definirTjmPortefeuille(code, { interne: valeur })) === null) throw new Error('portefeuille_inconnu')
+    } catch {
+      entrees.push(erreur(etape, ID_PARAMETRAGE_TJM, `ecriture_parametrage:${code}`))
+      return false
+    }
+    etat.niveaux = { ...etat.niveaux, portefeuilles: { ...etat.niveaux.portefeuilles, [code]: { interne: valeur, externe } } }
+    entrees.push({ etape, id: ID_PARAMETRAGE_TJM, action: 'modifie', detail: `tjm_portefeuille:${code}` })
+  }
+  return true
+}
+
+/**
+ * TJM dans le Paramétrage (LLD tjm-parametrage § 9). Le TJ interne de l'exercice et le TJ par portefeuille passent au Paramétrage : le global est le `tj_interne` de
+ * l'exercice **ouvert le plus récent** (sinon le plus récent ; 700 sans exercice), les surcharges de portefeuille sont ses `tj` ; le TJM externe reste vide (`a_saisir`).
+ * Chaque exercice qui porte encore les anciennes clés (du plus récent au plus ancien) les perd : un exercice clos garde une photo (`tjm_fige`, raison `conversion`) ; un
+ * ouvert hérite si chaque portefeuille, et chaque initiative (portefeuille et équipe), se résout à la même valeur qu'avant, sinon il garde la photo (`a_saisir`, `tjm_fige_ecart`). Aucun TJM d'équipe n'est créé :
+ * aucun chiffre affiché ne change. Idempotente ; Paramétrage illisible : rien n'est touché ; à blanc, rien n'est écrit et le journal annonce les mêmes conversions.
+ */
+export const etapeTjmParametrage: EtapeMigration = {
+  code: 'tjm_parametrage',
+  appliquer: async (ctx) => {
+    const etape = 'tjm_parametrage'
+    const dossier = dossierOuRefus(ctx.racine, 'exercices')
+    const lus: ExerciceTjm[] = []
+    const entrees: EntreeJournal[] = []
+    for (const nom of (await noms(dossier)).reverse()) {
+      const id = NOM_EXERCICE.exec(nom)?.[1]
+      if (id === undefined) continue
+      const fichier = await lireFichier(ctx.racine, 'exercices', nom)
+      if (typeof fichier === 'string') entrees.push(erreur(etape, id, fichier))
+      else lus.push({ id, statut: String(fichier.brut['statut']), texte: fichier.texte, brut: fichier.brut })
+    }
+    // Du plus récent au plus ancien (`noms` trie en ordre croissant, d'où le `reverse`).
+    const objets = lus.map((e) => ({ e, lu: analyser(e.texte) }))
+    const parametrage = new ParametragePortefeuillesFichiers(ctx.racine)
+    const etatLu = await parametrage.lire()
+    const aDejaTjm = await parametrageADejaTjm(ctx.racine)
+    // Aucun exercice : rien à reprendre, le global reste au défaut du domaine (700) ; signalé seulement si un Paramétrage existe (un référentiel vide n'a rien à journaliser).
+    if (objets.length === 0 && !aDejaTjm) return etatLu.source === 'fichier' ? [...entrees, { etape, id: ID_PARAMETRAGE_TJM, action: 'ignore', detail: 'tjm_defaut' }] : entrees
+    // Anciens TJ d'un exercice : ses clés, ou (Paramétrage pas encore converti) la photo « conversion » posée par une autre réécriture de l'exercice.
+    const anciensDe = (c: (typeof objets)[number]): AnciensTj | null => {
+      if (porteAnciensTj(c.e.brut)) return anciensTjDesCles(c.e.brut)
+      return aDejaTjm || !c.lu.ok ? null : anciensTjDeLaPhoto(c.lu.valeur)
+    }
+    const candidats = objets.filter((c) => anciensDe(c) !== null)
+    const etat: EtatTjm = {
+      parametrage,
+      erreur: etatLu.erreur,
+      niveaux: tjmDesNiveaux(etatLu.parametrage),
+      codesPortefeuilles: new Set(etatLu.parametrage.portefeuilles.map((p) => p.code)),
+      externesPortefeuilles: new Map(etatLu.parametrage.portefeuilles.map((p) => [p.code, p.tjmExterne])),
+      cibles: await ciblesDesInitiatives(ctx.racine),
+    }
+    // Référence : l'exercice ouvert le plus récent, sinon le plus récent. Le Paramétrage n'est converti que s'il ne l'est pas déjà, ou si la référence porte encore ses clés.
+    const reference = candidats.find((c) => c.e.statut === 'ouvert') ?? candidats[0]
+    const anciensReference = reference === undefined ? null : anciensDe(reference)
+    if (etat.erreur === null && reference !== undefined && anciensReference !== null && (!aDejaTjm || porteAnciensTj(reference.e.brut))) {
+      if (!(await convertirParametrageTjm(ctx, etat, anciensReference, !aDejaTjm, entrees))) return entrees
+    }
+    for (const c of objets) {
+      const anciens = anciensDe(c)
+      // Un exercice clos qui n'a plus que la photo n'a rien à convertir.
+      const aMigrer = anciens !== null && (porteAnciensTj(c.e.brut) || c.e.statut === 'ouvert')
+      await traiterExerciceTjm(ctx, etat, c.e, aMigrer ? anciens : null, entrees)
+    }
+    return entrees
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
+// --- UX-E29 : options structurées (LLD geste-decision-serveur § 6) ---
+
+const VERBES_OPTION: Readonly<Record<string, string>> = { decaler: 'Décaler', avancer: 'Avancer', decouper: 'Découper', abandonner: 'Abandonner' }
+
+/** Titre posé par le code d'une option d'arbitrage calculée (jamais un texte inventé : le verbe de l'option et l'initiative). */
+const titreOptionCalcule = (code: string, initiative: string | null): string => (code === 'assumer' ? 'Assumer l\'écart' : `${VERBES_OPTION[code] ?? code} ${initiative ?? ''}`.trim())
+
+const traiterOptionsDecision = (ctx: ContexteMigration): Traitement => async (id, { texte }, entrees) => {
+  const etape = 'options_decision'
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'decision') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const d = lu.valeur
+  const anciennes = d.arbitrage?.options ?? []
+  // Rien à convertir (déjà migrée, ou pas un arbitrage proposé depuis une alerte) : aucune entrée de journal.
+  if (anciennes.length === 0) return
+  if (d.options.length > 0) {
+    entrees.push({ etape, id, action: 'a_saisir', detail: 'options_en_double' })
+    return
+  }
+  const options = anciennes.map((o, k) => ({
+    id: `O${String(k + 1)}`, titre: titreOptionCalcule(o.code, o.initiative), resume: o.jours === null ? '' : `${String(o.jours)} jours à absorber`, recommandee: false, demande: null,
+    effet: { code: o.code, initiative: o.initiative, jours: o.jours, trimestres: null }, accepte: '', origine: 'calcul' as const,
+  }))
+  const candidat = Decision.safeParse({ ...d, options, compteurOptions: options.length, arbitrage: d.arbitrage === null ? null : { ...d.arbitrage, options: [] } })
+  if (!candidat.success) {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, candidat.data)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: `options:${String(options.length)}` })
+}
+
+/** Les options d'un arbitrage proposé depuis une alerte passent de `arbitrage.options` à `options` structurées. Idempotente ; à blanc, rien n'est écrit. */
+export const etapeOptionsDecision: EtapeMigration = {
+  code: 'options_decision',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'decisions')
+    return parcourir('options_decision', ctx.racine, 'decisions', await noms(dossier), (nom) => NOM_DECISION.exec(nom)?.[1], traiterOptionsDecision(ctx))
+  },
+}
+
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

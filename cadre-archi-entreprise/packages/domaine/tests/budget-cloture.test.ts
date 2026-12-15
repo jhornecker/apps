@@ -4,12 +4,12 @@ import {
   dernierTraite, etApres, Exercice, lecturePortefeuilles, NatureCliche, ordreCampagnes, periodesAOuvrirLues, rouvrir, syntheseDeCampagne,
   type CadrePeriode, type ClotureCampagne, type ExerciceId, type IniId, type LignePeriode, type PeriodeCampagne,
 } from '../src/index.ts'
-import { exercice2027 } from './fixtures/campagne-2027.ts'
+import { exercice2027, sansTjm } from './fixtures/campagne-2027.ts'
 
 // UX-E04-F15 : clôture de campagne (RG-CLO-01 à 10, Q1 à Q7) et lectures de l'écran Exercice (F16). Exemple de la maquette, montants fictifs en K€ (× 1 000).
 const K = 1_000
 type Campagnes = CadrePeriode['exercice']['campagnes']
-const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K, tj: null })
+const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K })
 const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}): CadrePeriode => ({
   exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois: 1, portefeuilles: [ptf('dig', 4000), ptf('fin', 2400), ptf('dat', 2400)] as CadrePeriode['exercice']['portefeuilles'], campagnes },
   disponible: 10_000 * K, reserve: 1_200 * K, runExistant: 7_500 * K, bilans: bilansFiges({ campagnes }), ...p,
@@ -17,7 +17,7 @@ const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}): CadrePeriod
 const campagne = (periode: PeriodeCampagne, portefeuilles: string[], etat: 'en_cours' | 'cloturee' = 'en_cours', cloture: ClotureCampagne | null = null) => ({ periode, portefeuilles, etat, cloture })
 const DEPART: Campagnes = [campagne('annuelle', []), campagne('t1', ['dig', 'dat']), campagne('s1', ['fin'])]
 const ligne = (initiative: string, portefeuille: string | null, conso: number[], p: Partial<LignePeriode> = {}): LignePeriode => ({
-  initiative: initiative as IniId, portefeuille, retenue: true, finale: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
+  initiative: initiative as IniId, portefeuille, retenue: true, finale: false, nonRetenue: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
   runTrimestre: [0, 0, 0, 0], montantExercice: conso.reduce((a, b) => a + b, 0) * K, runExercice: 0, capexTrimestre: [0, 0, 0, 0], capexExercice: 0, ...p,
 })
 const LIGNES: LignePeriode[] = [
@@ -46,11 +46,11 @@ const clotureT1 = (): ClotureCampagne => ({
 describe('schémas (V15-1, V15-3 à V15-5)', () => {
   it('une campagne clôturée porte sa clôture ; une clôture sur une campagne en cours est refusée ; une campagne clôturée d’avant L9 reste lue', () => {
     const base = exercice2027()
-    expect(Exercice.safeParse({ ...base, campagnes: [{ periode: 't1', portefeuilles: ['digital'], etat: 'cloturee', cloture: clotureT1() }] }).success).toBe(true)
-    const refus = Exercice.safeParse({ ...base, campagnes: [{ periode: 't1', portefeuilles: ['digital'], etat: 'en_cours', cloture: clotureT1() }] })
+    expect(Exercice.safeParse({ ...sansTjm(base), campagnes: [{ periode: 't1', portefeuilles: ['digital'], etat: 'cloturee', cloture: clotureT1() }] }).success).toBe(true)
+    const refus = Exercice.safeParse({ ...sansTjm(base), campagnes: [{ periode: 't1', portefeuilles: ['digital'], etat: 'en_cours', cloture: clotureT1() }] })
     expect(refus.success).toBe(false)
     expect(refus.error?.issues[0]?.message).toBe('cloture_exige_cloturee')
-    expect(Exercice.parse({ ...base, campagnes: [{ periode: 't1', portefeuilles: ['digital'], etat: 'cloturee' }] }).campagnes[0]?.cloture).toBeNull()
+    expect(Exercice.parse({ ...sansTjm(base), campagnes: [{ periode: 't1', portefeuilles: ['digital'], etat: 'cloturee' }] }).campagnes[0]?.cloture).toBeNull()
   })
   it('natures de clôture ; contenu budget et reste à faire nuls par défaut ; arbitrage sans campagne', () => {
     expect(NatureCliche.options).toEqual(expect.arrayContaining(['cloture_campagne', 'projection_periode']))

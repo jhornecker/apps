@@ -24,6 +24,7 @@ const texte = computed((): string => {
     const nom = r.bloc.portefeuille === null ? props.court : props.libelle(r.bloc.portefeuille)
     const cle = annuelle.value ? (r.bloc.portefeuille === null ? 'base_annuelle' : 'base_annuelle_portefeuille') : 'base_periode'
     // Annuelle : l'enveloppe, puis ce qu'il en reste (négatif au-delà) une fois les lignes comptées déduites.
+    if (annuelle.value && r.reste !== null && r.reste < 0) return t(`budget.arbitrer.${cle}`, { nom, montant: k(r.bloc.base) })
     if (annuelle.value && r.reste !== null) return t(`budget.arbitrer.${cle}_apres`, { nom, montant: k(r.bloc.base), reste: k(r.reste) })
     const base = t(`budget.arbitrer.${cle}`, { nom, montant: k(r.bloc.base) })
     return r.reste === null ? base : t('budget.symbole.suite', { gauche: base, droite: t('budget.arbitrer.reste', { montant: k(r.reste) }) })
@@ -31,7 +32,14 @@ const texte = computed((): string => {
   if (r.genre === 'atterrissage') return t('budget.arbitrer.atterrissage', { disponible: k(props.grille.atterrissage.disponible), total: k(props.grille.atterrissage.total) })
   return ''
 })
+// Dépassement de l'enveloppe annuelle : « dépassement 167 k€ » en rouge, sans signe moins (PNG proposition-mixte-v2).
+const depassement = computed((): string | null => (annuelle.value && props.repere.genre === 'base' && props.repere.reste !== null && props.repere.reste < 0 ? k(-props.repere.reste) : null))
 const bloc = computed(() => (props.repere.genre === 'bloc' ? props.repere.bloc : null))
+// Signal orange : le retenu tient dans l'enveloppe mais l'atterrissage (calculé par le serveur) la dépasse ; informe sans bloquer.
+const signal = computed((): string | null => {
+  const a = bloc.value?.atterrissage
+  return a?.auDessus === true ? t('budget.arbitrer.atterrissage_au_dessus', { total: k(a.total), ecart: k(a.ecart) }) : null
+})
 // Version A (PNG 12) : Enveloppe / Retenu / Reste, CAPEX et OPEX sous chaque chiffre ; seulement quand le serveur sert la ventilation (option de l'exercice active).
 type Colonne = { cle: string; titre: string; total: string; rouge: boolean; lignes: readonly { cle: string; texte: string; rouge: boolean }[] }
 const colonnes = computed((): readonly Colonne[] => {
@@ -84,12 +92,20 @@ const colonnes = computed((): readonly Colonne[] => {
       {{ t(annuelle ? 'budget.arbitrer.bloc_annuelle' : 'budget.arbitrer.bloc_periode', { periode: court, base: k(bloc.base), retenu: formaterK(bloc.retenu) }) }}
       {{ t('budget.symbole.point') }} <b :class="bloc.ecart !== null && bloc.ecart > 0 ? 'depasse' : 'dedans'">{{ ecartK(bloc.ecart) }}</b>
     </template>
+    <span
+      v-if="signal !== null"
+      class="signal-atterrissage"
+      data-testid="signal-atterrissage"
+    >{{ signal }}</span>
   </span>
   <span
     v-else
     :class="`texte-${repere.genre}`"
     :data-testid="`repere-${repere.genre}`"
-  >{{ texte }}</span>
+  >{{ texte }}<template v-if="depassement !== null">{{ ' ' + t('budget.symbole.point') + ' ' }}<b
+    class="rouge"
+    data-testid="repere-depassement"
+  >{{ t('budget.arbitrer.depassement', { montant: depassement }) }}</b></template></span>
 </template>
 
 <style scoped>
@@ -99,6 +115,8 @@ const colonnes = computed((): readonly Colonne[] => {
 .colonne { display: inline-flex; flex-direction: column; margin-left: 1.6rem; min-width: 10rem; vertical-align: top; }
 .natures { display: flex; gap: 0.6rem; color: var(--texte-secondaire); font-size: 0.8rem; font-weight: 400; }
 .rouge { color: var(--graphe-alerte); }
+.signal-atterrissage { display: block; margin-top: 0.15rem; color: var(--texte-attente); font-size: 0.8rem; font-weight: 600; }
+.texte-base .rouge { color: var(--texte-ecart); }
 .depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
 .portefeuille { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; --teinte: var(--portefeuille-0); }
 .portefeuille::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--teinte); }

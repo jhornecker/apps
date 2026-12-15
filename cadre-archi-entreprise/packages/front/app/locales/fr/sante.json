@@ -103,6 +103,13 @@
       "ia": "Assistant",
       "rendu": "Génération de documents",
       "index": "Index"
+    },
+    "code": {
+      "erreur_interne": "Erreur interne",
+      "delai_depasse": "Délai dépassé",
+      "indisponible": "Service indisponible",
+      "refuse": "Refusé",
+      "invalide": "Requête invalide"
     }
   }
 }

@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
 import BlocCampagne from '~/components/budget/roadmap/BlocCampagne.vue'
+import LegendeBarres from '~/components/socle/LegendeBarres.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -17,7 +18,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
 /**
  * Roadmap de campagne, vue Simplifiée (F09, UX-E04-F18) : une bande par portefeuille de la campagne (ceux de la période ; tous dans l'annuelle), son en-tête de
  * pilotage (initiatives, enveloppe, engagé, projeté, atterrissage : chiffres du serveur), puis une rangée par initiative, son ID et son titre à gauche, dans
- * l'ordre du serveur. Bloc plein : retenue ; contour : projetée ; pointillé : à placer (à son trimestre souhaité). Les trimestres de la campagne sont en évidence.
+ * l'ordre du serveur. Barre unique du socle : pleine = planifiée ; contour = retenue ; pointillé = non retenue ou à placer (à son trimestre souhaité). Les trimestres de la campagne sont en évidence.
  * En édition, un bloc `deplacable` se glisse ou se décale aux flèches : commande `definirDemarrage`, revalidée par le serveur ; la vue et la page sont relues.
  */
 const props = defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string; version: number }>()
@@ -65,6 +66,13 @@ const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
   const ok = await executer(() => api.definirDemarrage({ id: b.initiative, empreinte: b.empreinte, exercice: props.exercice, demarrage: cible }))
   if (ok) emit('modifie')
   await charger()
+}
+
+/** Décision porteur (13 déc.) : dépassement et reste à consommer s'affichent toujours en positif, nommés. */
+const libelleAtterrissage = (atterrissage: number, ecart: number | null): string => {
+  const base = f.formaterK(atterrissage)
+  if (ecart === null) return base
+  return t(ecart > 0 ? 'budget.roadmap.entete.atterrissage_depassement' : 'budget.roadmap.entete.atterrissage_reste', { atterrissage: base, montant: f.formaterK(Math.abs(ecart)) })
 }
 </script>
 
@@ -117,7 +125,7 @@ const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
                 <span>{{ t('budget.roadmap.entete.enveloppe') }} <b>{{ bandeDe(index).entete?.enveloppe == null ? t('budget.roadmap.indefini') : f.formaterK(bandeDe(index).entete?.enveloppe ?? 0) }}</b></span>
                 <span :title="t('budget.roadmap.entete.engage_aide')">{{ t('budget.roadmap.entete.engage') }} <b>{{ f.formaterK(bandeDe(index).entete?.engage ?? 0) }}</b></span>
                 <span>{{ t('budget.roadmap.entete.projete') }} <b>{{ f.formaterK(bandeDe(index).entete?.projete ?? 0) }}</b></span>
-                <span>{{ t('budget.roadmap.entete.atterrissage') }} <b :class="{ depasse: (bandeDe(index).entete?.ecart ?? 0) > 0 }">{{ t('budget.roadmap.entete.atterrissage_ecart', { atterrissage: f.formaterK(bandeDe(index).entete?.atterrissage ?? 0), ecart: f.ecartK(bandeDe(index).entete?.ecart ?? null) }) }}</b></span>
+                <span>{{ t('budget.roadmap.entete.atterrissage') }} <b :class="{ depasse: (bandeDe(index).entete?.ecart ?? 0) > 0 }">{{ libelleAtterrissage(bandeDe(index).entete?.atterrissage ?? 0, bandeDe(index).entete?.ecart ?? null) }}</b></span>
               </template>
             </p>
             <BlocCampagne
@@ -137,6 +145,7 @@ const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
           </template>
         </PisteTrimestres>
       </div>
+      <LegendeBarres />
     </template>
   </div>
 </template>
@@ -153,7 +162,7 @@ const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
 .nom-ptf.teinte-5 { --c: var(--portefeuille-5); }
 .nom-ptf.teinte-6 { --c: var(--portefeuille-6); }
 .entete {
-  grid-column: 1 / -1; align-self: center; display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; align-items: baseline; margin: 0.15rem 0; padding: 0.3rem 0.5rem;
+  grid-column: 1 / -1; align-self: center; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; align-items: baseline; margin: 0.15rem 0; padding: 0.3rem 0.5rem;
   font-size: 0.8rem; background: var(--surface-douce); border-radius: var(--rayon-petit); position: relative; z-index: 1;
 }
 .entete .depasse { color: var(--texte-ecart); }

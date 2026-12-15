@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { SaisieCalendrierApi } from '~/api/objets.types'
+import PastilleValeur from '~/components/budget/PastilleValeur.vue'
+import ChampSaisie from '~/components/socle/ChampSaisie.vue'
+import { useApercuCalendrier } from '~/composables/useApercuCalendrier'
+import { trimestresDemarrage } from '~/utils/budget'
+import type { CalendrierApi } from '~/utils/fiches/types'
+import { lireTrimestre } from '~/utils/trimestres'
+
+/**
+ * Barre « Calendrier » de l'onglet Planning et budget (UX-E20, J6) : le début et la durée se saisissent ICI, une seule fois ; la fin est
+ * calculée par le serveur. On peut aussi connaître la fin : le début est alors calculé par l'aperçu du serveur (`GET …/calendrier/apercu`),
+ * affiché en direct. Le composant n'écrit pas : il annonce `changer` avec la saisie à enregistrer (`definirCalendrier`).
+ */
+const props = defineProps<{ id: string; calendrier: CalendrierApi | null; annee: number; modifiable: boolean }>()
+const emit = defineEmits<{ changer: [saisie: SaisieCalendrierApi] }>()
+const { t } = useI18n()
+
+const mode = ref<'debut' | 'fin'>('debut')
+const finSaisie = ref('')
+const trimestre = (q: string): string => {
+  const l = lireTrimestre(q)
+  return l === undefined ? q : t('budget.trimestre', { rang: l.rang, annee: l.annee })
+}
+const demarrage = computed(() => props.calendrier?.debut ?? null)
+const duree = computed(() => (props.calendrier?.debut == null ? null : props.calendrier.duree))
+/** Durée proposée quand l'initiative n'en a pas encore : un trimestre (la lecture du serveur dit « durée nulle : un trimestre »). */
+const dureeDefaut = computed(() => props.calendrier?.duree ?? 1)
+// Pas d'aperçu à la frappe : chaque choix de la barre se calcule tout de suite (`calculer`) puis s'enregistre.
+const { apercu, refus, calculer } = useApercuCalendrier(() => props.id, () => null)
+const fin = computed(() => (mode.value === 'debut' ? (props.calendrier?.fin ?? '') : finSaisie.value))
+const debutCalcule = computed(() => apercu.value?.calendrier.debut ?? '')
+watch(() => props.calendrier?.debut, () => { if (mode.value === 'debut') finSaisie.value = '' })
+
+const proposer = async (s: SaisieCalendrierApi): Promise<void> => {
+  const r = await calculer(s)
+  if (r !== null) emit('changer', s)
+}
+const choisirDebut = (v: string | null): void => { if (v !== null) emit('changer', { mode: 'debut', debut: v, duree: dureeDefaut.value }) }
+const saisirDuree = (v: number | string | null): void => {
+  if (v === null || Number(v) < 1) return
+  const n = Number(v)
+  if (mode.value === 'debut') {
+    if (demarrage.value !== null) emit('changer', { mode: 'debut', debut: demarrage.value, duree: n })
+    return
+  }
+  if (finSaisie.value !== '') void proposer({ mode: 'fin', fin: finSaisie.value, duree: n })
+}
+const choisirFin = (v: string | null): void => {
+  if (v === null) return
+  finSaisie.value = v
+  void proposer({ mode: 'fin', fin: v, duree: duree.value })
+}
+const changerMode = (m: 'debut' | 'fin'): void => {
+  mode.value = m
+  finSaisie.value = m === 'fin' ? (props.calendrier?.fin ?? '') : ''
+}
+</script>
+
+<template>
+  <div
+    class="barre"
+    data-testid="barre-calendrier"
+  >
+    <strong>{{ t('fiche.planning_budget.calendrier') }}</strong>
+    <span aria-hidden="true">·</span>
+    <span class="champ">
+      <template v-if="mode === 'debut' || !modifiable">
+        {{ t('fiche.planning_budget.debut') }}
+        <PastilleValeur
+          :valeur="demarrage"
+          :options="trimestresDemarrage(annee)"
+          :libelles="trimestre"
+          :vide="t('fiche.planning_budget.non_place')"
+          :etiquette="t('budget.initiative.changer_demarrage', { valeur: demarrage === null ? t('fiche.planning_budget.non_place') : trimestre(demarrage) })"
+          :menu="t('budget.initiative.menu_demarrage')"
+          :modifiable="modifiable"
+          @choisi="choisirDebut"
+        />
+      </template>
+      <template v-else>
+        {{ t('fiche.planning_budget.fin') }}
+        <PastilleValeur
+          :valeur="finSaisie === '' ? null : finSaisie"
+          :options="trimestresDemarrage(annee)"
+          :libelles="trimestre"
+          :vide="t('fiche.planning_budget.non_place')"
+          :etiquette="t('fiche.planning_budget.fin')"
+          :menu="t('fiche.planning_budget.fin')"
+          modifiable
+          @choisi="choisirFin"
+        />
+      </template>
+    </span>
+    <span class="champ">
+      {{ t('fiche.planning_budget.duree') }}
+      <ChampSaisie
+        :model-value="duree"
+        :modifiable="modifiable"
+        :etiquette="t('fiche.planning_budget.duree')"
+        :repli="t('socle.cellule.vide')"
+        :largeur="3"
+        @valider="saisirDuree"
+      />
+      {{ t('fiche.planning_budget.trimestres') }}
+    </span>
+    <span
+      class="champ"
+      role="status"
+      aria-live="polite"
+    >
+      <template v-if="mode === 'debut' || !modifiable">
+        {{ t('fiche.planning_budget.fin') }} <strong data-testid="fin-calculee">{{ fin === '' ? t('socle.cellule.vide') : trimestre(fin) }}</strong>
+      </template>
+      <template v-else>
+        {{ t('fiche.planning_budget.debut') }} <strong data-testid="debut-calcule">{{ debutCalcule === '' ? t('socle.cellule.vide') : trimestre(debutCalcule) }}</strong>
+      </template>
+      <span class="calculee">{{ t('fiche.planning_budget.calculee') }}</span>
+    </span>
+    <span
+      v-if="modifiable"
+      class="modes"
+      role="group"
+      :aria-label="t('edition.mode.etiquette')"
+    >
+      <button
+        v-for="m in (['debut', 'fin'] as const)"
+        :key="m"
+        type="button"
+        class="mode"
+        :aria-pressed="mode === m"
+        @click="changerMode(m)"
+      >{{ t(`fiche.planning_budget.mode_${m}`) }}</button>
+    </span>
+    <p
+      v-if="refus !== ''"
+      class="manque"
+      role="status"
+      data-testid="refus-calendrier"
+    >
+      {{ refus }}
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; padding: 0.6rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.champ { display: inline-flex; align-items: center; gap: 0.4rem; }
+.calculee { font-size: 0.78rem; padding: 0.05rem 0.5rem; border-radius: 999px; color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); }
+.modes { margin-left: auto; }
+.modes { display: inline-flex; gap: 0.3rem; }
+.mode { font: inherit; font-size: 0.8rem; padding: 0.15rem 0.6rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--texte-secondaire); cursor: pointer; }
+.mode[aria-pressed='true'] { color: var(--texte); border-color: var(--couleur-accent); }
+.manque { flex-basis: 100%; margin: 0; font-size: 0.85rem; color: var(--texte-secondaire); }
+</style>

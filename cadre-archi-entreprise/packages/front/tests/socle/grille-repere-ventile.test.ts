@@ -43,3 +43,21 @@ describe('GrilleCampagneRepere : bloc ventilé', () => {
     expect(net(w.text())).toContain('700')
   })
 })
+
+describe('GrilleCampagneRepere : ligne « Disponible de l\'exercice »', () => {
+  const base = (reste: number | null) => mount(GrilleCampagneRepere, {
+    props: { repere: { genre: 'base', bloc: { portefeuille: null, base: 884 * K }, reste } as never, grille: { nature: 'annuelle' } as unknown as GrilleCampagneApi, court: 'T2', portefeuilles: [], libelle: (c: string) => c },
+    global,
+  })
+  it('reste négatif : « dépassement 167 k€ » en rouge, sans signe moins', () => {
+    const w = base(-167 * K)
+    expect(net(w.text())).toContain('Disponible de l\'exercice : 884 k€ · dépassement 167 k€')
+    expect(net(w.text())).not.toContain('reste')
+    expect(net(w.get('[data-testid="repere-depassement"]').text())).toBe('dépassement 167 k€')
+  })
+  it('reste positif : inchangé, rien en rouge', () => {
+    const w = base(50 * K)
+    expect(net(w.text())).toContain('reste 50 k€')
+    expect(w.find('[data-testid="repere-depassement"]').exists()).toBe(false)
+  })
+})

@@ -2,9 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
-import GenererDossier from '~/components/fiches/GenererDossier.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
-import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe } from '~/utils/depot'
+import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe, octetsVersBase64 } from '~/utils/depot'
 import type { PieceJointeApi } from '~/utils/fiches/types'
 import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -29,14 +28,7 @@ const relire = (): void => { if (generation.aRelire.value) { generation.relue();
 watch(generation.aRelire, relire)
 onMounted(relire)
 const peutJoindre = computed(() => aRole('architecte', 'porteur'))
-const peutGenererDossier = computed(() => props.id.startsWith('INI-') && aRole('architecte'))
-const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
-
-const octetsVersBase64 = (octets: Uint8Array): string => {
-  let binaire = ''
-  for (let i = 0; i < octets.length; i += 0x8000) binaire += String.fromCodePoint(...octets.subarray(i, i + 0x8000))
-  return btoa(binaire)
-}
+const lien = (chemin: string): string => `/api/objects/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
 /** Dépose les fichiers un par un (l'API en prend un par appel) ; la fiche est rechargée une fois, à la fin. */
 const deposer = async (fichiers: File[]): Promise<void> => {
@@ -71,11 +63,6 @@ const masquer = (cle: number): void => {
 
 <template>
   <div class="documents">
-    <GenererDossier
-      v-if="peutGenererDossier"
-      :id="id"
-      @change="emit('change')"
-    />
     <p
       v-if="generation.porteEnCours.value !== null"
       class="encours"

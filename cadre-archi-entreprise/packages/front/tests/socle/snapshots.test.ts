@@ -18,7 +18,7 @@ const texte = (w: { html: () => string }): string => sansEspace(w.html().replace
 const libelle = (c: string): string => LIBELLES_PORTEFEUILLES[c] ?? c
 
 describe('utils : écarts d\'une comparaison (présentation des valeurs du serveur)', () => {
-  it('écart en K€ avec son signe, sans unité (elle est dans l\'en-tête)', () => {
+  it('écart en k€ avec son signe, sans unité (elle est dans l\'en-tête)', () => {
     expect(ecartK(900_000, 950_000, f)).toBe('+50')
     expect(ecartK(600_000, 550_000, f)).toBe('−50')
     expect(sansEspace(ecartK(2_410_000, 2_064_000, f))).toBe('−346')
@@ -42,9 +42,9 @@ describe('utils : écarts d\'une comparaison (présentation des valeurs du serve
   })
 })
 
-describe('EcartsBudget (maquette 32) : enveloppes, initiatives, après la photo, total, en K€', () => {
+describe('EcartsBudget (maquette 32) : enveloppes, initiatives, après la photo, total, en k€', () => {
   const monter = () => mount(EcartsBudget, { props: { comparaison: COMPARAISON, annee: 2027, avant: 'Snapshot', apres: 'Courant', libelle }, global: { plugins: [i18n] } })
-  it('les lignes de la maquette, montants en K€ sans unité', () => {
+  it('les lignes de la maquette, montants en k€ sans unité', () => {
     const lignes = monter().findAll('tbody tr').map((r) => texte(r))
     expect(lignes).toEqual([
       'Enveloppes',
@@ -68,7 +68,7 @@ describe('EcartsBudget (maquette 32) : enveloppes, initiatives, après la photo,
     expect(total?.map((c) => c.attributes('colspan'))).toEqual(['2', undefined, undefined, undefined])
     expect(w.findAll('.ref.en-ligne')).toHaveLength(4)
   })
-  it('aucune unité dans une cellule : jamais « k€k€ » ni « K€ » dans le corps', () => {
+  it('aucune unité dans une cellule : jamais « k€k€ » ni « k€ » dans le corps', () => {
     const t = monter().find('tbody').text()
     expect(t).not.toMatch(/k€/i)
   })

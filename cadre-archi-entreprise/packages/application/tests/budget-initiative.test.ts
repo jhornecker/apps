@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId } from '@cadre/domaine'
 import {
   definirAnnotationArbitrage, definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireMontantsInitiative, listerMontantsExercice,
+  ParametragePortefeuillesMemoire,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -9,9 +10,11 @@ const EXE = 'EXE-2027' as ExerciceId
 const INI = 'INI-001' as IniId
 const BUDGET = ['architecture', 'budget'] as const
 
+// UX-E34 : le TJ interne de Data (750) vient du Paramétrage, plus de l'exercice ; mêmes chiffres qu'avant la conversion.
+const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'data', libelle: 'Data', tjmInterne: 750 }] })
 const avec = (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand', extensions: readonly ('architecture' | 'capacite' | 'budget')[] = BUDGET) => {
   const m = monde(roles, id)
-  return { m, deps: { ...m.deps, extensions } }
+  return { m, deps: { ...m.deps, extensions, portefeuilles: PTF } }
 }
 const lireIni = async (m: ReturnType<typeof monde>, id = INI) => {
   const r = await m.depot.lire(id)
@@ -134,7 +137,7 @@ describe('lectures de montants', () => {
   const peupler = async (extensions: readonly ('architecture' | 'capacite' | 'budget')[] = BUDGET) => {
     const { m, deps } = avec(['lecteur'], 'l.petit', extensions)
     await m.poser(
-      objets.exercice({ portefeuilles: [{ portefeuille: 'data', tj: 750, enveloppe: 600_000 }] }),
+      objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }] }),
       objets.initiative({
         id: 'INI-001', portefeuille: 'data', statutBudget: 'qualifiee', demarrage: '2027-T1', dureeTrimestres: 4,
         sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }, { montant: 160_000, nature: 'opex', source: 'externe' }],
@@ -163,7 +166,7 @@ describe('lectures de montants', () => {
   it('composition de l\'exercice : 480 interne + 160 externe, moitié dans l\'exercice, rend 252 000 interne et 80 000 externe', async () => {
     const { m, deps } = avec(['lecteur'], 'l.petit')
     await m.poser(
-      objets.exercice({ portefeuilles: [{ portefeuille: 'data', tj: 750, enveloppe: 600_000 }] }),
+      objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }] }),
       objets.initiative({
         id: 'INI-001', portefeuille: 'data', statutBudget: 'qualifiee', demarrage: '2027-T3', dureeTrimestres: 4,
         sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }, { montant: 160_000, nature: 'opex', source: 'externe' }],
@@ -180,7 +183,7 @@ describe('lectures de montants', () => {
   it('affichage annoncé : huit trimestres, run hors exercice, bornes, pic de charge, transverses regroupées', async () => {
     const { m, deps } = avec(['architecte'], 'a.durand', ['architecture', 'capacite', 'budget'])
     await m.poser(
-      objets.exercice({ portefeuilles: [{ portefeuille: 'data', tj: 750, enveloppe: 600_000 }] }),
+      objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }] }),
       objets.initiative({
         id: 'INI-001', portefeuille: 'data', statutBudget: 'qualifiee', demarrage: '2027-T3', dureeTrimestres: 4, transversesPct: { securite: 5 },
         run: { annuel: 40_000, debut: 'livraison', nature: 'licences' },

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
+import EnteteBudget from '~/components/budget/EnteteBudget.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { ClotureAnnuelleApi } from '~/utils/cloture-campagne'
@@ -14,23 +15,12 @@ import { trierAvecFixes, type Ligne, type Sens } from '~/utils/tableau'
  * portefeuille enveloppe, retenu, atterrissage et écart, puis la réserve non affectée et l'exercice (lignes fixes en bas) ; les campagnes de période,
  * leur portée, leur état et la projection tracée à leur clôture (RG-VCL-07). Les deux tableaux se trient (RG-VCL-08). Tout chiffre vient du serveur.
  */
-const props = defineProps<{ annuelle: ClotureAnnuelleApi; annee: number; libelle: (code: string) => string }>()
+const props = defineProps<{ annuelle: ClotureAnnuelleApi; annee: number; libelle: (code: string) => string; cloturee?: boolean }>()
 const { t } = useI18n()
 const f = useFormatBudget()
-const tri = ref<{ cle: string; sens: Sens } | null>(null)
 const triPeriodes = ref<{ cle: string; sens: Sens } | null>(null)
-const colonnes = computed<readonly Colonne[]>(() => [
-  { cle: 'nom', libelle: t('budget.param.portefeuille'), entete: true, tri: true },
-  ...['enveloppe', 'retenu', 'atterrissage', 'ecart'].map((c) => ({ cle: c, libelle: t(`budget.cloture.colonne.${c}`), aligne: 'droite' as const, tri: true })),
-])
 const b = computed(() => props.annuelle.bilan)
-const lignes = computed<Ligne[]>(() => trierAvecFixes([
-  ...b.value.portefeuilles.map((p) => ({ cle: p.portefeuille, nom: props.libelle(p.portefeuille), enveloppe: p.enveloppe, retenu: p.retenu, atterrissage: p.atterrissage, ecart: p.ecart, fixe: false })),
-  ...(b.value.reserve === null ? [] : [{ cle: '__reserve', nom: t('budget.cloture.annuelle.reserve'), enveloppe: b.value.reserve.enveloppe, retenu: 0, atterrissage: b.value.reserve.atterrissage, ecart: b.value.reserve.ecart, fixe: true }]),
-  { cle: '__total', nom: t('budget.cloture.annuelle.exercice'), enveloppe: b.value.total.disponible, retenu: b.value.total.retenu, atterrissage: b.value.total.atterrissage, ecart: b.value.total.ecart, fixe: true },
-], tri.value, (l) => l['fixe'] === true))
 const k = (v: unknown): string => (typeof v === 'number' ? f.formaterK(v) : t('budget.roadmap.indefini'))
-const nombre = (v: unknown): number | null => (typeof v === 'number' ? v : null)
 const colonnesPeriodes = computed<readonly Colonne[]>(() => [
   { cle: 'nom', libelle: t('budget.cloture.annuelle.periode'), entete: true, tri: true },
   { cle: 'portee', libelle: t('budget.cloture.annuelle.portee'), tri: true },
@@ -50,30 +40,30 @@ const lignesPeriodes = computed<Ligne[]>(() => trierAvecFixes(props.annuelle.per
     data-testid="cloture-bilan-exercice"
   >
     <p class="aide">
-      {{ t(annuelle.definitif ? 'budget.cloture.annuelle.definitif' : 'budget.cloture.annuelle.provisoire') }}
+      {{ t(annuelle.definitif ? (cloturee === true ? 'budget.cloture.annuelle.definitif' : 'budget.cloture.annuelle.pret') : 'budget.cloture.annuelle.provisoire') }}
     </p>
-    <Tableau
-      :colonnes="colonnes"
-      :lignes="lignes"
-      cle-ligne="cle"
-      :tri-externe="tri"
-      :classe-ligne="(l) => (l['cle'] === '__total' ? 'total' : l['fixe'] === true ? 'fixe' : undefined)"
-      dense
-      @trier="(x) => { tri = x }"
+    <div
+      class="lignes-bilan"
+      data-testid="bilan-entetes"
     >
-      <template #cell-enveloppe="{ ligne: l }">
-        {{ k(l['enveloppe']) }}
-      </template>
-      <template #cell-retenu="{ ligne: l }">
-        {{ k(l['retenu']) }}
-      </template>
-      <template #cell-atterrissage="{ ligne: l }">
-        {{ k(l['atterrissage']) }}
-      </template>
-      <template #cell-ecart="{ ligne: l }">
-        <span :class="{ depasse: (nombre(l['ecart']) ?? 0) > 0 }">{{ f.ecartK(nombre(l['ecart'])) }}</span>
-      </template>
-    </Tableau>
+      <EnteteBudget
+        v-for="e in b.entetes"
+        :key="e.portefeuille"
+        :entete="e.entete"
+        :nom="libelle(e.portefeuille)"
+      />
+      <EnteteBudget
+        v-if="b.reserve !== null"
+        :entete="{ initiatives: 0, enveloppe: b.reserve.enveloppe, engage: 0, projete: 0, atterrissage: b.reserve.atterrissage ?? b.reserve.enveloppe, ecart: b.reserve.ecart }"
+        :nom="t('budget.cloture.annuelle.reserve')"
+        sans-initiatives
+      />
+      <EnteteBudget
+        :entete="b.entete"
+        :nom="t('budget.cloture.annuelle.exercice')"
+        total
+      />
+    </div>
     <div
       v-if="lignesPeriodes.length > 0"
       class="periodes"
@@ -105,8 +95,5 @@ const lignesPeriodes = computed<Ligne[]>(() => trierAvecFixes(props.annuelle.per
 
 <style scoped>
 .aide { margin: 0 0 0.5rem; font-size: 0.8125rem; color: var(--texte-secondaire); }
-.depasse { color: var(--texte-ecart); font-weight: 600; }
-:deep(tr.total) { font-weight: 600; }
-:deep(tr.fixe) { color: var(--texte-secondaire); }
 .periodes { margin-top: 1rem; min-width: 0; overflow-x: auto; }
 </style>

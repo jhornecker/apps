@@ -1,4 +1,35 @@
+import type { RaisonChargementRefuse } from './chargement.ts'
 import type { DecisionId, IniId, NcId, TypeObjet } from './id.ts'
+
+/** Refus des règles de la revue d'engagement (UX-E21, LLD § 2.2, 2.4, 2.5, 8.1 et 8.4) : codes neutres, un par règle. */
+export type RaisonRefusRevue =
+  | 'revue_deja_franchie' // RG-REV-01 : une revue a ou b franchie au plus
+  | 'revue_non_tranchee_existante' // RG-REV-01 : une revue non tranchée par type à la fois
+  | 'revue_intermediaire_hors_realisation' // RG-REV-03
+  | 'revue_tranchee' // RG-REV-04
+  | 'decision_soumise' // RG-REV-04
+  | 'seance_ne_convient_pas' // RG-REV-05
+  | 'perimetre_lots_porte_a' // RG-REV-25
+  | 'lot_inconnu' // RG-REV-25
+  | 'lot_abandonne' // RG-REV-25
+  | 'chiffre_manquant' // RG-REV-26
+  | 'budget_issue_manquant' // RG-REV-26 : réduit ou suspendu sans le budget de l'issue
+  | 'valeur_non_declaree' // RG-VPB-06
+  | 'partiel_sans_budget' // § 8.4 : validé en partie sans montant demandé
+  | 'partiel_sans_ecart' // RG-REV-39
+  | 'valide_montant_reduit' // RG-REV-39
+  | 'accorde_superieur_demande' // RG-REV-39
+  | 'issue_hors_type' // l'issue n'existe pas pour ce type de revue
+  | 'issue_non_parametree' // le paramétrage du client ne la propose pas
+  | 'choix_hors_type' // § 8.4 : choix à l'écran sans issue pour ce type
+  | 'reserves_hors_porte' // « avec réserves » n'existe qu'aux portes
+  | 'attendu_derive' // § 2.5 : un attendu calculé ne se déclare pas
+  | 'forcage_interdit' // RG-REV-23 : seuls archi_simple, hld et analyse_secu se forcent
+  | 'forcage_sans_cause' // RG-REV-23 : seulement un partiel dû à un avis avec réserves
+  | 'forcage_sans_motif' // RG-REV-23
+  | 'option_demande_non_retirable' // RG-REV-33
+  | 'option_sans_demande' // RG-REV-34
+  | 'ajustement_impossible' // RG-AJU-01 : `detail` porte le refus de la règle d'ajustement
 
 export type RaisonImportRefuse =
   | 'format'
@@ -38,6 +69,14 @@ export type ErreurMetier =
   | { readonly code: 'nc_obligatoire_au_rejet' }
   | { readonly code: 'version_deja_utilisee'; readonly initiative: IniId }
   | { readonly code: 'url_invalide' }
+  /** UX-E21 : options et document d'une décision rendue (acceptée ou rejetée) ne se modifient plus (RG-REV-36, RG-REV-38). */
+  | { readonly code: 'decision_figee'; readonly id: string }
+  /** UX-E21 : deux options d'une même décision portent le même titre (RG-REV-32). */
+  | { readonly code: 'option_titre_double'; readonly titre: string }
+  /** UX-E21 : le document désigne une pièce qui n'est pas jointe à la décision (RG-REV-37). */
+  | { readonly code: 'piece_inconnue'; readonly chemin: string }
+  /** UX-E21 : une règle de la revue d'engagement refuse le geste (`raison`) ; `revue` et `detail` quand ils précisent. */
+  | { readonly code: 'revue_refusee'; readonly raison: RaisonRefusRevue; readonly revue?: string; readonly detail?: string }
   | { readonly code: 'nc_acceptee_sans_adr'; readonly nc: NcId }
   /** Seul un ADR (décision de type `adr`) porte le lien `accepte` vers une NC. */
   | { readonly code: 'accepte_hors_adr'; readonly decision: DecisionId }
@@ -55,6 +94,10 @@ export type ErreurMetier =
   /** Transformation de tags groupée interrompue par une panne d'écriture : les objets déjà écrits ont été rétablis (best effort). */
   | { readonly code: 'transformation_interrompue'; readonly id: string }
   /** Export complet du référentiel : service absent, déjà en cours, ou contenu trop volumineux pour l'archive. */
+  /** Chargement d'un jeu de données : refusé pour une raison neutre (jamais de nom de fichier ni de chemin) ; `rejetes` pour `jeu_invalide`. */
+  | { readonly code: 'chargement_refuse'; readonly raison: RaisonChargementRefuse; readonly rejetes?: number }
+  /** Un chargement remplace le référentiel : toute autre route est refusée le temps de l'opération. */
+  | { readonly code: 'referentiel_en_chargement' }
   | { readonly code: 'export_refuse'; readonly raison: 'indisponible' | 'en_cours' | 'volume' }
   /** Source de transcriptions : service absent ou non configuré, réunion introuvable, demande refusée. */
   | { readonly code: 'transcription_indisponible' }
@@ -94,8 +137,21 @@ export type ErreurMetier =
   | { readonly code: 'strategique_avec_operationnels'; readonly id: string; readonly operationnels: readonly string[] }
   /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
   | { readonly code: 'conflit_modification'; readonly id: string }
+  /** Schéma C1/C2 : la révision envoyée n'est plus celle du fichier (modifié entre-temps) ; porte la révision courante et l'auteur de la dernière version. */
+  | { readonly code: 'conflit_version'; readonly revision: number; readonly par: string }
+  /** Données maîtres (UX-E23, RG-DM-03) : un titre déjà pris par une donnée active (sans casse ni accents) ; le plafond de données actives est atteint (`max`). */
+  | { readonly code: 'titre_deja_pris'; readonly titre: string }
+  | { readonly code: 'plafond_donnees_maitres'; readonly max: number }
   /** Annuaire des personnes (UX-E15-F07) : demande refusée par une règle (domaine, dernier architecte…) ou annuaire absent, indisponible. */
   | { readonly code: 'personne_refusee'; readonly raison: 'domaine_non_autorise' | 'adresse_invalide' | 'nom_invalide' | 'role_invalide' | 'dernier_architecte' | 'propre_role' | 'deja_present' | 'personne_inconnue' }
   | { readonly code: 'annuaire_indisponible' }
+  /** Valorisation (UX-E34) : le TJM de cette nature n'est pas saisi dans le Paramétrage (seul l'externe global peut manquer). */
+  | { readonly code: 'tjm_non_renseigne'; readonly nature: 'interne' | 'externe' }
+  /** Calendrier de l'initiative (UX-E20-F06, RG-CAL-04) : rien pour retrouver le début ; `manque` dit quoi saisir. */
+  | { readonly code: 'calendrier_incomplet'; readonly manque: 'duree' | 'cout_build' | 'cout_equipe' }
+  /** Calendrier de l'initiative (RG-CAL-05) : durée hors de 1 à 40 trimestres. */
+  | { readonly code: 'duree_hors_bornes'; readonly duree: number }
+  /** Rapprochement (UX-E24) : la paire a déjà été décidée (`distinctes`, `liees` ou `fusionnees`). */
+  | { readonly code: 'paire_deja_decidee'; readonly cle: string }
 
 export type CodeErreur = ErreurMetier['code']

@@ -1,0 +1,68 @@
+# Portefeuilles, origines et équipes de Lumenor Assurances (jeu fictif). Rechargé à chaud : aucune relance nécessaire.
+origines: [metier, architecture, technique, modernisation, reglementaire]
+unite_planification: trimestre
+horizon_mois: 24
+# TJM moyens (UX-E34) : global interne repris de l'ancien exercice, externe fictif ; surcharges facultatives par portefeuille ou équipe (équipe > portefeuille > global).
+tjm: { interne: 720, externe: 850 }
+portefeuilles:
+  - code: vie
+    libelle: Épargne et vie
+    proprietaire: Directeur de l'assurance de personnes
+    instance: INS-01
+    plafond_p1: 4
+  - code: iard
+    libelle: IARD
+    proprietaire: Directrice des assurances de biens
+    instance: INS-02
+    plafond_p1: 4
+  - code: distrib
+    libelle: Distribution et relation client
+    proprietaire: Directeur commercial
+    instance: INS-03
+    plafond_p1: 5
+    tjm_interne: 680
+  - code: finance
+    libelle: Finance, risques et conformité
+    proprietaire: Directrice financière
+    instance: INS-04
+    plafond_p1: 3
+  - code: data
+    libelle: Data et pilotage
+    proprietaire: Directeur de la donnée
+    plafond_p1: 3
+    tjm_interne: 750
+  - code: socle
+    libelle: Socle technique et sécurité
+    proprietaire: DSI
+    instance: INS-05
+    plafond_p1: 4
+# Équipes (Paramétrage) : la capacité staffée de chaque portefeuille en ETP se déduit de leurs personnes, trimestre par trimestre.
+equipes:
+  - { code: vie_gestion, libelle: Gestion des contrats vie, portefeuille: vie, personnes: 9, internes: 7, cout_internes: 560000, externes: 2, cout_externes: 240000, tjm_externe: 790 }
+  - { code: vie_epargne, libelle: Épargne et arbitrages, portefeuille: vie, personnes: 6, internes: 5, cout_internes: 400000, externes: 1, cout_externes: 125000 }
+  - { code: iard_auto, libelle: Auto et habitation, portefeuille: iard, personnes: 10, internes: 8, cout_internes: 640000, externes: 2, cout_externes: 250000 }
+  - { code: iard_sinistres, libelle: Sinistres, portefeuille: iard, personnes: 8, internes: 6, cout_internes: 480000, externes: 2, cout_externes: 230000 }
+  - { code: iard_pro, libelle: Entreprises et flottes, portefeuille: iard, personnes: 4, internes: 3, cout_internes: 240000, externes: 1, cout_externes: 115000, debut: 2027-T1 }
+  - { code: distrib_web, libelle: Parcours web et mobile, portefeuille: distrib, personnes: 9, internes: 6, cout_internes: 470000, externes: 3, cout_externes: 360000 }
+  - { code: distrib_crm, libelle: CRM et agents généraux, portefeuille: distrib, personnes: 6, internes: 5, cout_internes: 390000, externes: 1, cout_externes: 120000 }
+  - { code: fin_compta, libelle: Comptabilité et solvabilité, portefeuille: finance, personnes: 6, internes: 6, cout_internes: 450000 }
+  - { code: fin_conformite, libelle: Conformité et lutte anti-blanchiment, portefeuille: finance, personnes: 4, internes: 3, cout_internes: 240000, externes: 1, cout_externes: 115000 }
+  - { code: data_plateforme, libelle: Plateforme data, portefeuille: data, personnes: 8, internes: 6, cout_internes: 480000, externes: 2, cout_externes: 260000 }
+  - { code: socle_cloud, libelle: Cloud et intégration, portefeuille: socle, personnes: 8, internes: 6, cout_internes: 450000, externes: 2, cout_externes: 250000 }
+  - { code: socle_secu, libelle: Cybersécurité, portefeuille: socle, personnes: 5, internes: 4, cout_internes: 310000, externes: 1, cout_externes: 130000 }
+  - { code: transverse_archi, libelle: Architecture, personnes: 3 }
+  - { code: transverse_pmo, libelle: PMO, personnes: 2 }
+# Cycle de validation : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
+complexites: [simple, moyenne, complexe]
+portes:
+  A: { libelle: Opportunité, attendus: [valeur, macro_chiffrage, complexite, archi_simple, portefeuille_origine], issues: [go, ajourne, no_go], instance: comite_portefeuille }
+  B: { libelle: Lancement, attendus: [cadrage, chiffrage_ferme, hld, analyse_secu, lots, charge_transverse], issues: [go, go_reserves, ajourne, no_go], instance: comite_dsi, prerequis: avis_architecture, trimestres_fermes: 2 }
+adherences:
+  seuil: 4
+  poids_sans_recouvrement: 2
+  poids:
+    - { signal: meme_application, poids: 4 }
+    - { signal: decommission_croisee, poids: 5 }
+    - { signal: meme_gap, poids: 2 }
+    - { signal: meme_regle_en_ecart, poids: 2 }
+    - { signal: meme_capacite, poids: 1 }

@@ -19,6 +19,13 @@ describe('serveur api', () => {
     expect(reponse.statusCode).toBe(200)
     expect(reponse.json()).toEqual({ statut: 'ok' })
   })
+
+  it('répond 404 au format neutre sur une route inconnue avec jeton valide', async () => {
+    const reponse = await (await creerServeur({ authentifier })).inject({ method: 'GET', url: '/inconnue', headers: bearer('jeton-arch') })
+    expect(reponse.statusCode).toBe(404)
+    expect(reponse.json()).toEqual({ erreur: 'introuvable' })
+    expect(reponse.body).not.toMatch(/Fastify|Route GET|statusCode/)
+  })
 })
 
 describe('authentification des appels', () => {
@@ -55,13 +62,25 @@ describe('authentification des appels', () => {
     const r = await serveur.inject({ method: 'GET', url: '/moi', headers: bearer('jeton-sans-role') })
     expect(r.statusCode).toBe(200)
     expect(r.json()).toEqual({ id: 'u-0', roles: [] })
-    for (const url of ['/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs', '/idees/IDE-001', '/idees/IDE-001/documents', '/commandes/deposerIdee', '/commandes/soutenirIdee'])
-      expect(routeSansRole(url), url).toBe(true)
+    for (const url of ['/me', '/ideas', '/ideas/stakes', '/ideas/matcher', '/ideas/my-matches', '/ideas/IDE-001', '/ideas/IDE-001/documents'])
+      expect(routeSansRole('GET', url), url).toBe(true)
+    for (const url of ['/commandes/deposerIdee', '/commandes/soutenirIdee', '/ideas/IDE-001/support', '/ideas/IDE-001/pass', '/ideas/IDE-001/comment'])
+      expect(routeSansRole('POST', url), url).toBe(true)
+  })
+
+  it('sans rôle : la méthode compte (pas de DELETE sur une idée, pas de geste réservé, pas de commande en GET)', async () => {
+    for (const [m, url] of [['DELETE', '/ideas/IDE-001'], ['PATCH', '/ideas/IDE-001'], ['POST', '/ideas/IDE-001'], ['GET', '/ideas/IDE-001/support'], ['GET', '/commandes/soutenirIdee'],
+      ['POST', '/ideas/IDE-001/dismiss'], ['POST', '/ideas/IDE-001/incorporate'], ['POST', '/ideas/IDE-001/restore'], ['POST', '/ideas/archive'], ['PATCH', '/ideas/settings'],
+      ['POST', '/ideas/IDE-001%2Fsupport'], ['POST', '/ideas/IDE-001/support/']] as const)
+      expect(routeSansRole(m, url), `${m} ${url}`).toBe(false)
+    const r = await serveur.inject({ method: 'DELETE', url: '/ideas/IDE-001', headers: bearer('jeton-sans-role') })
+    expect(r.statusCode).toBe(403)
+    expect(r.json()).toEqual({ erreur: 'aucun_role' })
   })
 
   it('les commandes ouvertes sans rôle sont exactement des actions AUTHENTIFIES (le use case reste le contrôle)', () => {
     for (const c of COMMANDES_SANS_ROLE) expect(ouverteAuxAuthentifies(c), c).toBe(true)
-    for (const c of ['archiverIdees', 'restaurerIdee', 'supprimerIdee', 'incorporerIdee', 'ecarterIdee', 'remettreALEtude', 'modifierParametrageIdees']) expect(routeSansRole(`/commandes/${c}`), c).toBe(false)
+    for (const c of ['archiverIdees', 'restaurerIdee', 'supprimerIdee', 'incorporerIdee', 'ecarterIdee', 'remettreALEtude', 'modifierParametrageIdees']) expect(routeSansRole('POST', `/commandes/${c}`), c).toBe(false)
   })
 
   it('expose l\'identité et les rôles de l\'appelant', async () => {

@@ -149,14 +149,17 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
       @annee="choisirAnnee"
       @non-retenues="basculerNonRetenues"
       @exporter="exporter"
-    />
-    <BoutonExportSlide
-      commande="exporterSlideGantt"
-      :libelle="t('export.slide_gantt')"
-      :precision="t('roadmap.frise_court')"
-      :corps="lecture.budget === null ? { annee: lecture.fenetre.annee } : { exercice: lecture.budget.exercice, nonRetenues: lecture.budget.nonRetenues }"
-      testid="exporter-slide-gantt"
-    />
+    >
+      <template #exports>
+        <BoutonExportSlide
+          commande="exporterSlideGantt"
+          :libelle="t('export.slide_gantt')"
+          :precision="t('roadmap.frise_court')"
+          :corps="lecture.budget === null ? { annee: lecture.fenetre.annee } : { exercice: lecture.budget.exercice, nonRetenues: lecture.budget.nonRetenues }"
+          testid="exporter-slide-gantt"
+        />
+      </template>
+    </EnteteRoadmap>
     <p
       v-if="info"
       class="note"
@@ -171,11 +174,6 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
     <template v-if="enLignes">
       <Carte>
         <div class="corps">
-          <LegendeRoadmap
-            :detail="vue === 'detaillee'"
-            :avec-budget="lecture.budget !== null"
-            :portefeuilles="portefeuilles"
-          />
           <div class="defile">
             <RoadmapLignes
               :ecarts="ecartsEquipes"
@@ -189,6 +187,11 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
               @equipes="equipesOuvertes = $event"
             />
           </div>
+          <LegendeRoadmap
+            :detail="vue === 'detaillee'"
+            :avec-budget="lecture.budget !== null"
+            :portefeuilles="portefeuilles"
+          />
           <PopinEquipesPortefeuille
             v-if="equipesOuvertes !== null && trimestreEcart !== undefined"
             :portefeuille="equipesOuvertes"

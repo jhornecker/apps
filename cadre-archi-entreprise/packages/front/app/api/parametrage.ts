@@ -2,7 +2,7 @@ import type { Transformation } from '~/utils/tags'
 import type { RoleUtilisateur } from '~/utils/utilisateurs'
 import type {
   AccesUtilisateursApi, ApercuCoutEquipeApi, ApercuEcartEquipesApi, BilanEnvoiAlertesApi, EcartEquipesApi, EquipesApi, ExtensionsActivesApi, LecturePersonnesApi,
-  ParametrageApi, PortefeuilleApi, PreferencesNotificationsApi, ReglagesNotificationsApi, ResultatRecherchePersonnes, ResumeExportReferentielApi, VueLicenceApi,
+  ApercuJeuDonneesApi, ParametrageApi, PortefeuilleApi, PreferencesNotificationsApi, ReglagesNotificationsApi, ResultatChargementJeuApi, ResultatRecherchePersonnes, ResumeExportReferentielApi, VueLicenceApi,
 } from './parametrage.types'
 import type { TransportApi } from './transport'
 
@@ -37,7 +37,8 @@ export const creerApiParametrage = (t: TransportApi) => ({
   lireApercuEcartEquipes: (e: { requete: string }): Promise<ApercuEcartEquipesApi> => t.lire<ApercuEcartEquipesApi>(`equipes/ecart/apercu?${e.requete}`),
   /** `requete` : paramètres déjà encodés (`coutInternes=…&coutExternes=…`). */
   lireApercuCoutEquipe: (e: { requete: string }): Promise<ApercuCoutEquipeApi> => t.lire<ApercuCoutEquipeApi>(`equipes/apercu-cout?${e.requete}`),
-  creerEquipe: (e: EntreeCreerEquipe): Promise<void> => t.ecrire<undefined>('commandes/creerEquipe', 'POST', e),
+  /** Rend le code que le serveur dérive du nom : l'écriture du TJM de l'équipe créée s'y adresse. */
+  creerEquipe: (e: EntreeCreerEquipe): Promise<{ code: string }> => t.ecrire<{ code: string }>('commandes/creerEquipe', 'POST', e),
   modifierEquipe: (e: EntreeModifierEquipe): Promise<void> => t.ecrire<undefined>('commandes/modifierEquipe', 'POST', e),
   rattacherEquipe: (e: { texte: string; equipe: string }): Promise<{ lots: number }> => t.ecrire<{ lots: number }>('commandes/rattacherEquipe', 'POST', e),
   affecterEquipeInitiative: (e: { initiative: string; equipe: string | null }): Promise<void> => t.ecrire<undefined>('commandes/affecterEquipeInitiative', 'POST', e),
@@ -60,6 +61,9 @@ export const creerApiParametrage = (t: TransportApi) => ({
   lireLicence: (): Promise<VueLicenceApi> => t.lire<VueLicenceApi>('licence'),
   lireExtensions: (): Promise<ExtensionsActivesApi> => t.lire<ExtensionsActivesApi>('extensions'),
   exporterReferentiel: (): Promise<ResumeExportReferentielApi> => t.ecrire<ResumeExportReferentielApi>('commandes/exporterReferentiel', 'POST', {}),
+  /** Chargement d'un jeu de données (UX-E19) : aperçu sans rien modifier, puis remplacement complet du référentiel. */
+  analyserJeuDonnees: (e: { nom: string; contenuBase64: string }): Promise<ApercuJeuDonneesApi> => t.ecrire<ApercuJeuDonneesApi>('commandes/analyserJeuDonnees', 'POST', e),
+  chargerJeuDonnees: (e: { nom: string; contenuBase64: string; sauvegarde: boolean }): Promise<ResultatChargementJeuApi> => t.ecrire<ResultatChargementJeuApi>('commandes/chargerJeuDonnees', 'POST', e),
   transformerTags: (e: { type: 'initiative'; transformation: Transformation }): Promise<{ modifies: number }> => t.ecrire<{ modifies: number }>('commandes/transformerTags', 'POST', e),
 })
 export type ApiParametrage = ReturnType<typeof creerApiParametrage>

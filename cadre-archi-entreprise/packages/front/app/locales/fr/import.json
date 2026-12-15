@@ -93,7 +93,7 @@
   "source": "Source",
   "signal_agent": "Signal de l'agent",
   "accepter": "Accepter",
-  "arbitrer": "Arbitrer → ADR",
+  "arbitrer": "Arbitrer → décision d'architecture",
   "signal": {
     "doublon": "Doublon",
     "contradiction": "Contradiction",

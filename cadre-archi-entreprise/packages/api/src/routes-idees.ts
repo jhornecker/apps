@@ -3,6 +3,7 @@ import { CategorieInitiative, CodeParametre, DateIso, EnjId, GainsIdee, IdeId, I
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
+import { decrire } from './catalogue.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 
 // Idéation (UX-E17, LLD docs/lld/ideation.md § 4) : une route par use case, entrées strictes, aucune règle ici. Les droits sont ceux de `AUTHENTIFIES`
@@ -14,7 +15,7 @@ const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
 const Enjeu = z.object({ id: EnjId, titre: z.string(), niveau: NiveauEnjeu })
 const Ecart = z.object({ motif: z.string(), explication: z.string().nullable(), rattacheeA: z.string().nullable(), le: DateIso })
 const Personnes = z.record(z.string(), z.object({ nom: z.string(), direction: z.string().nullable() }))
-const Archive = z.object({ motif: z.enum(['manuel', 'expiration']), statutAvant: z.enum(['a_l_etude', 'incorporee', 'ecartee']), par: z.string(), le: DateIso })
+const Archive = z.object({ motif: z.enum(['manuel', 'expiration', 'fusion']), statutAvant: z.enum(['a_l_etude', 'incorporee', 'ecartee']), par: z.string(), le: DateIso })
 const Ligne = z.object({
   id: IdeId, titre: z.string(), statut: StatutIdee, demandeur: z.string(), enjeux: z.array(Enjeu), gains: GainsIdee.nullable(), votes: z.number().int(), aVote: z.boolean(),
   commentaires: z.number().int(), deposeeLe: DateIso, portefeuille: z.string().nullable(), initiative: IniId.nullable(), ecart: Ecart.nullable(),
@@ -24,18 +25,20 @@ const SortieListe = z.object({
   lignes: z.array(Ligne), compteurs: z.object({ a_l_etude: z.number().int(), incorporee: z.number().int(), ecartee: z.number().int(), archivee: z.number().int() }),
   ongletArchivees: z.boolean(), personnes: Personnes, matchs: z.number().int(), tronquee: z.boolean(), peutDeposer: z.boolean(),
 })
-const Geste = z.object({ permis: z.boolean(), raison: z.enum(['role', 'statut', 'perimetre', 'sans_perimetre', 'incorporee']).nullable() })
+const Geste = z.object({ permis: z.boolean(), raison: z.enum(['role', 'statut', 'perimetre', 'sans_perimetre', 'incorporee', 'delai', 'fusion_non_annulable']).nullable() })
 const SortieFiche = z.object({
   idee: z.object({
     id: IdeId, titre: z.string(), statut: StatutIdee, corps: z.string(), gains: GainsIdee.nullable(), portefeuille: z.string().nullable(), portefeuilleLibelle: z.string().nullable(), liensDocuments: z.array(LienDocumentIdee),
-    documents: z.array(z.object({ nom: z.string(), chemin: z.string(), type: z.string() })), visuel: z.string().nullable(), enjeux: z.array(Enjeu), demandeur: z.string(),
+    documents: z.array(z.object({ nom: z.string(), chemin: z.string(), type: z.string(), origine: IdeId.nullable() })), visuel: z.string().nullable(), enjeux: z.array(Enjeu), demandeur: z.string(),
     deposeeLe: DateIso, derniereActivite: DateIso, votes: z.number().int(), aVote: z.boolean(),
-    commentaires: z.array(z.object({ auteur: z.string(), date: DateIso, texte: z.string(), role: z.enum(['architecte', 'gouvernance']).nullable() })),
+    commentaires: z.array(z.object({ auteur: z.string(), date: DateIso, texte: z.string(), role: z.enum(['architecte', 'gouvernance']).nullable(), origine: IdeId.nullable() })),
     incorporation: z.object({ initiative: IniId, titre: z.string().nullable(), par: z.string(), le: DateIso, ouvrable: z.boolean() }).nullable(),
     ecart: Ecart.extend({ par: z.string(), rattacheeTitre: z.string().nullable() }).nullable(),
     expiration: DateIso.nullable(), archive: Archive.nullable(),
+    fusionnees: z.array(z.object({ id: IdeId, titre: z.string() })),
+    fusion: z.object({ dans: IdeId, titre: z.string().nullable(), le: DateIso, par: z.string(), annulableJusquau: DateIso, annulable: z.boolean() }).nullable(),
   }),
-  gestes: z.object({ modifier: z.boolean(), soutenir: z.boolean(), commenter: z.boolean(), incorporer: Geste, ecarter: Geste, remettreALEtude: Geste, archiver: Geste, restaurer: Geste, supprimer: Geste }),
+  gestes: z.object({ modifier: z.boolean(), soutenir: z.boolean(), commenter: z.boolean(), incorporer: Geste, ecarter: Geste, remettreALEtude: Geste, archiver: Geste, restaurer: Geste, supprimer: Geste, annulerFusion: Geste }),
   portefeuillesProposes: z.array(z.object({ code: z.string(), libelle: z.string() })),
   categories: z.array(z.string()),
   motifsEcart: z.array(z.string()),
@@ -68,16 +71,17 @@ export const enregistrerRoutesIdees = (serveur: FastifyInstance, deps: DepsRoute
   const tailleMax = deps.tailleMaxDocument ?? 20 * 1024 * 1024
   const corpsFichier = { bodyLimit: Math.ceil(tailleMax * 1.4) + 4096 }
 
-  // Lectures : les routes statiques (`/idees/enjeux`, `/idees/matcher`, `/idees/mes-matchs`) passent avant `/idees/:id`.
-  lecture(serveur, deps, '/idees', z.object({
+  // Lectures : les routes statiques (`/ideas/stakes`, `/ideas/matcher`, `/ideas/my-matches`) passent avant `/ideas/:id`.
+  lecture(serveur, deps, '/ideas', z.object({
     statut: StatutIdee.optional(), tri: z.enum(['votes', 'recentes', 'commentaires']).optional(), enjeu: EnjId.optional(), portefeuille: CodeParametre.optional(),
     demandeur: z.string().max(128).optional(), recherche: z.string().max(100).optional(),
   }), SortieListe, (c, e) => c.listerIdees(e))
-  lecture(serveur, deps, '/idees/enjeux', z.object({}), z.array(Enjeu), (c) => c.enjeuxPourIdees())
-  lecture(serveur, deps, '/idees/matcher', z.object({ nombre: z.coerce.number().int().min(1).max(20).optional() }), SortiePioche, (c, e) => c.piocherIdees(e))
-  lecture(serveur, deps, '/idees/mes-matchs', z.object({}), SortieMatchs, (c) => c.mesMatchs())
-  lecture(serveur, deps, '/idees/:id', z.object({ id: IdeId }), SortieFiche, (c, e) => c.lireIdee(e))
-  serveur.get('/idees/:id/documents', async (req, reponse) => {
+  lecture(serveur, deps, '/ideas/stakes', z.object({}), z.array(Enjeu), (c) => c.enjeuxPourIdees())
+  lecture(serveur, deps, '/ideas/matcher', z.object({ nombre: z.coerce.number().int().min(1).max(20).optional() }), SortiePioche, (c, e) => c.piocherIdees(e))
+  lecture(serveur, deps, '/ideas/my-matches', z.object({}), SortieMatchs, (c) => c.mesMatchs())
+  lecture(serveur, deps, '/ideas/:id', z.object({ id: IdeId }), SortieFiche, (c, e) => c.lireIdee(e))
+  decrire(serveur, { methode: 'GET', chemin: '/ideas/:id/documents', operation: 'lireDocumentIdee', action: 'lireDocumentIdee', nature: 'lecture', sortie: 'fichier' })
+  serveur.get('/ideas/:id/documents', async (req, reponse) => {
     const requete = z.object({ id: IdeId }).safeParse(req.params)
     const chemin = z.object({ chemin: z.string().min(1).max(512) }).safeParse(req.query)
     if (!requete.success || !chemin.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'requete', detail: 'invalide' } })
@@ -115,7 +119,7 @@ export const enregistrerRoutesIdees = (serveur: FastifyInstance, deps: DepsRoute
   commande(serveur, deps, 'restaurerIdee', strict({ id: IdeId }), z.object({ id: IdeId, statut: StatutIdee }), (c, e) => c.restaurerIdee(e))
   commande(serveur, deps, 'supprimerIdee', strict({ id: IdeId, motif: z.string().max(500) }), z.object({ id: IdeId }), (c, e) => c.supprimerIdee(e))
   const Reglages = z.object({ dureeVieJours: z.number().int(), rappelJours: z.number().int() })
-  lecture(serveur, deps, '/parametrage/idees', z.object({}), z.object({
+  lecture(serveur, deps, '/settings/ideas', z.object({}), z.object({
     reglages: Reglages, erreur: z.string().nullable(), source: z.enum(['fichier', 'defaut']),
     bornes: z.object({ dureeMin: z.number(), dureeMax: z.number(), rappelMin: z.number(), rappelMax: z.number() }),
   }), (c) => c.lireParametrageIdees())

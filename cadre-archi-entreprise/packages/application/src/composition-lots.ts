@@ -3,6 +3,7 @@ import { validation } from './commandes/commun.ts'
 import * as lotsEcriture from './lots-ecriture/moteur.ts'
 import type { TraceSaisie } from './chat/modification/trace.ts'
 import type { DepsApplication } from './deps-application.ts'
+import { composerFicheInitiative } from './composition-fiche-initiative.ts'
 
 type CasTraces = (trace: TraceSaisie) => unknown
 
@@ -20,5 +21,7 @@ export const composerLots = (deps: DepsApplication, casTraces: CasTraces) => {
     validerLot: lot(lotsEcriture.validerLot),
     refuserLot: lot(lotsEcriture.refuserLot),
     appliquerLot: lot(lotsEcriture.appliquerLot),
+    // Calendrier de l'initiative (UX-E20-F06) : rangé ici faute de toucher `composition.ts`, réservé à la refonte d'API.
+    ...composerFicheInitiative(deps),
   }
 }

@@ -41,6 +41,8 @@ const erreursInitiative = (initiative: Initiative, contexte: ContexteCoherence):
   if (initiative.classement === 'transitoire' && initiative.classementEcheance === null) {
     erreurs.push({ code: 'initiative_transitoire_sans_echeance', initiative: initiative.id })
   }
+  // UX-E24 : seule une initiative abandonnée porte le renvoi d'une fusion.
+  if (initiative.fusion !== null && initiative.statut !== 'abandonnee') erreurs.push({ code: 'validation', chemin: 'fusion', detail: 'fusion_incoherente' })
   if (initiative.statut === 'decidee') {
     const bloquants = adrBloquantsNonTranches(initiative, contexte.adrs)
     if (bloquants.length > 0) erreurs.push({ code: 'adr_bloquant_non_tranche', initiative: initiative.id, adrs: bloquants })

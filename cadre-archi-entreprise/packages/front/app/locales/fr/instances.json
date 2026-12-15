@@ -1,9 +1,10 @@
 {
   "agenda_titre": "Agenda des instances",
   "agenda_vide_titre": "Aucune séance planifiée",
-  "agenda_vide_texte": "Planifiez une séance (comité de portefeuille, comité DSI, revue d'architecture) : une décision soumise y sera inscrite.",
+  "agenda_vide_texte": "Planifiez une séance (comité de portefeuille, comité DSI, Design Authority) : une décision soumise y sera inscrite.",
   "instance_du_portefeuille": "Instance du portefeuille :",
   "prochaine": "Prochaine séance :",
+  "seance_du": "Séance {date}",
   "aucune_seance": "Aucune séance à venir : les décisions soumises ne seront inscrites nulle part.",
   "alertes_titre": "Alertes de la décision",
   "alerte": {

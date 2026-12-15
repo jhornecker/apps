@@ -24,7 +24,7 @@ const lignes = computed(() => props.bandes.flatMap((b) => b.lignes.map((l) => ({
   groupe: b.genre === 'priorite' ? t(`roadmap.priorite.${l.priorite}`) : l.portefeuille === null ? t('roadmap.sans_portefeuille') : props.libellePortefeuille(l.portefeuille),
   debut: props.libelleTrimestre(l.debut),
   fin: props.libelleTrimestre(l.fin),
-  situation: l.situation === null ? '' : t(`roadmap.situation.${l.situation}`),
+  situation: l.situation === null ? '' : t(`situation_exercice.situation.${l.situation}`),
   lots: l.lots.length === 0 ? t('roadmap.tableau.aucun_lot') : l.lots.map((x) => `${x.lot} ${x.titre} (${props.libelleTrimestre(x.debut)} → ${props.libelleTrimestre(x.fin)}${x.equipe === null ? '' : `, ${x.equipe}`})`).join(' ; '),
 }))))
 </script>

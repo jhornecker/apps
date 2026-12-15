@@ -1,6 +1,7 @@
 import type { ParametragePerimetres } from './ports/parametrage-perimetres.ts'
 import type { JournalVisites } from './ports/journal-visites.ts'
 import type { DepotReactionsIdees } from './ports/reactions-idees.ts'
+import type { DepotPairesRapprochement } from './ports/paires-rapprochement.ts'
 import type { ParametrageIdees } from './ports/parametrage-idees.ts'
 import type { NomsPersonnes } from './ports/noms-personnes.ts'
 import type { CorrespondancePersonnes } from './ports/correspondance-personnes.ts'
@@ -9,12 +10,17 @@ import type { DepsImport } from './commandes/import.ts'
 import type { DepsAssistant } from './commandes/assistant.ts'
 import type { DepsChat } from './chat/deps.ts'
 import type { BaseConnaissance } from './ports/connaissance.ts'
-import type { LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes } from './ports/parametrage-portefeuilles.ts'
+import type { LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes, EcrivainTjm } from './ports/parametrage-portefeuilles.ts'
 import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
 import type { Cliche, FournisseurTranscription } from '@cadre/domaine'
+import type { DepsSynonymes } from './requetes/rechercher.ts'
 import type { DepsNotifications } from './commandes/notifications.ts'
 import type { ExportReferentiel } from './ports/export-referentiel.ts'
 import type { JournalExport } from './ports/journal-export.ts'
+import type { LecteurArchive } from './ports/lecteur-archive.ts'
+import type { RemplacementReferentiel } from './ports/remplacement-referentiel.ts'
+import type { JournalChargement } from './ports/journal-chargement.ts'
+import type { CacheReferentiel } from './ports/cache-referentiel.ts'
 import type { DepsSante } from './requetes/sante.ts'
 import type { DepsLicence } from './requetes/licence.ts'
 import type { EcrivainClasseur, EcrivainCsv } from './ports/import.ts'
@@ -36,6 +42,8 @@ export type DepsIdeesApplication = {
   perimetres?: ParametragePerimetres | undefined
   visites?: JournalVisites | undefined
   reactions?: DepotReactionsIdees | undefined
+  /** Paires décidées du rapprochement (UX-E24) ; absent : le rapprochement est inactif. */
+  pairesRapprochement?: DepotPairesRapprochement | undefined
   parametrageIdees?: ParametrageIdees | undefined
   nomsPersonnes?: NomsPersonnes | undefined
   correspondancePersonnes?: CorrespondancePersonnes | undefined
@@ -47,7 +55,17 @@ export type DepsPortefeuillesApplication = {
   portefeuilles?: LecteurParametragePortefeuilles | undefined
   ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined
   ecrivainEquipes?: EcrivainEquipes | undefined
+  /** TJM du Paramétrage (UX-E34) ; absent : les commandes TJM répondent `parametrage_non_modifiable`. */
+  ecrivainTjm?: EcrivainTjm | undefined
   cliches?: DepotDocumentsFiges<Cliche> | undefined
+}
+
+/** Chargement d'un jeu de données (LLD chargement-jeu-donnees) : tous facultatifs, leur absence est le refus `indisponible`. */
+export type DepsChargementApplication = {
+  lecteurArchive?: LecteurArchive | undefined
+  remplacementReferentiel?: RemplacementReferentiel | undefined
+  journalChargement?: JournalChargement | undefined
+  cachesReferentiel?: readonly CacheReferentiel[] | undefined
 }
 
 /** Exploitation : export du référentiel, observabilité, licence, notifications. */
@@ -66,5 +84,7 @@ export type DepsApplication = DepsEcriture
   & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined }
   & DepsPortefeuillesApplication
   & DepsExploitationApplication
+  & DepsChargementApplication
   & DepsDocumentsApplication
   & DepsSeuilsNotation & DepsCycleDeVie & { lots?: DepotLots | undefined }
+  & DepsSynonymes

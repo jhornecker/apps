@@ -32,7 +32,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Améliorer l'expérience des commerciaux terrain. Enjeu repris du schéma directeur et suivi par m.martin.
+Améliorer l'expérience des commerciaux terrain. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

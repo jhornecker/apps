@@ -34,14 +34,14 @@ export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: De
   // Écran du référentiel (UX-E10-F10) : filtres, tri, groupes, changements et gestes rendus par le serveur.
   const court = (max: number) => z.string().max(max).optional()
   // Critères stricts, comme la matrice des gaps : une valeur ou un paramètre inconnu est refusé (400) ; `position` accepte aussi `aucune` et `classee`.
-  lecture(serveur, deps, '/technologies/ecran', strict({
+  lecture(serveur, deps, '/technologies/screen', strict({
     categorie: CategorieTechnologie.optional(), position: FiltrePosition.optional(), fin: FiltreFinCatalogue.optional(), q: court(80),
     tri: CleTriCatalogue.optional(), sens: z.enum(['asc', 'desc']).optional(), rattachement: FiltreRattachement.optional(),
   }), EcranTechnologies, (c, e) => c.lireEcranTechnologies(e))
   // Recherche d'un produit endoflife.date (UX-E10-F15, N15-7) : nom et saisie bornés à 80 caractères, tout rôle reconnu.
-  lecture(serveur, deps, '/technologies/produits', z.object({ nom: court(80), q: court(80) }), SortieRechercheProduits, (c, e) => c.rechercherProduitsEndoflife(e))
-  lecture(serveur, deps, '/technologies/synchronisation', z.object({}), EtatSynchronisation, (c) => c.lireSynchronisationTechnologies())
+  lecture(serveur, deps, '/technologies/products', z.object({ nom: court(80), q: court(80) }), SortieRechercheProduits, (c, e) => c.rechercherProduitsEndoflife(e))
+  lecture(serveur, deps, '/technologies/synchronization', z.object({}), EtatSynchronisation, (c) => c.lireSynchronisationTechnologies())
   lecture(serveur, deps, '/technologies', z.object({}), CatalogueTechnologies, (c) => c.lireCatalogueTechnologies())
   lecture(serveur, deps, '/technologies/:id', z.object({ id: TecId }), LectureTechnologie, (c, e) => c.lireTechnologie(e))
-  lecture(serveur, deps, '/applications/:id/correspondances-stack', z.object({ id: AppId }), z.array(CorrespondanceStack), (c, e) => c.lireCorrespondancesStack(e))
+  lecture(serveur, deps, '/applications/:id/stack-matches', z.object({ id: AppId }), z.array(CorrespondanceStack), (c, e) => c.lireCorrespondancesStack(e))
 }

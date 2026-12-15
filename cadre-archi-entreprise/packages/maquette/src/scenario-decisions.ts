@@ -1,5 +1,6 @@
 import type { creerRouteur } from './routeur.ts'
 import type { HorlogeMaquette } from './horloge.ts'
+import { designeeMaquette } from './donnees-utilisateurs.ts'
 
 /**
  * Ce que les seeds et les scénarios précédents ne portent pas et que l'écran Décisions montre : chaque type de décision (arbitrage, porte, avis
@@ -19,7 +20,7 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
     return r.corps
   }
   const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
-  const brouillon = async (corps: Record<string, unknown>): Promise<string> => ((await appeler(architecte, 'redigerBrouillonDecision', { decideur: 'c.bernard', ...corps })) as { id: string }).id
+  const brouillon = async (corps: Record<string, unknown>): Promise<string> => ((await appeler(architecte, 'redigerBrouillonDecision', { decideur: designeeMaquette('c.bernard'), ...corps })) as { id: string }).id
   const soumettre = async (id: string): Promise<void> => void (await appeler(architecte, 'soumettreDecision', { id }))
   const decider = async (id: string, issue: string, motif: string, plus: Record<string, unknown> = {}): Promise<void> => void (await appeler(decideur, 'deciderAdr', { id, issue, motif, ...plus }))
 
@@ -72,22 +73,32 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   jour('2026-11-26')
   const inscrite = await brouillon({ typeDecision: 'arbitrage', portefeuille: 'socle', titre: 'Arbitrer la charge de l\'équipe Plateforme', corps: 'La charge dépasse la capacité de l\'équipe sur deux trimestres.' })
   await soumettre(inscrite)
-  await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', adr: inscrite })
+  await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', id: inscrite })
   await appeler(architecte, 'inscrireAdrARevue', { id: inscrite, revue: 'INS-03', ordre: 1, dureeMin: 20 })
   const retiree = await brouillon({ typeDecision: 'arbitrage', portefeuille: 'socle', titre: 'Assumer le report de la rotation des clés de l\'annuaire', corps: 'La rotation annuelle des clés est repoussée le temps de la migration.' })
   await soumettre(retiree)
-  await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', adr: retiree })
+  await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', id: retiree })
 
   // Une séance dont l'ordre du jour est validé : une décision y est reportée, avec ses tâches
   jour('2026-11-27')
-  const seance = ((await appeler(architecte, 'planifierRevue', { typeInstance: 'comite_dsi', date: '2026-12-10', dureeMin: 90, titre: 'Comité DSI du 10 décembre', membres: ['a.durand', 'c.bernard', 'k.leroy', 'm.martin'] })) as { id: string }).id
+  const seance = ((await appeler(architecte, 'planifierRevue', { typeInstance: 'comite_dsi', date: '2026-12-10', dureeMin: 90, titre: 'Comité DSI du 10 décembre', membres: ['a.durand', 'c.bernard', 'k.leroy', 'm.martin'].map(designeeMaquette) })) as { id: string }).id
   const reportee = await brouillon({ typeDecision: 'porte', typeInstance: 'comite_dsi', portefeuille: 'finance', titre: 'Porte B · Lancement · consolidation comptable', corps: 'Dossier de lancement de la consolidation comptable.' })
   await soumettre(reportee)
   await appeler(architecte, 'validerOrdreDuJour', { revue: seance, sujets: [{ id: reportee, ordre: 1, dureeMin: 30 }] })
   jour('2026-11-28')
   await decider(reportee, 'reporte', 'Pièces du dossier incomplètes : report à la prochaine séance.', {
     revue: seance,
-    taches: [{ libelle: 'Compléter l\'analyse des risques du dossier', responsable: 'k.leroy', echeance: '2026-12-08' }],
+    taches: [{ libelle: 'Compléter l\'analyse des risques du dossier', responsable: designeeMaquette('k.leroy'), echeance: '2026-12-08' }],
   })
+  // Deux décisions rendues début décembre, dans la fenêtre -15 j / +30 j de l'écran en colonnes (une Design Authority, une Gouvernance roadmap)
+  jour('2026-12-05')
+  const adrRecente = await brouillon({ typeDecision: 'adr', titre: 'Journaliser les accès aux données sensibles', corps: 'Tout accès aux données sensibles est journalisé et conservé un an.' })
+  await soumettre(adrRecente)
+  jour('2026-12-08')
+  await decider(adrRecente, 'accepte', 'Le principe est retenu, la durée de conservation est confirmée.')
+  const porteRecente = await brouillon({ typeDecision: 'porte', typeInstance: 'comite_dsi', portefeuille: 'digital', titre: 'Porte A · Opportunité · portail distributeur', corps: 'Dossier d\'opportunité du portail distributeur.' })
+  await soumettre(porteRecente)
+  jour('2026-12-11')
+  await decider(porteRecente, 'accepte', 'Opportunité confirmée, passage à l\'instruction.')
   horloge.regler('2026-11-29T10:05:00.000Z')
 }

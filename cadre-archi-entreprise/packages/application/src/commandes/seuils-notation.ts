@@ -2,16 +2,16 @@ import { err, ok, type EtatSeuilsNotation, type Result } from '@cadre/domaine'
 import { autoriser, type DepsSecurite } from '../securite/autoriser.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import { etatSeuils, type DepsSeuilsNotation } from '../requetes/notation.ts'
-import { validation, type ErreurCommande } from './commun.ts'
+import { noterPersonne, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 export type EntreeModifierSeuilsNotation = { seuils: unknown; motif?: string | null | undefined }
 
 /**
  * Modifie les seuils de la notation (EPIC Q12) : architecte ; saisie partielle fusionnée sur les seuils courants puis validée par zod
- * (`seuils_incoherents` si la moyenne dépasse la haute) ; tracée (instant, auteur, motif) dans `parametrage/notation.yaml`. Un fichier existant invalide est refusé (`yaml_invalide`).
+ ; tracée (instant, auteur, motif) dans `parametrage/notation.yaml`. Un fichier existant invalide est refusé (`yaml_invalide`).
  */
 export const modifierSeuilsNotation =
-  (deps: DepsSecurite & DepsSeuilsNotation & { horloge: Horloge }) =>
+  (deps: DepsSecurite & DepsSeuilsNotation & { horloge: Horloge } & Pick<DepsEcriture, 'correspondancePersonnes' | 'journalTechnique'>) =>
   async (entree: EntreeModifierSeuilsNotation): Promise<Result<EtatSeuilsNotation, ErreurCommande>> => {
     const acces = autoriser(deps, 'modifierSeuilsNotation')
     if (!acces.ok) return acces
@@ -25,5 +25,7 @@ export const modifierSeuilsNotation =
       if (e.code !== 'validation') return err(validation('seuils', 'valeur_invalide'))
       return err(e.detail === 'yaml_invalide' ? validation('', 'yaml_invalide') : validation(e.chemin === '' ? 'seuils' : `seuils.${e.chemin}`, e.detail))
     }
+    // L'auteur de la modification des seuils n'est écrit par aucun objet : sa correspondance `sub → oid` est notée ici.
+    await noterPersonne(deps, acces.valeur)
     return ok(await etatSeuils(deps))
   }

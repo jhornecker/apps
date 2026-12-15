@@ -61,7 +61,12 @@ export const creerConversation =
     if (depot === undefined) return err(indisponible())
     const maintenant = deps.horloge.maintenant()
     await depot.purger(instantMoinsJours(maintenant, deps.chat?.conservationJours ?? LIMITES_CHAT.conservationJours))
-    if ((await depot.lister(acces.valeur.id)).length >= LIMITES_CHAT.conversations) return err(validation('conversation', 'trop_de_conversations'))
+    // Plafond atteint : la plus ancienne conversation de la personne cède la place (décision du 15 décembre, remplace le refus `trop_de_conversations`).
+    const existantes = await depot.lister(acces.valeur.id)
+    if (existantes.length >= LIMITES_CHAT.conversations) {
+      const aSupprimer = [...existantes].sort((a, b) => a.creeLe.localeCompare(b.creeLe) || a.id.localeCompare(b.id)).slice(0, existantes.length - LIMITES_CHAT.conversations + 1)
+      for (const ancienne of aSupprimer) await avecVerrou(cleVerrou(ancienne.id), () => depot.supprimer(acces.valeur.id, ancienne.id))
+    }
     return ok(await depot.creer(acces.valeur.id, maintenant))
   }
 
@@ -124,8 +129,8 @@ const reponseTapeeDe = async (deps: DepsChat, utilisateur: { id: string; roles: 
 }
 
 /** Genre d'une proposition (la collecte et la création alignée suivent la création, comme avant L4). */
-export type GenreProposition = 'creation' | 'modification' | 'masse'
-export const genreDe = (p: Pick<Proposition, 'modification' | 'masse'>): GenreProposition => (p.masse !== null ? 'masse' : p.modification !== null ? 'modification' : 'creation')
+export type GenreProposition = 'creation' | 'modification' | 'masse' | 'commande'
+export const genreDe = (p: Pick<Proposition, 'modification' | 'masse' | 'commande'>): GenreProposition => (p.commande !== null ? 'commande' : p.masse !== null ? 'masse' : p.modification !== null ? 'modification' : 'creation')
 
 /**
  * Confirmation d'une proposition en attente par le **code** (le « oui » tapé, `estAcquiescement`) : le modèle n'est pas appelé. La
@@ -331,14 +336,35 @@ const evenementDeBloc = (b: BlocChat): EvenementChat => {
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
 }
 
+/**
+ * Rejeu du 15 décembre : le modèle de création d'une initiative et d'une application est donné d'avance (champs obligatoires, valeurs permises), pour qu'il pose la bonne question
+ * au lieu de proposer une carte incomplète. Dérivé de `decrireModele` (même source que `decrire_type`), jamais recopié ; les autres types passent encore par `decrire_type`.
+ */
+const modeleDeCreation = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }): Promise<string> => {
+  const lignes: string[] = ['Modèle de création (champ* = obligatoire ; valeurs permises entre crochets ; demande à l\'utilisateur ce qui manque, n\'invente jamais une valeur) :']
+  for (const type of ['initiative', 'application'] as const) {
+    const d = (await decrireModele({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, { niveau: 'type', type })).types[0]
+    if (d === undefined) continue
+    const champs = d.creation.map((c) => {
+      const valeurs = c.valeurs === null || c.valeurs.length === 0 ? '' : ` [${c.valeurs.slice(0, 12).map((v) => v.libelle).join(' | ')}]`
+      return `${c.libelle}${c.creation?.obligatoire === true ? '*' : ''}${valeurs}`
+    })
+    lignes.push(`- ${d.libelle} : ${champs.join(' ; ')}`)
+  }
+  return lignes.join('\n').slice(0, 2400)
+}
+
 /** Types créables (si l'outil est offert) et carte du modèle de données (si `proposer_modification` l'est), 6 000 caractères au plus. */
 const complementContexte = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, extras: readonly OutilChat[]): Promise<string | undefined> => {
   const parties: string[] = []
-  if (extras.some((o) => o.nom === 'proposer_creation')) parties.push(resumeTypesCreables())
+  if (extras.some((o) => o.nom === 'proposer_creation')) {
+    parties.push(resumeTypesCreables())
+    parties.push(await modeleDeCreation(deps, utilisateur))
+  }
   if (extras.some((o) => o.nom === 'proposer_modification' || o.nom === 'remplir_depuis_source')) {
     parties.push(carteModele(await decrireModele({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, { niveau: 'carte' })))
   }
-  return parties.length === 0 ? undefined : parties.join('\n').slice(0, 6000)
+  return parties.length === 0 ? undefined : parties.join('\n').slice(0, 9000)
 }
 
 type UtilisateurChat = { id: string; roles: readonly Role[] }
@@ -374,6 +400,9 @@ const diagnostiquerOutil = (deps: DepsChat, outil: string, dureeMs: number, stat
   }
 }
 
+/** Outils de découverte (chercher l'opération à appeler) : gratuits, ils ne comptent pas dans le plafond d'appels. */
+const OUTILS_DECOUVERTE: readonly string[] = ['chercher_operation']
+
 type LotAppels = {
   resultats: ResultatOutilModele[]
   blocs: BlocChat[]
@@ -394,7 +423,7 @@ const executerAppels = async (
       lot.resultats.push({ appel: appel.id, nom: appel.nom, contenu: erreurOutil('plafond_appels').contenu, erreur: true })
       continue
     }
-    lot.appelsTotal++
+    if (!OUTILS_DECOUVERTE.includes(appel.nom)) lot.appelsTotal++
     dire({ type: 'outil', nom: appel.nom, statut: 'en_cours' })
     const debut = Date.now()
     const fait = await executerAppel(deps, registre, extras, utilisateur, conv, appel, lot.donneesLues)

@@ -21,7 +21,7 @@ const ok = <T>(r: Result<T, unknown>): T => {
 const sous = (montant: number) => [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const }]
 const ini = (id: string, surcharge: object = {}) =>
   objets.initiative({ id, portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: sous(1_000_000), demarrage: '2027-T1', dureeTrimestres: 2, titre: id, priorite: 'p2', ...surcharge })
-const exercice = (surcharge: object = {}) => objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 9_000_000, tj: 700 }], ...surcharge })
+const exercice = (surcharge: object = {}) => objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 9_000_000 }], ...surcharge })
 /** Trois initiatives de 1 M€ qui démarrent ensemble sur 2 ETP de capacité : un lissage est possible. */
 const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], ...extra: object[]) => {
   const m = monde(roles)
@@ -57,7 +57,7 @@ describe('lectures de la Roadmap de campagne', () => {
       portefeuilles: [{ code: 'socle', libelle: 'Socle' }, { code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }],
       equipes: ['socle', 'digital', 'finance', 'data'].map((p) => ({ code: `eq_${p}`, libelle: p, portefeuille: p, personnes: 3 })),
     }
-    const ex = objets.exercice({ portefeuilles: ['socle', 'digital', 'finance', 'data'].map((p) => ({ portefeuille: p, enveloppe: 4_000_000, tj: 700 })) })
+    const ex = objets.exercice({ portefeuilles: ['socle', 'digital', 'finance', 'data'].map((p) => ({ portefeuille: p, enveloppe: 4_000_000 })) })
     await m.poser(
       ex, ini('INI-031', { portefeuille: 'socle', titre: 'Socle', sousEnveloppes: sous(1_234_567), dureeTrimestres: 4 }),
       ini('INI-032', { portefeuille: 'digital', titre: 'Digital', sousEnveloppes: sous(777_777), run: { annuel: 90_000, debut: 'livraison', nature: 'hebergement' } }),
@@ -221,7 +221,7 @@ describe('ouvrirExerciceSuivant et previsualiserPassageExercice', () => {
     expect(r).toMatchObject({ suivant: SUIV, dejaOuvert: false })
     const n1 = await lue(m, SUIV)
     expect(n1).toMatchObject({ statut: 'ouvert', annee: 2028, enveloppe: null, reprise: { depuis: EXE } })
-    expect((n1 as { portefeuilles: { enveloppe: number | null; tj: number | null }[] }).portefeuilles[0]).toEqual({ portefeuille: 'digital', enveloppe: null, enveloppeLignes: [], tj: 700 })
+    expect((n1 as { portefeuilles: { enveloppe: number | null }[] }).portefeuilles[0]).toEqual({ portefeuille: 'digital', enveloppe: null, enveloppeLignes: [] })
     expect(await lue(m, EXE)).toMatchObject({ statut: 'clos' })
     const cliches = await m.deps.cliches.lister()
     expect(cliches.filter((c) => c.nature === 'cloture_exercice' && c.officiel)).toHaveLength(1)

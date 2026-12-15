@@ -1,5 +1,6 @@
 // Généré par packages/application/tests/notation-fixtures.test.ts (sorties des requêtes sur le parc fictif) : ne pas modifier à la main.
 import type { ApercuNotation, CarteTimeApi, NotationParcApi, OngletNotationApi, SyntheseNotationApi } from '~/utils/notation'
+import type { AdequationFonctionnelleApi, AdequationTechniqueApi, SyntheseAdequationApi } from '~/api/adequation.types'
 
 export const parc: NotationParcApi = {
   "compteurs": {
@@ -291,7 +292,7 @@ export const parc: NotationParcApi = {
         "forcee": false,
         "sansMotif": false
       },
-      "prioriteRefonte": "moyenne",
+      "prioriteRefonte": "haute",
       "revue": {
         "statut": "a_revoir",
         "motifs": [
@@ -390,7 +391,7 @@ export const parc: NotationParcApi = {
         "forcee": false,
         "sansMotif": false
       },
-      "prioriteRefonte": "basse",
+      "prioriteRefonte": "moyenne",
       "revue": {
         "statut": "a_jour",
         "motifs": []
@@ -1110,7 +1111,7 @@ export const parcLecteur: NotationParcApi = {
         "forcee": false,
         "sansMotif": false
       },
-      "prioriteRefonte": "moyenne",
+      "prioriteRefonte": "haute",
       "revue": {
         "statut": "a_revoir",
         "motifs": [
@@ -1157,7 +1158,7 @@ export const parcLecteur: NotationParcApi = {
         "forcee": false,
         "sansMotif": false
       },
-      "prioriteRefonte": "basse",
+      "prioriteRefonte": "moyenne",
       "revue": {
         "statut": "a_jour",
         "motifs": []
@@ -1623,7 +1624,7 @@ export const carte: CarteTimeApi = {
       "titre": "ERP gestion commerciale",
       "utilisateurs": 850,
       "adequation": 2,
-      "priorite": "moyenne",
+      "priorite": "haute",
       "propose": "eliminate"
     },
     {
@@ -1631,7 +1632,7 @@ export const carte: CarteTimeApi = {
       "titre": "Entrepôt de données",
       "utilisateurs": 210,
       "adequation": 2,
-      "priorite": "basse",
+      "priorite": "moyenne",
       "propose": "tolerate"
     }
   ],
@@ -1933,9 +1934,7 @@ export const onglet: OngletNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -2047,10 +2046,6 @@ export const onglet: OngletNotationApi = {
       },
       "motifDemande": false
     },
-    "architecture": {
-      "note": null,
-      "niveau": null
-    },
     "finDeSupport": {
       "niveau": "moins_de_2_ans",
       "le": "2027-04-30",
@@ -2159,24 +2154,6 @@ export const onglet: OngletNotationApi = {
       "dansMois": 4
     }
   ],
-  "architecture": {
-    "application": "APP-002",
-    "note": null,
-    "niveau": null,
-    "architecte": null,
-    "familles": null,
-    "regles": null,
-    "cibles": [
-      "donnees",
-      "integration",
-      "build",
-      "saas",
-      "code",
-      "securite"
-    ],
-    "comptesParFamille": [],
-    "evaluation": null
-  },
   "propositions": null,
   "gestes": {
     "noter": {
@@ -2184,10 +2161,6 @@ export const onglet: OngletNotationApi = {
       "raison": null
     },
     "revue": {
-      "permis": true,
-      "raison": null
-    },
-    "architecture": {
       "permis": true,
       "raison": null
     },
@@ -2203,7 +2176,8 @@ export const onglet: OngletNotationApi = {
       "permis": true,
       "raison": null
     }
-  }
+  },
+  "noms": {}
 }
 
 export const ongletLecteur: OngletNotationApi = {
@@ -2346,9 +2320,7 @@ export const ongletLecteur: OngletNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -2460,10 +2432,6 @@ export const ongletLecteur: OngletNotationApi = {
       },
       "motifDemande": false
     },
-    "architecture": {
-      "note": null,
-      "niveau": null
-    },
     "finDeSupport": {
       "niveau": "moins_de_2_ans",
       "le": "2027-04-30",
@@ -2572,24 +2540,6 @@ export const ongletLecteur: OngletNotationApi = {
       "dansMois": 4
     }
   ],
-  "architecture": {
-    "application": "APP-002",
-    "note": null,
-    "niveau": null,
-    "architecte": null,
-    "familles": null,
-    "regles": null,
-    "cibles": [
-      "donnees",
-      "integration",
-      "build",
-      "saas",
-      "code",
-      "securite"
-    ],
-    "comptesParFamille": [],
-    "evaluation": null
-  },
   "propositions": null,
   "gestes": {
     "noter": {
@@ -2597,10 +2547,6 @@ export const ongletLecteur: OngletNotationApi = {
       "raison": "role"
     },
     "revue": {
-      "permis": false,
-      "raison": "role"
-    },
-    "architecture": {
       "permis": false,
       "raison": "role"
     },
@@ -2616,7 +2562,8 @@ export const ongletLecteur: OngletNotationApi = {
       "permis": false,
       "raison": "role"
     }
-  }
+  },
+  "noms": {}
 }
 
 export const apercuDetteForte: ApercuNotation = {
@@ -2725,10 +2672,6 @@ export const apercuDetteForte: ApercuNotation = {
       "note": 3
     },
     "motifDemande": false
-  },
-  "architecture": {
-    "note": null,
-    "niveau": null
   },
   "finDeSupport": {
     "niveau": "moins_de_2_ans",
@@ -2848,10 +2791,6 @@ export const apercuForce: ApercuNotation = {
       "note": 3
     },
     "motifDemande": false
-  },
-  "architecture": {
-    "note": null,
-    "niveau": null
   },
   "finDeSupport": {
     "niveau": "moins_de_2_ans",
@@ -3002,9 +2941,7 @@ export const synthese: SyntheseNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -3037,7 +2974,8 @@ export const synthese: SyntheseNotationApi = {
   "noter": {
     "permis": true,
     "raison": null
-  }
+  },
+  "noms": {}
 }
 
 export const syntheseSansNote: SyntheseNotationApi = {
@@ -3127,9 +3065,7 @@ export const syntheseSansNote: SyntheseNotationApi = {
     },
     "seuils": {
       "prioriteRefonte": {
-        "adequationMax": 3,
-        "utilisateursHaute": 1000,
-        "utilisateursMoyenne": 300
+        "adequationMax": 3
       },
       "delaiRevueMois": 12,
       "horizonFinSupportMois": 6,
@@ -3142,5 +3078,990 @@ export const syntheseSansNote: SyntheseNotationApi = {
   "noter": {
     "permis": true,
     "raison": null
-  }
+  },
+  "noms": {}
+}
+
+export const adequationTechnique: AdequationTechniqueApi = {
+  "application": {
+    "id": "APP-002",
+    "titre": "Portail distributeurs",
+    "criticite": "haute"
+  },
+  "criteres": {
+    "dette": {
+      "valeur": "moyenne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "stabilite": {
+      "valeur": "bonne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "completude": {
+      "valeur": "partielle",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "satisfaction": {
+      "valeur": "moyenne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "contournements": null
+  },
+  "apercu": {
+    "proposition": {
+      "note": 4,
+      "moyenne": 3.6666666666666665,
+      "comptes": [
+        {
+          "critere": "fin_support",
+          "valeur": 3
+        },
+        {
+          "critere": "dette",
+          "valeur": 3
+        },
+        {
+          "critere": "stabilite",
+          "valeur": 5
+        }
+      ],
+      "plafonnee": false,
+      "criteresAuPlusBas": []
+    },
+    "options": [
+      {
+        "valeur": "proposee",
+        "note": 4,
+        "mode": "proposee"
+      },
+      {
+        "valeur": "1",
+        "note": 1,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "2",
+        "note": 2,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "3",
+        "note": 3,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "5",
+        "note": 5,
+        "mode": "forcee"
+      }
+    ],
+    "choix": {
+      "mode": "forcee",
+      "note": 3
+    },
+    "motifDemande": true
+  },
+  "choix": "3",
+  "finDeSupport": {
+    "niveau": "moins_de_2_ans",
+    "le": "2027-04-30",
+    "ref": "TEC-001:22",
+    "objet": "Node.js 22"
+  },
+  "technologies": [
+    {
+      "technologie": "TEC-001",
+      "titre": "Node.js",
+      "versions": [
+        {
+          "cycle": "22",
+          "fin": "2027-04-30",
+          "atteinte": false,
+          "niveau": "moins_de_2_ans"
+        }
+      ],
+      "niveau": "moins_de_2_ans"
+    },
+    {
+      "technologie": "TEC-002",
+      "titre": "PostgreSQL",
+      "versions": [
+        {
+          "cycle": "15",
+          "fin": "2027-11-11",
+          "atteinte": false,
+          "niveau": "moins_de_2_ans"
+        }
+      ],
+      "niveau": "moins_de_2_ans"
+    },
+    {
+      "technologie": "TEC-005",
+      "titre": "Vue",
+      "versions": [
+        {
+          "cycle": "3",
+          "fin": null,
+          "atteinte": false,
+          "niveau": null
+        }
+      ],
+      "niveau": null
+    }
+  ],
+  "conformite": {
+    "note": null,
+    "etat": null,
+    "calculee": null,
+    "globale": null,
+    "familles": [],
+    "bareme": {
+      "conforme": 5,
+      "moyennement_conforme": 3,
+      "non_conforme": 1
+    },
+    "niveauxDesNotes": [
+      "non_conforme",
+      "non_conforme",
+      "moyennement_conforme",
+      "conforme",
+      "conforme"
+    ],
+    "comptes": {
+      "conforme": 0,
+      "moyennement": 0,
+      "nonConforme": 0,
+      "nonApplicable": 0,
+      "nonNotees": 0
+    }
+  },
+  "graphe": {
+    "graphe": {
+      "elements": [],
+      "echanges": [],
+      "contradictions": [],
+      "valideLe": null,
+      "validePar": null
+    },
+    "valide": false,
+    "contradictionsOuvertes": [],
+    "echangesEnQuestion": [],
+    "schemas": {
+      "c1": null,
+      "c2": null
+    },
+    "propres": {
+      "c1": null,
+      "c2": null
+    },
+    "traits": {
+      "c1": null,
+      "c2": null
+    }
+  },
+  "propositionsVerdicts": null,
+  "avis": null,
+  "avisPropose": null,
+  "revue": {
+    "statut": "a_revoir",
+    "aRevoir": true,
+    "revueLe": "2026-03-18",
+    "prochaineRevue": "2027-03-18",
+    "motifs": [
+      {
+        "motif": "livraison",
+        "ref": "INI-014",
+        "le": "2026-11-28",
+        "objet": null,
+        "fin": null,
+        "dansMois": null
+      },
+      {
+        "motif": "fin_support",
+        "ref": "TEC-001:22",
+        "le": "2026-10-30",
+        "objet": "Node.js 22",
+        "fin": "2027-04-30",
+        "dansMois": 4
+      }
+    ],
+    "sansChangement": null
+  },
+  "gestes": {
+    "noter": {
+      "permis": true,
+      "raison": null
+    },
+    "marquerRevue": {
+      "permis": true,
+      "raison": null
+    },
+    "graphe": {
+      "permis": true,
+      "raison": null
+    },
+    "validerGraphe": {
+      "permis": true,
+      "raison": null
+    },
+    "schema": {
+      "permis": true,
+      "raison": null
+    },
+    "exporter": {
+      "permis": true,
+      "raison": null
+    },
+    "ouvrirNc": {
+      "permis": false,
+      "raison": "aucune_nc"
+    },
+    "propositions": {
+      "permis": true,
+      "raison": null
+    },
+    "ncAOuvrir": 0
+  },
+  "noms": {}
+}
+
+export const adequationTechniqueLecteur: AdequationTechniqueApi = {
+  "application": {
+    "id": "APP-002",
+    "titre": "Portail distributeurs",
+    "criticite": "haute"
+  },
+  "criteres": {
+    "dette": {
+      "valeur": "moyenne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "stabilite": {
+      "valeur": "bonne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "completude": {
+      "valeur": "partielle",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "satisfaction": {
+      "valeur": "moyenne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "contournements": null
+  },
+  "apercu": {
+    "proposition": {
+      "note": 4,
+      "moyenne": 3.6666666666666665,
+      "comptes": [
+        {
+          "critere": "fin_support",
+          "valeur": 3
+        },
+        {
+          "critere": "dette",
+          "valeur": 3
+        },
+        {
+          "critere": "stabilite",
+          "valeur": 5
+        }
+      ],
+      "plafonnee": false,
+      "criteresAuPlusBas": []
+    },
+    "options": [
+      {
+        "valeur": "proposee",
+        "note": 4,
+        "mode": "proposee"
+      },
+      {
+        "valeur": "1",
+        "note": 1,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "2",
+        "note": 2,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "3",
+        "note": 3,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "5",
+        "note": 5,
+        "mode": "forcee"
+      }
+    ],
+    "choix": {
+      "mode": "forcee",
+      "note": 3
+    },
+    "motifDemande": true
+  },
+  "choix": "3",
+  "finDeSupport": {
+    "niveau": "moins_de_2_ans",
+    "le": "2027-04-30",
+    "ref": "TEC-001:22",
+    "objet": "Node.js 22"
+  },
+  "technologies": [
+    {
+      "technologie": "TEC-001",
+      "titre": "Node.js",
+      "versions": [
+        {
+          "cycle": "22",
+          "fin": "2027-04-30",
+          "atteinte": false,
+          "niveau": "moins_de_2_ans"
+        }
+      ],
+      "niveau": "moins_de_2_ans"
+    },
+    {
+      "technologie": "TEC-002",
+      "titre": "PostgreSQL",
+      "versions": [
+        {
+          "cycle": "15",
+          "fin": "2027-11-11",
+          "atteinte": false,
+          "niveau": "moins_de_2_ans"
+        }
+      ],
+      "niveau": "moins_de_2_ans"
+    },
+    {
+      "technologie": "TEC-005",
+      "titre": "Vue",
+      "versions": [
+        {
+          "cycle": "3",
+          "fin": null,
+          "atteinte": false,
+          "niveau": null
+        }
+      ],
+      "niveau": null
+    }
+  ],
+  "conformite": {
+    "note": null,
+    "etat": null,
+    "calculee": null,
+    "globale": null,
+    "familles": [],
+    "bareme": {
+      "conforme": 5,
+      "moyennement_conforme": 3,
+      "non_conforme": 1
+    },
+    "niveauxDesNotes": [
+      "non_conforme",
+      "non_conforme",
+      "moyennement_conforme",
+      "conforme",
+      "conforme"
+    ],
+    "comptes": {
+      "conforme": 0,
+      "moyennement": 0,
+      "nonConforme": 0,
+      "nonApplicable": 0,
+      "nonNotees": 0
+    }
+  },
+  "graphe": {
+    "graphe": {
+      "elements": [],
+      "echanges": [],
+      "contradictions": [],
+      "valideLe": null,
+      "validePar": null
+    },
+    "valide": false,
+    "contradictionsOuvertes": [],
+    "echangesEnQuestion": [],
+    "schemas": {
+      "c1": null,
+      "c2": null
+    },
+    "propres": {
+      "c1": null,
+      "c2": null
+    },
+    "traits": {
+      "c1": null,
+      "c2": null
+    }
+  },
+  "propositionsVerdicts": null,
+  "avis": null,
+  "avisPropose": null,
+  "revue": {
+    "statut": "a_revoir",
+    "aRevoir": true,
+    "revueLe": "2026-03-18",
+    "prochaineRevue": "2027-03-18",
+    "motifs": [
+      {
+        "motif": "livraison",
+        "ref": "INI-014",
+        "le": "2026-11-28",
+        "objet": null,
+        "fin": null,
+        "dansMois": null
+      },
+      {
+        "motif": "fin_support",
+        "ref": "TEC-001:22",
+        "le": "2026-10-30",
+        "objet": "Node.js 22",
+        "fin": "2027-04-30",
+        "dansMois": 4
+      }
+    ],
+    "sansChangement": null
+  },
+  "gestes": {
+    "noter": {
+      "permis": false,
+      "raison": "role"
+    },
+    "marquerRevue": {
+      "permis": false,
+      "raison": "role"
+    },
+    "graphe": {
+      "permis": false,
+      "raison": "role"
+    },
+    "validerGraphe": {
+      "permis": false,
+      "raison": "role"
+    },
+    "schema": {
+      "permis": false,
+      "raison": "role"
+    },
+    "exporter": {
+      "permis": true,
+      "raison": null
+    },
+    "ouvrirNc": {
+      "permis": false,
+      "raison": "aucune_nc"
+    },
+    "propositions": {
+      "permis": false,
+      "raison": "role"
+    },
+    "ncAOuvrir": 0
+  },
+  "noms": {}
+}
+
+export const adequationFonctionnelle: AdequationFonctionnelleApi = {
+  "application": {
+    "id": "APP-002",
+    "titre": "Portail distributeurs",
+    "criticite": "haute"
+  },
+  "utilisateurs": 1400,
+  "criteres": {
+    "dette": {
+      "valeur": "moyenne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "stabilite": {
+      "valeur": "bonne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "completude": {
+      "valeur": "partielle",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "satisfaction": {
+      "valeur": "moyenne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "contournements": null
+  },
+  "apercu": {
+    "proposition": {
+      "note": 3,
+      "moyenne": 3,
+      "comptes": [
+        {
+          "critere": "completude",
+          "valeur": 3
+        },
+        {
+          "critere": "satisfaction",
+          "valeur": 3
+        }
+      ],
+      "plafonnee": false,
+      "criteresAuPlusBas": []
+    },
+    "options": [
+      {
+        "valeur": "proposee",
+        "note": 3,
+        "mode": "proposee"
+      },
+      {
+        "valeur": "1",
+        "note": 1,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "2",
+        "note": 2,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "4",
+        "note": 4,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "5",
+        "note": 5,
+        "mode": "forcee"
+      }
+    ],
+    "choix": {
+      "mode": "proposee",
+      "note": 3
+    },
+    "motifDemande": false
+  },
+  "choix": "proposee",
+  "avis": null,
+  "avisPropose": null,
+  "revue": {
+    "statut": "a_revoir",
+    "aRevoir": true,
+    "revueLe": "2026-03-18",
+    "prochaineRevue": "2027-03-18",
+    "motifs": [
+      {
+        "motif": "livraison",
+        "ref": "INI-014",
+        "le": "2026-11-28",
+        "objet": null,
+        "fin": null,
+        "dansMois": null
+      }
+    ],
+    "sansChangement": null
+  },
+  "gestes": {
+    "noter": {
+      "permis": true,
+      "raison": null
+    },
+    "marquerRevue": {
+      "permis": true,
+      "raison": null
+    }
+  },
+  "noms": {}
+}
+
+export const apercuAdequationTechnique: AdequationTechniqueApi = {
+  "application": {
+    "id": "APP-002",
+    "titre": "Portail distributeurs",
+    "criticite": "haute"
+  },
+  "criteres": {
+    "dette": {
+      "valeur": "forte",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-12-06"
+    },
+    "stabilite": {
+      "valeur": "bonne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "completude": {
+      "valeur": "partielle",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "satisfaction": {
+      "valeur": "moyenne",
+      "provenance": "saisi",
+      "par": "a.durand",
+      "le": "2026-03-18"
+    },
+    "contournements": null
+  },
+  "apercu": {
+    "proposition": {
+      "note": 2,
+      "moyenne": 3,
+      "comptes": [
+        {
+          "critere": "fin_support",
+          "valeur": 3
+        },
+        {
+          "critere": "dette",
+          "valeur": 1
+        },
+        {
+          "critere": "stabilite",
+          "valeur": 5
+        }
+      ],
+      "plafonnee": true,
+      "criteresAuPlusBas": [
+        "dette"
+      ]
+    },
+    "options": [
+      {
+        "valeur": "proposee",
+        "note": 2,
+        "mode": "proposee"
+      },
+      {
+        "valeur": "1",
+        "note": 1,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "3",
+        "note": 3,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "4",
+        "note": 4,
+        "mode": "forcee"
+      },
+      {
+        "valeur": "5",
+        "note": 5,
+        "mode": "forcee"
+      }
+    ],
+    "choix": {
+      "mode": "forcee",
+      "note": 3
+    },
+    "motifDemande": true
+  },
+  "choix": "3",
+  "finDeSupport": {
+    "niveau": "moins_de_2_ans",
+    "le": "2027-04-30",
+    "ref": "TEC-001:22",
+    "objet": "Node.js 22"
+  },
+  "technologies": [
+    {
+      "technologie": "TEC-001",
+      "titre": "Node.js",
+      "versions": [
+        {
+          "cycle": "22",
+          "fin": "2027-04-30",
+          "atteinte": false,
+          "niveau": "moins_de_2_ans"
+        }
+      ],
+      "niveau": "moins_de_2_ans"
+    },
+    {
+      "technologie": "TEC-002",
+      "titre": "PostgreSQL",
+      "versions": [
+        {
+          "cycle": "15",
+          "fin": "2027-11-11",
+          "atteinte": false,
+          "niveau": "moins_de_2_ans"
+        }
+      ],
+      "niveau": "moins_de_2_ans"
+    },
+    {
+      "technologie": "TEC-005",
+      "titre": "Vue",
+      "versions": [
+        {
+          "cycle": "3",
+          "fin": null,
+          "atteinte": false,
+          "niveau": null
+        }
+      ],
+      "niveau": null
+    }
+  ],
+  "conformite": {
+    "note": 2,
+    "etat": "saisie",
+    "calculee": null,
+    "globale": {
+      "note": 2,
+      "motif": null,
+      "par": "a.durand",
+      "le": "2026-12-06"
+    },
+    "familles": [],
+    "bareme": {
+      "conforme": 5,
+      "moyennement_conforme": 3,
+      "non_conforme": 1
+    },
+    "niveauxDesNotes": [
+      "non_conforme",
+      "non_conforme",
+      "moyennement_conforme",
+      "conforme",
+      "conforme"
+    ],
+    "comptes": {
+      "conforme": 0,
+      "moyennement": 0,
+      "nonConforme": 0,
+      "nonApplicable": 0,
+      "nonNotees": 0
+    }
+  },
+  "graphe": {
+    "graphe": {
+      "elements": [],
+      "echanges": [],
+      "contradictions": [],
+      "valideLe": null,
+      "validePar": null
+    },
+    "valide": false,
+    "contradictionsOuvertes": [],
+    "echangesEnQuestion": [],
+    "schemas": {
+      "c1": null,
+      "c2": null
+    },
+    "propres": {
+      "c1": null,
+      "c2": null
+    },
+    "traits": {
+      "c1": null,
+      "c2": null
+    }
+  },
+  "propositionsVerdicts": null,
+  "avis": null,
+  "avisPropose": null,
+  "revue": {
+    "statut": "a_revoir",
+    "aRevoir": true,
+    "revueLe": "2026-03-18",
+    "prochaineRevue": "2027-03-18",
+    "motifs": [
+      {
+        "motif": "livraison",
+        "ref": "INI-014",
+        "le": "2026-11-28",
+        "objet": null,
+        "fin": null,
+        "dansMois": null
+      },
+      {
+        "motif": "fin_support",
+        "ref": "TEC-001:22",
+        "le": "2026-10-30",
+        "objet": "Node.js 22",
+        "fin": "2027-04-30",
+        "dansMois": 4
+      }
+    ],
+    "sansChangement": null
+  },
+  "gestes": {
+    "noter": {
+      "permis": true,
+      "raison": null
+    },
+    "marquerRevue": {
+      "permis": true,
+      "raison": null
+    },
+    "graphe": {
+      "permis": true,
+      "raison": null
+    },
+    "validerGraphe": {
+      "permis": true,
+      "raison": null
+    },
+    "schema": {
+      "permis": true,
+      "raison": null
+    },
+    "exporter": {
+      "permis": true,
+      "raison": null
+    },
+    "ouvrirNc": {
+      "permis": false,
+      "raison": "aucune_nc"
+    },
+    "propositions": {
+      "permis": true,
+      "raison": null
+    },
+    "ncAOuvrir": 0
+  },
+  "noms": {}
+}
+
+export const syntheseAdequation: SyntheseAdequationApi = {
+  "application": {
+    "id": "APP-002",
+    "titre": "Portail distributeurs",
+    "criticite": "haute"
+  },
+  "poids": {
+    "criticite": "haute",
+    "utilisateurs": 1400,
+    "prioriteRefonte": "haute",
+    "signaux": [
+      {
+        "motif": "livraison",
+        "ref": "INI-014",
+        "le": "2026-11-28",
+        "objet": null,
+        "fin": null,
+        "dansMois": null
+      },
+      {
+        "motif": "fin_support",
+        "ref": "TEC-001:22",
+        "le": "2026-10-30",
+        "objet": "Node.js 22",
+        "fin": "2027-04-30",
+        "dansMois": 4
+      }
+    ]
+  },
+  "time": {
+    "propose": "invest",
+    "decide": "invest",
+    "ecart": false
+  },
+  "fonctionnelle": {
+    "note": 3,
+    "mode": "proposee",
+    "proposee": 3,
+    "motif": null,
+    "avis": null,
+    "revue": {
+      "statut": "a_revoir",
+      "aRevoir": true,
+      "revueLe": "2026-03-18",
+      "prochaineRevue": "2027-03-18",
+      "motifs": [
+        {
+          "motif": "livraison",
+          "ref": "INI-014",
+          "le": "2026-11-28",
+          "objet": null,
+          "fin": null,
+          "dansMois": null
+        }
+      ],
+      "sansChangement": null
+    }
+  },
+  "technique": {
+    "note": 3,
+    "mode": "forcee",
+    "proposee": 4,
+    "motif": "Montée de version du socle planifiée en T1 2027 (INI-001)",
+    "avis": null,
+    "revue": {
+      "statut": "a_revoir",
+      "aRevoir": true,
+      "revueLe": "2026-03-18",
+      "prochaineRevue": "2027-03-18",
+      "motifs": [
+        {
+          "motif": "livraison",
+          "ref": "INI-014",
+          "le": "2026-11-28",
+          "objet": null,
+          "fin": null,
+          "dansMois": null
+        },
+        {
+          "motif": "fin_support",
+          "ref": "TEC-001:22",
+          "le": "2026-10-30",
+          "objet": "Node.js 22",
+          "fin": "2027-04-30",
+          "dansMois": 4
+        }
+      ],
+      "sansChangement": null
+    }
+  },
+  "gestes": {
+    "noterFonctionnelle": {
+      "permis": true,
+      "raison": null
+    },
+    "noterTechnique": {
+      "permis": true,
+      "raison": null
+    },
+    "marquerRevue": {
+      "permis": true,
+      "raison": null
+    }
+  },
+  "noms": {}
 }

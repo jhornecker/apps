@@ -19,6 +19,7 @@ const libelle = (code: string): string => ({ digital: 'Digital', data: 'Data', s
 const syntheses = (surcharge: Partial<SynthesesCampagnesApi> = {}): SynthesesCampagnesApi => ({
   exercice: 'EXE-2027',
   disponible: 2_205 * K,
+  budget: { disponible: 2_205 * K, enveloppes: 0, retenu: 0, projete: 0, arbitre: 0, ecart: { etat: 'dedans', depassement: 0, reste: 2_205 * K }, portefeuilles: [], portefeuillesEnDepassement: 0, nonRetenues: 0, entete: { initiatives: 0, enveloppe: null, engage: 0, projete: 0, atterrissage: 0, ecart: null } },
   campagnes: [
     { campagne: 'EXE-2027-A', periode: 'annuelle', nature: 'annuelle', etat: 'en_cours', trimestres: ['2027-T1', '2027-T2', '2027-T3', '2027-T4'], base: 2_205 * K, retenu: 1_900 * K, ecart: -305 * K,
       annuelle: { retenu: 1_200 * K, projete: 700 * K, resteAAffecter: 305 * K }, portefeuilles: [] },
@@ -109,11 +110,11 @@ describe('ExerciceCampagnes', () => {
     const t = net(w.text())
     expect(t).toContain('Campagne annuelle 2027')
     expect(t).toContain('reste 305')
-    expect(t).toContain('+150')
-    expect(t).toContain('+11 %')
+    expect(t).toContain('dépassement 150')
+    expect(t).toContain('dépassement 250 · 11 %')
     expect(t).toContain('Campagnes de l\'exercice')
     expect(t).toContain('la campagne annuelle couvre l\'année')
-    expect(t).toContain('−20')
+    expect(t).toContain('reste 20')
     expect(t).toContain('Réserve non affectée')
     expect(t).toContain('Digital')
     expect(t.split('enveloppe − passé, au prorata')).toHaveLength(2) // T2 seulement : ni l'annuelle, ni T1 (début d'exercice), ni la prévue T3
@@ -125,15 +126,15 @@ describe('ExerciceCampagnes', () => {
     const tableau = w.get('[data-testid="tableau-campagnes"]')
     const liens = tableau.findAll('a.bouton.principal')
     expect(liens.map((l) => l.text())).toEqual(['Projeter', 'Arbitrer'])
-    expect(liens.map((l) => l.attributes('href'))).toEqual(['/arbitrage?exercice=EXE-2027&campagne=EXE-2027-A&vue=grille', '/arbitrage?exercice=EXE-2027&campagne=EXE-2027-T2&vue=grille'])
+    expect(liens.map((l) => l.attributes('href'))).toEqual(['/budget?exercice=EXE-2027&etape=arbitrage&campagne=EXE-2027-A&vue=grille', '/budget?exercice=EXE-2027&etape=arbitrage&campagne=EXE-2027-T2&vue=grille'])
     const cloture = tableau.findAll('a[data-cloturer], a[data-voir-cloture]')
     expect(cloture.map((b) => b.text())).toEqual(['Clôturer', 'Voir la clôture', 'Clôturer'])
-    expect(cloture.map((b) => b.attributes('href'))).toEqual(['A', 'T1', 'T2'].map((c) => `/arbitrage?exercice=EXE-2027&campagne=EXE-2027-${c}&vue=cloture`))
+    expect(cloture.map((b) => b.attributes('href'))).toEqual(['A', 'T1', 'T2'].map((c) => `/budget?exercice=EXE-2027&etape=cloture&campagne=EXE-2027-${c}`))
     expect(tableau.find('button[disabled]').exists()).toBe(false)
     expect(tableau.find('[data-ouvrir="t3"]').exists()).toBe(true)
     const frise = w.get('[data-testid="frise"]')
     expect(frise.get('[data-portefeuille="digital"] [data-campagne="EXE-2027-T2"]').text()).toBe('T2 · base 120')
-    expect(frise.get('[data-campagne="EXE-2027-T2"]').attributes('href')).toBe('/arbitrage?exercice=EXE-2027&campagne=EXE-2027-T2&vue=grille')
+    expect(frise.get('[data-campagne="EXE-2027-T2"]').attributes('href')).toBe('/budget?exercice=EXE-2027&etape=arbitrage&campagne=EXE-2027-T2&vue=grille')
     expect(frise.get('[data-campagne="EXE-2027-T1"]').element.tagName).toBe('SPAN')
   })
 

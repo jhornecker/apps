@@ -68,12 +68,12 @@ describe('utilitaires de la roadmap', () => {
 
 describe('RoadmapLignes : vues Simple et Détaillée', () => {
   const props = (l: LectureRoadmapApi, detail: boolean) => ({ bandes: l.bandes, trimestres: l.fenetre.trimestres, annee: l.fenetre.annee, detail, libellePortefeuille: libelle, libelleTrimestre: libT })
-  it('Simple : une barre par initiative, projetée hachurée, retenue pleine, badge de dépendance, aucun lot', () => {
+  it('Simple : une barre par initiative, planifiée pleine, retenue en contour, badge de dépendance, aucun lot', () => {
     const w = monter(RoadmapLignes, props(roadmapAvecBudget, false))
     const nb = roadmapAvecBudget.bandes.reduce((n, b) => n + b.lignes.length, 0)
-    expect(w.findAll('.barre')).toHaveLength(nb)
-    expect(w.findAll('.barre.projetee').length).toBeGreaterThan(0)
-    expect(w.findAll('.barre.retenue').length).toBeGreaterThan(0)
+    expect(w.findAll('.barre-temps')).toHaveLength(nb)
+    expect(w.findAll('.barre-temps.retenue').length).toBeGreaterThan(0)
+    expect(w.findAll('.barre-temps.planifiee').length).toBeGreaterThan(0)
     expect(w.findAll('.barre.lot')).toHaveLength(0)
     expect(w.find('.badge').attributes('aria-label')).toBe('1 dépendance non tenue')
     expect(w.text()).toContain('Digital')
@@ -85,19 +85,19 @@ describe('RoadmapLignes : vues Simple et Détaillée', () => {
     expect(w.findAll('.barre.lot.suite')).toHaveLength(lots.filter((l) => l.aLaSuite).length)
     const alerte = w.find('.barre.lot.alerte')
     expect(alerte.exists()).toBe(true)
-    expect(alerte.text()).toContain('Socle')
+    expect(alerte.attributes('title')).toContain('Socle')
     expect(alerte.attributes('aria-label')).toContain('Avant le démarrage de l\'initiative')
   })
   it('sans Budget : bandes par priorité, barre pleine, portefeuille dans la barre, aucune situation', () => {
     const w = monter(RoadmapLignes, props(roadmapSansBudget, false))
     expect(roadmapSansBudget.bandes.every((b) => b.genre === 'priorite')).toBe(true)
     expect(w.text()).toContain('Priorité 1')
-    expect(w.text()).not.toMatch(/projetée|non retenue/)
-    expect(w.findAll('.barre.projetee')).toHaveLength(0)
+    expect(w.find('.barre-temps').attributes('title') ?? '').not.toMatch(/projetée|non retenue/)
+    expect(w.findAll('.barre-temps.retenue')).toHaveLength(0)
   })
-  it('non retenues : barre grisée', () => {
+  it('non retenues : barre en pointillé', () => {
     const w = monter(RoadmapLignes, props(roadmapAvecBudgetNonRetenues, false))
-    expect(w.findAll('.barre.non_retenue').length).toBeGreaterThan(0)
+    expect(w.findAll('.barre-temps.non_retenue').length).toBeGreaterThan(0)
   })
 })
 
@@ -159,7 +159,7 @@ describe('page de la roadmap', () => {
   it('aucun bouton d\'écriture : seuls les quatre vues et l\'export sont des boutons (hors sélecteurs)', async () => {
     const w = monter(Page, {})
     await flushPromises()
-    expect(boutons(w).filter((b) => b !== '')).toEqual(['Simple', 'Détaillée', 'Dépendances', 'Capacitaire', 'Exporter en slide : vision simple', 'Exporter en slide : frise mensuelle'])
+    expect(boutons(w).filter((b) => b !== '')).toEqual(['Simple', 'Détaillée', 'Dépendances', 'Charge des équipes', 'Exporter en slide : vision simple', 'Exporter en slide : frise mensuelle'])
   })
   it('exercice, année et non retenues passent par la requête ; la case et le compte des masquées sont sous Budget', async () => {
     requete = { exercice: 'EXE-2027' }

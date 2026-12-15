@@ -1,7 +1,7 @@
 {
   "pourcentage": "{n} %",
   "jours": "{n} j",
-  "dette_assumee": "assumée (non-conformités acceptées par ADR)",
+  "dette_assumee": "assumée (non-conformités acceptées par décision d'architecture)",
   "dette_subie": "subie (NC ouvertes)",
   "dette_resorption": "en résorption",
   "profil": {
@@ -20,7 +20,7 @@
     "echeances": "Échéances de gouvernance à J+7",
     "initiatives_a_qualifier": "Initiatives à qualifier",
     "applications_a_qualifier": "Applications à qualifier",
-    "budget_engage": "Budget engagé",
+    "budget_engage": "Budget retenu",
     "decisions_a_arbitrer": "Décisions à arbitrer",
     "qualification": "Initiatives et applications à qualifier",
     "initiatives_direction": "Initiatives de ma direction",
@@ -33,8 +33,10 @@
   },
   "precision": {
     "dont_demain": "dont {n} demain",
-    "en_cours_de_qualification": "{n} en cours de qualification",
+    "en_cours_de_qualification": "non comptées : {n} déjà en cours de qualification",
     "sur_enveloppes": "sur {montant} d'enveloppes · {m} %",
+    "sur_budget": "sur {montant} de budget · {m} %",
+    "depassement": "dépassement de {montant}",
     "dont_plus_30": "dont {n} en attente > 30 j",
     "repartition": "{n} en réalisation · {m} en amont",
     "initiatives_chiffrees": "{n} initiatives chiffrées",
@@ -106,9 +108,11 @@
     "gravite_majeure": "majeure",
     "gravite_mineure": "mineure",
     "gravite_moyenne": "moyenne",
-    "progression": "{n} %",
+    "progression": "{n} % atteint",
     "depassement": "dépassement {n} k€",
+    "depassement_periode": "dépassement {n} k€ sur {periode}",
     "disponible": "{n} k€ disponibles",
+    "disponible_periode": "{n} k€ disponibles sur {periode}",
     "cout_non_renseigne": "coût non renseigné",
     "decision_acceptee": "acceptée",
     "decision_rejetee": "rejetée",
@@ -116,12 +120,13 @@
     "en_qualification": "en cours",
     "sans_resultat_cle": "sans résultat clé",
     "jours_ancienne": "{n} j, en attente",
-    "progression_retard": "{n} %, en retard"
+    "progression_retard": "{n} % atteint, en retard"
   },
   "instance": {
     "comite_portefeuille": "Comité de portefeuille",
     "comite_dsi": "Comité DSI",
-    "revue_architecture": "Revue d'architecture"
+    "revue_architecture": "Design Authority",
+    "comite_investissement": "Comité d'investissement"
   },
   "echeance": {
     "date": "Date",

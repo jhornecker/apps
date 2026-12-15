@@ -9,8 +9,28 @@ import type { TypeObjet } from './id.ts'
 /** Champs de l'extension Capacité (L5-E01) : modifiables seulement avec l'extension active (contrôlé par `modifierObjet`). */
 export const CHAMPS_CAPACITE = ['taille', 'chargeJh', 'confiance', 'accompagnementPct'] as const
 
+/**
+ * UX-E20-F07 : seule la confiance de l'extension Capacité reste modifiable sur l'initiative. Taille, charge et accompagnement sont calculés
+ * (`calcules` de la fiche) ; les lots gardent les leurs.
+ */
+export const CHAMPS_CAPACITE_INITIATIVE = ['confiance'] as const
+
+/**
+ * Champs retirés de la modification d'une initiative (UX-E20-F06, F07) et opération qui les remplace (`null` : calculé, rien à saisir).
+ * `modifierObjet` les refuse (`champ_non_modifiable`) en nommant l'opération dans le détail. `valeur.cout` : le coût passe par le budget.
+ */
+export const CHAMPS_INITIATIVE_REMPLACES: Readonly<Record<string, string | null>> = {
+  echeance: 'definirCalendrier',
+  dateSouhaitee: 'definirCalendrier',
+  dureeTrimestres: 'definirCalendrier',
+  taille: null,
+  chargeJh: null,
+  accompagnementPct: null,
+  'valeur.cout': 'definirSousEnveloppes',
+}
+
 export const CHAMPS_MODIFIABLES = {
-  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'portefeuille', 'origine', 'dateSouhaitee', 'dureeTrimestres', 'valeur', 'corps', ...CHAMPS_CAPACITE],
+  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'portefeuille', 'origine', 'valeur', 'corps', ...CHAMPS_CAPACITE_INITIATIVE],
   decision: ['titre', 'decideur', 'typeInstance', 'portefeuille', 'tags', 'corps'],
   gap: ['titre', 'priorite', 'etatActuel', 'etatCible', 'echeance', 'tags', 'corps'],
   enjeu: ['titre', 'origine', 'porteur', 'horizon', 'tags', 'corps'],
@@ -20,9 +40,10 @@ export const CHAMPS_MODIFIABLES = {
   // UX-E10-F04 : les versions passent par leurs commandes (`enregistrerVersion`, `positionnerVersion`, `retirerVersion`).
   technologie: ['titre', 'tags', 'categorie', 'produitEndoflife', 'corps'],
   // UX-E10-F07 : graphe et verdicts passent par leurs commandes ; une évaluation validée n'est plus modifiable.
-  evaluation: ['titre', 'tags', 'corps'],
   // UX-E17 : une idée se modifie par `modifierIdee` seulement (le demandeur ou l'architecte, tant qu'elle est à l'étude).
   idee: [],
+  // UX-E23 : le graphe de circulation passe par `enregistrerCirculation`, jamais par la modification de la fiche.
+  donnee_maitre: ['titre', 'domaine', 'description', 'resume'],
   instance: ['titre', 'typeInstance', 'organe', 'portefeuille', 'date', 'dureeMin', 'membres', 'tags', 'corps'],
   // Commandes dédiées (`modifierRegle`, `mettreAJourApplication`) ; listés ici pour que le formulaire ait une seule source.
   regle: ['titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'],
@@ -45,8 +66,8 @@ export const STATUTS_MODIFIABLES = {
   instance: ['planifiee', 'ordre_du_jour_valide'],
   exercice: ['ouvert'],
   technologie: ['active'],
-  evaluation: ['brouillon'],
   idee: [],
+  donnee_maitre: ['active'],
   regle: ['brouillon', 'active'],
   application: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'],
 } as const satisfies Record<TypeObjet, readonly string[]>

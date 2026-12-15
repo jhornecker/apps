@@ -155,7 +155,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
   it('sauvegarder archive le référentiel lu sur l\'EFS par tar, vérifié puis en 0600', async () => {
     const { appels, executeur } = fabrique()
     await creerAcme(executeur)
-    mkdirSync(dossier('donnees/referentiel'), { recursive: true })
+    mkdirSync(dossier('referentiel'), { recursive: true })
     expect(await executerCli([...E, 'sauvegarder', 'acme'], deps(executeur))).toBe(0)
     const tar = appels.filter((a) => a.commande === 'tar').map((a) => a.args[0])
     expect(tar).toEqual(['czf', 'tzf'])
@@ -172,7 +172,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
   it('supprimer : sauvegarde, confirmation, puis services avant groupes, secret et registre', async () => {
     const { executeur } = fabrique()
     await creerAcme(executeur)
-    mkdirSync(dossier('donnees/referentiel'), { recursive: true })
+    mkdirSync(dossier('referentiel'), { recursive: true })
     expect(await executerCli([...E, 'supprimer', 'acme', '--oui-je-confirme', 'acme'], deps(executeur))).toBe(0)
     const ordre = aws.appels.filter((a) => a.startsWith('supprimer'))
     expect(ordre).toEqual([
@@ -180,6 +180,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
       'supprimerEntree acme',
       'supprimerGroupes acme',
       'supprimerPointsAcces acme',
+      'supprimerDefinitions acme',
       'supprimerRoleTache acme',
       'supprimerSecret cadre/clients/acme',
       'supprimerEspaceNoms cadre-acme',
@@ -190,7 +191,7 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
   it('supprimer sans confirmation ne retire rien', async () => {
     const { executeur } = fabrique()
     await creerAcme(executeur)
-    mkdirSync(dossier('donnees/referentiel'), { recursive: true })
+    mkdirSync(dossier('referentiel'), { recursive: true })
     expect(await executerCli([...E, 'supprimer', 'acme', '--oui-je-confirme', 'autre'], deps(executeur))).toBe(1)
     expect(aws.appels.filter((a) => a.startsWith('supprimer'))).toEqual([])
   })
@@ -198,8 +199,41 @@ describe('cadre-spawn --pilote ecs : cycle de vie', () => {
   it('mettre-a-jour change la version des images', async () => {
     const { executeur } = fabrique()
     await creerAcme(executeur)
-    mkdirSync(dossier('donnees/referentiel'), { recursive: true })
+    mkdirSync(dossier('referentiel'), { recursive: true })
     expect(await executerCli([...E, 'mettre-a-jour', 'acme', '9.9.9'], deps(executeur))).toBe(0)
     expect(aws.definitions.at(-1)?.containerDefinitions?.[0]?.image).toMatch(/:9\.9\.9$/)
+  })
+
+  it('mettre-a-jour sans référentiel (API jamais démarrée) : sauvegarde ignorée, la version change quand même', async () => {
+    const { appels, executeur } = fabrique()
+    await creerAcme(executeur)
+    expect(await executerCli([...E, 'mettre-a-jour', 'acme', '9.9.9'], deps(executeur))).toBe(0)
+    expect(appels.some((a) => a.commande === 'tar')).toBe(false)
+    expect(aws.definitions.at(-1)?.containerDefinitions?.[0]?.image).toMatch(/:9\.9\.9$/)
+  })
+
+  it('supprimer sans référentiel (API jamais démarrée) : sauvegarde ignorée, le client est supprimé', async () => {
+    const { appels, executeur } = fabrique()
+    await creerAcme(executeur)
+    expect(await executerCli([...E, 'supprimer', 'acme', '--oui-je-confirme', 'acme'], deps(executeur))).toBe(0)
+    expect(appels.some((a) => a.commande === 'tar')).toBe(false)
+    expect(aws.appels).toContain('supprimerServices acme')
+  })
+
+  it('creer avec un jeu de démonstration : copié de l\'image du spawner vers l\'EFS avant le déploiement', async () => {
+    const { appels, executeur } = fabrique()
+    const source = mkdtempSync(join(tmpdir(), 'cadre-jeux-'))
+    mkdirSync(join(source, 'demo-assurance'), { recursive: true })
+    process.env['CADRE_JEUX_SOURCE'] = source
+    try {
+      const exemple = join(racine, 'avec-jeu.yaml')
+      writeFileSync(exemple, readFileSync(CHEMIN_EXEMPLE, 'utf8').replace(/^donnees_depart:.*$/m, '').concat('\ndonnees_depart: demo-assurance\n'))
+      expect(await executerCli([...E, 'creer', exemple, '--secrets', secretsChiffres()], deps(executeur))).toBe(0)
+    } finally {
+      delete process.env['CADRE_JEUX_SOURCE']
+    }
+    const cp = appels.find((a) => a.commande === 'cp')
+    expect(cp?.args[0]).toBe('-R')
+    expect(cp?.args[2]).toBe(join(racine, 'jeux', 'demo-assurance'))
   })
 })

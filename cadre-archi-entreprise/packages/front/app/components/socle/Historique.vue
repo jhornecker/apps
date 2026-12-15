@@ -82,10 +82,10 @@ const quand = (instant: string): string => d(new Date(instant), 'heure')
           data-testid="changement"
         >
           <span class="champ">{{ champ(c) }}</span>
-          <span class="avant">{{ f.valeur(c.champ, c.avant, 'phrase') }}</span>
+          <span class="avant">{{ f.valeur(c.champ, c.avant, 'phrase', noms) }}</span>
           <span aria-hidden="true">{{ t('historique.fleche') }}</span>
           <span class="visuel-cache">{{ t('fiche.historique.devient') }}</span>
-          <span class="apres">{{ f.valeur(c.champ, c.apres, 'phrase') }}</span>
+          <span class="apres">{{ f.valeur(c.champ, c.apres, 'phrase', noms) }}</span>
         </li>
         <li
           v-if="e.corpsModifie"

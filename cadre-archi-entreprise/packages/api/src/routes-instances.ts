@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify'
-import { ActionRevue, DecisionId, DateIso, OrganeInstance, IniId, InstanceId, Objet, PreferencesNotifications, ReglagesNotifications, CodeParametre, ALERTES_DECISION, EXTENSIONS, TypeInstance } from '@cadre/domaine'
+import { ActionRevue, PersonneDesignee, DecisionId, DateIso, OrganeInstance, IniId, InstanceId, Objet, PreferencesNotifications, ReglagesNotifications, CodeParametre, ALERTES_DECISION, EXTENSIONS, TypeInstance } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieAgenda, SortieEcheancesInstances } from './sorties.ts'
+import { SeanceGesteVue } from '@cadre/application'
 import { commande, lecture } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
 import { sortieObjet, optionnel } from './routes-communs.ts'
@@ -14,16 +15,17 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
   }), (c) => c.envoyerAlertes())
   commande(serveur, deps, 'configurerNotifications', ReglagesNotifications, ReglagesNotifications, (c, e) => c.configurerNotifications(e))
   commande(serveur, deps, 'definirPreferencesNotifications', PreferencesNotifications, PreferencesNotifications, (c, e) => c.definirPreferencesNotifications(e))
-  lecture(serveur, deps, '/notifications/reglages', z.object({}), ReglagesNotifications, (c) => c.lireReglagesNotifications())
+  lecture(serveur, deps, '/notifications/settings', z.object({}), ReglagesNotifications, (c) => c.lireReglagesNotifications())
   lecture(serveur, deps, '/notifications/preferences', z.object({}), PreferencesNotifications, (c) => c.lirePreferencesNotifications())
 
   // Séances des instances (comité de portefeuille, comité DSI, revue d'architecture)
   lecture(serveur, deps, '/extensions', z.object({}), z.object({ actives: z.array(z.enum(EXTENSIONS)) }), (c) => c.lireExtensions())
   lecture(serveur, deps, '/agenda', z.object({ typeInstance: optionnel(TypeInstance), portefeuille: optionnel(CodeParametre) }), SortieAgenda, (c, e) => c.lireAgenda(e))
-  lecture(serveur, deps, '/agenda/echeances', z.object({}), SortieEcheancesInstances, (c) => c.lireEcheancesInstances())
-  lecture(serveur, deps, '/decisions/:id/alertes', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
+  lecture(serveur, deps, '/agenda/deadlines', z.object({}), SortieEcheancesInstances, (c) => c.lireEcheancesInstances())
+  lecture(serveur, deps, '/decisions/:id/alerts', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
+  lecture(serveur, deps, '/instances/:id/seance', z.object({ id: InstanceId }), SeanceGesteVue, (c, e) => c.lireSeanceGeste(e))
   commande(serveur, deps, 'planifierRevue', strict({
-    typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(z.string())), titre: optionnel(z.string()),
+    typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(PersonneDesignee)), titre: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.planifierRevue(e))
   commande(serveur, deps, 'proposerOrdreDuJour', strict({ revue: InstanceId }), z.object({
     revue: InstanceId,
@@ -39,6 +41,13 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
   commande(serveur, deps, 'cloreRevue', strict({
     revue: InstanceId, actions: z.array(ActionRevue).max(100), compteRendu: optionnel(z.string().max(100_000)),
   }), sortieObjet, (c, e) => c.cloreRevue(e))
+
+  commande(serveur, deps, 'demarrerSeance', strict({ revue: InstanceId }), sortieObjet, (c, e) => c.demarrerSeance(e))
+  commande(serveur, deps, 'reglerPointSeance', strict({ revue: InstanceId, decision: DecisionId, dureeMin: optionnel(z.number().int().min(1).max(1440)), ordre: optionnel(z.number().int().min(1)) }), sortieObjet, (c, e) => c.reglerPointSeance({ revue: e.revue, decision: e.decision, ...(e.dureeMin === undefined ? {} : { dureeMin: e.dureeMin }), ...(e.ordre === undefined ? {} : { ordre: e.ordre }) }))
+
+  // UX-E35 : inscrire une décision à une séance (sans valider l'ordre du jour) et replanifier un point.
+  commande(serveur, deps, 'inscrireDecision', strict({ revue: InstanceId, decision: DecisionId, dureeMin: optionnel(z.number().int().min(1).max(1440)) }), sortieObjet, (c, e) => c.inscrireDecision({ revue: e.revue, decision: e.decision, ...(e.dureeMin === undefined ? {} : { dureeMin: e.dureeMin }) }))
+  commande(serveur, deps, 'replanifierPoint', strict({ decision: DecisionId, de: InstanceId, vers: InstanceId }), sortieObjet, (c, e) => c.replanifierPoint(e))
 
   const actionRevue = ActionRevue
   commande(serveur, deps, 'gererActionRevue', z.union([

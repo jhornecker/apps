@@ -16,7 +16,7 @@ const cadre = (disponible: number | null, e = exercice()): CadrePeriode => ({
 })
 /** Une ligne de période : `build` (capex `capex`) et `run` à l'année, répartis sur quatre trimestres. */
 const ligne = (initiative: string, build: number, capex: number, run = 0, p: Partial<LignePeriode> = {}): LignePeriode => ({
-  initiative: initiative as IniId, portefeuille: null, retenue: true, finale: false, projetee: false, reliquat: false,
+  initiative: initiative as IniId, portefeuille: null, retenue: true, finale: false, nonRetenue: false, projetee: false, reliquat: false,
   consommation: [0, 1, 2, 3].map(() => (build + run) / 4 * K), runTrimestre: [0, 1, 2, 3].map(() => run / 4 * K), reliquatTrimestre: [0, 0, 0, 0],
   montantExercice: (build + run) * K, runExercice: run * K, capexTrimestre: [0, 1, 2, 3].map(() => capex / 4 * K), capexExercice: capex * K, ...p,
 })
@@ -172,7 +172,7 @@ describe('ventilationAnnuelle : non retenues et initiative close', () => {
   it('initiative close : comptée sur les seuls trimestres traités de son portefeuille, en CAPEX comme en total', () => {
     const traites: CadrePeriode = {
       ...cadre(10_000 * K, e),
-      exercice: { ...cadre(10_000 * K, e).exercice, portefeuilles: [{ portefeuille: 'dig', enveloppe: null, enveloppeLignes: [], tj: null }], campagnes: [
+      exercice: { ...cadre(10_000 * K, e).exercice, portefeuilles: [{ portefeuille: 'dig', enveloppe: null, enveloppeLignes: [] }], campagnes: [
         { periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }, { periode: 't1', portefeuilles: ['dig'], etat: 'cloturee', cloture: null },
       ] },
     }
@@ -229,7 +229,7 @@ describe('passage d\'exercice', () => {
 })
 
 describe('ventilationPeriode (V5 : bandeau d\'une campagne de période)', () => {
-  const digital = { portefeuille: 'digital', tj: null, enveloppe: 8000 * K, enveloppeLignes: [{ libelle: null, nature: 'capex' as const, montant: 6000 * K }, { libelle: null, nature: 'opex' as const, montant: 2000 * K }] }
+  const digital = { portefeuille: 'digital', enveloppe: 8000 * K, enveloppeLignes: [{ libelle: null, nature: 'capex' as const, montant: 6000 * K }, { libelle: null, nature: 'opex' as const, montant: 2000 * K }] }
   const periode = (etat: 'en_cours' | 'cloturee' = 'en_cours'): CadrePeriode => ({
     exercice: { id: EXE, annee: 2027, debutMois: 1, portefeuilles: [digital], campagnes: [{ periode: 't2', portefeuilles: ['digital'], etat, cloture: null }] },
     disponible: null, reserve: null, runExistant: 0, bilans: {},

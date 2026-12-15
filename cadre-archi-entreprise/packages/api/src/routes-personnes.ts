@@ -3,6 +3,7 @@ import { PersonneAnnuaire, RoleAnnuaire } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
+import { decrire } from './catalogue.ts'
 import { repondre } from './routes-aide.ts'
 
 /**
@@ -28,23 +29,28 @@ export const enregistrerRoutesPersonnes = (serveur: FastifyInstance, deps: DepsR
   // Écritures : plafond de débit propre (une invitation déclenche un appel au fournisseur d'identité).
   const ecriture = { bodyLimit: 4096, config: limiteStricte(30, 60_000) }
 
-  serveur.get('/parametrage/personnes/acces', async (req, reponse) => repondre(reponse, await accesPersonnes(cas(req.identite))(), AccesPersonnes))
-  serveur.get('/parametrage/personnes', async (req, reponse) => repondre(reponse, await listerPersonnes(cas(req.identite))(), LecturePersonnes))
+  decrire(serveur, { methode: 'GET', chemin: '/settings/people/access', nature: 'lecture' })
+  serveur.get('/settings/people/access', async (req, reponse) => repondre(reponse, await accesPersonnes(cas(req.identite))(), AccesPersonnes))
+  decrire(serveur, { methode: 'GET', chemin: '/settings/people', operation: 'listerPersonnes', action: 'listerPersonnes', nature: 'lecture' })
+  serveur.get('/settings/people', async (req, reponse) => repondre(reponse, await listerPersonnes(cas(req.identite))(), LecturePersonnes))
 
   // Recherche d'une personne à désigner (porteur, responsable) : tout rôle (contrôlé dans le use case), nom et direction seulement, plafond de débit propre.
-  serveur.get('/personnes/recherche', { config: limiteStricte(120, 60_000) }, async (req, reponse) => {
+  decrire(serveur, { methode: 'GET', chemin: '/people/search', operation: 'rechercherPersonnes', action: 'rechercherPersonnes', nature: 'lecture' })
+  serveur.get('/people/search', { config: limiteStricte(120, 60_000) }, async (req, reponse) => {
     const lu = Recherche.safeParse(req.query)
     if (!lu.success) return invalide(reponse, lu.error)
     return repondre(reponse, await rechercherPersonnes(cas(req.identite))(lu.data), ResultatRecherchePersonnes)
   })
 
-  serveur.post('/parametrage/personnes', ecriture, async (req, reponse) => {
+  decrire(serveur, { methode: 'POST', chemin: '/settings/people', operation: 'inviterPersonne', action: 'inviterPersonne', nature: 'commande' })
+  serveur.post('/settings/people', ecriture, async (req, reponse) => {
     const lu = Invitation.safeParse(req.body)
     if (!lu.success) return invalide(reponse, lu.error)
     return repondre(reponse, await inviterPersonne(cas(req.identite))(lu.data), PersonneAnnuaire, 201)
   })
 
-  serveur.patch('/parametrage/personnes/:id', ecriture, async (req, reponse) => {
+  decrire(serveur, { methode: 'PATCH', chemin: '/settings/people/:id', operation: 'changerRolePersonne', action: 'changerRolePersonne', nature: 'commande' })
+  serveur.patch('/settings/people/:id', ecriture, async (req, reponse) => {
     const id = Identifiant.safeParse(req.params)
     if (!id.success) return invalide(reponse, id.error)
     const lu = Changement.safeParse(req.body)
@@ -52,7 +58,8 @@ export const enregistrerRoutesPersonnes = (serveur: FastifyInstance, deps: DepsR
     return repondre(reponse, await changerRolePersonne(cas(req.identite))({ id: id.data.id, role: lu.data.role }), PersonneAnnuaire)
   })
 
-  serveur.delete('/parametrage/personnes/:id', ecriture, async (req, reponse) => {
+  decrire(serveur, { methode: 'DELETE', chemin: '/settings/people/:id', operation: 'retirerAccesPersonne', action: 'retirerAccesPersonne', nature: 'commande' })
+  serveur.delete('/settings/people/:id', ecriture, async (req, reponse) => {
     const id = Identifiant.safeParse(req.params)
     if (!id.success) return invalide(reponse, id.error)
     const r = await retirerAccesPersonne(cas(req.identite))({ id: id.data.id })

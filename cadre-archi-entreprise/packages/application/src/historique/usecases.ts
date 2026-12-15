@@ -8,7 +8,7 @@ import type { Index } from '../ports/index-objets.ts'
 import { autoriser, type DepsSecurite } from '../securite/autoriser.ts'
 import { comparerObjets, type Comparaison } from './comparer.ts'
 import { transitionsDe } from './campagne.ts'
-import { nomsDes, type DepsNoms, type NomsAffiches } from '../requetes/noms.ts'
+import { nomsDes, personnesDesChangements, type DepsNoms, type NomsAffiches } from '../requetes/noms.ts'
 
 /** Référence de la version courante, pour comparer avec la version enregistrée. */
 export const COURANTE = 'courante'
@@ -88,7 +88,7 @@ export const restaurerVersion =
       const courant = await deps.depot.lire(entree.id)
       if (courant.ok && courant.valeur.type === 'decision') {
         const adr = courant.valeur
-        const evt = { date: deps.horloge.aujourdhui(), auteur, nature: 'transition' as const, issue: null, de: adr.statut, vers: restauree.statut, revue: null, motif: `Version restaurée (${entree.ref})` }
+        const evt = { date: deps.horloge.aujourdhui(), auteur, nature: 'transition' as const, issue: null, de: adr.statut, vers: restauree.statut, revue: null, pour: null, motif: `Version restaurée (${entree.ref})` }
         restauree = { ...restauree, trace: [...adr.trace, evt], taches: adr.taches, validePar: adr.validePar }
       }
     }
@@ -150,5 +150,5 @@ export const lireHistoriqueObjet =
       if (e !== null) entrees.push(e)
     }
     const rendues = entrees.slice(0, lu.data.limite ?? 100)
-    return ok({ entrees: rendues, noms: await nomsDes(deps, rendues.map((e) => e.auteur)) })
+    return ok({ entrees: rendues, noms: await nomsDes(deps, [...rendues.map((e) => e.auteur), ...personnesDesChangements(rendues.flatMap((e) => e.changements))]) })
   }

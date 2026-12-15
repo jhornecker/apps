@@ -3,7 +3,7 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 import { NIVEAUX, NIVEAU_PARENT, type NiveauCapacite } from '~/utils/capacites'
 import { configDecision } from '~/utils/decision'
 import type { Geste } from '~/utils/notation'
-import { decoderPersonne } from '~/utils/personnes'
+import { decoderPersonne, decoderPersonnes } from '~/utils/personnes'
 
 /**
  * Actions de fiche et créations de liste, décrites par configuration : quelle commande, quels champs, quelles valeurs
@@ -13,7 +13,7 @@ export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 /**
  * `reference` : désigne un objet **existant** du référentiel, par une recherche libre à autocomplétion (jamais un ID tapé de
  * mémoire). `id` : l'identifiant d'un objet **à créer** (saisi). */
-export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne'
+export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne' | 'personnes'
 
 export type ChampForm = {
   /** Chemin pointé dans le corps de la commande (`lien.cible`). */
@@ -80,7 +80,7 @@ const ARCH: readonly Role[] = ['architecte']
 const TYPES_DECISION = ['arbitrage', 'porte', 'avis_architecture', 'adr'] as const
 const TYPES_DECISION_ARCHITECTURE = ['adr'] as const
 // `arbitrage_budgetaire` (extension Budget) n'est volontairement pas proposé ici : une décision de ce type n'est créée que par l'acte d'un snapshot (F04).
-const TYPES_INSTANCE = ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep'] as const
+const TYPES_INSTANCE = ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement'] as const
 const TYPES_INSTANCE_ARCHITECTURE = ['revue_architecture'] as const
 export const EXTENSIONS_TOUTES: readonly string[] = ['architecture']
 const ARCH_PORTEUR: readonly Role[] = ['architecte', 'porteur']
@@ -100,8 +100,6 @@ const PARENT_PAR_NIVEAU: Readonly<Record<string, string>> = Object.fromEntries(
 export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   initiative: [
     { cle: 'reactiver', commande: 'reactiverInitiative', roles: ARCH, champs: [], visible: (o) => o.statut === 'abandonnee' },
-    { cle: 'rediger_adr', commande: 'redigerBrouillonDecision', roles: ARCH, extension: 'architecture', constantes: { typeDecision: 'adr' }, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
-    { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, extension: 'architecture', champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
   decision: [
@@ -124,7 +122,8 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   // Aucune action en L1 : les écrans de l'exercice viennent après la maquette (UX-E04).
   exercice: [],
   technologie: [],
-  evaluation: [],
+  // Données maîtres : leurs gestes ont leur écran (`pages/donnees-maitres/`), pas la fiche générique.
+  donnee_maitre: [],
   instance: [
     // L'inscription d'une décision se fait par le « + » de la liste « Décisions inscrites » (`utils/liens.ts`), plus par un bouton en tête de fiche.
     { cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] },
@@ -134,7 +133,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
 /** Créations proposées par les listes (une par rubrique). `champId` absent : rien n'est imposé. */
 export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   initiative: { cle: 'creer_initiative', commande: 'creerInitiative', roles: ARCH_PORTEUR, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique'])] },
-  decision: { cle: 'creer_decision', commande: 'redigerBrouillonDecision', roles: ARCH, champs: [{ ...choix('typeDecision', 'type_decision', TYPES_DECISION), reservees: TYPES_DECISION_ARCHITECTURE }, requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }] },
+  decision: { cle: 'creer_decision', commande: 'redigerBrouillonDecision', roles: ARCH, champs: [{ ...choix('typeDecision', 'type_decision', TYPES_DECISION), reservees: TYPES_DECISION_ARCHITECTURE }, requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'personne' }), { cle: 'corps', kind: 'long' }] },
   nc: { cle: 'creer_nc', commande: 'ouvrirNc', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), requis({ cle: 'concerne', kind: 'reference', types: ['initiative', 'application'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']), { cle: 'responsable', kind: 'texte' }, { cle: 'echeance', kind: 'date' }] },
   regle: { cle: 'creer_regle', commande: 'creerRegle', roles: ARCH, champs: [choix('famille', 'famille', ['donnees', 'integration', 'build', 'saas', 'code', 'securite']), requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']), choix('verification', 'verification', ['code', 'flux', 'entretien']), requis({ cle: 'critere', kind: 'long' })] },
   enjeu: { cle: 'creer_enjeu', commande: 'creerEnjeu', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), { cle: 'porteur', kind: 'texte' }, { cle: 'horizon', kind: 'nombre' }] },
@@ -171,6 +170,9 @@ const poserTexte = (c: ChampForm, texte: string, corps: Record<string, unknown>,
   } else if (c.kind === 'personne') {
     // Personne désignée : le texte libre, ou `{ annuaire }` quand une suggestion de l'annuaire a été retenue.
     poser(corps, c.cle, decoderPersonne(texte))
+  } else if (c.kind === 'personnes') {
+    // Choix multiple de personnes désignées : chacune en texte libre ou `{ annuaire }`.
+    poser(corps, c.cle, decoderPersonnes(texte))
   } else if (c.kind === 'liste') {
     poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
   } else {
@@ -225,6 +227,8 @@ export type ErreurApi = {
   statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined; id?: string | undefined; raison?: string | undefined
   /** Objets bloquants d'une suppression refusée (`capacite_referencee`). */
   references?: readonly ReferenceBloquante[] | undefined
+  /** Ce qui manque pour calculer un calendrier (`calendrier_incomplet` : `duree`, `cout_build`, `cout_equipe`). */
+  manque?: string | undefined
 }
 
 const lireReferences = (v: unknown): readonly ReferenceBloquante[] | undefined =>
@@ -237,7 +241,7 @@ const lireReferences = (v: unknown): readonly ReferenceBloquante[] | undefined =
 
 /** Lit l'erreur d'un appel (FetchError) : code neutre du corps `{ erreur: { code, chemin? } }`, sinon `inconnue`. */
 export const lireErreurApi = (e: unknown): ErreurApi => {
-  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown; id?: unknown; raison?: unknown; references?: unknown } } } | null
+  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown; id?: unknown; raison?: unknown; references?: unknown; manque?: unknown } } } | null
   const corps = x?.data?.erreur
   return {
     statut: x?.statusCode ?? x?.status,
@@ -246,6 +250,7 @@ export const lireErreurApi = (e: unknown): ErreurApi => {
     id: typeof corps?.id === 'string' ? corps.id : undefined,
     raison: typeof corps?.raison === 'string' ? corps.raison : undefined,
     references: lireReferences(corps?.references),
+    manque: typeof corps?.manque === 'string' ? corps.manque : undefined,
     chemin: typeof corps?.chemin === 'string' && corps.chemin !== '' ? corps.chemin : undefined,
   }
 }

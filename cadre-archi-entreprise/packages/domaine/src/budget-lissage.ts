@@ -8,7 +8,7 @@ import { anneeDeExercice, montantsInitiative, TRIMESTRES_HORIZON, trimestresHori
 import { datees, seriesCharge, SerieCharge, type LigneHorizon } from './budget-roadmap.ts'
 import { indexDe, Trimestre, trimestreDe } from './consolidation.ts'
 import { comparerIds } from './ordre-ids.ts'
-import type { Exercice } from './objets/exercice.ts'
+import type { ExerciceCalcul } from './budget-exercice.ts'
 
 // Lissage de la campagne (UX-E04-F09, RG-LIS-01 à 06) : le **code** calcule les décalages (algorithme glouton reproductible, V9-6), jamais l'assistant ;
 // seule une commande humaine les applique, après avoir rejoué RG-LIS-05. Fonctions pures et déterministes. Ne décale que vers plus tard (A9-4).
@@ -174,7 +174,7 @@ const decalagesCumules = (etat: Etat, origine: ReadonlyMap<string, Trimestre>): 
  * (un par initiative : début d'origine → début final), séries avant et après, portefeuilles restants.
  */
 export const proposerLissage = (
-  lignes: readonly LigneHorizon[], exercice: Pick<Exercice, 'id' | 'portefeuilles' | 'tjInterne' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours'>, trimestres: readonly Trimestre[], portefeuille: string | null = null,
+  lignes: readonly LigneHorizon[], exercice: Pick<ExerciceCalcul, 'id' | 'portefeuilles' | 'tjm' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours'>, trimestres: readonly Trimestre[], portefeuille: string | null = null,
   perimetre: PerimetreLissage = TOUT, capacites: CapaciteParTrimestre = SANS_CAPACITE,
 ): PropositionLissage => {
   // Capacité par trimestre : celle des équipes du Paramétrage (LLD exercice-budgetaire § 2.2) ; un portefeuille sans équipe n'est pas lissé.

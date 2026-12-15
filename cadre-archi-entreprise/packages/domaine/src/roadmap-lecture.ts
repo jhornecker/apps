@@ -98,7 +98,7 @@ export const rangerParPortefeuille = <T extends Ligne & { readonly portefeuille:
 /** RG-RMP-07 : situation dans l'exercice (extension Budget) : retenue sur l'exercice, sinon projetée, sinon non retenue. */
 export const situationDansExercice = (i: Pick<Initiative, 'campagneRetenue'>, m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget'>, exercice: ExerciceId): SituationRoadmap => {
   if (estRetenueSurExercice(i, exercice)) return 'retenue'
-  return estProjetee(m) ? 'projetee' : 'non_retenue'
+  return estProjetee(m) ? 'projetee' : 'non_retenue' // même prédicat que `estNonRetenueSurExercice`
 }
 
 // --- Métro par lot (V4 : la vue Dépendances suit la maquette, un point par lot) -----------------------------------------------

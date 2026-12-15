@@ -2,7 +2,7 @@ import type { Extension, Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   AssistantFactice, composerUseCases, ConnaissanceMemoire, creerRegistre, DepotConversationsMemoire, envoyerMessage, JournalIaMemoire, LIMITES_CHAT, outilsDisponibles, PERMISSIONS,
-  type CasOutils, type ErreurAssistant, type EvenementChat, type TourScripte,
+  type CasOutils, type Registre, type ErreurAssistant, type EvenementChat, type TourScripte,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -63,15 +63,15 @@ describe('envoyerMessage : tour avec outils', () => {
   it('extension Capacité inactive : l\'outil lire_fiche du chat ne rend aucun champ de capacité, active : il les rend (RG-CAP-05)', async () => {
     const lireFiche = async (extensions?: readonly Extension[]) => {
       const c = demarrer(['lecteur'], [{ appels: [{ nom: 'lire_fiche', entree: { id: 'INI-001' } }] }, { texte: 'ok' }], { extensions })
-      await c.m.poser(objets.initiative({ taille: 'L', chargeJh: 777, accompagnementPct: 33 }))
+      await c.m.poser(objets.initiative({ confiance: 'haute', chargeTransverse: [{ equipe: 'archi', pourcentage: 33, jours: null, justification: 'Cadrage' }] }))
       const r = await jouer(c, 'Lis INI-001')
       const message = (await lue(c, r.conv))?.messages.find((m) => m.role === 'outils')
       return message?.role === 'outils' ? (message.resultats[0]?.contenu ?? '') : ''
     }
     const inactive = await lireFiche()
     expect(inactive).toContain('Portail distributeur')
-    for (const cle of ['chargeJh', 'accompagnementPct', 'taille', '777']) expect(inactive).not.toContain(cle)
-    expect(await lireFiche(['architecture', 'capacite'])).toContain('"chargeJh":777')
+    for (const cle of ['chargeJh', 'accompagnementPct', 'taille', 'confiance', 'chargeTransverse']) expect(inactive).not.toContain(cle)
+    expect(await lireFiche(['architecture', 'capacite'])).toContain('"confiance":"haute"')
   })
 
   it('un refus de rôle par le use case est journalisé, rendu au modèle sans contenu et signalé « refuse »', async () => {
@@ -106,11 +106,25 @@ describe('envoyerMessage : tour avec outils', () => {
     const conv = await lue(c, r.conv)
     expect(conv?.enCours).toBeNull()
 
-    const d = demarrer(['architecte'], [{ appels: Array(10).fill({ nom: 'flash' }) }, { texte: 'fin' }])
+    const d = demarrer(['architecte'], [{ appels: Array(LIMITES_CHAT.appelsOutils + 2).fill({ nom: 'flash' }) }, { texte: 'fin' }])
     const r2 = await jouer(d, 'Beaucoup')
     expect(r2.evenements.filter((e) => e.type === 'outil' && e.statut === 'en_cours')).toHaveLength(LIMITES_CHAT.appelsOutils)
     const msg = (await lue(d, r2.conv))?.messages.find((m) => m.role === 'outils')
     expect(msg?.role === 'outils' && msg.resultats.filter((x) => x.contenu.includes('plafond_appels'))).toHaveLength(2)
+  })
+
+  it('chercher_operation (découverte) ne compte pas dans le plafond d\'appels', async () => {
+    const c = demarrer(['architecte'], [{ appels: Array(LIMITES_CHAT.appelsOutils + 2).fill({ nom: 'chercher_operation', entree: {} }) }, { texte: 'fin' }])
+    const registre: Registre = {
+      outils: [],
+      definitions: () => [{ nom: 'chercher_operation', description: 'découverte', schemaEntree: {} }],
+      executer: async () => ({ ok: true, contenu: 'ok', code: null }),
+    }
+    const conv = val(await c.cas.creerConversation())?.id ?? ''
+    const pret = await envoyerMessage(c.deps, { registre })({ conversation: conv, texte: 'Découvre' })
+    if (pret.ok) await pret.valeur.executer(() => undefined)
+    const msg = (await lue(c, conv))?.messages.find((m) => m.role === 'outils')
+    expect(msg?.role === 'outils' && msg.resultats.filter((x) => x.contenu.includes('plafond_appels'))).toHaveLength(0)
   })
 
   it('rend à l\'outil inconnu ou aux arguments invalides une erreur que le modèle peut corriger', async () => {
@@ -215,10 +229,16 @@ describe('conversations : cycle de vie', () => {
     expect(val(await c.cas.listerConversations())).toEqual([])
   })
 
-  it('plafonne le nombre de conversations et purge les expirées à la création', async () => {
+  it('au-delà du plafond, la plus ancienne conversation est supprimée ; les expirées sont purgées à la création', async () => {
     const c = demarrer()
-    for (let i = 0; i < LIMITES_CHAT.conversations; i++) expect((await c.cas.creerConversation()).ok).toBe(true)
-    expect(await c.cas.creerConversation()).toMatchObject({ ok: false, erreur: { detail: 'trop_de_conversations' } })
+    const premiere = val(await c.cas.creerConversation())
+    c.m.horloge.avancer(60)
+    for (let i = 1; i < LIMITES_CHAT.conversations; i++) expect((await c.cas.creerConversation()).ok).toBe(true)
+    expect(val(await c.cas.listerConversations())).toHaveLength(LIMITES_CHAT.conversations)
+    expect((await c.cas.creerConversation()).ok).toBe(true)
+    const apres = val(await c.cas.listerConversations()) ?? []
+    expect(apres).toHaveLength(LIMITES_CHAT.conversations)
+    expect(apres.map((x) => x.id)).not.toContain(premiere?.id)
     c.m.horloge.avancer((LIMITES_CHAT.conservationJours + 1) * 86400)
     expect((await c.cas.creerConversation()).ok).toBe(true)
     expect(val(await c.cas.listerConversations())).toHaveLength(1)

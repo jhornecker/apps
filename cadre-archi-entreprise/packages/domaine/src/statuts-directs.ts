@@ -21,10 +21,10 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
   // `clos` ne se pose que par la clôture de l'exercice (UX-E04-F10).
   exercice: 'tous',
   technologie: [],
-  // `validee` ne se pose que par `validerEvaluation` (UX-E10-F07).
-  evaluation: 'tous',
   // Une idée change de statut par ses commandes (incorporer, écarter, remettre à l'étude).
   idee: 'tous',
+  // Une donnée maître se retire et se restaure par ses commandes.
+  donnee_maitre: 'tous',
 }
 
 /** Statuts atteignables directement depuis `statut` (le domaine valide ensuite la transition et la cohérence). */

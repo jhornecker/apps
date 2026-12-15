@@ -1,5 +1,5 @@
 import {
-  composerFlashProfil, derniereVisite, err, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
+  composerFlashProfil, derniereVisite, err, finCalendrier, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
   type DateIso, type FlashProfil, type LecturesFlashProfil, type PerimetreFlash, type ProfilFlash, type Result,
   estPersonneDesignee,
 } from '@cadre/domaine'
@@ -45,7 +45,7 @@ const lireSources = async (deps: DepsFlashProfil) => {
   const trimestre = campagne?.trimestres[0]
   const ecarts = trimestre === undefined ? undefined : valeurDe(await lireEcartEquipes(deps)({ trimestre }))
   const montants = exercice === undefined ? undefined : valeurDe(await listerMontantsExercice(deps)({ exercice }))
-  return { initiatives, applications, decisions, ncs, gaps, enjeux, vue: valeurDe(vueFlash), agenda: valeurDe(agenda), arbre: valeurDe(arbre), portefeuilles: valeurDe(portefeuilles), campagne, ecarts, montants }
+  return { initiatives, applications, decisions, ncs, gaps, enjeux, vue: valeurDe(vueFlash), agenda: valeurDe(agenda), arbre: valeurDe(arbre), portefeuilles: valeurDe(portefeuilles), campagne, ecarts, montants, budget: syntheses?.budget }
 }
 
 type Sources = Awaited<ReturnType<typeof lireSources>>
@@ -74,8 +74,26 @@ const progressionMinimale = (resultatsCles: readonly { readonly progression: num
   return progressions.length === 0 ? null : Math.min(...progressions)
 }
 
-const seancesDuPerimetre = (agenda: Sources['agenda'], dansPortefeuille: (code: string | null) => boolean): LecturesFlashProfil['seances'] =>
-  (agenda?.seances ?? []).filter((x) => dansPortefeuille(x.portefeuille)).map((x) => ({ date: x.date, titre: x.titre, typeInstance: x.typeInstance, statut: x.statut, decisions: x.decisions.map((d) => ({ statut: d.statut })) }))
+/**
+ * Revues d'engagement ouvertes (UX-E21) inscrites à chaque séance, sans décision soumise à l'ordre du jour : la séance a quelque chose à préparer même quand aucune décision
+ * n'est encore prête (LLD § 2.9). Les revues sont celles des initiatives que la personne peut lire.
+ */
+const revuesSansDecisionSoumise = (initiatives: Sources['initiatives'], decisions: Sources['decisions']): ReadonlyMap<string, number> => {
+  const soumises = new Set(decisions.filter((d) => d.statut === 'soumise').flatMap((d) => d.liens.flatMap((l) => (l.type === 'franchit' ? [l.revue as string] : []))))
+  const parSeance = new Map<string, number>()
+  for (const i of initiatives) {
+    for (const r of i.revues) {
+      if (r.issue !== null || r.seance === null || soumises.has(r.id)) continue
+      parSeance.set(r.seance, (parSeance.get(r.seance) ?? 0) + 1)
+    }
+  }
+  return parSeance
+}
+
+const seancesDuPerimetre = (agenda: Sources['agenda'], dansPortefeuille: (code: string | null) => boolean, revues: ReadonlyMap<string, number>): LecturesFlashProfil['seances'] =>
+  (agenda?.seances ?? []).filter((x) => dansPortefeuille(x.portefeuille)).map((x) => ({
+    date: x.date, titre: x.titre, typeInstance: x.typeInstance, statut: x.statut, decisions: x.decisions.map((d) => ({ statut: d.statut })), revuesSansDecision: revues.get(x.id) ?? 0,
+  }))
 
 const aArbitrerDuPerimetre = (vue: Sources['vue'], restreint: boolean, idsPerimetre: ReadonlySet<string>): LecturesFlashProfil['aArbitrer'] =>
   (vue?.aArbitrer ?? []).filter((a) => !restreint || (a.initiative !== null && idsPerimetre.has(a.initiative))).map((a) => ({ adr: a.adr, titre: a.titre, attenteJours: a.attenteJours, initiative: a.initiative }))
@@ -108,9 +126,9 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
     aujourdhui,
     derniereVisite: derniereVisiteLue,
     simule: [],
-    seances: seancesDuPerimetre(s.agenda, dansPortefeuille),
-    initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: i.echeance })),
-    applications: (restreint ? s.applications.filter((a) => touchees.has(a.id)) : s.applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres) })),
+    seances: seancesDuPerimetre(s.agenda, dansPortefeuille, revuesSansDecisionSoumise(s.initiatives, s.decisions)),
+    initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: finCalendrier(i) })),
+    applications: (restreint ? s.applications.filter((a) => touchees.has(a.id)) : s.applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres), adequationFonctionnelle: a.adequationFonctionnelle, santeTechnique: a.santeTechnique })),
     aArbitrer: aArbitrerDuPerimetre(s.vue, restreint, idsPerimetre),
     ...indicateursDe(s.vue),
     ncOuvertes: s.ncs.filter((n) => n.statut === 'ouverte').map((n) => ({ id: n.id, titre: n.titre, gravite: n.gravite })),
@@ -118,6 +136,8 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
       o.resultatsCles.map((k) => ({ enjeu: o.id, code: o.code, libelle: k.libelle, progression: k.progression, echeance: k.echeance, horizon: o.horizon, creeLe: creeLe.get(o.id) ?? aujourdhui })),
     ),
     budget: (s.campagne?.portefeuilles ?? []).filter(dansBorne).flatMap((p) => (p.enveloppe === null ? [] : [{ libelle: libelle(p.portefeuille), enveloppe: p.enveloppe, retenu: p.retenu }])),
+    budgetExercice: s.budget === undefined ? undefined : { disponible: s.budget.disponible, arbitre: s.budget.arbitre, depassement: s.budget.ecart.depassement },
+    trimestreEcarts: s.ecarts?.trimestre,
     ecarts: (s.ecarts?.portefeuilles ?? []).filter(dansBorne).map((p) => ({ libelle: p.libelle, ecart: p.ecart })),
     decisionsRecentes: s.decisions.map((d) => ({ id: d.id, titre: d.titre, statut: d.statut, dateDecision: d.dateDecision })),
     enjeuxServis: operationnels.filter((o) => servis.has(o.id)).map((o) => ({ id: o.id, code: o.code, titre: o.titre, progression: progressionMinimale(o.resultatsCles) })),

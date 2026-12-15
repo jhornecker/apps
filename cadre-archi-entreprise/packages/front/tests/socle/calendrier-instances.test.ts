@@ -130,7 +130,7 @@ describe('EcheancesInstances', () => {
     const w = mount(EcheancesInstances, { props: { echeances: E }, global })
     expect(w.findAll('a').map((a) => a.attributes('href'))).toEqual(['/fiches/INS-09', '/fiches/DEC-018'])
     expect(w.text()).toContain('Arbitrer le plafond')
-    expect(w.text()).toContain('29 novembre 2026')
+    expect(w.text()).toContain('29/11/2026')
     expect(w.text()).toContain('Échéances des 30 prochains jours')
   })
   it('le nombre de jours vient de l\'horizon du serveur', () => {

@@ -1,6 +1,7 @@
 import {
   arbitrageBudgetaire, ClicheId, err, estActable, ExerciceId, InstanceId, ok, referenceActe,
   type Cliche, type ClicheBudget, type Decision, type Exercice, type Result,
+  designeeAuteur,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
@@ -10,7 +11,7 @@ import {
 } from '../requetes/snapshots.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { figer, depotCliches } from './cliches.ts'
-import { charger, creerAvecId, enEcriture, prochainId, validation, type ErreurCommande } from './commun.ts'
+import { charger, creerAvecId, enEcriture, noterPersonne, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { evenementDecision } from './trace-decision.ts'
 
 // Snapshots de la campagne (UX-E04-F04) : prendre, acter en décision d'arbitrage budgétaire. Écrits sous le verrou global.
@@ -44,7 +45,7 @@ export type EntreePrendreSnapshot = { exercice: string; nom: string }
 
 /** Fige l'état de la campagne (enveloppes, montants, priorités) sous un nom : un cliché manuel avec contenu budget. */
 export const prendreSnapshot =
-  (deps: DepsSnapshots) =>
+  (deps: DepsSnapshots & Pick<DepsEcriture, 'correspondancePersonnes' | 'journalTechnique'>) =>
   async (entree: EntreePrendreSnapshot): Promise<Result<ResumeSnapshot, ErreurCommande>> => {
     const acces = autoriser(deps, 'prendreSnapshot', entree.exercice)
     if (!acces.ok) return acces
@@ -60,6 +61,8 @@ export const prendreSnapshot =
       const budget = await photoCourante(deps, exercice.valeur)
       const cliche = await figer(deps, depot.valeur, { motif: lu.data.nom, auteur: acces.valeur.id, budget: { nature: 'manuel', officiel: false, restaure: null, budget } })
       if (!cliche.ok) return cliche
+      // L'auteur du cliché n'est écrit par aucun objet : sa correspondance `sub → oid` est notée ici.
+      await noterPersonne(deps, acces.valeur)
       return ok(resumeSnapshot(cliche.valeur as ClicheBudget<Cliche>, await actesDeLaCampagne(deps), true, deps.horloge.aujourdhui()))
     })
   }
@@ -99,7 +102,7 @@ export const acterSnapshot =
       const ecrit = await creerAvecId(
         deps, id,
         {
-          id, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.data.titre, corps: lu.data.corps ?? '', decideur: auteur,
+          id, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.data.titre, corps: lu.data.corps ?? '', decideur: designeeAuteur(auteur),
           typeInstance: seance.valeur.typeInstance, portefeuille: seance.valeur.portefeuille, dateDecision: aujourdhui, arbitrageBudgetaire: arbitrage,
           liens: [{ type: 'inscrit_a', cible: seance.valeur.id, ordre: null, dureeMin: null, issue: 'accepte' }],
           trace: [evenementDecision({ statut: 'brouillon' }, { date: aujourdhui, auteur }, { nature: 'issue', vers: 'acceptee', motif: '', issue: 'accepte', revue: seance.valeur.id })],

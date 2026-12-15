@@ -1,9 +1,11 @@
+import { libelleChoix } from './modele/libeller-sortie.ts'
 import { numeroFinal, champSaisie, ObjetPropose, Proposition as PropositionSchema, TypeSaisie, type ChangementNormalise, type Conversation, type PrealableSaisie, type Proposition, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { decrireModele, lireParametre, visibiliteModele } from './modele/decrire-modele.ts'
 import { ACTION_CREATION, lireVisible, STATUT_POSE, ordreExecution, synthetiser, verifierProposition, type ErreurProposition } from './creation.ts'
 import { objetsCrees } from './creation/carte-creation.ts'
+import { objetsProches } from './creation/objets-proches.ts'
 import { separerComplements } from './creation/complements.ts'
 import { defautsContexte } from './creation/defauts-contexte.ts'
 import { normaliserCreation } from './creation/normaliser-creation.ts'
@@ -89,7 +91,7 @@ export const construireProposition = async (
   if (objets.length === 0 || objets.length > LIMITES_CHAT.propositionObjets) return { erreur: { code: 'nombre_objets_invalide' } }
   const refusDroits = erreurDroits(c, objets)
   if (refusDroits !== undefined) return { erreur: refusDroits }
-  const connus = new Set(c.conversation.fichiers.map((f) => f.id))
+  const connus = new Set(c.conversation.fichiers.filter((f) => f.retireLe === null).map((f) => f.id))
   const refusFichier = erreurFichier(objets, connus)
   if (refusFichier !== undefined) return { erreur: refusFichier }
   const v = await verifierProposition(objets, c.deps)
@@ -102,7 +104,7 @@ export const construireProposition = async (
   }
   if (options.forme !== 'carte') {
     const synthese = await synthetiser(objets, v, { depot: c.deps.depot, extensions: c.deps.extensions, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
-    return { proposition: { ...commun, synthese, creation: null, masse: null, prealables: [] } }
+    return { proposition: { ...commun, synthese, creation: null, masse: null, commande: null, prealables: [] } }
   }
   const complements = options.complements ?? new Map<string, readonly ChangementNormalise[]>()
   const refusComplement = erreurComplements(c, objets, complements)
@@ -148,11 +150,11 @@ const preparerObjet = async (ctx: ContexteOutilChat, o: z.infer<typeof EntreeObj
 /** `proposer_creation` : valide et enregistre une proposition dans la conversation ; n'écrit jamais dans le référentiel. */
 export const proposerCreation: OutilChat = {
   nom: 'proposer_creation',
-  description: "Propose la création d'un ou plusieurs objets (règle, enjeu, capacite, gap, application, initiative, decision (dont l'ADR : typeDecision adr), instance (revue, comité), nc). N'écrit RIEN : l'utilisateur voit une carte de création et confirme lui-même. À n'appeler que lorsque toutes les colonnes obligatoires sont connues (sinon pose une question avec poser_question). champs : texte, valeurs telles que l'utilisateur les a dites (le système traduit codes, montants et trimestres, et pose lui-même la question d'une valeur inconnue), références ; ne fournis que ce que l'utilisateur a dit : la page ouverte complète le reste ; jamais id ni statut. Initiative : priorite et demarrage sont posés après la création. Plusieurs objets liés : cle o1, o2… et références #o1 dans les champs.",
-  entree: z.strictObject({ objets: z.array(EntreeObjet).min(1).max(LIMITES_CHAT.propositionObjets) }),
+  description: "Avant la carte, pour une initiative ou une application, le système cherche les objets déjà proches : s'il y en a, il rend statut « objets_proches » SANS carte ; tu en parles puis, si l'utilisateur veut créer quand même, tu rappelles avec doublonsVus: true. Propose la création d'un ou plusieurs objets (règle, enjeu, capacite, gap, application, initiative, decision (dont l'ADR : typeDecision adr), instance (revue, comité), nc). N'écrit RIEN : l'utilisateur voit une carte de création et confirme lui-même. À n'appeler que lorsque toutes les colonnes obligatoires sont connues (sinon pose une question avec poser_question). champs : texte, valeurs telles que l'utilisateur les a dites (le système traduit codes, montants et trimestres, et pose lui-même la question d'une valeur inconnue), références ; ne fournis que ce que l'utilisateur a dit : la page ouverte complète le reste ; jamais id ni statut. Initiative : priorite et demarrage sont posés après la création. Plusieurs objets liés : cle o1, o2… et références #o1 dans les champs.",
+  entree: z.strictObject({ objets: z.array(EntreeObjet).min(1).max(LIMITES_CHAT.propositionObjets), doublonsVus: z.boolean().optional() }),
   action: 'confirmerProposition',
   async executer(ctx, brut) {
-    const entree = brut as { objets: z.infer<typeof EntreeObjet>[] }
+    const entree = brut as { objets: z.infer<typeof EntreeObjet>[]; doublonsVus?: boolean }
     const aleatoire = ctx.deps.aleatoire
     if (aleatoire === undefined) return erreur({ code: 'non_configure' })
     if (ctx.conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
@@ -164,6 +166,23 @@ export const proposerCreation: OutilChat = {
       if (refus !== undefined) return refus
     }
     const { objets, complements, infos, notes, prealables } = etat
+    // Doublons possibles (initiatives et applications) : avant toute carte, l'agent reçoit les objets proches avec leurs métadonnées et en parle à l'utilisateur ; `doublonsVus` le confirme.
+    if (entree.doublonsVus !== true) {
+      const proches = await objetsProches(ctx.deps, objets)
+      if (proches.length > 0) {
+        return {
+          contenu: JSON.stringify({
+            ok: true,
+            donnee: {
+              statut: 'objets_proches', proches,
+              consigne: "Rien n'est proposé : des objets proches existent déjà. Dis-le en une phrase (identifiant, nom, portefeuille ou domaine, et ce qui rapproche), puis appelle poser_question avec les choix « Créer quand même » et « Compléter <identifiant> » (modification de l'existant). Si l'utilisateur veut créer quand même, rappelle proposer_creation avec les mêmes objets et doublonsVus: true.",
+            },
+          }),
+          erreur: false,
+          arreter: false,
+        }
+      }
+    }
     const r = await construireProposition(ctx, objets, { id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), fondee: ctx.donneesLues }, { forme: 'carte', complements, infos, notes, prealables })
     if ('erreur' in r) return erreur(r.erreur)
     const p = r.proposition
@@ -196,7 +215,7 @@ export const poserQuestion: OutilChat = {
   action: 'envoyerMessage',
   async executer(_ctx, brut) {
     const e = brut as { question: string; choix?: string[] }
-    return { contenu: JSON.stringify({ ok: true, donnee: { question_posee: true } }), erreur: false, blocs: [{ type: 'question', question: e.question, choix: e.choix ?? [], extrait: null, groupes: [] }], arreter: true }
+    return { contenu: JSON.stringify({ ok: true, donnee: { question_posee: true } }), erreur: false, blocs: [{ type: 'question', question: e.question, choix: (e.choix ?? []).map(libelleChoix), extrait: null, groupes: [] }], arreter: true }
   },
 }
 

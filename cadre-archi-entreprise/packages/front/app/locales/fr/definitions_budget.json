@@ -1,0 +1,27 @@
+{
+  "etiquette": "Définition et calcul de {terme}",
+  "enveloppe": "Montant total disponible pour l'exercice : la somme des enveloppes des portefeuilles.",
+  "retenus": "Initiatives que l'on a décidé de financer : ce qui est déjà engagé plus ce qui est projeté.",
+  "engage": "Build et run nouveau de l'exercice des initiatives retenues, déjà lancés ou contractualisés.",
+  "projete": "Ce que les initiatives retenues coûteront encore sur l'exercice, sans être engagé.",
+  "reste": "Ce que l'on peut encore retenir : l'enveloppe moins les retenus. Un dépassement de l'exercice se lit sur l'atterrissage, pas ici.",
+  "non_retenues": "Initiatives écartées de l'exercice ; celles dont le coût n'est pas chiffré ne sont pas comptées.",
+  "atterrissage": "Ce que l'exercice coûtera au total à périmètre constant : le consommé, les trimestres non traités et la réserve non affectée.",
+  "ecart": "L'atterrissage moins l'enveloppe : positif, c'est un dépassement prévu ; négatif, c'est une marge.",
+  "ligne": {
+    "capex": "CAPEX",
+    "opex": "OPEX",
+    "enveloppe": "Enveloppe",
+    "moins_retenus": "− Retenus",
+    "egal_reste": "= Encore à affecter",
+    "engage": "Engagé",
+    "plus_projete": "+ Projeté",
+    "egal_retenus": "= Retenus",
+    "consomme": "Consommé sur les trimestres traités",
+    "non_traites": "+ Trimestres non traités",
+    "reserve": "+ Réserve non affectée",
+    "egal_atterrissage": "= Atterrissage",
+    "moins_enveloppe": "− Enveloppe",
+    "egal_ecart": "= Écart"
+  }
+}

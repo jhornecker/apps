@@ -357,6 +357,18 @@ export type ExtremiteLienApi = string | { type: TypeTableauApi; feuille: string;
 /** UX-E13-L6 (§ 6.4) : un lien à ajouter ; `bilan` dit `non_tentee` (`dependance_non_creee`) si une extrémité n'est pas créée. */
 export type LigneLienApi = { source: ExtremiteLienApi; lien: string; cible: ExtremiteLienApi; attributs: Readonly<Record<string, string | number | null>>; rang: number; bilan: BilanLigneMasseApi | null }
 
+/** UX-E18-F08 : un objet que la commande proposée créerait, modifierait ou supprimerait (champs de premier niveau, jamais leur valeur). */
+export type DifferenceCommandeApi = { id: string; type: string; titre: string; nature: 'creation' | 'modification' | 'suppression'; champs: readonly string[] }
+/** UX-E18-F08 : une commande du catalogue proposée par l'assistant ; l'entrée de la route et les empreintes restent côté serveur. */
+export type CommandeVueApi = {
+  commande: string
+  resume: string
+  sansApercu: boolean
+  effets: readonly string[]
+  differences: readonly DifferenceCommandeApi[]
+  bilan: { statut: 'appliquee' | 'echec'; erreur: { code: string; chemin?: string } | null } | null
+}
+
 export type PropositionVueApi = {
   id: string
   creeLe: string
@@ -377,6 +389,8 @@ export type PropositionVueApi = {
   creation: CreationVueApi | null
   /** Mise à jour en masse par segment (UX-E13-L4) ; nulle pour une création, une collecte et une modification. Jamais modifiable à la main. */
   masse: MasseVueApi | null
+  /** UX-E18-F08 : commande du catalogue proposée par l'assistant ; nulle pour les autres genres. */
+  commande: CommandeVueApi | null
   /** Écritures faites avant les commandes de la saisie, dites sur la carte. */
   prealables: readonly PrealableApi[]
   /** UX-E13-L6 (§ 22) : posée par le code quand il annule la proposition (`fichier_retire`) ; nulle sinon. */

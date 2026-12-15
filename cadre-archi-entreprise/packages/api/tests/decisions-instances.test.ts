@@ -1,3 +1,4 @@
+import { enRequete } from './requete-commande.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
@@ -28,7 +29,7 @@ const demarrer = async (extensions?: readonly Extension[]) => {
       ...(extensions === undefined ? {} : { extensions }),
     },
   })
-  const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ ...enRequete(usecase, corps as object), headers: auth(qui) })
   const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
   return { serveur, post, get }
 }
@@ -111,7 +112,7 @@ describe('« Proposer un arbitrage » (API, L4-E07-F02)', () => {
     const r = await post('proposerArbitrage', { nature: 'dependance_non_tenue', initiatives: ['INI-001', 'INI-002'], ecartJours: 30, portefeuille: 'digital' })
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({ corps: 'vide', decision: { id: 'DEC-001', typeDecision: 'arbitrage', statut: 'brouillon', arbitrage: { nature: 'dependance_non_tenue', ecartJours: 30 } } })
-    expect(r.json().decision.arbitrage.options.length).toBeGreaterThan(0)
+    expect(r.json().decision.options.length).toBeGreaterThan(0)
     expect((await get('/objets/DEC-001')).statusCode).toBe(200)
     expect((await post('proposerArbitrage', { nature: 'inconnue', initiatives: ['INI-001', 'INI-002'] })).statusCode).toBe(400)
     expect((await post('proposerArbitrage', { nature: 'adherence_conflit', initiatives: ['INI-001'] })).statusCode).toBe(400)

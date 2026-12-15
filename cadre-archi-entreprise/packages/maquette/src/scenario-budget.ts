@@ -44,10 +44,10 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   await commande('definirRunInitiative', { id: 'INI-002', exercice: EXERCICE, run: { annuel: -150000, debut: 'livraison', nature: 'licences' } })
 
   // Enveloppe fixée par portefeuille pour la campagne, que l'écart avec le coût des équipes compare ; Data et Socle n'en fixent pas
-  const lu = (await routeur.appeler('GET', `/budget/exercices/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string } | undefined
+  const lu = (await routeur.appeler('GET', `/budget/fiscal-years/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string } | undefined
   if (lu === undefined) throw new Error('scenario_maquette_budget: exercice introuvable')
   await commande('definirParametresPortefeuilleExercice', { id: EXERCICE, portefeuille: 'digital', empreinte: lu.empreinte, enveloppe: 700000 })
-  const lu2 = (await routeur.appeler('GET', `/budget/exercices/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string }
+  const lu2 = (await routeur.appeler('GET', `/budget/fiscal-years/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string }
   await commande('definirParametresPortefeuilleExercice', { id: EXERCICE, portefeuille: 'finance', empreinte: lu2.empreinte, enveloppe: 600000 })
 
   // Budget ventilé en CAPEX et OPEX (UX-E04-F21) : l'option est activée sur l'exercice ouvert, l'enveloppe globale et celles de Digital et de Finance se saisissent
@@ -74,7 +74,11 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'annuelle' })
   // Une campagne de période, pour que le premier écran de l'exercice montre plusieurs campagnes
   await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'periode', debut: 1, dureeTrimestres: 1, portefeuilles: ['digital', 'finance'] })
-  for (const id of ['INI-001', 'INI-004', 'INI-003']) await commande('retenirDansCampagne', { id, campagne: CAMPAGNE })
+  // Signal d'atterrissage : INI-006 (référentiel client) est retenue et démarre au dernier trimestre. Le Digital reste dans son enveloppe (699 k€ sur 700 k€),
+  // mais à consommation identique le dernier trimestre dépasse sa part et le portefeuille atterrit au-dessus (jeu de données, pas de logique simulée).
+  await chiffrer('INI-006', [{ libelle: 'Dédoublonnage et référentiel client', montant: 6000, nature: 'opex', source: 'interne' }])
+  await commande('definirDemarrage', { id: 'INI-006', demarrage: '2027-T4', dureeTrimestres: 1 })
+  for (const id of ['INI-001', 'INI-004', 'INI-003', 'INI-006']) await commande('retenirDansCampagne', { id, campagne: CAMPAGNE })
   jour('2026-11-25')
   await commande('definirAnnotationArbitrage', { id: 'INI-001', exercice: EXERCICE, annotation: 'Démarrage conditionné à la livraison de la plateforme d\'événements.' })
   await commande('definirAnnotationArbitrage', { id: 'INI-004', exercice: EXERCICE, annotation: 'Échéance réglementaire : non négociable.' })

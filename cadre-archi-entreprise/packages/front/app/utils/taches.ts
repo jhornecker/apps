@@ -1,9 +1,10 @@
 import type { ActionConfig, ChampForm } from '~/utils/actions'
 import type { EntreeStatutTacheAdr } from '~/api/instances.types'
+import { encoderPersonne, type PersonneApi } from '~/utils/personnes'
 
 /** Une tâche d'instruction complémentaire d'un ADR, telle que la porte la fiche. */
 export type TacheAdrApi = {
-  id: string; libelle: string; responsable: string; echeance: string; statut: string
+  id: string; libelle: string; responsable: PersonneApi; echeance: string; statut: string
   revue: string | null; issue: string | null; creeLe: string; creePar: string; clotureLe: string | null; cloturePar: string | null; motif: string
 }
 /** Une entrée de la trace d'un ADR : issue ou transition, avec son motif et sa revue (`null` : hors séance). */
@@ -11,7 +12,7 @@ export type EvenementAdrApi = { date: string; auteur: string; nature: 'issue' | 
 
 const champsTache = (existante?: TacheAdrApi): ChampForm[] => [
   { cle: 'tache.libelle', kind: 'texte', requis: true, ...(existante ? { defaut: existante.libelle } : {}) },
-  { cle: 'tache.responsable', kind: 'texte', requis: true, ...(existante ? { defaut: existante.responsable } : {}) },
+  { cle: 'tache.responsable', kind: 'personne', requis: true, ...(existante ? { defaut: encoderPersonne(existante.responsable) } : {}) },
   { cle: 'tache.echeance', kind: 'date', requis: true, ...(existante ? { defaut: existante.echeance } : {}) },
 ]
 

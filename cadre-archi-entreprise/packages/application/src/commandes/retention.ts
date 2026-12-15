@@ -1,6 +1,7 @@
 import { contexteMontants, err, ExerciceId, IniId, montantsInitiative, ok, Priorite, type Initiative, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { exerciceModifiable, invalide, modifierInitiative } from './budget-initiative.ts'
 import type { DepsEcriture, ErreurCommande } from './commun.ts'
@@ -19,7 +20,7 @@ const retenir = async (deps: DepsEcriture, i: Initiative, exercice: ExerciceId, 
   if (!ouvert.ok) return ouvert
   const lu = await lireExerciceIndex(deps, exercice)
   if (!lu.ok) return lu
-  const m = montantsInitiative(i, contexteMontants(lu.valeur, i.portefeuille))
+  const m = montantsInitiative(i, contexteMontants(await exerciceCalcul(deps, lu.valeur), i.portefeuille, i.equipe))
   if (!m.dansLaCampagne || m.statutBudget !== 'non_retenue') return err({ code: 'etat_incompatible', id: i.id, statut: m.statutBudget ?? 'hors_campagne' })
   const retenue: Initiative = { ...i, statutBudget: 'entrant_roadmap' }
   return priorite === undefined ? ok(retenue) : appliquerPriorite(retenue, priorite)

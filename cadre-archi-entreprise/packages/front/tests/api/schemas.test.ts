@@ -13,10 +13,28 @@ describe('client schémas et dossier', () => {
     await api.regenererSchema({ initiative: 'INI-001', niveau: 'c2' })
     await api.genererDossier({ initiative: 'INI-001', format: 'docx' })
     expect(t.appels.map((a) => [a.methode, a.chemin, a.corps])).toEqual([
-      ['GET', 'schemas/INI-001/c1', undefined],
+      ['GET', 'initiatives/INI-001/schemas/c1', undefined],
       ['POST', 'commandes/genererSchema', { initiative: 'INI-001', niveau: 'c2', precision: 'p' }],
       ['POST', 'commandes/regenererSchema', { initiative: 'INI-001', niveau: 'c2' }],
       ['POST', 'commandes/genererDossier', { initiative: 'INI-001', format: 'docx' }],
+    ])
+  })
+})
+
+describe('client schémas : éditeur', () => {
+  it('lit, enregistre une face avec sa révision, retire la cible, propose une mise en page', async () => {
+    const t = transportMemoire()
+    const api = creerApiSchemas(t)
+    const contenu = { elements: [], relations: [] }
+    await api.enregistrerSchema({ initiative: 'INI-001', niveau: 'c2', face: 'cible', revision: 4, contenu })
+    await api.retirerCibleSchema({ initiative: 'INI-001', niveau: 'c2' })
+    await api.proposerMiseEnPageSchema({ initiative: 'INI-001', niveau: 'c2', contenu, consigne: 'à droite', precedente: [{ cle: 'a', x: 10, y: 20 }] })
+    await api.reconstruireSchemaDepuisFichier({ initiative: 'INI-001', niveau: 'c2', fichier: 'iVBORw==', diapositive: 3, consigne: 'sans légendes' })
+    expect(t.appels.map((a) => [a.methode, a.chemin, a.corps])).toEqual([
+      ['PATCH', 'initiatives/INI-001/schemas/c2', { face: 'cible', revision: 4, contenu }],
+      ['DELETE', 'initiatives/INI-001/schemas/c2/target', undefined],
+      ['POST', 'commandes/proposerMiseEnPageSchema', { initiative: 'INI-001', niveau: 'c2', contenu, consigne: 'à droite', precedente: [{ cle: 'a', x: 10, y: 20 }] }],
+      ['POST', 'commandes/reconstruireSchemaDepuisFichier', { initiative: 'INI-001', niveau: 'c2', fichier: 'iVBORw==', diapositive: 3, consigne: 'sans légendes' }],
     ])
   })
 })

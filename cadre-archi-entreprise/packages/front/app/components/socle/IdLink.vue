@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useApiEnjeux } from '~/api/enjeux'
+import { chargerCodesEnjeux, codeEnjeuAffiche, titreEnjeuNonRattache } from '~/composables/useCodesEnjeux'
+import { useTitreAvecLibelles } from '~/composables/useTitresObjets'
 import { estId, lienFiche } from '~/utils/ids'
 
 /**
@@ -7,33 +11,50 @@ import { estId, lienFiche } from '~/utils/ids'
  * `titre` : le libellé de l'objet, quand l'écran le connaît (on n'affiche pas un ID seul s'il a un libellé) ; il passe sur
  * deux lignes au plus, et l'infobulle le donne en entier.
  */
-const props = defineProps<{ id: string; titre?: string | undefined; enLigne?: boolean }>()
+const props = defineProps<{ id: string; titre?: string | undefined; enLigne?: boolean; /** En-tête de fiche : l'identifiant seul (code d'enjeu ou ID), sans « à rattacher » ni titre, pour que le titre de la fiche reste à sa place. */ seul?: boolean }>()
+const { t } = useI18n()
+/** Le client d'API se prend ici, dans le `setup` ; sans transport (aperçu isolé, test), l'enjeu garde son identifiant. */
+const apiDe = (): ReturnType<typeof useApiEnjeux> | undefined => {
+  try { return useApiEnjeux() } catch { return undefined }
+}
+const apiEnjeux = props.id.startsWith('ENJ-') ? apiDe() : undefined
 const valide = computed(() => estId(props.id))
+/** Un enjeu se montre par son code hiérarchique (S1, O1.1) quand le serveur l'a donné ; l'identifiant technique reste dans l'infobulle et le lien. */
+const estEnjeu = computed(() => props.id.startsWith('ENJ-'))
+const nonRattache = computed(() => props.seul !== true && estEnjeu.value && codeEnjeuAffiche(props.id) === undefined && titreEnjeuNonRattache(props.id) !== undefined)
+const affiche = computed(() => (nonRattache.value ? t('enjeux.a_rattacher_court') : estEnjeu.value ? (codeEnjeuAffiche(props.id) ?? props.id) : props.id))
+/** Un enjeu non rattaché se montre par son titre suivi de « à rattacher », jamais par ENJ-xx. */
+const titreBrut = computed(() => props.titre ?? (nonRattache.value ? titreEnjeuNonRattache(props.id) : undefined) ?? '')
+const titreComplet = useTitreAvecLibelles(() => props.id, () => titreBrut.value)
+const libelle = computed(() => (titreBrut.value === '' ? undefined : titreComplet.value))
+const bulle = computed(() => (affiche.value !== props.id ? `${props.titre === undefined ? '' : `${props.titre} · `}${t('enjeux.identifiant_technique', { id: props.id })}` : undefined))
+onMounted(() => { if (estEnjeu.value) if (apiEnjeux !== undefined) void chargerCodesEnjeux(() => apiEnjeux.lireArbreEnjeux()) })
 </script>
 
 <template>
   <span
-    v-if="titre"
+    v-if="libelle"
     class="ref"
     :class="{ 'en-ligne': enLigne }"
-    :title="`${id} · ${titre}`"
+    :title="bulle ?? `${id} · ${libelle}`"
   >
     <NuxtLink
       v-if="valide"
       :to="lienFiche(id)"
       class="id-link"
-    >{{ id }}</NuxtLink>
+    >{{ affiche }}</NuxtLink>
     <span
       v-else
       class="id-texte"
     >{{ id }}</span>
-    <span class="id-libelle">{{ titre }}</span>
+    <span class="id-libelle">{{ libelle }}</span>
   </span>
   <NuxtLink
     v-else-if="valide"
     :to="lienFiche(id)"
     class="id-link"
-  >{{ id }}</NuxtLink>
+    :title="bulle"
+  >{{ affiche }}</NuxtLink>
   <span
     v-else
     class="id-texte"

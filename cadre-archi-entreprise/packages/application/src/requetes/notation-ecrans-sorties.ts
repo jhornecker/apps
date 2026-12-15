@@ -1,10 +1,10 @@
 import {
-  AppId, ChoixRetenue, ClassementTime, CleTriParc, Criticite, DateIso, DecisionId, ModeNote, NiveauFinDeSupport, NiveauNoteArchitecture, NotationApplication,
+  AppId, ChoixRetenue, ClassementTime, CleTriParc, Criticite, DateIso, DecisionId, ModeNote, NiveauFinDeSupport, NotationApplication,
   NoteSurCinq, OptionRetenue, PrioriteRefonte, PropositionNote, SensTri, SignalRevue, StatutRevue, TecId, TrancheFin,
 } from '@cadre/domaine'
 import { z } from 'zod'
-import { NoteArchitectureApplication } from './lire-note-architecture.ts'
 import { AssistantAxe, PropositionEcran, PropositionsEcran } from './propositions-notation.ts'
+import { SortieNoms } from './noms.ts'
 
 // Sorties des requêtes des écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : le front affiche, il ne calcule rien.
 
@@ -123,7 +123,6 @@ export const AxeApercu = z.strictObject({
 export const ApercuNotation = z.strictObject({
   sante: AxeApercu,
   adequation: AxeApercu,
-  architecture: z.strictObject({ note: NoteSurCinq.nullable(), niveau: NiveauNoteArchitecture.nullable() }),
   finDeSupport: z.strictObject({ niveau: NiveauFinDeSupport, le: DateIso.nullable(), ref: z.string().nullable(), objet: z.string().nullable() }).nullable(),
   time: TimeLigne,
   prioriteRefonte: PrioriteRefonte.nullable(),
@@ -148,11 +147,12 @@ export const OngletNotation = z.strictObject({
   ajoutables: z.array(z.strictObject({ technologie: TecId, titre: z.string(), versions: z.array(z.string()) })),
   /** Motifs « à revoir » de la notation, prêts à afficher. */
   signaux: z.array(SignalEcran),
-  architecture: NoteArchitectureApplication,
   /** Dernière demande à l'assistant (UX-E10-F12), `null` sans demande. */
   propositions: PropositionsEcran.nullable(),
   /** `assistant` : demander ; `propositions` : retenir ou rejeter une proposition. */
-  gestes: z.strictObject({ noter: Geste, revue: Geste, architecture: Geste, technologies: Geste, assistant: Geste, propositions: Geste }),
+  gestes: z.strictObject({ noter: Geste, revue: Geste, technologies: Geste, assistant: Geste, propositions: Geste }),
+  /** Noms des auteurs cités (saisie des critères, note retenue), par identifiant. */
+  noms: SortieNoms,
 })
 export type OngletNotation = z.infer<typeof OngletNotation>
 
@@ -163,6 +163,7 @@ export const SyntheseNotation = z.strictObject({
   /** Propositions de l'assistant en attente, avec leur effet sur la note proposée de l'axe (RG-IAN-07, audit M4). */
   assistant: z.array(PropositionEcran),
   noter: Geste,
+  noms: SortieNoms,
 })
 export type SyntheseNotation = z.infer<typeof SyntheseNotation>
 

@@ -1,35 +1,59 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import InfoCalcul from '~/components/socle/InfoCalcul.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
 
 /**
  * Les quatre cases du bandeau de l'annuelle (UX-E04-F21, PNG `arbitrage-bandeau/proposition-mixte-v2.png` et `q3-une-nature-depasse.png`) : Budget de l'exercice,
- * Retenus, Reste à affecter (ou Dépassement), Initiatives non retenues ; le total en gros, puis CAPEX et OPEX. Tout vient de `bandeau.ventilation` : montants arrondis
+ * Retenus, Reste à affecter (ou Dépassement), Atterrissage (15 déc. : remplace « Initiatives non retenues » à la demande du porteur) ; le total en gros, puis CAPEX et OPEX
+ * (la quatrième case : l'atterrissage de l'exercice et son écart à l'enveloppe, en rouge au-delà). Tout vient de `bandeau.ventilation` : montants arrondis
  * au millier par le serveur, états `dedans` / `depasse` (jamais déduits d'un signe), montants de dépassement en valeur absolue. Le front n'additionne rien.
  * Sans ventilation (option désactivée), les lignes CAPEX / OPEX sont absentes ; sans bloc (ancien serveur), les totaux de la synthèse.
  */
 const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
+const engageProjete = computed(() => t('budget.roadmap.entete.engage') + ' ' + formaterK(props.synthese.entete.engage) + ' · ' + t('budget.roadmap.entete.projete') + ' ' + formaterK(props.synthese.entete.projete))
 const k = (v: number | null): string => (v === null ? t('socle.cellule.vide') : formaterK(v))
+const ligneInfo = (cle: string, v: number | null): { libelle: string; valeur: string } => ({ libelle: t(`definitions_budget.ligne.${cle}`), valeur: k(v) })
+/** Définition d'une phrase et calcul en détail de chaque case, avec les montants du serveur (le front n'additionne rien : chaque ligne est un montant servi). */
+const infos = computed(() => {
+  const { synthese: s, bandeau } = props.synthese
+  const v = bandeau.ventilation ?? null
+  const enveloppe = v?.budget.total ?? s.base
+  const retenus = v?.retenus.total ?? s.retenu
+  const reste = v?.reste.total ?? s.annuelle?.resteAAffecter ?? null
+  const e = props.synthese.entete
+  return {
+    budget: { definition: t('definitions_budget.enveloppe'), lignes: v === null ? [] : [...(v.budget.capex === null ? [] : [ligneInfo('capex', v.budget.capex)]), ...(v.budget.opex === null ? [] : [ligneInfo('opex', v.budget.opex)])] },
+    retenus: { definition: t('definitions_budget.retenus'), lignes: [ligneInfo('engage', e.engage), ligneInfo('plus_projete', e.projete), ligneInfo('egal_retenus', retenus)] },
+    reste: { definition: t('definitions_budget.reste'), lignes: [ligneInfo('enveloppe', enveloppe), ligneInfo('moins_retenus', retenus), ligneInfo('egal_reste', reste)] },
+    atterrissage: { definition: t('definitions_budget.atterrissage'), lignes: [] },
+  } as Record<string, { definition: string; lignes: readonly { libelle: string; valeur: string }[] }>
+})
 
 type LigneCase = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
-type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null }
+type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null; detail?: string }
 
 const ligne = (nature: 'capex' | 'opex', montant: number | null, rouge = false, libelle = t(`budget_ventile.nature.${nature}`)): readonly LigneCase[] =>
   montant === null ? [] : [{ nature, libelle, montant: formaterK(montant), rouge }]
 
 const cases = computed<readonly CaseBandeau[]>(() => {
-  const { synthese: s, bandeau } = props.synthese
+  const { synthese: s, bandeau, atterrissage: a } = props.synthese
+  // Quatrième case : l'atterrissage de l'exercice, calculé par le serveur ; rouge quand il dépasse le disponible (le même sens que la ligne de pilotage).
+  const caseAtterrissage: CaseBandeau = {
+    cle: 'atterrissage', titre: t('budget_ventile.bandeau.periode.atterrissage'), total: k(a.total), rouge: (a.ecart ?? 0) > 0, douce: false, lignes: [],
+    note: t('budget.arbitrer.bandeau.atterrissage_detail', { ecart: formaterK(Math.abs(a.ecart ?? 0)), disponible: k(a.disponible) }),
+  }
   const v = bandeau.ventilation ?? null
   if (v === null) {
     return [
       { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(s.base), rouge: false, douce: true, lignes: [], note: null },
       { cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(s.retenu), rouge: false, douce: false, lignes: [], note: null },
       { cle: 'reste', titre: t('budget_ventile.bandeau.reste'), total: k(s.annuelle?.resteAAffecter ?? null), rouge: false, douce: false, lignes: [], note: null },
-      { cle: 'non_retenues', titre: t('budget_ventile.bandeau.non_retenues'), total: t('socle.cellule.vide'), rouge: false, douce: false, lignes: [], note: null },
+      caseAtterrissage,
     ]
   }
   const depasse = v.reste.etat === 'depasse'
@@ -37,18 +61,14 @@ const cases = computed<readonly CaseBandeau[]>(() => {
     const l = v.reste[nature]
     return l === null ? [] : ligne(nature, l.montant, l.etat === 'depasse', l.etat === 'depasse' ? t(`budget_ventile.bandeau.${nature}_depasse`) : undefined)
   }
-  const nc = v.nonRetenues.nonChiffrees
   return [
     { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(v.budget.total), rouge: false, douce: true, lignes: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)], note: null },
     {
       cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(v.retenus.total), rouge: depasse, douce: false,
-      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null,
+      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null, detail: engageProjete.value,
     },
     { cle: 'reste', titre: t(depasse ? 'budget_ventile.bandeau.depassement' : 'budget_ventile.bandeau.reste'), total: k(v.reste.total), rouge: depasse, douce: false, lignes: [...reste('capex'), ...reste('opex')], note: null },
-    {
-      cle: 'non_retenues', titre: t('budget_ventile.bandeau.non_retenues'), total: k(v.nonRetenues.total), rouge: false, douce: false,
-      lignes: [...ligne('capex', v.nonRetenues.capex), ...ligne('opex', v.nonRetenues.opex)], note: nc > 0 ? t('budget_ventile.bandeau.non_chiffrees', { n: nc }, nc) : null,
-    },
+    caseAtterrissage,
   ]
 })
 </script>
@@ -62,7 +82,15 @@ const cases = computed<readonly CaseBandeau[]>(() => {
       :class="{ douce: c.douce }"
       :data-testid="`case-${c.cle}`"
     >
-      <span class="k">{{ c.titre }}</span>
+      <span class="k">{{ c.titre }}
+        <InfoCalcul
+          :definition="infos[c.cle]?.definition ?? ''"
+          :lignes="infos[c.cle]?.lignes"
+          :etiquette="t('definitions_budget.etiquette', { terme: c.titre })"
+          :alignement="c.cle === 'atterrissage' ? 'droite' : 'gauche'"
+          :data-testid="c.cle === 'reste' ? 'reste-info' : undefined"
+        />
+      </span>
       <p
         class="grand"
         :class="{ rouge: c.rouge }"
@@ -79,6 +107,13 @@ const cases = computed<readonly CaseBandeau[]>(() => {
       >
         <span>{{ l.libelle }}</span>
         <span class="montant">{{ l.montant }}</span>
+      </p>
+      <p
+        v-if="c.detail"
+        class="note"
+        data-testid="engage-projete"
+      >
+        {{ c.detail }}
       </p>
       <p
         v-if="c.note !== null"

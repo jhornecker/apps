@@ -23,7 +23,7 @@ describe('texteCode', () => {
     ['force', 'regle', 'recommandee', 'Recommandée'],
     ['verification', 'regle', 'flux', 'Flux'],
     ['typeInstance', 'instance', 'comite_dsi', 'Comité DSI'],
-    ['organe', 'instance', 'design_authority', 'Design authority'],
+    ['organe', 'instance', 'design_authority', 'Design Authority'],
     ['priorite', 'initiative', 'p1', 'P1'],
     ['priorite', 'gap', 'haute', 'Haute'],
     ['statut', 'initiative', 'brouillon', 'Brouillon'],

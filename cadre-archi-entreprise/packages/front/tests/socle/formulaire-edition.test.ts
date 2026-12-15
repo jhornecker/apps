@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import ActionsFiche from '~/components/fiches/ActionsFiche.vue'
+import EditeurDescription from '~/components/socle/EditeurDescription.vue'
 import FormulaireEdition from '~/components/fiches/FormulaireEdition.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
@@ -41,19 +42,18 @@ describe('FormulaireEdition', () => {
     expect(w.find('#e-sponsor').exists()).toBe(true)
     expect(w.find('#e-categorie').exists()).toBe(false)
     expect(w.find('#e-porteur').exists()).toBe(false)
-    expect(w.find('.figes').text()).toContain('INI-001')
-    expect(w.find('.figes').text()).toContain('a.durand')
-    expect(w.find('.figes').text()).toContain('2026-11-28')
-    expect(w.find('.figes input, .figes select, .figes textarea').exists()).toBe(false)
+    // Initiative (UX-E20) : le bloc technique (identifiant, auteur, dates) n'est plus montré dans le formulaire.
+    expect(w.find('.figes').exists()).toBe(false)
     expect((w.find('#e-titre').element as HTMLInputElement).value).toBe('Portail')
-    expect((w.find('#e-tags').element as HTMLInputElement).value).toBe('a')
+    expect(w.find('.champ-tags .tag').text()).toContain('a')
     w.unmount()
   })
 
   it('enregistre ce qui a changé par modifierObjet et le signale', async () => {
     const w = monter(fiche())
     await w.find('#e-titre').setValue('Portail v2')
-    await w.find('#e-tags').setValue('a, b')
+    await w.find('#e-tags').setValue('b')
+    await w.find('#e-tags').trigger('keydown', { key: 'Enter' })
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { titre: 'Portail v2', tags: ['a', 'b'] }, empreinte: 'emp-1' })
@@ -101,7 +101,8 @@ describe('FormulaireEdition', () => {
     await w.find('#e-titre').setValue('Ma version')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(lire).not.toHaveBeenCalled()
+    // La fiche n'est pas relue.
+    expect(lire.mock.calls.filter(([c]) => !String(c).startsWith('objets?type='))).toEqual([])
     expect(w.find('.conflit').text()).toContain('modifié par quelqu\'un d\'autre')
     expect(w.emitted('enregistre')).toBeUndefined()
     expect((w.find('#e-titre').element as HTMLInputElement).value).toBe('Ma version')
@@ -126,7 +127,7 @@ describe('FormulaireEdition', () => {
 
   it('la description peut être vidée (envoyée comme texte vide, jamais null)', async () => {
     const w = monter(fiche({}, ['titre', 'corps']))
-    await w.find('#e-corps').setValue('')
+    w.findComponent(EditeurDescription).vm.$emit('update:modelValue', '')
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { corps: '' }, empreinte: 'emp-1' })

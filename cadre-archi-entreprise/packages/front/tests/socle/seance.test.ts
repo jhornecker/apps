@@ -29,7 +29,7 @@ describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
     expect(l?.ajout.champs[0]).toMatchObject({ cle: 'id', kind: 'reference', types: ['decision'], statuts: ['soumise'], requis: true })
     expect(construireCorps(l?.ajout as ActionConfig, { id: 'adr-002' }, 'REV-2026-09').corps).toEqual({ id: 'ADR-002', revue: 'REV-2026-09' })
     expect(l?.commandeRetrait).toBe('desinscrireAdr')
-    expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', adr: 'ADR-002' })
+    expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', id: 'ADR-002' })
   })
   it('la liste est gérable sur la fiche d\'une revue dès que le serveur annonce des liens gérables, sans passer par « Modifier »', () => {
     const api = (liensGerables: { lien: string; cibles: ['initiative'] }[]) => construireFiche({ objet: { id: 'REV-2026-09', type: 'instance', titre: 'DA', statut: 'planifiee', date: '2026-12-03' }, sortants: [], entrants: [], liensGerables })
@@ -44,7 +44,9 @@ describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
 })
 
 describe('séance : ajouter un sujet par recherche', () => {
+  const inscrire = vi.fn(async () => ({}))
   beforeEach(() => {
+    inscrire.mockClear()
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
     HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
     vi.stubGlobal('computed', computed)
@@ -52,7 +54,7 @@ describe('séance : ajouter un sujet par recherche', () => {
     vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
     vi.stubGlobal('useApi', () => ({
       lire: async () => [{ id: 'ADR-002', type: 'decision', titre: 'Remplacer l\'ERP', statut: 'soumise' }],
-      ecrire: vi.fn(async () => ({ revue: {}, adrNonPrets: [] })),
+      ecrire: inscrire,
     }))
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('ref', ref)
@@ -60,10 +62,10 @@ describe('séance : ajouter un sujet par recherche', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
   const fiche = { id: 'REV-2026-09', type: 'instance', statut: 'planifiee', titre: 'DA', brut: {}, sections: [], onglets: [] } as never
 
-  it('le bouton + ouvre l\'écran de recherche : résultats visibles, « Ajouter » place le sujet coché dans la liste avec son libellé', async () => {
+  it('« Inscrire une décision » ouvre la recherche de décisions ; un clic inscrit la décision à la séance', async () => {
     vi.useFakeTimers()
     const w = mount(OngletSeance, { props: { fiche }, global, attachTo: document.body })
-    await w.find('[aria-label="Ajouter un sujet"]').trigger('click')
+    await w.findAll('button').find((b) => b.text().includes('Inscrire une décision'))?.trigger('click')
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     const resultat = document.querySelector('.resultats li')
@@ -71,13 +73,11 @@ describe('séance : ajouter un sujet par recherche', () => {
     expect(resultat?.textContent).toContain('Remplacer l\'ERP')
     ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
     await flushPromises()
-    const ligne = w.find('.propositions tbody tr')
-    expect(ligne.text()).toContain('ADR-002')
-    expect(ligne.text()).toContain('Remplacer l\'ERP')
-    expect(ligne.text()).toContain('ajouté à la main')
-    expect((ligne.find('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
-    expect(document.querySelector('.resultats')?.textContent).toContain('Ajouté')
-    expect(w.text()).toContain('Valider l\'ordre du jour')
+    expect(w.text()).not.toContain('Valider l\'ordre du jour')
+    // Un seul point est inscrit (`inscrireDecision`) : ni la liste entière, ni la validation de l'ordre du jour.
+    expect(inscrire).toHaveBeenCalledTimes(1)
+    expect(inscrire).toHaveBeenCalledWith('commandes/inscrireDecision', 'POST', { revue: 'REV-2026-09', decision: 'ADR-002' })
+    expect(w.emitted('change')).toHaveLength(1)
     w.unmount()
   })
 })
@@ -91,7 +91,10 @@ describe('séance : refus nommé et actions de suivi', () => {
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
     vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
-    vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire }))
+    const dossier = { complet: true, presents: 0, attendus: 0, manquants: [] }
+    const point = (decision: string, categorie = 'autres') => ({ decision, titre: `Titre ${decision}`, statut: 'soumise', categorie, ordre: 1, dureeMin: 15, issue: null, optionRetenue: null, dossier, options: [], application: null })
+    const seance = { revue: 'REV-2026-09', titre: 'DA', statut: 'planifiee', date: '2026-12-20', demarreeLe: null, dureeMin: 60, animateur: null, points: [point('ADR-002')], avancement: { rendus: 0, total: 1 }, dureePoints: 15, depassement: null, peutDemarrer: false, peutRendre: false }
+    vi.stubGlobal('useApi', () => ({ lire: async (chemin: string) => (chemin.endsWith('/seance') ? seance : []), ecrire }))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('ref', ref)
@@ -120,14 +123,6 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(w.emitted('change')).toHaveLength(1)
     w.unmount()
   })
-  it('un refus de la validation nomme l\'objet fautif', async () => {
-    ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'etat_incompatible', id: 'ADR-001', statut: 'acceptee' } } })
-    const w = mount(OngletSeance, { props: { fiche: fiche([], 'planifiee') }, global, attachTo: document.body })
-    await w.findAll('button').find((b) => b.text().includes('Proposer'))?.trigger('click')
-    await flushPromises()
-    expect(w.find('[role="alert"]').text()).toContain('ADR-001')
-    w.unmount()
-  })
   it('le statut d\'une action se change sur place, sans dialogue', async () => {
     const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
     await w.find('select[aria-label="Statut de l\'action Note"]').setValue('fait')
@@ -148,18 +143,16 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/redigerCompteRendu', 'POST', { revue: 'REV-2026-09', compteRendu: '## Décisions\n- ok\n- suite' })
     w.unmount()
   })
-  it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Supprimer » désinscrit l\'ADR (sans issue posée)', async () => {
+  it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Retirer de la séance » désinscrit la décision (sans issue posée)', async () => {
     const ligne = (id: string, issue: string | null) => ({ id, type: 'decision', titre: `Titre ${id}`, statut: 'soumise', champs: [{ cle: 'ordre', format: 'nombre', valeur: 1 }, { cle: 'issue', format: 'code', code: 'lien_issue', valeur: issue }] })
     const f = { id: 'REV-2026-09', type: 'instance', statut: 'planifiee', titre: 'DA', brut: {}, sections: [{ cle: 'entrant_inscrit_a_decision', sens: 'entrant', colonnes: [], lignes: [ligne('ADR-002', null), ligne('ADR-006', 'reporte')] }], onglets: [] } as never
     const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
-    const lignes = w.findAll('tbody tr')
-    expect(lignes).toHaveLength(2)
-    expect(lignes[0]?.text()).toContain('Titre ADR-002')
-    expect(lignes[1]?.text()).toContain('Reporté')
-    expect(lignes[1]?.find('button').exists()).toBe(false)
-    await w.find('[aria-label="Retirer ADR-002 de la liste"]').trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', adr: 'ADR-002' })
+    /* Un seul ordre du jour : les décisions à traiter sont les points de la séance (UX-E29), le tableau ne garde que celles déjà tranchées. */
+    expect(w.find('[data-testid="blocs-decisions-seance"]').exists()).toBe(true)
+    await w.find('[aria-label="Retirer ADR-002 de la séance"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', id: 'ADR-002' })
     w.unmount()
   })
 })

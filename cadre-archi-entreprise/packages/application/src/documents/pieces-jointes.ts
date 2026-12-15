@@ -19,16 +19,23 @@ export const TAILLE_MAX_PAR_DEFAUT = 20 * 1024 * 1024
 export type DepsDocuments = DepsEcriture & { documents: StockageDocuments; tailleMax?: number }
 
 /** Nom d'affichage : dernier segment, sans séparateur ni caractère de contrôle. */
-const nomAffichable = (nom: string): string =>
+export const nomAffichable = (nom: string): string =>
   // eslint-disable-next-line no-control-regex
   (nom.split(/[\\/]/).pop() ?? '').replaceAll(/[\u0000-\u001f\u007f]/g, '').trim()
 
-const extensionDe = (nom: string): string => {
+export const extensionDe = (nom: string): string => {
   const i = nom.lastIndexOf('.')
   return i <= 0 ? '' : nom.slice(i).toLowerCase()
 }
 
-/** Joint un document à un objet : type en liste blanche, taille bornée, nom de stockage régénéré. */
+/**
+ * Noms réservés aux sources de schéma écrites par le code (`schema-<niveau>-<ID>.source.md`, cible comprise) : un dépôt à la main sous ce nom
+ * deviendrait le schéma de l'application ou de l'initiative sans passer par `enregistrerSchemaApplication` / `enregistrerSchema` (droit
+ * d'architecte, révision). Refusé sur une application (UX-E22-F08) et sur une initiative (porteur, 14 décembre).
+ */
+const NOM_RESERVE = /^schema-[^.]*\.(?:cible\.)?source\.md$/i
+
+/** Joint un document à un objet : type en liste blanche, taille bornée, nom de stockage régénéré, noms des sources de schéma refusés sur une application ou une initiative. */
 export const joindreDocument =
   (deps: DepsDocuments) =>
   async (entree: { id: ObjetId; nom: string; contenu: Uint8Array }): Promise<Result<PieceJointe, ErreurCommande>> => {
@@ -43,6 +50,7 @@ export const joindreDocument =
     if (entree.contenu.byteLength > (deps.tailleMax ?? TAILLE_MAX_PAR_DEFAUT)) return err({ code: 'piece_jointe_refusee', raison: 'taille' })
     const objetType = SchemaObjetId.safeParse(entree.id).success ? typeDepuisId(entree.id) : null
     if (objetType === null) return err(validation('id', 'id_invalide'))
+    if ((objetType === 'application' || objetType === 'initiative') && NOM_RESERVE.test(nom)) return err({ code: 'piece_jointe_refusee', raison: 'nom' })
     return enEcriture(async () => {
       const objet = await charger(deps.depot, entree.id, objetType)
       if (!objet.ok) return objet

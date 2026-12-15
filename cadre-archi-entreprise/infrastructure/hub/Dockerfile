@@ -21,11 +21,24 @@ RUN cd hub && npx --yes esbuild@0.24.2 src/serveur.ts --bundle --platform=node -
       --banner:js='import { createRequire as __cadreRequire } from "node:module"; const require = __cadreRequire(import.meta.url);' \
       --legal-comments=none --log-level=warning --outfile=/sortie/cadre-hub-diagnostic.mjs
 
+FROM node:22-bookworm-slim AS outils
+ARG TARGETARCH
+ARG SOPS_VERSION=3.9.4
+# Même binaire et même somme de contrôle que l'image du spawner : le hub chiffre les secrets d'un nouveau client (SOPS_AGE_RECIPIENTS).
+ARG SOPS_SHA256_amd64=5488e32bc471de7982ad895dd054bbab3ab91c417a118426134551e9626e4e85
+ARG SOPS_SHA256_arm64=16564c6b181d88505d9e0dfef62771894293d85cde5884d9b1a843859eee174b
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN set -eu; a="${TARGETARCH:-amd64}"; eval "s=\$SOPS_SHA256_$a"; \
+    curl -fsSL -o /usr/local/bin/sops "https://github.com/getsops/sops/releases/download/v${SOPS_VERSION}/sops-v${SOPS_VERSION}.linux.$a"; \
+    echo "$s  /usr/local/bin/sops" | sha256sum -c -; chmod 755 /usr/local/bin/sops
+
 FROM node:22-bookworm-slim
 # Lambda Web Adapter : relaie les invocations Lambda vers le serveur HTTP du hub (127.0.0.1:8080).
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt/extensions/lambda-adapter
+COPY --from=outils /usr/local/bin/sops /usr/local/bin/sops
 COPY --from=construction /sortie/ /opt/cadre/hub/
 ENV NODE_ENV=production \
+    HOME=/tmp \
     CADRE_HUB_PORT=8080 \
     AWS_LWA_PORT=8080 \
     AWS_LWA_READINESS_CHECK_PATH=/sante

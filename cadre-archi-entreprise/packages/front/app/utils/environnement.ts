@@ -23,7 +23,7 @@ export const PARTICULARITES: Readonly<Record<string, ParticulariteBranche>> = {
   sortant_vise: { attribut: 'niveau', choix: ['reduit', 'contribue'], creation: 'gap' },
   sortant_touche: { attribut: 'nature', choix: ['cree', 'modifie', 'decommissionne'], creation: 'application' },
   sortant_evaluee_sur: { attribut: 'evaluation', choix: ['conforme', 'ecart', 'a_confirmer'] },
-  entrant_decide_pour_decision: { dedie: 'adr', sansAjout: true },
+  entrant_decide_pour_decision: { sansAjout: true },
 }
 
 /** Branche virtuelle de l'initiative : ses dépendances viennent de leur propre lecture, et se gèrent dans l'onglet Lots. */
@@ -54,8 +54,5 @@ export const brouillonRapide = (type: 'gap' | 'application', titre: string, aCom
     ? { titre, priorite: 'moyenne', etatActuel: aCompleter, etatCible: aCompleter }
     : { titre, nature: 'progiciel', hebergement: 'cloud', criticite: 'moyenne' }
 
-/** Un arbre vaut le coup à partir de ce nombre de listes de liens (en deçà, le tableau suffit). */
-export const SEUIL_ARBRE = 4
-
-/** Les liens d'une fiche s'affichent en arbre : toujours pour une capacité (applications, enjeux, gaps), sinon à partir du seuil. */
-export const afficheEnArbre = (type: string, nbSections: number): boolean => type === 'capacite' || nbSections >= SEUIL_ARBRE
+/** Les liens d'une fiche s'affichent tous en pastilles dépliables, comme sur l'initiative : dès qu'elle a au moins une liste. */
+export const afficheEnArbre = (_type: string, nbSections: number): boolean => nbSections > 0

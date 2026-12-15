@@ -3,7 +3,7 @@ import {
   alertesPassage, contexteMontants, etalementFige, etatPassage, Exercice, exerciceSuivant, exerciceSuivantACreer, horsExercice, montantsInitiative, Objet, parametresRecopies,
   passageExercice, reliquatsEngages, runExistantSuivant, trimestreDe, type Initiative, type LigneHorizon,
 } from '../src/index.ts'
-import { exercice2027, initiatives2027, lignesCampagne, lignesHorizon } from './fixtures/campagne-2027.ts'
+import { calcul, exercice2027, initiatives2027, sansTjm, lignesCampagne, lignesHorizon } from './fixtures/campagne-2027.ts'
 
 // RG-PAS-01 à 09 (UX-E04-F10) sur la fixture de la démonstration, en K€ (valeurs du LLD § 4).
 const e = exercice2027()
@@ -12,9 +12,10 @@ const etaler = (inis: readonly Initiative[], id = 'INI-009', build = 584_000, st
 const ouvrir = (inis: readonly Initiative[], suivant = false) => {
   const lignes = lignesHorizon(e, inis)
   const passage = passageExercice(e, null, lignes, false)
-  const n1 = Exercice.parse({ titre: 'Budget 2028', creeLe: '2027-12-01', creePar: 'a.durand', tags: [], modifieLe: '2027-12-01', modifiePar: 'a.durand', ...exerciceSuivantACreer(e, passage) })
+  // N+1 hérite des TJM du Paramétrage (UX-E34) : les mêmes que N, donc aucun chiffre ne change.
+  const n1 = calcul(Exercice.parse({ titre: 'Budget 2028', creeLe: '2027-12-01', creePar: 'a.durand', tags: [], modifieLe: '2027-12-01', modifiePar: 'a.durand', ...exerciceSuivantACreer(e, passage) }), e.tjm)
   const vue = (i: Initiative) => {
-    const ctx = contexteMontants(n1, i.portefeuille)
+    const ctx = contexteMontants(n1, i.portefeuille, i.equipe)
     return { m: montantsInitiative(i, ctx), ctx }
   }
   return { lignes, passage, n1, vue, suivant }
@@ -29,9 +30,11 @@ describe('RG-PAS-01 et 02 : exercice suivant et paramètres recopiés', () => {
     const { n1 } = ouvrir(initiatives2027())
     expect(n1.enveloppe).toBeNull()
     expect(n1.portefeuilles.map((p) => p.enveloppe)).toEqual([null, null, null, null])
-    expect(n1.portefeuilles.map((p) => [p.portefeuille, p.tj])).toEqual(e.portefeuilles.map((p) => [p.portefeuille, p.tj]))
+    expect(n1.portefeuilles.map((p) => p.portefeuille)).toEqual(e.portefeuilles.map((p) => p.portefeuille))
     expect(n1.fraisStructure).toBe(1_500_000)
-    expect(n1.tjInterne).toBe(e.tjInterne)
+    // Plus de TJ recopié : N+1 naît sans photo et hérite du Paramétrage.
+    expect(n1.tjmFige).toBeNull()
+    expect(Object.keys(parametresRecopies(e))).not.toContain('tjInterne')
     expect(n1.transverses).toEqual(e.transverses)
     expect(parametresRecopies(e).portefeuilles).toHaveLength(4)
   })
@@ -60,7 +63,7 @@ describe('RG-PAS-03 : run existant', () => {
     expect(runExistantSuivant(e, lignesHorizon(e, inis)).runExistantSuivant).toBe(0)
   })
   it('run existant nul : reconduit 0', () => {
-    const sans = Exercice.parse({ ...e, runExistant: null })
+    const sans = calcul(Exercice.parse({ ...sansTjm(e), runExistant: null }), e.tjm)
     expect(runExistantSuivant(sans, lignesHorizon(sans)).reconduit).toBe(0)
   })
 })
@@ -78,13 +81,13 @@ describe('RG-PAS-04, 05 et 07 : INI-009 étalée à 584 puis engagée', () => {
     expect(m.etalee).toBe(true)
   })
   it('l’étalement de 2027 n’agit pas encore vu de 2026 (comportement de F06 conservé)', () => {
-    const e26 = Exercice.parse({ ...e, id: 'EXE-2026', annee: 2026 })
-    const m = montantsInitiative(inis.find((i) => i.id === 'INI-009') as Initiative, contexteMontants(e26, 'data'))
-    const sans = montantsInitiative({ ...(inis.find((i) => i.id === 'INI-009') as Initiative), etalement: null }, contexteMontants(e26, 'data'))
+    const e26 = calcul(Exercice.parse({ ...sansTjm(e), id: 'EXE-2026', annee: 2026 }), e.tjm)
+    const m = montantsInitiative(inis.find((i) => i.id === 'INI-009') as Initiative, contexteMontants(e26, 'data', null))
+    const sans = montantsInitiative({ ...(inis.find((i) => i.id === 'INI-009') as Initiative), etalement: null }, contexteMontants(e26, 'data', null))
     expect(m.phasage).toEqual(sans.phasage)
   })
   it('vue de 2027 inchangée : build 584, report 146', () => {
-    const m = montantsInitiative(inis.find((i) => i.id === 'INI-009') as Initiative, contexteMontants(e, 'data'))
+    const m = montantsInitiative(inis.find((i) => i.id === 'INI-009') as Initiative, contexteMontants(e, 'data', null))
     expect([m.buildExercice, m.report]).toEqual([584_000, 146_000])
   })
   it('INI-009 non étalée, engagée : rien à reconduire, hors exercice en 2028', () => {
@@ -104,9 +107,9 @@ describe('RG-PAS-04, 05 et 07 : INI-009 étalée à 584 puis engagée', () => {
     expect(horsExercice(i2.m, i2.ctx.trimestres)).toBe(false)
   })
   it('exercice ouvert sans passage : les runs antérieurs comptent comme avant, reliquats 895 inchangés (F01)', () => {
-    const l = initiatives2027().map((i) => ({ ...montantsInitiative(i, contexteMontants(e, i.portefeuille)), portefeuille: i.portefeuille }))
+    const l = initiatives2027().map((i) => ({ ...montantsInitiative(i, contexteMontants(e, i.portefeuille, i.equipe)), portefeuille: i.portefeuille }))
     expect(reliquatsEngages(l).total).toBe(895_000)
-    expect(contexteMontants(e, 'data').runAnterieurAuGlobal).toBeUndefined()
+    expect(contexteMontants(e, 'data', null).runAnterieurAuGlobal).toBeUndefined()
   })
 })
 
@@ -166,16 +169,16 @@ describe('propriétés de la reconduction (300 campagnes tirées au sort)', () =
           dateSouhaitee: trimestreDe(2027 * 4 + debut), dureeTrimestres: duree, demarrage: trimestreDe(2027 * 4 + debut),
         }) as Initiative
         if (!etale) return i
-        const m = montantsInitiative(i, contexteMontants(e, 'digital'))
+        const m = montantsInitiative(i, contexteMontants(e, 'digital', null))
         return m.plafondBuildExercice > 2 ? { ...i, etalement: { exercice: 'EXE-2027' as never, build: Math.round(m.plafondBuildExercice / 2) } } : i
       })
       const lignes: LigneHorizon[] = lignesHorizon(e, inis)
       const passage = passageExercice(e, null, lignes, false)
-      const n1 = Exercice.parse({ titre: 'B', ...communs, ...exerciceSuivantACreer(e, passage) })
+      const n1 = calcul(Exercice.parse({ titre: 'B', ...communs, ...exerciceSuivantACreer(e, passage) }), e.tjm)
       const basculees = new Set(passage.run.bascule.map((b) => b.initiative))
       for (const i of inis) {
-        const m27 = montantsInitiative(i, contexteMontants(e, 'digital'))
-        const m28 = montantsInitiative(i, contexteMontants(n1, 'digital'))
+        const m27 = montantsInitiative(i, contexteMontants(e, 'digital', null))
+        const m28 = montantsInitiative(i, contexteMontants(n1, 'digital', null))
         // le coût se retrouve : antérieur + exercice + report = alloué, dans les deux exercices
         expect(m27.partAnterieure + m27.buildExercice + m27.report).toBeCloseTo(m27.coutTotalAlloue, 4)
         expect(m28.partAnterieure + m28.buildExercice + m28.report).toBeCloseTo(m28.coutTotalAlloue, 4)

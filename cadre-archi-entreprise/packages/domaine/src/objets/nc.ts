@@ -5,7 +5,7 @@ import { champsCommuns, PersonneDesignee } from './commun.ts'
 
 export const StatutNc = z.enum(['ouverte', 'acceptee', 'en_remediation', 'levee'])
 export const GraviteNc = z.enum(['mineure', 'moyenne', 'majeure'])
-export const SourceNc = z.enum(['instruction', 'audit', 'evaluation', 'comite_mep'])
+export const SourceNc = z.enum(['instruction', 'audit', 'evaluation', 'notation', 'comite_mep'])
 
 export const Nc = z.strictObject({
   id: NcId,

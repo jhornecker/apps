@@ -17,11 +17,14 @@ describe('faux serveur : écran Applications', () => {
     expect(fiche.sortants.some((x) => x.lien.type === 'sert')).toBe(true)
   })
 
-  it('chaque onglet a de quoi s’afficher : notation, évaluations, commentaires, documents, historique', async () => {
+  it('chaque onglet a de quoi s’afficher : notation, adéquation technique, commentaires, documents, historique', async () => {
     const s = creerFauxServeur()
     const notation = await s.fetcher<{ notation: { criteres: { dette: { valeur: string } | null } } }>('/api/applications/APP-001/notation/onglet')
     expect(notation.notation.criteres.dette?.valeur).toBe('forte')
-    expect((await s.fetcher<{ evaluations: unknown[] }>('/api/applications/APP-002/evaluations/onglet')).evaluations).toHaveLength(1)
+    const technique = await s.fetcher<{ graphe: { valide: boolean; graphe: { elements: unknown[]; valideLe: string | null } }; conformite: { comptes: { nonConforme: number } } }>('/api/applications/APP-002/adequation/technique')
+    expect(technique.graphe.graphe.elements).toHaveLength(6)
+    expect(technique.graphe.valide).toBe(true)
+    expect(technique.conformite.comptes.nonConforme).toBe(1)
     const fiche = await s.fetcher<{ objet: { commentaires: unknown[]; piecesJointes: { chemin: string }[] } }>('/api/objets/APP-001')
     expect(fiche.objet.commentaires).toHaveLength(1)
     expect(fiche.objet.piecesJointes).toHaveLength(1)

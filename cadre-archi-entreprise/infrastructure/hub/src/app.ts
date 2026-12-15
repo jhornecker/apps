@@ -168,7 +168,9 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
     let claims
     try {
       claims = await deps.oidc.echanger({ urlRetour: new URL(`${config.urlPublique.replace(/\/+$/, '')}${req.url}`), state: pre.state, nonce: pre.nonce, verificateur: pre.verificateur })
-    } catch {
+    } catch (e) {
+      // Cause dans le journal (nom et message d'erreur seulement : jamais le code, le state ni le cookie).
+      req.log.warn({ cause: e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 300) : 'inconnue' }, 'échange OIDC refusé')
       return refuse(400, 'Connexion impossible', 'Le fournisseur d\'identité n\'a pas validé la connexion.')
     }
     if (!estOperateur(claims, config.oidc)) {
@@ -184,6 +186,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   // ---- Garde : tout le reste exige une session d'opérateur ----
   app.addHook('onRequest', async (req, reponse) => {
     const chemin = req.url.split('?')[0] ?? ''
+    if (chemin === '/favicon.ico') return reponse.code(204).send()
     if (chemin === '/hub.css' || chemin === '/hub.js' || chemin === '/sante' || chemin.startsWith('/connexion') || chemin.startsWith('/api/')) return
     let s = ouvrirSession(req.cookies[nomCookie], config.cleSession, Math.floor(maintenant().getTime() / 1000))
     if (s === undefined && dev) {
@@ -295,10 +298,17 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
       return formulaire(req, reponse, saisie)
     }
     if (saisie.act === 'ajouter') return formulaire(req, reponse, saisie)
+    req.log.info({ etape: 'creation.recue', client: saisie.valeurs.code, pilote: saisie.valeurs.pilote, appli: saisie.valeurs.appli }, 'création : formulaire reçu, validation')
     const verdict = await valider(config, saisie)
-    if (!verdict.ok) return formulaire(req, reponse, saisie, verdict.erreurs, 422)
+    if (!verdict.ok) {
+      req.log.warn({ etape: 'creation.validation', client: saisie.valeurs.code, champsEnErreur: Object.keys(verdict.erreurs.champs), general: verdict.erreurs.general }, 'création : formulaire refusé')
+      return formulaire(req, reponse, saisie, verdict.erreurs, 422)
+    }
     let { d, fiche, secrets } = verdict
     const code = d.code
+    const t0 = Date.now()
+    const etape = (nom: string, detail: string): void => req.log.info({ etape: `creation.${nom}`, client: code, depuisDebutMs: Date.now() - t0 }, `création ${code} : ${detail}`)
+    etape('validee', `formulaire valide, pilote ${d.pilote ?? 'compose'}, mode ${verdict.auto !== undefined ? 'appli Entra créée par le hub' : 'application existante'}`)
     // Un seul envoi à la fois par code (double clic, deux onglets) : sinon deux applications Entra pour un même client.
     if (creationsEnCours.has(code)) return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: [`La création du client ${code} est déjà en cours : patientez, puis ouvrez la liste des clients.`] }, 409)
     creationsEnCours.add(code)
@@ -322,6 +332,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
           await tracer(s, code, 'appli_echec', 'Vérification du premier architecte impossible')
           return echecEntra(e, true)
         }
+        etape('entra.debut', 'création de l\'application Entra')
         try {
           cree = await applications.creerApplication({ code, nom: auto.nom, url: auto.url })
         } catch (e) {
@@ -330,6 +341,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
           return echecEntra(e, true)
         }
         const appId = cree.appId
+        etape('entra.creee', `application Entra ${appId} créée`)
         await tracer(s, code, 'appli_creee', `Application ${appId} créée (secret chiffré aussitôt, expire le ${cree.secretExpire.slice(0, 10)})`)
         try {
           await applications.attribuerPremierArchitecte({ code, appId, adresse: auto.premierArchitecte })
@@ -347,24 +359,35 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
 
       // Tout ou rien (RG-APP-06) : si le chiffrement ou l'écriture échoue, l'application créée est supprimée.
       let chiffre: string
+      etape('chiffrement.debut', 'chiffrement des secrets (sops)')
       try {
         chiffre = await chiffrer(config.racine, code, secrets, executeur)
-      } catch {
+        etape('chiffrement.ok', 'secrets chiffrés')
+      } catch (e) {
+        // Le message de sops (stderr) ne contient jamais le clair : il passe par l'entrée standard.
+        req.log.error({ cause: e instanceof Error ? e.message.slice(0, 500) : 'inconnue' }, 'chiffrement des secrets en échec')
         if (cree !== undefined) await compenser(s, code, cree)
         return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Chiffrement des secrets impossible (sops ou .sops.yaml) : rien n\'a été écrit.'] }, 500)
       }
       try {
+        etape('registre.debut', `écriture dans le registre ${config.racine}/clients/${code}`)
         await ecrireFiche(config.racine, code, fiche)
+        etape('registre.fiche', 'client.yaml écrit')
         await ecrireSecretsChiffres(config.racine, code, chiffre)
+        etape('registre.secrets', 'secrets.enc.yaml écrit')
         if (cree !== undefined && auto !== undefined) {
           await ecrireAppliEntra(config.racine, code, { appId: cree.appId, objectId: cree.objectId, nom: cree.nom, creeeLe: maintenant().toISOString(), secretExpire: cree.secretExpire, premierArchitecte: auto.premierArchitecte, creeeParHub: true })
         }
+        etape('demande.debut', 'dépôt de la demande « creer » et réveil du spawner')
         await demander(s, code, 'creer')
-      } catch {
+        etape('demande.ok', 'demande déposée, spawner réveillé')
+      } catch (e) {
+        req.log.error({ etape: 'creation.registre.echec', client: code, cause: e instanceof Error ? `${e.name} : ${e.message.slice(0, 500)}` : 'inconnue' }, `création ${code} : écriture du registre ou dépôt de la demande en échec`)
         await retirerFiche(config.racine, code).catch(() => undefined)
         if (cree !== undefined) await compenser(s, code, cree)
         return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Écriture dans le registre impossible : rien n\'a été créé.'] }, 500)
       }
+      etape('terminee', 'création terminée, redirection vers la fiche')
       await tracer(s, code, 'creation', `Version ${d.version}, ${d.pilote === 'kubernetes' ? 'Kubernetes' : d.pilote === 'ecs' ? 'AWS ECS Fargate' : 'VM compose'}, données de départ : ${d.donnees_depart}`)
       return reponse.redirect(cree !== undefined ? `/clients/${code}?appli=creee` : `/clients/${code}?demande=creer`)
     } finally {
@@ -427,8 +450,21 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
       return reponse.redirect(`/clients/${c.code}?demande=${a}`)
     })
   }
+  // Le hub ne peut pas lire le consentement dans Entra : l'opérateur le déclare, et la fiche l'affiche « donné ».
+  app.post<{ Params: { code: string } }>('/clients/:code/consentement', async (req, reponse) => {
+    const s = session(req)
+    const c = await charger(req.params.code)
+    if (c === undefined) return introuvable(req, reponse)
+    const appli = await lireAppliEntra(config.racine, c.code)
+    if (appli === undefined) return introuvable(req, reponse)
+    await ecrireAppliEntra(config.racine, c.code, { ...appli, consentementLe: maintenant().toISOString() })
+    await tracer(s, c.code, 'consentement', `Consentement administrateur déclaré donné pour l'application ${appli.appId}`)
+    return reponse.redirect(`/clients/${c.code}`)
+  })
+
   action('arreter', 'arreter', 'arret', 'Demande déposée')
   action('demarrer', 'demarrer', 'demarrage', 'Demande déposée')
+  action('appliquer', 'appliquer', 'application', 'Demande déposée (application ou nouvel essai du déploiement)')
   action('sauvegarder', 'sauvegarder', 'sauvegarde', 'Demande déposée (sauvegarde du référentiel)')
 
   app.post<{ Params: { code: string } }>('/clients/:code/mettre-a-jour', async (req, reponse) => {
@@ -612,7 +648,9 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   app.setErrorHandler((erreur: Error & { statusCode?: number }, req, reponse) => {
     const statut = typeof erreur.statusCode === 'number' && erreur.statusCode >= 400 && erreur.statusCode < 500 ? erreur.statusCode : 500
     if (req.url.startsWith('/api/')) return erreurJson(reponse, statut, statut === 500 ? 'erreur_interne' : 'requete_invalide', statut === 500 ? 'Erreur interne.' : 'Requête invalide.')
-    req.log.error({ err: { type: erreur.name, statut } }, 'erreur de traitement')
+    // Nom, code système (EACCES, ENOENT…) et début du message : utile pour lire une panne, sans cookie ni jeton.
+    const code = (erreur as { code?: unknown }).code
+    req.log.error({ err: { type: erreur.name, statut, ...(typeof code === 'string' ? { code } : {}), message: String(erreur.message).slice(0, 300) } }, 'erreur de traitement')
     return erreurPage(req, reponse, statut, statut === 500 ? 'Erreur interne' : 'Requête invalide', statut === 500 ? 'Une erreur est survenue ; rien de sensible n\'est affiché ici.' : 'La requête n\'a pas pu être lue.')
   })
 

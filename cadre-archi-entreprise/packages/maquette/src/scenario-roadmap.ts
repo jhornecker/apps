@@ -1,5 +1,6 @@
 import type { creerRouteur } from './routeur.ts'
 import type { HorlogeMaquette } from './horloge.ts'
+import { designeeMaquette } from './donnees-utilisateurs.ts'
 
 /**
  * Ce que les seeds ne portent pas et que l'écran Roadmap montre : des initiatives des quatre portefeuilles étalées de 2027 à 2028, des lots datés ou « à la
@@ -21,7 +22,7 @@ export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaq
   }
   /** Crée une initiative rattachée à un portefeuille, la prioritise, la date (démarrage et durée) et rend son identifiant. */
   const initiative = async (corps: Record<string, unknown>, priorite: string, demarrage: string | null, dureeTrimestres: number | null): Promise<string> => {
-    const { id } = (await appeler('creerInitiative', corps)) as { id: string }
+    const { id } = (await appeler('creerInitiative', { ...corps, porteur: designeeMaquette(corps['porteur']) })) as { id: string }
     await appeler('definirPriorite', { id, priorite })
     if (demarrage !== null) await appeler('definirDemarrage', { id, demarrage, ...(dureeTrimestres === null ? {} : { dureeTrimestres }) })
     return id

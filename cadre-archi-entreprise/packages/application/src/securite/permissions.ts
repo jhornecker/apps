@@ -51,6 +51,9 @@ export const PERMISSIONS = {
   restaurerVersion: ARCHITECTE,
   // Réversibilité (L4-E06, RG-TRV-02) : l'export complet est réservé aux administrateurs ; le projet n'a pas ce rôle, l'administration est celle de l'architecte
   exporterReferentiel: ARCHITECTE,
+  // Chargement d'un jeu de données (LLD chargement-jeu-donnees) : remplace tout le référentiel, architecte seul (aperçu compris)
+  analyserJeuDonnees: ARCHITECTE,
+  chargerJeuDonnees: ARCHITECTE,
   // Observabilité (L5-E02) : la page de santé est réservée à l'administrateur, c'est-à-dire l'architecte (même hypothèse que l'export)
   lireSante: ARCHITECTE,
   // Licence (L6-E01) : le comptage des contributeurs est réservé à l'administrateur (l'architecte), comme l'export et la santé
@@ -86,6 +89,12 @@ export const PERMISSIONS = {
   creerPortefeuille: ARCHITECTE,
   modifierPortefeuille: ARCHITECTE,
   alertesInitiative: TOUS,
+  // TJM interne et externe du Paramétrage (UX-E34) : lecture et valorisation ouvertes, saisie réservée à l'architecte
+  lireTjm: TOUS,
+  valoriserCharge: TOUS,
+  definirTjmGlobal: ARCHITECTE,
+  definirTjmPortefeuille: ARCHITECTE,
+  definirTjmEquipe: ARCHITECTE,
   // Référentiel des équipes : l'architecte déclare (comme les portefeuilles), l'architecte et le porteur (sur ses initiatives) affectent (comme les lots) ; lecture ouverte
   lireEquipes: TOUS,
   lireEcartEquipes: TOUS,
@@ -136,13 +145,21 @@ export const PERMISSIONS = {
   lireExercice: TOUS,
   creerExercice: ARCHITECTE_DECIDEUR,
   definirParametresExercice: ARCHITECTE_DECIDEUR,
+  // UX-E34 : libère un exercice figé par la conversion (il hérite des TJM du Paramétrage), architecte seul (LLD § 7, EPIC UX-E34), plus strict que les paramètres de l'exercice.
+  heriterTjmExercice: ARCHITECTE,
   definirParametresPortefeuilleExercice: ARCHITECTE_DECIDEUR,
   definirFonctionTransverse: ARCHITECTE_DECIDEUR,
   lireMontantsInitiative: TOUS,
+  // UX-E33-F01 : les totaux d'une initiative calculés par le serveur (mêmes droits que ses montants) ; F02 : la synthèse budgétaire d'un portefeuille (la partie budget exige l'extension).
+  lireTotauxInitiative: TOUS,
+  lireSynthesePortefeuilles: TOUS,
   listerMontantsExercice: TOUS,
   definirSousEnveloppes: ARCHITECTE_PORTEUR,
   definirRunInitiative: ARCHITECTE_PORTEUR,
   definirDemarrage: ARCHITECTE_PORTEUR,
+  // Calendrier de l'initiative (UX-E20-F06) : mêmes droits que `definirDemarrage` ; l'aperçu est une lecture de la fiche
+  definirCalendrier: ARCHITECTE_PORTEUR,
+  apercuCalendrier: TOUS,
   definirTransversesInitiative: ARCHITECTE_PORTEUR,
   definirStatutBudget: ARCHITECTE_DECIDEUR,
   // Étaler, ajuster et prévisualiser (UX-E04-F06, L6) : des arbitrages, donc architecte et décideur ; l'aperçu est une lecture. Fiche d'arbitrage (F07) : lecture ouverte,
@@ -158,6 +175,7 @@ export const PERMISSIONS = {
   reviserResteAFaire: SAUF_LECTEUR,
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
+  lireSyntheseExercice: TOUS,
   lireSyntheseCampagne: TOUS,
   previsualiserCloture: TOUS,
   previsualiserOuvertureCampagne: TOUS,
@@ -220,23 +238,52 @@ export const PERMISSIONS = {
   genererNoteArbitrage: ARCHITECTE,
   // Validation (L4-E10) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) renseignent, demandent un avis et valident la complexité ; l'architecte propose une porte
   lireValidation: TOUS,
-  planifierPorte: ARCHITECTE_PORTEUR,
-  renseignerAttendu: ARCHITECTE_PORTEUR,
+  // Revues d'engagement (UX-E21-R4). Le porteur n'agit que sur ses initiatives (contrôlé dans le use case).
+  preparerRevue: ARCHITECTE_PORTEUR,
+  modifierRevue: ARCHITECTE_PORTEUR,
+  retirerRevue: ARCHITECTE_PORTEUR,
+  renseignerAttenduRevue: ARCHITECTE_PORTEUR,
+  forcerAttendu: ARCHITECTE,
+  demanderAvisArchitectureRevue: ARCHITECTE_PORTEUR,
+  proposerDecisionRevue: ARCHITECTE,
+  definirOptionsDecision: ARCHITECTE_PORTEUR,
+  definirDocumentDecision: ARCHITECTE_PORTEUR,
+  rendreDecisionRevue: DECIDEUR,
+  // UX-E35 § 4.7 : rouvrir une porte tranchée crée seulement une décision en brouillon ; la décision en vigueur ne change qu'au rendu de la nouvelle.
+  rouvrirPorte: ARCHITECTE_DECIDEUR,
+  lireRevues: TOUS,
+  lireDecisionRevue: TOUS,
   proposerComplexite: ARCHITECTE_PORTEUR,
   validerComplexite: ARCHITECTE_PORTEUR,
-  demanderAvisArchitecture: ARCHITECTE_PORTEUR,
-  proposerPorte: ARCHITECTE,
   marquerInitiativeLivree: ARCHITECTE,
-  // Dossier de porte (L4-E10-F03) : pptx rédigé par l'assistant en brouillon ; l'architecte et le porteur (sur ses initiatives)
-  preparerDossierPorte: ARCHITECTE_PORTEUR,
+  // Dossier d'une revue d'engagement (UX-E21-R5) : pptx d'une porte A, deck de la porte B ou dossier d'une revue intermédiaire ; l'architecte et le porteur (sur ses initiatives)
+  preparerDossierRevue: ARCHITECTE_PORTEUR,
   // ADR
   redigerBrouillonDecision: ARCHITECTE,
-  soumettreDecision: ARCHITECTE,
+  soumettreDecision: ARCHITECTE_PORTEUR,
   inscrireAdrARevue: ARCHITECTE,
   desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
+  // UX-E29 : le décideur rend ; l'animateur de la séance (architecte) rend au nom du décideur, en séance seulement (contrôlé dans le use case).
+  rendreDecision: ARCHITECTE_DECIDEUR,
+  comprendreOptionDecision: ARCHITECTE_DECIDEUR,
+  proposerOptionsDecision: ARCHITECTE_DECIDEUR,
+  proposerSuitesDecision: ARCHITECTE_DECIDEUR,
+  lireActionDecision: ARCHITECTE_DECIDEUR,
+  demarrerSeance: ARCHITECTE,
+  reglerPointSeance: ARCHITECTE,
+  // UX-E35 : inscrire une décision à une séance et replanifier un point (comme `validerOrdreDuJour` : architecte).
+  inscrireDecision: ARCHITECTE,
+  replanifierPoint: ARCHITECTE,
+  // UX-E35 : dossier présenté d'une décision, déposé par l'architecte ou le porteur (décision de revue de SON initiative, contrôlé dans le use case) ; téléchargé par qui lit la décision.
+  deposerDossierPresente: ARCHITECTE_PORTEUR,
+  telechargerDossierPresente: TOUS,
+  // UX-E35 : l'assistant propose des scénarios (rien n'est écrit) ; porteur sur SON initiative, contrôlé dans le use case.
+  proposerScenariosDossier: ARCHITECTE_PORTEUR,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
+  lireGesteDecision: TOUS,
+  lireSeanceGeste: TOUS,
   remplacerAdr: ARCHITECTE,
   proposerArbitrage: ARCHITECTE,
   // Sorties pptx (sans IA)
@@ -245,11 +292,18 @@ export const PERMISSIONS = {
   // Schémas C1 et C2 (L2-E04) : l'assistant propose la structure, l'architecte génère et régénère ; la lecture est ouverte
   genererSchema: ARCHITECTE,
   regenererSchema: ARCHITECTE,
+  // Éditeur de graphe C1/C2 (UX-E22) : enregistrer la face actuelle ou cible, retirer la cible
+  enregistrerSchema: ARCHITECTE,
+  retirerCibleSchema: ARCHITECTE,
+  // Mise en page par l'IA : propose des positions, n'écrit rien
+  proposerMiseEnPageSchema: ARCHITECTE,
+  reconstruireSchemaDepuisFichier: ARCHITECTE,
   lireSchema: TOUS,
   // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
   genererDossier: ARCHITECTE,
   // IA embarquée : propose, ne décide pas
   qualifierDepuisEdb: ARCHITECTE_PORTEUR,
+  proposerQualification: ARCHITECTE_PORTEUR,
   genererBrouillonAdr: ARCHITECTE,
   // Référentiel
   creerRegle: ARCHITECTE,
@@ -273,6 +327,28 @@ export const PERMISSIONS = {
   retenirNotes: ARCHITECTE,
   // Onglet Notation (UX-E10-L4, audit M2) : toute la saisie de l'onglet en une écriture
   noterApplication: ARCHITECTE,
+  // Onglets d'adéquation de la fiche (UX-E19-F02) : l'architecte écrit, un onglet à la fois
+  noterAdequationFonctionnelle: ARCHITECTE,
+  noterAdequationTechnique: ARCHITECTE,
+  marquerAdequationRevue: ARCHITECTE,
+  modifierGrapheApplication: ARCHITECTE,
+  importerGrapheMarkdownApplication: ARCHITECTE,
+  trancherContradictionApplication: ARCHITECTE,
+  validerGrapheApplication: ARCHITECTE,
+  // Schéma C1 / C2 propre à l'application (UX-E22-F08) : même droit que le graphe de l'application
+  enregistrerSchemaApplication: ARCHITECTE,
+  proposerMiseEnPageSchemaApplication: ARCHITECTE,
+  reconstruireSchemaApplicationDepuisFichier: ARCHITECTE,
+  ouvrirNcDepuisVerdict: ARCHITECTE,
+  proposerVerdictsApplication: ARCHITECTE,
+  retenirVerdictsProposesApplication: ARCHITECTE,
+  ecarterVerdictProposeApplication: ARCHITECTE,
+  exporterSchemaApplication: TOUS,
+  lireSyntheseAdequation: TOUS,
+  lireAdequationFonctionnelle: TOUS,
+  lireAdequationTechnique: TOUS,
+  apercuAdequationFonctionnelle: TOUS,
+  apercuAdequationTechnique: TOUS,
   marquerNotationRevue: ARCHITECTE,
   lireSeuilsNotation: TOUS,
   modifierSeuilsNotation: ARCHITECTE,
@@ -298,7 +374,6 @@ export const PERMISSIONS = {
   lireSynchronisationTechnologies: TOUS,
   // Écrans du lot UX-E10-L5 (F10, F11, seuils) : lectures ; les gestes d'écriture sont annoncés par rôle.
   lireEcranTechnologies: TOUS,
-  lireOngletEvaluations: TOUS,
   lireEcranSeuils: TOUS,
   apercuSeuilsNotation: TOUS,
   // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)
@@ -316,6 +391,7 @@ export const PERMISSIONS = {
   fusionnerObjetImporte: ARCHITECTE,
   // Chat assistant (L3-E01) : tout rôle reconnu converse ; les outils et les commandes de création appliquent leurs propres rôles
   lireEtatChat: TOUS,
+  decrireTypeSaisie: TOUS,
   creerConversation: TOUS,
   listerConversations: TOUS,
   lireConversation: TOUS,
@@ -333,6 +409,9 @@ export const PERMISSIONS = {
   modifierProposition: ARCHITECTE_PORTEUR,
   // Modification d'un objet par consigne (UX-E13-L1) : l'union des rôles des commandes de `COMMANDES_SAISIE` (test d'égalité) ; chaque commande contrôle ensuite le sien
   proposerModification: SAUF_LECTEUR,
+  /** UX-E18-F08 : propose une commande du catalogue ; la commande contrôle elle-même le rôle (vérifié avant la carte, puis à la confirmation). */
+  proposerCommande: SAUF_LECTEUR,
+  confirmerCommande: SAUF_LECTEUR,
   /** Offre de l'outil `remplir_depuis_source` (UX-E13-L3) ; chaque valeur est ensuite gardée par la commande qui l'écrit. */
   remplirDepuisSource: SAUF_LECTEUR,
   confirmerModification: SAUF_LECTEUR,
@@ -380,7 +459,9 @@ export const PERMISSIONS = {
   lireFournisseursTranscription: ARCHITECTE,
   // Issues et actions proposées par l'assistant : l'architecte propose et valide, le décideur applique les issues (deciderAdr)
   proposerIssuesDepuisTranscription: ARCHITECTE,
+  proposerDepuisTranscription: ARCHITECTE,
   validerPropositionsRevue: ARCHITECTE,
+  retenirCompteRendu: ARCHITECTE,
   appliquerIssuesRetenues: DECIDEUR,
   lirePropositionsRevue: ARCHITECTE_DECIDEUR,
   // Passages de la transcription importés en commentaires des objets de la revue (L2-E05-F03)
@@ -405,28 +486,10 @@ export const PERMISSIONS = {
   ouvrirNcComite: RESP_PROD,
   leverNcComite: RESP_PROD,
   // Note d'architecture et évaluation datée (UX-E10-L3) : l'architecte écrit, tout rôle lit
-  noterArchitecture: ARCHITECTE,
-  evaluerFamilles: ARCHITECTE,
-  lireNoteArchitecture: TOUS,
-  lancerEvaluation: ARCHITECTE,
-  modifierGraphe: ARCHITECTE,
-  importerGrapheMarkdown: ARCHITECTE,
-  trancherContradiction: ARCHITECTE,
-  validerGraphe: ARCHITECTE,
-  enregistrerVerdict: ARCHITECTE,
-  creerNcDepuisEvaluation: ARCHITECTE,
-  redigerAdrEvaluation: ARCHITECTE,
-  validerEvaluation: ARCHITECTE,
-  lireEvaluation: TOUS,
-  listerEvaluations: TOUS,
-  telechargerSchemaEvaluation: TOUS,
   // Assistant et import xlsx de la notation (UX-E10-L6) : à la demande, architecte ; l'export suit les droits de lecture
   demanderPropositionsNotation: ARCHITECTE,
   retenirPropositionsNotation: ARCHITECTE,
   ecarterPropositionNotation: ARCHITECTE,
-  proposerVerdicts: ARCHITECTE,
-  retenirVerdictsProposes: ARCHITECTE,
-  ecarterVerdictPropose: ARCHITECTE,
   exporterNotationParc: TOUS,
   previsualiserImportNotation: ARCHITECTE,
   appliquerImportNotation: ARCHITECTE,
@@ -466,6 +529,20 @@ export const PERMISSIONS = {
   // Incorporer, écarter, remettre à l'étude : l'architecte et la gouvernance partout, le porteur dans son périmètre (Q3, contrôlé dans le use case).
   incorporerIdee: SAUF_LECTEUR,
   ecarterIdee: SAUF_LECTEUR,
+  // Rapprochement (UX-E24, LLD rapprochement-doublons § 4) : les lectures sont du pot commun ; les commandes laissent entrer tout rôle sauf lecteur, le rôle fin (architecte,
+  // gouvernance, porteur dans son périmètre) est contrôlé dans le use case.
+  ideesProchesDuTexte: AUTHENTIFIES,
+  rapprochementIdee: AUTHENTIFIES,
+  separerIdees: SAUF_LECTEUR,
+  lierIdees: SAUF_LECTEUR,
+  fusionnerIdees: SAUF_LECTEUR,
+  annulerFusionIdee: SAUF_LECTEUR,
+  // Rapprochement des initiatives (UX-E24, LLD § 4.3) : l'architecte et la gouvernance, lecture et commandes.
+  doublonsInitiatives: ARCHITECTE_DECIDEUR,
+  separerInitiatives: ARCHITECTE_DECIDEUR,
+  lierInitiatives: ARCHITECTE_DECIDEUR,
+  fusionnerInitiatives: ARCHITECTE_DECIDEUR,
+  annulerFusionInitiative: ARCHITECTE_DECIDEUR,
   remettreALEtude: SAUF_LECTEUR,
   // Ménage et durée de vie (I5, LLD § 5 bis) : l'architecte seulement (c'est lui l'administration de Cadre). `expirerIdees` est le passage quotidien du planificateur (identité `systeme`).
   archiverIdees: ARCHITECTE,
@@ -474,6 +551,18 @@ export const PERMISSIONS = {
   expirerIdees: ARCHITECTE,
   lireParametrageIdees: ARCHITECTE,
   modifierParametrageIdees: ARCHITECTE,
+  // Données maîtres (UX-E23, LLD § 3.1) : lecture pour tout rôle reconnu, écriture par l'architecte ; l'extension Architecture est exigée dans chaque use case.
+  listerDonneesMaitres: TOUS,
+  lireDonneeMaitre: TOUS,
+  creerDonneeMaitre: ARCHITECTE,
+  modifierDonneeMaitre: ARCHITECTE,
+  enregistrerCirculation: ARCHITECTE,
+  retirerCibleCirculation: ARCHITECTE,
+  proposerMiseEnPageCirculation: ARCHITECTE,
+  // Refaire la circulation depuis une image ou une diapositive : propose un graphe, n'écrit rien
+  reconstruireCirculationDepuisFichier: ARCHITECTE,
+  retirerDonneeMaitre: ARCHITECTE,
+  restaurerDonneeMaitre: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

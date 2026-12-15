@@ -1,6 +1,6 @@
 import {
   alertesDeLigne, CampagneId, controlerRetenue, CriteresGrilleCampagne, campagneDe, dependancesCampagneNonTenues, demarragesProposes, err, estDatee, estRetenueSurExercice, grilleCampagne, lireCampagneId,
-  naturePeriode, ok, ordreCampagnes, periodesAOuvrir, sansBudget, trimestresPeriode, atterrissageExercice, ventilationBlocAnnuelle, ventilationPeriode, type VentilationPeriode, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
+  naturePeriode, ok, ordreCampagnes, periodesAOuvrir, sansBudget, trimestresPeriode, atterrissageExercice, atterrissagePortefeuille, ventilationBlocAnnuelle, ventilationPeriode, type VentilationPeriode, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
   type LigneGrilleCalculee, type LignePeriode, type CadrePeriode, type LigneRetenue, type NatureCampagne, type PeriodeCampagne, type Priorite, type Result, type StatutBudget, type Trimestre,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -12,7 +12,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { arrondi, chargerCampagne, r, type CampagneChargee, type DepsCampagne } from './campagne.ts'
 import { gestesDeLigne } from './grille-arbitrage.ts'
-import { chargerPeriode } from './synthese-campagnes.ts'
+import { chargerPeriode, ventilationDeLAnnuelle } from './synthese-campagnes.ts'
 
 // Grille d'une campagne (UX-E04-F17, LLD `docs/lld/UX-E04-F17.md`) : l'étape « 1 · Arbitrer ». Groupes, poids de période, cumul, ligne de base, tri et droits
 // sont calculés ici (domaine `grilleCampagne`) ; le front range et met en forme.
@@ -69,6 +69,8 @@ export type BlocGrilleCampagne = {
   readonly base: number | null
   readonly retenu: number
   readonly ecart: number | null
+  /** Atterrissage annuel du portefeuille (arrondi au millier) et signal orange : l'écart au retenu est dans la base mais l'atterrissage la dépasse. Nul sans portefeuille ou sans enveloppe. */
+  readonly atterrissage: { readonly total: number; readonly ecart: number; readonly auDessus: boolean } | null
   /** Base, retenu et écart du portefeuille par nature (CAPEX / OPEX, arrondis au millier) ; nul pour un bloc sans portefeuille ou sans base. */
   readonly ventilation: VentilationPeriode | null
   readonly groupes: readonly { readonly groupe: GroupeGrilleCampagne; readonly lignes: readonly LigneGrilleCampagne[] }[]
@@ -89,6 +91,15 @@ export type GrilleCampagne = {
   /** Ligne finale « Disponible de l'exercice · atterrissage projeté » (RG-VAR-06). */
   readonly atterrissage: { readonly disponible: number | null; readonly total: number | null; readonly ecart: number | null }
   readonly options: { readonly demarrages: readonly Trimestre[] }
+}
+
+/** Signal orange du bloc : lu sur l'atterrissage du portefeuille (jamais recalculé côté écran) ; seulement pour un portefeuille avec enveloppe. */
+const atterrissageDuBloc = (cadre: CadrePeriode, lignes: readonly LignePeriode[], portefeuille: string | null, ecartBloc: number | null): BlocGrilleCampagne['atterrissage'] => {
+  if (portefeuille === null) return null
+  const a = atterrissagePortefeuille(cadre, lignes, portefeuille)
+  if (a.ecart === null) return null
+  const ecart = r(a.ecart), total = r(a.total)
+  return { total, ecart, auDessus: (ecartBloc ?? 0) <= 0 && ecart > 0 }
 }
 
 const FINALS: readonly string[] = ['cloturee', 'abandonnee']
@@ -216,15 +227,19 @@ export const lireGrilleCampagne =
       }]
     }
     const a = atterrissageExercice(cadre, lignesPeriode)
+    // Le « reste » de la ligne de base de l'annuelle est celui du bandeau (une même information, un seul calcul) : différence des valeurs arrondies au millier.
+    const resteBandeau = periode === 'annuelle' ? ventilationDeLAnnuelle(charge.valeur, cadre, lignesPeriode).reste : null
+    const resteAnnuel = resteBandeau === null || resteBandeau.total === null ? null : resteBandeau.etat === 'depasse' ? -resteBandeau.total : resteBandeau.total
     return ok({
       campagne: id, exercice: exercice.id, periode, nature: naturePeriode(periode), etat: c.etat, trimestres: trimestresPeriode(exercice, periode), criteres,
       blocs: blocs.map((b) => ({
         portefeuille: b.portefeuille, base: arrondi(b.base), retenu: r(b.retenu), ecart: arrondi(b.ecart),
+        atterrissage: atterrissageDuBloc(cadre, lignesPeriode, b.portefeuille, b.ecart),
         ventilation: b.portefeuille === null ? null
           : periode === 'annuelle' ? ventilationBlocAnnuelle(cadre, lignesPeriode, b.portefeuille, exercice.ventilation)
             : ventilationPeriode(cadre, lignesPeriode, periode, exercice.ventilation, b.portefeuille),
         groupes: b.groupes.map((g) => ({ groupe: g.groupe, lignes: g.lignes.flatMap((x) => ligne(g.groupe, x)) })),
-        ligneBase: b.ligneBase === null ? null : { avant: b.ligneBase.avant, reste: arrondi(b.ligneBase.reste) },
+        ligneBase: b.ligneBase === null ? null : { avant: b.ligneBase.avant, reste: b.portefeuille === null && resteAnnuel !== null && b.ligneBase.reste !== null ? resteAnnuel : arrondi(b.ligneBase.reste) },
       })),
       sansBudget: sansBudget(retenues, periode === 'annuelle' ? null : c.portefeuilles),
       atterrissage: { disponible: arrondi(a.disponible), total: arrondi(a.total), ecart: arrondi(a.ecart) },

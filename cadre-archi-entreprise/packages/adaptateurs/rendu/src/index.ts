@@ -1,6 +1,6 @@
 import { err, ok, type Result } from '@cadre/domaine'
 import { TYPES_SLIDE_OBJET } from '@cadre/application'
-import type { DonneesAdr, DonneesDeckPorteB, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
+import type { DonneesAdr, DonneesDeckPorteB, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, DiapositiveLue, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
 
 export const ADAPTATEUR = 'rendu' as const
 
@@ -37,6 +37,47 @@ const REGLES_MAX = 50
 const NARRATION_MAX = 6000
 const couper = (texte: string, max: number): string => (texte.length > max ? `${texte.slice(0, max - 1)}…` : texte)
 
+/** Plafond de la réponse du service de lecture. */
+const LECTURE_MAX = 40 * 1024 * 1024
+const RAISONS_LECTURE = ['pptx_illisible', 'diapositive_inconnue'] as const
+const SENS: readonly string[] = ['avant', 'deux', 'aucun']
+const LIAISONS: readonly string[] = ['accroche', 'proximite', 'aucune']
+const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const entier = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
+const texte = (v: unknown): v is string => typeof v === 'string'
+const liste = (v: unknown): unknown[] | undefined => (Array.isArray(v) ? v : undefined)
+
+/**
+ * Convertit la réponse du service (snake_case) en `DiapositiveLue` ; toute forme inattendue donne `undefined`. Les bornes (nombre de formes,
+ * longueurs, position) sont revérifiées par l'application, qui ne fait pas confiance à un contenu issu d'un fichier utilisateur.
+ */
+const diapositiveLue = (corps: unknown): DiapositiveLue | undefined => {
+  if (!estObjet(corps)) return undefined
+  const { largeur, hauteur, nombre_diapositives: nombre } = corps
+  const formes = liste(corps['formes'])
+  const connecteurs = liste(corps['connecteurs'])
+  const images = liste(corps['images'])
+  if (!entier(largeur) || !entier(hauteur) || !entier(nombre) || formes === undefined || connecteurs === undefined || images === undefined) return undefined
+  const boite = (o: Record<string, unknown>): boolean => entier(o['x']) && entier(o['y']) && entier(o['l']) && entier(o['h'])
+  const lues: DiapositiveLue = { largeur, hauteur, nombreDiapositives: nombre, formes: [], connecteurs: [], images: [] }
+  for (const f of formes) {
+    if (!estObjet(f) || !entier(f['id']) || !texte(f['texte']) || !texte(f['forme']) || !boite(f)) return undefined
+    ;(lues.formes as unknown[]).push({ id: f['id'], texte: f['texte'], forme: f['forme'], x: f['x'], y: f['y'], l: f['l'], h: f['h'] })
+  }
+  for (const c of connecteurs) {
+    const { depart, arrivee } = estObjet(c) ? c : {}
+    if (!estObjet(c) || !(depart === null || entier(depart)) || !(arrivee === null || entier(arrivee)) || !texte(c['texte'])) return undefined
+    const { sens, liaison_depart: liaisonDepart, liaison_arrivee: liaisonArrivee, texte_voisin: texteVoisin } = c
+    if (!SENS.includes(sens as string) || !LIAISONS.includes(liaisonDepart as string) || !LIAISONS.includes(liaisonArrivee as string) || !texte(texteVoisin)) return undefined
+    ;(lues.connecteurs as unknown[]).push({ depart, arrivee, texte: c['texte'], sens, liaisonDepart, liaisonArrivee, texteVoisin })
+  }
+  for (const i of images) {
+    if (!estObjet(i) || !texte(i['type']) || !texte(i['octets_base64']) || !boite(i)) return undefined
+    ;(lues.images as unknown[]).push({ type: i['type'], octets: new Uint8Array(Buffer.from(i['octets_base64'], 'base64')), x: i['x'], y: i['y'], l: i['l'], h: i['h'] })
+  }
+  return lues
+}
+
 /** Clés en snake_case, récursivement (les valeurs ne changent pas) : le contrat du service Python. */
 const versSnakeValeur = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(versSnakeValeur)
@@ -51,6 +92,16 @@ const adr = (a: DonneesAdr) => ({
   initiative: a.initiative === undefined ? null : couper(a.initiative, TITRE_MAX),
   contexte: couper(a.contexte, TEXTE_MAX), options: couper(a.options, TEXTE_MAX), decision: couper(a.decision, TEXTE_MAX), consequences: couper(a.consequences, TEXTE_MAX),
   regles_en_ecart: a.reglesEnEcart.slice(0, REGLES_MAX).map((r) => ({ id: r.id, titre: couper(r.titre, TITRE_MAX) })),
+})
+
+/** Revue intermédiaire du dossier (UX-E21-R5) : textes coupés aux bornes du service, listes bornées. */
+const revueRendue = (r: NonNullable<DonneesDossierPorte['revue']>) => ({
+  id: r.id, motif: r.motif, precision: r.precision === null ? null : couper(r.precision, 500), nature: r.nature,
+  lots: { tous: r.lots.tous, lots: r.lots.lots.slice(0, 100).map((l) => ({ id: l.id, titre: couper(l.titre, TITRE_MAX) })) },
+  volet: r.volet === null ? null : {
+    avant: { montant: r.volet.avant.montant, duree_trimestres: r.volet.avant.dureeTrimestres }, demande: { montant: r.volet.demande.montant, duree_trimestres: r.volet.demande.dureeTrimestres },
+    apres: { montant: r.volet.apres.montant, duree_trimestres: r.volet.apres.dureeTrimestres }, inchange: r.volet.inchange, decision: r.volet.decision,
+  },
 })
 
 /** Client HTTP du service de rendu Python. Aucune erreur ne porte l'URL ni le corps. */
@@ -108,6 +159,7 @@ export class RenduDocumentsHttp implements RenduDocuments {
       score: d.score,
       attendus: d.attendus.slice(0, 50).map((a) => ({ code: a.code, statut: a.statut, note: a.note === null ? null : couper(a.note, 2000) })),
       alertes: d.alertes.slice(0, 50), avis: d.avis,
+      ...(d.revue === undefined ? {} : { revue: revueRendue(d.revue) }),
     })
   }
 
@@ -167,6 +219,39 @@ export class RenduDocumentsHttp implements RenduDocuments {
       })),
       adrs: d.adrs.slice(0, LISTE_MAX).map(adr),
     })
+  }
+
+  /**
+   * Lit une diapositive (`POST /lecture/diapositive`) : le pptx part en base64, le service décrit sans rien dessiner. Réponse revalidée ici
+   * (le service est de confiance, pas son contenu : il vient d'un fichier utilisateur).
+   */
+  async lireDiapositive(d: { readonly pptx: Uint8Array; readonly diapositive: number }): Promise<Result<DiapositiveLue, ErreurRendu>> {
+    let reponse
+    try {
+      reponse = await this.#o.fetch(`${this.#o.url}/lecture/diapositive`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pptx_base64: Buffer.from(d.pptx).toString('base64'), diapositive: d.diapositive }),
+        signal: AbortSignal.timeout(this.#o.delaiMs),
+        redirect: 'error',
+      })
+    } catch {
+      return err({ code: 'rendu_indisponible' })
+    }
+    if (reponse.status === 502 || reponse.status === 503 || reponse.status === 504) return err({ code: 'rendu_indisponible' })
+    try {
+      const octets = new Uint8Array(await reponse.arrayBuffer())
+      if (octets.byteLength > LECTURE_MAX) return err({ code: 'rendu_refuse' })
+      const corps: unknown = JSON.parse(new TextDecoder().decode(octets))
+      if (!reponse.ok) {
+        const raison = estObjet(corps) ? RAISONS_LECTURE.find((r) => r === corps['erreur']) : undefined
+        return err(raison === undefined ? { code: 'rendu_refuse' } : { code: 'rendu_refuse', raison })
+      }
+      const lue = diapositiveLue(corps)
+      return lue === undefined ? err({ code: 'rendu_refuse' }) : ok(lue)
+    } catch {
+      return err({ code: 'rendu_refuse' })
+    }
   }
 
   async #poster(chemin: string, corps: object): Promise<Result<Uint8Array, ErreurRendu>> {

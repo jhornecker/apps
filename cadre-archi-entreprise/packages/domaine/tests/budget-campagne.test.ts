@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  capaciteGlobale, capaciteParPortefeuille, Exercice, lignesEnveloppes, perimetre, reserveEtAlerte, syntheseCampagne, totauxCampagne, type LigneCampagne,
+  capaciteGlobale, capaciteParPortefeuille, lignesEnveloppes, perimetre, reserveEtAlerte, syntheseCampagne, totauxCampagne, type LigneCampagne,
 } from '../src/index.ts'
 import { capacites2027, EQUIPES_2027, exercice2027, initiatives2027, lignesCampagne, syntheseDe } from './fixtures/campagne-2027.ts'
 
@@ -45,7 +45,7 @@ describe('RG-CAD-02 : totaux', () => {
   })
 
   it('enveloppe non saisie : disponible et écarts nuls', () => {
-    const sans = Exercice.parse({ ...e, enveloppe: null })
+    const sans = { ...e, enveloppe: null }
     const s = syntheseCampagne(sans, syntheseDe(sans, lignes), lignes)
     expect([s.enveloppe, s.disponible, s.ecart, s.ecartFerme, s.reserve]).toEqual([null, null, null, null, null])
     expect(s.alertes).toEqual([])
@@ -60,7 +60,7 @@ describe('RG-CAD-03 : réserve et alerte', () => {
   })
 
   it('somme des enveloppes portée à 2 300 : réserve négative et alerte', () => {
-    const grosse = Exercice.parse({ ...e, portefeuilles: e.portefeuilles.map((p) => (p.portefeuille === 'digital' ? { ...p, enveloppe: 1_300_000 } : p)) })
+    const grosse = { ...e, portefeuilles: e.portefeuilles.map((p) => (p.portefeuille === 'digital' ? { ...p, enveloppe: 1_300_000 } : p)) }
     const r = reserveEtAlerte(syntheseDe(grosse, lignes))
     expect(r.sommeEnveloppes).toBe(2_300_000)
     expect(r.reserve).toBe(-95_000)
@@ -138,7 +138,7 @@ describe('RG-CAD-05 et 06 : capacité en ETP, sans compensation', () => {
   })
 
   it('capacité par trimestre : une équipe qui arrive en T3 relève la capacité à partir de T3 seulement', () => {
-    const renfort = [...EQUIPES_2027, { code: 'fin_renfort', libelle: 'Renfort', portefeuille: 'finance', personnes: 2, active: true, debut: '2027-T3' }]
+    const renfort = [...EQUIPES_2027, { code: 'fin_renfort', libelle: 'Renfort', portefeuille: 'finance', personnes: 2, active: true, debut: '2027-T3', tjmInterne: null, tjmExterne: null }]
     const c = capaciteParPortefeuille(lignes, capacites2027(renfort), 'finance', campagne.trimestres)
     expect(c.map((x) => x.capaciteEtp)).toEqual([4, 4, 6, 6])
   })

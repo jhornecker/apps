@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DependancesRoadmapTableau from '~/components/roadmap/DependancesRoadmapTableau.vue'
-import { abscisseMetro, courbeLien, decalageRang, hauteurMetro, METRO_LARGEUR, METRO_PAS, METRO_X0, ordonneeLigneMetro, type LienMetroApi, type MetroRoadmapApi, type NoeudMetroApi } from '~/utils/roadmap'
+import { abscisseMetro, courbeLien, decalageRang, hauteurMetro, METRO_LARGEUR, METRO_PAS, METRO_X0, ordonneeLigneMetro, placerEtiquettes, type LienMetroApi, type MetroRoadmapApi, type NoeudMetroApi } from '~/utils/roadmap'
 
 /**
  * Vue Dépendances de la Roadmap (UX-E12-L2, V4) : plan de métro **par lot**, en lecture seule. Une ligne par portefeuille, un point par lot (ou par
@@ -13,10 +13,15 @@ const props = defineProps<{ metro: MetroRoadmapApi; trimestres: readonly string[
 const { t } = useI18n()
 
 const teinte = (code: string | null): number => (code === null ? 0 : (props.teintes[code] ?? 0))
-type Point = { noeud: NoeudMetroApi; x: number; y: number; rouge: boolean; teinte: number }
-const points = computed<readonly Point[]>(() => props.metro.bandes.flatMap((b, i) => b.noeuds.filter((n) => !n.horsFenetre).map((noeud) => ({
+type Point = { noeud: NoeudMetroApi; x: number; y: number; rouge: boolean; teinte: number; decalage: number }
+const brutsPoints = computed(() => props.metro.bandes.flatMap((b, i) => b.noeuds.filter((n) => !n.horsFenetre).map((noeud) => ({
   noeud, x: abscisseMetro(props.trimestres, noeud.debut), y: ordonneeLigneMetro(i) + decalageRang(noeud.rang), rouge: noeud.avantDemarrage || noeud.nonTenu !== null, teinte: teinte(b.portefeuille),
 }))))
+/** Les étiquettes se placent ensemble : un point voisin ne recouvre jamais le texte d'un autre. */
+const points = computed<readonly Point[]>(() => {
+  const decalages = placerEtiquettes(brutsPoints.value.map((p) => ({ x: p.x, y: p.y, longueur: `${p.noeud.noeud} ${court(p.noeud.titre)}`.length })))
+  return brutsPoints.value.map((p, i) => ({ ...p, decalage: decalages[i] ?? -8 }))
+})
 const parNoeud = computed(() => new Map(points.value.map((p) => [p.noeud.noeud, p])))
 type Fleche = { lien: LienMetroApi; chemin: string; tenue: boolean }
 const fleches = computed<readonly Fleche[]>(() => props.metro.liens.flatMap((lien) => {
@@ -25,6 +30,8 @@ const fleches = computed<readonly Fleche[]>(() => props.metro.liens.flatMap((lie
   return de === undefined || vers === undefined ? [] : [{ lien, chemin: courbeLien(de.x, de.y, vers.x, vers.y), tenue: lien.etat === 'tenue' }]
 }))
 const hauteur = computed(() => hauteurMetro(props.metro.bandes.length))
+/** Identifiant suivi d'un titre court : l'identifiant seul ne dit rien. */
+const court = (titre: string | null | undefined): string => (titre === undefined || titre === null ? '' : titre.length > 22 ? `${titre.slice(0, 21)}…` : titre)
 const libellePoint = (p: Point): string => [
   t('roadmap.metro.aria_point', { noeud: p.noeud.noeud, titre: p.noeud.titre, debut: props.libelleTrimestre(p.noeud.debut), fin: props.libelleTrimestre(p.noeud.fin) }),
   p.noeud.avantDemarrage ? t('roadmap.metro.avant_demarrage') : '', p.noeud.nonTenu === null ? '' : t('roadmap.metro.non_tenu'),
@@ -122,9 +129,9 @@ const libellePoint = (p: Point): string => [
           />
           <text
             :x="p.x + 10"
-            :y="p.y + (p.noeud.rang % 2 === 0 ? -8 : 16)"
+            :y="p.y + p.decalage"
             class="etiquette"
-          >{{ p.noeud.noeud }}</text>
+          >{{ p.noeud.noeud }} {{ court(p.noeud.titre) }}</text>
         </g>
       </svg>
     </div>

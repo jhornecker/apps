@@ -10,6 +10,7 @@ import ComiteMep from '~/components/mep/ComiteMep.vue'
 import { aplatirAgendas, type AgendaApi, type EcheancesApi } from '~/utils/agenda'
 import { creationVisible } from '~/utils/actions'
 import { dateDeUrl, vueDeUrl, type VueCalendrier } from '~/utils/calendrier'
+import { dateVersIsoLocale } from '~/utils/dates'
 import { lienFiche } from '~/utils/ids'
 
 /**
@@ -38,7 +39,9 @@ const creer = ref(false)
 const creation = computed(() => creationVisible('instance', session.value.roles, extensions.value))
 const seances = computed(() => aplatirAgendas(agendas.value))
 const aujourdhui = computed(() => echeances.value?.aujourdhui ?? '')
-const date = computed(() => dateDeUrl(dateDemandee.value, aujourdhui.value))
+/** Sans date dans l'URL, le calendrier s'ouvre sur la semaine en cours (jour du navigateur ; repli : jour du serveur). */
+const jourCourant = dateVersIsoLocale(new Date())
+const date = computed(() => dateDeUrl(dateDemandee.value, jourCourant || aujourdhui.value))
 
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
@@ -142,6 +145,7 @@ const cree = async (resultat: unknown): Promise<void> => {
   gap: 1rem;
   min-width: 0;
 }
+.instances > :first-child { justify-self: start; }
 .calendrier {
   display: grid;
   gap: 1rem;

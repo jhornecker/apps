@@ -1,5 +1,6 @@
 import type { creerRouteur } from './routeur.ts'
 import type { HorlogeMaquette } from './horloge.ts'
+import { designeeMaquette } from './donnees-utilisateurs.ts'
 
 /**
  * Mises en production et comité de mise en production (UX-E16) : ce que les seeds ne portent pas. Trois séances du comité, les documents de gouvernance
@@ -20,7 +21,7 @@ export const jouerScenarioMep = async (routeur: Routeur, horloge: HorlogeMaquett
     return r.corps
   }
   const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
-  const membres = ['a.durand', 'p.lambert', 'c.bernard']
+  const membres = ['a.durand', 'p.lambert', 'c.bernard'].map(designeeMaquette)
   const seance = async (date: string, titre: string): Promise<string> => ((await appeler(architecte, 'planifierRevue', { typeInstance: 'comite_mep', date, dureeMin: 60, membres, titre })) as { id: string }).id
   const document = (initiative: string, type: string, libelle: string, url = LIEN(type, initiative)): Promise<unknown> => appeler(architecte, 'definirDocumentGouvernance', { initiative, type, url, libelle })
   const release = (initiative: string, version: string, prevue: string, lot: string | null, reelle: string | null = null): Promise<unknown> =>

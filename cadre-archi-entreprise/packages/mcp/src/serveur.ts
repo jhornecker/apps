@@ -4,8 +4,6 @@ import rateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { compteurEchecs, LIMITES_MCP } from './limites.ts'
 import { PERIMETRE_V1, type PerimetreMcp } from './perimetre.ts'
-import { scopesDuJeton } from './scopes.ts'
-import type { CasLotsMcp, EcritureMcp } from './outils-ecriture.ts'
 import { traiterCorps, type AppelJournalise } from './protocole.ts'
 
 declare module 'fastify' {
@@ -16,6 +14,8 @@ declare module 'fastify' {
 }
 
 export type OptionsServeurMcp = {
+  /** Texte `instructions` de l'initialisation MCP (règles Cadre et client) ; à défaut, le socle de lecture seule. */
+  readonly instructions?: string | undefined
   /** Vérifie un jeton (signature, émetteur, audience MCP, expiration) ; `undefined` si invalide. Le même vérificateur que l'API. */
   readonly authentifier: (jeton: string) => Promise<Utilisateur | undefined>
   /** Registre d'outils lié aux use cases composés pour cette identité (et seulement elle). */
@@ -27,7 +27,6 @@ export type OptionsServeurMcp = {
   readonly scopes?: readonly string[]
   readonly perimetre?: PerimetreMcp
   /** Écriture par lots (UX-E14) : absente = le service reste en lecture seule. Les outils ne sont offerts qu'aux jetons qui portent le scope. */
-  readonly ecriture?: EcritureMcp & { readonly cas: (identite: Identite) => CasLotsMcp }
   readonly debit: { readonly max: number; readonly fenetreMs: number }
   /** Origines navigateur permises (`Origin`) ; par défaut aucune : un en-tête `Origin` inconnu est refusé (DNS rebinding). */
   readonly origines?: readonly string[]
@@ -52,8 +51,7 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
   const defi = (invalide: boolean): string => `Bearer ${invalide ? 'error="invalid_token", ' : ''}resource_metadata="${urlMetadonnees}"`
 
   // Pas de logs de requêtes : ils porteraient les en-têtes (jeton).
-  // Écriture active : `preparer_lot` porte jusqu'à 200 opérations (512 Ko, LLD § 7).
-  const corpsMax = options.ecriture === undefined ? LIMITES_MCP.corpsOctets : 512 * 1024
+  const corpsMax = LIMITES_MCP.corpsOctets
   const serveur = Fastify({ logger: false, bodyLimit: corpsMax })
   // Le corps est lu en texte puis analysé à la main : une erreur de JSON est une erreur JSON-RPC (-32700), pas une erreur Fastify.
   serveur.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, corps, fait) => fait(null, corps))
@@ -127,7 +125,7 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
     authorization_servers: [options.emetteur],
     bearer_methods_supported: ['header'],
     ...(options.scopes === undefined || options.scopes.length === 0 ? {} : { scopes_supported: options.scopes }),
-    resource_name: options.ecriture === undefined ? 'Cadre (MCP, lecture seule)' : 'Cadre (MCP)',
+    resource_name: 'Cadre (MCP, lecture seule)',
   })
   serveur.get('/.well-known/oauth-protected-resource', metadonnees)
   serveur.get('/.well-known/oauth-protected-resource/mcp', metadonnees)
@@ -149,9 +147,7 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
       utilisateur: porteur,
       registre: options.fabriqueRegistre(identite),
       perimetre,
-      ecriture: options.ecriture !== undefined && scopesDuJeton(jetonBearer(req) ?? '').includes(options.ecriture.scope)
-        ? { cas: options.ecriture.cas(identite), config: options.ecriture }
-        : undefined,
+      instructions: options.instructions,
       journaliser: (a: AppelJournalise) => journaliser({ evenement: 'mcp_appel', ...a }),
     })
     if (sortie.corps === undefined) return reponse.code(sortie.statut).send()

@@ -130,7 +130,7 @@ describe('carte de masse depuis une source', () => {
     expect(w.find('.consigne').exists()).toBe(false)
     const lien = w.find('a.telecharger')
     expect(lien.text()).toBe('Télécharger le fichier à modifier (2 lignes)')
-    expect(lien.attributes('href')).toBe(`/api/chat/conversations/${f.conversationFichier.id}/propositions/${fichier.id}/arbitrage.xlsx`)
+    expect(lien.attributes('href')).toBe(`/api/chat/conversations/${f.conversationFichier.id}/proposals/${fichier.id}/arbitrage.xlsx`)
     expect(lien.attributes('download')).toBeDefined()
   })
   it('sans geste servi, aucun lien ; le « oui » dit les lignes que le serveur écrit', () => {

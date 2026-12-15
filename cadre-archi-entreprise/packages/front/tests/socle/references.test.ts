@@ -179,8 +179,8 @@ describe('ReferenceRecherche', () => {
     vi.useFakeTimers()
     const w = monter({ types: ['instance'], statuts: ['planifiee'] })
     await taper(w, '3 décembre')
-    expect(w.find('[role="option"]').text()).toContain('3 décembre 2026')
-    expect(w.find('[role="option"]').text()).toContain('Design authority')
+    expect(w.find('[role="option"]').text()).toContain('03/12/2026')
+    expect(w.find('[role="option"]').text()).toContain('Design Authority')
     w.unmount()
   })
 
@@ -227,14 +227,6 @@ describe('configuration des formulaires', () => {
   it('aucun champ texte ne demande un identifiant d\'objet existant (même déguisé par son exemple)', () => {
     const deguises = toutes.flatMap((a) => a.champs.filter((c) => c.kind !== 'reference' && c.kind !== 'id' && c.exemple !== undefined && estId(c.exemple)).map((c) => `${a.cle}.${c.cle}`))
     expect(deguises).toEqual([])
-  })
-  it('« requis avant » : recherche de revue à venir, avec « fin d\'instruction » en valeur fixe', () => {
-    const champs = [ACTIONS.initiative.find((a) => a.cle === 'rediger_adr'), ACTIONS.initiative.find((a) => a.cle === 'rediger_adr_assistant')].flatMap((a) => a?.champs.filter((c) => c.cle.endsWith('requisAvant')) ?? [])
-    expect(champs).toHaveLength(2)
-    for (const c of champs) expect(c).toMatchObject({ kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] })
-    const rediger = ACTIONS.initiative.find((a) => a.cle === 'rediger_adr') as ActionConfig
-    expect(construireCorps(rediger, { titre: 'x', decideur: 'y', 'initiative.bloquant': true, 'initiative.requisAvant': 'fin_instruction' }, 'INI-001').corps).toMatchObject({ initiative: { requisAvant: 'fin_instruction' } })
-    expect(construireCorps(rediger, { titre: 'x', decideur: 'y', 'initiative.bloquant': true, 'initiative.requisAvant': 'rev-2026-09' }, 'INI-001').corps).toMatchObject({ initiative: { requisAvant: 'REV-2026-09' } })
   })
   it('chaque champ `reference` déclare au moins un type d\'objet', () => {
     for (const a of toutes) for (const c of a.champs.filter((x) => x.kind === 'reference')) expect(c.types?.length, `${a.cle}.${c.cle}`).toBeGreaterThan(0)

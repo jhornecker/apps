@@ -64,5 +64,7 @@ export const PropositionsRevue = z.strictObject({
   transcription: z.string().max(64),
   issues: z.array(PropositionIssue).max(MAX_PROPOSITIONS),
   actions: z.array(PropositionAction).max(MAX_PROPOSITIONS),
+  /** UX-E32 : compte rendu proposé (markdown composé par le code, jamais par le modèle) ; écrit sur la séance seulement quand la personne le retient. */
+  compteRendu: z.string().max(20_000).nullable().default(null),
 })
 export type PropositionsRevue = z.infer<typeof PropositionsRevue>

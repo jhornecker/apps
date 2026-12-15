@@ -19,7 +19,7 @@ describe('ID d’exercice', () => {
 describe('schéma Exercice', () => {
   it('pose les défauts de la spec', () => {
     const e = Exercice.parse(sans(EXERCICE, 'debutMois'))
-    expect(e).toMatchObject({ debutMois: 1, tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, portefeuilles: [] })
+    expect(e).toMatchObject({ debutMois: 1, tjmFige: null, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, portefeuilles: [] })
     expect(e.transverses.map((t) => [t.code, t.pourcentage])).toEqual(FONCTIONS_TRANSVERSES_PAR_DEFAUT.map((f) => [f.code, f.pourcentage]))
     expect(e.transverses.every((t) => t.active && t.capaciteEtp === null && t.libelle === null)).toBe(true)
   })
@@ -171,6 +171,19 @@ describe('masquerBudget', () => {
     }
     expect(sortie.objet['titre']).toBe(entree.titre)
     expect(JSON.parse(JSON.stringify(entree))).toEqual(copie)
+  })
+
+  it('retire le montant des revues d’engagement et des décisions de revue, la durée reste (UX-E21, § 2.10)', () => {
+    const ligne = { montant: 40_000, dureeTrimestres: 2 }
+    const sortie = masquerBudget({
+      type: 'initiative',
+      revues: [{ id: 'INI-001-E1', budgetPropose: { avantVu: ligne, ecart: ligne }, instantane: { volet: { avant: ligne, demande: { ecart: ligne }, accorde: { ecart: ligne }, apres: ligne } } }],
+      decision: { type: 'decision', options: [{ id: 'O2', demande: { ecart: ligne } }], liens: [{ type: 'franchit', cible: 'INI-001', revue: 'INI-001-E1', ...ligne }] },
+    })
+    const texte = JSON.stringify(sortie)
+    expect(texte).not.toContain('40000')
+    expect(texte.match(/"dureeTrimestres":2/g)).toHaveLength(8)
+    expect(texte.match(/"montant":null/g)).toHaveLength(8)
   })
 
   it('ne touche pas un objet d’un autre type qui porte une clé homonyme', () => {

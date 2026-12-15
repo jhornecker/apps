@@ -14,7 +14,7 @@ const r = (id: string, type: ResumeApi['type'], titre = id, statut = 'brouillon'
 const fiche: FicheApi = {
   objet: {
     id: 'INI-009', type: 'initiative', titre: 'Portail', statut: 'en_instruction', categorie: 'nouveau_produit', classement: 'cible', priorite: 'p2', completude: 8,
-    sponsor: 'Direction commerciale', porteur: null, echeance: '2027-T3', corps: '## Contexte\nVoir ADR-034 et `INI-001`.',
+    sponsor: 'Direction commerciale', porteur: null, corps: '## Contexte\nVoir ADR-034 et `INI-001`.',
     commentaires: [{ auteur: 'a.durand', date: '2026-11-28', source: 'manuel', texte: 'À voir avec ADR-034' }],
     piecesJointes: [{ nom: 'edb.docx', chemin: 'documents/INI-009/x.docx', ajoutePar: 'a.durand', date: '2026-11-20' }],
   },
@@ -34,7 +34,7 @@ const fiche: FicheApi = {
 
 describe('configuration d’affichage', () => {
   it('chaque type d’objet a sa configuration ; un type inconnu retombe sur la configuration par défaut', () => {
-    expect(Object.keys(CONFIGURATIONS).sort()).toEqual(['application', 'capacite', 'decision', 'enjeu', 'evaluation', 'exercice', 'gap', 'initiative', 'instance', 'nc', 'regle', 'technologie'])
+    expect(Object.keys(CONFIGURATIONS).sort()).toEqual(['application', 'capacite', 'decision', 'donnee_maitre', 'enjeu', 'exercice', 'gap', 'initiative', 'instance', 'nc', 'regle', 'technologie'])
     expect(configurationDe('inconnu')).toEqual({ bandeau: [], attributs: [], sections: [] })
   })
   it('chaque section, chaque champ et chaque code ont un libellé (aucun texte manquant)', () => {
@@ -64,7 +64,13 @@ describe('construireFiche', () => {
   const v = construireFiche(fiche)
   it('bandeau et attributs : seuls les champs renseignés', () => {
     expect(v.bandeau.map((c) => c.cle)).toEqual(['categorie', 'classement', 'priorite', 'completude'])
-    expect(v.attributs.map((c) => c.cle)).toEqual(['sponsor', 'echeance']) // porteur null, classementEcheance absent
+    expect(v.attributs.map((c) => c.cle)).toEqual(['sponsor']) // porteur null, classementEcheance absent ; l'échéance n'existe plus (fin calculée par le serveur)
+  })
+  it('« validé par » d\'une décision montre le nom de l\'annuaire, l\'identifiant à défaut (annuaire partout, suite)', () => {
+    const decision = { ...fiche, objet: { id: 'ADR-001', type: 'decision', titre: 'Choix', statut: 'acceptee', validePar: 'c.bernard', corps: '', commentaires: [], piecesJointes: [] } } as unknown as FicheApi
+    const noms = { 'c.bernard': { nom: 'Claire Bernard', direction: null } }
+    expect(construireFiche({ ...decision, noms }).attributs.find((c) => c.cle === 'validePar')?.valeur).toBe('Claire Bernard')
+    expect(construireFiche(decision).attributs.find((c) => c.cle === 'validePar')?.valeur).toBe('c.bernard')
   })
   it('sections de liens sortants selon la configuration, attributs de lien en colonnes', () => {
     const vise = v.sections.find((s) => s.cle === 'sortant_vise')

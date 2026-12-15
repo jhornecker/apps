@@ -24,7 +24,7 @@ export const initiativeRiche = () =>
     liens: [{ type: 'vise', cible: 'G-03', niveau: 'reduit' }, { type: 'touche', cible: 'APP-001', nature: 'cree' }],
     commentaires: [{ auteur: 'a.durand', date: '2026-11-28', source: 'manuel', texte: 'À vérifier' }],
     piecesJointes: [{ nom: 'edb.pdf', chemin: 'documents/INI-009/edb.pdf', type: 'application/pdf', ajoutePar: 'a.durand', date: '2026-11-20' }],
-    valeur: { cout: { build: 1000, runAnnuel: 100, devise: 'EUR' }, nature: ['gain_financier'], horizonMois: 12 },
+    valeur: { nature: ['gain_financier'], horizonMois: 12 },
   })
 
 /** Initiative portefeuille/origine avec deux lots (un lien `touche`, une dépendance), pour le contrat des lots indexés. */

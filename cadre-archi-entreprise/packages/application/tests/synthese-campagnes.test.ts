@@ -25,9 +25,9 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], exerc
     objets.exercice({
       enveloppe: 22_500 * K, fraisStructure: 5_000 * K, runExistant: 7_500 * K,
       portefeuilles: [
-        { portefeuille: 'dig', enveloppe: 4_000 * K, tj: null },
-        { portefeuille: 'fin', enveloppe: 2_400 * K, tj: null },
-        { portefeuille: 'dat', enveloppe: 2_400 * K, tj: null },
+        { portefeuille: 'dig', enveloppe: 4_000 * K },
+        { portefeuille: 'fin', enveloppe: 2_400 * K },
+        { portefeuille: 'dat', enveloppe: 2_400 * K },
       ],
       campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { periode: 't1', portefeuilles: ['dig', 'dat'], etat: 'en_cours' }, { periode: 's1', portefeuilles: ['fin'], etat: 'en_cours' }],
       ...exercice,
@@ -132,7 +132,7 @@ describe('lireSyntheseCampagne : ventilation CAPEX / OPEX de l\'annuelle (UX-E04
       budget: { total: 10_000 * K, capex: 15_000 * K, opex: -5_000 * K },
       retenus: { total: 7_920 * K, capex: 7_920 * K, opex: 0 },
       reste: { etat: 'dedans', total: 2_080 * K, capex: { etat: 'dedans', montant: 7_080 * K }, opex: { etat: 'depasse', montant: 5_000 * K } },
-      nonRetenues: { total: 200 * K, capex: 200 * K, opex: 0, nombre: 1, nonChiffrees: 1 },
+      nonRetenues: { total: 200 * K, capex: 200 * K, opex: 0, nombre: 2, nonChiffrees: 1 },
     })
   })
 
@@ -160,7 +160,7 @@ describe('lireSyntheseCampagne : ventilation CAPEX / OPEX de l\'annuelle (UX-E04
     await nonRetenues(m)
     expect(await annuelle(m)).toEqual({
       budget: { total: 10_000 * K, capex: null, opex: null }, retenus: { total: 7_920 * K, capex: null, opex: null },
-      reste: { etat: 'dedans', total: 2_080 * K, capex: null, opex: null }, nonRetenues: { total: 200 * K, capex: null, opex: null, nombre: 1, nonChiffrees: 1 },
+      reste: { etat: 'dedans', total: 2_080 * K, capex: null, opex: null }, nonRetenues: { total: 200 * K, capex: null, opex: null, nombre: 2, nonChiffrees: 1 },
     })
   })
 

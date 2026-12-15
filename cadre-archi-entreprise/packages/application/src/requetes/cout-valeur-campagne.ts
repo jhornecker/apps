@@ -1,6 +1,6 @@
 import {
   CampagneId, CodeParametre, campagneDe, comparerIds, effectifsQuadrants, err, estRetenueSurExercice, grilleCampagne, lireCampagneId, medianeBasse, naturePeriode, niveauValeur, ok,
-  portefeuillesDeCampagne, quadrantCoutValeur, SEUIL_VALEUR, type GroupeGrilleCampagne, type IniId, type NatureCampagne, type NiveauValeur, type QuadrantCoutValeur, type Result,
+  portefeuillesDeCampagne, quadrantCoutValeur, SEUIL_VALEUR, type GroupeGrilleCampagne, type IniId, type NatureCampagne, type NiveauValeur, type QuadrantCoutValeur, type Result, type SituationRoadmap,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -16,7 +16,8 @@ const Entree = z.strictObject({ campagne: CampagneId, portefeuille: CodeParametr
 export type EntreeLireCoutValeurCampagne = z.input<typeof Entree>
 
 /** Situation de l'initiative dans la campagne : `projetee` seulement dans l'annuelle (projetée non retenue). Point plein : retenue ou projetée (CV-7). */
-export type SituationCoutValeur = 'retenue' | 'projetee' | 'non_retenue'
+/** La situation dans l'exercice est UNE : celle de la Roadmap (`SituationRoadmap`), lue de la même façon partout. */
+export type SituationCoutValeur = SituationRoadmap
 
 export type NonPlaceeCoutValeur = {
   readonly initiative: IniId

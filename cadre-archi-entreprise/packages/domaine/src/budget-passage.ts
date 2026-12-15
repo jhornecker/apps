@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
 import { ExerciceId, IniId } from './id.ts'
-import { AnneeExercice, DebutExercice, Etp, MontantEuros, MontantSigne, NatureRun, Pourcentage, Tj } from './budget.ts'
+import { AnneeExercice, DebutExercice, Etp, MontantEuros, MontantSigne, NatureRun, Pourcentage } from './budget.ts'
 import { idExercice } from './budget-exercice.ts'
 import { estDatee, perimetre } from './budget-campagne.ts'
 import { engagesSurSuivant, runBasculant, type LigneHorizon } from './budget-roadmap.ts'
@@ -31,12 +31,11 @@ export const PassageExercice = z.strictObject({
   parametres: z.strictObject({
     debutMois: DebutExercice,
     fraisStructure: MontantEuros.nullable(),
-    tjInterne: Tj,
     joursProductifsEtpAn: z.number().int(),
     accompagnementExternePct: Pourcentage,
     plafondMonteeChargePct: Pourcentage,
     coutIntegrationEtpJours: z.number().int(),
-    portefeuilles: z.array(z.strictObject({ code: CodeParametre, tj: Tj.nullable() })),
+    portefeuilles: z.array(z.strictObject({ code: CodeParametre })),
     transverses: z.array(z.strictObject({ code: CodeParametre, pourcentage: Pourcentage, capaciteEtp: Etp.nullable() })),
   }),
   run: z.strictObject({
@@ -73,13 +72,13 @@ export const etatPassage = (e: Pick<Exercice, 'id' | 'statut'>, suivant: Pick<Ex
 // --- RG-PAS-02 : paramètres recopiés ---
 
 /**
- * RG-PAS-02 : recopiés, `debutMois`, `fraisStructure`, TJ interne, jours productifs, accompagnement, plafond de montée, coût d'intégration, portefeuilles (code, TJ ; la capacité vient des équipes)
+ * RG-PAS-02 : recopiés, `debutMois`, `fraisStructure`, jours productifs, accompagnement, plafond de montée, coût d'intégration, portefeuilles (code ; la capacité vient des équipes)
  * et fonctions transverses (code, pourcentage, capacité). **Vides** : l'enveloppe globale et l'enveloppe de chaque portefeuille (lignes comprises). `ventilation` (UX-E04-F21) est recopiée par `exerciceSuivantACreer`.
  */
 export const parametresRecopies = (e: Exercice): PassageExercice['parametres'] => ({
-  debutMois: e.debutMois, fraisStructure: e.fraisStructure, tjInterne: e.tjInterne, joursProductifsEtpAn: e.joursProductifsEtpAn, accompagnementExternePct: e.accompagnementExternePct,
+  debutMois: e.debutMois, fraisStructure: e.fraisStructure, joursProductifsEtpAn: e.joursProductifsEtpAn, accompagnementExternePct: e.accompagnementExternePct,
   plafondMonteeChargePct: e.plafondMonteeChargePct, coutIntegrationEtpJours: e.coutIntegrationEtpJours,
-  portefeuilles: e.portefeuilles.map((p) => ({ code: p.portefeuille, tj: p.tj })),
+  portefeuilles: e.portefeuilles.map((p) => ({ code: p.portefeuille })),
   transverses: e.transverses.map((t) => ({ code: t.code, pourcentage: t.pourcentage, capaciteEtp: t.capaciteEtp })),
 })
 
@@ -147,14 +146,14 @@ export const passageExercice = (e: Exercice, suivant: Pick<Exercice, 'reprise'> 
 }
 
 /**
- * Le contenu de l'exercice suivant (RG-PAS-02 et 03, V10-4) : paramètres recopiés, enveloppes vides, run existant calculé, `reprise` tracée. L'application y ajoute
+ * Le contenu de l'exercice suivant (RG-PAS-02 et 03, V10-4) : paramètres recopiés (les TJM ne le sont plus : N+1 naît sans `tjmFige` et hérite du Paramétrage), enveloppes vides, run existant calculé, `reprise` tracée. L'application y ajoute
  * le titre, la date et l'auteur ; elle valide le tout par le schéma de l'exercice.
  */
 export const exerciceSuivantACreer = (e: Exercice, passage: PassageExercice): Record<string, unknown> => ({
   id: passage.suivant, type: 'exercice', statut: 'ouvert', annee: passage.annee, debutMois: e.debutMois, enveloppe: null, ventilation: e.ventilation, fraisStructure: e.fraisStructure,
-  runExistant: passage.run.runExistantSuivant, tjInterne: e.tjInterne, joursProductifsEtpAn: e.joursProductifsEtpAn, accompagnementExternePct: e.accompagnementExternePct,
+  runExistant: passage.run.runExistantSuivant, joursProductifsEtpAn: e.joursProductifsEtpAn, accompagnementExternePct: e.accompagnementExternePct,
   plafondMonteeChargePct: e.plafondMonteeChargePct, coutIntegrationEtpJours: e.coutIntegrationEtpJours,
-  portefeuilles: e.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, enveloppe: null, tj: p.tj })),
+  portefeuilles: e.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, enveloppe: null })),
   transverses: e.transverses.map((t) => ({ ...t })),
   reprise: { depuis: e.id, runExistantReconduit: passage.run.reconduit, runBascule: passage.run.bascule.map((b) => ({ initiative: b.initiative, nature: b.nature, annuel: b.annuel })) },
 })

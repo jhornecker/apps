@@ -18,7 +18,8 @@ export type ObjetApi = {
 } & Record<string, unknown>
 export type FicheApi = {
   objet: ObjetApi
-  sortants: readonly { lien: LienApi; cible: ResumeApi | null }[]
+  /** `criticite` et `time` : lus par le serveur sur l'application d'un lien `touche` d'une initiative (aucune relecture par application). */
+  sortants: readonly { lien: LienApi; cible: ResumeApi | null; criticite?: string | null; time?: string | null }[]
   entrants: readonly { source: ResumeApi; lien: LienApi }[]
   /** Champs que l'utilisateur peut modifier maintenant (liste blanche du serveur) ; vide ou absent : lecture seule. */
   modifiable?: readonly string[]
@@ -32,7 +33,20 @@ export type FicheApi = {
   empreinte?: string
   /** Noms des personnes citées par la fiche (commentaires, pièces jointes, décision) ; un identifiant inconnu en est absent. */
   noms?: NomsApi
+  /** Initiative seulement : début, durée, fin calculée par le serveur (`null` pour un autre type). */
+  calendrier?: CalendrierApi | null
+  /** Initiative seulement : taille, charge interne et accompagnement calculés par Cadre ; objet vide sans Budget ni exercice. */
+  calcules?: CalculesApi | null
+  /** Initiative seulement : maturité du chiffrage (code neutre). */
+  maturiteChiffrage?: string | null
+  /** Initiative seulement : réponses de qualification déduites de la fiche (sponsor, nature), jamais stockées. */
+  qualificationDeduite?: { sponsor?: string; nature?: string } | null
+  /** UX-E32 : état de chaque champ suivi, rendu par le serveur. */
+  etats?: Record<string, unknown> | null
 }
+/** Calendrier d'une initiative tel que le serveur le calcule (fin jamais saisie). */
+export type CalendrierApi = { debut: string | null; duree: number; fin: string | null; provisoire: boolean; lotsFinissentLe: string | null }
+export type CalculesApi = { chargeInterneJh?: number; taille?: string; accompagnementPct?: number }
 
 /** Façon d'afficher une valeur : l'affichage traduit les codes et formate dates et nombres (Intl). */
 export type FormatChamp = 'texte' | 'code' | 'date' | 'nombre' | 'annee' | 'echeance' | 'liste' | 'note5' | 'note10' | 'oui_non' | 'modification' | 'portefeuille' | 'origine'
@@ -57,7 +71,7 @@ export type ConfigFiche = {
 
 export type Valeur = string | number | boolean | null | undefined | readonly string[]
 export type ChampVue = ChampConfig & { valeur: Valeur }
-export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: string | null; statut: string | null; atteignables: readonly string[]; /** Le lien tel que le serveur le porte (tous ses attributs), pour le mettre à jour sur place. */ lien: LienApi; champs: readonly ChampVue[] }
+export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: string | null; statut: string | null; atteignables: readonly string[]; /** Le lien tel que le serveur le porte (tous ses attributs), pour le mettre à jour sur place. */ lien: LienApi; champs: readonly ChampVue[]; /** Application touchée : criticité et TIME rendus avec le lien par le serveur (aucune relecture). */ application?: { criticite: string | null; time: string | null } }
 /** `gerable` : la liste peut recevoir et perdre des liens (type de lien et types de cibles admis). Seules les listes sortantes le sont. */
 export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[]; gerable?: { lien: string; cibles: readonly TypeObjet[]; inverse?: boolean } }
 export type GroupeCiteVue = { type: TypeObjet; lignes: readonly LigneLienVue[] }
@@ -82,4 +96,10 @@ export type FicheVue = {
   noms?: NomsApi
   /** Ancêtres et enfants d'une capacité ; `null` pour les autres types. */
   hierarchie: HierarchieApi | null
+  /** Initiative : calendrier, valeurs calculées, maturité et réponses déduites, tels que le serveur les rend. */
+  calendrier?: CalendrierApi | null
+  calcules?: CalculesApi
+  maturiteChiffrage?: string | null
+  qualificationDeduite?: { sponsor?: string; nature?: string }
+  etats?: Record<string, unknown> | null
 }

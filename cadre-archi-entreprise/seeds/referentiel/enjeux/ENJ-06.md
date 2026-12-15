@@ -32,7 +32,7 @@ pieces_jointes: []
 ---
 ## Pourquoi
 
-Renforcer la cybersécurité des accès. Enjeu repris du schéma directeur et suivi par k.leroy.
+Renforcer la cybersécurité des accès. Enjeu repris du schéma directeur.
 
 ## Indicateur
 

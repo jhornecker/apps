@@ -1,7 +1,8 @@
-import { err, ExerciceId, exerciceSuivantACreer, MAX_RUN_BASCULE, ok, photographierBudget, type Cliche, type ClicheId, type Exercice, type Objet, type PassageExercice, type Result } from '@cadre/domaine'
+import { err, ExerciceId, exerciceSuivantACreer, figerTjm, MAX_RUN_BASCULE, ok, photographierBudget, type Cliche, type ClicheId, type Exercice, type Objet, type PassageExercice, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
 import { calculerLignes } from '../requetes/budget-initiative.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { calculerPassage, sortiePassage, type DepsPassage } from '../requetes/passage-exercice.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { snapshotsDe } from '../requetes/snapshots.ts'
@@ -86,7 +87,8 @@ const preparerPassage = async (deps: DepsPassageExercice, depot: DepotPassage, a
     nouveauSuivant = p.valeur
   }
   if (clore) {
-    const c = await preparer(deps, { ...courant, statut: 'clos' }, auteur)
+    // UX-E34 (RG-TJM-05) : N clos par le passage fige ses TJM comme à la clôture de l'exercice ; N+1 n'a pas de photo (elle hérite).
+    const c = await preparer(deps, { ...courant, statut: 'clos', tjmFige: figerTjm((await exerciceCalcul(deps, courant)).tjm, deps.horloge.maintenant(), 'cloture') }, auteur)
     if (!c.ok) return c
     courantClos = c.valeur
   }

@@ -12,6 +12,7 @@ import { creerI18n } from '~/i18n/options'
 import { texteEquipe, valeurDeChamp, type EquipesApi } from '~/utils/equipes'
 import type { CapacitaireApi, CelluleChargeApi } from '~/utils/roadmap'
 import { equipesArchitecte, equipesLecteur } from './equipes-fixtures'
+import { lectureTjm } from './tjm-fixtures'
 
 const i18n = creerI18n()
 const dialogues = () => {
@@ -24,14 +25,14 @@ describe('Paramétrage › Équipes', () => {
   const lire = vi.fn()
   const ecrire = vi.fn()
   beforeEach(() => {
-    lire.mockReset().mockResolvedValue(equipesArchitecte)
-    ecrire.mockReset().mockResolvedValue({ lots: 2, initiatives: 2 })
+    lire.mockReset().mockImplementation(async (chemin: string) => (chemin === 'daily-rates' ? lectureTjm() : equipesArchitecte))
+    ecrire.mockReset().mockResolvedValue({ lots: 2, initiatives: 2, code: 'equipe_donnees' })
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     dialogues()
   })
   afterEach(() => { document.body.innerHTML = ''; vi.unstubAllGlobals() })
   const monter = async (donnees: EquipesApi = equipesArchitecte) => {
-    lire.mockResolvedValue(donnees)
+    lire.mockImplementation(async (chemin: string) => (chemin === 'daily-rates' ? lectureTjm() : donnees))
     const w = mount(OngletEquipes, { global: { plugins: [i18n], components: { Carte, Pill }, stubs: { Chargement: true, Erreur: true, EtatVide: { props: ['texte'], template: '<p class="etat-vide">{{ texte }}</p>' } } }, attachTo: document.body })
     await flushPromises()
     return w
@@ -58,7 +59,8 @@ describe('Paramétrage › Équipes', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/creerEquipe', 'POST', { libelle: 'Équipe Données', portefeuille: 'data', personnes: 4 })
     expect(w.get('[role="status"]').text()).toContain('Équipe « Équipe Données » créée.')
-    expect(lire).toHaveBeenCalledTimes(4) // équipes puis écart, relus après la création
+    expect(lire.mock.calls.filter((c) => c[0] !== 'daily-rates')).toHaveLength(4) // équipes puis écart, relus après la création
+    expect(lire).toHaveBeenCalledWith('daily-rates') // la fenêtre lit les TJM et le droit de saisie
   })
 
   it('modifier et désactiver : la commande porte le code et l\'état actif', async () => {

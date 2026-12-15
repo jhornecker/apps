@@ -18,7 +18,7 @@ export const cheminListe = (f: FiltresIdees): string => {
 }
 
 /** Chemin d'un document ou du visuel d'une idée (octets servis par le serveur, lus en blob). */
-export const cheminDocumentIdee = (id: string, chemin: string): string => `/api/idees/${encodeURIComponent(id)}/documents?chemin=${encodeURIComponent(chemin)}`
+export const cheminDocumentIdee = (id: string, chemin: string): string => `/api/ideas/${encodeURIComponent(id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
 /** Nom à afficher d'une personne : celui que le serveur a servi, sinon son identifiant. */
 export const nomPersonne = (personnes: PersonnesIdees, id: string): string => personnes[id]?.nom ?? id

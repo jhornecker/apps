@@ -80,8 +80,15 @@ resource "aws_efs_access_point" "registre" {
     uid = 1000
     gid = 1000
   }
+  # Un point d'accès sur « / » laisse la racine du système de fichiers à root:root (0755) : l'utilisateur 1000 n'y peut
+  # rien écrire (EACCES au dépôt d'une demande de client). Un sous-dossier créé pour lui règle cela.
   root_directory {
-    path = "/"
+    path = "/registre"
+    creation_info {
+      owner_uid   = 1000
+      owner_gid   = 1000
+      permissions = "0750"
+    }
   }
   tags = { Name = "${var.nom}-registre" }
 }

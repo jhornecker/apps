@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
-import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
-import type { EcrivainEquipes, EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille, NouvelleEquipe } from '@cadre/application'
+import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles, type SurchargeTjm, type TjmGlobal } from '@cadre/domaine'
+import type { CacheReferentiel, DemandeTjm, EcrivainEquipes, EcrivainParametragePortefeuilles, EcrivainTjm, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille, NouvelleEquipe } from '@cadre/application'
 import { type Document, isMap, isSeq, parse, parseDocument, YAMLParseError } from 'yaml'
 import { versCamelCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
@@ -29,7 +29,7 @@ const ENVELOPPE_EQUIPE = (e: NouvelleEquipe): readonly (readonly [string, number
   ['internes', e.internes], ['cout_internes', e.coutInternes], ['externes', e.externes], ['cout_externes', e.coutExternes], ['debut', e.debut], ['fin', e.fin],
 ]
 
-export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes {
+export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes, EcrivainTjm, CacheReferentiel {
   readonly #racine: string
   readonly #options: OptionsParametragePortefeuilles
   #dernierValide: ParametragePortefeuilles | null = null
@@ -45,6 +45,24 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
   async lire(): Promise<EtatParametragePortefeuilles> {
     if (this.#watcher === null || this.#cache === null) await this.#charger()
     return this.#cache ?? { parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, erreur: null, source: 'defaut' }
+  }
+
+  /**
+   * Vide le cache et le « dernier paramétrage valide » (port `CacheReferentiel`). Le dossier `parametrage/` a été remplacé : la surveillance, attachée à
+   * l'ancien dossier, est refermée puis rouverte sur le nouveau (dans la file, sans bloquer l'appelant).
+   */
+  vider(): void {
+    this.#dernierValide = null
+    this.#cache = null
+    const ancien = this.#watcher
+    if (ancien === null) return
+    this.#watcher = null
+    this.#file = this.#file
+      .then(async () => {
+        await ancien.close()
+        await this.demarrer()
+      })
+      .catch((e: unknown) => this.#options.surErreur?.(e))
   }
 
   /** Charge puis surveille le fichier : toute modification est prise en compte sans redémarrage. */
@@ -219,6 +237,85 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       await rename(temporaire, chemin)
       await this.#charger()
       return true
+    })
+    this.#file = tache.then(() => undefined, () => undefined)
+    return tache
+  }
+
+  /**
+   * Écrit le TJM global (clé `tjm:`) en gardant le reste du fichier ; le fichier est créé s'il n'existe pas. Fusion partielle sous la file (clé absente = inchangée).
+   * Même écriture atomique et même file que les portefeuilles et les équipes. Rend le TJM global résultant.
+   */
+  async definirTjmGlobal(tjm: { interne?: number | undefined; externe?: number | null | undefined }): Promise<TjmGlobal> {
+    const r = await this.#modifierTjm<TjmGlobal>(true, (doc) => {
+      let existant = doc.get('tjm')
+      if (!isMap(existant)) {
+        doc.set('tjm', doc.createNode({}))
+        existant = doc.get('tjm')
+      }
+      if (!isMap(existant)) return null
+      for (const [cle, valeur] of [['interne', tjm.interne], ['externe', tjm.externe]] as const) {
+        if (valeur === undefined) continue
+        if (valeur === null) existant.delete(cle)
+        else existant.set(cle, valeur)
+      }
+      return (p) => p.tjm
+    })
+    if (r === null) throw new Error('parametrage_invalide')
+    return r
+  }
+
+  /** Surcharge TJM d'un portefeuille (`tjm_interne`, `tjm_externe`) : fusion partielle, une valeur nulle retire la clé. `null` : code inconnu (rien n'est écrit). */
+  definirTjmPortefeuille(code: string, tjm: DemandeTjm): Promise<SurchargeTjm | null> {
+    return this.#modifierTjm(false, (doc) => this.#surcharger(doc, 'portefeuilles', code, tjm))
+  }
+
+  /** Surcharge TJM d'une équipe, comme `definirTjmPortefeuille`. */
+  definirTjmEquipe(code: string, tjm: DemandeTjm): Promise<SurchargeTjm | null> {
+    return this.#modifierTjm(false, (doc) => this.#surcharger(doc, 'equipes', code, tjm))
+  }
+
+  #surcharger(doc: Document, section: 'portefeuilles' | 'equipes', code: string, tjm: DemandeTjm): ((p: ParametragePortefeuilles) => SurchargeTjm) | null {
+    const liste = doc.get(section)
+    if (!isSeq(liste)) return null
+    const entree = liste.items.find((x) => isMap(x) && x.get('code') === code)
+    if (!isMap(entree)) return null
+    for (const [cle, valeur] of [['tjm_interne', tjm.interne], ['tjm_externe', tjm.externe]] as const) {
+      if (valeur === undefined) continue
+      if (valeur === null) entree.delete(cle)
+      else entree.set(cle, valeur)
+    }
+    return (p) => {
+      const cible = p[section].find((x) => x.code === code)
+      return { interne: cible?.tjmInterne ?? null, externe: cible?.tjmExterne ?? null }
+    }
+  }
+
+  /** Lit, modifie, valide puis écrit atomiquement le YAML, dans la file d'écriture. `creer` : un fichier absent est créé (sinon `null`). Un fichier invalide n'est jamais écrasé. */
+  #modifierTjm<T>(creer: boolean, appliquer: (doc: Document) => ((p: ParametragePortefeuilles) => T) | null): Promise<T | null> {
+    const tache = this.#file.then(async () => {
+      const chemin = sousRacine(this.#racine, 'parametrage', NOM)
+      const dossier = sousRacine(this.#racine, 'parametrage')
+      if (chemin === null || dossier === null) throw new Error('chemin_refuse')
+      let texte = ''
+      try {
+        texte = await readFile(chemin, 'utf8')
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+        if (!creer) return null
+      }
+      const doc = parseDocument(texte, { schema: 'core' })
+      if (doc.errors.length > 0) throw new Error('yaml_invalide')
+      const resultat = appliquer(doc)
+      if (resultat === null) return null
+      const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
+      if (!valide.success) throw new Error('parametrage_invalide')
+      await mkdir(dossier, { recursive: true })
+      const temporaire = `${chemin}.${randomUUID()}.tmp`
+      await writeFile(temporaire, doc.toString(), { encoding: 'utf8', flag: 'wx' })
+      await rename(temporaire, chemin)
+      await this.#charger()
+      return resultat(valide.data)
     })
     this.#file = tache.then(() => undefined, () => undefined)
     return tache

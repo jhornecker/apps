@@ -7,7 +7,10 @@ import { lienFiche } from '~/utils/ids'
 /** Une liste rangée en colonnes de cartes (une colonne par valeur du champ de regroupement) : titre, identifiant, statut et quelques repères. */
 export type CarteListe = { id: string; titre: string; type: string; statut: string; atteignables: readonly string[]; reperes: readonly { libelle: string; valeur: string }[] }
 export type ColonneListe = { cle: string; libelle: string; cartes: readonly CarteListe[] }
-defineProps<{ colonnes: readonly ColonneListe[] }>()
+/** Un repli sous les colonnes (ex. « Archivées », « À venir ») : les mêmes colonnes, fermées par défaut. */
+export type RepliListe = { cle: string; libelle: string; colonnes: readonly ColonneListe[] }
+defineProps<{ colonnes: readonly ColonneListe[]; replis?: readonly RepliListe[] }>()
+const total = (r: RepliListe): number => r.colonnes.reduce((n, c) => n + c.cartes.length, 0)
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 </script>
@@ -62,11 +65,28 @@ const { t } = useI18n()
       </article>
     </section>
   </div>
+  <details
+    v-for="r in replis ?? []"
+    :key="r.cle"
+    class="repli"
+    :data-testid="`repli-${r.cle}`"
+  >
+    <summary>
+      {{ r.libelle }} <span class="nombre">{{ total(r) }}</span>
+    </summary>
+    <ColonnesCartes
+      :colonnes="r.colonnes"
+      @change="emit('change')"
+    />
+  </details>
 </template>
 
 <style scoped>
 .colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; overflow-x: auto; align-items: start; padding-bottom: 0.5rem; }
 .colonne { display: grid; gap: 0.6rem; align-content: start; padding: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); min-width: 0; }
+.repli { margin-top: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.5rem 0.75rem; background: var(--surface); }
+.repli summary { cursor: pointer; font-weight: 600; display: flex; gap: 0.5rem; }
+.repli[open] summary { margin-bottom: 0.6rem; }
 h3 { margin: 0; font-size: 0.95rem; display: flex; justify-content: space-between; gap: 0.5rem; }
 .nombre { color: var(--texte-secondaire); font-weight: 400; }
 .vide { margin: 0; color: var(--texte-secondaire); }

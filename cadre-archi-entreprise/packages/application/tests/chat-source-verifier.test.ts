@@ -55,9 +55,9 @@ describe('un extrait retrouvé littéralement retient la valeur, avec le repère
 describe('rien n\'est deviné : ce qui n\'est pas retrouvé est écarté, avec sa raison', () => {
   it('extrait introuvable, ou de moins de 4 caractères : extrait_introuvable', () => {
     const s = message('Démarrage au T3 2027, 3 équipes concernées.')
-    const r = verifierLecture(sortie([prop('demarrage', 'T3 2027', 'au deuxième semestre'), prop('dureeTrimestres', 3, '3')]), s, champs(), [], cible())
+    const r = verifierLecture(sortie([prop('demarrage', 'T3 2027', 'au deuxième semestre'), prop('sponsor', 'DSI', 'DSI')]), s, champs(), [], cible())
     expect(r.retenues).toEqual([])
-    expect(r.ecartees).toEqual([{ champ: 'dureeTrimestres', raison: 'extrait_introuvable' }, { champ: 'demarrage', raison: 'extrait_introuvable' }])
+    expect(r.ecartees).toEqual([{ champ: 'sponsor', raison: 'extrait_introuvable' }, { champ: 'demarrage', raison: 'extrait_introuvable' }])
   })
 
   it('statut, priorité, statut budget et un champ inconnu : champ_hors_cible, et la sortie est gardée', () => {
@@ -102,10 +102,10 @@ describe('rien n\'est deviné : ce qui n\'est pas retrouvé est écarté, avec s
 describe('contradictions', () => {
   it('deux valeurs différentes pour un champ : le champ sort de la proposition, les extraits vérifiés sont rendus', () => {
     const s = document(['§ 2', 'Livraison au T2 2028.'], ['§ 4', 'Livraison fin 2028.'])
-    const r = verifierLecture(sortie([prop('dateSouhaitee', '2028-T2', 'Livraison au T2 2028'), prop('dateSouhaitee', '2028-T4', 'Livraison fin 2028')]), s, champs(), [], cible())
+    const r = verifierLecture(sortie([prop('demarrage', 'T2 2028', 'Livraison au T2 2028'), prop('demarrage', 'T4 2028', 'Livraison fin 2028')]), s, champs(), [], cible())
     expect(r.retenues).toEqual([])
-    expect(r.ecartees).toEqual([{ champ: 'dateSouhaitee', raison: 'contradiction' }])
-    expect(r.contradictions).toEqual([{ champ: 'dateSouhaitee', extraits: [
+    expect(r.ecartees).toEqual([{ champ: 'demarrage', raison: 'contradiction' }])
+    expect(r.contradictions).toEqual([{ champ: 'demarrage', extraits: [
       { extrait: 'Livraison au T2 2028', repere: { genre: 'passage', repere: '§ 2' } }, { extrait: 'Livraison fin 2028', repere: { genre: 'passage', repere: '§ 4' } },
     ] }])
   })
@@ -120,14 +120,14 @@ describe('contradictions', () => {
 
   it('une contradiction déclarée compte si deux citations se retrouvent ; sinon elle est ignorée et la valeur reste', () => {
     const s = message('Livraison au T2 2028. Plus loin : livraison fin 2028.')
-    const trouvee = { champ: 'dateSouhaitee', citations: [{ extrait: 'Livraison au T2 2028', repere: null }, { extrait: 'livraison fin 2028', repere: null }] }
+    const trouvee = { champ: 'demarrage', citations: [{ extrait: 'Livraison au T2 2028', repere: null }, { extrait: 'livraison fin 2028', repere: null }] }
     const a = verifierLecture(sortie([], [trouvee]), s, champs(), [], cible())
     expect(a.contradictions).toHaveLength(1)
-    expect(a.ecartees).toEqual([{ champ: 'dateSouhaitee', raison: 'contradiction' }])
-    const ignoree = { champ: 'dateSouhaitee', citations: [{ extrait: 'Livraison au T2 2028', repere: null }, { extrait: 'livraison en 2030', repere: null }] }
-    const b = verifierLecture(sortie([prop('dateSouhaitee', '2028-T2', 'Livraison au T2 2028')], [ignoree]), s, champs(), [], cible())
+    expect(a.ecartees).toEqual([{ champ: 'demarrage', raison: 'contradiction' }])
+    const ignoree = { champ: 'demarrage', citations: [{ extrait: 'Livraison au T2 2028', repere: null }, { extrait: 'livraison en 2030', repere: null }] }
+    const b = verifierLecture(sortie([prop('demarrage', 'T2 2028', 'Livraison au T2 2028')], [ignoree]), s, champs(), [], cible())
     expect(b.contradictions).toEqual([])
-    expect(b.retenues.map((r) => r.champ)).toEqual(['dateSouhaitee'])
+    expect(b.retenues.map((r) => r.champ)).toEqual(['demarrage'])
   })
 })
 

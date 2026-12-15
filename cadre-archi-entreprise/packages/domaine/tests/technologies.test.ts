@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   Application, catalogueTechnologies, datesCoherentes, DatesVersion, etatRevue, niveauVersion, SEUILS_NOTATION_PAR_DEFAUT, correspondancesStack, critereFinDeSupport, daterChangementsFin, detailTechnologie, enregistrerVersionDans, erreursLiens,
-  finDeSupportApplication, finRetenue, noteProposee, Objet, positionnerVersionDans, proposerProduit, sansNotationVide, signauxReferentielTechno, Technologie,
+  finAtteinteALaDate, finDeSupportApplication, finRetenue, noteProposee, Objet, positionnerVersionDans, proposerProduit, sansNotationVide, signauxReferentielTechno, Technologie,
   versionsInconnues, type Lien,
 } from '../src/index.ts'
 
@@ -193,6 +193,20 @@ describe('UX-E10-F04 : produit proposé, reprise de la stack, catalogue', () => 
     expect(c.lignes[0]).toMatchObject({ applications: 2, niveau: 'moins_de_2_ans', finRetenue: '2027-04-30', position: 'strategic' })
     expect(c.compteurs).toEqual({ technologies: 4, versions: 5, parPosition: { invest: 1, strategic: 1, tolerate: 0, decommission: 1 }, nonPositionnees: 2, classees: 2, dates: { endoflife: 4, manuelle: 1 } })
     expect(c.alerte).toEqual({ avant: '2028-12-06', versions: 3, applications: 3, criticiteHaute: 2 })
+  })
+
+  it('finAtteinteALaDate : vrai si la fin est atteinte sans date ou si la fin retenue est passée, faux sinon (jamais le seul drapeau stocké)', () => {
+    const v = (d: object) => DatesVersion.parse(d)
+    expect(finAtteinteALaDate(v({ finSecurite: '2025-04-30' }), AUJ)).toBe(true)
+    expect(finAtteinteALaDate(v({ finSecurite: '2026-12-06' }), AUJ)).toBe(false)
+    expect(finAtteinteALaDate(v({ finSecurite: '2027-04-30' }), AUJ)).toBe(false)
+    expect(finAtteinteALaDate(v({ finAtteinte: true }), AUJ)).toBe(true)
+    expect(finAtteinteALaDate(v({}), AUJ)).toBe(false)
+    expect(finAtteinteALaDate(v({ sansCalendrier: true, finSecurite: '2020-01-01' }), AUJ)).toBe(false)
+    // Détail lu : le drapeau stocké reste faux, le champ rendu suit la date du jour.
+    const vieille = tech('TEC-010', 'Ancien', [{ cycle: '1', finSecurite: '2024-01-01', source: 'endoflife' }])
+    expect(vieille.versions[0]?.finAtteinte).toBe(false)
+    expect(detailTechnologie(vieille, [], AUJ).versions[0]).toMatchObject({ finRetenue: '2024-01-01', finAtteinte: true, niveau: 'hors_support' })
   })
 
   it('détail : applications par version, produit proposé', () => {

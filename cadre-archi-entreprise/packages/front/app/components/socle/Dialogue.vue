@@ -19,7 +19,7 @@ export type VarianteDialogue = 'sections' | 'simple' | 'popup' | 'tiroir'
 const props = withDefaults(defineProps<{
   titre: string
   variante?: VarianteDialogue
-  largeur?: 'moyenne' | 'large'
+  largeur?: 'moyenne' | 'large' | 'plein'
   espaceTitre?: 'normal' | 'moyen' | 'serre'
   soumettre?: boolean
   croix?: boolean
@@ -128,6 +128,14 @@ h2, h3 { overflow-wrap: anywhere; }
 .simple { padding: 1.5rem; }
 .simple.largeur-moyenne { width: min(32rem, 92vw); }
 .simple.largeur-large { width: min(40rem, 94vw); }
+/* plein : toute la fenêtre (schéma « Ouvrir en grand ») ; le corps prend la hauteur restante. */
+.simple.largeur-plein { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 1rem 1.25rem; }
+.simple.largeur-plein .contenu { display: flex; flex-direction: column; height: 100%; }
+.simple.largeur-plein .corps { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.simple.largeur-plein header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.simple.largeur-plein h2 { margin-bottom: 0.6rem; }
+.simple.largeur-plein .fermer { font: inherit; border: 0; background: transparent; color: var(--texte-secondaire); cursor: pointer; font-size: 1.25rem; }
+.simple.largeur-plein footer { margin-top: 0.6rem; }
 .simple h2 { margin: 0 0 1rem; font-size: 1.15rem; }
 .simple.titre-moyen h2 { margin-bottom: 0.5rem; }
 .simple.titre-serre h2 { margin-bottom: 0.25rem; }

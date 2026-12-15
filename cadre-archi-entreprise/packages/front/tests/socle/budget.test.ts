@@ -173,6 +173,11 @@ describe('Onglet Budget de l\'initiative (maquette 31) : composants', () => {
     expect(texte(w.get('[data-testid="charge-exercice"]'))).toBe('360 j/h')
     expect(texte(w.get('[data-testid="charge-trimestre"]'))).toBe('180 j/h · 3,6 ETP')
   })
+  it('UX-E34 : l\'aide de la charge interne nomme l\'origine du TJ quand il vient de l\'équipe', () => {
+    expect(texte(monterCharges(false).get('small.aide'))).toBe('ce que l\'initiative consomme de la capacité Digital (TJ 700 €, 50 j par trimestre)')
+    const w = monter(ChargesInitiative, { montants: lecture.montants, complements: { ...lecture.complements, tj: 500, tjOrigine: 'equipe' }, annee: 2027, libelle: 'Digital', modifiable: false })
+    expect(texte(w.get('small.aide'))).toBe('ce que l\'initiative consomme de la capacité Digital (TJ 500 € propre à son équipe, 50 j par trimestre)')
+  })
   it('charge transverse : une ligne architecture, une ligne sécurité surchargée, « DevOps · Production · Data · PMO » regroupés, total 25 %', () => {
     const w = monterCharges(false)
     const lignes = w.findAll('tbody tr').map((r) => texte(r))
@@ -261,9 +266,9 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     expect(w.get('[data-testid="reserve"]').text()).toBe('305 k€')
     expect(texte(w.get('[data-testid="reliquats-aide"]') )).toContain('2 initiatives')
     const valeurs = w.findAll('input').map((i) => sansEspaceInsecable((i.element as HTMLInputElement).value))
-    expect(valeurs).toContain('7 200 000')
-    expect(valeurs).toContain('1 500 000')
-    expect(valeurs).toContain('2 600 000')
+    expect(valeurs).toContain('7 200')
+    expect(valeurs).toContain('1 500')
+    expect(valeurs).toContain('2 600')
   })
 
   const EXERCICE_2028 = { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }
@@ -306,7 +311,7 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     const lecturesAvant = lire.mock.calls.filter(([c]) => c === 'budget/exercices/EXE-2027').length
     const champ = w.findAll('input').find((i) => i.attributes('aria-label')?.startsWith(i18n.global.t('budget.param.enveloppe_globale')))
     expect(champ).toBeDefined()
-    await champ?.setValue('7 500 000')
+    await champ?.setValue('7 500')
     await champ?.trigger('blur')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/definirParametresExercice', 'POST', { id: 'EXE-2027', empreinte: 'emp-exe', enveloppe: 7_500_000 })
@@ -317,18 +322,17 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
 describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed (INI-012, 664 k€)', () => {
   beforeEach(() => vi.unstubAllGlobals())
 
-  it('l\'en-tête porte le cartouche : 664 k€, 332 k€, 332 k€, 45 k€/an, 3,6 ETP', async () => {
+  it('l\'en-tête porte quatre tuiles : 664 k€, 332 k€ (report en précision), 45 k€/an, 3,6 ETP', async () => {
     installerApi()
     const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
     const dd = (cle: string): string => texte(w.get(`[data-chiffre="${cle}"] dd`))
     expect(dd('cout')).toBe('664 k€')
     expect(dd('part')).toBe('332 k€')
-    expect(dd('report')).toBe('332 k€')
+    expect(w.find('[data-chiffre="report"]').exists()).toBe(false)
     expect(dd('run')).toBe('45 k€/an')
     expect(dd('run')).not.toContain('k€k€')
     expect(dd('charge')).toBe('3,6 ETP')
-    expect(texte(w.get('[data-chiffre="report"] dt'))).toBe('Report 2028')
-    expect(texte(w.get('[data-chiffre="part"] .precision'))).toBe('T3 2027 → T4 2027 · build')
+    expect(texte(w.get('[data-chiffre="part"] .precision'))).toBe('T3 2027 → T4 2027 · build · report 2028 : 332 k€')
     expect(texte(w.get('[data-chiffre="run"] .precision'))).toBe('licences dès T3 2028 · 0 € sur 2027')
     expect(texte(w.get('[data-chiffre="cout"] .precision'))).toBe('4 sous-enveloppes + accompagnement · alloué 664 k€')
   })

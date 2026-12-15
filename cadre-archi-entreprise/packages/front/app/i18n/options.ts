@@ -5,8 +5,9 @@ import { LANGUE_PAR_DEFAUT, messages } from './messages'
 export const datetimeFormats = {
   fr: {
     court: { day: '2-digit', month: '2-digit', year: 'numeric' },
-    long: { day: 'numeric', month: 'long', year: 'numeric' },
-    jourUtc: { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' },
+    /** Un seul format de date complète partout (UX-E27) : 17/12/2026. `long` et `jourUtc` en sont des alias. */
+    long: { day: '2-digit', month: '2-digit', year: 'numeric' },
+    jourUtc: { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' },
     mois: { month: 'long', year: 'numeric' },
     moisBref: { month: 'short', timeZone: 'UTC' },
     moisCourt: { month: 'short', year: '2-digit', timeZone: 'UTC' },
@@ -22,7 +23,7 @@ export const datetimeFormats = {
     jourHeure: { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' },
     /** Écran Utilisateurs : heure seule (« 09:12 »), jour court avec l'année (« 9 déc. 2026 ») et sans (« 8 déc. »). */
     heureSeule: { hour: '2-digit', minute: '2-digit' },
-    jourCourtAnnee: { day: 'numeric', month: 'short', year: 'numeric' },
+    jourCourtAnnee: { day: '2-digit', month: '2-digit', year: 'numeric' },
     jourCourt: { day: 'numeric', month: 'short' },
   },
 } satisfies I18nOptions['datetimeFormats']

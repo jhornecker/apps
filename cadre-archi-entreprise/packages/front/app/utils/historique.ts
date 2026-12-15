@@ -3,7 +3,8 @@
  * aucun changement : « champ, avant → après » vient du serveur (différence de versions successives), ce fichier ne fait que le présenter
  * (libellés, unités, source d'une modification).
  */
-import type { NomsApi } from '~/utils/personnes'
+import { datesIsoEnTexte } from '~/utils/dates'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import { formaterK, formaterMontantK, formaterNombre, type Formateur } from '~/utils/budget'
 
 export type ValeurHistoriqueApi = number | string | boolean | null
@@ -45,8 +46,11 @@ export type HistoriqueExerciceApi = {
 /** Ce qu'il faut de vue-i18n pour formater une valeur : `n`, `t` et `te` (existence d'une clé de traduction). */
 export type FormateurHistorique = Formateur & { readonly te: (cle: string) => boolean }
 
-/** Champs dont la valeur est un montant en euros : affichés en K€ (présentation seule, la valeur vient du serveur). */
+/** Champs dont la valeur est un montant en euros : affichés en k€ (présentation seule, la valeur vient du serveur). */
 export const CHAMPS_MONTANT: readonly string[] = ['enveloppe', 'fraisStructure', 'runExistant', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement']
+/** Champs dont la valeur est une personne (identifiant d'annuaire ou de session, ou liste séparée par des virgules) : l'écran en montre le nom. Même liste que le serveur. */
+export const CHAMPS_PERSONNE: readonly string[] = ['porteur', 'responsable', 'responsableMetier', 'responsableIt', 'decideur', 'proprietaire', 'membres', 'creePar', 'validePar', 'complexiteValidePar', 'cloturePar']
+
 /** Champs dont la valeur est un pourcentage. */
 export const CHAMPS_POURCENT: readonly string[] = ['accompagnementExternePct', 'plafondMonteeChargePct', 'pourcentage', 'transversesPct']
 
@@ -54,7 +58,7 @@ export const estMontant = (champ: string): boolean => CHAMPS_MONTANT.includes(ch
 
 /** Espace de traduction des codes neutres d'un champ : une priorité est `p1`, un statut budget `qualifiee`, un statut d'exercice `ouvert`. */
 const ESPACE_PAR_CHAMP: Readonly<Record<string, string>> = {
-  priorite: 'code.priorite_initiative.', statutBudget: 'budget.statut.', statut: 'statut.exercice.', etat: 'budget.etat_campagne.',
+  priorite: 'code.priorite_initiative.', statutBudget: 'budget.statut.', statut: 'statut.exercice.', etat: 'budget.etat_campagne.', tjmFige: 'historique.raison_figee.',
 }
 
 /** Sous-champs d'une campagne de l'exercice (UX-E04-F11) : leur clé est une période (`t1`), pas un portefeuille. */
@@ -65,11 +69,13 @@ export const nomCampagneCourt = (periode: string, f: FormateurHistorique): strin
   f.te(`budget.periode_campagne.${periode}`) ? f.t(`budget.periode_campagne.${periode}`) : periode
 
 /**
- * Valeur affichable : « — » si vide, oui/non, nombre ; un montant en K€ (`tableau` : le nombre seul, l'unité est dans l'en-tête ;
+ * Valeur affichable : « — » si vide, oui/non, nombre ; un montant en k€ (`tableau` : le nombre seul, l'unité est dans l'en-tête ;
  * `phrase` : unité comprise, une seule fois) ; un code neutre est traduit quand une traduction existe.
  */
-export const valeurHistorique = (champ: string, valeur: ValeurHistoriqueApi, f: FormateurHistorique, forme: 'tableau' | 'phrase'): string => {
+export const valeurHistorique = (champ: string, valeur: ValeurHistoriqueApi, f: FormateurHistorique, forme: 'tableau' | 'phrase', noms?: NomsApi): string => {
   if (valeur === null) return f.t('socle.cellule.vide')
+  // Personne : le nom de l'annuaire (repli sur la valeur tel quel, texte libre compris).
+  if (typeof valeur === 'string' && CHAMPS_PERSONNE.includes(champ)) return valeur.split(',').map((v) => nomAffiche(noms, v)).join(', ')
   if (typeof valeur === 'boolean') return f.t(valeur ? 'historique.valeur.oui' : 'historique.valeur.non')
   if (typeof valeur === 'number') {
     if (estMontant(champ)) return forme === 'tableau' ? formaterK(valeur, f) : formaterMontantK(valeur, f)
@@ -84,7 +90,7 @@ export const valeurHistorique = (champ: string, valeur: ValeurHistoriqueApi, f: 
     }).join(` ${f.t('budget.symbole.point')} `)
   }
   const cle = `${ESPACE_PAR_CHAMP[champ] ?? ''}${valeur}`
-  return ESPACE_PAR_CHAMP[champ] !== undefined && f.te(cle) ? f.t(cle) : valeur
+  return ESPACE_PAR_CHAMP[champ] !== undefined && f.te(cle) ? f.t(cle) : datesIsoEnTexte(valeur)
 }
 
 /** Libellé d'un champ : propre à l'historique, sinon celui de la fiche, sinon la clé. */

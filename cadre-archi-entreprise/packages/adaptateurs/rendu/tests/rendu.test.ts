@@ -39,7 +39,7 @@ describe('RenduDocumentsHttp', () => {
       initiative: { id: 'INI-001', titre: 'T', categorie: 'evolution', statut: 'brouillon', classement: null, echeance: null, sponsor: null, porteur: null, completude: 2 },
       photographie: { date: '2026-11-29', version: 3 }, narrationParIa: true,
       narration: { synthese: 'x'.repeat(7000), contexte: 'c', solution: 's', risques: 'r', recommandation: 'q' },
-      qualification: [], valeur: { cout: { build: 1, runAnnuel: 2, devise: 'EUR' }, nature: [], valeurAttendue: null, horizonMois: 12 },
+      qualification: [], valeur: { cout: { build: 1, runAnnuel: 2, devise: 'EUR' as const }, nature: [], valeurAttendue: null, horizonMois: 12 },
       enjeux: [], gaps: [], applications: [], regles: Array.from({ length: 150 }, (_, k) => ({ id: `REG-A-${String(k + 10)}`, titre: 'R', force: 'obligatoire', evaluation: 'ecart' })),
       nonConformites: [], adrs: [], schemas: [],
     }
@@ -65,6 +65,27 @@ describe('RenduDocumentsHttp', () => {
     expect(String(vu?.corps['libelle']).length).toBe(300)
     expect(String((vu?.corps['narration'] as { synthese: string }).synthese).length).toBe(6000)
     expect((vu?.corps['attendus'] as unknown[]).length).toBe(50)
+  })
+
+  it('poste le dossier d\'une revue intermédiaire avec son volet en snake_case, lots bornés', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
+    const ligne = (montant: number | null, duree: number | null) => ({ montant, dureeTrimestres: duree })
+    const r = await rendu.dossierPorte({
+      porte: 'intermediaire', libelle: 'Revue intermédiaire', etat: 'prevue', issue: null, prevue: null, instance: 'comite_investissement',
+      initiative: { id: 'INI-001', titre: 'T', validation: 'en_realisation', complexite: null }, photographie: { date: '2026-12-01', version: 1 }, narrationParIa: false,
+      narration: { synthese: 's', attendus: 'a', risques: 'r', recommandation: 'q' }, score: { fournis: 1, total: 2, pourcent: 50 }, attendus: [], alertes: [], avis: null,
+      revue: {
+        id: 'INI-001-E3', motif: 'budget', precision: 'p'.repeat(600), nature: 'supplementaire',
+        lots: { tous: false, lots: Array.from({ length: 120 }, (_, k) => ({ id: `INI-001-L${String(k + 1)}`, titre: 'Lot' })) },
+        volet: { avant: ligne(290_000, 4), demande: ligne(40_000, 1), apres: ligne(330_000, 5), inchange: false, decision: 'en_attente' },
+      },
+    })
+    expect(r).toEqual({ ok: true, valeur: zip })
+    expect(vu?.corps).toMatchObject({ porte: 'intermediaire', revue: { id: 'INI-001-E3', nature: 'supplementaire', volet: { demande: { montant: 40_000, duree_trimestres: 1 }, decision: 'en_attente' } } })
+    const revue = vu?.corps['revue'] as { precision: string; lots: { lots: unknown[] } }
+    expect(revue.precision.length).toBe(500)
+    expect(revue.lots.lots).toHaveLength(100)
   })
 
   it('poste le deck de la porte B en snake_case profond, recit nul en mode dégradé, corps borné', async () => {
@@ -191,5 +212,36 @@ describe('RenduDocumentsHttp', () => {
   it('traduit un 422 du service en refus', async () => {
     const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async () => reponse(422) })
     expect(await rendu.slideObjet({ type: 'gap', contenu: {} })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+  })
+})
+
+describe('RenduDocumentsHttp.lireDiapositive', () => {
+  const json = (status: number, corps: unknown): Awaited<ReturnType<Fetch>> => reponse(status, new TextEncoder().encode(JSON.stringify(corps)))
+  const service = {
+    largeur: 12_192_000, hauteur: 6_858_000, nombre_diapositives: 2,
+    formes: [{ id: 2, texte: 'Portail', forme: 'rectangle', x: 10, y: 20, l: 300, h: 100 }],
+    connecteurs: [{ depart: 2, arrivee: null, texte: '', sens: 'deux', liaison_depart: 'accroche', liaison_arrivee: 'aucune', texte_voisin: 'Lit' }],
+    images: [{ type: 'image/png', octets_base64: Buffer.from([1, 2, 3]).toString('base64'), x: 0, y: 0, l: 5, h: 5 }],
+  }
+
+  it('poste le pptx en base64 et rend la diapositive en camelCase', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), json(200, service)) })
+    const r = await rendu.lireDiapositive({ pptx: zip, diapositive: 2 })
+    expect(vu?.url).toBe('http://rendu:8000/lecture/diapositive')
+    expect(vu?.corps).toEqual({ pptx_base64: Buffer.from(zip).toString('base64'), diapositive: 2 })
+    expect(r.ok && r.valeur.nombreDiapositives).toBe(2)
+    expect(r.ok && r.valeur.formes[0]).toEqual({ id: 2, texte: 'Portail', forme: 'rectangle', x: 10, y: 20, l: 300, h: 100 })
+    expect(r.ok && r.valeur.connecteurs[0]).toEqual({ depart: 2, arrivee: null, texte: '', sens: 'deux', liaisonDepart: 'accroche', liaisonArrivee: 'aucune', texteVoisin: 'Lit' })
+    expect(r.ok && Array.from(r.valeur.images[0]?.octets ?? [])).toEqual([1, 2, 3])
+  })
+
+  it('transmet la raison d\'un refus connu, ignore une raison inconnue, refuse une réponse mal formée', async () => {
+    const via = (status: number, corps: unknown) => new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async () => json(status, corps) }).lireDiapositive({ pptx: zip, diapositive: 1 })
+    expect(await via(422, { erreur: 'diapositive_inconnue' })).toEqual({ ok: false, erreur: { code: 'rendu_refuse', raison: 'diapositive_inconnue' } })
+    expect(await via(422, { erreur: 'autre' })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+    expect(await via(200, { ...service, formes: [{ id: 'x' }] })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+    expect(await via(200, { ...service, connecteurs: [{ ...service.connecteurs[0], sens: 'arriere' }] })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+    expect(await via(503, {})).toEqual({ ok: false, erreur: { code: 'rendu_indisponible' } })
   })
 })

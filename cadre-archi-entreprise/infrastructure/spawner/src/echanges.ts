@@ -67,6 +67,8 @@ export const schemaEtat = z.strictObject({
       /** Depuis quand la brique est dans cet état. */
       depuis: z.iso.datetime().optional(),
       controle: z.iso.datetime(),
+      /** Cause lisible quand la brique ne répond pas (événement ECS, raison du pod…) ; sans secret. */
+      detail: z.string().max(400).optional(),
     }),
   ),
   derniere_sauvegarde: z.strictObject({ quand: z.iso.datetime(), fichier: z.string() }).optional(),

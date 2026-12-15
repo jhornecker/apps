@@ -293,6 +293,30 @@ describe('RG-ARB-09 et 14 : affichage par portefeuille', () => {
     expect(entetePortefeuille(lignes, synthese, e, 'inconnu')).toBeNull()
   })
 
+  it('en-tête : j/h converties ligne par ligne, deux équipes d\'un même portefeuille de TJM différents (UX-E34)', () => {
+    const eq = { ...e, tjm: { ...e.tjm, equipes: { dig_offshore: { interne: 500, externe: null, portefeuille: 'digital' } } } }
+    const inis = initiatives2027().map((i) => (i.id === 'INI-001' ? { ...i, equipe: 'dig_offshore' } : i))
+    const l = lignesCampagne(eq, inis)
+    const s = syntheseCampagne(eq, syntheseDe(eq, l), l, capacites2027())
+    const h = entetePortefeuille(l, s, eq, 'digital')
+    const retenues = l.filter((x) => x.portefeuille === 'digital' && x.montants.dansLaCampagne && x.montants.statutBudget !== 'non_retenue')
+    const attendu = retenues.reduce((a, x) => a + x.montants.compositionExercice.interne / (x.initiative === 'INI-001' ? 500 : 700), 0)
+    const total = retenues.reduce((a, x) => a + x.montants.compositionExercice.interne, 0)
+    expect(l.find((x) => x.initiative === 'INI-001')?.tjInterne).toBe(500)
+    expect(h?.charge.interneJh).toBeCloseTo(attendu, 6)
+    expect(h?.charge.interneJh).toBeGreaterThan(total / 700)
+    // `tj` affiché : l'interne résolu au niveau du portefeuille, pas celui d'une équipe.
+    expect(h?.charge.tj).toBe(700)
+  })
+
+  it('non-régression : sans TJ d\'équipe, mêmes j/h qu\'au TJ du portefeuille', () => {
+    for (const [code, tj] of [['digital', 700], ['data', 800], ['finance', 700]] as const) {
+      const h = entetePortefeuille(lignes, synthese, e, code)
+      expect(h?.charge.interneJh).toBeCloseTo((h?.charge.interneEuros ?? 0) / tj, 6)
+      expect(h?.charge.accompagnementJh).toBeCloseTo((h?.charge.accompagnementEuros ?? 0) / tj, 6)
+    }
+  })
+
   it('les initiatives sans portefeuille ferment la liste (référence réserve) ; un bloc vide n\'est pas rendu', () => {
     const sans = initiatives2027().map((i) => (i.id === 'INI-004' ? { ...i, portefeuille: null } : i))
     const l = lignesCampagne(e, sans)

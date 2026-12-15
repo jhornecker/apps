@@ -23,7 +23,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ ouvrir: [periode: PeriodeCampagneApi] }>()
 const { t, locale } = useI18n()
-const { formaterK, ecartK } = useFormatBudget()
+const { formaterK, resteOuDepassement } = useFormatBudget()
 
 // RG-VEX-08 : tri par le `Tableau` (clic sur l'en-tête) sur les valeurs portées par chaque ligne ; gestes non triables.
 const colonnes = computed<Colonne[]>(() => (['campagne', 'portee', 'periode', 'etat', 'base', 'retenu', 'ecart', 'gestes'] as const).map((cle) => ({
@@ -48,9 +48,9 @@ const lignes = computed(() => props.lignes.map((l) => ({
   etat: t(`budget.exercice_campagnes.frise.etat.${l.etat}`), base: l.base, retenu: l.retenu, ecart: l.annuelle ? null : l.ecart,
 })))
 /** Étape « 1 · Arbitrer » de la campagne (UX-E04-F17). */
-const lienGrille = (campagne: string): string => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}&campagne=${encodeURIComponent(campagne)}&vue=grille`
+const lienGrille = (campagne: string): string => `/budget?exercice=${encodeURIComponent(props.exercice)}&etape=arbitrage&campagne=${encodeURIComponent(campagne)}&vue=grille`
 /** Étape « 3 · Clôturer » de la campagne (UX-E04-F19, lot L11). */
-const lienCloture = (campagne: string): string => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}&campagne=${encodeURIComponent(campagne)}&vue=cloture`
+const lienCloture = (campagne: string): string => `/budget?exercice=${encodeURIComponent(props.exercice)}&etape=cloture&campagne=${encodeURIComponent(campagne)}`
 </script>
 
 <template>
@@ -113,7 +113,7 @@ const lienCloture = (campagne: string): string => `/arbitrage?exercice=${encodeU
         v-else
         class="n"
         :class="sensEcartCampagne(ligneDe(ligne)?.ecart ?? null)"
-      >{{ ecartK(ligneDe(ligne)?.ecart ?? null) }}</span>
+      >{{ resteOuDepassement(ligneDe(ligne)?.ecart ?? null) }}</span>
     </template>
     <template #cell-gestes="{ ligne }">
       <span

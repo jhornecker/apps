@@ -6,7 +6,7 @@ export const PREFIXES = ['chat/'] as const
 
 /** Lien de téléchargement du fichier d'arbitrage d'une masse (`GET chat/…/arbitrage.xlsx`, par le BFF) : un lien `download`, pas un appel du transport. */
 export const urlArbitrageChat = (e: { conversation: string; proposition: string }): string =>
-  `/api/chat/conversations/${encodeURIComponent(e.conversation)}/propositions/${encodeURIComponent(e.proposition)}/arbitrage.xlsx`
+  `/api/chat/conversations/${encodeURIComponent(e.conversation)}/proposals/${encodeURIComponent(e.proposition)}/arbitrage.xlsx`
 
 /** Entrée commune des gestes sur une proposition. */
 type EntreeProposition = { conversation: string; proposition: string }
@@ -38,6 +38,7 @@ export const creerApiChat = (t: Pick<TransportApi, 'lire' | 'ecrire' | 'flux'>) 
   // Propositions
   confirmerProposition: (e: EntreeJeton): Promise<PropositionVueApi> => t.ecrire<PropositionVueApi>('commandes/confirmerProposition', 'POST', e),
   confirmerModification: (e: EntreeJeton): Promise<PropositionVueApi> => t.ecrire<PropositionVueApi>('commandes/confirmerModification', 'POST', e),
+  confirmerCommande: (e: EntreeJeton): Promise<PropositionVueApi> => t.ecrire<PropositionVueApi>('commandes/confirmerCommande', 'POST', e),
   confirmerMasse: (e: EntreeJeton): Promise<PropositionVueApi> => t.ecrire<PropositionVueApi>('commandes/confirmerMasse', 'POST', e),
   reprendreMasse: (e: EntreeProposition): Promise<PropositionVueApi> => t.ecrire<PropositionVueApi>('commandes/reprendreMasse', 'POST', e),
   arreterMasse: (e: EntreeProposition): Promise<PropositionVueApi> => t.ecrire<PropositionVueApi>('commandes/arreterMasse', 'POST', e),

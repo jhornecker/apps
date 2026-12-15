@@ -15,7 +15,7 @@ export const FEUILLE_NOTATION = {
     code('criticite', Criticite.options), col('utilisateurs', 'entier'),
     code('dette', NiveauDette.options), code('stabilite', NiveauStabilite.options), code('completude', NiveauCompletude.options),
     code('satisfaction', NiveauSatisfaction.options), code('contournements', NiveauContournements.options),
-    col('architecture', 'entier'), col('sante', 'entier'), col('adequation', 'entier'), col('motif', 'texte'),
+    col('architecture', 'entier'), col('sante', 'entier'), col('adequation', 'entier'), col('motif', 'texte'), col('avis_fonctionnel', 'texte'), col('avis_technique', 'texte'),
     col('time', 'texte', { lectureSeule: true }), col('revue', 'texte', { lectureSeule: true }),
   ],
 } as const satisfies FeuilleGabarit

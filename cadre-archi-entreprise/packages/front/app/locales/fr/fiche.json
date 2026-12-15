@@ -9,7 +9,7 @@
   "onglets": "Sections de la fiche",
   "onglet": {
     "synthese": "Synthèse",
-    "commentaires": "Commentaires",
+    "commentaires": "Échanges",
     "documents": "Documents",
     "historique": "Historique",
     "qualification": "Qualification",
@@ -22,8 +22,11 @@
     "gouvernance": "Gouvernance",
     "mep": "Mises en production",
     "budget": "Budget",
-    "notation": "Notation",
-    "evaluations": "Évaluations"
+    "qualification_valeur": "Qualification et valeur",
+    "planning_budget": "Planning et budget",
+    "realisation": "Réalisation",
+    "architecture": "Architecture",
+    "echanges": "Échanges"
   },
   "type": {
     "regle": "Règle",
@@ -37,7 +40,6 @@
     "capacite": "Capacité métier",
     "lot": "Lot",
     "technologie": "Technologie",
-    "evaluation": "Évaluation d'architecture",
     "portefeuille": "Portefeuille"
   },
   "type_pluriel": {
@@ -51,8 +53,7 @@
     "nc": "Non-conformités",
     "capacite": "Capacités métier",
     "lot": "Lots",
-    "technologie": "Technologies",
-    "evaluation": "Évaluations d'architecture"
+    "technologie": "Technologies"
   },
   "champ": {
     "categorie": "Catégorie",
@@ -85,6 +86,7 @@
     "hebergement": "Hébergement",
     "time": "Classement TIME",
     "criticite": "Criticité",
+    "cycle_vie": "Cycle de vie",
     "domaine": "Domaine",
     "responsableMetier": "Responsable métier",
     "responsableIt": "Responsable IT",
@@ -131,7 +133,9 @@
     "chargeJh": "Charge (j/h)",
     "confiance": "Confiance",
     "accompagnementPct": "Accompagnement (%)",
-    "produitEndoflife": "Produit endoflife.date"
+    "produitEndoflife": "Fin de support",
+    "versions": "Version utilisée",
+    "calendrier": "Calendrier"
   },
   "section": {
     "sortant_vise": "Gaps visés",
@@ -165,7 +169,7 @@
     "sortant_traite": "Initiatives traitées",
     "entrant_inscrit_a_decision": "Décisions inscrites",
     "inconnue": "Liens ({type})",
-    "aucun": "Aucun lien.",
+    "aucun": "Rien de lié pour le moment.",
     "introuvable": "objet introuvable",
     "sortant_vise_capacite": "Capacités visées",
     "sortant_repond_a_enjeu": "Répond à l'enjeu stratégique",
@@ -225,7 +229,7 @@
   "decisions": {
     "trace_titre": "Décisions et transitions",
     "trace_vide_titre": "Aucune décision tracée",
-    "trace_vide_texte": "Chaque issue et chaque changement d'état de l'ADR, avec son motif, apparaîtra ici.",
+    "trace_vide_texte": "Chaque issue et chaque changement d'état de la décision d'architecture, avec son motif, apparaîtra ici.",
     "col_date": "Date",
     "col_auteur": "Auteur",
     "col_nature": "Nature",
@@ -254,5 +258,171 @@
   },
   "hierarchie": {
     "enfants": "Contient"
+  },
+  "groupe": {
+    "qualification": "Qualification",
+    "valeur": "Valeur",
+    "planning": "Planning",
+    "budget": "Budget",
+    "lots": "Lots",
+    "mep": "Mises en production",
+    "decisions": "Décisions",
+    "seances": "Séances",
+    "schemas": "Schémas",
+    "commentaires": "Commentaires",
+    "documents": "Documents",
+    "commentaires_n": "Commentaires · {n}",
+    "documents_n": "Documents libres · {n}",
+    "documents_note": "Les documents attendus par une porte (HLD, sécurité, conformité) sont dans l'onglet Architecture."
+  },
+  "historique_lien": "Historique des modifications",
+  "historique_retour": "Retour à la synthèse",
+  "frise": {
+    "titre": "Où en est l'initiative",
+    "etape": "Phase en cours : {etape}.",
+    "echeance": "Prochaine échéance : {revue} {quand}, {fournis} attendus sur {total}.",
+    "au": "au {instance} du {date}{jours}",
+    "sans_date": "sans date de séance",
+    "dans": " (dans {n} jours)",
+    "attendus": "Attendus fournis",
+    "rouges": "{n} alerte rouge | {n} alertes rouges",
+    "oranges": "{n} alerte orange | {n} alertes orange",
+    "et": "et",
+    "sur_parcours": "sur le parcours : {causes}.",
+    "voir_gouvernance": "Voir dans Gouvernance →"
+  },
+  "touche": {
+    "titre_initiative": "Ce que touche l'initiative",
+    "gaps": "{n} gap visé | {n} gaps visés",
+    "enjeux": "{n} enjeu servi | {n} enjeux servis",
+    "applications": "{n} application | {n} applications",
+    "regles": "{n} règle évaluée | {n} règles évaluées",
+    "nc": "{n} non-conformité | {n} non-conformités",
+    "dependances": "{n} dépendance | {n} dépendances",
+    "seances": "{n} séance | {n} séances",
+    "seance_prevue": "{porte} · séance prévue le {date}",
+    "renvoi_titre": "Le détail est dans l'onglet « {onglet} »",
+    "detacher": "× détacher",
+    "vide": "Rien n'est rattaché pour l'instant.",
+    "filtre": "Chercher par identifiant ou par titre",
+    "aide_id": "Un clic sur l'identifiant ouvre la fiche.",
+    "rattacher": {
+      "sortant_vise": "+ Rattacher un gap",
+      "enjeux": "+ Rattacher un enjeu",
+      "sortant_touche": "+ Rattacher une application",
+      "sortant_evaluee_sur": "+ Rattacher une règle",
+      "entrant_concerne_nc": "+ Rattacher une non-conformité"
+    },
+    "colonne": {
+      "ilot": "Îlot",
+      "sortant_vise": "Gap",
+      "sortant_touche": "Application",
+      "sortant_evaluee_sur": "Règle",
+      "entrant_concerne_nc": "Non-conformité",
+      "seances": "Séance",
+      "dependance": "Dépendance",
+      "cible": "Dépend de",
+      "criticite_dep": "Criticité",
+      "etat": "État",
+      "enjeu": "Enjeu",
+      "niveau": "Niveau",
+      "lien": "Lien",
+      "statut": "Statut",
+      "criticite": "Criticité",
+      "time": "Classement TIME",
+      "nature": "Ce que fait l'initiative",
+      "evaluation": "Évaluation"
+    },
+    "niveau": {
+      "strategique": "Stratégique",
+      "operationnel": "Opérationnel"
+    },
+    "lien": {
+      "direct": "Direct",
+      "via_gap": "Via un gap"
+    },
+    "renvoi": "{libelle} → {onglet}",
+    "titre_application": "Ce que touche l'application"
+  },
+  "versions": {
+    "titre": "Versions",
+    "cycle": "Version",
+    "fin": "Fin de support",
+    "position": "Position"
+  },
+  "touche_lien": {
+    "pastille": "{titre} ({n})",
+    "titre": {
+      "capacite": "Ce que touche la capacité",
+      "gap": "Ce que touche le gap",
+      "enjeu": "Ce que touche l'enjeu",
+      "nc": "Ce que touche la non-conformité",
+      "exercice": "Ce que touche l'exercice",
+      "decision": "Ce que touche la décision",
+      "regle": "Ce que touche la règle",
+      "technologie": "Ce que touche la technologie",
+      "instance": "Ce que touche l'instance"
+    }
+  },
+  "annuaire": "annuaire",
+  "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",
+  "planning_budget": {
+    "calendrier": "Calendrier",
+    "debut": "Début",
+    "fin": "Fin",
+    "duree": "Durée",
+    "trimestres": "trimestres",
+    "calculee": "calculée",
+    "mode_debut": "Je connais le début",
+    "mode_fin": "Je connais la fin",
+    "non_place": "à placer",
+    "manque_duree": "Indiquez la durée pour calculer le début.",
+    "manque_format": "Trimestre illisible.",
+    "manque_fin": "Choisissez la fin.",
+    "manque_cout_equipe": "Coût trimestriel de l'équipe inconnu : indiquez la durée.",
+    "lots_titre": "Lots dans le temps",
+    "lots_aide": "Les lots se créent et se règlent dans l'onglet Réalisation.",
+    "dependance_plus": "+ Dépendance",
+    "cout_titre": "Coût, en k€",
+    "col_total": "Total (k€)",
+    "col_exercice": "Dont {annee} (k€)",
+    "col_report": "Report (k€)",
+    "ligne_capex": "Investissement (capex)",
+    "ligne_opex": "Fonctionnement (opex)",
+    "ligne_build": "Coût de build",
+    "ligne_accompagnement": "dont accompagnement ({pct} % de l'externe)",
+    "ligne_run": "Coût de run, dès la livraison",
+    "run_valeur": "{montant} par an",
+    "run_aucun": "aucun",
+    "modifier_montants": "✎ Modifier les montants",
+    "fermer_montants": "Fermer l'édition des montants",
+    "repartition_titre": "Répartition dans le temps",
+    "repartition_lineaire": "Linéaire, {montant} par trimestre à partir de {debut}.",
+    "repartition_detail": "{n} trimestres en {annee} = {part}, puis {m} trimestres = {report}.",
+    "repartition_vide": "Pas de répartition tant que le coût et le démarrage ne sont pas saisis.",
+    "charge_titre": "Charge des équipes",
+    "charge_interne": "Charge interne en {annee}",
+    "charge_interne_valeur": "{jh} j/h · {etp} ETP",
+    "charge_transverse": "Charge transverse (architecture, sécurité, production)",
+    "charge_transverse_valeur": "{jh} j/h",
+    "detail_transverse": "Détail de la charge transverse",
+    "repartition_tout": "{n} trimestres en {annee} = {part}."
+  },
+  "touche_app": {
+    "capacites": "{n} capacité servie | {n} capacités servies",
+    "initiatives": "{n} initiative | {n} initiatives",
+    "gaps": "{n} gap | {n} gaps",
+    "decisions": "{n} décision | {n} décisions",
+    "technologies": "{n} technologie | {n} technologies",
+    "nc": "{n} non-conformité | {n} non-conformités",
+    "colonne": {
+      "sortant_sert_capacite": "Capacité",
+      "entrant_touche_initiative": "Initiative",
+      "entrant_porte_sur_gap": "Gap",
+      "entrant_modifie_decision": "Décision",
+      "entrant_concerne_nc": "Non-conformité"
+    },
+    "lecture_seule": "Le lien se pose depuis l'autre fiche.",
+    "rattacher": "+ Rattacher une capacité"
   }
 }

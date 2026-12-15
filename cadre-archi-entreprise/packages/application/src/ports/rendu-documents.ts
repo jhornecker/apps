@@ -3,7 +3,7 @@ import type { FaitsPorteB } from '../dossier/faits-porte-b.ts'
 import type { RecitPorteB, SlideLibreResolue } from '../dossier/sortie-deck-porte-b.ts'
 
 /** `rendu_indisponible` : service absent, réseau, délai. `rendu_refuse` : entrée refusée ou erreur du service. */
-export type ErreurRendu = { readonly code: 'rendu_indisponible' } | { readonly code: 'rendu_refuse' }
+export type ErreurRendu = { readonly code: 'rendu_indisponible' } | { readonly code: 'rendu_refuse'; readonly raison?: 'pptx_illisible' | 'diapositive_inconnue' }
 
 /** Faits d'un ADR pour une slide : textes et codes neutres (le service traduit), aucun objet du domaine. */
 export type DonneesAdr = {
@@ -56,6 +56,7 @@ export type DonneesDossier = {
     readonly categorie: string
     readonly statut: string
     readonly classement: string | null
+    /** Fin calculée du calendrier (`finCalendrier`), jamais saisie. */
     readonly echeance: string | null
     readonly sponsor: string | null
     readonly porteur: string | null
@@ -67,7 +68,8 @@ export type DonneesDossier = {
   readonly narration: { readonly synthese: string; readonly contexte: string; readonly solution: string; readonly risques: string; readonly recommandation: string }
   readonly qualification: readonly { readonly question: string; readonly reponse: string }[]
   readonly valeur: {
-    readonly cout: { readonly build: number; readonly runAnnuel: number; readonly devise: string } | null
+    /** Coût du budget (un seul coût) ; tout est en euros (UX-E20-F07, RG-INI-051). */
+    readonly cout: { readonly build: number; readonly runAnnuel: number; readonly devise: 'EUR' } | null
     readonly nature: readonly string[]
     readonly valeurAttendue: string | null
     readonly horizonMois: number | null
@@ -86,7 +88,7 @@ export type DonneesDossier = {
  * lui, mis en forme depuis les faits). Codes neutres : le service traduit. Aucun objet du domaine.
  */
 export type DonneesDossierPorte = {
-  readonly porte: 'a' | 'b'
+  readonly porte: 'a' | 'b' | 'intermediaire'
   readonly libelle: string
   readonly etat: string
   readonly issue: string | null
@@ -100,6 +102,26 @@ export type DonneesDossierPorte = {
   readonly attendus: readonly { readonly code: string; readonly statut: string; readonly note: string | null }[]
   readonly alertes: readonly { readonly code: string; readonly niveau: 'rouge' | 'orange' }[]
   readonly avis: { readonly requis: boolean; readonly decision: string | null; readonly avis: string | null } | null
+  /** Revue intermédiaire (UX-E21-R5, § 8.7) : motif, volet budget et lots couverts, calculés par le code. Absent pour la porte A. */
+  readonly revue?: DonneesRevueDossier
+}
+
+/** Volet d'une revue en codes et montants (nuls quand le budget n'est pas visible) ; la durée est en trimestres. */
+export type LigneVoletDossier = { readonly montant: number | null; readonly dureeTrimestres: number | null }
+
+export type DonneesRevueDossier = {
+  readonly id: string
+  readonly motif: string | null
+  readonly precision: string | null
+  readonly nature: string
+  readonly lots: { readonly tous: boolean; readonly lots: readonly { readonly id: string; readonly titre: string }[] }
+  readonly volet: {
+    readonly avant: LigneVoletDossier
+    readonly demande: LigneVoletDossier
+    readonly apres: LigneVoletDossier
+    readonly inchange: boolean
+    readonly decision: string
+  } | null
 }
 
 /**
@@ -180,6 +202,35 @@ export type DonneesSlideObjet = {
   readonly date?: string
 }
 
+/** Boîte d'une forme ou d'une image de diapositive, en EMU dans le repère de la diapositive. */
+export type BoiteDiapositive = { readonly x: number; readonly y: number; readonly l: number; readonly h: number }
+
+/** Sens d'un trait : `avant` (une pointe, `depart` vers `arrivee`), `deux` (pointes aux deux bouts), `aucun` (sans pointe, sens inconnu). */
+export type SensConnecteur = 'avant' | 'deux' | 'aucun'
+/** Comment une extrémité est rattachée à une forme : point d'accroche déclaré, proximité (déduit de la position) ou aucune. */
+export type LiaisonConnecteur = 'accroche' | 'proximite' | 'aucune'
+
+/**
+ * Ce que le service lit dans une diapositive (UX-E22, § 2.9) : rien n'est dessiné. `depart` et `arrivee` : `id` d'une forme lue, ou nul ;
+ * pour `sens: 'avant'` ils sont déjà dans le sens de la pointe. `texteVoisin` : zone de texte libre posée au milieu d'un trait sans texte.
+ */
+export type DiapositiveLue = {
+  readonly largeur: number
+  readonly hauteur: number
+  readonly nombreDiapositives: number
+  readonly formes: readonly (BoiteDiapositive & { readonly id: number; readonly texte: string; readonly forme: string })[]
+  readonly connecteurs: readonly {
+    readonly depart: number | null
+    readonly arrivee: number | null
+    readonly texte: string
+    readonly sens: SensConnecteur
+    readonly liaisonDepart: LiaisonConnecteur
+    readonly liaisonArrivee: LiaisonConnecteur
+    readonly texteVoisin: string
+  }[]
+  readonly images: readonly (BoiteDiapositive & { readonly type: string; readonly octets: Uint8Array })[]
+}
+
 /** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx (ou docx pour un dossier). */
 export interface RenduDocuments {
   schema(donnees: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>>
@@ -197,4 +248,6 @@ export interface RenduDocuments {
   packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>>
   /** Une slide par objet (portefeuille, budget, gap, enjeux…) : pptx, faits seulement. */
   slideObjet(donnees: DonneesSlideObjet): Promise<Result<Uint8Array, ErreurRendu>>
+  /** Lit une diapositive d'un pptx (formes, connecteurs, images incrustées) sans rien dessiner ni conserver (numéro à partir de 1). */
+  lireDiapositive(donnees: { readonly pptx: Uint8Array; readonly diapositive: number }): Promise<Result<DiapositiveLue, ErreurRendu>>
 }

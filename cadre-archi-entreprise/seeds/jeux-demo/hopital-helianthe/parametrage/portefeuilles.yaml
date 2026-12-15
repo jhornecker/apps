@@ -1,0 +1,52 @@
+# Portefeuilles, origines et équipes de Groupe hospitalier Hélianthe (jeu fictif). Rechargé à chaud : aucune relance nécessaire.
+origines: [metier, architecture, technique, modernisation, reglementaire]
+unite_planification: trimestre
+horizon_mois: 24
+# TJM moyens (UX-E34) : global interne repris de l'ancien exercice, externe fictif ; surcharges facultatives par portefeuille ou équipe (équipe > portefeuille > global).
+tjm: { interne: 600, externe: 780 }
+portefeuilles:
+  - code: parcours
+    libelle: Parcours patient
+    proprietaire: Directeur des soins
+    instance: INS-01
+    plafond_p1: 3
+  - code: soins
+    libelle: Soins et médico-technique
+    proprietaire: Président de la CME
+    instance: INS-02
+    plafond_p1: 3
+  - code: support
+    libelle: Support et pilotage
+    proprietaire: Directeur financier
+    plafond_p1: 2
+  - code: socle
+    libelle: Socle technique
+    proprietaire: DSI
+    instance: INS-03
+    plafond_p1: 3
+    tjm_interne: 650
+# Équipes (Paramétrage) : la capacité staffée de chaque portefeuille en ETP se déduit de leurs personnes, trimestre par trimestre.
+equipes:
+  - { code: parcours_dpi, libelle: Dossier patient, portefeuille: parcours, personnes: 5, internes: 4, cout_internes: 320000, externes: 1, cout_externes: 110000, tjm_externe: 740 }
+  - { code: parcours_acces, libelle: Accueil et admissions, portefeuille: parcours, personnes: 3, internes: 3, cout_internes: 215000 }
+  - { code: soins_imagerie, libelle: Imagerie et biologie, portefeuille: soins, personnes: 4, internes: 3, cout_internes: 240000, externes: 1, cout_externes: 120000 }
+  - { code: soins_pharma, libelle: Circuit du médicament, portefeuille: soins, personnes: 2, internes: 2, cout_internes: 150000, debut: 2027-T1 }
+  - { code: support_gestion, libelle: Gestion et paie, portefeuille: support, personnes: 3, internes: 3, cout_internes: 210000 }
+  - { code: socle_infra, libelle: Infrastructure et sécurité, portefeuille: socle, personnes: 5, internes: 4, cout_internes: 300000, externes: 1, cout_externes: 100000 }
+  - { code: transverse_archi, libelle: Architecture, personnes: 1 }
+# Cycle de validation : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
+complexites: [simple, moyenne, complexe]
+portes:
+  A: { libelle: Opportunité, attendus: [valeur, macro_chiffrage, complexite, archi_simple, portefeuille_origine], issues: [go, ajourne, no_go], instance: comite_investissement }
+  B: { libelle: Lancement, attendus: [cadrage, chiffrage_ferme, hld, analyse_secu, lots, charge_transverse], issues: [go, go_reserves, go_partiel, ajourne, no_go], instance: comite_investissement, prerequis: avis_architecture, trimestres_fermes: 2 }
+revues:
+  intermediaire: { libelle: Revue intermédiaire, attendus: [budget_propose, avancement_lots, raf_reestime], issues: [confirme, reduit, refuse, suspendu, arrete], instance: comite_investissement }
+adherences:
+  seuil: 4
+  poids_sans_recouvrement: 2
+  poids:
+    - { signal: meme_application, poids: 4 }
+    - { signal: decommission_croisee, poids: 5 }
+    - { signal: meme_gap, poids: 2 }
+    - { signal: meme_regle_en_ecart, poids: 2 }
+    - { signal: meme_capacite, poids: 1 }

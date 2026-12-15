@@ -63,6 +63,10 @@ export const awsMemoire = (): AwsMemoire => {
       m.roles.set(code, [...pointsAcces])
       return Promise.resolve(`arn:aws:iam::000000000000:role/cadre-clients/cadre-${code}-tache`)
     },
+    supprimerDefinitions: (code) => {
+      m.appels.push(`supprimerDefinitions ${code}`)
+      return Promise.resolve()
+    },
     supprimerRoleTache: (code) => {
       m.appels.push(`supprimerRoleTache ${code}`)
       m.roles.delete(code)

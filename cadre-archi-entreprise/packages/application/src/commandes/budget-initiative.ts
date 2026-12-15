@@ -12,6 +12,7 @@ import { empreinteObjet } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { tousVisibles } from '../requetes/commun.ts'
 
 // Extension Budget (UX-E04-F02) : saisie du chiffrage d'une initiative (sous-enveloppes, run, démarrage, statut budget, % transverses).
@@ -107,7 +108,7 @@ export const etalementApresChangement = async (deps: DepsEcriture, avant: Initia
   if (sansDuree.etalement === null || avant.demarrage === apres.demarrage) return sansDuree
   const exercice = await lireExerciceIndex(deps, avant.etalement.exercice)
   if (!exercice.ok) return { ...sansDuree, etalement: null }
-  return apresChangementDeDemarrage(avant, sansDuree, contexteMontants(exercice.valeur, apres.portefeuille))
+  return apresChangementDeDemarrage(avant, sansDuree, contexteMontants(await exerciceCalcul(deps, exercice.valeur), apres.portefeuille, apres.equipe))
 }
 
 /**

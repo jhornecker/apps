@@ -2,7 +2,7 @@ import type { DecisionId, InstanceId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   appliquerIssuesRetenues, AssistantFactice, IdentiteMemoire, importerTranscription, JournalIaMemoire, lirePropositionsRevue, motifTrace, nomPropositions, proposerIssuesDepuisTranscription,
-  SourceTranscriptionsMemoire, validerPropositionsRevue, verifierSortieTranscription, donneesTranscription,
+  SourceTranscriptionsMemoire, retenirCompteRendu, validerPropositionsRevue, verifierSortieTranscription, donneesTranscription,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -137,10 +137,19 @@ describe('fonctions pures', () => {
   })
   it('la comparaison d\'extrait ignore casse, espaces et apostrophes typographiques', () => {
     const r = verifierSortieTranscription(
-      { issues: [{ adr: 'ADR-001', issue: 'accepte', segment: 1, extrait: "L’ADR  est ACCEPTÉ", motif: '' }], actions: [] },
+      { issues: [{ adr: 'ADR-001', issue: 'accepte', segment: 1, extrait: "L’ADR  est ACCEPTÉ", motif: '' }], actions: [], compteRendu: null },
       { adrs: new Set(['ADR-001']), segments: [{ locuteur: 'A', debut: null, texte: "L'ADR est accepté à l'unanimité" }] },
     )
     expect(r.ok).toBe(true)
+  })
+  it('le compte rendu est composé par le code ; ADR hors ordre du jour, en double ou segment inexistant : sortie rejetée', () => {
+    const contexte = { adrs: new Set(['ADR-001']), segments: [{ locuteur: 'A', debut: null, texte: 'Point présenté' }], titres: new Map([['ADR-001', 'Choix du bus']]) }
+    const cr = (points: { adr: string; resume: string; segment: number }[]) => ({ issues: [], actions: [], compteRendu: { synthese: ' Séance courte. ', points } })
+    const bon = verifierSortieTranscription(cr([{ adr: 'ADR-001', resume: 'Présenté.', segment: 1 }]), contexte)
+    expect(bon.ok && bon.valeur.compteRendu).toBe('## Synthèse\n\nSéance courte.\n\n### ADR-001 · Choix du bus\n\nPrésenté.')
+    expect(verifierSortieTranscription(cr([{ adr: 'ADR-009', resume: 'x', segment: 1 }]), contexte).ok).toBe(false)
+    expect(verifierSortieTranscription(cr([{ adr: 'ADR-001', resume: 'x', segment: 1 }, { adr: 'ADR-001', resume: 'y', segment: 1 }]), contexte).ok).toBe(false)
+    expect(verifierSortieTranscription(cr([{ adr: 'ADR-001', resume: 'x', segment: 5 }]), contexte).ok).toBe(false)
   })
 })
 
@@ -252,5 +261,25 @@ describe('AppliquerIssuesRetenues', () => {
     expect(await appliquerIssuesRetenues(close.decideur)({ revue: REV })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     const sans = await installer()
     expect(await appliquerIssuesRetenues(sans.decideur)({ revue: REV })).toMatchObject({ ok: false, erreur: { detail: 'propositions_absentes' } })
+  })
+})
+
+describe('retenirCompteRendu (UX-E32)', () => {
+  const AVEC_CR = { ...SORTIE, compteRendu: { synthese: 'Deux sujets traités.', points: [{ adr: 'ADR-001', resume: 'Accepté avec réversibilité.', segment: 2 }] } }
+  it('propose sans rien écrire sur la séance ; retenir écrit le corps composé ; un compte rendu en place n\'est remplacé que sur demande', async () => {
+    const { m, deps } = await installer([json(AVEC_CR)])
+    await proposerIssuesDepuisTranscription(deps)({ revue: REV })
+    expect((await lire(m, REV)) as { corps?: string | null }).toMatchObject({ corps: expect.not.stringContaining('Synthèse') })
+    const r = await retenirCompteRendu(deps)({ revue: REV })
+    expect(r.ok).toBe(true)
+    expect(((await lire(m, REV)) as { corps?: string | null }).corps).toBe('## Synthèse\n\nDeux sujets traités.\n\n### ADR-001 · Choix du SaaS\n\nAccepté avec réversibilité.')
+    const encore = await retenirCompteRendu(deps)({ revue: REV })
+    expect(encore).toMatchObject({ ok: false })
+    expect((await retenirCompteRendu(deps)({ revue: REV, remplacer: true })).ok).toBe(true)
+  })
+  it('sans compte rendu proposé : refusé', async () => {
+    const { deps } = await installer()
+    await proposerIssuesDepuisTranscription(deps)({ revue: REV })
+    expect(await retenirCompteRendu(deps)({ revue: REV })).toMatchObject({ ok: false })
   })
 })

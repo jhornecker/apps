@@ -17,7 +17,7 @@ export const anneeDeExercice = (id: string): number | undefined => {
 /** Ordre d'affichage des priorités (flèche ↑ quand l'initiative monte) : une présentation, la valeur vient du serveur. */
 const ORDRE_PRIORITE: readonly string[] = ['p1', 'p2', 'p3']
 
-/** Écart entre deux montants en euros, en K€ avec son signe (« +50 », « −146 », « 0 ») ; vide si une des valeurs manque. */
+/** Écart entre deux montants en euros, en k€ avec son signe (« +50 », « −146 », « 0 ») ; vide si une des valeurs manque. */
 type ValeurEcart = number | string | null
 export const ecartK = (avant: ValeurEcart, apres: ValeurEcart, f: Formateur): string => {
   if (typeof avant !== 'number' || typeof apres !== 'number') return ''
@@ -25,7 +25,7 @@ export const ecartK = (avant: ValeurEcart, apres: ValeurEcart, f: Formateur): st
   if (k === 0) return f.t('budget.comparaison.zero')
   return f.t(k > 0 ? 'budget.comparaison.plus' : 'budget.comparaison.moins', { valeur: f.n(Math.abs(k), 'entier') })
 }
-/** Écart du build de la campagne entre deux valeurs, en K€ avec son unité et son signe (« −390 k€ ») ; « — » s'il n'a pas bougé. */
+/** Écart du build de la campagne entre deux valeurs, en k€ avec son unité et son signe (« −390 k€ ») ; « — » s'il n'a pas bougé. */
 export const ecartBuild = (avant: number, apres: number, f: Formateur): string => {
   if (avant === apres) return f.t('socle.cellule.vide')
   return f.t(apres > avant ? 'budget.arbitrages.build_plus' : 'budget.arbitrages.build_moins', { valeur: formaterMontantK(Math.abs(apres - avant), f) })
@@ -59,6 +59,15 @@ export const lireBudgetInitiative = async (
   if (exercice === undefined) return null
   const lecture = await api.lireMontantsInitiative({ id, exercice: exercice.id })
   return { exercice, lecture }
+}
+
+/**
+ * LA lecture du budget d'une initiative pour la revue d'engagement (porte, décision) : le coût total demandé de la synthèse budgétaire, celui de l'en-tête
+ * de la fiche initiative. Jamais `valeur.cout.build` (déprécié) ; `null` pour une initiative non chiffrée.
+ */
+export const lireCoutTotalDemande = async (api: Parameters<typeof lireBudgetInitiative>[0], id: string): Promise<number | null> => {
+  const lu = await lireBudgetInitiative(api, id)
+  return lu !== null && lu.lecture.montants.chiffree ? lu.lecture.montants.coutTotalDemande : null
 }
 
 // --- Codes neutres affichés en pastilles et listes (libellés dans `budget.*`) ---

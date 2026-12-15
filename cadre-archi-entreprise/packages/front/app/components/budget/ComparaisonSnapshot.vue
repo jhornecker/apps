@@ -6,7 +6,7 @@ import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 import type { ComparaisonSnapshotApi } from '~/utils/budget'
 
 /**
- * « Comparer « … » à la version courante » (maquette 32) : les écarts du snapshot à l'état d'aujourd'hui, en K€, avec la note sur la
+ * « Comparer « … » à la version courante » (maquette 32) : les écarts du snapshot à l'état d'aujourd'hui, en k€, avec la note sur la
  * planification qui n'y figure pas. Présentation seule : la comparaison est calculée par `GET /budget/snapshots/:id/comparaison`.
  */
 defineProps<{ comparaison: ComparaisonSnapshotApi; annee: number; libelle: (code: string) => string }>()

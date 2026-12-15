@@ -1,14 +1,13 @@
 import {
-  AppId, err, NombreUtilisateurs, noteProposee, ok, retenueImportee, textePourTableur,
-  type Application, type AxeNotation, type Evaluation, type Objet, type Result, type Technologie,
+  AppId, conformiteRenseignee, err, NombreUtilisateurs, noteArchitectureCascade, noteGlobaleEffective, noteProposee, ok, retenueImportee, textePourTableur,
+  type Application, type AxeNotation, type Objet, type Regle, type Result, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { COLONNES_NOTATION, FEUILLE_NOTATION } from '../import/gabarit-notation.ts'
 import type { Langue } from '../import/gabarits.ts'
 import type { Cellule, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
-import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
+import { entreesProposition, technologiesDe } from '../requetes/notation.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { appliquerNoteArchitecte } from './noter-architecture.ts'
 import { appliquerCriteres } from './renseigner-criteres.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
@@ -25,7 +24,11 @@ const CODES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(FE
 const CRITERES = ['dette', 'stabilite', 'completude', 'satisfaction', 'contournements'] as const
 const NOTES = ['architecture', 'sante', 'adequation'] as const
 
-export type ChampNotationImporte = 'criticite' | 'utilisateurs' | (typeof CRITERES)[number] | (typeof NOTES)[number]
+/** Colonnes de texte libre (UX-E19) : l'avis général de chaque onglet. */
+const AVIS = ['avis_fonctionnel', 'avis_technique'] as const
+const AVIS_MAX = 2000
+
+export type ChampNotationImporte = 'criticite' | 'utilisateurs' | (typeof CRITERES)[number] | (typeof NOTES)[number] | (typeof AVIS)[number]
 export type ValeurChamp = string | number | null
 export type ErreurLigneNotation = { colonne: string; code: 'id_inconnu' | 'doublon' | 'valeur_invalide' | 'note_invalide' }
 export type LigneImportNotation = {
@@ -40,7 +43,7 @@ export type LigneImportNotation = {
 /** `aAppliquer` : lignes sans erreur qui changent quelque chose (rendu par le serveur, audit m6). */
 export type ApercuImportNotation = { lignes: LigneImportNotation[]; inchangees: number; erreurs: number; aAppliquer: number }
 
-type Contexte = { technologies: (app: Application) => Promise<Technologie[]>; evaluations: readonly Objet[]; le: string }
+type Contexte = { technologies: (app: Application) => Promise<Technologie[]>; regles: readonly Regle[]; le: string }
 
 const contexte = async (deps: DepsEcriture): Promise<Contexte> => {
   const cache = new Map<string, Objet | undefined>()
@@ -48,19 +51,26 @@ const contexte = async (deps: DepsEcriture): Promise<Contexte> => {
     if (!cache.has(id)) { const r = await deps.depot.lire(id); cache.set(id, r.ok ? r.valeur : undefined) }
     return cache.get(id)
   }
-  return { technologies: (app) => technologiesDe(app, lire), evaluations: await deps.depot.lister('evaluation'), le: deps.horloge.aujourdhui() }
+  const regles = (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle')
+  return { technologies: (app) => technologiesDe(app, lire), regles, le: deps.horloge.aujourdhui() }
 }
 
 const proposees = async (app: Application, c: Contexte): Promise<Record<AxeNotation, number | null>> => {
-  const e = entreesProposition(app, await c.technologies(app), c.le, evaluationRetenueDe(app, c.evaluations) as Evaluation | null)
+  const e = entreesProposition(app, await c.technologies(app), c.le, c.regles)
   return { sante: noteProposee('sante', e).note, adequation: noteProposee('adequation', e).note }
 }
 
-const valeurActuelle = (app: Application, champ: ChampNotationImporte): ValeurChamp => {
+/** Note globale d'architecture en place (UX-E19) : la cascade de la conformité si elle est renseignée. */
+const noteGlobale = (app: Application, regles: readonly Regle[]): number | null =>
+  conformiteRenseignee(app.conformite) ? noteGlobaleEffective(app.conformite, regles) : null
+
+const valeurActuelle = (app: Application, champ: ChampNotationImporte, regles: readonly Regle[]): ValeurChamp => {
   switch (champ) {
     case 'criticite': return app.criticite
     case 'utilisateurs': return app.nombreUtilisateurs?.valeur ?? null
-    case 'architecture': return app.architecture.noteArchitecte?.note ?? null
+    case 'architecture': return noteGlobale(app, regles)
+    case 'avis_fonctionnel': return app.avisFonctionnel?.texte ?? null
+    case 'avis_technique': return app.avisTechnique?.texte ?? null
     case 'sante': return app.santeTechnique
     case 'adequation': return app.adequationFonctionnelle
     default: return app.criteres[champ]?.valeur ?? null
@@ -79,10 +89,12 @@ export const exporterNotationParc =
     if (!acces.ok) return acces
     if (deps.gabarits === undefined) return err(validation('gabarits', 'indisponible'))
     const apps = ((await deps.depot.lister('application')) as Application[]).filter((a) => a.statut !== 'decommissionnee').toSorted((a, b) => a.id.localeCompare(b.id))
+    const regles = (await deps.depot.lister('regle')).filter((o): o is Regle => o.type === 'regle')
     const lignes = apps.map((a): Cellule[] => {
       const valeurs: Record<string, Cellule> = {
         id: a.id, titre: textePourTableur(a.titre), criticite: a.criticite, utilisateurs: a.nombreUtilisateurs?.valeur ?? null,
-        architecture: a.architecture.noteArchitecte?.note ?? null, sante: a.santeTechnique, adequation: a.adequationFonctionnelle, motif: null,
+        architecture: noteGlobale(a, regles), sante: a.santeTechnique, adequation: a.adequationFonctionnelle, motif: null,
+        avis_fonctionnel: textePourTableur(a.avisFonctionnel?.texte ?? ''), avis_technique: textePourTableur(a.avisTechnique?.texte ?? ''),
         time: a.time, revue: a.revueNotationLe ?? null,
         ...Object.fromEntries(CRITERES.map((c) => [c, a.criteres[c]?.valeur ?? null])),
       }
@@ -117,6 +129,7 @@ const lireFeuille = (deps: DepsImportNotation, entree: { nom: string; contenu: U
 /** Valeur lue d'une cellule : `undefined` pour une cellule vide (ne change rien, N14-5), `null` pour une valeur invalide. */
 const lireValeur = (champ: ChampNotationImporte, c: Cellule | undefined): ValeurChamp | undefined => {
   if (vide(c)) return undefined
+  if ((AVIS as readonly string[]).includes(champ)) return typeof c === 'string' && c.trim().length <= AVIS_MAX ? c.trim() : null
   if (champ in CODES) return typeof c === 'string' && (CODES[champ] as readonly string[]).includes(c.trim()) ? c.trim() : null
   const n = typeof c === 'number' ? c : typeof c === 'string' && /^\d+$/.test(c.trim()) ? Number(c.trim()) : Number.NaN
   if (champ === 'utilisateurs') return NombreUtilisateurs.shape.valeur.safeParse(n).success ? n : null
@@ -126,8 +139,7 @@ const lireValeur = (champ: ChampNotationImporte, c: Cellule | undefined): Valeur
 type Analyse = { ligne: LigneImportNotation; app: Application | null; appliquee: Application | null }
 
 /**
- * Application de la ligne en mémoire (N14-7) : mêmes mutations que la saisie (`appliquerCriteres`, `appliquerNoteArchitecte`, le
- * commentaire de l'architecte est gardé), puis provenance `importe` sur les valeurs posées ; notes d'axe par `retenueImportee`.
+ * Application de la ligne en mémoire (N14-7) : mêmes mutations que la saisie (`appliquerCriteres`), puis provenance `importe` sur les valeurs posées ; notes d'axe par `retenueImportee`.
  */
 const appliquerLigne = async (app: Application, valeurs: ReadonlyMap<ChampNotationImporte, ValeurChamp>, motif: string | null, par: string, c: Contexte): Promise<Application> => {
   const importe = <T extends { provenance: string } | null>(v: T): T => (v === null ? v : { ...v, provenance: 'importe' })
@@ -146,10 +158,15 @@ const appliquerLigne = async (app: Application, valeurs: ReadonlyMap<ChampNotati
       nombreUtilisateurs: utilisateurs === undefined ? lues.nombreUtilisateurs : importe(lues.nombreUtilisateurs),
     }
   }
-  const note = valeurs.get('architecture')
-  if (typeof note === 'number') {
-    const notee = appliquerNoteArchitecte(a, note, a.architecture.noteArchitecte?.commentaire ?? null, par, c.le)
-    a = { ...notee, architecture: { ...notee.architecture, noteArchitecte: importe(notee.architecture.noteArchitecte) } }
+  // Note globale d'architecture (UX-E19) : forcée seulement si elle diffère du calcul (D9), provenance `importe`.
+  const globale = valeurs.get('architecture')
+  if (typeof globale === 'number') {
+    const calculee = noteArchitectureCascade(a.conformite, c.regles).calculee
+    a = { ...a, conformite: { ...a.conformite, globale: globale === calculee ? null : { note: globale, motif: a.conformite.globale?.motif ?? null, provenance: 'importe', par, le: c.le } } }
+  }
+  for (const [champ, cle] of [['avis_fonctionnel', 'avisFonctionnel'], ['avis_technique', 'avisTechnique']] as const) {
+    const texte = valeurs.get(champ)
+    if (typeof texte === 'string') a = { ...a, [cle]: { texte, par, le: c.le } }
   }
   const p = await proposees(a, c)
   for (const axe of ['sante', 'adequation'] as const) {
@@ -157,22 +174,24 @@ const appliquerLigne = async (app: Application, valeurs: ReadonlyMap<ChampNotati
     if (typeof note !== 'number') continue
     const retenue = retenueImportee(note, p[axe], par, c.le)
     const champs = { ...retenue, motif: retenue.mode === 'forcee' ? motif : null }
-    a = axe === 'sante' ? { ...a, santeTechnique: note, retenueSante: champs, revueNotationLe: c.le } : { ...a, adequationFonctionnelle: note, retenueAdequation: champs, revueNotationLe: c.le }
+    a = axe === 'sante'
+      ? { ...a, santeTechnique: note, retenueSante: champs, revueNotationLe: c.le, revueTechniqueLe: c.le }
+      : { ...a, adequationFonctionnelle: note, retenueAdequation: champs, revueNotationLe: c.le, revueFonctionnelLe: c.le }
   }
   return a
 }
 
 /** Erreurs de la ligne (identifiant inconnu ou en double, valeurs illisibles) et valeurs qui diffèrent de l'application. */
-const lireChampsLigne = (l: LigneLue, app: Application | null, doublon: boolean): { erreurs: ErreurLigneNotation[]; valeurs: Map<ChampNotationImporte, ValeurChamp> } => {
+const lireChampsLigne = (l: LigneLue, app: Application | null, doublon: boolean, regles: readonly Regle[]): { erreurs: ErreurLigneNotation[]; valeurs: Map<ChampNotationImporte, ValeurChamp> } => {
   const erreurs: ErreurLigneNotation[] = []
   if (app === null) erreurs.push({ colonne: 'id', code: 'id_inconnu' })
   else if (doublon) erreurs.push({ colonne: 'id', code: 'doublon' })
   const valeurs = new Map<ChampNotationImporte, ValeurChamp>()
-  for (const champ of ['criticite', 'utilisateurs', ...CRITERES, ...NOTES] as const) {
+  for (const champ of ['criticite', 'utilisateurs', ...CRITERES, ...NOTES, ...AVIS] as const) {
     const v = lireValeur(champ, l.valeurs[champ])
     if (v === undefined) continue
     if (v === null) { erreurs.push({ colonne: champ, code: (NOTES as readonly string[]).includes(champ) ? 'note_invalide' : 'valeur_invalide' }); continue }
-    if (app !== null && valeurActuelle(app, champ) !== v) valeurs.set(champ, v)
+    if (app !== null && valeurActuelle(app, champ, regles) !== v) valeurs.set(champ, v)
   }
   return { erreurs, valeurs }
 }
@@ -190,7 +209,7 @@ const analyser = async (deps: DepsImportNotation, lues: readonly LigneLue[], par
   for (const l of lues) {
     const id = idDe(l)
     const app = AppId.safeParse(id).success ? apps.get(id) ?? null : null
-    const { erreurs, valeurs } = lireChampsLigne(l, app, (occurrences.get(id) ?? 0) > 1)
+    const { erreurs, valeurs } = lireChampsLigne(l, app, (occurrences.get(id) ?? 0) > 1, c.regles)
     const motif = motifDeLigne(l.valeurs.motif)
     const avant = app === null ? { sante: null, adequation: null } : await proposees(app, c)
     const appliquee = app === null || erreurs.length > 0 || valeurs.size === 0 ? null : await appliquerLigne(app, valeurs, motif, par, c)
@@ -199,7 +218,7 @@ const analyser = async (deps: DepsImportNotation, lues: readonly LigneLue[], par
       app, appliquee,
       ligne: {
         ligne: l.ligne, application: id, titre: app?.titre ?? null, erreurs,
-        changements: app === null ? [] : [...valeurs].map(([champ, apresV]) => ({ champ, avant: valeurActuelle(app, champ), apres: apresV })),
+        changements: app === null ? [] : [...valeurs].map(([champ, apresV]) => ({ champ, avant: valeurActuelle(app, champ, c.regles), apres: apresV })),
         sante: { avant: avant.sante, apres: apres.sante }, adequation: { avant: avant.adequation, apres: apres.adequation },
       },
     })

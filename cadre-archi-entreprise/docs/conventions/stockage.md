@@ -65,6 +65,12 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - L'index se reconstruit entièrement au démarrage et via la commande `Reindexer` ; il n'est jamais la source de vérité.
 - Navigation : fiche = objet + voisins directs (liens sortants et entrants) ; parcours longs uniquement dans des vues nommées (Flash, matrice des gaps, ADR en attente).
 
+## TJM interne et externe dans le Paramétrage (UX-E34, LLD `docs/lld/tjm-parametrage.md`)
+
+- `parametrage/portefeuilles.yaml` gagne la clé `tjm: { interne, externe }` (interne 700 par défaut, externe omis tant qu'il n'est pas saisi) et, sur chaque entrée de `portefeuilles` et d'`equipes`, `tjm_interne` et `tjm_externe` (**omis tant qu'ils sont nuls** : la valeur vide hérite). Même file d'écriture que les portefeuilles et les équipes ; port `EcrivainTjm` (valeur nulle : clé retirée du fichier, reste du fichier intact). Pas d'historique de version (règle de `parametrage/`).
+- `exercices/EXE-AAAA.md` : `tj_interne` et `portefeuilles[].tj` n'existent plus ; la clé `tjm_fige` (`{ global, portefeuilles, equipes, le, raison }`, omise tant qu'elle est nulle) s'écrit après `cout_integration_etp_jours`. Elle est posée par la clôture de l'exercice (`raison: cloture`, dans la même écriture) et par la conversion (`raison: conversion`) ; N+1 naît sans elle et hérite du Paramétrage. Historique : `tjmFige` est un champ suivi (`CHAMPS_SUIVIS`). Note d'écriture `heriterTjmExercice` (retire la photo d'un exercice ouvert).
+- Lecture tolérante et étape de migration `tjm_parametrage` : lots suivants (adaptateur fichiers).
+
 ## Passage d'exercice (UX-E04-F10)
 
 - Aucune migration. `exercice.reprise` (`{ depuis, runExistantReconduit, runBascule[] }`) est nul par défaut et **omis du fichier** ; il trace l'exercice d'origine et le run basculé. Il est suivi par l'historique.
@@ -106,9 +112,19 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - `parametrage/synchronisation-technologies.yaml` : les 20 derniers passages (instant, auteur, produits lus ou en erreur, changements avec les applications concernées, nouvelles versions signalées), le plus récent en tête. Fichier invalide : `journal_invalide` (signalé par le planificateur, aucun passage), jamais d'exception, jamais écrasé. Écriture atomique, sérialisée.
 - UX-E10-F15 : clé `suivi_endoflife: manuel` de la technologie, **omise tant qu'elle est nulle** (aucune migration). « Non rattachée » est calculé à la lecture. Note d'écriture `rattacherTechnologie`. La liste officielle des produits n'est jamais écrite : cache en mémoire de l'adaptateur.
 
-## Note d'architecture et évaluation datée (UX-E10-L3)
+## Adéquation de l'application (UX-E19)
 
-- Aucune migration. Clé `architecture` de l'application (`note_architecte`, `avis_familles`) **omise tant qu'elle est vide** (`sansNotationVide`) ; `commentaire` nul omis.
+- Aucune migration (Q3) : le dossier `evaluations/` n'est plus lu ni exporté ; les jeux de démo et les fixtures ont été réécrits au nouveau format.
+- Clés de l'application, **omises tant qu'elles sont vides** : `conformite` (`verdicts`, `familles`, `globale`, `graphe`, `propositions_verdicts`), `avis_fonctionnel`, `avis_technique` (`{ texte, par, le }`), `revue_fonctionnel_le`, `revue_technique_le`.
+- Schéma C1/C2 propre à l'application (UX-E22-F08) : pièce jointe `schema-<niveau>-<APP>.source.md`, même format que la source d'un schéma d'initiative (bloc `json` d'une `SourceSchema`, avec `fluxReferentiel` : empreintes des flux du référentiel connus à la dernière écriture) ; aucun pptx stocké ; aucune migration. Ce nom est refusé à un dépôt manuel sur une application.
+- Notes d'écriture sur l'application : `noterAdequationFonctionnelle`, `noterAdequationTechnique` (une écriture par onglet ; rien de changé, avis compris : aucune écriture et la date ne bouge pas), `modifierGrapheApplication`, `importerGrapheMarkdownApplication`, `trancherContradictionApplication`, `validerGrapheApplication`, `ouvrirNcDepuisVerdict`, `proposerVerdictsApplication`, `retenirVerdictsProposesApplication`, `ecarterVerdictProposeApplication`.
+
+## Note d'architecture et évaluation datée (UX-E10-L3) — retiré par UX-E19
+
+> Section historique : plus de dossier `evaluations/` ni de lien `cite` (voir la section UX-E19 ci-dessus).
+
+
+- Aucune migration. L'ancienne clé `architecture` de l'application (note de l'architecte, avis par famille) est retirée : la conformité à l'architecture vit dans `conformite` (UX-E19), omise tant qu'elle est vide.
 - Dossier `evaluations/`, un fichier `EVA-NNN.md` (exporté avec les autres types). Lien `{ type: porte_sur, cible: APP-… }` posé à la création ; clés omises tant qu'elles sont nulles : `graphe_valide_le`, `graphe_valide_par`, `validee_le`, `validee_par`, et dans les éléments, échanges, contradictions et verdicts toute clé nulle. L'ADR des points à trancher porte `{ type: cite, cible: EVA-… }`. Une NC créée depuis une évaluation porte `source: evaluation`.
 - Notes d'écriture : `noterArchitecture`, `evaluerFamilles` sur l'application (et `noterApplication`, ci-dessous) ; `modifierGraphe`, `importerGrapheMarkdown`, `trancherContradiction`, `validerGraphe`, `enregistrerVerdict`, `creerNcDepuisEvaluation`, `validerEvaluation` sur l'évaluation. Aucune écriture croisée : la note de niveau 3 et le signal `revue_architecture` se calculent à la lecture. Une évaluation validée ne change plus, sauf l'ID d'une NC créée depuis un écart, noté après chaque NC (une relance ne crée pas de doublon).
 
@@ -205,6 +221,18 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 ## Personnes désignées (TECH-E02-F09, LLD `docs/lld/annuaire-partout.md` § 4)
 
 - Dans le fichier `.md`, un porteur ou un responsable s'écrit `porteur: Inès Roux` (texte libre, comme avant) ou `porteur: { annuaire: u-ines }` (bloc YAML, qui se réécrit `porteur:` puis `annuaire: u-ines` sur la ligne suivante). **Aucune migration** : les textes existants restent valides ; une forme invalide rend le fichier illisible (comme toute valeur hors schéma).
-- Champs concernés : `porteur` (initiative, enjeu), `responsable` (NC, action d'une revue), `responsable_metier` (capacité). Le sponsor reste un texte.
+- Champs concernés : `porteur` (initiative, enjeu), `responsable` (NC, action d'une revue, tâche d'une décision), `responsable_metier` (capacité, application), `responsable_it` (application), `decideur` (décision), `membres` (instance : liste dont chaque élément est un texte ou un bloc `{ annuaire }`). **Inchangés** : le sponsor (texte, c'est une direction) et le propriétaire d'un portefeuille (`parametrage/portefeuilles.yaml`, texte).
 - Le nom n'est **jamais stocké** : il vient de l'annuaire à la lecture (il suit les changements de l'annuaire). L'index SQLite (dérivé) garde l'en-tête en JSON : la forme objet y passe telle quelle, et la recherche plein texte (FTS5, identifiant, titre, description) ne porte pas sur ces champs.
 - L'export du référentiel (archive) copie les fichiers tels quels : un `{ annuaire }` y reste une référence, relisible sans l'outil à condition d'avoir l'annuaire du client.
+
+## Calendrier et coût uniques de l'initiative (étape `calendrier_initiative`, UX-E20, LLD `docs/lld/fiche-initiative-serveur.md` § 3)
+
+- Étape **placée en tête** de `ETAPES_MIGRATION` (`VERSION_MODELE` 9) : elle journalise avant que les autres étapes réécrivent le fichier ; la lecture tolérante (`format.ts`, `calendrier-ancien.ts`) lit déjà un fichier d'avant au modèle courant.
+- `echeance` n'existe plus : la fin est **calculée** (`finCalendrier`), jamais stockée. Début connu et durée nulle : la durée devient le nombre de trimestres jusqu'à l'échéance (`modifie`, `echeance_vers_duree:N`) ; début inconnu : le trimestre de l'échéance devient `date_souhaitee`, durée 1 (`a_saisir`, `calendrier`) ; échéance et durée sans début : début = fin − durée + 1 (`modifie`, `echeance_vers_debut`) ; début et durée déjà là : échéance retirée (`modifie`, `echeance_retiree`, ou `ignore`, `echeance_redondante` si elle différait de la fin calculée). Rien n'est inventé quand le calcul est impossible (`a_saisir`, `calendrier`).
+- `valeur.cout` est vidé : le coût de build devient l'unique sous-enveloppe par défaut (capex, interne) quand l'initiative n'en a pas (`cout_vers_sous_enveloppe`), le run annuel devient `run` (`cout_vers_run`) ; si un budget existe, il fait foi (`ignore`, `cout_valeur_different` quand les montants différaient). Devise autre que `EUR` : montants gardés, `a_saisir`, `devise`. `valeur.cout` reste accepté par le schéma (ses derniers lecteurs sont ceux de la revue d'engagement) mais n'est plus écrit quand il est nul.
+- `taille`, `charge_jh` et `accompagnement_pct` de l'initiative sont retirés (`ignore`, `champ_calcule:…`) ; les lots gardent leurs champs. Idempotente, à blanc rien n'est écrit, écriture par le dépôt (atomique, historique, auteur `migration`).
+
+## Revues d'engagement (UX-E21-R2b)
+
+- Aucune migration. Clés de l'initiative `revues` et `compteur_revues`, **omises du fichier tant qu'elles sont vides** (`sansRevuesVides`) : un fichier d'avant se relit et se réécrit à l'identique. Une revue posée s'écrit en entier (clés nulles comprises) ; sa compaction viendra avec la réécriture des seeds (R3).
+- `parametrage/portefeuilles.yaml` gagne `revues.intermediaire` (absente : valeurs par défaut) ; les instances par défaut des portes A et B et de la revue intermédiaire sont le comité d'investissement.

@@ -56,17 +56,23 @@ describe('LireLotsInitiative (RG-LOT-04)', () => {
   it('initiative inconnue : introuvable', async () => {
     expect(await lireLotsInitiative(monde().deps)({ id: 'INI-099' as IniId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
-  it('RG-LOT-03 : un lot en cours alors que la porte B n\'est pas franchie lève l\'alerte ; rien d\'alerté une fois la porte B atteinte', async () => {
+  it('RG-REV-27 : un lot en cours hors des lots couverts lève l\'alerte ; rien d\'alerté une fois la porte B atteinte ou le projet lancé sans revue (porte non passée)', async () => {
     const m = monde()
     await m.poser(objets.initiative({ lots: [lot(1, 'en_cours')], compteurLots: 1 }))
     const r = await lireLotsInitiative(m.deps)({ id: INI })
-    expect(r.ok && r.valeur.lots[0]?.alertes).toEqual(['lot_en_cours_avant_porte_b'])
+    expect(r.ok && r.valeur.lots[0]?.alertes).toEqual(['lot_hors_perimetre'])
     expect(r.ok && r.valeur.consolidation.alerte).toBe('orange')
     const apres = monde()
     await apres.poser(objets.initiative({ validation: 'en_realisation', lots: [lot(1, 'en_cours')], compteurLots: 1 }))
     const r2 = await lireLotsInitiative(apres.deps)({ id: INI })
     expect(r2.ok && r2.valeur.lots[0]?.alertes).toEqual([])
     expect(r2.ok && r2.valeur.consolidation.alerte).toBeNull()
+  })
+  it('un lot en cours d\'une initiative suspendue lève « lot en cours suspendue »', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ validation: 'suspendue', lots: [lot(1, 'en_cours')], compteurLots: 1 }))
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    expect(r.ok && r.valeur.lots[0]?.alertes).toEqual(['lot_en_cours_suspendue'])
   })
 })
 

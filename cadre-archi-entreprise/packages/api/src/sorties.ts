@@ -1,7 +1,8 @@
 import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
-import { SortieNoms, LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, Geste, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
-import { PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
+import { SortieNoms, LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
+import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, NiveauFinDeSupport, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, TypeRevue, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
 import { z } from 'zod'
+import { SortieRevues } from './routes-revues-sorties.ts'
 
 /**
  * Schémas de sortie des requêtes. Une partie est liée au type du use case par `satisfies z.ZodType<…>` : si le type
@@ -12,18 +13,24 @@ const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statu
 
 const ResumeModifiable = Resume.extend({ statutsAtteignables: z.array(z.string()) })
 
-export const SortieResumes = z.array(Resume)
+/** Résumé d'objet ; un enjeu porte son code calculé (S1, O1.1). */
+const ResumeAvecCode = Resume.extend({ code: z.string().optional(), /** Trouvé par un synonyme du client : `V360 → CRM` (UX-E33-F03). */ via: z.string().optional() })
+
+export const SortieResumes = z.array(ResumeAvecCode)
 
 /** Suggestion d'un champ de recherche d'objet lié : `date` et `instance` pour une revue seulement. */
 export const SortieReferences = z.array(
-  Resume.extend({ date: DateIso.optional(), instance: z.string().optional() }),
+  ResumeAvecCode.extend({ date: DateIso.optional(), instance: z.string().optional() }),
 ) satisfies z.ZodType<readonly ResumeReference[]>
 
 const ResumeCapacite = z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite, statut: StatutCapacite })
 
+/** Fin de support d'une application (liste et fiche) : calculée par le serveur à la date du jour, depuis la version de technologie. */
+const SortieFinSupport = z.object({ le: DateIso.nullable(), atteinte: z.boolean(), niveau: NiveauFinDeSupport.nullable(), niveauLibelle: z.string().nullable(), delaiLibelle: z.string().nullable(), technologie: z.object({ id: z.string(), titre: z.string() }).nullable() })
+
 export const SortieFiche = z.object({
   objet: Objet,
-  sortants: z.array(z.object({ lien: Lien, cible: ResumeModifiable.nullable() })),
+  sortants: z.array(z.object({ lien: Lien, cible: ResumeModifiable.nullable(), criticite: Criticite.optional(), time: ClassementTime.nullable().optional() })),
   entrants: z.array(z.object({ source: ResumeModifiable, lien: Lien })),
   modifiable: z.array(z.string()),
   statutsAtteignables: z.array(z.string()),
@@ -31,9 +38,23 @@ export const SortieFiche = z.object({
   hierarchie: z.object({ ancetres: z.array(ResumeCapacite), enfants: z.array(ResumeCapacite), orpheline: z.boolean() }).nullable(),
   empreinte: z.string(),
   noms: SortieNoms,
+  calendrier: z.object({ debut: Trimestre.nullable(), duree: z.number().int(), fin: Trimestre.nullable(), provisoire: z.boolean(), lotsFinissentLe: Trimestre.nullable() }).nullable(),
+  calcules: z.object({ chargeInterneJh: z.number().optional(), taille: TailleMacro.optional(), accompagnementPct: z.number().optional() }).nullable(),
+  maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE).nullable(),
+  qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
+  finDeSupport: SortieFinSupport.nullable(),
+  etats: z.record(z.string(), z.unknown()).nullable(),
 }) satisfies z.ZodType<Fiche>
 
-export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()) })) satisfies z.ZodType<readonly LigneListe[]>
+/** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */
+const SignalLigne = z.discriminatedUnion('code', [
+  z.object({ code: z.literal('en_retard'), motif: z.enum(['echeance_depassee', 'lot_en_retard']), depuis: Trimestre, lot: LotIniId.optional() }),
+  z.object({ code: z.literal('hors_support') }),
+  z.object({ code: z.literal('porte_bloquee'), motif: z.enum(['ajournee', 'decision_bloquante', 'avis_manquant']), decision: z.string().optional() }),
+  z.object({ code: z.literal('sans_initiative_active') }),
+])
+
+export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()), signaux: z.array(SignalLigne).optional(), finSupport: SortieFinSupport.optional(), libelles: z.record(z.string(), z.string()).optional() })) satisfies z.ZodType<readonly LigneListe[]>
 
 export const SortieFlash = z.object({
   indicateurs: z.object({
@@ -93,7 +114,7 @@ export const SortieCarteCapacites = z.object({
 }) satisfies z.ZodType<CarteCapacites>
 
 const note = z.number().nullable()
-const PointTime = z.object({ id: AppId, titre: z.string(), adequationFonctionnelle: note, santeTechnique: note, ecart: z.boolean() })
+const PointTime = z.object({ id: AppId, titre: z.string(), adequationFonctionnelle: note, santeTechnique: note, ecart: z.boolean(), etat: z.enum(['a_qualifier', 'en_cours', 'qualifiee']) })
 export const SortieMatriceTime = z.object({
   total: z.number(),
   quadrants: z.object({ migrate: z.array(PointTime), invest: z.array(PointTime), eliminate: z.array(PointTime), tolerate: z.array(PointTime) }),
@@ -120,7 +141,7 @@ export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), d
 export const SortiePortefeuilles = z.object({
   origines: z.array(CodeParametre),
   /** `instanceLien` : l'instance du portefeuille résolue en objet (ID et libellé) quand le texte du fichier est un ID connu (L4-E07). */
-  portefeuilles: z.array(Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true }).extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable() })),
+  portefeuilles: z.array(Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true, tjmInterne: true, tjmExterne: true }).extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable() })),
   unitePlanification: z.literal('trimestre'),
   horizonMois: z.number().int(),
   erreur: z.string().nullable(),
@@ -181,38 +202,33 @@ export const SortieVueRoadmap = LectureRoadmap
 export const SortieExportReferentiel = z.object({
   nom: z.string(), type: z.string(), contenuBase64: z.string(), taille: z.number().int(), genereLe: z.string(), totalObjets: z.number().int(), fichiers: z.number().int(), ignores: z.number().int(),
 })
+/** Chargement d'un jeu de données (UX-E19) : aperçu = `ApercuChargement` du domaine ; la sauvegarde éventuelle est rendue comme l'export. */
+export const SortieApercuJeuDonnees = ApercuChargement
+export const SortieChargementJeu = z.object({ charges: z.number().int(), supprimes: z.number().int(), sauvegarde: SortieExportReferentiel.optional() })
 export const SortieExportRoadmap = z.object({ nom: z.string(), type: z.string(), contenuBase64: z.string() })
 
 // --- Validation (L4-E10) --------------------------------------------------------------------------------------------------
-const StatutAttenduSortie = z.enum(['fourni', 'partiel', 'non_demarre'])
-const RefDecision = z.object({ id: DecisionId, statut: z.string() })
 export const SortieValidation = z.object({
   initiative: IniId,
   validation: ValidationInitiative,
   modifiable: z.boolean(),
   complexite: z.object({ valeur: z.string().nullable(), proposee: z.string().nullable(), validePar: z.string().nullable(), choix: z.array(z.string()) }),
-  maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE),
   parcours: z.array(z.object({ code: z.enum(['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree']), etat: z.enum(['fait', 'courant', 'a_venir']) })),
-  portes: z.array(z.object({
-    code: CodePorte, libelle: z.string(), etat: z.enum(ETATS_PORTE), issue: IssuePorte.nullable(), issuesPermises: z.array(IssuePorte),
-    proposer: Geste, issuesProposables: z.array(z.object({ issue: IssuePorte, geste: Geste })),
-    prevue: DateIso.nullable(), franchieLe: DateIso.nullable(), instance: TypeInstance, decision: DecisionId.nullable(), decisionOuverte: RefDecision.nullable(),
-    attendus: z.array(z.object({ code: z.string(), statut: StatutAttenduSortie, calcule: z.boolean(), note: z.string().nullable() })),
-    score: z.object({ fournis: z.number().int(), total: z.number().int(), pourcent: z.number().int() }),
-    avis: z.object({
-      requis: z.boolean(), decision: DecisionId.nullable(), avis: AvisArchitecture.nullable(), demande: RefDecision.nullable(),
-      prochaineSeance: z.object({ id: InstanceId, date: DateIso }).nullable(),
-    }).nullable(),
-  })),
   alertes: z.array(z.object({ code: z.enum([...ALERTES_VALIDATION, ...ALERTES_DEPENDANCE]), niveau: z.enum(['rouge', 'orange']), cible: z.string().optional() })),
   gouvernance: z.object({
     etape: z.enum(CODES_ETAPE_PARCOURS).nullable(),
-    prochaine: z.object({ porte: CodePorte, date: DateIso, jours: z.number().int(), pourcent: z.number().int() }).nullable(),
+    prochaine: z.object({ porte: TypeRevue, date: DateIso, jours: z.number().int(), pourcent: z.number().int() }).nullable(),
     meteo: MeteoCode,
     raison: RaisonMeteo,
   }),
   noms: SortieNoms,
   valeurDeclaree: z.object({ valeur: z.number().nullable(), comptees: z.number().int(), total: z.number().int(), decrite: z.boolean() }),
+  // Revues d'engagement (UX-E21) : cartes de l'onglet Gouvernance, lots couverts, maturité, phrase de situation, prochaine action de la frise.
+  revues: SortieRevues.shape.revues,
+  lotsCouverts: SortieRevues.shape.lotsCouverts,
+  maturite: SortieRevues.shape.maturite,
+  situation: SortieRevues.shape.situation,
+  prochaineAction: SortieRevues.shape.prochaineAction,
 }) satisfies z.ZodType<ValidationVue>
 
 // --- Dépendances (L4-E02) ----------------------------------------------------------------------------------------------------
@@ -293,6 +309,7 @@ export const SortieMatriceAdherences = z.object({
     etat: z.enum(ETATS_DEPENDANCE), nonTenue: z.boolean(), conflitPriorite: z.boolean(),
   })),
   conflitsPriorite: z.array(z.object({ source: IniId, cible: IniId, prioriteSource: Priorite, prioriteCible: Priorite })),
+  arbitragesOuverts: z.array(z.object({ decision: z.string(), initiatives: z.array(IniId) })),
   bandeau: z.object({
     nonQualifiees: z.number().int(), dependancesNonTenues: z.number().int(), conflitsOuverts: z.number().int(),
     plusAdherentes: z.array(z.object({ id: IniId, titre: z.string(), score: z.number().int() })),

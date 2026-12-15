@@ -37,8 +37,27 @@ export const decoderPersonne = (saisie: string): PersonneApi => {
   const id = idAnnuaireSaisi(saisie)
   return id === null ? saisie.trim() : { annuaire: id }
 }
+/** Caractère d'usage privé : sépare les personnes d'une saisie à choix multiple (membres d'une instance). */
+const SEPARATEUR_PERSONNES = '\uE001'
+/** Valeur de formulaire d'une liste de personnes désignées : les valeurs de `encoderPersonne`, séparées. */
+export const joindrePersonnes = (saisies: readonly string[]): string => saisies.join(SEPARATEUR_PERSONNES)
+/** Valeurs de formulaire (une par personne) d'une saisie à choix multiple, sans vide. */
+export const separerPersonnes = (saisie: string): string[] => saisie.split(SEPARATEUR_PERSONNES).map((s) => s.trim()).filter((s) => s !== '')
+/** Valeur à envoyer au serveur pour une saisie à choix multiple : personnes de l'annuaire ou textes libres, sans doublon. */
+export const decoderPersonnes = (saisie: string): PersonneApi[] => {
+  const vues = new Set<string>()
+  return separerPersonnes(saisie).filter((s) => (vues.has(s) ? false : (vues.add(s), true))).map(decoderPersonne)
+}
+/** Valeur de formulaire d'une liste de personnes désignées telle que l'API la sert (vide si absente). */
+export const encoderPersonnes = (liste: unknown): string => (Array.isArray(liste) ? joindrePersonnes(liste.map(encoderPersonne).filter((s) => s !== '')) : '')
+
 /** Nom affiché d'une personne désignée : le texte, ou le nom d'annuaire (repli sur l'identifiant). */
-export const libellePersonne = (p: unknown, noms: NomsApi | undefined): string => (estAnnuaire(p) ? nomAffiche(noms, p.annuaire) : typeof p === 'string' ? p : '')
+/** Identifiant lisible (`p.morel`) : deux mots minuscules séparés par `.`, `_` ou `-`, le premier hors `u-` ; même règle que le serveur (`nomDepuisIdentifiant`). */
+const IDENTIFIANT_NOMINATIF = /^(?!u[._-])[a-z]+(?:[._-][a-z]{2,})+$/
+const lisible = (id: string): string => (IDENTIFIANT_NOMINATIF.test(id) ? id.split(/[._-]/).map((m) => (m.length === 1 ? `${m.toUpperCase()}.` : `${m.charAt(0).toUpperCase()}${m.slice(1)}`)).join(' ') : id)
+
+/** Personne désignée en clair : le nom de l'annuaire ou du jeu, sinon un texte en forme d'identifiant se lit `P. Morel` ; un texte ordinaire reste tel quel. */
+export const libellePersonne = (p: unknown, noms: NomsApi | undefined): string => (estAnnuaire(p) ? nomAffiche(noms, p.annuaire) : typeof p === 'string' ? (noms?.[p]?.nom ?? lisible(p)) : '')
 
 /** Temporisation de la recherche d'une personne dans l'annuaire (anti-rebond de la frappe). */
 export const PERSONNES_DELAI_MS = 250
