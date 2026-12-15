@@ -37,7 +37,7 @@ describe('paramétrage des portes (clés `portes.a` et `portes.b` conservées)',
     expect(PARAM.complexites).toEqual(['simple', 'moyenne', 'complexe'])
     expect(PARAM.portes.a).toMatchObject({ libelle: 'Opportunité', issues: ['go', 'ajourne', 'no_go'], instance: 'comite_investissement', prerequis: null })
     expect(PARAM.portes.b).toMatchObject({ libelle: 'Lancement', issues: ['go', 'go_reserves', 'go_partiel', 'ajourne', 'no_go'], instance: 'comite_investissement', prerequis: 'avis_architecture' })
-    expect(PARAM.portes.b.attendus).toEqual(['cadrage', 'chiffrage_ferme', 'valeur_declaree', 'hld', 'analyse_secu', 'lots', 'charge_transverse'])
+    expect(PARAM.portes.b.attendus).toEqual(['macro_chiffrage', 'lots', 'charge_transverse', 'hld', 'analyse_secu', 'avis_da', 'complexite', 'cadrage'])
   })
   it('le fichier peut nommer A et B en majuscules, ne renseigner que le libellé : le reste prend le défaut de la porte', () => {
     const p = ParametrageValidation.parse({ portes: { A: { libelle: 'Idée retenue' }, B: { attendus: ['hld'], prerequis: null } }, complexites: ['s', 'm'] })

@@ -221,8 +221,8 @@ describe('configuration des formulaires', () => {
   const toutes: ActionConfig[] = [...Object.values(ACTIONS).flat(), ...Object.values(CREATIONS)]
   it('plus aucun ID existant à taper : chaque champ qui désigne un objet est une recherche à autocomplétion', () => {
     const idsTapes = toutes.flatMap((a) => a.champs.filter((c) => c.kind === 'id').map((c) => `${a.cle}.${c.cle}`))
-    // Seul l'identifiant d'un objet À CRÉER reste saisi.
-    expect(idsTapes).toEqual(['creer_application.id'])
+    // Aucun ID n'est saisi : Cadre attribue celui d'un objet à créer (C1).
+    expect(idsTapes).toEqual([])
   })
   it('aucun champ texte ne demande un identifiant d\'objet existant (même déguisé par son exemple)', () => {
     const deguises = toutes.flatMap((a) => a.champs.filter((c) => c.kind !== 'reference' && c.kind !== 'id' && c.exemple !== undefined && estId(c.exemple)).map((c) => `${a.cle}.${c.cle}`))

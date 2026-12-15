@@ -1,7 +1,7 @@
 import { Objet, type DecisionId, type AppId, type GapId, type IniId, type NcId, type RegId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  accepterNcParAdr, creerEnjeu, creerGap, creerRegle, leverNc, mettreAJourApplication, modifierRegle, ouvrirNc, rattacherNcAGap,
+  accepterNcParAdr, creerApplication, creerEnjeu, creerGap, creerRegle, leverNc, mettreAJourApplication, modifierRegle, ouvrirNc, rattacherNcAGap,
 } from '../src/index.ts'
 import { gap } from '../src/contrats/index.ts'
 import { monde, objets } from './outils.ts'
@@ -182,6 +182,14 @@ describe('Gaps, enjeux, applications', () => {
     const r = await creerGap(m.deps)({ titre: 'Souscription manuelle', priorite: 'haute', etatActuel: 'PDF', etatCible: 'En ligne', enjeu: 'ENJ-01' as never, applications: ['APP-001' as AppId] })
     expect(r.ok && r.valeur).toMatchObject({ id: 'G-01', statut: 'ouvert', liens: [{ type: 'sert', cible: 'ENJ-01' }, { type: 'porte_sur', cible: 'APP-001' }] })
     expect(await creerGap(m.deps)({ titre: 'x', priorite: 'basse', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-77' as never })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+  it('crée une application sous le prochain ID libre, jamais en écrasant une existante, avec le nombre d\'utilisateurs', async () => {
+    const m = monde()
+    await m.poser(objets.application({ domaine: 'Contrats', titre: 'Existante' }))
+    const r = await creerApplication(m.deps)({ titre: 'Téléconsultation', nature: 'saas', hebergement: 'saas', criticite: 'haute', editeur: 'Doctolib', utilisateurs: 800 })
+    expect(r.ok && r.valeur).toMatchObject({ id: 'APP-002', titre: 'Téléconsultation', editeur: 'Doctolib', nombreUtilisateurs: { valeur: 800, provenance: 'saisi' } })
+    const lue = await m.deps.depot.lire('APP-001' as AppId)
+    expect(lue.ok && lue.valeur).toMatchObject({ titre: 'Existante', domaine: 'Contrats' })
   })
   it('met à jour une application (TIME en simple champ) sans effacer ce qui n\'est pas fourni', async () => {
     const m = monde()

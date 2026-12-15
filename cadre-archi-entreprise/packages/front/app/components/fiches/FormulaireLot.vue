@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import ChampsDatesLot from './ChampsDatesLot.vue'
 import DependancesFormulaireLot from './DependancesFormulaireLot.vue'
 import { TEXTE_NON_RECONNU, valeurDeChamp, type ChoixEquipeApi, type EquipeLueApi } from '~/utils/equipes'
-import type { LienLotApi, LotInitApi } from '~/utils/lots'
+import { compteDuLot, croissanceTaille, type LienLotApi, type LotInitApi } from '~/utils/lots'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -33,15 +33,13 @@ const trimestres = computed(() => {
   return trimestresProposes(d ? { annee: Number(d.slice(0, 4)), trimestre: Number(d.slice(6)) } : trimestreCourant(), 12, [...(d ? [d] : []), ...(demarrage.value === '' ? [] : [demarrage.value])])
 })
 const liens = ref<LienLotApi[]>(props.lot === undefined ? [] : [...props.lot.liens])
-const propre = computed(() => props.lot?.dureeTrimestres ?? 0)
 const saisie = computed(() => (/^\d{1,2}$/.test(duree.value.trim()) ? Number(duree.value.trim()) : null))
-/** Taille de l'initiative après enregistrement, si elle doit grandir pour contenir ce lot. */
+/** Taille de l'initiative après enregistrement, seulement si elle change (un lot sans taille compte un trimestre, un lot abandonné rien). */
 const croissance = computed(() => {
-  if (saisie.value === null || props.reste === undefined || props.dureeInitiative === null || props.dureeInitiative === undefined) return null
-  const manque = saisie.value - propre.value - props.reste
-  return manque > 0 ? props.dureeInitiative + manque : null
+  if (saisie.value === null || props.lot?.statut === 'abandonne') return null
+  return croissanceTaille(compteDuLot(props.lot), saisie.value, props.reste, props.dureeInitiative)
 })
-const prendreLeReste = (): void => { duree.value = String(propre.value + (props.reste ?? 0)) }
+const prendreLeReste = (): void => { duree.value = String(compteDuLot(props.lot) + (props.reste ?? 0)) }
 const { envoi, erreur, executer } = useEnvoi()
 
 const enregistrer = async (): Promise<void> => {

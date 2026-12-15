@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { texteEquipe, valeurDeChamp, TEXTE_NON_RECONNU, type ChoixEquipeApi, type EquipeLueApi } from '~/utils/equipes'
-import { avantDemarrage, croissanceTaille, type LotInitApi } from '~/utils/lots'
+import { avantDemarrage, compteDuLot, croissanceTaille, type LotInitApi } from '~/utils/lots'
 import type { ChampsLot } from '~/api/roadmap.types'
 import { partiesTrimestre } from '~/utils/trimestres'
 import ChampsDatesLot from './ChampsDatesLot.vue'
@@ -30,7 +30,7 @@ const valider = (champ: 'demarrage' | 'equipe'): void => {
 const changerDuree = (e: Event): void => {
   const voulue = Number((e.target as HTMLSelectElement).value)
   if (voulue === props.lot.dureeTrimestres) return
-  const vers = croissanceTaille(props.lot.dureeTrimestres ?? 0, voulue, props.reste, props.dureeInitiative)
+  const vers = croissanceTaille(compteDuLot(props.lot), props.lot.statut === 'abandonne' ? 0 : voulue, props.reste, props.dureeInitiative)
   if (vers !== null && globalThis.window !== undefined && !globalThis.window.confirm(t('lots.dates.confirmer_croissance', { de: props.dureeInitiative ?? 0, vers }))) {
     ;(e.target as HTMLSelectElement).value = String(props.lot.dureeTrimestres ?? '')
     return

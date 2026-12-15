@@ -38,12 +38,16 @@ export const alertesAffichees = (lots: readonly LotInitApi[]): readonly AlerteAf
 export const ALERTE_AVANT_DEMARRAGE = 'lot_avant_demarrage'
 export const avantDemarrage = (lot: Pick<LotInitApi, 'alertes'>): boolean => lot.alertes.includes(ALERTE_AVANT_DEMARRAGE)
 
+/** Ce qu'un lot compte dans la somme des lots, comme le serveur : un lot sans taille compte un trimestre, un lot abandonné ne compte plus. */
+export const compteDuLot = (lot: Pick<LotInitApi, 'statut' | 'dureeTrimestres'> | undefined): number =>
+  lot === undefined || lot.statut === 'abandonne' ? 0 : (lot.dureeTrimestres ?? 1)
+
 /**
- * Taille de l'initiative après enregistrement d'une durée de lot, si elle doit grandir pour la contenir (`null` sinon). Simple information avant envoi :
- * le serveur recalcule et fait foi.
+ * Taille de l'initiative après enregistrement d'une durée de lot, si elle doit grandir pour la contenir (`null` sinon : elle ne change pas). Simple information avant envoi :
+ * le serveur recalcule et fait foi. `dureeLot` est ce que le lot compte aujourd'hui (`compteDuLot`, 0 pour un lot à créer), `voulue` ce qu'il comptera.
  */
 export const croissanceTaille = (dureeLot: number, voulue: number, reste: number | undefined, dureeInitiative: number | null | undefined): number | null => {
   if (reste === undefined || dureeInitiative === null || dureeInitiative === undefined) return null
-  const manque = voulue - dureeLot - reste
-  return manque > 0 ? dureeInitiative + manque : null
+  const somme = dureeInitiative - reste - dureeLot + voulue
+  return somme > dureeInitiative ? somme : null
 }

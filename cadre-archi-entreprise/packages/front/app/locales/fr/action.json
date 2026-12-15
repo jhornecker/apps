@@ -35,7 +35,7 @@
     "creer_regle": "Nouvelle règle",
     "creer_enjeu": "Nouvel enjeu",
     "creer_gap": "Nouveau gap",
-    "creer_application": "Créer ou mettre à jour une application",
+    "creer_application": "Nouvelle application",
     "planifier_revue": "Planifier une séance",
     "matrice_ajouter": "Viser ce gap avec l'initiative",
     "matrice_retirer": "Retirer ce lien de la matrice",
@@ -103,6 +103,8 @@
     "nature": "Nature",
     "hebergement": "Hébergement",
     "domaine": "Domaine",
+    "editeur": "Éditeur",
+    "utilisateurs": "Nombre d'utilisateurs (facultatif)",
     "responsableMetier": "Responsable métier",
     "categorie": "Catégorie",
     "concerne": "Objet concerné (ID)",
@@ -140,7 +142,12 @@
     "quartier": "Quartier parent",
     "ilot": "Îlot parent"
   },
-  "aide": {},
+  "aide": {
+    "creer_initiative": {
+      "categorie": "Nature du changement : nouveau produit, évolution d'un existant, remplacement ou solution tactique.",
+      "origine": "D'où vient la demande (métier, réglementaire, technique…), selon les origines du Paramétrage."
+    }
+  },
   "adr_genere": "Brouillon de décision d'architecture rédigé par l'assistant : à relire et à valider.",
   "adr_gabarit": "Assistant indisponible : décision d'architecture créée avec le gabarit, sections à écrire.",
   "libelle": {

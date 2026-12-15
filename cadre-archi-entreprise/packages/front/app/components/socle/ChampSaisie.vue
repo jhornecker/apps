@@ -55,6 +55,8 @@ const valider = (): void => {
     emit('valider', lu)
   } else emit('valider', brut)
 }
+/** Entrer dans le champ sélectionne sa valeur : taper « 4 » dans « 1 » remplace, il ne donne pas « 41 ». */
+const selectionner = (e: FocusEvent): void => (e.target as HTMLInputElement).select()
 const clavier = (e: KeyboardEvent): void => {
   const champ = e.target as HTMLInputElement
   if (e.key === 'Enter') {
@@ -83,6 +85,7 @@ const repliAffiche = (): string => (props.repli === '' ? t('socle.cellule.vide')
         :placeholder="repliAffiche()"
         :aria-label="unite === '' ? etiquette : `${etiquette} (${unite})`"
         :aria-invalid="refus !== ''"
+        @focus="selectionner"
         @blur="valider"
         @keydown="clavier"
       >

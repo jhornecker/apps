@@ -64,6 +64,8 @@ export const ChiffresBudget = z.strictObject({
   disponible: z.number().nullable(),
   /** Somme des enveloppes de portefeuille ; nulle si aucun n'en a. */
   enveloppes: z.number().nullable(),
+  /** Réserve non affectée : disponible − somme des enveloppes de portefeuille (nulle si l'un ou l'autre manque). Enveloppes + réserve = disponible : UN seul total, celui du budget de l'exercice. */
+  reserve: z.number().nullable(),
   retenu: z.number(),
   projete: z.number(),
   arbitre: z.number(),
@@ -99,6 +101,7 @@ export const chiffresBudget = (cadre: CadrePeriode, lignes: readonly LignePeriod
   const ecartExercice = ecartMontantBudget(retenu + projete, cadre.disponible)
   return {
     disponible: cadre.disponible, enveloppes: avecEnveloppe.length === 0 ? null : somme(avecEnveloppe),
+    reserve: cadre.reserve,
     retenu, projete, arbitre: retenu + projete, ecart: ecartExercice, atterrissageAuDessus: atterrissageAuDessus(ecartExercice, att.ecart === null ? null : Math.round(att.ecart)),
     portefeuilles, portefeuillesEnDepassement: portefeuilles.filter((p) => p.ecart.etat === 'depasse').length,
     nonRetenues: lignes.filter((l) => l.nonRetenue).length,

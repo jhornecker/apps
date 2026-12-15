@@ -64,7 +64,7 @@ describe('lecture : noms', () => {
   const fiche = (objet: ObjetApi): FicheApi => ({ objet, sortants: [], entrants: [], modifiable: [], statutsAtteignables: [], noms: NOMS }) as unknown as FicheApi
   it('la fiche d\'une instance montre les membres par leur nom, un texte libre tel quel', () => {
     const vue = construireFiche(fiche(instance(['a.durand', { annuaire: 'u-ines' }])))
-    expect(vue.attributs.find((a) => a.cle === 'membres')?.valeur).toEqual(['a.durand', 'Inès Roux'])
+    expect(vue.attributs.find((a) => a.cle === 'membres')?.valeur).toEqual(['A. Durand', 'Inès Roux'])
   })
   it('la fiche d\'une décision montre le décideur par son nom', () => {
     const o: ObjetApi = { id: 'ADR-001', type: 'decision', titre: 'Choix', statut: 'brouillon', typeDecision: 'adr', decideur: { annuaire: 'u-lea' }, tags: [], corps: '' }

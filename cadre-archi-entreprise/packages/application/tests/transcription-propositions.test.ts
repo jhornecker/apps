@@ -272,7 +272,7 @@ describe('retenirCompteRendu (UX-E32)', () => {
     expect((await lire(m, REV)) as { corps?: string | null }).toMatchObject({ corps: expect.not.stringContaining('Synthèse') })
     const r = await retenirCompteRendu(deps)({ revue: REV })
     expect(r.ok).toBe(true)
-    expect(((await lire(m, REV)) as { corps?: string | null }).corps).toBe('## Synthèse\n\nDeux sujets traités.\n\n### ADR-001 · Choix du SaaS\n\nAccepté avec réversibilité.')
+    expect(((await lire(m, REV)) as { corps?: string | null }).corps).toBe('## Synthèse\n\nDeux sujets traités.\n\n### ADR-001 · Choix du SaaS\n\nAccepté avec réversibilité.\n\n**Issue : acceptée**')
     const encore = await retenirCompteRendu(deps)({ revue: REV })
     expect(encore).toMatchObject({ ok: false })
     expect((await retenirCompteRendu(deps)({ revue: REV, remplacer: true })).ok).toBe(true)

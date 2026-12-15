@@ -86,15 +86,18 @@ export const verifierSortieTranscription = (
     if (a.echeance !== null && !DateIso.safeParse(a.echeance).success) return refus('echeance_invalide')
     actions.push({ libelle, responsable: nettoyer(a.responsable), echeance: a.echeance, citation: c, statut: 'propose' })
   }
-  const compteRendu = composerCompteRendu(sortie.compteRendu, contexte)
+  const compteRendu = composerCompteRendu(sortie.compteRendu, contexte, new Map(issues.map((i) => [i.adr as string, i.issue as string])))
   if (!compteRendu.ok) return compteRendu
   return ok({ issues, actions, compteRendu: compteRendu.valeur })
 }
+
+const LIBELLE_ISSUE: Readonly<Record<string, string>> = { accepte: 'acceptée', refuse: 'refusée', reporte: 'reportée', complement_demande: 'complément demandé' }
 
 /** Markdown du compte rendu composé par le code : le modèle ne rend que des phrases ; un ADR hors ordre du jour, en double ou un segment inexistant rejette la sortie. */
 const composerCompteRendu = (
   cr: SortieTranscription['compteRendu'],
   contexte: { readonly adrs: ReadonlySet<string>; readonly segments: readonly SegmentTranscription[]; readonly titres?: ReadonlyMap<string, string> },
+  issues: ReadonlyMap<string, string> = new Map(),
 ): Result<string | null, ErreurMetier> => {
   if (cr === null) return ok(null)
   const vus = new Set<string>()
@@ -105,7 +108,10 @@ const composerCompteRendu = (
     vus.add(p.adr)
     if (contexte.segments[p.segment - 1] === undefined) return refus('citation_introuvable')
     const titre = contexte.titres?.get(p.adr)
-    corps.push(`### ${p.adr}${titre === undefined ? '' : ` · ${nettoyer(titre).slice(0, 160)}`}\n\n${nettoyer(p.resume)}`)
+    const issue = issues.get(p.adr)
+    // D7 : une issue par décision, dite en toutes lettres (le code la pose, le modèle ne rend que les phrases).
+    const ligneIssue = issue === undefined ? '' : `\n\n**Issue : ${LIBELLE_ISSUE[issue] ?? issue}**`
+    corps.push(`### ${p.adr}${titre === undefined ? '' : ` · ${nettoyer(titre).slice(0, 160)}`}\n\n${nettoyer(p.resume)}${ligneIssue}`)
   }
   const synthese = nettoyer(cr.synthese)
   if (synthese === '') return refus('compte_rendu_vide')

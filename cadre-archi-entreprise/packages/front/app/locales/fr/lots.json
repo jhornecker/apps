@@ -160,6 +160,7 @@
     "confirmer_croissance": "La taille de l'initiative passera de {de} à {vers} trimestres. Continuer ?",
     "trimestre_valeur": "T{trimestre} {annee}",
     "equipe_initiative": "Équipe de l'initiative ({equipe})",
+    "equipe_et_portefeuille": "{equipe} · {portefeuille}",
     "equipe_aucune": "Équipe de l'initiative (aucune pour l'instant)",
     "equipe_heritee": "(équipe de l'initiative)",
     "equipe_desactivee": "{equipe} (désactivée)",

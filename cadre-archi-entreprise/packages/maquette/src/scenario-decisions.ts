@@ -100,5 +100,12 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   await soumettre(porteRecente)
   jour('2026-12-11')
   await decider(porteRecente, 'accepte', 'Opportunité confirmée, passage à l\'instruction.')
+  // Les options d'un ADR soumis (fiche décision unique) : trois partis pris à comparer, saisis comme le ferait l'architecte (les lignes calculées restent vides, un ADR n'a pas d'effet sur une initiative).
+  jour('2026-11-20')
+  await appeler(architecte, 'definirOptionsDecision', { decision: 'ADR-002', options: [
+    { titre: 'Progiciel SaaS du marché', resume: 'On remplace l\'ERP par un progiciel SaaS standard.', recommandee: true, accepte: 'Un éditeur de plus à piloter, un run facturé à l\'usage.', origine: 'personne' },
+    { titre: 'Évolution de l\'ERP existant', resume: 'On garde l\'ERP et on le modernise par étapes.', accepte: 'Une dette technique à reprendre en 2028.', origine: 'personne' },
+    { titre: 'Développement maison', resume: 'On construit une application sur mesure par l\'équipe Socle.', accepte: 'Une équipe à constituer et un délai long.', origine: 'personne' },
+  ] })
   horloge.regler('2026-11-29T10:05:00.000Z')
 }

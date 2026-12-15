@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ApplicationsDeLEnjeu from '~/components/fiches/ApplicationsDeLEnjeu.vue'
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
@@ -24,7 +25,7 @@ import { nomAffiche } from '~/utils/personnes'
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
  * type (score, notation, alertes, arbitrage), corps, attributs, enfants d'une capacité, liens et citations. Configuration par type.
  */
-const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: [] }>()
+const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: []; optionChoisie: [boolean] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
 const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number; decisionRevue?: DecisionRevueApi | null }>()
@@ -46,7 +47,10 @@ const calendrier = computed(() => {
 const decisionArbitrage = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'arbitrage')
 const decisionPorte = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && props.decisionRevue != null)
 /** Porte ou arbitrage : même fiche refondue (sans attributs, arbre ni jurisprudence génériques). */
-const decisionRefondue = computed(() => decisionPorte.value || decisionArbitrage.value)
+const decisionAdr = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'adr')
+/** Fiche décision unique (PNG `fiche-adr`, `fiche-arbitrage`) : l'ADR et l'arbitrage partagent le même geste de décision. */
+const decisionGeste = computed(() => decisionArbitrage.value || decisionAdr.value)
+const decisionRefondue = computed(() => decisionPorte.value || decisionGeste.value)
 const attributsInitiative = computed(() => {
   const gardes = props.fiche.attributs.filter((a) => !(RETIRES_INITIATIVE as readonly string[]).includes(a.cle))
   const lignes = gardes.map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), texte: formater(a), annuaire: a.cle === 'porteur' && typeof a.valeur === 'string' && props.fiche.noms?.[a.valeur] !== undefined, nom: a.cle === 'porteur' ? nomAffiche(props.fiche.noms, typeof a.valeur === 'string' ? a.valeur : null) : null }))
@@ -57,9 +61,11 @@ const attributsInitiative = computed(() => {
 })
 /** Règle et non-conformité : les faits courts passent en tuiles (4 au plus, comme sur les autres fiches) ; la carte garde le reste. */
 const TUILES_PAR_TYPE: Readonly<Record<string, readonly string[]>> = { regle: ['verification', 'origine', 'version'], nc: ['responsable', 'echeance'], decision: ['decideur', 'dateDecision', 'validePar'] }
-const clesTuiles = computed(() => TUILES_PAR_TYPE[props.fiche.type] ?? [])
+/** Décision rendue : le décideur est déjà dans le bandeau et la validation ; la tuile du bas ferait doublon. */
+const masquees = computed<readonly string[]>(() => (props.fiche.type === 'decision' && (props.fiche.statut === 'acceptee' || props.fiche.statut === 'rejetee') ? ['decideur'] : []))
+const clesTuiles = computed(() => (TUILES_PAR_TYPE[props.fiche.type] ?? []).filter((c) => !masquees.value.includes(c)))
 const tuiles = computed(() => props.fiche.attributs.filter((a) => clesTuiles.value.includes(a.cle) && formater(a) !== '').map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), valeur: formater(a) })))
-const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle)))
+const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle) && !masquees.value.includes(a.cle)))
 /** Le titre de la carte dit déjà « Description » : un titre identique en tête du texte n'est pas répété. */
 const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')
 </script>
@@ -114,9 +120,10 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :empreinte="fiche.empreinte ?? undefined"
     />
     <GesteDecision
-      v-if="!edition && decisionArbitrage && fiche.brut['arbitrage']"
+      v-if="!edition && decisionGeste"
       :fiche="fiche"
       @change="emit('change')"
+      @choisie="emit('optionChoisie', $event)"
     />
     <BlocArbitrage
       v-else-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
@@ -127,7 +134,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :fiche="fiche"
     />
     <CeQueToucheArbitrage
-      v-if="!edition && decisionArbitrage"
+      v-if="!edition && decisionGeste"
       :fiche="fiche"
     />
     <DifferentielArbitrage
@@ -242,6 +249,10 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :section="s"
       :id-objet="fiche.id"
       @change="emit('change')"
+    />
+    <ApplicationsDeLEnjeu
+      v-if="!edition && fiche.type === 'enjeu'"
+      :fiche="fiche"
     />
     <BlocJurisprudence
       v-if="!edition && !decisionRefondue && (fiche.type === 'regle' || fiche.type === 'decision')"

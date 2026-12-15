@@ -36,7 +36,7 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   const dsi = await planifier({ typeInstance: 'comite_dsi', date: '2026-11-10', dureeMin: 90, titre: 'Comité DSI de novembre' })
   const technique = await planifier({ typeInstance: 'revue_architecture', organe: 'revue_technique', date: '2026-11-12', dureeMin: 60, titre: 'Instance technique du 2026-11-12' })
   const digital = await planifier({ typeInstance: 'comite_portefeuille', portefeuille: 'digital', date: '2026-11-19', dureeMin: 60, titre: 'Comité du portefeuille Digital de novembre' })
-  const architecture = await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-11-24', dureeMin: 60, titre: 'Comité d\'architecture du 2026-11-24' })
+  const architecture = await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-11-24', dureeMin: 60, titre: 'Design Authority du 2026-11-24' })
   jour('2026-11-10')
   await clore(dsi, 'Budget 2027 présenté, trajectoire de la facturation électronique validée.')
   jour('2026-11-12')
@@ -52,7 +52,7 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   await planifier({ typeInstance: 'revue_architecture', organe: 'revue_technique', date: '2026-12-02', dureeMin: 60, titre: 'Instance technique du 2026-12-02' })
   await planifier({ typeInstance: 'comite_dsi', date: '2026-12-04', dureeMin: 90, titre: 'Comité DSI de décembre' })
   await planifier({ typeInstance: 'comite_portefeuille', portefeuille: 'data', date: '2026-12-08', dureeMin: 60, titre: 'Comité du portefeuille Data de décembre' })
-  await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-12-17', dureeMin: 60, titre: 'Comité d\'architecture du 2026-12-17' })
+  await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-12-17', dureeMin: 60, titre: 'Design Authority du 2026-12-17' })
   await planifier({ typeInstance: 'comite_portefeuille', portefeuille: 'data', date: '2026-12-22', dureeMin: 60, titre: 'Comité du portefeuille Data de fin d\'année' })
 
   // Décisions soumises : chacune s'inscrit d'elle-même à la prochaine séance de son instance

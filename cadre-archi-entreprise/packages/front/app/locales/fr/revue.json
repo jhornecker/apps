@@ -36,7 +36,8 @@
     "en_partie": "en partie",
     "par": "par {nom}",
     "budget_projet": "Budget du projet",
-    "chiffrage": "chiffrage {valeur} sur {lots}"
+    "chiffrage": "chiffrage {valeur} sur {lots}",
+    "a_saisir": "montant à saisir"
   },
   "volet": {
     "decision": {
@@ -247,10 +248,16 @@
     "seance_un": "1 séance",
     "avis_un": "1 avis d'architecture",
     "savoir": "À savoir avant de trancher",
+    "rappel_macro": "Chiffrage macro de l'initiative : {montant} (rappel ; le budget se valide à la porte B).",
+    "rappel_macro_sans": "Pas de chiffrage macro à rappeler pour cette porte.",
     "aucune_alerte": "Rien de particulier à signaler.",
     "a_trancher": "À trancher",
     "document_url_ph": "https://…",
-    "chiffres": "{montant} sur {duree}"
+    "chiffres": "{montant} sur {duree}",
+    "rappel": "Rappel : déjà validé {deja} · macro chiffré à {macro} sur {duree}",
+    "rappel_sans_macro": "Rappel : déjà validé {deja} · pas de macro chiffrage",
+    "retirer_option": "Retirer l'option {option}",
+    "option_retiree": "Option « {option} » retirée."
   },
   "savoir": {
     "avis_manquant": "L'avis de la Design Authority n'est pas encore rendu.",
@@ -276,7 +283,8 @@
     "aller": "Aller sur le dossier de décision",
     "init": {
       "avancement": "Avancement du dossier",
-      "reperes": "{scenarios} scénario(s) · pièces du dossier {presents}/{total}",
+      "reperes": "{scenarios} · pièces du dossier {presents}/{total}",
+      "scenarios": "{n} scénario | {n} scénario | {n} scénarios",
       "titre": "Initialiser le dossier",
       "au_choix": "au choix, tout reste modifiable",
       "pptx": "Partir d'un PPTX",
@@ -311,7 +319,12 @@
         "ecrire": "Ajouter aucun scénario au dossier | Ajouter 1 scénario au dossier | Ajouter {n} scénarios au dossier",
         "ignorer": "Tout ignorer",
         "fermer": "Fermer"
-      }
+      },
+      "ouvrir_presente": "Dossier présenté : {nom}",
+      "presente_deposer": "Dossier présenté : déposer ou lier",
+      "deposer_pptx": "Déposer le PPTX",
+      "lier": "Lier un document",
+      "pptx_aide": "Déposer le fichier : Cadre en tire scénarios et montants"
     }
   },
   "porte_b": {

@@ -47,7 +47,7 @@ export const creerApiInstances = (t: TransportApi) => ({
   inscrireDecision: (e: { revue: string; decision: string; dureeMin?: number }): Promise<unknown> => t.ecrire<unknown>('commandes/inscrireDecision', 'POST', e),
   /** Déplace le point d'une décision (quelle qu'elle soit) de la séance `de` vers la séance `vers`. */
   replanifierPoint: (e: { decision: string; de: string; vers: string }): Promise<unknown> => t.ecrire<unknown>('commandes/replanifierPoint', 'POST', e),
-  demarrerSeance: (e: { revue: string }): Promise<void> => t.ecrire<undefined>('commandes/demarrerSeance', 'POST', e),
+  demarrerSeance: (e: { revue: string; presents?: unknown[]; excuses?: unknown[] }): Promise<void> => t.ecrire<undefined>('commandes/demarrerSeance', 'POST', e),
   reglerPointSeance: (e: { revue: string; decision: string; dureeMin?: number; ordre?: number }): Promise<void> => t.ecrire<undefined>('commandes/reglerPointSeance', 'POST', e),
 
   // Transcriptions

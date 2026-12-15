@@ -40,7 +40,7 @@ const ATTRIBUTS_PAR_CIBLE: Readonly<Record<string, readonly ChampForm[]>> = {
 const CONSTANTES_LIEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = { traite: { 'lien.sujet': 'information' } }
 
 /** Statuts de cible proposés : une ADR ne s'inscrit qu'à une revue planifiée. */
-const STATUTS_CIBLE: Readonly<Record<string, readonly string[]>> = { inscrit_a: ['planifiee'] }
+const STATUTS_CIBLE: Readonly<Record<string, readonly string[]>> = { inscrit_a: ['planifiee', 'ordre_du_jour_valide'] }
 
 export const actionAjoutLien = (lien: string, cibles: readonly TypeObjet[]): ActionConfig => ({
   cle: `lier_${lien}`,

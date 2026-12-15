@@ -2,7 +2,9 @@
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ConformiteApi, NiveauConformiteApi, PropositionsVerdictsLuesApi } from '~/api/adequation.types'
+import IdLink from '~/components/socle/IdLink.vue'
 import PropositionVerdict from '~/components/notation/PropositionVerdict.vue'
+import { lienFiche } from '~/utils/ids'
 import type { Geste } from '~/utils/notation'
 import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
 
@@ -266,10 +268,14 @@ const comment = computed(() => {
             <span
               class="libelle"
               role="cell"
-            ><code>{{ r.id }}</code> {{ r.titre }}<small
-              v-if="r.retiree"
-              class="discret"
-            > {{ t('adequation.architecture.retiree') }}</small></span>
+            ><IdLink :id="r.id" />
+              <NuxtLink
+                :to="lienFiche(r.id)"
+                class="titre-regle"
+              >{{ r.titre }}</NuxtLink><small
+                v-if="r.retiree"
+                class="discret"
+              > {{ t('adequation.architecture.retiree') }}</small></span>
             <span role="cell"><span
               class="segments"
               role="group"
@@ -296,6 +302,17 @@ const comment = computed(() => {
                 maxlength="500"
                 :readonly="!modifiable"
               ></label></span>
+            <span
+              v-else-if="brouillon.verdicts[r.id] === 'moyennement_conforme' || brouillon.verdicts[r.id] === 'non_conforme'"
+              class="raison"
+              role="cell"
+            ><label>{{ t('adequation.niveau.explication') }}
+              <input
+                v-model="brouillon.explications[r.id]"
+                type="text"
+                maxlength="2000"
+                :readonly="!modifiable"
+              ></label></span>
             <PropositionVerdict
               v-if="proposeeDe(r.id) !== null && r.verdict === null"
               :application="application"
@@ -315,6 +332,8 @@ const comment = computed(() => {
 </template>
 
 <style scoped>
+.titre-regle { color: inherit; text-decoration: underline dotted; }
+.titre-regle:hover { color: var(--couleur-accent); }
 .aide, .comment { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.82rem; }
 .comment { margin: 0.7rem 0 0; }
 .globale { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; }

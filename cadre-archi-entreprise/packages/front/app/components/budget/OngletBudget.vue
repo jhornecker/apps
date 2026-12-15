@@ -18,6 +18,7 @@ import { useModeEdition } from '~/composables/useModeEdition'
 import type { SaisieInitiative } from '~/api/budget.types'
 import { lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget } from '~/utils/budget'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { creerFileSerie } from '~/utils/file-serie'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
@@ -61,7 +62,9 @@ const racine = ref<HTMLElement | null>(null)
 const chiffrer = async (): Promise<void> => {
   mode.value = 'edition'
   await nextTick()
-  racine.value?.querySelector<HTMLElement>('.bloc button, .bloc input')?.focus()
+  const cible = racine.value?.querySelector<HTMLElement>('[data-testid="sous-enveloppes"] [data-champ-montant] input, [data-testid="sous-enveloppes"] button')
+  cible?.scrollIntoView?.({ block: 'center' })
+  cible?.focus()
 }
 
 /** Droit annoncé par le serveur **et** mode édition : le mode ne fait que masquer, il n'ajoute aucun droit. */
@@ -104,9 +107,17 @@ watch(() => props.id, () => {
 })
 
 /** Une saisie : commande de l'initiative avec l'empreinte de la dernière lecture ; l'onglet est relu (refus compris) et la fiche prévenue. Les commandes de chiffrage portent l'exercice affiché : le serveur refuse l'écriture s'il est clos. */
-const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
+/** « Enregistré » après une saisie : sans bouton, rien ne dit sinon qu'elle est prise en compte. */
+const enregistre = ref(false)
+let minuteurEnregistre: ReturnType<typeof setTimeout> | undefined
+const annoncerEnregistre = (): void => {
+  enregistre.value = true
+  clearTimeout(minuteurEnregistre)
+  minuteurEnregistre = setTimeout(() => { enregistre.value = false }, 3000)
+}
+const ecrireMaintenant = async (...saisie: SaisieInitiative): Promise<void> => {
   const l = lecture.value
-  if (l === undefined || occupe.value) return
+  if (l === undefined) return
   const cible = { id: props.id, empreinte: l.empreinte }
   const chiffrage = exercice.value === undefined ? {} : { exercice: exercice.value.id }
   occupe.value = true
@@ -120,7 +131,9 @@ const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
       case 'definirDemarrage': await api.definirDemarrage({ ...cible, ...saisie[1] }); break
       case 'definirStatutBudget': await api.definirStatutBudget({ ...cible, ...saisie[1] }); break
     }
+    annoncerEnregistre()
   } catch (e) {
+    refus.value++
     dire(e)
   } finally {
     occupe.value = false
@@ -132,6 +145,11 @@ const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
   }
   emit('change')
 }
+/** Change à chaque refus : les listes en cours de saisie repartent de ce que le serveur a gardé. */
+const refus = ref(0)
+const enFile = creerFileSerie()
+/** Les saisies partent l'une après l'autre : aucune n'est ignorée, chacune reprend l'empreinte de la lecture qui suit la précédente. */
+const ecrire = (...saisie: SaisieInitiative): Promise<void> => enFile(() => ecrireMaintenant(...saisie))
 const surcharger = (code: string, pourcentage: number | null): Promise<void> => {
   const autres = Object.fromEntries(Object.entries(surcharges.value).filter(([c]) => c !== code))
   return ecrire('definirTransversesInitiative', { transversesPct: pourcentage === null ? autres : { ...autres, [code]: pourcentage } })
@@ -166,6 +184,14 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       <MessageErreur
         :message="message"
       />
+      <p
+        v-if="enregistre"
+        class="enregistre"
+        role="status"
+        data-testid="enregistre"
+      >
+        {{ t('fiche.planning_budget.enregistre') }}
+      </p>
       <SansBudgetInitiative
         v-if="sansBudget"
         :peut-chiffrer="lecture.complements.droits.chiffrer && modifiable"
@@ -187,6 +213,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       </ul>
       <div class="bloc">
         <SousEnveloppesInitiative
+          :key="refus"
           :sous-enveloppes="sousEnveloppes"
           :montants="lecture.montants"
           :complements="lecture.complements"
@@ -244,6 +271,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 .bloc > :first-child { grid-column: span 1; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
 .mode { display: flex; justify-content: flex-end; }
+.enregistre { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--texte-secondaire); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 .alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }

@@ -711,6 +711,7 @@ export const grilleT1: GrilleCampagneApi = {
       "titre": "Espace documentaire partenaires"
     }
   ],
+  "horsCampagne": [],
   "atterrissage": {
     "disponible": 10000000,
     "total": 10853333,

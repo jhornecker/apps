@@ -90,6 +90,12 @@ const occupe = ref(false)
 const snapshots = ref<ListeSnapshotsApi | undefined>(undefined)
 const actualisation = ref(0)
 const prendre = ref(false)
+const menuAutres = ref<HTMLDetailsElement | null>(null)
+const fermerMenu = (): void => { if (menuAutres.value) menuAutres.value.open = false }
+/** Un choix du menu « … » le referme : l'onglet choisi s'affiche, rien ne reste ouvert par-dessus. */
+const aller = (cle: string): void => { onglet.value = cle; fermerMenu() }
+/** « Figer une image » : le geste est à portée du menu, sans chercher le bouton dans le panneau. */
+const figerUneImage = (): void => { onglet.value = 'snapshots'; prendre.value = true; fermerMenu() }
 const { nom: nomSnapshot } = useFormatSnapshot()
 const onglets = computed(() => [
   { cle: 'choix', libelle: t('budget.onglet.choix') },
@@ -278,6 +284,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
             <BasculeEdition :desactive="lecture.exercice.statut === 'clos'" />
             <!-- Menu « … » : Snapshots et Historique, puis les deux gestes d'exercice (ouvrir un exercice, passer au suivant). -->
             <details
+              ref="menuAutres"
               class="autres"
               data-testid="menu-autres"
             >
@@ -294,10 +301,21 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
                   type="button"
                   class="geste"
                   :data-autre="o.cle"
-                  @click="onglet = o.cle"
+                  @click="aller(o.cle)"
                 >
                   {{ o.libelle }}
                 </button>
+                <button
+                  type="button"
+                  class="geste"
+                  data-testid="menu-figer-image"
+                  :disabled="!modifiable"
+                  :title="modifiable ? undefined : t('budget.snapshot.lecture')"
+                  @click="figerUneImage"
+                >
+                  {{ t('budget.barre.prendre') }}
+                </button>
+                <hr class="separateur">
                 <BoutonOuvrirExercice
                   discret
                   :peut-creer="peutCreer"
@@ -438,5 +456,7 @@ h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.7
 .autres summary { list-style: none; cursor: pointer; padding: 0.2rem 0.7rem; border: 1px solid var(--bordure); border-radius: 99px; background: var(--surface); }
 .autres[open] .contenu-autres { position: absolute; right: 0; top: calc(100% + 0.3rem); display: grid; gap: 0.25rem; min-width: 14rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.4rem; z-index: 5; box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 0.12); }
 .contenu-autres :deep(button) { width: 100%; text-align: left; }
+.separateur { width: 100%; margin: 0.2rem 0; border: 0; border-top: 1px solid var(--bordure); }
+.geste:disabled { color: var(--texte-secondaire); cursor: not-allowed; }
 .geste { font: inherit; border: 0; background: none; text-align: left; cursor: pointer; color: var(--couleur-accent); padding: 0.35rem 0.6rem; }
 </style>

@@ -11,6 +11,7 @@ import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
+import { datesIsoEnTexte } from '~/utils/dates'
 import OngletsInitiative from '~/components/fiches/OngletsInitiative.vue'
 import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
@@ -32,6 +33,8 @@ const fiche = ref<FicheVue | undefined>(undefined)
 const edition = ref(false)
 /** Décision de porte (UX-E21) : le bouton « Rendre la décision » de l'en-tête incrémente ce compteur, la synthèse ouvre son panneau. */
 const rendre = ref(0)
+/** Arbitrage : une option est choisie dans le tableau (le bouton « Rendre la décision » de l'en-tête reste grisé sinon). */
+const optionChoisie = ref(true)
 const decisionPorte = computed(() => fiche.value?.type === 'decision' && fiche.value.brut['typeDecision'] === 'porte')
 /** Lecture de la décision de revue (serveur) : tuiles, synthèse et bouton « Rendre la décision » la partagent. */
 const decisionRevue = useDecisionRevue(() => (decisionPorte.value && fiche.value ? fiche.value.id : null), () => fiche.value?.empreinte)
@@ -61,7 +64,7 @@ const charger = async (): Promise<void> => {
     // Application : le nom en titre (l'identifiant est dans le bandeau), le fil se limite à la rubrique ; le titre ne se coupe plus à « A. ».
     const parNom = fiche.value.type === 'application'
     definirEcran({
-      titre: parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`,
+      titre: datesIsoEnTexte(parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`),
       fil: [
         ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
         ...(parNom ? [] : [{ libelle: fiche.value.type === 'initiative' ? fiche.value.titre : fiche.value.id }]),
@@ -140,6 +143,8 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :modifiable="fiche.modifiable"
         :en-edition="edition"
         :rendre-geste="decisionRevue.vue.value?.gestes.rendre"
+        :rouvrir-geste="decisionRevue.vue.value?.revue.gestes.rouvrir"
+        :option-choisie="optionChoisie"
         @change="charger"
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"
@@ -206,6 +211,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
           :rendre="rendre"
           :decision-revue="decisionRevue.vue.value"
           @change="charger"
+          @option-choisie="optionChoisie = $event"
           @ouvrir="onglet = $event"
           @annule="edition = false"
           @enregistre="edition = false; charger()"
@@ -221,6 +227,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :rendre="rendre"
         :decision-revue="decisionRevue.vue.value"
         @change="charger"
+        @option-choisie="optionChoisie = $event"
         @ouvrir="onglet = $event"
         @annule="edition = false"
         @enregistre="edition = false; charger()"

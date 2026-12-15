@@ -55,7 +55,7 @@ const choisir = (champs: Partial<RunApi>): void => {
           :modifiable="modifiable"
           @choisi="(v) => v !== null && choisir({ debut: v as RunApi['debut'] })"
         />
-        <span>{{ t('budget.initiative.run_nature') }}</span>
+        <span>{{ t('budget.initiative.run_nature') }} <span class="aide">· {{ t('budget.initiative.run_nature_aide') }}</span></span>
         <PastilleValeur
           :valeur="run.nature"
           :options="NATURES_RUN"

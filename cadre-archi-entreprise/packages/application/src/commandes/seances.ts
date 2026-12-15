@@ -373,7 +373,7 @@ export const redigerCompteRendu =
  */
 export const demarrerSeance =
   (deps: DepsEcriture) =>
-  async (entree: { revue: InstanceId }): Promise<Result<Instance, ErreurCommande>> => {
+  async (entree: { revue: InstanceId; presents?: Instance['presents'] | undefined; excuses?: Instance['excuses'] | undefined }): Promise<Result<Instance, ErreurCommande>> => {
     const acces = autoriser(deps, 'demarrerSeance', entree.revue)
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
@@ -389,7 +389,7 @@ export const demarrerSeance =
       if (!valide.ok) return valide
       const tenue = verifierTransition('instance', 'ordre_du_jour_valide', 'tenue')
       if (!tenue.ok) return tenue
-      const prepare = await preparer(deps, { ...r, statut: 'tenue', demarreeLe: aujourdhui, ...(r.statut === 'planifiee' ? { ordreDuJourValideLe: aujourdhui } : {}) }, auteur)
+      const prepare = await preparer(deps, { ...r, statut: 'tenue', demarreeLe: aujourdhui, ...(entree.presents === undefined ? {} : { presents: entree.presents }), ...(entree.excuses === undefined ? {} : { excuses: entree.excuses }), ...(r.statut === 'planifiee' ? { ordreDuJourValideLe: aujourdhui } : {}) }, auteur)
       if (!prepare.ok) return prepare
       const ecrit = await ecrireObjet(deps, prepare.valeur, auteur)
       return ecrit.ok ? ok(ecrit.valeur as Instance) : ecrit

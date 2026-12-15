@@ -36,9 +36,13 @@ const TABLEAUX_NATIFS_ADMIS = [
   'components/decision/OptionsCoteACote.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
+  'components/fiches/ApplicationsDeLEnjeu.vue',
   'components/fiches/CeQueToucheApplication.vue',
   'components/fiches/CeQueToucheInitiative.vue',
   'components/fiches/PropositionsTranscription.vue',
+  // Consommé et atterrissage (UX-E36) : champs de saisie dans les cellules et pied à deux lignes (total, atterrissage détaillé) ; même mise en page dans la fenêtre de modulation.
+  'components/fiches/planning-budget/ConsommeAtterrissage.vue',
+  'components/fiches/planning-budget/FenetreModulation.vue',
   // Onglets Architecture et Gouvernance d'une initiative (UX-E20) : documents attendus avec état et lien par ligne ; décisions et séances en lignes courtes sans en-tête. À rapprocher de `Tableau` plus tard.
   'components/mep/DocumentsGouvernance.vue',
   'components/validation/OngletValidation.vue',

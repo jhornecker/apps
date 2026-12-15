@@ -1,6 +1,13 @@
 {
   "generique": "L'opération a échoué. Réessayez dans un instant.",
   "validation": "Une valeur saisie est invalide : {champ}.",
+  "champ": {
+    "saisie": {
+      "duree": "la durée (de 1 à 40 trimestres)",
+      "debut": "le trimestre de début",
+      "fin": "le trimestre de fin"
+    }
+  },
   "non_autorise": "Votre rôle ne permet pas cette action.",
   "non_authentifie": "Votre session a expiré. Reconnectez-vous.",
   "objet_introuvable": "Un objet cité n'existe pas (vérifiez les ID saisis).",
@@ -51,6 +58,7 @@
     "cout_equipe": "Le coût trimestriel de l'équipe n'est pas renseigné : indiquez la durée, ou le coût de l'équipe dans Paramétrage."
   },
   "detail": {
+    "adr_sans_issue": "{champ} n'est pas encore rendue : la séance ne peut pas être close",
     "inferieure_aux_lots": "La durée ne peut pas être plus courte que la somme des durées des lots.",
     "reunion_requise": "Renseignez le lien ou l'identifiant de la réunion.",
     "fichier_requis": "Déposez un fichier de transcription.",
@@ -193,7 +201,7 @@
     "graphe_valide": "Le graphe est validé : il ne se modifie plus.",
     "graphe_non_valide": "Validez d'abord le graphe.",
     "issue_incoherente": "L'issue de la contradiction est incomplète ou incohérente.",
-    "verdict_incoherent": "Le verdict est incomplet : gravité pour un écart, raison pour une règle non applicable.",
+    "verdict_incoherent": "Le verdict est incomplet : une règle non applicable demande sa raison.",
     "nc_creee": "La non-conformité de ce verdict est déjà créée : son statut ne change plus.",
     "aucune_nc_a_creer": "Aucun écart sans non-conformité.",
     "aucun_point": "Aucun point à trancher ni écart : rien à porter en revue.",

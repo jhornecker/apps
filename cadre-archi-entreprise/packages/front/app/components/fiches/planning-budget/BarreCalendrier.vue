@@ -72,6 +72,7 @@ const changerMode = (m: 'debut' | 'fin'): void => {
         <PastilleValeur
           :valeur="demarrage"
           :options="trimestresDemarrage(annee)"
+          :groupe="(q) => q.slice(0, 4)"
           :libelles="trimestre"
           :vide="t('fiche.planning_budget.non_place')"
           :etiquette="t('budget.initiative.changer_demarrage', { valeur: demarrage === null ? t('fiche.planning_budget.non_place') : trimestre(demarrage) })"
@@ -85,6 +86,7 @@ const changerMode = (m: 'debut' | 'fin'): void => {
         <PastilleValeur
           :valeur="finSaisie === '' ? null : finSaisie"
           :options="trimestresDemarrage(annee)"
+          :groupe="(q) => q.slice(0, 4)"
           :libelles="trimestre"
           :vide="t('fiche.planning_budget.non_place')"
           :etiquette="t('fiche.planning_budget.fin')"

@@ -26,6 +26,9 @@ export type GesteRevue = { readonly permis: boolean; readonly raison: string | n
 const PERMIS: GesteRevue = { permis: true, raison: null }
 const refus = (raison: string): GesteRevue => ({ permis: false, raison })
 
+/** Charge d'une séance : points inscrits, minutes qu'ils occupent (somme des `dureeMin`) et durée de la séance. */
+export type ChargeSeance = { readonly points: number; readonly minutes: number; readonly dureeMin: number }
+export type SeancePossibleVue = SeanceVue & { readonly charge: ChargeSeance }
 export type SeanceVue = { readonly id: InstanceId; readonly typeInstance: TypeInstance; readonly date: DateIso; readonly statut: Instance['statut']; readonly jours: number | null }
 export type LotVue = { readonly id: LotIniId; readonly titre: string }
 export type PerimetreVue = { readonly portee: PerimetreRevue['portee']; readonly lots: readonly LotVue[] }
@@ -89,7 +92,7 @@ export type RevueVue = {
   readonly seance: SeanceVue | null
   /** Séance passée ou close : « régularisation » (RG-REV-05). */
   readonly regularisation: boolean
-  readonly seancesPossibles: readonly SeanceVue[]
+  readonly seancesPossibles: readonly SeancePossibleVue[]
   readonly attendus: readonly AttenduRevueVue[]
   readonly score: ScoreRevue
   readonly budgetPropose: BudgetProposeVue | null
@@ -202,12 +205,16 @@ const avisPrealable = (d: Donnees, revue: RevueEngagement, seance: SeanceVue | n
 }
 
 /** Séances proposées pour la revue (§ 8.6) : à venir, planifiées, qui conviennent (type d'instance, portefeuille) ; la séance courante figure toujours, même passée. */
-const seancesPossibles = (d: Donnees, revue: RevueEngagement): readonly SeanceVue[] => {
+const chargeDe = (d: Donnees, s: Instance): ChargeSeance => {
+  const liens = d.decisions.flatMap((x) => x.liens.filter((l) => l.type === 'inscrit_a' && l.cible === s.id))
+  return { points: liens.length, minutes: liens.reduce((n, l) => n + (l.type === 'inscrit_a' ? l.dureeMin ?? 0 : 0), 0), dureeMin: s.dureeMin }
+}
+const seancesPossibles = (d: Donnees, revue: RevueEngagement): readonly SeancePossibleVue[] => {
   const typeInstance = instanceDeRevue(d.param, revue)
   const convient = d.seances
     .filter((s) => (s.statut === 'planifiee' && s.date >= d.aujourdhui) || s.id === revue.seance)
     .filter((s) => seanceConvient({ typeDecision: 'porte', typeInstance, portefeuille: d.ini.portefeuille }, s))
-  return convient.toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1)).map((s) => seanceVue(s, d.aujourdhui))
+  return convient.toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1)).map((s) => ({ ...seanceVue(s, d.aujourdhui), charge: chargeDe(d, s) }))
 }
 
 const indication = (d: Donnees, revue: RevueEngagement, code: string, av: AvisPrealable): IndicationAttendu | null => {

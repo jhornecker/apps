@@ -218,7 +218,9 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 .aujourdhui .jour-date { color: var(--texte); }
 .jour-numero { display: none; }
 .seances { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-.seance { display: grid; gap: 0.15rem; justify-items: start; min-width: 0; padding: 0.35rem 0.5rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--trait-type, var(--bordure-forte)); background: var(--calendrier-seance-fond); overflow-wrap: anywhere; }
+.seance { position: relative; display: grid; gap: 0.15rem; justify-items: start; min-width: 0; padding: 0.35rem 0.5rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--trait-type, var(--bordure-forte)); background: var(--calendrier-seance-fond); overflow-wrap: anywhere; }
+/* Toute la carte ouvre la séance : le lien s'étend sur la carte (D4). */
+.seance :deep(a)::after { content: ''; position: absolute; inset: 0; }
 .seance.type-comite_portefeuille { --trait-type: var(--calendrier-comite-portefeuille); }
 .seance.type-comite_dsi { --trait-type: var(--calendrier-comite-dsi); }
 .seance.type-comite_investissement { --trait-type: var(--calendrier-comite-investissement); }

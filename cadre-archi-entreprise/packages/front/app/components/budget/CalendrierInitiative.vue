@@ -43,6 +43,7 @@ const saisirDuree = (v: number | string | null): void => {
       <PastilleValeur
         :valeur="demarrage"
         :options="trimestresDemarrage(annee)"
+        :groupe="(q) => q.slice(0, 4)"
         :libelles="trimestre"
         :vide="t('budget.initiative.non_place')"
         :etiquette="t('budget.initiative.changer_demarrage', { valeur: demarrage === null ? t('budget.initiative.non_place') : trimestre(demarrage) })"

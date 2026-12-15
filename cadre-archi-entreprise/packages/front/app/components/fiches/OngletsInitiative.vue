@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import CarteComplexite from '~/components/fiches/CarteComplexite.vue'
 import OngletArchitecture from '~/components/fiches/OngletArchitecture.vue'
 import { useI18n } from 'vue-i18n'
 import OngletCommentaires from '~/components/fiches/OngletCommentaires.vue'
@@ -60,6 +61,10 @@ const enregistrerTout = async (): Promise<void> => {
         :qualifiees="qualification?.nbValidees ?? Number(fiche.brut['completude'] ?? 0)"
         :qualifiees-avant="Number(fiche.brut['completude'] ?? 0)"
         v-bind="propsOngletValeur(fiche)"
+        @change="emit('change')"
+      />
+      <CarteComplexite
+        :id="fiche.id"
         @change="emit('change')"
       />
       <OngletQualification
