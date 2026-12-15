@@ -271,7 +271,28 @@
     "en_cours_aide": "Le travail se poursuit dans le dossier de décision.",
     "avancement": "Avancement du dossier : {n} %",
     "telecharger": "Télécharger le dossier de choix",
-    "aller": "Aller sur le dossier de décision"
+    "aller": "Aller sur le dossier de décision",
+    "init": {
+      "avancement": "Avancement du dossier",
+      "reperes": "{scenarios} scénario(s) · recueil {fournis}/{total}",
+      "titre": "Initialiser le dossier",
+      "au_choix": "au choix, tout reste modifiable",
+      "pptx": "Partir d'un PPTX",
+      "pptx_simule": "Fichier « {nom} » reçu. Simulé : Cadre n'en tire pas encore les scénarios et les montants.",
+      "refus": "Seul un fichier PPTX est accepté.",
+      "assistant": "Échanger avec l'assistant",
+      "assistant_aide": "Chat et fichier : l'assistant propose les scénarios, vous relisez.",
+      "assistant_accroche": "Je peux proposer des scénarios et leurs montants à partir de votre texte ou d'un document.",
+      "assistant_fait": "Simulé : rien n'est encore écrit sur la décision.",
+      "assistant_manque": "La proposition de scénarios par l'assistant sera écrite avec le serveur.",
+      "proposer": "Proposer avec l'assistant",
+      "saisie": "Saisir à la main",
+      "saisie_aide": "Une phrase par scénario dans les options ci-dessous.",
+      "presente": "Dossier présenté en séance",
+      "depose": "déposé par {par} le {le}",
+      "aucun": "Aucun dossier présenté pour l'instant.",
+      "reste_attache": "Les éléments saisis ici restent succincts. Le dossier présenté peut être plus complet : il reste attaché à la décision, consultable et téléchargeable, même après la clôture."
+    }
   },
   "porte_b": {
     "recueil": "Recueil des éléments",

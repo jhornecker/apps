@@ -5,6 +5,7 @@ import { useApiObjets } from '~/api/objets'
 import type { DecisionRevueApi, LotRevueApi } from '~/api/revues.types'
 import PastillesDepliables, { type PastilleDepliable } from './PastillesDepliables.vue'
 import OptionsDecision from './OptionsDecision.vue'
+import InitialiserDossierDecision from './InitialiserDossierDecision.vue'
 import PanneauRendreDecision from './PanneauRendreDecision.vue'
 import VoletBudgetRevue from '~/components/validation/VoletBudgetRevue.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
@@ -74,6 +75,8 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
     class="decision"
     data-testid="fiche-decision-porte"
   >
+    <InitialiserDossierDecision :vue="vue" />
+
     <section class="bloc">
       <h2>{{ t('revue.decision.demande_titre') }}</h2>
       <p>{{ texteDemande }}</p>
