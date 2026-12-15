@@ -276,6 +276,8 @@ export const PERMISSIONS = {
   // UX-E35 : dossier présenté d'une décision, déposé par l'architecte ou le porteur (décision de revue de SON initiative, contrôlé dans le use case) ; téléchargé par qui lit la décision.
   deposerDossierPresente: ARCHITECTE_PORTEUR,
   telechargerDossierPresente: TOUS,
+  // UX-E35 : l'assistant propose des scénarios (rien n'est écrit) ; porteur sur SON initiative, contrôlé dans le use case.
+  proposerScenariosDossier: ARCHITECTE_PORTEUR,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
   lireGesteDecision: TOUS,

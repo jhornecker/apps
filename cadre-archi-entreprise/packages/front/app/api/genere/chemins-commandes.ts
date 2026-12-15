@@ -172,6 +172,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   proposerOptionsDecision: ['POST', 'decisions/{id}/assistant/propose-options'],
   proposerOrdreDuJour: ['POST', 'reviews/{revue}/propose-agenda'],
   proposerQualificationAdherence: ['POST', 'adherences/{a}/{b}/propose-qualification'],
+  proposerScenariosDossier: ['POST', 'decisions/{decision}/propose-scenarios'],
   proposerSuitesDecision: ['POST', 'decisions/{id}/assistant/propose-follow-ups'],
   proposerVerdictsApplication: ['POST', 'applications/{id}/verdicts/propose'],
   qualifierAdherence: ['POST', 'adherences/{a}/{b}/qualify'],

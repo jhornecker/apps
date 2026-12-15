@@ -439,6 +439,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     application.replanifierPoint(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: 10, issue: null }] }), objets.revue({ statut: 'planifiee' }), objets.revue({ id: 'REV-2027-01', statut: 'planifiee', date: '2027-01-20' })))({ decision: 'ADR-001' as never, de: REV, vers: 'REV-2027-01' as never }),
   deposerDossierPresente: async (i, j) =>
     application.deposerDossierPresente({ ...(await avec(i, j, iniRevue(i), decisionRevue())), lecteurDocuments: { lire: () => ({ ok: true, valeur: { format: 'pptx', passages: [] } }) } })({ decision: DEC_REVUE, nom: 'a.pptx', contenu: Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 1]) }),
+  proposerScenariosDossier: async (i, j) =>
+    application.proposerScenariosDossier({ ...(await avec(i, j, iniRevue(i), decisionRevue())), lecteurDocuments: { lire: () => ({ ok: true, valeur: { format: 'pptx', passages: [] } }) } })({ decision: DEC_REVUE, source: 'echange', message: 'Deux scénarios' }),
   telechargerDossierPresente: async (i, j) =>
     application.telechargerDossierPresente(await avec(i, j, objets.adr({ statut: 'soumise', document: { nature: 'lien', url: 'https://documents.exemple.fr/revue/note.pdf', libelle: 'Note', par: 'a.durand', le: '2026-11-29' } })))({ decision: 'ADR-001' as never }),
   remplacerAdr: async (i, j) =>

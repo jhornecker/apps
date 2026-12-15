@@ -12,6 +12,8 @@ export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   'chargerJeuDonnees', 'analyserJeuDonnees', 'reindexer',
   // Dossier présenté d'une décision (UX-E35) : un dépôt de fichier, geste de l'écran.
   'deposerDossierPresente',
+  // Scénarios d'un dossier proposés par l'assistant (UX-E35) : une lecture, qui n'écrit rien ; la personne valide à l'écran, puis le code écrit.
+  'proposerScenariosDossier',
   // Rendre la décision d'une revue d'engagement : le droit de trancher est celui du décideur, jamais celui d'un assistant (UX-E21).
   'rendreDecisionRevue',
   // Accès et rôles : la gestion des droits n'est pas une affaire de l'assistant.

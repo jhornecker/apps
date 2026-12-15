@@ -147,6 +147,7 @@
 | GET | `/daily-rates` | lecture | lireTjm | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/daily-rates` | commande | definirTjmGlobal | architecte |
 | GET | `/daily-rates/valuation` | lecture | valoriserCharge | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/decisions/:decision/propose-scenarios` | commande | proposerScenariosDossier | architecte, porteur |
 | POST | `/decisions/:decision/reschedule` | commande | replanifierPoint | architecte |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/assistant/propose-follow-ups` | commande | proposerSuitesDecision | architecte, decideur |
