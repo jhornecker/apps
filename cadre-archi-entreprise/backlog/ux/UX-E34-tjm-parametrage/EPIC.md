@@ -4,14 +4,17 @@
 
 **Décision du porteur** : le TJM moyen **interne** et le TJM moyen **externe** se saisissent dans le **Paramétrage** (par client), avec surcharge **par portefeuille** ou **par équipe**. L'exercice budgétaire n'a plus de saisie de TJM : il en hérite.
 
+**Où se saisit quoi** (précisé par le porteur, 15 déc.) : TJM global dans le Paramétrage ; TJM de portefeuille au niveau du portefeuille ; TJM d'équipe au niveau de l'équipe ; liens d'accès directs entre les trois et depuis l'exercice. PNG : `img/01` à `04`.
+
 **Ordre de priorité** (le plus précis gagne) : équipe, puis portefeuille, puis valeur générale du client. Un champ vide hérite du niveau au-dessus.
 
 ## Features
 
 | Feature | Objet |
 | --- | --- |
-| F01 | Onglet « TJM » du Paramétrage : valeurs générales interne et externe, tableau par portefeuille (surcharge ou « hérité ») |
-| F02 | Surcharge par équipe dans la fenêtre équipe (TJM interne, TJM externe, valeur héritée affichée) |
+| F01 | Paramétrage › Général : TJM global interne et externe du client, avec liens vers les surcharges |
+| F01b | Fenêtre portefeuille : TJM propre du portefeuille (valeur héritée et liens affichés) |
+| F02 | Fenêtre équipe : TJM propre de l'équipe (valeur héritée et liens directs affichés) |
 | F03 | L'exercice budgétaire n'a plus de saisie de TJM : il affiche « hérité du Paramétrage » avec lien |
 | F04 | Serveur : modèle, résolution équipe > portefeuille > général, conversion de `tjInterne` et `tj` existants (LLD Opus) |
 | F05 | Assistant : outil de valorisation jours × TJM (interne/externe, portefeuille ou équipe) et consigne « valoriser une charge et proposer un budget » (proposition validée par l'humain) |
