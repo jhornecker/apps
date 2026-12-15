@@ -180,6 +180,15 @@ export const revueB = {
       "forcer": null
     },
     {
+      "code": "conformite",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
       "code": "avis_da",
       "statut": "non_demarre",
       "auto": true,
@@ -209,8 +218,8 @@ export const revueB = {
   ],
   "score": {
     "fournis": 2,
-    "total": 8,
-    "pourcent": 25
+    "total": 9,
+    "pourcent": 22
   },
   "budgetPropose": null,
   "demandeProposee": {
@@ -408,6 +417,15 @@ export const revueBSansValeur = {
       "forcer": null
     },
     {
+      "code": "conformite",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
       "code": "avis_da",
       "statut": "non_demarre",
       "auto": true,
@@ -437,8 +455,8 @@ export const revueBSansValeur = {
   ],
   "score": {
     "fournis": 2,
-    "total": 8,
-    "pourcent": 25
+    "total": 9,
+    "pourcent": 22
   },
   "budgetPropose": null,
   "demandeProposee": {

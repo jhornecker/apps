@@ -60,6 +60,8 @@ export const redigerBrouillonDecision =
     if (!permis.ok) return permis
     // Le type `arbitrage_budgetaire` n'est créé que par `acterSnapshot` (V4-11).
     if (typeDecision === 'arbitrage_budgetaire') return err(validation('typeDecision', 'type_reserve'))
+    // UX-E36 Q4 : plus de porte sans revue ; la porte se propose depuis sa revue (`proposerDecisionRevue`), une porte existante se rattache (`rattacherDecisionRevue`).
+    if (typeDecision === 'porte') return err(validation('typeDecision', 'porte_sans_revue'))
     const liens: Lien[] = []
     if (entree.initiative !== undefined) {
       // Un ADR bloquant non tranché ne peut viser une initiative déjà décidée (même règle que `gererLien`).

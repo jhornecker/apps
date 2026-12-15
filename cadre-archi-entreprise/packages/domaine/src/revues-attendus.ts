@@ -16,7 +16,7 @@ import { statutValeurDeclaree, type StatutAttendu } from './validation.ts'
 /** Attendus calculés par le code, par type de revue : ils ne se déclarent pas. */
 export const ATTENDUS_DERIVES: Readonly<Record<TypeRevue, readonly string[]>> = {
   a: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'archi_simple'],
-  b: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'charge_transverse', 'hld', 'analyse_secu', 'avis_da', 'cadrage'],
+  b: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'charge_transverse', 'hld', 'analyse_secu', 'conformite', 'avis_da', 'cadrage'],
   intermediaire: ['budget_propose', 'avancement_lots', 'raf_reestime'],
 }
 
@@ -85,6 +85,7 @@ export const attendusDeriveRevue = (i: InitiativeAttendus, revue: Pick<RevueEnga
       charge_transverse: statut(coutSaisi(i), false),
       hld: statut(faits.hld, false),
       analyse_secu: statut(faits.secu, false),
+      conformite: statut(i.documentsGouvernance.conformite !== null, false),
       cadrage: statut(i.documentsGouvernance.cadrage !== null, false),
       avis_da: statut(revue.avis !== null, false),
     }

@@ -31,7 +31,7 @@ describe('dossier d\'une porte B dans le geste (UX-E35 § 2.2)', () => {
     expect(r.valeur.dossier.manquants).not.toContain('seance')
     expect(r.valeur.dossier.manquants).not.toContain('scenario')
     expect(r.valeur.dossier.manquants).not.toContain('decideur')
-    expect(r.valeur.dossier.attendus).toBe(10)
+    expect(r.valeur.dossier.attendus).toBe(11)
   })
 
   it('sans séance planifiée, la séance manque ; une fois planifiée par modifierRevue, elle ne manque plus', async () => {

@@ -1,4 +1,4 @@
-import { EntreeDefinirCriteresDecision, EntreeDefinirDocumentDecision, EntreeDefinirOptionsDecision, EntreeRouvrirDecision, EntreeDemanderAvisRevue, EntreeForcerAttendu, EntreeModifierRevue, EntreePreparerRevue, EntreeProposerDecisionRevue, EntreeRendreDecisionRevue, EntreeRenseignerAttenduRevue, EntreeRetirerRevue, EntreeRouvrirPorte } from '@cadre/application'
+import { EntreeDefinirCriteresDecision, EntreeDefinirDocumentDecision, EntreeDefinirOptionsDecision, EntreeRouvrirDecision, EntreeRattacherDecisionRevue, EntreeDemanderAvisRevue, EntreeForcerAttendu, EntreeModifierRevue, EntreePreparerRevue, EntreeProposerDecisionRevue, EntreeRendreDecisionRevue, EntreeRenseignerAttenduRevue, EntreeRetirerRevue, EntreeRouvrirPorte } from '@cadre/application'
 import { DecisionId, IniId, RevueEngagement, RevueIniId } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -29,6 +29,7 @@ export const enregistrerRoutesDecisionsRevue = (serveur: FastifyInstance, deps: 
   commande(serveur, deps, 'definirOptionsDecision', EntreeDefinirOptionsDecision, sortieObjet, (c, e) => c.definirOptionsDecision(e))
   commande(serveur, deps, 'definirDocumentDecision', EntreeDefinirDocumentDecision, sortieObjet, (c, e) => c.definirDocumentDecision(e))
   commande(serveur, deps, 'definirCriteresDecision', EntreeDefinirCriteresDecision, sortieObjet, (c, e) => c.definirCriteresDecision(e))
+  commande(serveur, deps, 'rattacherDecisionRevue', EntreeRattacherDecisionRevue, sortieObjet, (c, e) => c.rattacherDecisionRevue(e))
   commande(serveur, deps, 'rouvrirDecision', EntreeRouvrirDecision, sortieObjet, (c, e) => c.rouvrirDecision(e))
   commande(serveur, deps, 'rouvrirPorte', EntreeRouvrirPorte, sortieObjet, (c, e) => c.rouvrirPorte(e))
   commande(serveur, deps, 'rendreDecisionRevue', EntreeRendreDecisionRevue, sortieObjet, (c, e) => c.rendreDecisionRevue(e))

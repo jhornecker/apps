@@ -54,7 +54,7 @@ const niveau = (c: string): string => (te(`validation.complexite.niveau.${c}`) ?
 const lienDe = (type: string): DocumentApi['lien'] => props.documents.find((d) => d.type === type)?.lien ?? null
 const https = (url: string | undefined): string | null => (url !== undefined && url.startsWith('https://') ? url : null)
 
-const DOCUMENT_DE: Readonly<Record<string, string>> = { hld: 'hld', analyse_secu: 'securite', cadrage: 'cadrage' }
+const DOCUMENT_DE: Readonly<Record<string, string>> = { hld: 'hld', analyse_secu: 'securite', conformite: 'conformite', cadrage: 'cadrage' }
 /** La séance du comité dit si l'avis de la Design Authority est arrivé avant ou après (indication du serveur). */
 const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action'> => {
   const avis = props.revue.avisPrealable
@@ -98,6 +98,7 @@ const ligneDe = (a: AttenduRevueApi): Ligne => {
       return { ...base, etat, texte: fait ? t('recueil.lots.fait', { n: props.lots.length }, props.lots.length) : t('recueil.lots.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'realisation' } : { libelle: t('recueil.decouper'), onglet: 'realisation' } }
     case 'hld':
     case 'analyse_secu':
+    case 'conformite':
     case 'cadrage': {
       const lien = lienDe(DOCUMENT_DE[a.code] ?? a.code)
       const href = https(lien?.url)

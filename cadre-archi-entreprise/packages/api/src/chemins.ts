@@ -307,6 +307,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   preparerDossierRevue: P('/initiatives/:id/reviews/:revue/prepare-file'),
   definirOptionsDecision: M('/decisions/committee/:decision/options'),
   definirCriteresDecision: M('/decisions/committee/:decision/criteria'),
+  rattacherDecisionRevue: M('/decisions/committee/:decision/attach-review'),
   definirDocumentDecision: M('/decisions/committee/:decision/document'),
   rendreDecisionRevue: P('/decisions/committee/:decision/render'),
   rouvrirPorte: P('/decisions/committee/:decision/reopen'),

@@ -253,6 +253,7 @@ export const PERMISSIONS = {
   proposerDecisionRevue: ARCHITECTE,
   definirOptionsDecision: ARCHITECTE_PORTEUR,
   definirCriteresDecision: ARCHITECTE,
+  rattacherDecisionRevue: ARCHITECTE_PORTEUR,
   rouvrirDecision: ARCHITECTE_DECIDEUR,
   definirDocumentDecision: ARCHITECTE_PORTEUR,
   rendreDecisionRevue: DECIDEUR,
