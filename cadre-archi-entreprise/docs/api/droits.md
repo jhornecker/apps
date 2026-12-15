@@ -162,7 +162,7 @@
 | POST | `/decisions/adr/:id/generate-slide` | commande | genererSlideDecision | architecte |
 | POST | `/decisions/adr/:id/register-for-review` | commande | inscrireAdrARevue | architecte |
 | POST | `/decisions/adr/:id/replace` | commande | remplacerAdr | architecte |
-| POST | `/decisions/adr/:id/submit` | commande | soumettreDecision | architecte |
+| POST | `/decisions/adr/:id/submit` | commande | soumettreDecision | architecte, porteur |
 | POST | `/decisions/adr/:id/unregister` | commande | desinscrireAdr | architecte |
 | POST | `/decisions/adr/draft` | commande | redigerBrouillonDecision | architecte |
 | POST | `/decisions/adr/propose-arbitration` | commande | proposerArbitrage | architecte |

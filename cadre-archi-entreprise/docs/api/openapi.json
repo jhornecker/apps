@@ -29179,7 +29179,8 @@
         "x-cadre-nature": "commande",
         "x-cadre-action": "soumettreDecision",
         "x-cadre-roles": [
-          "architecte"
+          "architecte",
+          "porteur"
         ],
         "requestBody": {
           "required": true,
