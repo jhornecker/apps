@@ -69,13 +69,13 @@ Rien de neuf dans le modèle : `Decision.document` (`lien` ou `fichier`) existe.
 - Le dossier généré (« Finaliser le dossier de choix », `preparerDossierRevue`) reste joint à l'initiative comme aujourd'hui (versions jamais remplacées) **et** devient `document` de la décision ouverte de la revue, sauf si une personne a déjà déposé un dossier (le déposé reste le dossier présenté ; le généré est gardé comme version).
 - Une fois la décision rendue, `document` est figé (`decision_figee`) : c'est lui qu'on télécharge après la clôture.
 
-### 2.4 Réouverture d'une porte — Q2
+### 2.4 Réouverture d'une porte — Q2 tranchée
 
 Champs nouveaux, vides par défaut (omis du fichier quand vides) :
 - `RevueEngagement.reouvertures: { le, par, motif, ancienne: DecisionId, issue: IssueRevue, instantane: InstantaneRevue | null }[]` (historique, jamais retiré) ;
 - la nouvelle décision porte le lien existant `remplace` vers l'ancienne.
 
-Comportement proposé (Q2) : **l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle**. La porte affiche « rouverte, nouvelle décision en cours » ; le budget et le cycle de validation ne bougent pas. Au rendu de la nouvelle décision : l'issue de la revue est remplacée, l'écart de budget passe par la règle d'ajustement existante (RG-AJU-01, jamais en dehors), l'instantané précédent est versé dans `reouvertures`, l'ancienne décision passe `remplacee` (trace « Remplacée par DEC-NNN »).
+Comportement **tranché par le porteur (15 décembre)** : **l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle**. La porte affiche « rouverte, nouvelle décision en cours » ; le budget et le cycle de validation ne bougent pas. Au rendu de la nouvelle décision : l'issue de la revue est remplacée, l'écart de budget passe par la règle d'ajustement existante (RG-AJU-01, jamais en dehors), l'instantané précédent est versé dans `reouvertures`, l'ancienne décision passe `remplacee` (trace « Remplacée par DEC-NNN »).
 
 ## 3. Droits vérifiés par le serveur
 
@@ -171,5 +171,5 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 ## 8. Questions ouvertes pour le porteur
 
 - **Q1 — Quand le dossier d'une porte est-il « finalisé » ?** **Tranchée (15 décembre)** : pièces attendues déposées, séance planifiée, au moins un scénario, architecture et sécurité traitées, Design Authority passée (§ 2.2).
-- **Q2 — Rouvrir une porte : que devient le budget accordé ?** Proposé : l'ancienne décision reste en vigueur jusqu'à ce que la nouvelle soit rendue ; ensuite seulement l'écart de budget est appliqué et l'ancienne passe « remplacée ».
+- **Q2 — Rouvrir une porte : que devient le budget accordé ?** **Tranchée (15 décembre)** : l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle ; ensuite seulement l'écart de budget est appliqué et l'ancienne passe « remplacée » (§ 2.4).
 - **Q3 — « Enregistrer le dossier » : que fait-il ?** Proposé : il rend la décision « prête à être rendue » (elle quitte le brouillon), sans rien trancher.

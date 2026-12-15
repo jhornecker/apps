@@ -22,7 +22,7 @@ Durée par point et capacité de séance, options modifiables (stylo, durée en 
 ## Décisions
 
 - Q1 (avancement d'une porte, 15 déc.) : 100 % quand pièces attendues déposées, séance planifiée, au moins un scénario, architecture et sécurité traitées, Design Authority passée.
-- Q2 (rouvrir : sort du budget accordé) : à trancher.
+- Q2 (rouvrir, 15 déc.) : l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle, puis l'écart de budget s'applique et l'ancienne passe « remplacée ».
 - Q3 (« Enregistrer le dossier ») : à trancher.
 
 ## Règles de travail
