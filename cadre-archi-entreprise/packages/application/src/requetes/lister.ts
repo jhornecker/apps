@@ -1,7 +1,7 @@
-import { alertesValidation, cleTag, critereFinDeSupport, err, finCalendrier, finDeSupportApplication, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type StatutBudget, type Technologie, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
+import { objetVisible, alertesValidation, cleTag, critereFinDeSupport, err, finCalendrier, finDeSupportApplication, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, retardInitiative, valeursDeFamille, type DateIso, type EnjId, type StatutBudget, type Technologie, type LotIniId, type Objet, type RetardInitiative, type Result, type Trimestre, type TypeObjet } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { budgetActif, champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
+import { budgetActif, extensionsActives, champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -40,6 +40,8 @@ export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & 
   signaux?: readonly SignalLigne[] | undefined
   /** Applications, quand la liste est demandée avec `signal=hors_support` ou `finSupportAvant` : fin de support (RG-TEC-07) et technologie qui la fixe. */
   finSupport?: FinSupportLigne | undefined
+  /** NC : titre de la règle violée (`regle`) et de l'objet concerné (`concerne`), à côté de leur identifiant ; le front les ignore. */
+  libelles?: Readonly<Record<string, string>> | undefined
 }
 
 /** Signal d'une ligne : `en_retard` dit pourquoi (échéance ou lot) et depuis quel trimestre ; le lot est nommé pour `lot_en_retard`. */
@@ -144,7 +146,7 @@ const evaluer = (o: Objet, entree: EntreeListerObjets, aujourdhui: DateIso, tech
     if (entree.finSupportAvant !== undefined && (fin === null || !(fin.atteinte || (fin.le !== null && fin.le <= entree.finSupportAvant)))) return null
     return {
       signaux: hors ? [{ code: 'hors_support' }] : [],
-      finSupport: finSupport ?? { le: null, atteinte: false, niveau: null, niveauLibelle: null, technologie: null },
+      finSupport: finSupport ?? { le: null, atteinte: false, niveau: null, niveauLibelle: null, delaiLibelle: null, technologie: null },
     }
   }
   if (entree.signal !== 'en_retard') return { signaux: [] }
@@ -241,7 +243,29 @@ export const calculerListe = async (
       ligne: { ...avecStatutsAtteignables(resume(o), utilisateur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, utilisateur))), extrait, tags: o.tags, designees, ...(evaluation.signaux.length === 0 ? {} : { signaux: evaluation.signaux }), ...(evaluation.finSupport === undefined ? {} : { finSupport: evaluation.finSupport }) },
     })
   }
+  if (entree.type === 'nc') await nommerLiensDesNc(deps, lignes)
   return ok(lignes)
+}
+
+/** Les NC rendent règle et objet concerné par leur identifiant : le titre est lu une fois par objet et mis à côté (même visibilité que les listes). */
+const nommerLiensDesNc = async (deps: DepsRequete, lignes: LigneEtObjet[]): Promise<void> => {
+  const titres = new Map<string, string | null>()
+  const titreDe = async (id: string): Promise<string | null> => {
+    if (!titres.has(id)) {
+      const cible = await deps.index.lire(id as Parameters<typeof deps.index.lire>[0])
+      titres.set(id, cible !== undefined && objetVisible(cible as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps)) ? cible.titre : null)
+    }
+    return titres.get(id) ?? null
+  }
+  for (const l of lignes) {
+    const libelles: Record<string, string> = {}
+    for (const cle of ['regle', 'concerne']) {
+      const id = l.ligne.extrait[cle]
+      const titre = typeof id === 'string' ? await titreDe(id) : null
+      if (titre !== null) libelles[cle] = titre
+    }
+    if (Object.keys(libelles).length > 0) (l as { ligne: LigneListe }).ligne = { ...l.ligne, libelles }
+  }
 }
 
 /** Liste d'un type avec filtres, lue dans l'index. */

@@ -1,4 +1,4 @@
-import { plafonnerResultat } from '@cadre/application'
+import { LIMITES_CHAT, plafonnerResultat } from '@cadre/application'
 import { z } from 'zod'
 
 // UX-E18-F14 : lecture par agrégats. `lire(ids)` rend la grappe d'un objet (sa fiche et ses parties) en appelant les lectures existantes par `inject()` avec
@@ -50,7 +50,8 @@ export const AGREGATS: readonly Agregat[] = [
   },
   { nom: 'enjeu', type: 'enjeu', prefixes: /^ENJ-\d{2,}$/, parties: [FICHE, ALERTES] },
   { nom: 'capacite', type: 'capacite', prefixes: /^CAP-\d{2,}$/, parties: [FICHE, ALERTES] },
-  { nom: 'instance', type: 'instance', prefixes: /^(?:INS-\d{2,}|REV-\d{4}-\d{2})$/, parties: [FICHE] },
+  // Préparer un comité (rejeu du 15 décembre : plafond d'appels atteint) : la séance (ordre du jour, points, décisions attendues) vient dans la même lecture que la fiche.
+  { nom: 'instance', type: 'instance', prefixes: /^(?:INS-\d{2,}|REV-\d{4}-\d{2})$/, parties: [FICHE, { nom: 'seance', chemin: '/instances/:id/seance', defaut: true }] },
   {
     nom: 'exercice', type: 'exercice', prefixes: /^EXE-\d{4}$/,
     parties: [
@@ -103,7 +104,34 @@ export const lireGrappes = async (args: z.infer<typeof ARGS_LIRE>, lire: Lecteur
     if (fiche !== undefined && fiche.etat === 'absente') return { id, etat: 'introuvable' }
     return { id, agregat: a.nom, parties, partiesDisponibles: a.parties.filter((p) => !choisies.includes(p)).map((p) => p.nom) }
   }))
-  return plafonnerResultat(JSON.stringify(sorties))
+  return tenirDansLaLimite(sorties, new Set(args.detail ?? []))
+}
+
+/**
+ * Rejeu du 15 décembre (INI-014, Q30) : une grosse fiche était coupée en pleine ligne et le modèle n'avait plus le détail. Tant que le texte dépasse la limite, la plus grosse partie est
+ * REMPLACÉE par un aperçu (sauf une partie demandée en `detail`) (début de la partie) avec sa taille et la façon de la lire en entier ; rien n'est coupé sans le dire, et la partie résumée est nommée.
+ */
+const tenirDansLaLimite = (sorties: { id: string; parties?: PartieLue[]; [cle: string]: unknown }[], demandees: ReadonlySet<string>): string => {
+  const max = LIMITES_CHAT.resultatOutil
+  let texte = JSON.stringify(sorties)
+  let apercu = 1500
+  while (texte.length > max) {
+    let plus: { partie: PartieLue; taille: number } | undefined
+    for (const g of sorties) for (const p of g.parties ?? []) {
+      const taille = JSON.stringify(p.donnee ?? '').length
+      const deja = (p.donnee as { resume?: boolean } | undefined)?.resume === true
+      if (p.etat === 'ok' && !deja && !demandees.has(p.partie) && taille > apercu && (plus === undefined || taille > plus.taille)) plus = { partie: p, taille }
+    }
+    if (plus === undefined) {
+      if (apercu <= 300) break
+      apercu = Math.floor(apercu / 2)
+      continue
+    }
+    const complet = JSON.stringify(plus.partie.donnee)
+    ;(plus.partie as { donnee?: unknown }).donnee = { resume: true, tailleCaracteres: plus.taille, apercu: complet.slice(0, apercu), note: `Partie « ${plus.partie.partie} » trop grosse pour tenir : seul son début est rendu. Pour la lire en entier, appelez lire avec un seul identifiant et detail: ["${plus.partie.partie}"], ou utilisez appeler_operation avec limite et decalage.` }
+    texte = JSON.stringify(sorties)
+  }
+  return plafonnerResultat(texte)
 }
 
 const Plage = z.strictObject({ colonne: z.string().min(1).max(40), de: z.string().max(40).optional(), a: z.string().max(40).optional() })
@@ -126,10 +154,10 @@ export const ARGS_CHERCHER_AGREGAT = z.strictObject({
   limite: z.number().int().min(1).max(50).optional(),
 })
 
-type Ligne = { id: string; type: string; titre: string; statut: string; extrait?: Record<string, string | number | null>; tags?: string[]; signaux?: unknown[]; finSupport?: unknown }
+type Ligne = { id: string; type: string; titre: string; statut: string; extrait?: Record<string, string | number | null>; tags?: string[]; signaux?: unknown[]; finSupport?: unknown; libelles?: Record<string, string> }
 const norme = (s: string): string => s.normalize('NFD').replaceAll(/[̀-ͯ]/g, '').toLowerCase()
 
-const COLONNES_PORTEFEUILLE = ['enveloppe', 'arbitre', 'engage', 'projete', 'atterrissage', 'reste', 'depassement', 'etatLibelle', 'budget'] as const
+const COLONNES_PORTEFEUILLE = ['enveloppe', 'arbitre', 'engage', 'projete', 'atterrissage', 'reste', 'depassement', 'atterrissageAuDessus', 'signalLibelle', 'etatLibelle', 'budget'] as const
 /** Les synthèses de portefeuille en lignes de liste : titre = libellé, statut = état de l'enveloppe, colonnes = les chiffres calculés par Cadre. */
 const lignesPortefeuilles = (lu: unknown[], statut: string | undefined): Ligne[] =>
   (lu as Record<string, string | number | null>[])
@@ -154,7 +182,13 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
     return { statut: 'erreur', texte: 'reponse_inattendue' }
   }
   const colonne = (l: Ligne, nom: string): string | number | null | undefined => (nom === 'titre' ? l.titre : nom === 'statut' ? l.statut : l.extrait?.[nom])
-  for (const [nom, valeur] of Object.entries(c.egalite ?? {})) lignes = lignes.filter((l) => { const v = colonne(l, nom); return v !== undefined && v !== null && norme(String(v)) === norme(valeur) })
+  const egalites = Object.entries(c.egalite ?? {})
+  // Rejeu du 15 décembre : « Parcours patient » (libellé) ne trouvait rien là où la colonne porte le code `parcours` : le libellé du paramétrage est accepté comme le code.
+  const portefeuilles = a.nom !== 'portefeuille' && egalites.some(([nom]) => nom === 'portefeuille') ? await libellesPortefeuilles(lire) : new Map<string, string>()
+  for (const [nom, valeur] of egalites) {
+    const attendu = nom === 'portefeuille' ? portefeuilles.get(norme(valeur)) ?? valeur : valeur
+    lignes = lignes.filter((l) => { const v = colonne(l, nom); return v !== undefined && v !== null && norme(String(v)) === norme(attendu) })
+  }
   for (const p of c.plages ?? []) {
     lignes = lignes.filter((l) => {
       const v = colonne(l, p.colonne)
@@ -175,6 +209,24 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
     })
   }
   const limite = args.limite ?? 20
-  const compactes = lignes.slice(0, limite).map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, ...(l.extrait === undefined ? {} : { colonnes: l.extrait }), ...(l.tags === undefined || l.tags.length === 0 ? {} : { tags: l.tags }), ...(l.signaux === undefined || l.signaux.length === 0 ? {} : { signaux: l.signaux }), ...(l.finSupport === undefined ? {} : { finSupport: l.finSupport }) }))
-  return { statut: 'ok', texte: plafonnerResultat(JSON.stringify({ agregat: a.nom, total: lignes.length, retournes: compactes.length, lignes: compactes })) }
+  const compacte = (l: Ligne) => ({ id: l.id, titre: l.titre, statut: l.statut, ...(l.extrait === undefined ? {} : { colonnes: l.extrait }), ...(l.tags === undefined || l.tags.length === 0 ? {} : { tags: l.tags }), ...(l.signaux === undefined || l.signaux.length === 0 ? {} : { signaux: l.signaux }), ...(l.finSupport === undefined ? {} : { finSupport: l.finSupport }), ...(l.libelles === undefined ? {} : { noms: l.libelles }) })
+  // Le texte rendu ne doit jamais être coupé en pleine ligne (le modèle croirait la liste finie) : on retire des lignes entières jusqu'à ce que tout tienne, et on dit ce qui reste.
+  let n = Math.min(limite, lignes.length)
+  for (;;) {
+    const compactes = lignes.slice(0, n).map(compacte)
+    const texte = JSON.stringify({ agregat: a.nom, total: lignes.length, retournes: n, ...(n < lignes.length ? { reste: lignes.length - n, note: 'Liste incomplète : affinez les critères ou demandez la suite avec une limite plus petite.' } : {}), lignes: compactes })
+    if (texte.length <= LIMITES_CHAT.resultatOutil || n <= 1) return { statut: 'ok', texte: plafonnerResultat(texte) }
+    n = Math.max(1, Math.floor(n / 2))
+  }
+}
+
+/** Libellé (sans casse ni accents) → code, pour les portefeuilles du paramétrage. */
+const libellesPortefeuilles = async (lire: Lecteur): Promise<Map<string, string>> => {
+  const r = await lire('/portfolios')
+  const m = new Map<string, string>()
+  if (r.statut >= 400) return m
+  try {
+    for (const p of (JSON.parse(r.corps) as { portefeuilles?: { code: string; libelle: string }[] }).portefeuilles ?? []) m.set(norme(p.libelle), p.code)
+  } catch { /* libellé non résolu : la valeur saisie est comparée telle quelle */ }
+  return m
 }

@@ -8,9 +8,11 @@ export const LIMITES_CHAT = {
   messagesUtilisateur: 60,
   /** Tours de modèle et appels d'outil par message de l'utilisateur. */
   // 8 depuis le rejeu du 14 décembre (soir) : 6 coupait après 3 à 5 appels de tools.
-  toursModele: 8,
+  // 12 depuis le rejeu du 15 décembre : préparer un comité demande plus de 8 tours (liste, séance, initiatives, retards, portes).
+  toursModele: 12,
   // 12 depuis le rejeu du 14 décembre : 8 coupait des questions ordinaires (liste puis deux ou trois lectures groupées).
-  appelsOutils: 12,
+  // 18 au plus : une réponse d'outils porte 20 résultats (conversation-base), et le test en pose 2 de plus que le plafond.
+  appelsOutils: 18,
   conversations: 50,
   /** Taille d'un résultat d'outil rendu au modèle (au-delà : tronqué et signalé). */
   resultatOutil: 12_000,
@@ -68,7 +70,7 @@ export const LIMITES_CHAT = {
   apercuCaracteres: 60_000,
   celluleTranscrite: 200,
   /** Conservation des conversations (jours) ; surchargeable par `CADRE_CHAT_CONSERVATION_JOURS`. */
-  conservationJours: 30,
+  conservationJours: 7,
   /** Un tour « en cours » plus vieux que cela est considéré comme mort (reprise). */
   tourPerimeMin: 10,
   caracteresParJeton: 3,
