@@ -188,14 +188,31 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :onglets="onglets"
       :etiquette="t('fiche.onglets')"
     >
-      <!-- Instance : un seul onglet Synthèse, la séance (bouton « Démarrer » en tête, blocs par type de décision) est dedans. -->
-      <OngletSeance
+      <!-- Instance : un seul onglet Synthèse sur 2 colonnes : la séance à gauche (bouton « Démarrer » en tête, blocs par type de décision), ses caractéristiques à droite. -->
+      <div
         v-if="onglet === 'synthese' && fiche.type === 'instance' && !edition"
-        :fiche="fiche"
-        @change="charger"
-      />
+        class="instance-2col"
+      >
+        <OngletSeance
+          :fiche="fiche"
+          @change="charger"
+        />
+        <SyntheseFiche
+          :fiche="fiche"
+          :edition="edition"
+          :budget="extensionActive('budget')"
+          :parent-capacite="parentCapacite"
+          :enfants-visibles="enfantsVisibles"
+          :rendre="rendre"
+          :decision-revue="decisionRevue.vue.value"
+          @change="charger"
+          @ouvrir="onglet = $event"
+          @annule="edition = false"
+          @enregistre="edition = false; charger()"
+        />
+      </div>
       <SyntheseFiche
-        v-if="onglet === 'synthese'"
+        v-else-if="onglet === 'synthese'"
         :fiche="fiche"
         :edition="edition"
         :budget="extensionActive('budget')"
@@ -252,6 +269,12 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
 </template>
 
 <style scoped>
+.instance-2col > * { min-width: 0; }
+.instance-2col > :first-child { overflow-x: auto; }
+.instance-2col :deep(.attributs) { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+.instance-2col :deep(.attributs dd) { margin-bottom: 0.6rem; }
+.instance-2col { display: grid; grid-template-columns: minmax(0, 3fr) minmax(15rem, 1fr); gap: 1.25rem; align-items: start; }
+@media (max-width: 1100px) { .instance-2col { grid-template-columns: minmax(0, 1fr); } }
 .onglets--edition :deep([role='tablist']) { display: none; }
 .retour::before { content: '← '; }
 .retour { font: inherit; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; padding: 0; }
