@@ -92,6 +92,15 @@ describe('faux serveur : écran Matrice des gaps', () => {
     expect(seuls.alertes).toEqual(m.alertes)
   })
 
+  it('demandé en « visees », seuls les gaps visés par une initiative restent en lignes, et leurs enjeux', async () => {
+    const s = creerFauxServeur()
+    const m = await s.fetcher<Matrice>('/api/matrice-gaps?colonnes=visees')
+    const gaps = m.groupes.flatMap((g) => g.gaps)
+    expect(gaps.length).toBeGreaterThan(0)
+    expect(gaps.every((x) => Object.keys(x.cellules).length > 0 || m.initiatives.length === 0)).toBe(true)
+    expect(gaps.some((x) => x.id === 'G-16')).toBe(false)
+  })
+
   it('un lien manuel posé sous « Tout voir » apparaît ensuite en colonne par défaut et traite le gap', async () => {
     const s = creerFauxServeur()
     const avant = await s.fetcher<Matrice>('/api/matrice-gaps?colonnes=toutes')

@@ -30,7 +30,8 @@ export const parametresGaps = (c: CriteresGaps): Record<string, string | undefin
   }
 }
 export const requeteGaps = (c: CriteresGaps): string => {
-  const p = new URLSearchParams(Object.entries(parametresGaps(c)).flatMap(([k, v]) => (v === undefined ? [] : [[k, v]])))
+  // L'écran demande toujours ses colonnes en clair : « visees » filtre aussi les gaps sans initiative (le défaut du serveur, lui, les garde).
+  const p = new URLSearchParams(Object.entries({ ...parametresGaps(c), colonnes: c.colonnes }).flatMap(([k, v]) => (v === undefined ? [] : [[k, v]])))
   return p.toString()
 }
 /** Filtres de colonnes posés (ce que dit le compteur du bouton « Filtres »). */

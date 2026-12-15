@@ -126,6 +126,8 @@ export const matriceGaps =
       if (attend) sansInitiative.push(g.id)
       if (niveaux.length > SEUIL_RECOUVREMENT) surcharges.push(g.id)
       if (seulementNonTraites && !attend) continue
+      // « Celles qui visent un gap » (demandé explicitement par l'écran) : seuls les gaps visés par une initiative restent en lignes (et donc leurs enjeux) ; « Tout voir » rend les autres.
+      if (!seulementNonTraites && filtres.colonnes === 'visees' && niveaux.length === 0) continue
       const sert = g.liens.find((l) => l.type === 'sert')?.cible ?? null
       const cle = sert !== null && titreEnjeu.has(sert) ? sert : null
       parEnjeu.set(cle, [...(parEnjeu.get(cle) ?? []), { id: g.id, titre: g.titre, statut: g.statut, priorite: g.priorite, couverture, sansInitiative: attend, cellules }])
