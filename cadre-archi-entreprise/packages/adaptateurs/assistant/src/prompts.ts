@@ -1,6 +1,7 @@
 import { delimiter, type DemandeAssistant, type UsageAssistant } from '@cadre/application'
 import conversationFr from '../prompts/fr/conversation.md'
 import conversationCadreFr from '../prompts/fr/conversation_cadre.md'
+import cadreValoriserChargeFr from '../prompts/fr/cadre_valoriser_charge.md'
 import brouillonAdrFr from '../prompts/fr/brouillon_adr.md'
 import dossierFr from '../prompts/fr/dossier.md'
 import redigerArbitrageFr from '../prompts/fr/rediger_arbitrage.md'
@@ -42,8 +43,18 @@ export const chargerPrompt = (langue: string, usage: UsageAssistant): Prompt => 
   const m = /^---\nversion: (\d+)\n(?:.*\n)*?---\n([\s\S]*)$/.exec(brut)
   if (m === null) throw new Error('prompt_sans_version')
   const texte = (m[2] as string).trim()
-  // Conversation : la consigne agent, puis les règles Cadre (fichier titré, sans en-tête de version propre : elle suit celle de la consigne).
-  return { version: m[1] as string, texte: usage === 'conversation' && langue === 'fr' ? `${texte}\n\n${corpsSansEntete(conversationCadreFr)}` : texte }
+  // Conversation : la consigne agent, puis les règles Cadre, puis la consigne « valoriser une charge » (fichiers titrés, sans version propre dans le texte).
+  // La version tracée est composée : `<version de la conversation>+vc<version du fichier valoriser_charge>`.
+  if (usage === 'conversation' && langue === 'fr') {
+    return { version: `${m[1] as string}+vc${versionDe(cadreValoriserChargeFr)}`, texte: `${texte}\n\n${reglesCadre()}` }
+  }
+  return { version: m[1] as string, texte }
+}
+
+const versionDe = (brut: string): string => {
+  const v = /^---\nversion: (\d+)\n/.exec(brut)
+  if (v === null) throw new Error('prompt_sans_version')
+  return v[1] as string
 }
 
 const corpsSansEntete = (brut: string): string => brut.replace(/^---\n(?:.*\n)*?---\n/, '').trim()
@@ -72,8 +83,8 @@ export const texteDeDemande = (demande: DemandeAssistant): string =>
 
 export const imagesDeDemande = (demande: DemandeAssistant) => (demande.images ?? []).map((d) => d.image)
 
-/** Règles Cadre (fichier 2/3, titré), sans l'en-tête : partagées par l'assistant interne et par les instructions du serveur MCP. */
-export const reglesCadre = (): string => corpsSansEntete(conversationCadreFr)
+/** Règles Cadre (fichier 2/3, titré) puis consigne « valoriser une charge », sans les en-têtes : partagées par l'assistant interne et par les instructions du serveur MCP. */
+export const reglesCadre = (): string => `${corpsSansEntete(conversationCadreFr)}\n\n${corpsSansEntete(cadreValoriserChargeFr)}`
 
 /**
  * Texte envoyé par le serveur MCP à la connexion (champ `instructions`) : le socle de lecture seule, les règles Cadre, puis les instructions du
