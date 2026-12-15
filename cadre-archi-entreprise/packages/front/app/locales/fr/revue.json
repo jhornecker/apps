@@ -258,5 +258,26 @@
     "budget_a_change": "Le budget du projet a changé depuis la saisie de la demande.",
     "attendus_incomplets": "{fournis} attendus sur {total} fournis.",
     "recommandation_differente": "La recommandation du projet n'est plus l'option de la demande initiale."
+  },
+  "dossier_decision": {
+    "titre": "Dossier de décision",
+    "etat": {
+      "aucun": "pas de dossier",
+      "en_cours": "en cours",
+      "finalise": "finalisé"
+    },
+    "ouvrir": "Ouvrir un dossier de décision",
+    "ouvrir_aide": "Il se constitue dans le dossier lui-même : PPTX, assistant ou saisie.",
+    "en_cours_aide": "Le travail se poursuit dans le dossier de décision.",
+    "avancement": "Avancement du dossier : {n} %",
+    "telecharger": "Télécharger le dossier de choix",
+    "aller": "Aller sur le dossier de décision"
+  },
+  "porte_b": {
+    "recueil": "Recueil des éléments",
+    "sur": "{fournis} sur {total}",
+    "seance_du": "Séance du comité",
+    "date_non_choisie": "Non choisie",
+    "ajouter_architecture": "Ajouter dans Architecture"
   }
 }

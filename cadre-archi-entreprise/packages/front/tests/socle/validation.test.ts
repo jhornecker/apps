@@ -134,15 +134,17 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
   it('séance : pas de liste quand le serveur refuse le geste', async () => {
     revues = revuesDe([revueB({ gestes: { ...revueB().gestes, changerSeance: REFUSE('role') } })])
     const w = await monter()
-    expect(w.find('section.porte dl select').exists()).toBe(false)
+    expect(w.find('.date-gros select').exists()).toBe(false)
   })
   it('attendus : « n sur total », badge « auto » rendu par le serveur ; la case calculée n\'est pas modifiable ; une case libre écrit', async () => {
     const w = await monter()
     const texte = w.find('section.porte').text()
-    expect(texte).toContain('Attendus : 2 sur 3')
+    expect(texte).toContain('Recueil des éléments')
+    expect(texte).toContain('2 sur 3')
     expect(texte).toContain('auto')
     const cases = w.findAll('ul.attendus input')
-    expect(cases.map((c) => (c.element as HTMLInputElement).checked)).toEqual([true, false, true])
+    // Après les attendus du serveur : l'avis préalable et la complexité, deux lignes de lecture (cases non modifiables).
+    expect(cases.slice(0, 3).map((c) => (c.element as HTMLInputElement).checked)).toEqual([true, false, true])
     expect(cases[2]?.attributes('disabled')).toBeDefined()
     expect(cases[1]?.attributes('disabled')).toBeUndefined()
     await cases[1]?.setValue(true)
@@ -161,10 +163,10 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
   it('avis préalable en une ligne ; « Demander » appelle la commande de la revue et relit', async () => {
     revues = revuesDe([revueA(), revueB({ avisPrealable: { seance: { id: 'S-0', typeInstance: 'design_authority', date: '2027-01-12', statut: 'planifiee', jours: 20 }, etat: 'a_demander', position: 'avant', decision: null } })])
     const w = await monter()
-    const ligne = w.find('section.porte dl').text()
+    const ligne = w.find('ul.attendus').text()
     expect(ligne).toContain('Design Authority du 12/01/2027')
     expect(ligne).toContain('avant la porte')
-    await w.find('section.porte dl button').trigger('click')
+    await w.find('ul.attendus button.completer').trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/demanderAvisArchitectureRevue', 'POST', { id: 'INI-001', revue: 'REV-B1' })
     expect(w.text()).toContain('Avis demandé.')
@@ -205,8 +207,8 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
   })
   it('complexité : une ligne quand elle est validée ; sinon proposition de l\'assistant en brouillon, validation humaine', async () => {
     const w = await monter()
-    expect(w.find('section.porte dl').text()).toContain('Complexe')
-    expect(w.find('section.porte dl').text()).toContain('validée par')
+    expect(w.find('ul.attendus').text()).toContain('Complexe')
+    expect(w.find('ul.attendus').text()).toContain('validée par')
     validation = donnees({ complexite: { valeur: null, proposee: null, validePar: null, choix: ['simple', 'moyenne', 'complexe'] } })
     ecrire.mockResolvedValueOnce({ propose: 'moyenne', justification: 'Deux intégrations.', mode: 'propose' })
     const v = await monter()
@@ -242,7 +244,7 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
   it('un refus du serveur s\'affiche avec son message, rien n\'est perdu', async () => {
     ecrire.mockRejectedValueOnce({ data: { code: 'validation', detail: 'avis_deja_demande' }, statusCode: 400 })
     const w = await monter()
-    await w.find('section.porte dl button').trigger('click')
+    await w.find('ul.attendus button.completer').trigger('click')
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(true)
     expect(w.text()).toContain('Porte B · Lancement')
