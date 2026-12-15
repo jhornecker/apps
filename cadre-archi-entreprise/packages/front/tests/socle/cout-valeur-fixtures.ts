@@ -399,6 +399,7 @@ export const annuelle: CoutValeurApi = {
 }
 
 export const grilleT1: GrilleCampagneApi = {
+  "horsCampagne": [],
   "campagne": "EXE-2027-T1",
   "exercice": "EXE-2027",
   "periode": "t1",

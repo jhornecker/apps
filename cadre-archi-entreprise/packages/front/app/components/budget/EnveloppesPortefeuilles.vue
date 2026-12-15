@@ -45,7 +45,7 @@ const lignes = computed(() => [
     conso: props.lecture.complements.portefeuilles[p.portefeuille]?.consommation ?? null,
   })),
   { cle: 'total', nature: 'total' },
-  ...(props.lecture.synthese.reserve === null ? [] : [{ cle: 'reserve', nature: 'reserve' }]),
+  ...(props.lecture.synthese.reserve === null ? [] : [{ cle: 'reserve', nature: 'reserve' }, { cle: 'disponible', nature: 'disponible' }]),
 ])
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'portefeuille', libelle: t('budget.param.portefeuille'), tri: false, filtre: false },
@@ -58,7 +58,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'staffing', libelle: t('budget.exercice_budgetaire.colonne.voyant'), tri: false, filtre: false },
   { cle: 'equipes', libelle: t('budget.exercice_budgetaire.colonne.equipes'), tri: false, filtre: false, aligne: 'droite' },
 ])
-const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['nature'] === 'total' ? 'total' : l['nature'] === 'reserve' ? 'secondaire' : undefined)
+const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['nature'] === 'total' || l['nature'] === 'disponible' ? 'total' : l['nature'] === 'reserve' ? 'secondaire' : undefined)
 const saisir = (portefeuille: string, v: number | string | null): void =>
   emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, enveloppe: v === null ? null : Math.round(Number(v)) })
 // Fenêtre de l'enveloppe (stylo ou « + ») et popin des équipes, toutes deux propres à un portefeuille ; la popin se rouvre depuis la fenêtre sans A/R.
@@ -114,8 +114,11 @@ const alerteEnveloppes = computed(() => props.lecture.synthese.alertes.find((a) 
         <template v-else-if="est(ligne, 'total')">
           {{ t('budget.param.total_enveloppes') }}
         </template>
-        <template v-else>
+        <template v-else-if="est(ligne, 'reserve')">
           {{ t('budget.param.reserve') }}
+        </template>
+        <template v-else>
+          {{ t('budget.param.disponible_exercice') }}
         </template>
       </template>
       <template #cell-enveloppe="{ ligne }">
@@ -147,9 +150,13 @@ const alerteEnveloppes = computed(() => props.lecture.synthese.alertes.find((a) 
           {{ formaterK(lecture.synthese.sommeEnveloppes) }}
         </template>
         <span
-          v-else
+          v-else-if="est(ligne, 'reserve')"
           data-testid="reserve"
         >{{ formaterK(lecture.synthese.reserve ?? 0) }}</span>
+        <span
+          v-else
+          data-testid="disponible-exercice"
+        >{{ formaterK(lecture.synthese.sommeEnveloppes + (lecture.synthese.reserve ?? 0)) }}</span>
       </template>
       <template #cell-staffingk="{ ligne }">
         <template v-if="est(ligne, 'portefeuille')">

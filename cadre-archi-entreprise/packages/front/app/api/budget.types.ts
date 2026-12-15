@@ -445,6 +445,8 @@ export type GrilleCampagneApi = {
   trimestres: readonly string[]
   criteres: CriteresCampagneApi
   blocs: readonly BlocGrilleCampagneApi[]
+  /** C1 : initiatives chiffrées mais hors campagne, avec la raison. */
+  horsCampagne: readonly { id: string; titre: string; raison: 'pas_encore_instruite' }[]
   sansBudget: readonly { id: string; titre: string }[]
   atterrissage: { disponible: number | null; total: number | null; ecart: number | null }
   options: { demarrages: readonly string[] }

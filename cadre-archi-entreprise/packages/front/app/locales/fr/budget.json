@@ -84,6 +84,7 @@
     "sans_reference": "pas de référence",
     "total_enveloppes": "Total des enveloppes",
     "reserve": "Réserve non affectée",
+    "disponible_exercice": "Disponible de l'exercice (enveloppes + réserve)",
     "reserve_detail": "disponible {disponible} − enveloppes {somme}",
     "reserve_portefeuilles": "{liste} : sans enveloppe, y puise | {liste} : sans enveloppe, y puisent",
     "capacite_titre": "Capacité interne",
@@ -1124,7 +1125,8 @@
       "classique": "Classique",
       "portefeuille": "Par portefeuille"
     },
-    "groupe_colonnes": {
+    "hors_campagne": { "titre": "Hors campagne ({n})", "raison": { "pas_encore_instruite": "En qualification : n'entre pas encore en campagne" } },
+      "groupe_colonnes": {
       "identite": "Identité",
       "planification": "Planification",
       "budget": "Budget de l'exercice {annee}"
