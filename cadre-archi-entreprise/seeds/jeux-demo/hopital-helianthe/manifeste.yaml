@@ -270,8 +270,8 @@ fichiers:
     taille: 734
     sha256: 785a8369e68e32db15a3370a7d529466b13ab18636c4ad73f3289dffc004f2ea
   - chemin: exercices/EXE-2027.md
-    taille: 1328
-    sha256: 1a155abd6a63f54efef2bccdc1d8422d6573b26b4d17ee72a770306c783c0452
+    taille: 1261
+    sha256: c9c1eef989f350e624f8610b17173a7ca2621a5f631ec7f5be1f05e1af3c157a
   - chemin: gaps/G-01.md
     taille: 667
     sha256: 0a6bdd498f02b1dbb254f96eae41b9834d71244682882bcf98b0554e135c6fb1
@@ -459,8 +459,8 @@ fichiers:
     taille: 391
     sha256: 3b1ead741727135828e34f8b152497aedb0621b877e62be6e112aab36e2a8195
   - chemin: parametrage/portefeuilles.yaml
-    taille: 2959
-    sha256: f6862eb44d7a18b8763cc0f9240f7707c82bcd45a1164d61f9a7039c225dcb08
+    taille: 3206
+    sha256: 24d78c2b7e1759fbb1d08b1e339e4bb31747cd3191f5c4c84a1da5acadd377a2
   - chemin: regles/REG-DON-01.md
     taille: 740
     sha256: edff3dda065d5dbab9ebee741bd47aeba5bab64124f71ae703adad253143dab1

@@ -159,13 +159,11 @@ describe('migration : étape initiatives (L4-E01)', () => {
     const racine = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     await copierSeedsSuivis(racine)
-    // UX-E34 T5 : les seeds portent encore `tj_interne` tant qu'ils ne sont pas réécrits à l'état migré ; l'étape `tjm_parametrage` est alors exclue ici.
-    // À retirer du filtre (et à compter dans les `ignore`) au lot T5.
-    const r = await migrer(racine, horloge(), { etapes: ETAPES_MIGRATION.filter((e) => e.code !== 'tjm_parametrage') })
+    const r = await migrer(racine, horloge())
     expect(r.resume.modifie).toBe(0)
     // Dix initiatives, quatre portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites, dix aux notes déjà sur 5 ou sans notes ; aucun signalement pour une initiative avancée sans revue : c’est une porte « non passée » (UX-E21, J4).
-    // + treize enjeux déjà au modèle OKR (étape enjeux_okr) + un exercice sans capacité saisie par portefeuille (étape capacite_equipes).
-    expect(r.resume.ignore).toBe(64)
+    // + treize enjeux déjà au modèle OKR (étape enjeux_okr) + un exercice sans capacité saisie par portefeuille (étape capacite_equipes) + un exercice déjà au modèle des TJM (étape tjm_parametrage, `deja_migre`).
+    expect(r.resume.ignore).toBe(65)
     expect(r.resume.a_saisir).toBe(2)
   })
 })

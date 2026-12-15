@@ -2,6 +2,8 @@
 origines: [metier, architecture, technique, modernisation, reglementaire]
 unite_planification: trimestre
 horizon_mois: 24
+# TJM moyens (UX-E34) : global interne repris de l'ancien exercice, externe fictif ; surcharges facultatives par portefeuille ou équipe (équipe > portefeuille > global).
+tjm: { interne: 600, externe: 780 }
 portefeuilles:
   - code: parcours
     libelle: Parcours patient
@@ -22,9 +24,10 @@ portefeuilles:
     proprietaire: DSI
     instance: INS-03
     plafond_p1: 3
+    tjm_interne: 650
 # Équipes (Paramétrage) : la capacité staffée de chaque portefeuille en ETP se déduit de leurs personnes, trimestre par trimestre.
 equipes:
-  - { code: parcours_dpi, libelle: Dossier patient, portefeuille: parcours, personnes: 5, internes: 4, cout_internes: 320000, externes: 1, cout_externes: 110000 }
+  - { code: parcours_dpi, libelle: Dossier patient, portefeuille: parcours, personnes: 5, internes: 4, cout_internes: 320000, externes: 1, cout_externes: 110000, tjm_externe: 740 }
   - { code: parcours_acces, libelle: Accueil et admissions, portefeuille: parcours, personnes: 3, internes: 3, cout_internes: 215000 }
   - { code: soins_imagerie, libelle: Imagerie et biologie, portefeuille: soins, personnes: 4, internes: 3, cout_internes: 240000, externes: 1, cout_externes: 120000 }
   - { code: soins_pharma, libelle: Circuit du médicament, portefeuille: soins, personnes: 2, internes: 2, cout_internes: 150000, debut: 2027-T1 }
