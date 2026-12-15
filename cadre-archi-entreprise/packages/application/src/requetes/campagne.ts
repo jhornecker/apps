@@ -1,11 +1,12 @@
 import {
   capacitesDesEquipes, type CapaciteParTrimestre,
   cibleDeLigne, cibleHorsCampagne, contexteMontants, err, horsExercice, montantsInitiative, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseCampagne,
-  syntheseExercice, type CibleDependanceCampagne, type Exercice, type Initiative, type LigneCampagne, type ParametragePortefeuilles, type Result, type SyntheseCampagne, type SyntheseExercice,
+  syntheseExercice, type CibleDependanceCampagne, type ExerciceCalcul, type Initiative, type LigneCampagne, type ParametragePortefeuilles, type Result, type SyntheseCampagne, type SyntheseExercice,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { lireExerciceIndex } from './budget-initiative.ts'
+import { exerciceCalculDepuis } from './tjm-exercice.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 
 // Chargement commun de la campagne (UX-E04-F05 et F08) : les initiatives de l'index, leurs montants (F02), la synthèse de l'exercice (F01) et celle
@@ -25,7 +26,7 @@ export const dependancesDeLInitiative = (i: Initiative): string[] => {
 const lotsActifs = (i: Initiative): number => i.lots.filter((l) => l.statut !== 'livre' && l.statut !== 'abandonne').length
 
 export type CampagneChargee = {
-  readonly exercice: Exercice
+  readonly exercice: ExerciceCalcul
   readonly initiatives: ReadonlyMap<string, Initiative>
   readonly lignes: readonly LigneCampagne[]
   readonly synthese: SyntheseExercice
@@ -40,17 +41,20 @@ export type CampagneChargee = {
 export const chargerCampagne = async (deps: DepsCampagne, id: string): Promise<Result<CampagneChargee, ErreurCommande>> => {
   const lu = await lireExerciceIndex(deps, id)
   if (!lu.ok) return err(lu.erreur)
-  const exercice = lu.valeur
+  const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
+  const exercice = exerciceCalculDepuis(lu.valeur, parametrage)
   const initiatives = await tousVisibles(deps, 'initiative')
-  const toutes: LigneCampagne[] = initiatives.map((i) => ({
-    initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite,
-    dependances: dependancesDeLInitiative(i), lotsActifs: lotsActifs(i), montants: montantsInitiative(i, contexteMontants(exercice, i.portefeuille)),
-  }))
+  const toutes: LigneCampagne[] = initiatives.map((i) => {
+    const ctx = contexteMontants(exercice, i.portefeuille, i.equipe)
+    return {
+      initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite,
+      dependances: dependancesDeLInitiative(i), lotsActifs: lotsActifs(i), tjInterne: ctx.tj, montants: montantsInitiative(i, ctx),
+    }
+  })
   // RG-PAS-08 : une initiative terminée avant l'exercice, sans report ni run compté, sort de la grille, du bandeau et des vues Roadmap (elle reste dans `listerMontantsExercice`).
-  const lignes = toutes.filter((l) => !horsExercice(l.montants, contexteMontants(exercice, l.portefeuille).trimestres))
+  const lignes = toutes.filter((l) => !horsExercice(l.montants, contexteMontants(exercice, l.portefeuille, null).trimestres))
   const brut = lignes.map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
   const reliquats = reliquatsEngages(brut)
-  const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
   const capacites = capacitesDesEquipes(parametrage.equipes, parametrage.portefeuilles.map((p) => p.code))
   const synthese = syntheseExercice(exercice, {
     reliquatsEngages: reliquats.total, reliquatsParPortefeuille: reliquats.parPortefeuille, runNouveauParPortefeuille: runNouveauParPortefeuille(brut),

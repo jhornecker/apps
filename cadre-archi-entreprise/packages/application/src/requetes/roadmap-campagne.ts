@@ -56,7 +56,7 @@ export const chargerRoadmap = async (deps: DepsRoadmap, id: string): Promise<Res
   const { exercice, lignes, initiatives } = charge.valeur
   const lignesHorizon = lignes.flatMap((l) => {
     const i = initiatives.get(l.initiative)
-    return i === undefined ? [] : [ligneHorizon(l, i, contexteMontants(exercice, l.portefeuille))]
+    return i === undefined ? [] : [ligneHorizon(l, i, contexteMontants(exercice, l.portefeuille, i.equipe))]
   })
   const premier = charge.valeur.campagne.trimestres[0] ?? '0000-T1'
   return ok({ ...charge.valeur, lignesHorizon, codes: exercice.portefeuilles.map((p) => p.portefeuille), horizon: trimestresDeLHorizon(premier) })

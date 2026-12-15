@@ -11,7 +11,8 @@ const BUDGET = ['architecture', 'budget'] as const
 const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: ['digital', 'finance', 'data', 'socle'].map((code) => ({ code, libelle: code })) })
 /** Le même paramétrage avec des équipes : la capacité staffée en ETP s'en déduit (LLD exercice-budgetaire § 2.2). */
 const PTF_EQUIPES = new ParametragePortefeuillesMemoire({
-  portefeuilles: ['digital', 'finance', 'data', 'socle'].map((code) => ({ code, libelle: code })),
+  // UX-E34 : les TJ internes de Finance (650) et de Data (750) viennent du Paramétrage, plus de l'exercice ; mêmes chiffres qu'avant la conversion.
+  portefeuilles: ['digital', 'finance', 'data', 'socle'].map((code) => ({ code, libelle: code, ...(code === 'finance' ? { tjmInterne: 650 } : code === 'data' ? { tjmInterne: 750 } : {}) })),
   equipes: [
     { code: 'dig', libelle: 'Digital', portefeuille: 'digital', personnes: 9 },
     { code: 'fin', libelle: 'Finance', portefeuille: 'finance', personnes: 4 },
@@ -75,7 +76,7 @@ describe('creerExercice', () => {
   it('crée EXE-AAAA ouvert, avec les défauts de la spec', async () => {
     const { m, deps } = avecBudget()
     const r = await creerExercice(deps)({ annee: 2028, titre: 'Budget 2028' })
-    expect(r.ok && r.valeur).toMatchObject({ id: 'EXE-2028', statut: 'ouvert', annee: 2028, debutMois: 1, tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, creePar: 'a.durand' })
+    expect(r.ok && r.valeur).toMatchObject({ id: 'EXE-2028', statut: 'ouvert', annee: 2028, debutMois: 1, tjmFige: null, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, creePar: 'a.durand' })
     expect(r.ok && r.valeur.transverses.map((t) => [t.code, t.pourcentage])).toEqual([['architecture', 5], ['securite', 3], ['devops', 5], ['production', 5], ['data', 3], ['pmo', 2]])
     expect((await lire(m, 'EXE-2028'))?.titre).toBe('Budget 2028')
   })
@@ -102,8 +103,8 @@ describe('definirParametresExercice', () => {
   it('valeur posée, champ absent inchangé, null efface', async () => {
     const { m, deps } = avecBudget()
     await m.poser(objets.exercice())
-    const a = await definirParametresExercice(deps)({ id: EXE, enveloppe: 8_000_000, tjInterne: 720 })
-    expect(a.ok && a.valeur).toMatchObject({ enveloppe: 8_000_000, tjInterne: 720, fraisStructure: 1_500_000, runExistant: 2_600_000 })
+    const a = await definirParametresExercice(deps)({ id: EXE, enveloppe: 8_000_000, joursProductifsEtpAn: 180 })
+    expect(a.ok && a.valeur).toMatchObject({ enveloppe: 8_000_000, joursProductifsEtpAn: 180, fraisStructure: 1_500_000, runExistant: 2_600_000 })
     const b = await definirParametresExercice(deps)({ id: EXE, fraisStructure: null })
     expect(b.ok && b.valeur).toMatchObject({ enveloppe: 8_000_000, fraisStructure: null })
     expect((await lire(m, 'EXE-2027'))?.fraisStructure).toBeNull()
@@ -112,19 +113,20 @@ describe('definirParametresExercice', () => {
   it('refuse les valeurs hors bornes, un null sur un champ non nullable et un champ inconnu', async () => {
     const { m, deps } = avecBudget()
     await m.poser(objets.exercice())
-    for (const entree of [{ tjInterne: 0 }, { tjInterne: null }, { accompagnementExternePct: 101 }, { enveloppe: -1 }, { enveloppe: 1.5 }, { debutMois: 5 }, { joursProductifsEtpAn: 400 }, { inconnu: 1 }]) {
+    // UX-E34 : `tjInterne` (et `tjmFige`) ne se saisissent plus ici : refusés par l'entrée stricte, comme tout champ inconnu.
+    for (const entree of [{ tjInterne: 700 }, { tjInterne: null }, { tjmFige: null }, { accompagnementExternePct: 101 }, { enveloppe: -1 }, { enveloppe: 1.5 }, { debutMois: 5 }, { joursProductifsEtpAn: 400 }, { inconnu: 1 }]) {
       const r = await definirParametresExercice(deps)({ id: EXE, ...entree } as never)
       expect(r.ok, JSON.stringify(entree)).toBe(false)
       expect(r.ok === false && r.erreur.code).toBe('validation')
     }
-    expect((await lire(m, 'EXE-2027'))?.tjInterne).toBe(700)
+    expect((await lire(m, 'EXE-2027'))?.tjmFige).toBeNull()
   })
 
   it('valide l’entrée avant de charger l’exercice : validation, jamais objet_introuvable', async () => {
     const { deps } = avecBudget()
     const absent = 'EXE-2099' as ExerciceId
     const attendu = (chemin: string) => ({ ok: false, erreur: { code: 'validation', chemin, detail: 'valeur_invalide' } })
-    expect(await definirParametresExercice(deps)({ id: absent, tjInterne: 0 })).toEqual(attendu('tjInterne'))
+    expect(await definirParametresExercice(deps)({ id: absent, joursProductifsEtpAn: 400 })).toEqual(attendu('joursProductifsEtpAn'))
     expect(await definirParametresPortefeuilleExercice(deps)({ id: absent, portefeuille: 'digital', enveloppe: -1 })).toEqual(attendu('enveloppe'))
     expect(await definirFonctionTransverse(deps)({ id: absent, code: 'pmo', pourcentage: 101 })).toEqual(attendu('pourcentage'))
     // Entrée valide sur un exercice absent : introuvable.
@@ -176,16 +178,19 @@ describe('definirParametresPortefeuilleExercice', () => {
   it('crée la ligne puis la complète sans perdre les autres champs', async () => {
     const { m, deps } = avecBudget()
     await m.poser(objets.exercice())
-    const a = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', enveloppe: 600_000, tj: 750 })
-    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'data', enveloppe: 600_000, enveloppeLignes: [], tj: 750 }])
+    const a = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', enveloppe: 600_000 })
+    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'data', enveloppe: 600_000, enveloppeLignes: [] }])
+    // UX-E34 : le TJ ne se saisit plus par portefeuille d'exercice (il vient du Paramétrage) ; la clé est refusée par l'entrée stricte (400).
+    const tj = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', tj: 750 } as never)
+    expect(tj).toMatchObject({ ok: false, erreur: { code: 'validation' } })
     // LLD exercice-budgetaire § 2.2 : la capacité ne se saisit plus par portefeuille (elle se déduit des équipes) ; la clé est refusée
     const b = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', capaciteEtp: 6 } as never)
     expect(b).toMatchObject({ ok: false, erreur: { code: 'validation' } })
     // UX-E04-L9 (F16 Q1) : la cadence est retirée ; la clé est refusée par l'entrée stricte
     const cad = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', cadence: 'trimestre' } as never)
     expect(cad).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-    const c = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', tj: null })
-    expect(c.ok && c.valeur.portefeuilles[0]?.tj).toBeNull()
+    const c = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data' })
+    expect(c.ok && c.valeur.portefeuilles[0]?.enveloppe).toBe(600_000)
     await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppe: 900_000 })
     expect((await lire(m, 'EXE-2027'))?.portefeuilles.map((p) => p.portefeuille)).toEqual(['data', 'digital'])
   })
@@ -294,11 +299,11 @@ describe('ventilation des enveloppes en lignes (UX-E04-F21, RG-VEN-01, 02)', () 
     const { m, deps } = avecBudget()
     await m.poser(objets.exercice())
     const a = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppeLignes: LIGNES })
-    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'digital', enveloppe: 1_500_000, enveloppeLignes: LIGNES, tj: null }])
+    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'digital', enveloppe: 1_500_000, enveloppeLignes: LIGNES }])
     expect(await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppe: 1, enveloppeLignes: LIGNES }))
       .toEqual({ ok: false, erreur: { code: 'validation', chemin: 'enveloppe', detail: 'champs_exclusifs' } })
-    // Un envoi qui ne parle que du TJ ne touche ni le total ni les lignes.
-    const tj = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', tj: 650 })
+    // Un envoi qui ne parle d'aucun champ ne touche ni le total ni les lignes.
+    const tj = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital' })
     expect(tj.ok && [tj.valeur.portefeuilles[0]?.enveloppe, tj.valeur.portefeuilles[0]?.enveloppeLignes.length]).toEqual([1_500_000, 2])
     const vide = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppeLignes: [] })
     expect(vide.ok && [vide.valeur.portefeuilles[0]?.enveloppe, vide.valeur.portefeuilles[0]?.enveloppeLignes]).toEqual([1_500_000, []])
@@ -395,8 +400,8 @@ describe('listerExercices et lireExercice', () => {
     await m.poser(
       objets.exercice({
         portefeuilles: [
-          { portefeuille: 'digital', enveloppe: 900_000 }, { portefeuille: 'finance', enveloppe: 400_000, tj: 650 },
-          { portefeuille: 'data', enveloppe: 600_000, tj: 750 }, { portefeuille: 'socle' },
+          { portefeuille: 'digital', enveloppe: 900_000 }, { portefeuille: 'finance', enveloppe: 400_000 },
+          { portefeuille: 'data', enveloppe: 600_000 }, { portefeuille: 'socle' },
         ],
       }),
       reliquat('INI-101', 'digital', 600_000, 200_000, '2026-T3', 4, 60_000),

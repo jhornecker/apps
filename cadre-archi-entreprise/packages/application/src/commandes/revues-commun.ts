@@ -6,6 +6,7 @@ import {
 import { budgetActif } from '../extensions.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { exerciceParDefaut } from '../requetes/exercice.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { tousVisibles } from '../requetes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
@@ -90,7 +91,7 @@ export const trouverRevue = (i: Initiative, revue: RevueIniId): Result<RevueEnga
 export const contexteBudgetRevue = async (deps: DepsRevues, i: Initiative): Promise<Result<ContexteMontants | null, ErreurCommande>> => {
   if (!budgetActif(deps)) return ok(null)
   const exercice = exerciceParDefaut(await tousVisibles(deps, 'exercice'))
-  return exercice === undefined ? err(validation('exercice', 'exercice_introuvable')) : ok(contexteMontants(exercice, i.portefeuille))
+  return exercice === undefined ? err(validation('exercice', 'exercice_introuvable')) : ok(contexteMontants(await exerciceCalcul(deps, exercice), i.portefeuille, i.equipe))
 }
 
 /** Le budget vu à la saisie : coût total alloué (nul sans Budget) et durée. */

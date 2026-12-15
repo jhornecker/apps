@@ -1,4 +1,4 @@
-import type { ParametragePortefeuilles } from '@cadre/domaine'
+import type { ParametragePortefeuilles, SurchargeTjm, TjmGlobal } from '@cadre/domaine'
 
 /**
  * Paramétrage lu : celui du fichier quand il est valide, sinon le dernier valide, sinon le défaut.
@@ -56,4 +56,15 @@ export interface EcrivainEquipes {
   ajouterEquipe(equipe: NouvelleEquipe): Promise<boolean>
   /** `false` : le code n'existe pas (rien n'est écrit). */
   remplacerEquipe(equipe: NouvelleEquipe): Promise<boolean>
+}
+
+/**
+ * Écrit les TJM dans `parametrage/portefeuilles.yaml` sans toucher au reste du fichier (UX-E34). Port à part, implémenté par l'adaptateur fichiers (même file
+ * d'écriture que les portefeuilles et les équipes) ; sans écrivain câblé, les commandes répondent `parametrage_non_modifiable`.
+ */
+export interface EcrivainTjm {
+  definirTjmGlobal(tjm: TjmGlobal): Promise<void>
+  /** `false` : code inconnu (rien n'est écrit). Valeur nulle : clé retirée du fichier. */
+  definirTjmPortefeuille(code: string, tjm: SurchargeTjm): Promise<boolean>
+  definirTjmEquipe(code: string, tjm: SurchargeTjm): Promise<boolean>
 }

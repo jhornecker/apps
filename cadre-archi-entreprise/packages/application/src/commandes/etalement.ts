@@ -1,6 +1,7 @@
 import { contexteMontants, controlerEtalement, err, etalementAEcrire, etalementFige, ExerciceId, IniId, MontantSaisi, montantsInitiative, ok, type ContexteMontants, type Initiative, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { modifierInitiative, invalide } from './budget-initiative.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
@@ -15,7 +16,7 @@ export const contexteDuGeste = async (deps: DepsEcriture, i: Initiative, exercic
   const lu = await lireExerciceIndex(deps, exercice)
   if (!lu.ok) return lu
   if (lu.valeur.statut === 'clos') return err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut })
-  const ctx = contexteMontants(lu.valeur, i.portefeuille)
+  const ctx = contexteMontants(await exerciceCalcul(deps, lu.valeur), i.portefeuille, i.equipe)
   const m = montantsInitiative(i, ctx)
   if (!m.dansLaCampagne || m.statutBudget === 'non_retenue') return err({ code: 'etat_incompatible', id: i.id, statut: m.statutBudget ?? 'hors_campagne' })
   return ok(ctx)

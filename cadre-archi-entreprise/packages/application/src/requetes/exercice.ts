@@ -10,6 +10,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { calculerLignes, lireExerciceIndex } from './budget-initiative.ts'
+import { exerciceCalculDepuis } from './tjm-exercice.ts'
 
 export type DepsExerciceRequete = DepsRequete & { portefeuilles?: LecteurParametragePortefeuilles | undefined }
 
@@ -179,7 +180,7 @@ export const lireExercice =
     const lignes = calculees.map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
     const reliquats = reliquatsEngages(lignes)
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
-    const synthese = syntheseExercice(exercice, {
+    const synthese = syntheseExercice(exerciceCalculDepuis(exercice, etat.parametrage), {
       reliquatsEngages: reliquats.total,
       reliquatsParPortefeuille: reliquats.parPortefeuille,
       runNouveauParPortefeuille: runNouveauParPortefeuille(lignes),

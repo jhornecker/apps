@@ -1,6 +1,7 @@
 import { CampagneId, err, ExerciceId, IniId, ok, Pourcentage, revoirResteAFaire, type Initiative, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { contexteResteAFaire } from '../requetes/reste-a-faire.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
 import { invalide, modifierInitiative } from './budget-initiative.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -26,7 +27,7 @@ const appliquer = async (deps: DepsEcriture, i: Initiative, e: z.output<typeof E
   const exercice = await lireExerciceIndex(deps, e.exercice)
   if (!exercice.ok) return exercice
   if (exercice.valeur.statut === 'clos') return err({ code: 'etat_incompatible', id: exercice.valeur.id, statut: exercice.valeur.statut })
-  const c = contexteResteAFaire(exercice.valeur, i, e.campagne)
+  const c = contexteResteAFaire(await exerciceCalcul(deps, exercice.valeur), i, e.campagne)
   if (!c.ok) return c
   const r = revoirResteAFaire(i, c.valeur.ctx, c.valeur.arrete, { resteAFaire: e.resteAFaire, dureeRestante: e.dureeRestante, featuresLivreesPct: e.featuresLivreesPct ?? null })
   if (!r.ok) return err(validation(r.erreur === 'duree_invalide' ? 'dureeRestante' : 'resteAFaire', r.erreur))

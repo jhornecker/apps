@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { montantsInitiative, contexteMontants, Exercice, IniId, type CampagneId, type ExerciceId, type Result } from '@cadre/domaine'
 import { lireRoadmapVues, ParametragePortefeuillesMemoire, type EntreeRoadmapVues } from '../src/index.ts'
+import { exerciceCalcul } from '../src/requetes/tjm-exercice.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 // UX-E12-F03 : la Roadmap en lecture seule lit les dates des initiatives (aucune composition, aucun scénario).
 
 const EXE = 'EXE-2027' as ExerciceId
 const T1 = 'EXE-2027-T1' as CampagneId
-const PARAM = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }] })
+// UX-E34 : TJ interne de 1 000 € pour Digital et Data (venait de l'exercice), mêmes chiffres qu'avant la conversion.
+const PARAM = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', tjmInterne: 1000 }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data', tjmInterne: 1000 }] })
 const PARAM_EQ = new ParametragePortefeuillesMemoire({
   portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }],
   equipes: [{ code: 'socle', libelle: 'Socle', portefeuille: 'digital', personnes: 2 }, { code: 'securite', libelle: 'Sécurité', portefeuille: null, personnes: 1 }],
@@ -173,7 +175,7 @@ const jeuBudget = async (m: Monde, exercice: object = {}) =>
   m.poser(
     objets.exercice({
       enveloppe: 12_000_000, joursProductifsEtpAn: 240,
-      portefeuilles: [{ portefeuille: 'data', enveloppe: 3_000_000, tj: 1000 }, { portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000 }],
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 3_000_000 }, { portefeuille: 'digital', enveloppe: 6_000_000 }],
       campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }], ...exercice,
     }),
     ini('INI-001', 'digital', { demarrage: '2027-T1', dureeTrimestres: 2, statutBudget: 'qualifiee', sousEnveloppes: sous(600_000), campagneRetenue: T1, lots: [lot('INI-001', 1, { equipe: 'Socle' })] }),
@@ -218,7 +220,7 @@ describe('lireRoadmapVues avec Budget : un exercice', () => {
     const exercice = Exercice.parse((await m.index.lire(EXE)))
     const i = await m.index.lire(IniId.parse('INI-006'))
     if (i?.type !== 'initiative') throw new Error('initiative attendue')
-    const montants = montantsInitiative(i, contexteMontants(exercice, i.portefeuille))
+    const montants = montantsInitiative(i, contexteMontants(await exerciceCalcul({ portefeuilles: PARAM }, exercice), i.portefeuille, i.equipe))
     const l = v.bandes.flatMap((b) => b.lignes).find((x) => x.initiative === 'INI-006')
     expect(l?.debut).toBe(montants.debutEffectif)
   })

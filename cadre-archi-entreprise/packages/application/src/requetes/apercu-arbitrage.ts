@@ -4,6 +4,7 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { lireExerciceIndex } from './budget-initiative.ts'
+import { exerciceCalcul } from './tjm-exercice.ts'
 import type { DepsRequete } from './commun.ts'
 
 // Aperçu d'un geste d'arbitrage avant d'écrire (UX-E04-F06, V6-6) : les mêmes fonctions du domaine que les commandes, rendues en « avant / après ».
@@ -29,6 +30,6 @@ export const previsualiserArbitrage =
     const initiative = await deps.index.lire(lu.data.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: lu.data.id })
     const hypothese = HypotheseArbitrage.parse({ build: lu.data.build, coutTotal: lu.data.coutTotal, demarrage: lu.data.demarrage, dureeTrimestres: lu.data.dureeTrimestres })
-    const a = apercuArbitrage(initiative, contexteMontants(exercice.valeur, initiative.portefeuille), hypothese)
+    const a = apercuArbitrage(initiative, contexteMontants(await exerciceCalcul(deps, exercice.valeur), initiative.portefeuille, initiative.equipe), hypothese)
     return ok({ avant: etatArbitrageArrondi(a.avant), apres: etatArbitrageArrondi(a.apres), refus: a.refus })
   }

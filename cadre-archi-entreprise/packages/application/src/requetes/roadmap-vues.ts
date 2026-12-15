@@ -14,6 +14,7 @@ import { dependancesSurPlacements } from './dependances.ts'
 import { tousVisibles } from './commun.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { exerciceParDefaut } from './exercice.ts'
+import { exerciceCalculDepuis } from './tjm-exercice.ts'
 
 // Roadmap en lecture seule (UX-E12-F03, LLD UX-E12-L2 § 3.1) : une photo des dates posées en amont (campagne et fiches). Schémas zod, types dérivés.
 
@@ -180,11 +181,12 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   const exercices = budgetActif(deps) ? await tousVisibles(deps, 'exercice') : []
   const demande = lu.data.exercice === undefined ? undefined : exercices.find((e) => e.id === lu.data.exercice)
   if (budgetActif(deps) && lu.data.exercice !== undefined && demande === undefined) return err({ code: 'objet_introuvable', id: lu.data.exercice })
-  const exercice = demande ?? exerciceParDefaut(exercices)
+  const choisi = demande ?? exerciceParDefaut(exercices)
+  const exercice = choisi === undefined ? undefined : exerciceCalculDepuis(choisi, parametrage)
 
   const tous: readonly Perimetre[] = initiatives.map((i) => {
     if (exercice === undefined) return { i, situation: null, montant: null }
-    const m = montantsInitiative(i, contexteMontants(exercice, i.portefeuille))
+    const m = montantsInitiative(i, contexteMontants(exercice, i.portefeuille, i.equipe))
     return { i, situation: situationDansExercice(i, m, exercice.id), montant: Math.round(m.buildExercice) }
   })
   const dansLePerimetre = tous.filter((p) => p.situation === null || p.situation !== 'non_retenue' || nonRetenues)
@@ -193,7 +195,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   const ordre = exercice === undefined ? parametrage.portefeuilles.map((p) => p.code) : exercice.portefeuilles.map((p) => p.portefeuille)
   const debuts = dansLePerimetre.flatMap((p) => { const b = barreInitiative(p.i); return b === null ? [] : [b.debut] })
   const annee = exercice === undefined ? lu.data.annee ?? anneeDeDepart(debuts, deps.horloge.aujourdhui()) : exercice.annee
-  const trimestres = exercice === undefined ? fenetreDe(annee).trimestres : trimestresDeLHorizon(contexteMontants(exercice, null).trimestres[0])
+  const trimestres = exercice === undefined ? fenetreDe(annee).trimestres : trimestresDeLHorizon(contexteMontants(exercice, null, null).trimestres[0])
   const annees = exercice !== undefined ? [] : [...new Set([annee - 1, annee, annee + 1, annee + 2, ...debuts.map((d) => Number(d.slice(0, 4)))])].toSorted((a, b) => a - b)
 
   // Dépendances sur les dates des initiatives et des lots (mêmes placements que les barres) : un seul calcul pour les pastilles et le métro.

@@ -13,6 +13,7 @@ import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { lectureMontants } from './budget-initiative.ts'
+import { exerciceCalcul } from './tjm-exercice.ts'
 import { finSupportDe, type FinSupportLigne } from './fin-support.ts'
 import { auteursCites, idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
 
@@ -100,7 +101,7 @@ const calculesDe = async (deps: DepsFiche, i: Initiative, utilisateur: Utilisate
   if (!budgetActif(deps)) return {}
   const exercice = await exerciceParDefaut(deps)
   if (exercice === undefined) return {}
-  const { complements } = lectureMontants(deps, i, exercice, utilisateur)
+  const { complements } = lectureMontants(deps, i, await exerciceCalcul(deps, exercice), utilisateur)
   const chargeInterneJh = complements.chargeInterne.jh
   const tailles = capaciteActive(deps) ? (await deps.portefeuilles?.lire())?.parametrage.parametresCaf.taillesJh : undefined
   const taille = tailles === undefined ? null : tailleDepuisCharge(chargeInterneJh, tailles)

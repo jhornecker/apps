@@ -49,7 +49,7 @@ describe('exporterRoadmap : vision simple par le port RenduDocuments', () => {
   it('avec Budget : exercice, bandes par portefeuille avec leur libellé, situation de chaque ligne', async () => {
     const m = monde()
     await m.poser(
-      objets.exercice({ enveloppe: 12_000_000, portefeuilles: [{ portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000 }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
+      objets.exercice({ enveloppe: 12_000_000, portefeuilles: [{ portefeuille: 'digital', enveloppe: 6_000_000 }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
       ini('INI-001', 'digital', { demarrage: '2027-T1', statutBudget: 'qualifiee', sousEnveloppes: sous(600_000) }), ini('INI-002', 'inconnu', { demarrage: '2027-T2', statutBudget: 'qualifiee', sousEnveloppes: sous(100_000) }),
     )
     const r = await exporterRoadmap(avec(m, ['architecture', 'budget']))({ exercice: 'EXE-2027' as ExerciceId })

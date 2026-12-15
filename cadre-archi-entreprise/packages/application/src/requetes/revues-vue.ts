@@ -15,6 +15,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { joursEntre, tous, tousVisibles } from './commun.ts'
 import { exerciceParDefaut } from './exercice.ts'
+import { exerciceCalcul } from './tjm-exercice.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 
 // Vue des revues d'engagement d'une initiative (UX-E21-R4, LLD § 5.1, 8.3, 8.6 et 8.7) : tout est calculé par le serveur, le front n'écrit aucune règle. Les montants sont absents
@@ -146,7 +147,7 @@ export const perimetreVue = (i: Pick<Initiative, 'lots'>, p: PerimetreRevue): Pe
 export const syntheseLue = async (deps: DepsPortefeuilles, i: Initiative): Promise<{ readonly contexte: ContexteMontants | null; readonly synthese: SyntheseRevue }> => {
   if (!budgetActif(deps)) return { contexte: null, synthese: syntheseCourante(i, null) }
   const exercice = exerciceParDefaut(await tousVisibles(deps, 'exercice'))
-  const contexte = exercice === undefined ? null : contexteMontants(exercice, i.portefeuille)
+  const contexte = exercice === undefined ? null : contexteMontants(await exerciceCalcul(deps, exercice), i.portefeuille, i.equipe)
   return { contexte, synthese: syntheseCourante(i, contexte) }
 }
 

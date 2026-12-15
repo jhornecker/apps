@@ -10,6 +10,7 @@ import type { ValidationVue } from '../requetes/validation.ts'
 import type { CarteRevue } from './carte-revue.ts'
 import { exigerBudget } from '../extensions.ts'
 import { lectureMontants } from '../requetes/budget-initiative.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { lireEcartEquipes } from '../requetes/ecart-equipes.ts'
 import { voyantBudget } from '../requetes/exporter-slide-budget.ts'
 import { listerSynthesesCampagnes } from '../requetes/synthese-campagnes.ts'
@@ -138,7 +139,7 @@ const sectionBudget = async (deps: DepsPortefeuilles, initiative: Initiative, vu
   const exercice = exerciceParDefaut(await tousVisibles(deps, 'exercice'))
   const utilisateur = deps.identite.utilisateur()
   if (exercice === undefined || utilisateur === undefined) return INACCESSIBLE
-  const lu = lectureMontants(deps, initiative, exercice, utilisateur)
+  const lu = lectureMontants(deps, initiative, await exerciceCalcul(deps, exercice), utilisateur)
   const enveloppe = exercice.portefeuilles.find((p) => p.portefeuille === initiative.portefeuille)?.enveloppe ?? null
   const trimestres = lu.montants.trimestresExercice.slice(0, BORNES_PORTE_B.trimestres).map((t) => ({ ref: `budget.${t.trimestre}`, trimestre: t.trimestre, build: t.build, run: t.run, total: t.total }))
   const dontInitiative = lu.montants.trimestresExercice.reduce((s, t) => s + t.total, 0)
