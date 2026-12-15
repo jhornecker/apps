@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { OptionGesteApi } from '~/api/instances.types'
 import Pill from '~/components/socle/Pill.vue'
@@ -6,11 +7,17 @@ import TexteAvecIds from '~/components/socle/TexteAvecIds.vue'
 import { LIGNES_EFFET, texteCellule, type LigneEffet } from '~/utils/geste-decision'
 
 /**
- * Les options d'une décision, côte à côte (UX-E29-F02, PNG `fiche-decision`) : recommandée en vert léger, choisie en contour ambre, un clic sur une colonne la choisit.
+ * Les options d'une décision, côte à côte (UX-E29-F02, PNG `fiche-decision`) : la colonne choisie (un clic) est en vert léger avec un point plein, sans cadre ; la recommandée porte sa pastille.
  * Les effets sont calculés par le serveur ; ici on ne fait que les mettre en mots. Une option dont l'effet n'est pas calculable (`ignore`) reste en texte seul.
  */
-const props = defineProps<{ options: readonly OptionGesteApi[]; autres: readonly OptionGesteApi[]; choisie: string | null; figee: boolean; aujourdhui: Readonly<Partial<Record<LigneEffet, string>>> }>()
-const emit = defineEmits<{ choisir: [id: string] }>()
+const props = defineProps<{
+  options: readonly OptionGesteApi[]; autres: readonly OptionGesteApi[]; choisie: string | null; figee: boolean; aujourdhui: Readonly<Partial<Record<LigneEffet, string>>>
+  /** Fiche décision unique : ✕ pour retirer une option (jamais sous deux options) et « + Ajouter une option ». */ modifiable?: boolean
+}>()
+const emit = defineEmits<{ choisir: [id: string]; retirer: [id: string]; ajouter: [] }>()
+const retirable = computed(() => props.modifiable === true && !props.figee && props.options.length > 2)
+/** Lignes calculées par Cadre (pastille « Cadre ») ; « Ce qu'on accepte » est saisi. */
+const calculee = (l: LigneEffet): boolean => l !== 'accepte'
 const { t } = useI18n()
 const choisir = (o: OptionGesteApi): void => { if (!props.figee) emit('choisir', o.id) }
 const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: string | null; ton: string } | null => {
@@ -76,10 +83,39 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
                   :libelle="t('geste_decision.options.recommandee')"
                 />
               </button>
+              <button
+                v-if="retirable"
+                type="button"
+                class="croix"
+                :aria-label="t('geste_decision.options.retirer', { option: o.titre })"
+                :data-testid="`retirer-${o.id}`"
+                @click="emit('retirer', o.id)"
+              >
+                {{ t('geste_decision.symbole.croix') }}
+              </button>
             </th>
           </tr>
         </thead>
         <tbody>
+          <tr v-if="options.some((o) => o.resume !== '')">
+            <th
+              scope="row"
+              class="etiquette"
+            >
+              {{ t('geste_decision.options.phrase') }}
+            </th>
+            <td class="auj">
+              {{ t('geste_decision.options.vide') }}
+            </td>
+            <td
+              v-for="o in options"
+              :key="o.id"
+              class="o"
+              :class="{ choisie: choisie === o.id }"
+            >
+              {{ o.resume === '' ? t('geste_decision.options.vide') : o.resume }}
+            </td>
+          </tr>
           <tr
             v-for="l in LIGNES_EFFET"
             :key="l"
@@ -89,6 +125,11 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
               class="etiquette"
             >
               {{ t(`geste_decision.options.ligne.${l}`) }}
+              <Pill
+                v-if="calculee(l)"
+                couleur="brouillon"
+                :libelle="t('geste_decision.options.cadre')"
+              />
             </th>
             <td class="auj">
               {{ aujourdhui[l] ?? t('geste_decision.options.vide') }}
@@ -115,6 +156,20 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
       </table>
     </div>
     <p
+      v-if="modifiable && !figee"
+      class="aide ajout"
+    >
+      <button
+        type="button"
+        class="lien"
+        data-testid="ajouter-option"
+        @click="emit('ajouter')"
+      >
+        {{ t('geste_decision.options.ajouter') }}
+      </button>
+      {{ t('geste_decision.options.retirer_aide') }}
+    </p>
+    <p
       v-if="autres.length > 0"
       class="aide autres"
     >
@@ -133,15 +188,17 @@ h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .cmp th, .cmp td { padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bordure); font-weight: 400; }
 .etiquette { width: 11rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .auj { width: 10rem; color: var(--texte-secondaire); }
-.o.reco { background: color-mix(in srgb, var(--statut-conforme) 9%, var(--surface)); }
-.o.choisie { border-left: 2px solid var(--statut-attente); border-right: 2px solid var(--statut-attente); }
-thead .o.choisie { border-top: 2px solid var(--statut-attente); border-radius: 6px 6px 0 0; }
-tbody tr:last-child .o.choisie { border-bottom: 2px solid var(--statut-attente); }
+.o.choisie { background: color-mix(in srgb, var(--statut-conforme) 9%, var(--surface)); }
+.croix { all: unset; cursor: pointer; margin-left: 0.4rem; padding: 0 0.35rem; color: var(--texte-secondaire); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font-size: 0.8125rem; }
+.croix:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.lien { all: unset; cursor: pointer; color: var(--couleur-accent); }
+.lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.ajout { margin: 0.6rem 0 0; }
 .choix { all: unset; display: flex; gap: 0.5rem; align-items: flex-start; cursor: pointer; font-weight: 600; width: 100%; }
 .choix:disabled { cursor: default; }
 .choix:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .rond { flex: none; width: 0.9rem; height: 0.9rem; margin-top: 0.2rem; border: 2px solid var(--texte-secondaire); border-radius: 50%; }
-.rond.plein { border-color: var(--statut-attente); background: radial-gradient(var(--statut-attente) 45%, transparent 50%); }
+.rond.plein { border-color: var(--statut-conforme); background: radial-gradient(var(--statut-conforme) 45%, transparent 50%); }
 .calcule { display: block; font-size: 0.8125rem; color: var(--texte-secondaire); background: color-mix(in srgb, var(--texte-secondaire) 9%, var(--surface)); border-radius: 4px; padding: 0 0.3rem; margin-top: 0.15rem; width: fit-content; }
 .ton-bien { color: var(--statut-conforme); }
 .ton-mal { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }

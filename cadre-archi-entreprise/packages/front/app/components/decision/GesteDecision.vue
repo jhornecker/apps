@@ -5,8 +5,15 @@ import BandeauDecision from './BandeauDecision.vue'
 import FriseOption from './FriseOption.vue'
 import OptionsCoteACote from './OptionsCoteACote.vue'
 import RendreDecision from './RendreDecision.vue'
+import AvancementDecision from './AvancementDecision.vue'
+import InitialiserDecision from './InitialiserDecision.vue'
+import ElementsARecueillir from './ElementsARecueillir.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useApiRevues } from '~/api/revues'
+import type { EntreeOptionApi } from '~/api/revues.types'
+import { useEnvoi } from '~/composables/useEnvoi'
 import { useApiInstances } from '~/api/instances'
-import type { GesteDecisionApi } from '~/api/instances.types'
+import type { GesteDecisionApi, OptionGesteApi } from '~/api/instances.types'
 import { useApiObjets } from '~/api/objets'
 import { useTitresObjets } from '~/composables/useTitresObjets'
 import { friseDe, type LigneEffet } from '~/utils/geste-decision'
@@ -21,6 +28,9 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const api = useApiInstances()
 const apiObjets = useApiObjets()
+const apiRevues = useApiRevues()
+const { erreur: erreurOptions, executer: executerOptions } = useEnvoi({ generique: 'geste_decision.options.erreur' })
+const adr = computed(() => props.fiche.brut['typeDecision'] === 'adr')
 
 const geste = ref<GesteDecisionApi | null>(null)
 const erreurLecture = ref(false)
@@ -77,6 +87,32 @@ const peutRendre = computed(() => geste.value?.peutRendre.permis === true)
 const auNomDuDecideur = computed(() => geste.value?.peutRendre.auNomDuDecideur === true)
 const avis = computed(() => (Array.isArray(props.fiche.brut['commentaires']) ? (props.fiche.brut['commentaires'] as { texte?: string; auteur?: unknown }[]) : []).filter((c) => typeof c.texte === 'string'))
 const rendue = async (): Promise<void> => { await recharger(); emit('change') }
+
+// --- Options : ✕ retire (annulable, jamais sous deux options), « + Ajouter une option » (écrit par `definirOptionsDecision`, la liste entière) ---
+const entree = (o: OptionGesteApi): EntreeOptionApi => ({ id: o.id, titre: o.titre, resume: o.resume, recommandee: o.recommandee, effet: o.effet, accepte: o.accepte, origine: o.origine })
+const retiree = ref<{ titre: string; avant: EntreeOptionApi[] } | null>(null)
+const ecrireOptions = async (liste: EntreeOptionApi[]): Promise<boolean> => {
+  const ok = await executerOptions(() => apiRevues.definirOptionsDecision({ decision: props.fiche.id, options: liste }))
+  if (ok) { await recharger(); choisirParDefaut(); emit('change') }
+  return ok
+}
+const retirerOption = async (id: string): Promise<void> => {
+  const o = toutes.value.find((x) => x.id === id)
+  if (o === undefined || toutes.value.length <= 2) return
+  const avant = toutes.value.map(entree)
+  if (await ecrireOptions(avant.filter((x) => x.id !== id))) retiree.value = { titre: o.titre, avant }
+}
+const annulerRetrait = async (): Promise<void> => {
+  const r = retiree.value
+  if (r !== null && await ecrireOptions(r.avant)) retiree.value = null
+}
+const ajoutOuvert = ref(false)
+const nouvelleOption = ref('')
+const ajouterOption = async (): Promise<void> => {
+  const titre = nouvelleOption.value.trim()
+  if (titre === '') return
+  if (await ecrireOptions([...toutes.value.map(entree), { titre, origine: 'personne' }])) { nouvelleOption.value = ''; ajoutOuvert.value = false; retiree.value = null }
+}
 </script>
 
 <template>
@@ -90,27 +126,79 @@ const rendue = async (): Promise<void> => { await recharger(); emit('change') }
       :titre="titre"
       :date-seance="seance === undefined ? undefined : dates[seance]"
     />
-    <section
-      v-if="aRendre && savoir"
-      class="savoir"
-      data-testid="a-savoir"
-    >
-      <h2>{{ t('geste_decision.savoir.titre') }}</h2>
-      <p>{{ savoir }}</p>
-    </section>
+    <AvancementDecision
+      :dossier="geste?.dossier ?? null"
+      :figee="!aRendre"
+    />
+    <InitialiserDecision
+      v-if="aRendre"
+      @saisir="ajoutOuvert = true"
+    />
     <OptionsCoteACote
       :options="listes.principales"
       :autres="listes.autres"
       :choisie="choisie"
       :aujourdhui="aujourdhui"
       :figee="!aRendre"
+      modifiable
       @choisir="choisie = $event"
+      @retirer="retirerOption"
+      @ajouter="ajoutOuvert = true"
     />
-    <div
-      v-if="option"
-      class="deux"
+    <form
+      v-if="ajoutOuvert && aRendre"
+      class="carte ajout"
+      data-testid="ajout-option"
+      @submit.prevent="ajouterOption"
     >
-      <section class="carte">
+      <label>
+        <span class="aide">{{ t('geste_decision.options.nouvelle') }}</span>
+        <input
+          v-model="nouvelleOption"
+          type="text"
+          class="champ"
+          data-testid="nouvelle-option"
+        >
+      </label>
+      <button
+        type="submit"
+        :disabled="nouvelleOption.trim() === ''"
+      >
+        {{ t('geste_decision.options.ajouter_bouton') }}
+      </button>
+      <button
+        type="button"
+        @click="ajoutOuvert = false"
+      >
+        {{ t('geste_decision.options.annuler') }}
+      </button>
+    </form>
+    <p
+      v-if="retiree"
+      class="aide"
+      role="status"
+      data-testid="option-retiree"
+    >
+      {{ t('geste_decision.options.retiree', { option: retiree.titre }) }}
+      <button
+        type="button"
+        class="lien"
+        @click="annulerRetrait"
+      >
+        {{ t('geste_decision.options.annuler_retrait') }}
+      </button>
+    </p>
+    <MessageErreur :message="erreurOptions" />
+    <div class="deux">
+      <ElementsARecueillir
+        :dossier="geste?.dossier ?? null"
+        :n-options="toutes.length"
+        :avec-document="geste?.document != null"
+      />
+      <section
+        v-if="option?.effet"
+        class="carte"
+      >
         <h2>{{ t('geste_decision.frise.titre') }}</h2>
         <FriseOption
           :frise="frise"
@@ -163,15 +251,32 @@ const rendue = async (): Promise<void> => { await recharger(); emit('change') }
       :empreintes="geste?.empreintes ?? {}"
       :seance="seance"
       :seance-validee="seanceValidee"
+      :adr="adr"
       @rendue="rendue"
       @retiree="emit('change')"
     />
+    <section
+      v-if="savoir"
+      class="carte"
+      data-testid="a-savoir"
+    >
+      <h2>{{ t('geste_decision.savoir.titre') }}</h2>
+      <p class="plain">
+        {{ savoir }}
+      </p>
+    </section>
   </div>
 </template>
 
 <style scoped>
 .geste { display: grid; gap: 1rem; }
-.savoir { padding: 0.7rem 1rem; border: 1px solid var(--statut-ecart); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
+.savoir { padding: 0.7rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.plain { margin: 0; }
+.ajout { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; }
+.ajout label { flex: 1 1 20rem; display: grid; gap: 0.2rem; }
+.champ { display: block; width: 100%; padding: 0.4rem 0.6rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; color: var(--texte); }
+.lien { all: unset; cursor: pointer; color: var(--couleur-accent); }
+button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .savoir h2 { margin: 0 0 0.3rem; font-size: 1rem; }
 .savoir p { margin: 0; }
 .deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }

@@ -33,16 +33,9 @@ const detail = (o: OptionRevueApi): string => {
   const reste = o.horsDemande.length === 0 ? '' : t('revue.decision.repasse', { lots: listeDe(codesLots(o.horsDemande), locale.value) }, o.horsDemande.length)
   return [chiffres, reste].filter((x) => x !== '').join(', ')
 }
-/** Rappel en lecture seule au moment de choisir : ce qui est déjà validé et ce qui avait été macro chiffré ; la demande se saisit dans le scénario. */
-const rappel = computed(() => {
-  const avant = props.vue.volet?.avant ?? props.vue.revue.voletBudget?.avant ?? null
-  const macro = props.vue.revue.demandeProposee?.total ?? null
-  const deja = formaterMontantK(avant?.montant ?? 0)
-  if (macro === null || macro.montant === null) return t('revue.decision.rappel_sans_macro', { deja })
-  const duree = macro.dureeTrimestres === null ? '' : t('revue.budget.trimestres', { n: macro.dureeTrimestres }, macro.dureeTrimestres)
-  return t('revue.decision.rappel', { deja, macro: formaterMontantK(macro.montant), duree })
-})
 const numero = (o: OptionRevueApi): string => o.id.slice(1)
+/** Titre sans le préfixe « Option 1 : » que certaines propositions portent déjà (évite « Option 2 · Option 1 : … »). */
+const titreNet = (o: OptionRevueApi): string => o.titre.replace(/^\s*option\s*\d+\s*[:·\-–]\s*/i, '')
 
 const sauvegarder = (options: readonly EntreeOptionApi[]): Promise<boolean> => executer(async () => {
   await api.definirOptionsDecision({ decision: props.vue.decision.id, options })
@@ -50,6 +43,16 @@ const sauvegarder = (options: readonly EntreeOptionApi[]): Promise<boolean> => e
 })
 /** Liste actuelle, renvoyée telle quelle (identifiants gardés) ; `O1`, la demande du projet, n'a pas de demande propre. */
 const liste = (): EntreeOptionApi[] => entreesDesOptions(props.vue.options)
+/** ✕ : retire le scénario (jamais « Demande du projet », `O1`) ; sur une porte on peut les retirer tous (porte sans scénario = Go ou No-go). Annulable. */
+const retiree = ref<{ titre: string; avant: EntreeOptionApi[] } | null>(null)
+const retirer = async (o: OptionRevueApi): Promise<void> => {
+  const avant = liste()
+  if (await sauvegarder(avant.filter((x) => x.id !== o.id))) retiree.value = { titre: titreNet(o), avant }
+}
+const annulerRetrait = async (): Promise<void> => {
+  const r = retiree.value
+  if (r !== null && await sauvegarder(r.avant)) retiree.value = null
+}
 const recommander = (o: OptionRevueApi): Promise<boolean> => sauvegarder(liste().map((x) => ({ ...x, recommandee: x.id === o.id })))
 
 // --- Nouvelle option ---
@@ -144,16 +147,19 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             />
           </button>
           <button
-            v-if="peutOptions && !o.recommandee"
+            v-if="peutOptions && o.id !== 'O1'"
             type="button"
-            class="petit"
+            class="petit croix"
             :disabled="envoi"
-            @click="recommander(o)"
+            :aria-label="t('revue.decision.retirer_option', { option: titreNet(o) })"
+            :title="t('revue.decision.retirer_option', { option: titreNet(o) })"
+            :data-testid="`retirer-${o.id}`"
+            @click="retirer(o)"
           >
-            {{ t('revue.decision.recommander') }}
+            {{ t('geste_decision.symbole.croix') }}
           </button>
         </span>
-        <strong>{{ t('revue.decision.option', { n: numero(o), titre: o.titre }) }}</strong>
+        <strong>{{ t('revue.decision.option', { n: numero(o), titre: titreNet(o) }) }}</strong>
         <span
           v-if="o.etat === 'proposee' && o.recommandee"
           class="pastille-bleue"
@@ -167,14 +173,34 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
           class="pastille-grise"
         >{{ t('revue.decision.ecartee') }}</span>
         <br>
-        <span
-          class="rappel"
-          data-testid="rappel-chiffrage"
-        >{{ rappel }}</span>
-        <br>
         <span class="detail">{{ detail(o) }}<template v-if="o.resume && detail(o)"> · </template>{{ o.resume }}</span>
+        <br>
+        <button
+          v-if="peutOptions && !o.recommandee && o.etat === 'proposee'"
+          type="button"
+          class="petit"
+          :disabled="envoi"
+          @click="recommander(o)"
+        >
+          {{ t('revue.decision.recommander') }}
+        </button>
       </li>
     </ul>
+    <p
+      v-if="retiree"
+      class="detail"
+      role="status"
+      data-testid="option-retiree"
+    >
+      {{ t('revue.decision.option_retiree', { option: retiree.titre }) }}
+      <button
+        type="button"
+        class="petit"
+        @click="annulerRetrait"
+      >
+        {{ t('action.annuler') }}
+      </button>
+    </p>
     <template v-if="peutOptions">
       <p class="ajout">
         <button
@@ -345,14 +371,14 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
 </template>
 
 <style scoped>
-.rappel { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .bloc { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .bloc p { margin: 0; }
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .detail, .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
 .options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.6rem; }
 .option { min-width: 0; overflow-wrap: anywhere; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.option--reco, .option--retenue { border-color: var(--couleur-accent); }
+.option--reco { background: color-mix(in srgb, var(--statut-conforme) 9%, var(--surface)); }
+.option--retenue { border-color: var(--couleur-accent); }
 .actions-option { float: right; display: flex; gap: 0.35rem; margin-left: 0.5rem; }
 .crayon::before { content: "\270E"; }
 .detail { white-space: pre-line; }
@@ -376,6 +402,7 @@ h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .actions { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button.petit { padding: 0.1rem 0.5rem; font-size: 0.8125rem; }
+button.croix { color: var(--texte-secondaire); }
 button.principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
 input[type='text'], input[type='url'], select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input.court { width: 8rem; }

@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FenetreEchange, { type BilanEchange, type EnvoiEchange } from '~/components/assistant/FenetreEchange.vue'
 import PropositionsScenarios from '~/components/fiches/PropositionsScenarios.vue'
-import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import MenuChoix from '~/components/socle/MenuChoix.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Pill from '~/components/socle/Pill.vue'
@@ -95,17 +94,13 @@ const ecrire = async (retenus: ScenarioProposeApi[]): Promise<void> => {
   }
 }
 
-/** « Proposer » : brouillon → soumise. Le geste est servi (état, rôle, texte de la décision) ; refusé, il reste affiché, grisé, avec sa raison. */
-const peutProposer = computed(() => geste.value?.proposer ?? { permis: false, raison: 'etat' as const })
-const propose = ref(false)
-const proposer = async (): Promise<void> => {
-  if (await executer(() => apiInstances.soumettreDecision({ id: props.vue.decision.id }))) {
-    propose.value = true
-    await relire()
-  }
+/** « Déposer » met la zone de dépôt du PPTX en vue ; « Lier » mène au document de la décision, sous les options. */
+const versDossier = (choix: string): void => {
+  const cible = choix === 'deposer' ? '[data-testid="initialiser-dossier"] .zone' : '[data-testid="options-decision"] .document'
+  document.querySelector(cible)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
+const nomPresente = computed(() => { const d = geste.value?.document; return d?.nature === 'fichier' ? d.nom : d?.nature === 'lien' ? d.libelle : props.vue.document?.format ?? '' })
 const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? props.vue.document.url : null))
-const nomFichier = computed(() => { const d = geste.value?.document; return d?.nature === 'fichier' ? d.nom : null })
 </script>
 
 <template>
@@ -122,6 +117,31 @@ const nomFichier = computed(() => { const d = geste.value?.document; return d?.n
         :aria-label="t('revue.dossier_decision.avancement', { n: pourcent })"
       />
       <span class="note">{{ t('revue.dossier_decision.init.reperes', { scenarios: vue.options.length, presents: presentsAttendus.presents, total: presentsAttendus.attendus }) }}</span>
+      <span class="dossier-presente">
+        <a
+          v-if="vue.document && lienDocument"
+          class="bouton"
+          :href="lienDocument"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="dossier-presente"
+        >{{ t('revue.dossier_decision.init.ouvrir_presente', { nom: nomPresente }) }}</a>
+        <a
+          v-else-if="vue.document"
+          class="bouton"
+          :href="urlDossierPresente({ decision: vue.decision.id })"
+          download
+          data-testid="dossier-presente"
+        >{{ t('revue.dossier_decision.init.ouvrir_presente', { nom: nomPresente }) }}</a>
+        <MenuChoix
+          v-else-if="!rendue"
+          :libelle="t('revue.dossier_decision.init.presente_deposer')"
+          :choix="[{ valeur: 'deposer', libelle: t('revue.dossier_decision.init.deposer_pptx') }, { valeur: 'lier', libelle: t('revue.dossier_decision.init.lier') }]"
+          :vide="''"
+          data-testid="dossier-presente"
+          @choisir="versDossier"
+        />
+      </span>
       <div
         v-if="!rendue && courante !== null && vue.revue.gestes.changerSeance.permis"
         class="replanif"
@@ -204,62 +224,6 @@ const nomFichier = computed(() => { const d = geste.value?.document; return d?.n
       @ignorer="proposition = null"
     />
 
-    <div class="bloc">
-      <h3>{{ t('revue.dossier_decision.init.presente') }}</h3>
-      <p v-if="vue.document">
-        <strong>{{ vue.document.format }}</strong>
-        <template v-if="vue.document.nature === 'lien'">
-          · {{ vue.document.libelle }}
-        </template>
-        <template v-else-if="nomFichier">
-          · {{ nomFichier }}
-        </template>
-        · {{ t('revue.dossier_decision.init.depose', { par: vue.document.par, le: formaterDate(vue.document.le) }) }}
-        <a
-          v-if="lienDocument"
-          class="bouton"
-          :href="lienDocument"
-          target="_blank"
-          rel="noopener noreferrer"
-        >{{ t('revue.dossier_decision.telecharger') }}</a>
-        <a
-          v-else
-          class="bouton"
-          :href="urlDossierPresente({ decision: vue.decision.id })"
-          download
-        >{{ t('revue.dossier_decision.telecharger') }}</a>
-      </p>
-      <p
-        v-else
-        class="note"
-      >
-        {{ t('revue.dossier_decision.init.aucun') }}
-      </p>
-      <p class="note">
-        {{ t('revue.dossier_decision.init.reste_attache') }}
-      </p>
-    </div>
-
-    <p
-      v-if="!rendue"
-      class="proposer"
-    >
-      <BoutonGeste
-        :geste="peutProposer"
-        :libelle="t('revue.dossier_decision.init.proposer_decision')"
-        :occupe="envoi"
-        principal
-        data-testid="proposer-decision"
-        @clic="proposer"
-      />
-      <span class="note">{{ t('revue.dossier_decision.init.au_fil_de_leau') }}</span>
-      <span
-        v-if="propose"
-        class="note"
-        role="status"
-      >{{ t('revue.dossier_decision.init.proposee') }}</span>
-    </p>
-
     <FenetreEchange
       v-if="assistant"
       :titre="t('revue.dossier_decision.init.assistant')"
@@ -280,7 +244,8 @@ progress { width: 14rem; height: 0.55rem; accent-color: var(--couleur-accent); }
 .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
 .zone { border: 2px dashed var(--bordure); border-radius: var(--rayon); padding: 0.6rem 0.8rem; display: grid; gap: 0.4rem; align-content: start; }
 .replanif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-left: auto; }
-.proposer { display: flex; align-items: center; gap: 0.75rem; margin: 0; }
+.dossier-presente { margin-left: auto; }
+.dossier-presente + .replanif { margin-left: 0; }
 .note { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0; }
 .bouton, button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; text-decoration: none; justify-self: start; margin-left: 0.5rem; }
 button { margin-left: 0; }

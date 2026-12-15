@@ -46,7 +46,10 @@ const calendrier = computed(() => {
 const decisionArbitrage = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'arbitrage')
 const decisionPorte = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && props.decisionRevue != null)
 /** Porte ou arbitrage : même fiche refondue (sans attributs, arbre ni jurisprudence génériques). */
-const decisionRefondue = computed(() => decisionPorte.value || decisionArbitrage.value)
+const decisionAdr = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'adr')
+/** Fiche décision unique (PNG `fiche-adr`, `fiche-arbitrage`) : l'ADR et l'arbitrage partagent le même geste de décision. */
+const decisionGeste = computed(() => decisionArbitrage.value || decisionAdr.value)
+const decisionRefondue = computed(() => decisionPorte.value || decisionGeste.value)
 const attributsInitiative = computed(() => {
   const gardes = props.fiche.attributs.filter((a) => !(RETIRES_INITIATIVE as readonly string[]).includes(a.cle))
   const lignes = gardes.map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), texte: formater(a), annuaire: a.cle === 'porteur' && typeof a.valeur === 'string' && props.fiche.noms?.[a.valeur] !== undefined, nom: a.cle === 'porteur' ? nomAffiche(props.fiche.noms, typeof a.valeur === 'string' ? a.valeur : null) : null }))
@@ -114,7 +117,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :empreinte="fiche.empreinte ?? undefined"
     />
     <GesteDecision
-      v-if="!edition && decisionArbitrage && fiche.brut['arbitrage']"
+      v-if="!edition && decisionGeste"
       :fiche="fiche"
       @change="emit('change')"
     />
@@ -127,7 +130,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :fiche="fiche"
     />
     <CeQueToucheArbitrage
-      v-if="!edition && decisionArbitrage"
+      v-if="!edition && decisionGeste"
       :fiche="fiche"
     />
     <DifferentielArbitrage
