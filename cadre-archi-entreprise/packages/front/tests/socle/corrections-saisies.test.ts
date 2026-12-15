@@ -65,3 +65,15 @@ describe('pluriel des trimestres', () => {
     expect(t.t('fiche.planning_budget.n_trimestres', { n: 3 }, 3)).toBe('3 trimestres')
   })
 })
+
+describe('verdict : l\'explication d\'un « non conforme » part avec la saisie', () => {
+  it('envoie l\'explication pour moyennement/non conforme seulement, et son changement seul suffit', async () => {
+    const { saisieAdequationDe } = await import('~/composables/useAdequationBrouillon')
+    const base = { criticite: 'haute', utilisateurs: '', criteres: {}, verdicts: { 'REG-A-01': 'non_conforme', 'REG-A-02': 'conforme' }, raisons: {}, explications: { 'REG-A-01': '', 'REG-A-02': '' }, familles: {}, globale: { note: '', motif: '' }, retenue: '', motifRetenue: '', avis: '' } as never
+    const apres = JSON.parse(JSON.stringify(base)) as { explications: Record<string, string> }
+    apres.explications['REG-A-01'] = 'Échange par fichier plat'
+    apres.explications['REG-A-02'] = 'ignorée'
+    const s = saisieAdequationDe(apres as never, base, 'technique')
+    expect(s.verdicts).toEqual([{ regle: 'REG-A-01', niveau: 'non_conforme', explication: 'Échange par fichier plat' }])
+  })
+})

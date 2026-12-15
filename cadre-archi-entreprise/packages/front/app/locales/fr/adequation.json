@@ -13,6 +13,7 @@
     "moyennement_conforme_court": "Moyennement",
     "non_applicable": "N/A",
     "raison_na": "Raison (obligatoire)",
+    "explication": "Pourquoi ce niveau ? (facultatif)",
     "non_renseigne": "non renseigné"
   },
   "avis": {
@@ -48,7 +49,10 @@
     "mineure": "Mineure",
     "moyenne": "Moyenne",
     "majeure": "Majeure",
-    "ouvrir": "Ouvrir les non-conformités ({n})"
+    "ouvrir": "Ouvrir les non-conformités ({n})",
+    "ouvertes": "{n} non-conformité ouverte | {n} non-conformités ouvertes",
+    "gravite_retenue": "gravité {gravite}",
+    "sujet": "{n} non-conformité à ouvrir : même gravité, responsable et échéance pour chacune. | {n} non-conformités à ouvrir : même gravité, responsable et échéance pour chacune."
   },
   "synthese": {
     "poids": "Poids et état",

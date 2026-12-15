@@ -200,7 +200,7 @@
     "graphe_valide": "Le graphe est validé : il ne se modifie plus.",
     "graphe_non_valide": "Validez d'abord le graphe.",
     "issue_incoherente": "L'issue de la contradiction est incomplète ou incohérente.",
-    "verdict_incoherent": "Le verdict est incomplet : gravité pour un écart, raison pour une règle non applicable.",
+    "verdict_incoherent": "Le verdict est incomplet : une règle non applicable demande sa raison.",
     "nc_creee": "La non-conformité de ce verdict est déjà créée : son statut ne change plus.",
     "aucune_nc_a_creer": "Aucun écart sans non-conformité.",
     "aucun_point": "Aucun point à trancher ni écart : rien à porter en revue.",

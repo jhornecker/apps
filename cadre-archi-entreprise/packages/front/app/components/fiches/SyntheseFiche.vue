@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ApplicationsDeLEnjeu from '~/components/fiches/ApplicationsDeLEnjeu.vue'
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
@@ -242,6 +243,10 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :section="s"
       :id-objet="fiche.id"
       @change="emit('change')"
+    />
+    <ApplicationsDeLEnjeu
+      v-if="!edition && fiche.type === 'enjeu'"
+      :fiche="fiche"
     />
     <BlocJurisprudence
       v-if="!edition && !decisionRefondue && (fiche.type === 'regle' || fiche.type === 'decision')"

@@ -1,11 +1,18 @@
-import { AppId, err, GraviteNc, ok, RegId, type Application, type Nc, type Result } from '@cadre/domaine'
+import { AppId, DateIso, err, GraviteNc, ok, PersonneDesignee, RegId, type Application, type Nc, type Result } from '@cadre/domaine'
 import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { charger, creerAvecId, enEcriture, enregistrer, noteAction, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 // Non-conformités depuis les verdicts de l'application (UX-E19-F03, LLD docs/lld/UX-E19.md § 3.1) : la gravité se choisit à l'ouverture.
 
-export type EntreeOuvrirNcDepuisVerdict = { id: string; gravite: string; regles?: readonly string[] | undefined }
+export type EntreeOuvrirNcDepuisVerdict = {
+  id: string
+  gravite: string
+  regles?: readonly string[] | undefined
+  /** Responsable et échéance posés d'emblée sur chaque NC ouverte : la fenêtre d'ouverture les demande, plus de retour par « Modifier ». */
+  responsable?: PersonneDesignee | null | undefined
+  echeance?: string | null | undefined
+}
 export type SortieOuvrirNcDepuisVerdict = { application: Application; nc: Nc[] }
 
 const TITRE_MAX = 200
@@ -33,6 +40,10 @@ export const ouvrirNcDepuisVerdict =
     const gravite = GraviteNc.safeParse(entree.gravite)
     if (!gravite.success) return err(validation('gravite', 'valeur_invalide'))
     if (!extensionsActives(deps).includes('architecture')) return err({ code: 'extension_inactive', extension: 'architecture' })
+    const echeance = entree.echeance === undefined || entree.echeance === null ? null : DateIso.safeParse(entree.echeance)
+    if (echeance !== null && !echeance.success) return err(validation('echeance', 'valeur_invalide'))
+    const responsable = entree.responsable === undefined || entree.responsable === null ? null : PersonneDesignee.safeParse(entree.responsable)
+    if (responsable !== null && !responsable.success) return err(validation('responsable', 'valeur_invalide'))
     for (const [i, r] of (entree.regles ?? []).entries()) if (!RegId.safeParse(r).success) return err(validation(`regles.${i}`, 'regle_inconnue'))
     return enEcriture(async () => {
       const lu = await charger(deps.depot, entree.id, 'application')
@@ -48,7 +59,8 @@ export const ouvrirNcDepuisVerdict =
         const titreRegle = regle.ok ? regle.valeur.titre : v.regle
         const id = await prochainId(deps.depot, 'nc')
         const ecrit = await creerAvecId(deps, id, {
-          id, type: 'nc', statut: 'ouverte', titre: `${v.regle} · ${titreRegle}`.slice(0, TITRE_MAX), gravite: gravite.data, source: 'notation',
+          id, type: 'nc', statut: 'ouverte', titre: `${titreRegle} (${courante.titre})`.slice(0, TITRE_MAX), gravite: gravite.data, source: 'notation',
+          ...(responsable === null ? {} : { responsable: responsable.data }), ...(echeance === null ? {} : { echeance: echeance.data }),
           corps: corpsNc(courante, v), liens: [{ type: 'viole', cible: v.regle }, { type: 'concerne', cible: courante.id }], creeLe: le, creePar: par,
         }, par)
         if (!ecrit.ok) return ecrit

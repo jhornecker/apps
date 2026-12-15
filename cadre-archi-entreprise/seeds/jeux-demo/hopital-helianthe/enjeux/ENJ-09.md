@@ -9,7 +9,7 @@ indicateur: null
 horizon: 2028
 resultats_cles:
   - id: KR-1
-    libelle: Applications sur un hébergement qualifié
+    libelle: Applications chez un hébergeur certifié HDS
     mode: calcule
     unite: pourcentage
     depart: null
@@ -18,7 +18,7 @@ resultats_cles:
     echeance: null
     calcul:
       code: part_applications_etiquette
-      etiquette: cloud
+      etiquette: "Hébergement : HDS"
     mis_a_jour_le: 2026-11-30
 titre: Migrer le parc vers des services hébergés HDS
 tags: []

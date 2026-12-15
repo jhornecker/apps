@@ -15,7 +15,7 @@ import BoutonGeste from '~/components/notation/BoutonGeste.vue'
  * Formulaire d'une commande décrite par configuration, dans un `Dialogue` (focus piégé, Échap). Il fabrique le
  * corps, appelle la commande par le BFF et rend le résultat à l'appelant ; la validation qui fait foi est côté serveur.
  */
-const props = defineProps<{ action: ActionConfig; idObjet?: string; /** Noms d'annuaire déjà servis (fiche) : une personne désignée s'affiche par son nom. */ noms?: NomsApi | undefined }>()
+const props = defineProps<{ action: ActionConfig; idObjet?: string; /** Noms d'annuaire déjà servis (fiche) : une personne désignée s'affiche par son nom. */ noms?: NomsApi | undefined; /** Ce que le formulaire concerne (« CAP-04 · Échanger… ») : rappelé en tête, pour ne pas oublier l'objet choisi avant. */ sujet?: string | undefined }>()
 const emit = defineEmits<{ fait: [resultat: unknown]; ferme: [] }>()
 const { t, te } = useI18n()
 const api = useApiObjets()
@@ -108,6 +108,13 @@ const valider = async (): Promise<void> => {
     @ferme="emit('ferme')"
     @soumet="valider"
   >
+    <p
+      v-if="sujet !== undefined && sujet !== ''"
+      class="sujet"
+      data-testid="sujet-formulaire"
+    >
+      {{ sujet }}
+    </p>
     <div
       v-for="c in action.champs.filter((x) => champVisible(x, saisie as Saisie))"
       :key="c.cle"
@@ -236,6 +243,7 @@ const valider = async (): Promise<void> => {
 <style scoped>
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
+.sujet { margin: 0 0 0.8rem; font-weight: 600; }
 .aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input.verrouille { background: var(--surface-douce); color: var(--texte); cursor: default; }

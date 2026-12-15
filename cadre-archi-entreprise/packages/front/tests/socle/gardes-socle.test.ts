@@ -36,6 +36,7 @@ const TABLEAUX_NATIFS_ADMIS = [
   'components/decision/OptionsCoteACote.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
+  'components/fiches/ApplicationsDeLEnjeu.vue',
   'components/fiches/CeQueToucheApplication.vue',
   'components/fiches/CeQueToucheInitiative.vue',
   'components/fiches/PropositionsTranscription.vue',

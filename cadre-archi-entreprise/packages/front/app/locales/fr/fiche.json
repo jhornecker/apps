@@ -85,6 +85,7 @@
     "nature": "Nature",
     "hebergement": "Hébergement",
     "time": "Classement TIME",
+    "timeJustification": "Justification du classement",
     "criticite": "Criticité",
     "cycle_vie": "Cycle de vie",
     "domaine": "Domaine",
@@ -306,6 +307,7 @@
     "vide": "Rien n'est rattaché pour l'instant.",
     "filtre": "Chercher par identifiant ou par titre",
     "aide_id": "Un clic sur l'identifiant ouvre la fiche.",
+    "tronque": "{n} sur {total} : précisez la recherche pour voir les autres.",
     "rattacher": {
       "sortant_vise": "+ Rattacher un gap",
       "enjeux": "+ Rattacher un enjeu",
@@ -409,6 +411,12 @@
     "detail_transverse": "Détail de la charge transverse",
     "repartition_tout": "{n} en {annee} = {part}."
   },
+  "enjeu_applications": {
+    "titre": "Applications (via capacité)",
+    "application": "Application",
+    "vide": "Aucune application ne sert encore une capacité visée par cet enjeu.",
+    "lecture": "Ces applications sont déduites des capacités visées : le lien se pose sur la capacité."
+  },
   "touche_app": {
     "capacites": "{n} capacité servie | {n} capacités servies",
     "initiatives": "{n} initiative | {n} initiatives",
@@ -416,7 +424,11 @@
     "decisions": "{n} décision | {n} décisions",
     "technologies": "{n} technologie | {n} technologies",
     "nc": "{n} non-conformité | {n} non-conformités",
+    "enjeux": "{n} enjeu servi (via capacité) | {n} enjeux servis (via capacité)",
+    "via": "Par la capacité",
+    "enjeux_lecture": "Ces enjeux sont déduits des capacités servies : le lien se pose sur la capacité.",
     "colonne": {
+      "enjeux": "Enjeu",
       "sortant_sert_capacite": "Capacité",
       "entrant_touche_initiative": "Initiative",
       "entrant_porte_sur_gap": "Gap",

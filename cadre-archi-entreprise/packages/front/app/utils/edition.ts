@@ -53,7 +53,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'], false), TAGS, CORPS,
   ],
   nc: [
-    texte('titre', true), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']),
+    texte('titre', true), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit', 'evaluation', 'notation', 'comite_mep']),
     personne('responsable'), date('echeance'), TAGS, CORPS,
   ],
   instance: [
