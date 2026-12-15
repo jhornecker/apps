@@ -6,6 +6,8 @@ import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redig
 import { demarrerSeance, reglerPointSeance } from './commandes/seances.ts'
 import { inscrireDecision } from './commandes/inscrire-decision.ts'
 import { replanifierPoint } from './commandes/replanifier-point.ts'
+import { deposerDossierPresente } from './commandes/deposer-dossier-presente.ts'
+import { telechargerDossierPresente } from './requetes/dossier-presente.ts'
 import { rendreDecision } from './commandes/rendre-decision.ts'
 import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from './commandes/assistant-geste.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
@@ -661,6 +663,8 @@ const composerBase = (deps: DepsApplication) => {
     reglerPointSeance: reglerPointSeance(deps),
     inscrireDecision: inscrireDecision(deps),
     replanifierPoint: replanifierPoint(deps),
+    deposerDossierPresente: deposerDossierPresente(documents),
+    telechargerDossierPresente: telechargerDossierPresente(deps),
     rendreDecision: rendreDecision(deps),
     comprendreOptionDecision: comprendreOptionDecision(deps),
     proposerOptionsDecision: proposerOptionsDecision(deps),

@@ -10,6 +10,8 @@ import { estMigree } from './chemins.ts'
 export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   'joindreDocument', 'importerDocuments', 'extraireDepuisDocuments', 'deposerFichierChat', 'retirerFichierChat', 'importerTranscription', 'importerCommentaires',
   'chargerJeuDonnees', 'analyserJeuDonnees', 'reindexer',
+  // Dossier présenté d'une décision (UX-E35) : un dépôt de fichier, geste de l'écran.
+  'deposerDossierPresente',
   // Rendre la décision d'une revue d'engagement : le droit de trancher est celui du décideur, jamais celui d'un assistant (UX-E21).
   'rendreDecisionRevue',
   // Accès et rôles : la gestion des droits n'est pas une affaire de l'assistant.

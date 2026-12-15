@@ -126,6 +126,7 @@
 | POST | `/commandes/analyserJeuDonnees` | commande | analyserJeuDonnees | architecte |
 | POST | `/commandes/appliquerImportNotation` | commande | appliquerImportNotation | architecte |
 | POST | `/commandes/chargerJeuDonnees` | commande | chargerJeuDonnees | architecte |
+| POST | `/commandes/deposerDossierPresente` | commande | deposerDossierPresente | architecte, porteur |
 | POST | `/commandes/deposerFichierChat` | commande | deposerFichierChat | architecte, decideur, porteur |
 | POST | `/commandes/deposerIdee` | commande | deposerIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/extraireDepuisDocuments` | commande | extraireDepuisDocuments | architecte |
@@ -153,6 +154,7 @@
 | POST | `/decisions/:id/assistant/read-action` | commande | lireActionDecision | architecte, decideur |
 | POST | `/decisions/:id/assistant/understand-option` | commande | comprendreOptionDecision | architecte, decideur |
 | GET | `/decisions/:id/geste` | lecture | lireGesteDecision | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/decisions/:id/presented-file` | lecture | telechargerDossierPresente | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/render` | commande | rendreDecision | architecte, decideur |
 | POST | `/decisions/adr/:id/decide` | commande | deciderAdr | decideur |
 | POST | `/decisions/adr/:id/generate-review-pack` | commande | genererPackRevue | architecte |

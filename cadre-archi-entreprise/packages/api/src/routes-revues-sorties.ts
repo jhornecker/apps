@@ -40,7 +40,7 @@ export const SortieRevue = z.object({
   issue: IssueRevue.nullable(), trancheeLe: DateIso.nullable(), decision: z.object({ id: DecisionId, statut: StatutDecision, titre: z.string() }).nullable(), avisPrealable: AvisPrealable,
   alertes: z.array(z.enum(ALERTES_REVUE)),
   gestes: z.object({
-    modifier: Geste, changerSeance: Geste, retirer: Geste, demanderAvis: Geste, preparerDossier: Geste, proposerDecision: Geste,
+    modifier: Geste, changerSeance: Geste, retirer: Geste, demanderAvis: Geste, preparerDossier: Geste, proposerDecision: Geste, telechargerDossier: Geste.extend({ decision: DecisionId.nullable() }),
     issuesProposables: z.array(z.object({ issue: IssueRevue, geste: Geste, manque: z.array(z.string()).optional() })),
   }),
 })

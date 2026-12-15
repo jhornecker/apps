@@ -7,8 +7,9 @@ import { lireValidation } from '../requetes/validation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade } from './appel-assistant.ts'
 import { redigerDeckPorteB, type MotifDegradeDeck } from './deck-porte-b.ts'
-import { charger, validation, type ErreurCommande } from './commun.ts'
-import { peutAgirSurRevues, revueDeLInitiative, trouverRevue } from './revues-commun.ts'
+import { charger, enEcriture, validation, type ErreurCommande } from './commun.ts'
+import { decisionOuverteDe, decisionsDeRevue, peutAgirSurRevues, revueDeLInitiative, trouverRevue } from './revues-commun.ts'
+import { depotHumain, poserDossierSurDecision } from '../documents/dossier-decision.ts'
 import { parametrageValidation } from './validation.ts'
 import type { DonneesRevueDossier } from '../ports/rendu-documents.ts'
 import type { DepsSchemas } from './schemas.ts'
@@ -81,7 +82,7 @@ export type EntreePreparerDossierRevue = z.input<typeof EntreePreparerDossierRev
  * - revue intermédiaire : le même dossier **sans récit de l'assistant**, avec le motif, le volet budget et les lots couverts.
  * Le fichier est une **photographie datée et versionnée** jointe à l'initiative, jamais remplacée. Rien n'est bloqué : la revue peut être présentée avec des alertes, le dossier les porte.
  */
-export const preparerDossierRevue =
+const genererDossierRevue =
   (deps: DepsDossierPorte) =>
   async (entree: EntreePreparerDossierRevue): Promise<Result<ResultatDossierPorte, ErreurCommande>> => {
     const lu = EntreePreparerDossierRevue.safeParse(entree)
@@ -152,4 +153,31 @@ export const preparerDossierRevue =
     if (!jointes.ok) return jointes
     const piece = jointes.valeur[0]
     return piece === undefined ? err(validation('piece', 'piece_absente')) : ok({ degrade, version, piece })
+  }
+
+/**
+ * Le dossier généré devient aussi le dossier présenté de la décision ouverte de la revue (UX-E35 § 2.3) : il reste joint à l'initiative (versions jamais remplacées) et une copie est jointe
+ * à la décision, qui le pose comme son `document` — sauf si une personne a déposé son dossier (un lien ou un fichier à elle) : le déposé reste le dossier présenté, le généré reste une version
+ * de l'initiative. Sans décision ouverte, rien de plus.
+ */
+export const preparerDossierRevue =
+  (deps: DepsDossierPorte) =>
+  async (entree: EntreePreparerDossierRevue): Promise<Result<ResultatDossierPorte, ErreurCommande>> => {
+    const genere = await genererDossierRevue(deps)(entree)
+    if (!genere.ok) return genere
+    const cible = revueDeLInitiative(entree.revue, entree.id)
+    const auteur = deps.identite.utilisateur()?.id
+    if (!cible.ok || auteur === undefined) return genere
+    const ouverte = decisionOuverteDe(await decisionsDeRevue(deps, cible.valeur.revue))
+    if (ouverte === undefined) return genere
+    const contenu = await deps.documents.lire(genere.valeur.piece.chemin)
+    if (contenu === undefined) return genere
+    const pose = await enEcriture(async () => {
+      const courante = await charger(deps.depot, ouverte.id, 'decision')
+      if (!courante.ok) return courante
+      if (depotHumain(courante.valeur)) return ok(null)
+      const posee = await poserDossierSurDecision(deps, courante.valeur, { nom: genere.valeur.piece.nom, contenu }, auteur)
+      return posee.ok ? ok(null) : posee
+    })
+    return pose.ok ? genere : pose
   }

@@ -273,6 +273,9 @@ export const PERMISSIONS = {
   // UX-E35 : inscrire une décision à une séance et replanifier un point (comme `validerOrdreDuJour` : architecte).
   inscrireDecision: ARCHITECTE,
   replanifierPoint: ARCHITECTE,
+  // UX-E35 : dossier présenté d'une décision, déposé par l'architecte ou le porteur (décision de revue de SON initiative, contrôlé dans le use case) ; téléchargé par qui lit la décision.
+  deposerDossierPresente: ARCHITECTE_PORTEUR,
+  telechargerDossierPresente: TOUS,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
   lireGesteDecision: TOUS,

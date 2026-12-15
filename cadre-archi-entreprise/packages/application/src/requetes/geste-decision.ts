@@ -33,6 +33,7 @@ import { z } from 'zod'
 import { type ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
 import { chargerRoadmap, type Chargee, type DepsRoadmap } from './roadmap-campagne.ts'
 import { objetVisible as visibleDomaine } from '@cadre/domaine'
 import { empreinteObjet } from '../commandes/empreinte.ts'
@@ -48,6 +49,11 @@ const Barre = z.strictObject({ initiative: z.string(), debut: z.string().nullabl
 /** Séance que le geste propose pour inscrire ou replanifier une décision (UX-E35 § 4.2) : à venir, planifiée ou à l'ordre du jour validé, du bon type d'instance. */
 export const SeancePossibleVue = z.strictObject({ id: z.string(), typeInstance: z.string(), date: z.string(), statut: z.string(), jours: z.number().nullable() })
 export type SeancePossibleVue = z.infer<typeof SeancePossibleVue>
+/** Dossier présenté de la décision (UX-E35 § 2.3) : un lien, ou un fichier joint (son nom ; le chemin de stockage ne sort jamais) ; qui l'a posé et quand. */
+export const DocumentGesteVue = z.discriminatedUnion('nature', [
+  z.strictObject({ nature: z.literal('lien'), url: z.string(), libelle: z.string(), par: z.string(), le: z.string() }),
+  z.strictObject({ nature: z.literal('fichier'), nom: z.string(), par: z.string(), le: z.string() }),
+])
 const Dossier = z.strictObject({ complet: z.boolean(), presents: z.number(), attendus: z.number(), manquants: z.array(z.string()) })
 
 export const OptionGesteVue = z.strictObject({
@@ -61,6 +67,9 @@ export const GesteDecisionVue = z.strictObject({
   optionRetenue: z.string().nullable(), options: z.array(OptionGesteVue), aujourdhui: z.array(Barre), dossier: Dossier,
   /** Séance où la décision est inscrite sans issue (le point à replanifier), et séances possibles pour l'inscrire ou la replanifier (UX-E35 § 4.2) ; la séance courante figure toujours. */
   seance: SeancePossibleVue.nullable(), seancesPossibles: z.array(SeancePossibleVue),
+  /** Geste « Proposer » (UX-E35 § 4.3) : brouillon → soumise par `soumettreDecision` ; raisons `etat`, `role`, `decision_sans_texte`. */
+  proposer: z.strictObject({ permis: z.boolean(), raison: z.enum(['etat', 'role', 'decision_sans_texte']).nullable() }),
+  document: DocumentGesteVue.nullable(),
   aSavoir: z.strictObject({ initiatives: z.array(z.strictObject({ initiative: z.string(), titre: z.string(), debut: z.string().nullable(), montantAnnee: z.number().nullable() })), comparable: ComparableVue.nullable() }),
   peutRendre: z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'etat', 'porte']).nullable(), auNomDuDecideur: z.boolean() }),
   /** Empreintes de la décision et des initiatives visibles qu'elle vise : renvoyées à `rendreDecision`, qui refuse (409) si l'une a changé depuis. */
@@ -205,6 +214,19 @@ const empreintesDe = async (deps: DepsRoadmap, d: Decision, liees: readonly stri
 /** Visible selon les extensions actives (une décision ADR ou une séance de revue n'existe pas sans l'extension Architecture). */
 const objetVisible = (o: object, deps: DepsRoadmap): boolean => visibleDomaine(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))
 
+const proposerDe = (d: Decision, roles: readonly string[]): GesteDecisionVue['proposer'] => {
+  if (d.statut !== 'brouillon') return { permis: false, raison: 'etat' }
+  if (!roles.some((r) => (PERMISSIONS.soumettreDecision as readonly string[]).includes(r))) return { permis: false, raison: 'role' }
+  return d.corps.trim() === '' ? { permis: false, raison: 'decision_sans_texte' } : { permis: true, raison: null }
+}
+
+const documentVue = (d: Decision): GesteDecisionVue['document'] => {
+  const doc = d.document
+  if (doc === null) return null
+  if (doc.nature === 'lien') return { nature: 'lien', url: doc.url, libelle: doc.libelle, par: doc.par, le: doc.le }
+  return { nature: 'fichier', nom: d.piecesJointes.find((p) => p.chemin === doc.chemin)?.nom ?? (doc.chemin.split('/').pop() ?? doc.chemin), par: doc.par, le: doc.le }
+}
+
 const seanceVue = (s: Instance, aujourdhui: string): SeancePossibleVue => ({
   id: s.id, typeInstance: s.typeInstance, date: s.date, statut: s.statut, jours: compareDatesIso(s.date, aujourdhui) >= 0 ? joursEntre(aujourdhui, s.date) : null,
 })
@@ -244,6 +266,7 @@ export const lireGesteDecision =
       id: d.id, titre: d.titre, statut: d.statut, decideur: d.decideur, nature: d.arbitrage?.nature ?? null, ecartJours: d.arbitrage?.ecartJours ?? null, optionRetenue: d.optionRetenue,
       options: effets.options.map((e) => optionVue(d, e)), aujourdhui: effets.aujourdhui.map((b) => ({ ...b })), dossier: await dossierDe(deps, d, effets),
       seance: seance === null ? null : seanceVue(seance, deps.horloge.aujourdhui()), seancesPossibles: possibles,
+      proposer: proposerDe(d, acces.valeur.roles), document: documentVue(d),
       aSavoir: {
         initiatives: liees.flatMap((i) => {
           const g = ctx.initiatives.get(i)
