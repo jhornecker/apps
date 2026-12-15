@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FenetreEchange, { type BilanEchange } from '~/components/assistant/FenetreEchange.vue'
 import Pill from '~/components/socle/Pill.vue'
+import MenuChoix from '~/components/socle/MenuChoix.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import { useApiRevues } from '~/api/revues'
@@ -27,9 +28,8 @@ const presentsAttendus = computed(() => avancement.value ?? { presents: 0, atten
 
 const autresSeances = computed(() => props.vue.revue.seancesPossibles.filter((x) => x.id !== props.vue.seance?.id))
 const libelleSeance = (x: { typeInstance: string; date: string }): string => `${t(`validation.porte.instance.${x.typeInstance}`)} ${t('revue.decision.du', { date: formaterDate(x.date) })}`
-const replanifier = async (e: Event): Promise<void> => {
-  const id = (e.target as HTMLSelectElement).value
-  if (id === '') return
+const choixSeances = computed(() => autresSeances.value.map((x) => ({ valeur: x.id, libelle: libelleSeance(x) })))
+const replanifier = async (id: string): Promise<void> => {
   try {
     await apiRevues.modifierRevue({ id: props.vue.initiative.id, revue: props.vue.revue.id, seance: id })
     emit('change')
@@ -42,6 +42,8 @@ const depot = (fichiers: File[]): void => { message.value = t('revue.dossier_dec
 const refus = (): void => { message.value = t('revue.dossier_decision.init.refus') }
 const assistant = ref(false)
 const echanger = (): Promise<BilanEchange> => Promise.resolve({ fait: t('revue.dossier_decision.init.assistant_fait'), manque: [t('revue.dossier_decision.init.assistant_manque')] })
+const enregistre = ref(false)
+const enregistrerDossier = async (): Promise<void> => { await charger(props.vue.decision.id); enregistre.value = true }
 const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? props.vue.document.url : null))
 </script>
 
@@ -59,28 +61,19 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
         :aria-label="t('revue.dossier_decision.avancement', { n: pourcent })"
       />
       <span class="note">{{ t('revue.dossier_decision.init.reperes', { scenarios: vue.options.length, presents: presentsAttendus.presents, total: presentsAttendus.attendus }) }}</span>
+      <div
+        v-if="!rendue && vue.revue.gestes.changerSeance.permis"
+        class="replanif"
+        :title="t('seance.blocs.replanifier_aide')"
+      >
+        <MenuChoix
+          :libelle="t('seance.blocs.replanifier')"
+          :choix="choixSeances"
+          :vide="t('seance.blocs.aucune_autre')"
+          @choisir="replanifier"
+        />
+      </div>
     </header>
-
-    <div
-      v-if="!rendue && vue.revue.gestes.changerSeance.permis"
-      class="bloc replanif"
-    >
-      <label>
-        {{ t('seance.blocs.replanifier_vers') }}
-        <select
-          :aria-label="t('seance.blocs.replanifier_vers')"
-          @change="replanifier"
-        >
-          <option value="">{{ autresSeances.length === 0 ? t('seance.blocs.aucune_autre') : t('seance.blocs.replanifier') }}</option>
-          <option
-            v-for="x in autresSeances"
-            :key="x.id"
-            :value="x.id"
-          >{{ libelleSeance(x) }}</option>
-        </select>
-      </label>
-      <span class="note">{{ t('seance.blocs.replanifier_aide') }}</span>
-    </div>
 
     <div
       v-if="!rendue"
@@ -157,6 +150,25 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
       </p>
     </div>
 
+    <p
+      v-if="!rendue"
+      class="enregistrer"
+    >
+      <button
+        type="button"
+        class="principal"
+        data-testid="enregistrer-dossier"
+        @click="enregistrerDossier"
+      >
+        {{ t('revue.dossier_decision.init.enregistrer_dossier') }}
+      </button>
+      <span
+        v-if="enregistre"
+        class="note"
+        role="status"
+      >{{ t('revue.dossier_decision.init.enregistre') }}</span>
+    </p>
+
     <FenetreEchange
       v-if="assistant"
       :titre="t('revue.dossier_decision.init.assistant')"
@@ -177,7 +189,8 @@ progress { width: 14rem; height: 0.55rem; accent-color: var(--couleur-accent); }
 .bloc h3 { margin: 0 0 0.5rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
 .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
 .zone { border: 2px dashed var(--bordure); border-radius: var(--rayon); padding: 0.6rem 0.8rem; display: grid; gap: 0.4rem; align-content: start; }
-.replanif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.replanif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-left: auto; }
+.enregistrer { display: flex; align-items: center; gap: 0.75rem; margin: 0; }
 .note { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0; }
 .bouton, button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; text-decoration: none; justify-self: start; margin-left: 0.5rem; }
 button { margin-left: 0; }

@@ -188,6 +188,12 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :onglets="onglets"
       :etiquette="t('fiche.onglets')"
     >
+      <!-- Instance : un seul onglet Synthèse, la séance (bouton « Démarrer » en tête, blocs par type de décision) est dedans. -->
+      <OngletSeance
+        v-if="onglet === 'synthese' && fiche.type === 'instance' && !edition"
+        :fiche="fiche"
+        @change="charger"
+      />
       <SyntheseFiche
         v-if="onglet === 'synthese'"
         :fiche="fiche"
@@ -213,11 +219,6 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       />
       <OngletDecisions
         v-else-if="onglet === 'decisions'"
-        :fiche="fiche"
-        @change="charger"
-      />
-      <OngletSeance
-        v-else-if="onglet === 'seance'"
         :fiche="fiche"
         @change="charger"
       />

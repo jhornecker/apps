@@ -210,6 +210,8 @@
     "ajouter_aide": "deux options ou plus",
     "nom_option": "Intitulé de l'option",
     "resume_option": "Résumé (facultatif)",
+    "modifier_option": "Modifier l'option",
+    "duree_trimestres": "Durée (en trimestres)",
     "perimetre_aide": "Sans lot coché : l'initiative entière.",
     "valider_option": "Enregistrer",
     "document": "Document de la décision",
@@ -235,7 +237,7 @@
     "duree_suspension": "Durée du projet",
     "motif": "Motif",
     "motif_ph": "facultatif si tout est accordé",
-    "enregistrer": "Enregistrer",
+    "enregistrer": "Rendre la décision",
     "fermer": "Fermer",
     "euro": "€",
     "touche": "Ce que touche la décision",
@@ -291,6 +293,8 @@
       "presente": "Dossier présenté en séance",
       "depose": "déposé par {par} le {le}",
       "aucun": "Aucun dossier présenté pour l'instant.",
+      "enregistrer_dossier": "Enregistrer le dossier",
+      "enregistre": "Dossier enregistré. La décision reste à rendre : vous pouvez le compléter plus tard.",
       "reste_attache": "Les éléments saisis ici restent succincts. Le dossier présenté peut être plus complet : il reste attaché à la décision, consultable et téléchargeable, même après la clôture."
     }
   },

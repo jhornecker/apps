@@ -69,7 +69,7 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
         { cle: 'adequation-technique', libelle: t('adequation.onglet.technique'), ...note(fiche.brut['santeTechnique']) },
       ]
     case 'instance':
-      return [{ cle: 'seance', libelle: t('fiche.onglet.seance') }]
+      return []
     case 'decision': {
       const taches = Array.isArray(fiche.brut['taches']) ? (fiche.brut['taches'] as { statut: string }[]) : []
       return [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: taches.filter((x) => x.statut === 'todo').length }]

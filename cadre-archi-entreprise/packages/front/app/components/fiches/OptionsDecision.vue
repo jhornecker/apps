@@ -54,6 +54,17 @@ const resume = ref('')
 const montantK = ref('')
 const duree = ref('')
 const choisis = ref<string[]>([])
+const editee = ref<string | null>(null)
+const modifier = (o: OptionRevueApi): void => {
+  editee.value = o.id
+  titre.value = o.titre
+  resume.value = o.resume ?? ''
+  montantK.value = o.demande.ecart.montant === null ? '' : String(o.demande.ecart.montant / 1000)
+  duree.value = o.demande.ecart.dureeTrimestres === null ? '' : String(o.demande.ecart.dureeTrimestres)
+  choisis.value = o.demande.perimetre.portee === 'lots' ? o.demande.perimetre.lots.map((l) => l.id) : []
+  ajout.value = true
+}
+const fermer = (): void => { ajout.value = false; editee.value = null; titre.value = ''; resume.value = ''; montantK.value = ''; duree.value = ''; choisis.value = [] }
 const ajouter = async (): Promise<void> => {
   if (titre.value.trim() === '') return
   const n = Number(duree.value)
@@ -61,8 +72,11 @@ const ajouter = async (): Promise<void> => {
     perimetre: (choisis.value.length === 0 ? { portee: 'initiative' } : { portee: 'lots', lots: choisis.value }) as PerimetreSaisieApi,
     ecart: { montant: eurosDepuisK(montantK.value), dureeTrimestres: Number.isInteger(n) && n > 0 ? n : null },
   }
-  const ok = await sauvegarder([...liste(), { titre: titre.value.trim(), ...(resume.value.trim() === '' ? {} : { resume: resume.value.trim() }), demande }])
-  if (ok) { ajout.value = false; titre.value = ''; resume.value = ''; montantK.value = ''; duree.value = ''; choisis.value = [] }
+  const base = { titre: titre.value.trim(), ...(resume.value.trim() === '' ? {} : { resume: resume.value.trim() }) }
+  const ok = editee.value === null
+    ? await sauvegarder([...liste(), { ...base, demande }])
+    : await sauvegarder(liste().map((x) => (x.id === editee.value ? { ...x, titre: base.titre, resume: base.resume, ...(x.id === 'O1' ? {} : { demande }) } : x)))
+  if (ok) fermer()
 }
 
 // --- Document ---
@@ -107,6 +121,33 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
         :class="{ 'option--reco': o.recommandee && !rendue, 'option--retenue': o.etat === 'retenue', 'option--ecartee': o.etat === 'ecartee' }"
         :data-testid="`option-${o.id}`"
       >
+        <span
+          v-if="peutOptions"
+          class="actions-option"
+        >
+          <button
+            v-if="peutOptions"
+            type="button"
+            class="petit stylo"
+            :aria-label="t('revue.decision.modifier_option')"
+            :title="t('revue.decision.modifier_option')"
+            @click="modifier(o)"
+          >
+            <span
+              aria-hidden="true"
+              class="crayon"
+            />
+          </button>
+          <button
+            v-if="peutOptions && !o.recommandee"
+            type="button"
+            class="petit"
+            :disabled="envoi"
+            @click="recommander(o)"
+          >
+            {{ t('revue.decision.recommander') }}
+          </button>
+        </span>
         <strong>{{ t('revue.decision.option', { n: numero(o), titre: o.titre }) }}</strong>
         <span
           v-if="o.etat === 'proposee' && o.recommandee"
@@ -122,15 +163,6 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
         >{{ t('revue.decision.ecartee') }}</span>
         <br>
         <span class="detail">{{ detail(o) }}<template v-if="o.resume && detail(o)"> · </template>{{ o.resume }}</span>
-        <button
-          v-if="peutOptions && !o.recommandee"
-          type="button"
-          class="petit"
-          :disabled="envoi"
-          @click="recommander(o)"
-        >
-          {{ t('revue.decision.recommander') }}
-        </button>
       </li>
     </ul>
     <template v-if="peutOptions">
@@ -138,7 +170,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
         <button
           v-if="!ajout"
           type="button"
-          @click="ajout = true"
+          @click="fermer(); ajout = true"
         >
           {{ t('revue.decision.ajouter_option') }}
         </button>
@@ -157,11 +189,11 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
           >
         </label>
         <label>{{ t('revue.decision.resume_option') }}
-          <input
+          <textarea
             v-model="resume"
-            type="text"
-            maxlength="300"
-          >
+            rows="3"
+            maxlength="1000"
+          />
         </label>
         <label>{{ t('revue.budget.montant') }}
           <input
@@ -171,7 +203,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             class="court"
           >
         </label>
-        <label>{{ t('revue.budget.duree') }}
+        <label>{{ t('revue.decision.duree_trimestres') }}
           <input
             v-model="duree"
             type="text"
@@ -202,7 +234,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
           >{{ t('revue.decision.valider_option') }}</button>
           <button
             type="button"
-            @click="ajout = false"
+            @click="fermer"
           >{{ t('action.annuler') }}</button>
         </span>
       </form>
@@ -307,6 +339,10 @@ h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.6rem; }
 .option { padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .option--reco, .option--retenue { border-color: var(--couleur-accent); }
+.actions-option { float: right; display: flex; gap: 0.35rem; margin-left: 0.5rem; }
+.crayon::before { content: "\270E"; }
+.detail { white-space: pre-line; }
+.formulaire textarea { font: inherit; width: 100%; }
 .option--ecartee { opacity: 0.7; }
 .pastille-bleue, .pastille-verte, .pastille-grise { font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 999px; margin-left: 0.4rem; }
 .pastille-bleue { background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); color: var(--couleur-accent); }

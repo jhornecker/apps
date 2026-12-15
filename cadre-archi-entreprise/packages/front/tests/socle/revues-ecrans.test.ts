@@ -77,7 +77,7 @@ describe('options et document de la décision', () => {
     const w = monter()
     expect(w.find('[data-testid="option-O2"]').text()).toContain('Phase 1 seulement')
     expect(w.find('[data-testid="option-O2"]').text()).toContain('L3')
-    await w.find('[data-testid="option-O1"] button.petit').trigger('click')
+    await w.find('[data-testid="option-O1"] button.petit:not(.stylo)').trigger('click')
     await flushPromises()
     const [chemin, , corps] = ecrire.mock.calls[0] as unknown as [string, string, { decision: string; options: { id: string; recommandee: boolean }[] }]
     expect(chemin).toBe('commandes/definirOptionsDecision')

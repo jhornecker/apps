@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiInstances } from '~/api/instances'
 import { useApiRevues } from '~/api/revues'
+import MenuChoix from '~/components/socle/MenuChoix.vue'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import type { PointSeanceApi, SeanceGesteApi } from '~/api/instances.types'
 import { pourcentDossier } from '~/composables/useDossierDecision'
@@ -32,11 +33,9 @@ const ouvrirReplanif = async (decision: string): Promise<void> => {
     replanif.value = { decision, vue: null, refus: true }
   }
 }
-const replanifier = async (e: Event): Promise<void> => {
+const replanifier = async (id: string): Promise<void> => {
   const v = replanif.value?.vue
   if (v === null || v === undefined) return
-  const id = (e.target as HTMLSelectElement).value
-  if (id === '') return
   try {
     await apiRevues.modifierRevue({ id: v.initiative.id, revue: v.revue.id, seance: id })
     replanif.value = null
@@ -101,6 +100,20 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
     class="blocs"
     data-testid="blocs-decisions-seance"
   >
+    <p
+      v-if="seance.peutDemarrer"
+      class="haut"
+    >
+      <button
+        v-if="seance.peutDemarrer"
+        type="button"
+        class="bouton plein"
+        :disabled="occupe"
+        @click="demarrer"
+      >
+        {{ t('geste_decision.seance.demarrer') }}
+      </button>
+    </p>
     <section
       v-for="b in blocs"
       :key="b.type"
@@ -197,22 +210,13 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
             v-if="replanif?.decision === pt(ligne).decision"
             class="replanif"
           >
-            <select
+            <MenuChoix
               v-if="replanif.vue"
-              :aria-label="t('seance.blocs.replanifier_vers')"
-              @change="replanifier"
-            >
-              <option value="">
-                {{ autresSeances.length === 0 ? t('seance.blocs.aucune_autre') : t('seance.blocs.replanifier_vers') }}
-              </option>
-              <option
-                v-for="x in autresSeances"
-                :key="x.id"
-                :value="x.id"
-              >
-                {{ libelleSeance(x) }}
-              </option>
-            </select>
+              :libelle="t('seance.blocs.replanifier_vers')"
+              :choix="autresSeances.map((x) => ({ valeur: x.id, libelle: libelleSeance(x) }))"
+              :vide="t('seance.blocs.aucune_autre')"
+              @choisir="replanifier"
+            />
             <span
               v-else-if="replanif.refus"
               class="note"
@@ -236,15 +240,6 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         class="depasse"
         role="status"
       >{{ t('geste_decision.seance.depassement', { n: String(seance.depassement) }) }}</strong>
-      <button
-        v-if="seance.peutDemarrer"
-        type="button"
-        class="bouton plein"
-        :disabled="occupe"
-        @click="demarrer"
-      >
-        {{ t('geste_decision.seance.demarrer') }}
-      </button>
     </p>
     <p class="note">
       {{ t('seance.blocs.aide') }}
@@ -254,6 +249,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
 
 <style scoped>
 .blocs { display: grid; gap: 0.75rem; }
+.haut { margin: 0; display: flex; justify-content: flex-end; }
 .bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
 h3 { margin: 0; font-size: 1.05rem; }
