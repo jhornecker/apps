@@ -25,6 +25,7 @@ import {
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, inscriptionProchaineSeance, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { peutAgirSurRevues } from './revues-commun.ts'
 import { typeDecisionPermis } from '../extensions.ts'
 import { effetValidation } from './validation.ts'
 
@@ -100,6 +101,15 @@ export const soumettreDecision =
       const lu = await charger(deps.depot, entree.id, 'decision')
       if (!lu.ok) return lu
       const decision = lu.valeur
+      // Le porteur ne propose que la décision de porte d'une initiative qu'il porte (UX-E35, 15 déc.) ; l'architecte propose toute décision.
+      if (!acces.valeur.roles.includes('architecte')) {
+        const franchit = decision.liens.find((l): l is Extract<Lien, { type: 'franchit' }> => l.type === 'franchit' && l.revue !== undefined)
+        const ini = franchit === undefined ? null : await deps.depot.lire(franchit.cible)
+        if (decision.typeDecision !== 'porte' || ini === null || !ini.ok || ini.valeur.type !== 'initiative' || !peutAgirSurRevues(ini.valeur, acces.valeur)) {
+          deps.journal.refus({ utilisateur: auteur, usecase: 'soumettreDecision', raison: 'role_insuffisant', objet: entree.id })
+          return err({ code: 'non_autorise', usecase: 'soumettreDecision' })
+        }
+      }
       const passage = verifierTransition('decision', decision.statut, 'soumise')
       if (!passage.ok) return passage
       if (decision.corps.trim() === '') return err(validation('corps', 'decision_sans_texte'))

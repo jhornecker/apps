@@ -34,6 +34,8 @@ import { type ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
+import type { Utilisateur } from '../ports/identite.ts'
+import { peutAgirSurRevues } from '../commandes/revues-commun.ts'
 import { chargerRoadmap, type Chargee, type DepsRoadmap } from './roadmap-campagne.ts'
 import { objetVisible as visibleDomaine } from '@cadre/domaine'
 import { empreinteObjet } from '../commandes/empreinte.ts'
@@ -214,9 +216,20 @@ const empreintesDe = async (deps: DepsRoadmap, d: Decision, liees: readonly stri
 /** Visible selon les extensions actives (une décision ADR ou une séance de revue n'existe pas sans l'extension Architecture). */
 const objetVisible = (o: object, deps: DepsRoadmap): boolean => visibleDomaine(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))
 
-const proposerDe = (d: Decision, roles: readonly string[]): GesteDecisionVue['proposer'] => {
+/** Initiative dont la décision franchit une revue (porte), lue telle quelle pour le contrôle du porteur ; `null` sinon. */
+const initiativeDeLaPorte = async (deps: DepsRoadmap, d: Decision): Promise<Initiative | null> => {
+  const franchit = d.liens.find((l): l is Extract<Decision['liens'][number], { type: 'franchit' }> => l.type === 'franchit' && l.revue !== undefined)
+  const ini = franchit === undefined ? undefined : await deps.index.lire(franchit.cible)
+  return ini?.type === 'initiative' ? ini : null
+}
+
+const proposerDe = (d: Decision, u: Utilisateur, porte: Initiative | null): GesteDecisionVue['proposer'] => {
   if (d.statut !== 'brouillon') return { permis: false, raison: 'etat' }
-  if (!roles.some((r) => (PERMISSIONS.soumettreDecision as readonly string[]).includes(r))) return { permis: false, raison: 'role' }
+  if (!u.roles.some((r) => (PERMISSIONS.soumettreDecision as readonly string[]).includes(r))) return { permis: false, raison: 'role' }
+  // Même règle que `soumettreDecision` : hors architecte, seulement la décision de porte d'une initiative que l'on porte.
+  if (!u.roles.includes('architecte')) {
+    if (d.typeDecision !== 'porte' || porte === null || !peutAgirSurRevues(porte, u)) return { permis: false, raison: 'role' }
+  }
   return d.corps.trim() === '' ? { permis: false, raison: 'decision_sans_texte' } : { permis: true, raison: null }
 }
 
@@ -266,7 +279,7 @@ export const lireGesteDecision =
       id: d.id, titre: d.titre, statut: d.statut, decideur: d.decideur, nature: d.arbitrage?.nature ?? null, ecartJours: d.arbitrage?.ecartJours ?? null, optionRetenue: d.optionRetenue,
       options: effets.options.map((e) => optionVue(d, e)), aujourdhui: effets.aujourdhui.map((b) => ({ ...b })), dossier: await dossierDe(deps, d, effets),
       seance: seance === null ? null : seanceVue(seance, deps.horloge.aujourdhui()), seancesPossibles: possibles,
-      proposer: proposerDe(d, acces.valeur.roles), document: documentVue(d),
+      proposer: proposerDe(d, acces.valeur, await initiativeDeLaPorte(deps, d)), document: documentVue(d),
       aSavoir: {
         initiatives: liees.flatMap((i) => {
           const g = ctx.initiatives.get(i)

@@ -426,7 +426,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   qualifierDepuisEdb: async (i, j) => qualifierDepuisEdb(await base(i, j))({ id: INI, documents: [{ nom: 'e.md', nature: 'edb', texte: 'x' }] }),
   genererBrouillonAdr: async (i, j) => genererBrouillonAdr(await base(i, j))({ initiative: INI, decideur: 'DSI', bloquant: false }),
   redigerBrouillonDecision: async (i, j) => redigerBrouillonDecision(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
-  soumettreDecision: async (i, j) => soumettreDecision(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
+  // Porte de l'initiative dont l'utilisateur est porteur (UX-E35) : l'architecte comme le porteur la proposent.
+  soumettreDecision: async (i, j) => soumettreDecision(await avec(i, j, iniRevue(i), Objet.parse({ ...decisionRevue(), statut: 'brouillon' })))({ id: DEC_REVUE }),
   desinscrireAdr: async (i, j) => desinscrireAdr(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: null, dureeMin: null, issue: null }] }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
   inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'soumise' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
   deciderAdr: async (i, j) =>
@@ -878,5 +879,21 @@ describe('autoriser', () => {
       depot, index: new IndexMemoire(), horloge, identite: IdentiteMemoire.avecRoles('z.martin', 'architecte'), journal: new JournalAccesMemoire(),
     })({ id: ID, ref })
     expect(r.ok && r.valeur.modifiePar).toBe('z.martin')
+  })
+})
+
+describe('soumettreDecision : le porteur ne propose que la porte de son initiative (UX-E35)', () => {
+  const porteur = (): Identite => IdentiteMemoire.avecRoles('u', 'porteur')
+  it("refuse un ADR au porteur", async () => {
+    const j = new JournalAccesMemoire()
+    const r = await soumettreDecision(await avec(porteur(), j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never })
+    expect(r).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'soumettreDecision' } })
+    expect(j.refus_[0]).toMatchObject({ usecase: 'soumettreDecision', raison: 'role_insuffisant' })
+  })
+  it("refuse la porte d'une initiative portée par un autre", async () => {
+    const j = new JournalAccesMemoire()
+    const autre = IdentiteMemoire.avecRoles('quelqu.un', 'porteur')
+    const r = await soumettreDecision(await avec(porteur(), j, iniRevue(autre), Objet.parse({ ...decisionRevue(), statut: 'brouillon' })))({ id: DEC_REVUE })
+    expect(r).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'soumettreDecision' } })
   })
 })

@@ -260,7 +260,7 @@ export const PERMISSIONS = {
   preparerDossierRevue: ARCHITECTE_PORTEUR,
   // ADR
   redigerBrouillonDecision: ARCHITECTE,
-  soumettreDecision: ARCHITECTE,
+  soumettreDecision: ARCHITECTE_PORTEUR,
   inscrireAdrARevue: ARCHITECTE,
   desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
