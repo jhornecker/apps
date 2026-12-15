@@ -143,13 +143,13 @@ export const matriceGaps =
 
     const idsSuivis = new Set(gapsSuivis.map((g) => g.id as string))
     const visaitUnGapSuivi = (i: (typeof colonnes)[number]): boolean => i.liens.some((l) => l.type === 'vise' && idsSuivis.has(l.cible))
-    // Colonnes : les filtres de portefeuille, de statut et de priorité, puis (par défaut) seulement celles qui visent un gap affiché.
-    const idsAffiches = new Set(groupes.flatMap((g) => g.gaps.map((x) => x.id as string)))
+    // Colonnes : les filtres de portefeuille, de statut et de priorité, puis (par défaut) seulement celles qui visent un gap suivi. On ne se limite pas aux gaps
+    // affichés : en mode « non traités », aucun gap affiché n'est visé, et il resterait alors zéro colonne pour les lier.
     const passe = <T>(choix: readonly T[] | undefined, v: T | null): boolean => choix === undefined || choix.length === 0 || (v !== null && choix.includes(v))
     const retenues = colonnes.filter(
       (i) =>
         passe(filtres.portefeuilles, i.portefeuille) && passe(filtres.statuts, i.statut) && passe(filtres.priorites, i.priorite) &&
-        (filtres.colonnes === 'toutes' || i.liens.some((l) => l.type === 'vise' && l.niveau !== null && idsAffiches.has(l.cible))),
+        (filtres.colonnes === 'toutes' || i.liens.some((l) => l.type === 'vise' && l.niveau !== null && idsSuivis.has(l.cible))),
     )
     const ordonnees = ordreMatrice(retenues)
     const idsColonnes = new Set(ordonnees.map((i) => i.id as string))
