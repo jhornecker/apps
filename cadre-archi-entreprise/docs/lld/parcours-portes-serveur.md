@@ -82,7 +82,7 @@ Comportement **tranché par le porteur (15 décembre)** : **l'ancienne décision
 | Geste | Qui | Contrôle en plus |
 | --- | --- | --- |
 | Inscrire une décision, replanifier un point | architecte (comme `validerOrdreDuJour`) | Séance ni tenue ni close ; décision non rendue ; type d'instance compatible (§ 4.1). |
-| Enregistrer le dossier, déposer le dossier présenté | architecte, porteur de l'initiative (comme `preparerDossierRevue`) | Décision non rendue ; périmètre du porteur. |
+| Enregistrer le dossier, passer en proposé, déposer le dossier présenté | architecte, porteur de l'initiative (comme `preparerDossierRevue`) | Décision non rendue ; périmètre du porteur. |
 | Proposer des scénarios (PPTX, échange) | idem | N'écrit rien ; l'assistant ne reçoit que ce que l'appelant peut lire ; texte du fichier = donnée non fiable, délimitée par l'adaptateur. |
 | Télécharger le dossier présenté | qui peut lire la décision | Le fichier est servi en pièce jointe (`Content-Disposition: attachment`), jamais rendu en ligne. |
 | Rendre une porte en séance démarrée | décideur ; l'animateur en séance (UX-E29 Q2) | Inchangé, sauf statut `tenue` accepté. |
@@ -107,9 +107,13 @@ Comportement **tranché par le porteur (15 décembre)** : **l'ancienne décision
 - Porte : `revue.seance` suit (même code que `modifierRevue`, factorisé). La fiche de la porte garde `modifierRevue` ; la séance et le dossier utilisent `replanifierPoint`.
 - `seancesPossibles` est servie pour toute décision dans `GET /decisions/:id/geste` (aujourd'hui seulement pour une revue).
 
-### 4.3 `enregistrerDossierDecision` (nouvelle) — Q3
+### 4.3 « Enregistrer le dossier » et « Passer en proposé » — Q3 tranchée
 
-`{ decision: DecisionId }`. Proposé : une décision `brouillon` passe `soumise` (« prête à être rendue », trace) ; une décision déjà soumise ne change pas. Rend le dossier recalculé (§ 2.2). Les options et le document sont déjà enregistrés à chaque geste : « Enregistrer » ne porte pas d'autre saisie.
+**Tranché par le porteur (15 décembre)** : on peut enregistrer un dossier **sans qu'il quitte le brouillon** ; il faut donc aussi pouvoir le **passer en proposé** (`soumise`).
+- « Enregistrer le dossier » : `enregistrerDossierDecision { decision }` ne change pas le statut ; il rend le dossier recalculé (§ 2.2). Les options et le document sont déjà écrits à chaque geste : aucune autre saisie.
+- « Passer en proposé » : la commande **existante** `soumettreDecision` (brouillon → soumise, texte exigé, inscription à la prochaine séance seulement si la décision n'est inscrite nulle part). Geste servi dans `GET /decisions/:id/geste` (`proposer`, raisons `etat`, `role`, `decision_sans_texte`). Retour au brouillon : `changerStatut` existant (motif requis).
+- Rendre exige toujours une décision proposée (`soumise`) ; la séance l'affiche « en cours » tant qu'elle est en brouillon.
+- Le bouton « Passer en proposé » est le seul ajout d'écran hors maquette (maquette figée à 4760de79) : bouton du socle, à côté de « Enregistrer le dossier ».
 
 ### 4.4 `deposerDossierPresente` (nouvelle)
 
@@ -161,7 +165,7 @@ Un seul usage nouveau, `dossier_scenarios` (§ 4.5). Le PPTX n'est jamais « com
 | --- | --- | --- |
 | P1 Domaine | `categoriePoint`, règle du dossier de porte (après Q1), `reouvertures`, règle de re-tranchage (après Q2) | domaine : catégories, dossier de porte, re-tranchage |
 | P2 Séance | `inscrireDecision`, `replanifierPoint`, `categorie` servie, `rendreDecisionRevue` en séance `tenue`, droits | application : inscription sans changer le statut, porte qui suit, refus |
-| P3 Dossier | `enregistrerDossierDecision` (après Q3), `deposerDossierPresente`, dossier généré → `document`, `telechargerDossier`, route de téléchargement | application + api : dépôt, figé après rendu, téléchargement sur porte tranchée |
+| P3 Dossier | `enregistrerDossierDecision` et geste « Passer en proposé », `deposerDossierPresente`, dossier généré → `document`, `telechargerDossier`, route de téléchargement | application + api : dépôt, figé après rendu, téléchargement sur porte tranchée |
 | P4 Initialisation | `proposerScenariosDossier` (PPTX et échange), schéma, contrôles, dégradé | adaptateur factice : sortie invalide, indisponible, scénario refusé |
 | P5 Réouverture | `rouvrirPorte`, `rendreDecisionRevue` sur revue rouverte, ancienne `remplacee` | application : rouvrir, rendre la nouvelle, budget par la règle d'ajustement |
 | P6 Front et relecture | composants branchés, mentions « Simulé » retirées, `typeDe` retiré, budget validé lu dans l'instantané, captures ; relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | tests front des fichiers touchés, concordance avec les PNG |
@@ -172,4 +176,6 @@ Un seul travail serveur à la fois, étapes dans l'ordre ; branche poussée apr�
 
 - **Q1 — Quand le dossier d'une porte est-il « finalisé » ?** **Tranchée (15 décembre)** : pièces attendues déposées, séance planifiée, au moins un scénario, architecture et sécurité traitées, Design Authority passée (§ 2.2).
 - **Q2 — Rouvrir une porte : que devient le budget accordé ?** **Tranchée (15 décembre)** : l'ancienne décision reste en vigueur jusqu'au rendu de la nouvelle ; ensuite seulement l'écart de budget est appliqué et l'ancienne passe « remplacée » (§ 2.4).
-- **Q3 — « Enregistrer le dossier » : que fait-il ?** Proposé : il rend la décision « prête à être rendue » (elle quitte le brouillon), sans rien trancher.
+- **Q3 — « Enregistrer le dossier » : que fait-il ?** **Tranchée (15 décembre)** : il enregistre sans quitter le brouillon ; un geste à part « Passer en proposé » (`soumettreDecision`) fait passer la décision à `soumise` (§ 4.3).
+
+**Toutes les questions sont tranchées : LLD close, prête pour le développement (P1 à P6). Maquette validée et figée à 4760de79.**

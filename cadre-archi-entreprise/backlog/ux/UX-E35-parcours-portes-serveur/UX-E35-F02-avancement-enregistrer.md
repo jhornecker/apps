@@ -6,6 +6,6 @@
 
 - Avancement à 100 % quand : pièces attendues déposées, séance planifiée, au moins un scénario (O1 compte), architecture et sécurité traitées, Design Authority passée (Q1).
 - « Finalisé » = 100 % ; jamais bloquant.
-- « Enregistrer le dossier » a l'effet tranché en Q3 et ne rend pas la décision.
+- « Enregistrer le dossier » enregistre sans quitter le brouillon ; « Passer en proposé » fait passer la décision à « proposée » (prête à être rendue). Aucun des deux ne rend la décision (Q3).
 
 **État** : LLD § 2.2, 4.3 (étapes P1, P3). Questions Q1, Q3.
