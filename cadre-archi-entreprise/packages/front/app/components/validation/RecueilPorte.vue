@@ -116,7 +116,7 @@ const ligneDe = (a: AttenduRevueApi): Ligne => {
       const texte = props.complexite !== null && fait
         ? (props.validePar ? t('recueil.complexite.fait_par', { niveau: niveau(props.complexite), personne: props.validePar }) : t('recueil.complexite.fait', { niveau: niveau(props.complexite) }))
         : proposee === null ? t('recueil.complexite.manque') : t('recueil.complexite.propose', { niveau: niveau(proposee) })
-      return { ...base, etat, texte, action: fait ? null : qualification }
+      return { ...base, etat, texte, action: qualification }
     }
     case 'valeur_declaree':
       return { ...base, etat, texte: t(fait ? 'recueil.valeur.fait' : 'recueil.valeur.manque'), action: { libelle: t('validation.valeur.completer'), onglet: 'qualification-valeur' } }
