@@ -77,6 +77,27 @@ const redirection = (location: string, cookies: readonly string[] = []): Reponse
   cookies,
 })
 
+const html = (statut: number, corps: string): ReponseBff => ({
+  statut,
+  entetes: { ...SANS_CACHE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" },
+  cookies: [],
+  corps,
+})
+
+/** Revendications du jeton d'accès sans aucune donnée personnelle : sert à comprendre un rôle absent. */
+const REVENDICATIONS_UTILES = ['iss', 'aud', 'ver', 'tid', 'scp', 'roles', 'idtyp', 'azp', 'appid', 'acct'] as const
+export const revendicationsSures = (jeton: string): Record<string, unknown> => {
+  try {
+    const morceau = jeton.split('.')[1] ?? ''
+    const p = JSON.parse(Buffer.from(morceau, 'base64url').toString('utf8')) as Record<string, unknown>
+    const utiles = Object.fromEntries(REVENDICATIONS_UTILES.filter((n) => n in p).map((n) => [n, p[n]]))
+    const adresse = [p['email'], p['preferred_username'], p['upn']].find((x): x is string => typeof x === 'string')
+    return { ...utiles, rolesPresents: 'roles' in p, domaine: adresse?.split('@')[1] ?? null, invite: typeof adresse === 'string' && adresse.includes('#EXT#'), noms: Object.keys(p).sort() }
+  } catch {
+    return { erreur: 'jeton_illisible' }
+  }
+}
+
 export type Bff = ReturnType<typeof creerBff>
 
 export const creerBff = (deps: DepsBff) => {
@@ -148,6 +169,11 @@ export const creerBff = (deps: DepsBff) => {
 
     /** Retour de l'IdP : échange du code, création d'une **nouvelle** session (pas de fixation), redirection interne. */
     async retour(req: RequeteBff): Promise<ReponseBff> {
+      // Retour de la page de consentement administrateur de Microsoft : rien à échanger, on le dit simplement.
+      if (req.url.searchParams.has('admin_consent') || req.url.searchParams.get('error') === 'access_denied') {
+        const donne = req.url.searchParams.get('admin_consent')?.toLowerCase() === 'true'
+        return html(200, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Consentement</title><body style="font-family:sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem"><h1>${donne ? 'Consentement enregistré' : 'Consentement non donné'}</h1><p>${donne ? 'Retournez dans le hub et cliquez sur « J\'ai donné le consentement », puis ouvrez Cadre.' : 'Microsoft n\'a pas enregistré le consentement.'}</p><p><a href="/">Ouvrir Cadre</a></p>`)
+      }
       const effacerConnexion = effacerCookie(COOKIE_CONNEXION, optConnexion)
       const brut = req.cookie(COOKIE_CONNEXION)
       const charge = brut === undefined ? undefined : desceller(COOKIE_CONNEXION, brut, config.cleSession, maintenantS())
@@ -196,6 +222,13 @@ export const creerBff = (deps: DepsBff) => {
       }
       const ailleurs = await oidc.urlDeconnexion(s?.jetons.idToken)
       return json(200, { redirection: ailleurs ?? '/' }, [effacerCookie(COOKIE_SESSION, optSession)])
+    },
+
+    /** Diagnostic lisible sur téléphone : revendications utiles du jeton de la session (jamais le jeton, sub ni oid). */
+    async diagnostic(req: RequeteBff): Promise<ReponseBff> {
+      const s = await sessionDe(req)
+      if (s === undefined) return json(401, { erreur: 'non_connecte' })
+      return json(200, revendicationsSures(s.jetons.accessToken))
     },
 
     /** État de connexion pour le front : nom d'affichage et jeton CSRF, jamais de jeton OIDC. */

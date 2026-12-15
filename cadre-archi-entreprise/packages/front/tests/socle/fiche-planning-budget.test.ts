@@ -13,10 +13,16 @@ const texte = (w: { text: () => string }): string => w.text().replaceAll(/\s+/g,
 describe('onglet Planning et budget : tableau du coût', () => {
   const lecture = montantsIni012()
   it('cinq lignes, chiffres du serveur : capex, opex, build, accompagnement, run', () => {
-    const w = monter(TableauCout, { complements: lecture.complements, run: { annuel: 250_000, debut: 'livraison', nature: 'licences' }, annee: 2027, peutModifier: true })
+    const w = monter(TableauCout, { complements: lecture.complements, run: { annuel: 250_000, debut: 'livraison', nature: 'licences' }, runExercice: 125_000, annee: 2027, peutModifier: true })
     const t = texte(w)
     for (const libelle of ['Investissement (capex)', 'Fonctionnement (opex)', 'Coût de build', 'dont accompagnement (15 % de l\'externe)', 'Coût de run, dès la livraison']) expect(t).toContain(libelle)
-    expect(t).toContain('250 k€ par an')
+    // Unité en tête de colonne (k€) : le run se lit « 250 par an », sa nature dans le libellé, le run de l'exercice sous « Dont 2027 ».
+    expect(t).toContain('Total (k€)')
+    expect(t).toContain('Dont 2027 (k€)')
+    expect(t).toContain('Report (k€)')
+    expect(t).toContain('Coût de run, dès la livraison · ')
+    expect(t).toContain('250 par an')
+    expect(t).toContain('125')
     expect(t).toContain('✎ Modifier les montants')
     expect(w.findAll('tbody tr')).toHaveLength(5)
   })

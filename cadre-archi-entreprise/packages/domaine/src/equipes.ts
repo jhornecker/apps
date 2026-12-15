@@ -4,6 +4,7 @@ import type { IniId } from './id.ts'
 import { normaliserEquipe, placementsDeInitiative, type LotDate } from './lots-dates.ts'
 import { statutLotImplicite } from './lots.ts'
 import { indexDe, type Trimestre } from './temps.ts'
+import { Tjm } from './tjm.ts'
 
 // Référentiel des équipes (maquette Équipes) : une équipe est déclarée une fois, dans le paramétrage à côté des portefeuilles ; la capacité est
 // **déclarative** (nombre de personnes, en ETP), la charge est calculée par le code (fonction pure ci-dessous). Rien n'est stocké au-delà de la
@@ -40,6 +41,9 @@ export const Equipe = z.object({
   coutInternes: CoutAnnuelEquipe.optional(),
   externes: EffectifEquipe.optional(),
   coutExternes: CoutAnnuelEquipe.optional(),
+  /** TJM propres de l'équipe (UX-E34) : nul = hérite du portefeuille puis du global. Une équipe inactive garde sa valeur. */
+  tjmInterne: Tjm.nullable().default(null),
+  tjmExterne: Tjm.nullable().default(null),
   /** Période d'activité facultative, en trimestres « AAAA-Tn » (début et fin inclus). Absente : l'équipe compte sur tous les trimestres. */
   debut: TrimestreEquipe.optional(),
   fin: TrimestreEquipe.optional(),

@@ -51,6 +51,13 @@ export const enregistrerRoutesTranscription = (serveur: FastifyInstance, deps: D
     (c, e) => c.proposerIssuesDepuisTranscription(e),
     { config: limiteStricte(10, 60_000) },
   )
+  commande(serveur, deps, 'retenirCompteRendu', strict({ revue: InstanceId, remplacer: z.boolean().optional() }), z.looseObject({ id: z.string() }), (c, e) => c.retenirCompteRendu(e))
+  commande(
+    serveur, deps, 'proposerDepuisTranscription', strict({ revue: InstanceId }),
+    z.object({ degrade: z.boolean(), propositions: PropositionsRevue.nullable() }),
+    (c, e) => c.proposerDepuisTranscription(e),
+    { config: limiteStricte(10, 60_000) },
+  )
   commande(
     serveur, deps, 'validerPropositionsRevue',
     strict({

@@ -69,7 +69,7 @@ export const lireSaisie = (c: Corps): Saisie => {
     assistantFournisseur: texte(c, 'assistantFournisseur') || 'aucun',
     assistantModele: texte(c, 'assistantModele'),
     donneesDepart: texte(c, 'donneesDepart') || 'aucun',
-    pilote: texte(c, 'pilote') || 'compose',
+    pilote: texte(c, 'pilote') || defaut.pilote,
     topologie: texte(c, 'topologie') || 'separee',
   }
   const brut = c['secretOidc']

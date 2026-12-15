@@ -44,7 +44,9 @@ import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.t
 import { lireSyntheseExercice } from './requetes/synthese-exercice.ts'
 import { lireSynthesePortefeuilles } from './requetes/synthese-portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
-import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
+import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, heriterTjmExercice } from './commandes/exercice.ts'
+import { definirTjmEquipe, definirTjmGlobal, definirTjmPortefeuille } from './commandes/tjm.ts'
+import { lireTjm, valoriserCharge } from './requetes/tjm.ts'
 import { definirAnnotationArbitrage, definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
 import { listerExercices, lireExercice } from './requetes/exercice.ts'
 import { arbitrerInitiatives } from './commandes/arbitrage-campagne.ts'
@@ -133,14 +135,14 @@ import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
 } from './commandes/notifications.ts'
 import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
-import { genererBrouillonAdr, qualifierDepuisEdb } from './commandes/assistant.ts'
+import { genererBrouillonAdr, proposerQualification, qualifierDepuisEdb } from './commandes/assistant.ts'
 import { proposerMiseEnPageSchema } from './commandes/schemas-mise-en-page.ts'
 import { reconstruireSchemaDepuisFichier } from './commandes/schemas-import.ts'
 import { enregistrerSchemaApplication, proposerMiseEnPageSchemaApplication, reconstruireSchemaApplicationDepuisFichier } from './commandes/schemas-application.ts'
 import { enregistrerSchema, genererSchema, regenererSchema, retirerCibleSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
 import { importerTranscription } from './commandes/transcription.ts'
-import { appliquerIssuesRetenues, proposerIssuesDepuisTranscription, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
+import { appliquerIssuesRetenues, proposerDepuisTranscription, proposerIssuesDepuisTranscription, retenirCompteRendu, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
 import { importerCommentaires } from './commandes/commentaires-importes.ts'
 import { lirePropositionsRevue } from './requetes/propositions.ts'
 import { lireFournisseursTranscription, lireTranscriptionRevue } from './requetes/transcription.ts'
@@ -320,12 +322,19 @@ const composerBase = (deps: DepsApplication) => {
     modifierEquipe: modifierEquipe(deps),
     affecterEquipeInitiative: affecterEquipeInitiative(deps),
     rattacherEquipe: rattacherEquipe(deps),
+    // TJM interne et externe du Paramétrage (UX-E34) : socle, sans l'extension Budget
+    lireTjm: lireTjm(deps),
+    valoriserCharge: valoriserCharge(deps),
+    definirTjmGlobal: definirTjmGlobal(deps),
+    definirTjmPortefeuille: definirTjmPortefeuille(deps),
+    definirTjmEquipe: definirTjmEquipe(deps),
     // Extension Budget (UX-E04) : chaque use case exige l'extension active
     listerExercices: listerExercices(deps),
     lireExercice: lireExercice(deps),
     creerExercice: creerExercice(deps),
     definirParametresExercice: definirParametresExercice(deps),
     definirParametresPortefeuilleExercice: definirParametresPortefeuilleExercice(deps),
+    heriterTjmExercice: heriterTjmExercice(deps),
     definirFonctionTransverse: definirFonctionTransverse(deps),
     lireMontantsInitiative: lireMontantsInitiative(deps),
     lireTotauxInitiative: lireTotauxInitiative(deps),
@@ -466,6 +475,7 @@ const composerBase = (deps: DepsApplication) => {
     proposerArbitrage: proposerArbitrage(deps),
     // IA embarquée
     qualifierDepuisEdb: qualifierDepuisEdb(deps),
+    proposerQualification: proposerQualification(deps),
     genererBrouillonAdr: genererBrouillonAdr(deps),
     modifierObjet: modifierObjet(deps),
     gererLien: gererLien(deps),
@@ -660,7 +670,9 @@ const composerBase = (deps: DepsApplication) => {
     lireInvitationRevue: lireInvitationRevue(deps),
     lireFournisseursTranscription: lireFournisseursTranscription(deps),
     proposerIssuesDepuisTranscription: proposerIssuesDepuisTranscription(deps),
+    proposerDepuisTranscription: proposerDepuisTranscription(deps),
     validerPropositionsRevue: validerPropositionsRevue(deps),
+    retenirCompteRendu: retenirCompteRendu(deps),
     appliquerIssuesRetenues: appliquerIssuesRetenues(deps),
     lirePropositionsRevue: lirePropositionsRevue(deps),
     importerCommentaires: importerCommentaires(deps),

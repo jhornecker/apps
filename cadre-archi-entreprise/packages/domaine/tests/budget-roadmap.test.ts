@@ -16,7 +16,7 @@ const extras = () => ({ empreinte: 'e', annotation: null, deplacable: true, depe
 describe('RG-ROA-01 : huit trimestres', () => {
   it('les quatre premiers sont ceux de montantsInitiative', () => {
     for (const i of initiatives2027()) {
-      const ctx = contexteMontants(e, i.portefeuille)
+      const ctx = contexteMontants(e, i.portefeuille, i.equipe)
       const m = montantsInitiative(i, ctx)
       const h = trimestresHorizon(i, m, ctx)
       expect(h).toHaveLength(8)

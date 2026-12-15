@@ -98,3 +98,13 @@ describe('messageries grand public', () => {
     expect(estDomainePublic(d)).toBe(false)
   })
 })
+
+describe('CADRE_CHARGEMENT', () => {
+  it('inactif par défaut ; actif et inactif acceptés ; autre valeur refusée', async () => {
+    const { chargementJeu } = await import('./descripteur.ts')
+    expect(chargementJeu(undefined)).toBe('inactif')
+    expect(chargementJeu('')).toBe('inactif')
+    expect(chargementJeu(' Actif ')).toBe('actif')
+    expect(() => chargementJeu('oui')).toThrow(/CADRE_CHARGEMENT/)
+  })
+})

@@ -17,7 +17,7 @@ const jeu = async () => {
   await m.poser(
     objets.exercice({
       enveloppe: 3_000_000, campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }],
-      portefeuilles: [{ portefeuille: 'data', enveloppe: 800_000, tj: null }, { portefeuille: 'digital', enveloppe: 1_200_000, tj: null }],
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 800_000 }, { portefeuille: 'digital', enveloppe: 1_200_000 }],
     }),
   )
   return m

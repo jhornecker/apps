@@ -55,11 +55,11 @@ describe('client budget : exercice, snapshots, passage, clôture', () => {
     const t = transportMemoire()
     const api = creerApiBudget(t)
     await api.definirParametresExercice({ id: 'EXE-2027', empreinte: 'e1', enveloppe: null, ventilation: true })
-    await api.definirParametresPortefeuilleExercice({ id: 'EXE-2027', empreinte: 'e1', portefeuille: 'digital', tj: 700 })
+    await api.definirParametresPortefeuilleExercice({ id: 'EXE-2027', empreinte: 'e1', portefeuille: 'digital', enveloppe: 700 })
     await api.definirFonctionTransverse({ id: 'EXE-2027', empreinte: 'e1', code: 'securite', capaciteEtp: null })
     expect(t.appels.map((a) => [a.methode, a.chemin, a.corps])).toEqual([
       ['POST', 'commandes/definirParametresExercice', { id: 'EXE-2027', empreinte: 'e1', enveloppe: null, ventilation: true }],
-      ['POST', 'commandes/definirParametresPortefeuilleExercice', { id: 'EXE-2027', empreinte: 'e1', portefeuille: 'digital', tj: 700 }],
+      ['POST', 'commandes/definirParametresPortefeuilleExercice', { id: 'EXE-2027', empreinte: 'e1', portefeuille: 'digital', enveloppe: 700 }],
       ['POST', 'commandes/definirFonctionTransverse', { id: 'EXE-2027', empreinte: 'e1', code: 'securite', capaciteEtp: null }],
     ])
   })

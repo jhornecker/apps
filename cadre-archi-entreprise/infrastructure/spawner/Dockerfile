@@ -42,6 +42,8 @@ COPY --from=alpine/helm:3.16.4 /usr/bin/helm /usr/local/bin/helm
 COPY --from=construction /sortie/ /opt/cadre/
 # Chart par défaut cherché à ../../k8s/cadre depuis dist/cli.js.
 COPY k8s/cadre /opt/cadre/k8s/cadre
+# Jeux de données de démonstration (fictifs), copiés sur l'EFS à la création d'un client qui en demande un (pilote ecs).
+COPY jeux-demo /opt/cadre/jeux-demo
 ENV NODE_ENV=production \
     HOME=/tmp \
     CADRE_SPAWNER_RACINE=/mnt/cadre \

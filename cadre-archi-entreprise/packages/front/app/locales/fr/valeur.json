@@ -42,7 +42,7 @@
     "titre": "Calculé",
     "etait": "était {x}",
     "valeur_court": "Valeur",
-    "moyenne_de_notes": "moyenne des {n} notes | moyenne de la note | moyenne des {n} notes",
+    "moyenne_de_notes": "moyenne des {n} notes sur 4 attendues | moyenne de la note sur 4 attendues | moyenne des {n} notes sur 4 attendues",
     "cout_retard_titre": "Coût du retard",
     "cout_retard_formule": "valeur + urgence + risque",
     "score_titre": "Score de priorité",

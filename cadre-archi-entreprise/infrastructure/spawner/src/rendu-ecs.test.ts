@@ -49,19 +49,34 @@ describe('rendu ecs : plan', () => {
     expect(brique(p, 'front').conteneurs[0]?.secrets).toEqual({ CADRE_OIDC_CLIENT_SECRET: 'CADRE_OIDC_CLIENT_SECRET', CADRE_SESSION_CLE: 'CADRE_SESSION_CLE' })
   })
 
-  it('range les données du client sous /clients/<code>/donnees, comme CADRE_VOLUMES=registre', () => {
+  it('/tmp de l\'API : un conteneur init-tmp en root le rend inscriptible avant le démarrage de l\'api (Fargate)', () => {
     const p = rendreEcs(descripteurExemple(), SECRETS_ESSAI, O)
-    for (const v of p.volumes.filter((x) => x.partage !== true)) expect(v.chemin.startsWith('/clients/acme/')).toBe(true)
+    const conteneurs = brique(p, 'api').conteneurs
+    const init = conteneurs.find((x) => x.nom === 'init-tmp')
+    expect(init).toMatchObject({ essentiel: false, utilisateur: '0', commande: ['sh', '-c', 'chmod 1777 /tmp'] })
+    expect(conteneurs.find((x) => x.nom === 'api')?.attendInit).toBe('init-tmp')
+  })
+
+  it('range les données du client sous /registre/clients/<code> (4 niveaux au plus, contrainte des points d accès EFS)', () => {
+    const p = rendreEcs(descripteurExemple(), SECRETS_ESSAI, O)
+    for (const v of p.volumes) {
+      expect(v.chemin.split('/').length - 1).toBeLessThanOrEqual(4) // contrainte AWS : 4 niveaux au plus
+      if (v.partage !== true) expect(v.chemin.startsWith('/registre/clients/acme/')).toBe(true)
+    }
   })
 
   it('jeu de départ : volume partagé en lecture seule, conteneur seeds non essentiel attendu par l\'api', () => {
     const p = rendreEcs(descripteurMaximal(), SECRETS_MAXIMAUX, O)
-    expect(p.volumes.find((v) => v.nom === 'jeu-demo-assurance')).toEqual({ nom: 'jeu-demo-assurance', chemin: '/jeux/demo-assurance', partage: true })
-    const [seeds, api] = brique(p, 'api').conteneurs
+    expect(p.volumes.find((v) => v.nom === 'jeu-demo-assurance')).toEqual({ nom: 'jeu-demo-assurance', chemin: '/registre/jeux/demo-assurance', partage: true })
+    const seeds = brique(p, 'api').conteneurs.find((x) => x.nom === 'seeds')
+    const api = brique(p, 'api').conteneurs.find((x) => x.nom === 'api')
     expect(seeds?.nom).toBe('seeds')
     expect(seeds?.essentiel).toBe(false)
     expect(seeds?.montages.find((m) => m.dans === '/seeds')?.lectureSeule).toBe(true)
     expect(api?.attend).toBe('seeds')
+    // Jeu absent de l'EFS : le conteneur seeds ne doit pas faire échouer le démarrage de l'API.
+    expect(seeds?.commande?.join(' ')).toContain('else echo')
+    expect(seeds?.commande?.join(' ')).toContain('/registre/jeux/demo-assurance')
   })
 
   it('cloisonne le réseau par groupes de sécurité : front ← ALB, api ← front, rendu ← api, rendu sans Internet', () => {

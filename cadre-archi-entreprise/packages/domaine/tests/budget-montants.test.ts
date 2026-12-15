@@ -282,10 +282,10 @@ describe('montantsInitiative', () => {
   })
 
   it('contexte d’exercice : TJ du portefeuille', () => {
-    const e = { id: 'EXE-2027' as ContexteMontants['exercice'], annee: 2027, debutMois: 1 as const, enveloppe: null, fraisStructure: null, runExistant: null, tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, portefeuilles: [{ portefeuille: 'data', enveloppe: null, tj: 750 }], transverses: [] }
-    expect(contexteMontants(e, 'data').tj).toBe(750)
-    expect(contexteMontants(e, 'digital').tj).toBe(700)
-    expect(contexteMontants(e, null).joursProductifsTrimestre).toBe(50)
+    const e = { id: 'EXE-2027' as ContexteMontants['exercice'], annee: 2027, debutMois: 1 as const, enveloppe: null, fraisStructure: null, runExistant: null, joursProductifsEtpAn: 200, accompagnementExternePct: 15, portefeuilles: [{ portefeuille: 'data', enveloppe: null }], transverses: [], tjm: { global: { interne: 700, externe: null }, portefeuilles: { data: { interne: 750, externe: null } }, equipes: {} } }
+    expect(contexteMontants(e, 'data', null).tj).toBe(750)
+    expect(contexteMontants(e, 'digital', null).tj).toBe(700)
+    expect(contexteMontants(e, null, null).joursProductifsTrimestre).toBe(50)
   })
 })
 

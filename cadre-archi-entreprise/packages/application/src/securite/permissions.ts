@@ -89,6 +89,12 @@ export const PERMISSIONS = {
   creerPortefeuille: ARCHITECTE,
   modifierPortefeuille: ARCHITECTE,
   alertesInitiative: TOUS,
+  // TJM interne et externe du Paramétrage (UX-E34) : lecture et valorisation ouvertes, saisie réservée à l'architecte
+  lireTjm: TOUS,
+  valoriserCharge: TOUS,
+  definirTjmGlobal: ARCHITECTE,
+  definirTjmPortefeuille: ARCHITECTE,
+  definirTjmEquipe: ARCHITECTE,
   // Référentiel des équipes : l'architecte déclare (comme les portefeuilles), l'architecte et le porteur (sur ses initiatives) affectent (comme les lots) ; lecture ouverte
   lireEquipes: TOUS,
   lireEcartEquipes: TOUS,
@@ -139,6 +145,8 @@ export const PERMISSIONS = {
   lireExercice: TOUS,
   creerExercice: ARCHITECTE_DECIDEUR,
   definirParametresExercice: ARCHITECTE_DECIDEUR,
+  // UX-E34 : libère un exercice figé par la conversion (il hérite des TJM du Paramétrage), architecte seul (LLD § 7, EPIC UX-E34), plus strict que les paramètres de l'exercice.
+  heriterTjmExercice: ARCHITECTE,
   definirParametresPortefeuilleExercice: ARCHITECTE_DECIDEUR,
   definirFonctionTransverse: ARCHITECTE_DECIDEUR,
   lireMontantsInitiative: TOUS,
@@ -285,6 +293,7 @@ export const PERMISSIONS = {
   genererDossier: ARCHITECTE,
   // IA embarquée : propose, ne décide pas
   qualifierDepuisEdb: ARCHITECTE_PORTEUR,
+  proposerQualification: ARCHITECTE_PORTEUR,
   genererBrouillonAdr: ARCHITECTE,
   // Référentiel
   creerRegle: ARCHITECTE,
@@ -440,7 +449,9 @@ export const PERMISSIONS = {
   lireFournisseursTranscription: ARCHITECTE,
   // Issues et actions proposées par l'assistant : l'architecte propose et valide, le décideur applique les issues (deciderAdr)
   proposerIssuesDepuisTranscription: ARCHITECTE,
+  proposerDepuisTranscription: ARCHITECTE,
   validerPropositionsRevue: ARCHITECTE,
+  retenirCompteRendu: ARCHITECTE,
   appliquerIssuesRetenues: DECIDEUR,
   lirePropositionsRevue: ARCHITECTE_DECIDEUR,
   // Passages de la transcription importés en commentaires des objets de la revue (L2-E05-F03)

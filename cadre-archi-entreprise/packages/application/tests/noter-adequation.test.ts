@@ -199,3 +199,25 @@ describe('marquerAdequationRevue', () => {
     expect((await lire(m)).confirmationFonctionnelle).toBeNull()
   })
 })
+
+describe('avis proposé par l\'assistant (UX-E32)', () => {
+  const avecAvisPropose = async (m: Monde, texte: string): Promise<void> => {
+    const app = await lire(m)
+    await m.depot.ecrire({ ...app, propositionsNotation: { demandeeLe: '2026-12-05', demandeePar: 'a.durand', modele: 'test', versionPrompt: '2', sources: [], propositions: [], avis: { fonctionnel: texte, technique: null } } } as Application, { auteur: 'a.durand', note: { action: 'test' } } as never)
+  }
+  it('texte proposé enregistré tel quel : origine assistant ; corrigé : saisi par la personne', async () => {
+    const m = await monde()
+    await avecAvisPropose(m, 'Avis proposé par l\'assistant.')
+    const telQuel = await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Avis proposé par l\'assistant.', criteres: { completude: 'complete' } } as never)
+    expect(telQuel.ok).toBe(true)
+    expect((await lire(m)).avisFonctionnel?.origine).toBe('assistant')
+    await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: 'Avis corrigé à la main.' } as never)
+    expect((await lire(m)).avisFonctionnel?.origine).toBe('personne')
+  })
+  it('un avis vide reste refusé même si l\'assistant en propose un', async () => {
+    const m = await monde()
+    await avecAvisPropose(m, 'Avis proposé.')
+    const r = await noterAdequationFonctionnelle(m.deps)({ id: 'APP-002', avis: '   ' } as never)
+    expect(r.ok).toBe(false)
+  })
+})

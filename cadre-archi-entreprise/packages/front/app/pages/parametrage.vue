@@ -7,6 +7,7 @@ import OngletEquipes from '~/components/parametrage/OngletEquipes.vue'
 import OngletIdees from '~/components/parametrage/OngletIdees.vue'
 import OngletTags from '~/components/parametrage/OngletTags.vue'
 import LicenceContributeurs from '~/components/parametrage/LicenceContributeurs.vue'
+import CarteTjmGlobal from '~/components/parametrage/CarteTjmGlobal.vue'
 import SeuilsNotation from '~/components/parametrage/SeuilsNotation.vue'
 import OngletUtilisateurs from '~/components/utilisateurs/OngletUtilisateurs.vue'
 import { useAccesUtilisateurs } from '~/composables/useUtilisateurs'
@@ -71,6 +72,7 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
           </li>
         </ul>
       </Carte>
+      <CarteTjmGlobal v-if="aRole('architecte')" />
       <LicenceContributeurs v-if="aRole('architecte')" />
       <ExportReferentiel v-if="aRole('architecte')" />
       <ChargerJeuDonnees v-if="aRole('architecte')" />

@@ -173,6 +173,11 @@ describe('Onglet Budget de l\'initiative (maquette 31) : composants', () => {
     expect(texte(w.get('[data-testid="charge-exercice"]'))).toBe('360 j/h')
     expect(texte(w.get('[data-testid="charge-trimestre"]'))).toBe('180 j/h · 3,6 ETP')
   })
+  it('UX-E34 : l\'aide de la charge interne nomme l\'origine du TJ quand il vient de l\'équipe', () => {
+    expect(texte(monterCharges(false).get('small.aide'))).toBe('ce que l\'initiative consomme de la capacité Digital (TJ 700 €, 50 j par trimestre)')
+    const w = monter(ChargesInitiative, { montants: lecture.montants, complements: { ...lecture.complements, tj: 500, tjOrigine: 'equipe' }, annee: 2027, libelle: 'Digital', modifiable: false })
+    expect(texte(w.get('small.aide'))).toBe('ce que l\'initiative consomme de la capacité Digital (TJ 500 € propre à son équipe, 50 j par trimestre)')
+  })
   it('charge transverse : une ligne architecture, une ligne sécurité surchargée, « DevOps · Production · Data · PMO » regroupés, total 25 %', () => {
     const w = monterCharges(false)
     const lignes = w.findAll('tbody tr').map((r) => texte(r))

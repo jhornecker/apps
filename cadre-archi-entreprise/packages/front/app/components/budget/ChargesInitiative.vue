@@ -48,7 +48,7 @@ const seule = (l: Readonly<Record<string, unknown>>): boolean => (l['codes'] as 
   <div class="deuxcol">
     <Carte :titre="t('budget.initiative.charge_interne')">
       <template #action>
-        <small class="aide">{{ t('budget.initiative.charge_interne_aide', { portefeuille: libelle, tj: formaterNombre(complements.tj, 0), jours: formaterNombre(complements.joursProductifsTrimestre, 0) }) }}</small>
+        <small class="aide">{{ t(complements.tjOrigine === 'equipe' ? 'budget.initiative.charge_interne_aide_equipe' : 'budget.initiative.charge_interne_aide', { portefeuille: libelle, tj: formaterNombre(complements.tj, 0), jours: formaterNombre(complements.joursProductifsTrimestre, 0) }) }}</small>
       </template>
       <dl class="calcul">
         <dt>{{ t('budget.initiative.charge_internes') }}</dt>

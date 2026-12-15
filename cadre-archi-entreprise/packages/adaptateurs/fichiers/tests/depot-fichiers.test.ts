@@ -48,13 +48,52 @@ describe('format', () => {
     const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
     expect(cles.indexOf('debut_mois')).toBeLessThan(cles.indexOf('frais_structure'))
     expect(cles.indexOf('frais_structure')).toBeLessThan(cles.indexOf('run_existant'))
-    expect(cles.indexOf('tj_interne')).toBeLessThan(cles.indexOf('jours_productifs_etp_an'))
+    // UX-E34 : plus de TJ dans l'exercice ; la photo des TJM n'est écrite que lorsqu'elle existe.
+    expect(cles).not.toContain('tj_interne')
+    expect(cles).not.toContain('tjm_fige')
     expect(cles.indexOf('accompagnement_externe_pct')).toBeLessThan(cles.indexOf('plafond_montee_charge_pct'))
     // Les lignes de portefeuille ne portent plus de capacité (déduite des équipes) ; les fonctions transverses gardent la leur.
     expect(texte.slice(texte.indexOf('portefeuilles:'), texte.indexOf('transverses:'))).not.toContain('capacite_etp')
     expect(texte.indexOf('portefeuilles:')).toBeLessThan(texte.indexOf('transverses:'))
-    expect(texte).not.toMatch(/debutMois|fraisStructure|tjInterne/)
+    expect(texte).not.toMatch(/debutMois|fraisStructure|tjInterne|tjmFige/)
     expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('exercice : la photo des TJM (`tjm_fige`) s\'écrit en snake_case, les codes gardés tels quels, aller-retour sans perte', () => {
+    const photo = { global: { interne: 650, externe: null }, portefeuilles: { socle_technique: { interne: 640, externe: null } }, equipes: { offshore_parcours: { interne: null, externe: 520, portefeuille: 'socle_technique' } }, le: '2026-12-15T10:00:00.000Z', raison: 'cloture' }
+    const e = Objet.parse({ ...EXEMPLES.exercice, tjmFige: photo })
+    const texte = serialiser(e)
+    expect(texte).toMatch(/^tjm_fige:/m)
+    expect(texte).toContain('socle_technique:')
+    expect(texte).toContain('offshore_parcours:')
+    expect(texte).not.toMatch(/socleTechnique|offshoreParcours|tjmFige/)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('lecture tolérante : `tj_interne` et `portefeuilles[].tj` d\'un fichier non migré deviennent une photo « conversion », les anciennes clés ne sont plus écrites', () => {
+    const texte = serialiser(Objet.parse({ ...EXEMPLES.exercice, portefeuilles: [{ portefeuille: 'digital' }, { portefeuille: 'socle_technique' }] }))
+      .replace('portefeuilles:', 'tj_interne: 650\nportefeuilles:')
+      .replace('  - portefeuille: digital', '  - portefeuille: digital\n    tj: null')
+      .replace('  - portefeuille: socle_technique', '  - portefeuille: socle_technique\n    tj: 600')
+    expect(texte).toContain('tj_interne: 650')
+    const lu = analyser(texte)
+    expect(lu.ok).toBe(true)
+    const exercice = lu.ok && lu.valeur.type === 'exercice' ? lu.valeur : null
+    expect(exercice?.tjmFige).toEqual({ global: { interne: 650, externe: null }, portefeuilles: { socle_technique: { interne: 600, externe: null } }, equipes: {}, le: `${exercice?.modifieLe ?? ''}T00:00:00.000Z`, raison: 'conversion' })
+    const reecrit = exercice === null ? '' : serialiser(exercice)
+    expect(reecrit).not.toMatch(/^tj_interne|^\s+tj:/m)
+    expect(reecrit).toMatch(/^tjm_fige:/m)
+    expect(analyser(reecrit)).toEqual({ ok: true, valeur: exercice })
+  })
+
+  it('lecture tolérante : sans `tj_interne` ni `tj`, aucune photo ; une photo déjà posée est gardée', () => {
+    const e = Objet.parse(EXEMPLES.exercice)
+    const sans = analyser(serialiser(e))
+    expect(sans.ok && sans.valeur.type === 'exercice' ? sans.valeur.tjmFige : 'ko').toBeNull()
+    const figee = Objet.parse({ ...EXEMPLES.exercice, tjmFige: { global: { interne: 640, externe: null }, portefeuilles: {}, equipes: {}, le: '2026-12-01T00:00:00.000Z', raison: 'cloture' } })
+    const avecAncienne = serialiser(figee).replace('tjm_fige:', 'tj_interne: 999\ntjm_fige:')
+    const lu = analyser(avecAncienne)
+    expect(lu).toEqual({ ok: true, valeur: figee })
   })
 
   it('exercice : `reprise` en snake_case (depuis, run_existant_reconduit, run_bascule), omise tant qu\'elle est nulle, aller-retour sans perte', () => {

@@ -1,6 +1,6 @@
 import {
-  agregatsCapexOpex, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, trimestresDeLExercice, pourcentageTransverse, ratiosComposition,
-  type AgregatsCapexOpex, type BornesTrimestres, type GroupeTransverse, type TrimestrePhasage, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
+  agregatsCapexOpex, tjmInterne, type OrigineTjm, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, trimestresDeLExercice, pourcentageTransverse, ratiosComposition,
+  type AgregatsCapexOpex, type BornesTrimestres, type GroupeTransverse, type TrimestrePhasage, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type ExerciceCalcul, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
 } from '@cadre/domaine'
 import { libelleValeur } from '../chat/modele/libelles-modele.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -11,6 +11,7 @@ import type { Utilisateur } from '../ports/identite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
+import { exerciceCalcul } from './tjm-exercice.ts'
 
 // Montants d'une initiative sur un exercice (UX-E04-F02) : lectures calculées par le domaine (`montantsInitiative`), jamais stockées.
 // Les montants en euros sont arrondis à l'euro **en sortie** seulement ; les j/h et les ETP gardent leurs décimales. Les ETP sont retirés
@@ -70,8 +71,9 @@ export const lireExerciceIndex = async (deps: DepsRequete, id: string): Promise<
 /** Montants de **toutes** les initiatives visibles sur l'exercice (le périmètre de la campagne se filtre ensuite). */
 export const calculerLignes = async (deps: DepsRequete, exercice: Exercice): Promise<readonly LigneCalculee[]> => {
   const lignes: LigneCalculee[] = []
+  const calcul = await exerciceCalcul(deps, exercice)
   for (const initiative of await tousVisibles(deps, 'initiative')) {
-    lignes.push({ initiative, portefeuille: initiative.portefeuille, montants: montantsInitiative(initiative, contexteMontants(exercice, initiative.portefeuille)) })
+    lignes.push({ initiative, portefeuille: initiative.portefeuille, montants: montantsInitiative(initiative, contexteMontants(calcul, initiative.portefeuille, initiative.equipe)) })
   }
   return lignes
 }
@@ -80,6 +82,8 @@ export const calculerLignes = async (deps: DepsRequete, exercice: Exercice): Pro
 export type ComplementsInitiative = {
   /** TJ du portefeuille de l'initiative et TJ global des fonctions transverses. */
   readonly tj: number
+  /** UX-E34 : d'où vient le TJ interne de l'initiative (équipe, portefeuille ou global). */
+  readonly tjOrigine: OrigineTjm
   readonly tjTransverse: number
   readonly joursProductifsTrimestre: number
   readonly accompagnementPct: number
@@ -112,8 +116,8 @@ export type ComplementsInitiative = {
 const r2 = (n: number): number => Math.round(n * 100) / 100
 const FINALS_BUDGET: readonly string[] = ['cloturee', 'abandonnee']
 
-const complementsInitiative = (initiative: Initiative, exercice: Exercice, m: MontantsInitiative, utilisateur: Utilisateur, avecEtp: boolean): ComplementsInitiative => {
-  const ctx = contexteMontants(exercice, initiative.portefeuille)
+const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul, m: MontantsInitiative, utilisateur: Utilisateur, avecEtp: boolean): ComplementsInitiative => {
+  const ctx = contexteMontants(exercice, initiative.portefeuille, initiative.equipe)
   const taux = ctx.accompagnementExternePct
   const alloue = coutTotalAlloue(initiative, taux)
   const ratios = ratiosComposition(initiative, taux)
@@ -132,6 +136,7 @@ const complementsInitiative = (initiative: Initiative, exercice: Exercice, m: Mo
   const permis = (action: Action): boolean => PERMISSIONS[action].some((role) => utilisateur.roles.includes(role))
   return {
     tj: ctx.tj,
+    tjOrigine: tjmInterne(exercice.tjm, { portefeuille: initiative.portefeuille, equipe: initiative.equipe }).origine,
     tjTransverse: ctx.tjTransverse,
     joursProductifsTrimestre: ctx.joursProductifsTrimestre,
     accompagnementPct: taux,
@@ -161,8 +166,8 @@ export type EntreeLireMontantsInitiative = { id: IniId; exercice: ExerciceId }
 export type LectureMontantsInitiative = { readonly montants: MontantsInitiativeSortie; readonly empreinte: string; readonly complements: ComplementsInitiative }
 
 /** La lecture d'une initiative déjà chargée (montants arrondis, empreinte, compléments) : une seule fonction pour l'onglet Budget et la fiche d'arbitrage (F07 V7-2). */
-export const lectureMontants = (deps: DepsRequete, initiative: Initiative, exercice: Exercice, utilisateur: Utilisateur): LectureMontantsInitiative => {
-  const m = montantsInitiative(initiative, contexteMontants(exercice, initiative.portefeuille))
+export const lectureMontants = (deps: DepsRequete, initiative: Initiative, exercice: ExerciceCalcul, utilisateur: Utilisateur): LectureMontantsInitiative => {
+  const m = montantsInitiative(initiative, contexteMontants(exercice, initiative.portefeuille, initiative.equipe))
   return { montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice, m, utilisateur, capaciteActive(deps)) }
 }
 
@@ -178,7 +183,7 @@ export const lireMontantsInitiative =
     if (!exercice.ok) return exercice
     const initiative = await deps.index.lire(entree.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
-    return ok(lectureMontants(deps, initiative, exercice.valeur, acces.valeur))
+    return ok(lectureMontants(deps, initiative, await exerciceCalcul(deps, exercice.valeur), acces.valeur))
   }
 
 export type EntreeListerMontantsExercice = { exercice: ExerciceId; portefeuille?: CodeParametre | undefined }
@@ -267,7 +272,7 @@ export const lireTotauxInitiative =
     if (exercice === undefined) return err({ code: 'objet_introuvable', id: 'exercice' })
     const initiative = await deps.index.lire(entree.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
-    const ctx = contexteMontants(exercice, initiative.portefeuille)
+    const ctx = contexteMontants(await exerciceCalcul(deps, exercice), initiative.portefeuille, initiative.equipe)
     const m = montantsInitiative(initiative, ctx)
     const alloue = coutTotalAlloue(initiative, ctx.accompagnementExternePct)
     const comp = compositionAllouee(initiative, ctx.accompagnementExternePct)

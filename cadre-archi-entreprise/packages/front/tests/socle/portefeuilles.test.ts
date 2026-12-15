@@ -17,7 +17,7 @@ import type { FicheApi } from '~/utils/fiches/types'
 
 const PARAM: ParametrageApi = {
   origines: ['metier', 'architecture', 'technique', 'modernisation', 'reglementaire'],
-  portefeuilles: [{ code: 'digital', libelle: 'Digital', proprietaire: null, instance: null, plafondP1: 5 }, { code: 'finance', libelle: 'Finance', proprietaire: null, instance: null, plafondP1: null }],
+  portefeuilles: [{ code: 'digital', libelle: 'Digital', proprietaire: null, instance: null, plafondP1: 5, tjmInterne: null, tjmExterne: null }, { code: 'finance', libelle: 'Finance', proprietaire: null, instance: null, plafondP1: null, tjmInterne: null, tjmExterne: null }],
   erreur: null, source: 'fichier',
 }
 const i18n = creerI18n()

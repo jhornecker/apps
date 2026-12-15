@@ -17,7 +17,7 @@ import {
 } from './commandes.ts'
 import { lireDescripteur, type Descripteur } from './descripteur.ts'
 import type { EtatBriqueValeur, NomBrique } from './echanges.ts'
-import type { Pilotage } from './etat.ts'
+import type { BriqueObservee, Pilotage } from './etat.ts'
 import {
   creerDossier,
   dossierClient,
@@ -31,8 +31,7 @@ import {
   supprimerDossier,
   verifierCode,
 } from './registre.ts'
-import { dossierVolume } from './rendu-compose.ts'
-import { definitionTache, rendreEcs, type NomBriqueEcs, type PlanEcs } from './rendu-ecs.ts'
+import { definitionTache, dossierVolumeEcs, rendreEcs, type NomBriqueEcs, type PlanEcs } from './rendu-ecs.ts'
 import type { Secrets } from './secrets.ts'
 
 /**
@@ -61,15 +60,35 @@ const planDe = (ctx: Contexte, d: Descripteur, secrets: Secrets): PlanEcs => {
     groupeJournaux: config.groupeJournaux,
     ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}),
     ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}),
+    ...(ctx.chargement !== undefined ? { chargement: ctx.chargement } : {}),
     ...(ctx.enteteOrigine !== undefined ? { enteteOrigine: ctx.enteteOrigine } : {}),
   })
 }
 
 /** Applique le plan (idempotent) : secret, espace de noms, points d'accès, rôle, groupes, entrée, définitions, services. */
+/**
+ * Jeu de démonstration demandé (`donnees_depart`) : copié de l'image du spawner vers `<racine>/jeux/<nom>` (EFS) s'il n'y est pas déjà.
+ * Les conteneurs `seeds` des clients le montent ensuite en lecture seule. Jamais d'écrasement d'un jeu déjà présent.
+ */
+const assurerJeu = async (ctx: Contexte, d: Descripteur): Promise<void> => {
+  if (d.donnees_depart === 'aucun') return
+  const cible = join(ctx.racine, 'jeux', d.donnees_depart)
+  if (await stat(join(cible, 'appliquer.sh')).then((s) => s.isFile(), () => false)) return
+  const source = join(process.env['CADRE_JEUX_SOURCE'] ?? '/opt/cadre/jeux-demo', d.donnees_depart)
+  if (!(await stat(source).then((s) => s.isDirectory(), () => false))) {
+    ctx.ecrireErreur(`Client ${d.code} : jeu ${d.donnees_depart} introuvable dans l'image du spawner (${source}), l'API démarrera sans données`)
+    return
+  }
+  exiger(await ctx.executeur('mkdir', ['-p', cible]), 'Création du dossier du jeu de démonstration')
+  exiger(await ctx.executeur('cp', ['-R', `${source}/.`, cible]), 'Copie du jeu de démonstration')
+  ctx.ecrire(`Client ${d.code} : jeu ${d.donnees_depart} copié sur l'EFS (${cible})`)
+}
+
 const appliquerStack = async (ctx: Contexte, d: Descripteur, secrets: Secrets): Promise<void> => {
   const { aws, config } = outils(ctx)
   const plan = planDe(ctx, d, secrets) // valide tout avant le premier appel AWS
   ctx.ecrire(`Client ${d.code} : secret ${plan.nomSecret}, espace de noms ${plan.espaceNoms}`)
+  await assurerJeu(ctx, d)
   const arnSecret = await aws.ecrireSecret(d.code, plan.nomSecret, plan.valeursSecret)
   await aws.assurerEspaceNoms(d.code, plan.espaceNoms)
   const points = new Map<string, { readonly id: string; readonly arn: string }>()
@@ -160,6 +179,13 @@ export const demarrer = async (ctx: Contexte, code: string): Promise<void> => {
   await appliquer(ctx, code)
 }
 
+/** Sauvegarde le référentiel s'il existe ; sinon (API jamais démarrée) il n'y a rien à sauvegarder et l'opération continue. */
+const sauvegarderSiReferentiel = async (ctx: Contexte, code: string): Promise<void> => {
+  const referentiel = dossierVolumeEcs(ctx.racine, code, 'referentiel')
+  if (await stat(referentiel).then((x) => x.isDirectory(), () => false)) await sauvegarder(ctx, code)
+  else ctx.ecrire(`Client ${code} : aucun référentiel (${referentiel}), sauvegarde ignorée`)
+}
+
 export const mettreAJour = async (ctx: Contexte, code: string, version: string): Promise<void> => {
   if (!MOTIF_VERSION.test(version)) throw new ErreurSpawner('Version invalide : tag d\'image attendu')
   const avant = await lireDescripteurClient(ctx.racine, code)
@@ -167,7 +193,8 @@ export const mettreAJour = async (ctx: Contexte, code: string, version: string):
     ctx.ecrire(`Client ${code} : déjà en version ${version}`)
     return
   }
-  await sauvegarder(ctx, code)
+  // Référentiel jamais créé (l'API n'a jamais démarré) : rien à sauvegarder, la mise à jour ne doit pas en dépendre.
+  await sauvegarderSiReferentiel(ctx, code)
   const c = chemins(ctx, code)
   const texteAvant = await modifierDescripteur(ctx, code, 'version', version)
   try {
@@ -187,7 +214,7 @@ export const mettreAJour = async (ctx: Contexte, code: string, version: string):
 /** sauvegarder <code> : tar.gz du référentiel, lu directement sur l'EFS monté (aucune tâche à lancer), vérifié puis rangé en 0600. */
 export const sauvegarder = async (ctx: Contexte, code: string): Promise<string> => {
   await exigerRendu(ctx, code)
-  const source = dossierVolume(ctx.racine, code, 'referentiel')
+  const source = dossierVolumeEcs(ctx.racine, code, 'referentiel')
   if (!(await stat(source).then((s) => s.isDirectory(), () => false)))
     throw new ErreurSpawner(`Référentiel introuvable sur l'EFS (${source}) : rien à sauvegarder`)
   const dossier = dossierSauvegardes(ctx.racine, code)
@@ -203,7 +230,7 @@ export const sauvegarder = async (ctx: Contexte, code: string): Promise<string> 
 /** supprimer <code> : sauvegarde forcée, confirmation, puis services, entrée, groupes, points d'accès, rôle, secret, données. */
 export const supprimer = async (ctx: Contexte, code: string, opts: OptionsSuppression = {}): Promise<void> => {
   await exigerRendu(ctx, code)
-  await sauvegarder(ctx, code) // si elle échoue, rien n'est supprimé
+  await sauvegarderSiReferentiel(ctx, code) // si elle échoue (référentiel présent), rien n'est supprimé
   const saisie = opts.confirmation ?? (ctx.demander !== undefined ? await ctx.demander(`Suppression IRRÉVERSIBLE du client ${code}, de ses services et de ses données. Retapez le code pour confirmer : `) : undefined)
   if (saisie === undefined || saisie.trim() !== code) {
     throw new ErreurSpawner('Suppression refusée : confirmation absente ou différente du code (aucun client supprimé ; la sauvegarde reste disponible)')
@@ -214,6 +241,7 @@ export const supprimer = async (ctx: Contexte, code: string, opts: OptionsSuppre
   await aws.supprimerEntree(code)
   await aws.supprimerGroupes(code)
   await aws.supprimerPointsAcces(code)
+  await aws.supprimerDefinitions(code)
   await aws.supprimerRoleTache(code)
   await aws.supprimerSecret(`cadre/clients/${code}`)
   await aws.supprimerEspaceNoms(`cadre-${code}`)
@@ -221,10 +249,11 @@ export const supprimer = async (ctx: Contexte, code: string, opts: OptionsSuppre
   ctx.ecrire(`Client ${code} supprimé (services, réseau, rôle, secret, données et registre). La sauvegarde est conservée dans ${dossierSauvegardes(ctx.racine, code)}`)
 }
 
-const valeurBrique = (e: { readonly voulu: number; readonly enCours: number; readonly deploiement: string }): EtatBriqueValeur => {
+export const valeurBrique = (e: { readonly voulu: number; readonly enCours: number; readonly deploiement: string; readonly sain?: boolean }): EtatBriqueValeur => {
   if (e.voulu === 0) return 'arretee'
   if (e.deploiement === 'echec') return 'ne-repond-pas'
-  if (e.enCours >= e.voulu && e.deploiement === 'termine') return 'repond'
+  // Les tâches tournent ET l'ALB juge les cibles saines (briques exposées) : sinon la brique démarre encore.
+  if (e.enCours >= e.voulu && e.deploiement === 'termine') return e.sain === false ? 'demarrage' : 'repond'
   return e.deploiement === 'en_cours' ? 'demarrage' : 'ne-repond-pas'
 }
 
@@ -266,8 +295,8 @@ export const pilotageEcs: Pilotage = {
   briques: async (ctx, d) => {
     const services = await outils(ctx).aws.etatServices(d.code)
     if (services === undefined) return undefined
-    const sortie = new Map<NomBrique, EtatBriqueValeur>()
-    for (const [nom, e] of services) sortie.set(nom, valeurBrique(e))
+    const sortie = new Map<NomBrique, BriqueObservee>()
+    for (const [nom, e] of services) sortie.set(nom, { valeur: valeurBrique(e), ...(e.detail !== undefined ? { detail: e.detail } : {}) })
     return sortie
   },
 }

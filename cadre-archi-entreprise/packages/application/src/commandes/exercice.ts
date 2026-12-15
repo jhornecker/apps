@@ -1,5 +1,5 @@
 import {
-  AnneeExercice, CodeParametre, photographierBudget, DebutExercice, err, Etp, ExerciceId, idExercice, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, ok, Pourcentage, Tj, FONCTIONS_TRANSVERSES_PAR_DEFAUT,
+  AnneeExercice, CodeParametre, photographierBudget, DebutExercice, err, Etp, ExerciceId, idExercice, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, ok, Pourcentage, FONCTIONS_TRANSVERSES_PAR_DEFAUT,
   type Exercice, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -41,7 +41,6 @@ const EntreeParametres = z.strictObject({
   ventilation: z.boolean().optional(),
   fraisStructure: MontantEuros.nullable().optional(),
   runExistant: MontantEuros.nullable().optional(),
-  tjInterne: Tj.optional(),
   joursProductifsEtpAn: Jours.optional(),
   accompagnementExternePct: Pourcentage.optional(),
   plafondMonteeChargePct: Pourcentage.optional(),
@@ -57,8 +56,8 @@ const EntreePortefeuille = z.strictObject({
   enveloppe: MontantEuros.nullable().optional(),
   /** UX-E04-F21 : mêmes règles que pour l'enveloppe globale. */
   enveloppeLignes: LignesEnveloppe.optional(),
-  tj: Tj.nullable().optional(),
   // Plus de `capaciteEtp` (LLD exercice-budgetaire § 2.2) : la capacité vient des équipes du Paramétrage ; un envoi qui le porte est refusé (entrée stricte).
+  // Plus de `tj` (UX-E34) : les TJM se saisissent dans le Paramétrage ; un envoi qui le porte est refusé (entrée stricte, 400). Idem `tjInterne` de l'exercice.
 })
 export type EntreeParametresPortefeuilleExercice = Omit<z.input<typeof EntreePortefeuille>, 'id'> & { id: ExerciceId }
 
@@ -168,7 +167,7 @@ export const creerExercice =
     return ok(exercice)
   }
 
-/** Enveloppe (un total, ou des lignes CAPEX / OPEX : RG-VEN-01), option de ventilation, frais, run existant (global), TJ, jours productifs, accompagnement, lissage, début de l'exercice. Absent : inchangé ; `null` : effacé. */
+/** Enveloppe (un total, ou des lignes CAPEX / OPEX : RG-VEN-01), option de ventilation, frais, run existant (global), jours productifs, accompagnement, lissage, début de l'exercice. Absent : inchangé ; `null` : effacé. */
 export const definirParametresExercice =
   (deps: DepsExercice) =>
   async (entree: EntreeParametresExercice): Promise<Result<Exercice, ErreurCommande>> => {
@@ -181,7 +180,7 @@ export const definirParametresExercice =
     })
   }
 
-/** Ligne d'un portefeuille (enveloppe, TJ, capacité en ETP) : créée si absente, le code doit exister dans le paramétrage des portefeuilles. */
+/** Ligne d'un portefeuille (enveloppe) : créée si absente, le code doit exister dans le paramétrage des portefeuilles. */
 export const definirParametresPortefeuilleExercice =
   (deps: DepsExercice) =>
   async (entree: EntreeParametresPortefeuilleExercice): Promise<Result<Exercice, ErreurCommande>> => {
@@ -197,9 +196,23 @@ export const definirParametresPortefeuilleExercice =
       const existante = e.portefeuilles.find((p) => p.portefeuille === portefeuille)
       const effet = effetEnveloppe(lu.data, existante ?? { enveloppe: null, enveloppeLignes: [] })
       if (!effet.ok) return effet
-      const ligne = { portefeuille, tj: null, ...existante, ...champs, ...effet.valeur }
+      const ligne = { portefeuille, ...existante, ...champs, ...effet.valeur }
       return ok({ ...e, portefeuilles: existante === undefined ? [...e.portefeuilles, ligne] : e.portefeuilles.map((p) => (p.portefeuille === portefeuille ? ligne : p)) })
     })
+  }
+
+const EntreeHeriterTjm = z.strictObject({ id: ExerciceId, empreinte: Empreinte })
+export type EntreeHeriterTjmExercice = Omit<z.input<typeof EntreeHeriterTjm>, 'id'> & { id: ExerciceId }
+
+/**
+ * UX-E34 (Q1) : retire la photo des TJM (`tjmFige`) d'un exercice **ouvert** que la conversion a figé : il hérite alors du Paramétrage courant. Les chiffres de
+ * l'exercice peuvent changer : c'est un geste de l'architecte, après vérification. Un exercice clos garde sa photo (`etat_incompatible`).
+ */
+export const heriterTjmExercice =
+  (deps: DepsExercice) =>
+  async (entree: EntreeHeriterTjmExercice): Promise<Result<Exercice, ErreurCommande>> => {
+    const lu = EntreeHeriterTjm.safeParse(entree)
+    return modifierExercice(deps, 'heriterTjmExercice', String(entree.id), lu, (e) => ok({ ...e, tjmFige: null }))
   }
 
 /** Fonction transverse (pool) : créée si absente (`pourcentage` alors requis), désactivée par `active: false`, jamais supprimée. */

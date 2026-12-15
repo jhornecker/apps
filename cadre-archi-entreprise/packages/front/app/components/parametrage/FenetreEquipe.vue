@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -10,6 +10,9 @@ import { trimestresDesAnnees } from '~/utils/trimestres'
 import { DELAI_APERCU_EQUIPES, type EquipeApi } from '~/utils/equipes'
 import type { EnveloppeEquipe } from '~/api/parametrage'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import ChampsTjm from './ChampsTjm.vue'
+import { useLectureTjm } from '~/composables/useLectureTjm'
+import { heriteDuPortefeuille, texteTjm, tjmDeSaisie } from '~/utils/tjm'
 
 /**
  * Fenêtre de création ou de modification d'une équipe (architecte). Sans `equipe`, elle crée (le code est dérivé du nom par le serveur) ; avec, elle
@@ -33,6 +36,15 @@ const coutInternes = ref(texteEuros(props.equipe?.coutInternes))
 const externes = ref(props.equipe?.externes == null ? '' : String(props.equipe.externes))
 const coutExternes = ref(texteEuros(props.equipe?.coutExternes))
 const debut = ref(props.equipe?.debut ?? '')
+// TJM (UX-E34) : valeurs propres lues avec l'équipe ; l'héritage (portefeuille choisi, puis global) et le droit de saisie viennent du serveur (`GET /daily-rates`).
+const { api: apiTjm, lecture: lectureTjm, charger: chargerTjm } = useLectureTjm()
+onMounted(chargerTjm)
+const tjmInterne = ref(texteTjm(props.equipe?.tjmInterne))
+const tjmExterne = ref(texteTjm(props.equipe?.tjmExterne))
+const tjmModifiable = computed(() => lectureTjm.value?.modifiable === true)
+const tjmHerite = computed(() => heriteDuPortefeuille(lectureTjm.value, portefeuille.value === '' ? null : portefeuille.value))
+/** Code de l'équipe créée dont le TJM a été refusé : le nouvel envoi la modifie au lieu de la recréer. */
+const codeCree = ref<string | null>(null)
 const fin = ref(props.equipe?.fin ?? '')
 const annee = Number((props.equipe?.debut ?? props.equipe?.fin ?? '2027').slice(0, 4))
 const trimestres = trimestresDesAnnees([annee - 1, annee, annee + 1, annee + 2])
@@ -98,11 +110,25 @@ const valider = async (): Promise<void> => {
   })
   const nombre = (v: string): number | null => (v.trim() === '' ? null : Number(v.trim()))
   const euros = (v: string): number | null => (v.trim() === '' ? null : Math.round(Number(v.trim().replace(',', '.'))))
+  const ti = tjmDeSaisie(tjmInterne.value)
+  const te = tjmDeSaisie(tjmExterne.value)
+  if (tjmModifiable.value && (ti === undefined || te === undefined)) {
+    erreur.value = t('tjm.erreur')
+    return
+  }
   const fait = await executer(async () => {
     const commun = { libelle: libelle.value.trim(), portefeuille: portefeuille.value === '' ? null : portefeuille.value, personnes: Number(personnes.value.trim()) }
     const enveloppe: EnveloppeEquipe = { internes: nombre(internes.value), coutInternes: euros(coutInternes.value), externes: nombre(externes.value), coutExternes: euros(coutExternes.value), debut: debut.value === '' ? null : debut.value, fin: fin.value === '' ? null : fin.value }
-    if (props.equipe === undefined) await api.creerEquipe({ ...commun, ...renseignes(enveloppe) })
-    else await api.modifierEquipe({ code: props.equipe.code, ...commun, ...enveloppe, active: active.value })
+    let code = props.equipe?.code ?? codeCree.value
+    if (code === null) {
+      // Création : le serveur crée l'équipe et rend son code ; le TJM s'écrit ensuite par ce code.
+      code = (await api.creerEquipe({ ...commun, ...renseignes(enveloppe) })).code
+      codeCree.value = code
+    } else await api.modifierEquipe({ code, ...commun, ...enveloppe, active: active.value })
+    if (tjmModifiable.value && ti !== undefined && te !== undefined) {
+      const avant = { interne: props.equipe?.tjmInterne ?? null, externe: props.equipe?.tjmExterne ?? null }
+      if (ti !== avant.interne || te !== avant.externe) await apiTjm.definirTjmEquipe({ code, interne: ti, externe: te })
+    }
     emit('fait', { libelle: commun.libelle, modifie: modification })
   })
   if (fait) dialogue.value?.fermer()
@@ -253,6 +279,37 @@ const valider = async (): Promise<void> => {
         {{ t('equipes.fenetre.periode_aide') }}
       </p>
     </fieldset>
+    <fieldset
+      v-if="tjmModifiable"
+      class="bloc-tjm"
+    >
+      <legend>{{ t('tjm.equipe.titre') }}</legend>
+      <p class="aide">
+        {{ t('tjm.equipe.aide') }}
+      </p>
+      <ChampsTjm
+        v-model:interne="tjmInterne"
+        v-model:externe="tjmExterne"
+        :herite="tjmHerite"
+        id-prefixe="eq-tjm"
+      />
+      <p class="aide">
+        <NuxtLink
+          v-if="portefeuille !== ''"
+          :to="{ path: '/portefeuilles' }"
+          data-testid="lien-tjm-portefeuille"
+        >
+          {{ t('tjm.equipe.lien_portefeuille_nom', { nom: portefeuilles.find((p) => p.code === portefeuille)?.libelle ?? portefeuille }) }}
+        </NuxtLink>
+        ·
+        <NuxtLink
+          :to="{ path: '/parametrage' }"
+          data-testid="lien-tjm-global"
+        >
+          {{ t('tjm.equipe.lien_global') }}
+        </NuxtLink>
+      </p>
+    </fieldset>
     <div
       v-if="modification"
       class="champ case"
@@ -279,6 +336,8 @@ const valider = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.bloc-tjm { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.6rem 0.8rem; margin: 0 0 0.9rem; }
+.bloc-tjm legend { font-weight: 600; font-size: 0.9rem; }
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
 input, select { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }

@@ -117,10 +117,20 @@ export const repondreQualification =
       return err(validation('valide', 'validation_sans_reponse'))
     }
     return modifierInitiative(deps, entree.id, acces.valeur.id, (i) => {
+      // UX-E32 : la trace est posée par le code à la validation ; `assistant` seulement si le texte validé est celui qui était proposé (non corrigé).
+      const avant = i.qualification[entree.question]
+      const memeTexte = avant.reponse !== null && avant.reponse === entree.reponse?.trim()
+      // Seule `proposerQualification` pose une citation : le client ne peut pas forger l'origine « assistant » avec la source qu'il envoie.
+      const etaitPropose = !avant.valide && avant.citation !== null && memeTexte
+      const trace = !entree.valide ? null
+        : avant.valide && memeTexte ? avant.trace
+          : { par: acces.valeur.id, le: deps.horloge.aujourdhui(), origine: etaitPropose ? 'assistant' as const : 'personne' as const }
       const reponse: Reponse = {
         reponse: entree.reponse,
         valide: entree.valide,
         ...(entree.source === undefined ? {} : { source: entree.source }),
+        trace,
+        citation: memeTexte ? avant.citation : null,
       }
       return ok({ ...i, qualification: { ...i.qualification, [entree.question]: reponse } })
     })

@@ -89,6 +89,8 @@ export type LigneCampagne = {
   readonly dependances: readonly string[]
   /** Lots ni `livre` ni `abandonne`. */
   readonly lotsActifs: number
+  /** TJM interne résolu de l'initiative (portefeuille et équipe, RG-TJM-03), posé avec ses montants : l'en-tête de portefeuille convertit chaque ligne à son TJM. */
+  readonly tjInterne: number
   readonly montants: MontantsInitiative
 }
 

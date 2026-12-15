@@ -498,12 +498,12 @@ for (const d of INITIATIVES) {
 ajouter({
   ...commun('2026-11-20', ARCHI, '2026-11-27'), id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, debutMois: 1, titre: 'Budget 2027',
   enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000,
-  tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,
+  joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,
   portefeuilles: [
-    { portefeuille: 'digital', enveloppe: 900_000, tj: null },
-    { portefeuille: 'finance', enveloppe: 400_000, tj: 650 },
-    { portefeuille: 'data', enveloppe: 600_000, tj: 750 },
-    { portefeuille: 'socle', enveloppe: null, tj: null },
+    { portefeuille: 'digital', enveloppe: 900_000 },
+    { portefeuille: 'finance', enveloppe: 400_000 },
+    { portefeuille: 'data', enveloppe: 600_000 },
+    { portefeuille: 'socle', enveloppe: null },
   ],
   liens: [], corps: '',
 })
@@ -791,6 +791,8 @@ writeFileSync(join(SORTIE, 'parametrage', 'portefeuilles.yaml'), `# Portefeuille
 origines: [metier, architecture, technique, modernisation, reglementaire]
 unite_planification: trimestre
 horizon_mois: 24
+# TJM moyens (UX-E34) : global interne repris de l'ancien exercice, externe fictif ; surcharges facultatives par portefeuille ou équipe (équipe > portefeuille > global).
+tjm: { interne: 700, externe: 820 }
 portefeuilles:
   - code: digital
     libelle: Digital
@@ -802,6 +804,7 @@ portefeuilles:
     proprietaire: Directeur financier
     instance: INS-02
     plafond_p1: 3
+    tjm_interne: 650
   - code: socle
     libelle: Socle technique
     proprietaire: DSI
@@ -811,9 +814,10 @@ portefeuilles:
     libelle: Data
     proprietaire: Directeur de la donnée
     plafond_p1: 3
+    tjm_interne: 750
 # Équipes (Paramétrage) : la capacité staffée de chaque portefeuille en ETP se déduit de leurs personnes, trimestre par trimestre (exercice budgétaire).
 equipes:
-  - { code: digital_parcours, libelle: Parcours clients, portefeuille: digital, personnes: 6, internes: 4, cout_internes: 400000, externes: 2, cout_externes: 260000 }
+  - { code: digital_parcours, libelle: Parcours clients, portefeuille: digital, personnes: 6, internes: 4, cout_internes: 400000, externes: 2, cout_externes: 260000, tjm_externe: 760 }
   - { code: digital_mobile, libelle: Mobile, portefeuille: digital, personnes: 3, debut: 2027-T1 }
   - { code: finance_si, libelle: SI finance, portefeuille: finance, personnes: 4, internes: 4, cout_internes: 380000 }
   - { code: data_plateforme, libelle: Plateforme data, portefeuille: data, personnes: 6 }

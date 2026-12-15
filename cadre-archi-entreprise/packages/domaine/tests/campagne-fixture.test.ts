@@ -5,7 +5,7 @@ import { exercice2027, initiatives2027 } from './fixtures/campagne-2027.ts'
 // S1 : le contrat (schémas) et la fixture de la campagne 2027 du prototype.
 const lignes = () => {
   const e = exercice2027()
-  return initiatives2027().map((i) => ({ ...montantsInitiative(i, contexteMontants(e, i.portefeuille)), portefeuille: i.portefeuille }))
+  return initiatives2027().map((i) => ({ ...montantsInitiative(i, contexteMontants(e, i.portefeuille, i.equipe)), portefeuille: i.portefeuille }))
 }
 
 describe('fixture campagne-2027', () => {

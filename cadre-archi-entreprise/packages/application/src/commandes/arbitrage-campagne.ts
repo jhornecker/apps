@@ -1,7 +1,8 @@
-import { contexteMontants, err, ExerciceId, IniId, montantsInitiative, ok, Priorite, Trimestre, type Result } from '@cadre/domaine'
+import { contexteMontants, err, ExerciceId, IniId, montantsInitiative, ok, Priorite, Trimestre, type ExerciceCalcul, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { appliquerDemarrage, etalementApresChangement } from './budget-initiative.ts'
@@ -31,7 +32,7 @@ export type ResultatArbitrage = { readonly appliquees: readonly IniId[]; readonl
 
 /** Arbitre une initiative (priorité, démarrage) ; renvoie le refus, ou `null` si elle est appliquée (y compris sans changement réel). */
 const arbitrerUne = async (
-  deps: DepsEcriture, utilisateur: Utilisateur, id: IniId, exercice: Parameters<typeof contexteMontants>[0],
+  deps: DepsEcriture, utilisateur: Utilisateur, id: IniId, exercice: ExerciceCalcul,
   priorite: z.infer<typeof Entree>['priorite'], demarrage: z.infer<typeof Entree>['demarrage'],
 ): Promise<RefusArbitrage | null> => {
   const lue = await charger(deps.depot, id, 'initiative')
@@ -41,7 +42,7 @@ const arbitrerUne = async (
     deps.journal.refus({ utilisateur: utilisateur.id, usecase: 'arbitrerInitiatives', raison: 'role_insuffisant', objet: id })
     return { initiative: id, code: 'non_autorise' }
   }
-  const montants = montantsInitiative(avant, contexteMontants(exercice, avant.portefeuille))
+  const montants = montantsInitiative(avant, contexteMontants(exercice, avant.portefeuille, avant.equipe))
   if (FINALS.includes(avant.statut) || !montants.dansLaCampagne || montants.reliquatEngage || montants.statutBudget === 'non_retenue') return { initiative: id, code: 'etat_incompatible' }
   let modifiee = avant
   if (priorite !== undefined) {
@@ -75,13 +76,14 @@ export const arbitrerInitiatives =
     const exercice = await lireExerciceIndex(deps, lu.data.exercice)
     if (!exercice.ok) return exercice
     if (exercice.valeur.statut === 'clos') return err({ code: 'etat_incompatible', id: exercice.valeur.id, statut: exercice.valeur.statut })
+    const calcul = await exerciceCalcul(deps, exercice.valeur)
     const utilisateur = acces.valeur
     const { priorite, demarrage } = lu.data
     return enEcriture(async () => {
       const appliquees: IniId[] = []
       const refusees: RefusArbitrage[] = []
       for (const id of lu.data.initiatives) {
-        const refus = await arbitrerUne(deps, utilisateur, id, exercice.valeur, priorite, demarrage)
+        const refus = await arbitrerUne(deps, utilisateur, id, calcul, priorite, demarrage)
         if (refus === null) appliquees.push(id)
         else refusees.push(refus)
       }

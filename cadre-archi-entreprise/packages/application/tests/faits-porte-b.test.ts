@@ -13,7 +13,7 @@ const faits = async (roles: Parameters<typeof monde>[0] = ['architecte'], budget
   if (budget) {
     await m.poser(objets.exercice({
       enveloppe: 3_000_000, campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }],
-      portefeuilles: [{ portefeuille: 'digital', enveloppe: 420_000, tj: null }],
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 420_000 }],
     }))
   }
   await m.poser(

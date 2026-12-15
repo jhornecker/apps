@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import type { LigneVoletApi, LotRevueApi, MaturiteApi, NatureDemandeApi, PerimetreRevueApi, PerimetreSaisieApi, VoletBudgetApi } from '~/api/revues.types'
+import type { DemandeProposeeApi, LigneVoletApi, LotRevueApi, MaturiteApi, NatureDemandeApi, PerimetreRevueApi, PerimetreSaisieApi, VoletBudgetApi } from '~/api/revues.types'
 import { codeLot, codesLots, eurosDepuisK, listeDe, lotsDuPerimetre } from '~/utils/revues-engagement'
 
 /**
@@ -30,6 +31,10 @@ const props = defineProps<{
   decideur?: string
   /** Saisie de la demande sur la carte de la revue : lots de l'initiative et verrou pendant un envoi. */
   edition?: { lots: readonly LotRevueApi[]; occupe: boolean }
+  /** Demande reprise du chiffrage par le serveur (UX-E32-F04) : montant et durée préremplis, « proposé » tant que la demande n'est pas validée. */
+  propose?: DemandeProposeeApi | null
+  /** Demande validée telle que proposée : l'origine « chiffrage » se lit en infobulle. */
+  validee?: { origine: 'chiffrage' | 'personne' } | null
 }>()
 const emit = defineEmits<{ modifier: [modification: ModificationDemande] }>()
 const { t, locale } = useI18n()
@@ -44,6 +49,12 @@ const secondaire = (l: LigneVoletApi): string => (l.montant !== null ? duree(l.d
 const lotsTexte = computed(() => (props.perimetre.portee === 'initiative' ? t('revue.budget.toute') : t(props.perimetre.lots.length === 1 ? 'revue.budget.lot' : 'revue.budget.lots', { liste: lotsDuPerimetre(props.perimetre, locale.value) })))
 const demande = computed(() => props.volet.demande.ecart)
 const decisionLibelle = computed(() => t(`revue.volet.decision.${props.volet.decision}`))
+/** Tant que la demande proposée n'est pas validée, « budget après » montre ce qu'il serait si on la valide (déjà validé + demande proposée) : l'aperçu ne s'écrit pas. */
+const apresAffiche = computed<LigneVoletApi>(() => {
+  const p = props.propose
+  if (p == null || props.volet.demande.ecart.montant !== null) return props.volet.apres
+  return { montant: p.ecart.montant === null ? props.volet.apres.montant : (props.volet.avant.montant ?? 0) + p.ecart.montant, dureeTrimestres: p.total.dureeTrimestres ?? props.volet.apres.dureeTrimestres }
+})
 const accordeLigne = computed(() => props.volet.accorde?.ecart ?? props.volet.demande.ecart)
 const accordeNature = computed(() => (props.volet.accorde === null || props.volet.accorde.enTotalite ? t('revue.budget.en_totalite') : t('revue.budget.en_partie')))
 const issuesTexte = computed(() => (props.issues ?? []).map((i) => t(`revue.issue.${i}`)).join(' · '))
@@ -51,7 +62,10 @@ const chiffrage = computed(() => (props.maturite === undefined ? '' : t('revue.b
 
 // --- Saisie de la demande (carte de la revue) ---
 const saisieMontant = ref('')
-watch(() => demande.value.montant, (m) => { saisieMontant.value = m === null ? '' : String(Math.round(m / 1000)) }, { immediate: true })
+watch(() => [demande.value.montant, props.propose?.ecart.montant] as const, ([m, p]) => { saisieMontant.value = props.propose ? String(Math.round((p ?? 0) / 1000)) : m === null ? '' : String(Math.round(m / 1000)) }, { immediate: true })
+const validerProposition = (): void => {
+  if (props.propose) emit('modifier', { montant: props.propose.ecart.montant, duree: props.propose.ecart.dureeTrimestres })
+}
 const validerMontant = (): void => {
   const euros = eurosDepuisK(saisieMontant.value)
   if (euros !== demande.value.montant) emit('modifier', { montant: euros })
@@ -141,7 +155,7 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           </button>
         </div>
         <p
-          v-if="edition && volet.avant.montant !== null"
+          v-if="edition && (volet.avant.montant !== null || propose)"
           class="montant"
         >
           <input
@@ -155,8 +169,31 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
             @keydown.enter.prevent="validerMontant"
           > {{ t('revue.budget.unite') }}
         </p>
+        <div
+          v-if="edition && propose"
+          class="propose"
+          data-testid="demande-proposee"
+        >
+          <PastilleEtatChamp etat="propose" />
+          <small>{{ t('assistant_d_abord.revue.propose') }} · {{ duree(propose.total.dureeTrimestres) }}</small>
+          <small v-if="propose.mention">{{ t('assistant_d_abord.revue.a_ajuster') }}</small>
+          <button
+            type="button"
+            class="bouton principal"
+            :disabled="edition.occupe"
+            :title="t('assistant_d_abord.revue.valider_aide')"
+            @click="validerProposition"
+          >
+            {{ t('assistant_d_abord.revue.valider') }}
+          </button>
+        </div>
+        <PastilleEtatChamp
+          v-else-if="edition && validee"
+          etat="saisi"
+          :origine="validee.origine"
+        />
         <p
-          v-else
+          v-if="!(edition && (volet.avant.montant !== null || propose))"
           class="montant"
         >
           {{ volet.inchange ? t('revue.budget.inchange') : principal(demande) }}
@@ -192,7 +229,7 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           </details>
           <label>{{ t('revue.budget.duree') }}
             <select
-              :value="demande.dureeTrimestres ?? ''"
+              :value="demande.dureeTrimestres ?? propose?.ecart.dureeTrimestres ?? ''"
               :disabled="edition.occupe"
               @change="changerDuree"
             >
@@ -223,10 +260,10 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
           {{ t('revue.budget.apres') }}
         </p>
         <p class="montant">
-          {{ principal(volet.apres) }}
+          {{ principal(apresAffiche) }}
         </p>
         <p class="detail">
-          {{ secondaire(volet.apres) }}<template v-if="secondaire(volet.apres)">
+          {{ secondaire(apresAffiche) }}<template v-if="secondaire(apresAffiche)">
             ·
           </template>{{ t('revue.budget.apres_si') }}
         </p>
@@ -335,7 +372,7 @@ h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: ce
 .note-bleue { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); color: var(--couleur-accent); }
 .cases { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.5fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5rem; align-items: stretch; }
 .volet--fige .cases { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr) auto minmax(0, 1fr) auto minmax(0, 1.3fr); }
-.case { display: grid; align-content: start; gap: 0.3rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); min-width: 0; }
+.case { overflow-wrap: anywhere; display: grid; align-content: start; gap: 0.3rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); min-width: 0; }
 .case--decision { border-style: dashed; background: transparent; }
 .signe { align-self: center; color: var(--texte-secondaire); font-size: 1.1rem; }
 .case p { margin: 0; }
@@ -344,11 +381,13 @@ h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: ce
 .montant--attente { font-size: 1.1rem; color: var(--texte-secondaire); }
 .montant--vert, .vert { color: var(--statut-conforme); }
 .detail { font-size: 0.875rem; color: var(--texte-secondaire); }
-.bascule { display: inline-flex; width: max-content; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
+.bascule { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .bascule button { font: inherit; font-size: 0.875rem; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .bascule button.actif { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .saisie-montant { font: inherit; font-weight: 700; width: 6ch; text-align: right; padding: 0.1rem 0.3rem; border: 1px solid transparent; border-radius: var(--rayon-petit); background: transparent; color: inherit; }
 .saisie-montant:hover, .saisie-montant:focus { border-color: var(--bordure); background: var(--surface); }
+.propose { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.propose small { color: var(--provenance-assistant-texte); font-size: 0.82rem; }
 .reglages { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.875rem; color: var(--texte-secondaire); align-items: center; }
 .reglages label { display: inline-flex; align-items: center; gap: 0.4rem; }
 .reglages select { font: inherit; padding: 0.15rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

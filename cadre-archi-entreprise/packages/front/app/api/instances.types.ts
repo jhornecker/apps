@@ -50,7 +50,15 @@ export type PropositionIssueApi = {
 }
 export type PropositionActionApi = { libelle: string; responsable: string; echeance: string | null; citation: CitationTranscription; statut: StatutProposition }
 export type VuePropositionsApi = { propositions: { modele: string; versionPrompt: string; issues: PropositionIssueApi[]; actions: PropositionActionApi[] }; obsolete: boolean }
-export type ResultatProposerIssuesApi = { degrade: boolean }
+export type ResultatProposerIssuesApi = {
+  degrade: boolean
+  /** Propositions écrites (UX-E32) ; `compteRendu` : markdown composé par le serveur, écrit sur la séance seulement à la validation. */
+  propositions?: {
+    compteRendu: string | null
+    issues: readonly { adr: string; issue: string; citation: { segment: number } }[]
+    actions: readonly { libelle: string; responsable: string; citation: { segment: number } }[]
+  } | null
+}
 /** Décision de l'architecte sur une proposition d'issue : écarter, ou retenir (issue, commentaire et, pour un report, une tâche). */
 export type DecisionIssue =
   | { adr: string; decision: 'ecarter' }

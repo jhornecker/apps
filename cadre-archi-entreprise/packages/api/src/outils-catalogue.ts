@@ -1,6 +1,6 @@
 import { parametresDe } from './chemins.ts'
 import { PERMISSIONS, plafonnerResultat } from '@cadre/application'
-import type { Role } from '@cadre/domaine'
+import { JoursValorises, NatureTjm, type Role } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { catalogueDe, type EntreeCatalogue } from './catalogue.ts'
@@ -88,9 +88,24 @@ export const OUTILS: readonly Outil[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'valoriser_charge',
+    description: "Valorise une charge en jours en euros avec le TJM (tarif journalier moyen) saisi dans le Paramétrage du client : « 120 jours au tarif moyen des externes », « combien coûtent 40 jours internes sur Finance ». Arguments : `jours` (positif, deux décimales au plus), `nature` (`interne` ou `externe`), et facultativement `portefeuille` ou `equipe` (code ou libellé) ; le TJM le plus précis s'applique (équipe, puis portefeuille, puis global). Le montant est calculé par Cadre : citez-le avec son origine (`origineLibelle`, ex. « TJM externe du portefeuille Finance »), ne multipliez jamais vous-même. Résultat `tjm_non_renseigne` : dites que le TJM de cette nature n'est pas saisi dans le Paramétrage et n'en supposez aucun. `portefeuille_inconnu` ou `equipe_inconnue` : dites que le nom n'existe pas. Lecture seule : rien n'est écrit. Exemple : valoriser_charge({ jours: 120, nature: \"externe\" }).",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        jours: { type: 'number', exclusiveMinimum: 0, maximum: 100000, description: 'Nombre de jours (deux décimales au plus).' },
+        nature: { type: 'string', enum: ['interne', 'externe'] },
+        portefeuille: { type: 'string', maxLength: 120, description: 'Code ou libellé du portefeuille (facultatif).' },
+        equipe: { type: 'string', maxLength: 120, description: "Code ou libellé de l'équipe (facultatif)." },
+      },
+      required: ['jours', 'nature'],
+      additionalProperties: false,
+    },
+  },
 ]
 
-const ROUTE_DE_OUTIL: Readonly<Record<string, string>> = { rechercher: '/search', lire: '/objects/:id', chercher: '/objects' }
+const ROUTE_DE_OUTIL: Readonly<Record<string, string>> = { rechercher: '/search', lire: '/objects/:id', chercher: '/objects', valoriser_charge: '/daily-rates/valuation' }
 
 /** Tools offerts à cet appelant : un tool qui porte une lecture n'est listé que si cette lecture lui est visible (rôle et provenance). */
 export const outilsOfferts = (serveur: FastifyInstance, ctx: Pick<ContexteOutils, 'roles' | 'provenance' | 'reglageAutre'>): readonly Outil[] =>
@@ -107,6 +122,7 @@ export type ResultatOutil = { readonly texte: string; readonly erreur: boolean; 
 export const delimiter = (texte: string): string => `<donnee>${plafonnerResultat(texte).replaceAll('</donnee>', '<\\/donnee>')}</donnee>`
 const ARGS_RECHERCHER = z.strictObject({ texte: z.string().min(1).max(200) })
 const ARGS_CHERCHER = z.strictObject({ texte: z.string().max(100).optional() })
+const ARGS_VALORISER = z.strictObject({ jours: JoursValorises, nature: NatureTjm, portefeuille: z.string().trim().min(1).max(120).optional(), equipe: z.string().trim().min(1).max(120).optional() })
 const ARGS_APPELER = z.strictObject({ operation: z.string().min(1).max(100), limite: z.number().int().min(1).max(200).optional(), decalage: z.number().int().min(0).max(100_000).optional(), parametres: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()])).optional() })
 
 const decrireEntree = (e: EntreeCatalogue): { operation: string; resume: string; domaine: string; parametres?: unknown } => {
@@ -141,6 +157,29 @@ const appelerRoute = async (serveur: FastifyInstance, e: EntreeCatalogue, parame
   return { texte: page === undefined ? plafonnerResultat(r.body) : paginerReponse(r.body, page), erreur: false, statut: 'ok' }
 }
 
+/** Un refus métier de la valorisation (`tjm_non_renseigne`, `portefeuille_inconnu`, `equipe_inconnue`) est rendu par son code : le modèle doit pouvoir le dire. */
+const appelerValorisation = async (serveur: FastifyInstance, e: EntreeCatalogue, a: z.infer<typeof ARGS_VALORISER>, ctx: ContexteOutils): Promise<ResultatOutil> => {
+  const requete = new URLSearchParams({ jours: String(a.jours), nature: a.nature })
+  if (a.portefeuille !== undefined) requete.set('portefeuille', a.portefeuille)
+  if (a.equipe !== undefined) requete.set('equipe', a.equipe)
+  const r = await serveur.inject({ method: e.methode, url: `${e.chemin}?${requete.toString()}`, headers: { ...ctx.entetes } })
+  if (r.statusCode === 401 || r.statusCode === 403) return { texte: 'non_autorise', erreur: true, statut: 'refuse' }
+  if (r.statusCode === 400 || r.statusCode === 422) {
+    const code = codeDeRefus(r.body)
+    return { texte: code ?? `requete_refusee_${String(r.statusCode)}`, erreur: true, statut: 'erreur' }
+  }
+  if (r.statusCode >= 400) return { texte: r.statusCode >= 500 ? 'erreur_interne' : `requete_refusee_${String(r.statusCode)}`, erreur: true, statut: 'erreur' }
+  return { texte: plafonnerResultat(r.body), erreur: false, statut: 'ok' }
+}
+
+const CODES_VALORISATION: readonly string[] = ['tjm_non_renseigne', 'portefeuille_inconnu', 'equipe_inconnue']
+const codeDeRefus = (corps: string): string | undefined => {
+  try {
+    const e = (JSON.parse(corps) as { erreur?: { code?: unknown; detail?: unknown } }).erreur
+    return [e?.detail, e?.code].find((c): c is string => typeof c === 'string' && CODES_VALORISATION.includes(c))
+  } catch { return undefined }
+}
+
 const lecteurDe = (serveur: FastifyInstance, ctx: ContexteOutils): Lecteur => async (chemin) => {
   const r = await serveur.inject({ method: 'GET', url: chemin, headers: { ...ctx.entetes } })
   return { statut: r.statusCode, corps: r.body }
@@ -173,6 +212,13 @@ const appelerOutilBrut = async (serveur: FastifyInstance, nom: string, args: unk
     if (!a.success) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
     const r = await chercherAgregat(a.data, lecteurDe(serveur, ctx))
     return { texte: r.texte, erreur: r.statut !== 'ok', statut: r.statut }
+  }
+  if (nom === 'valoriser_charge') {
+    const a = ARGS_VALORISER.safeParse(args ?? {})
+    if (!a.success) return { texte: 'arguments_invalides', erreur: true, statut: 'invalide' }
+    const e = catalogueDe(serveur).find((x) => x.methode === 'GET' && x.chemin === '/daily-rates/valuation')
+    if (e === undefined || !operationVisible(e, ctx)) return { texte: 'outil_inconnu', erreur: true, statut: 'inconnu' }
+    return appelerValorisation(serveur, e, a.data, ctx)
   }
   if (nom === 'chercher_operation') {
     const a = ARGS_CHERCHER.safeParse(args ?? {})

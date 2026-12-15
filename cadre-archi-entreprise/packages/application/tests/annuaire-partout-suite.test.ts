@@ -90,7 +90,7 @@ describe('adéquation : noms des auteurs', () => {
 describe('snapshots : nom de l\'auteur', () => {
   it('la liste rend le nom de l\'auteur du cliché', async () => {
     const m = monde(['architecte'], 'a.durand')
-    await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null }] }))
+    await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] }))
     const { nomsPersonnes } = espion()
     const deps = { ...m.deps, extensions: ['architecture', 'budget'] as const, portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'digital' }] }), nomsPersonnes }
     const pris = await prendreSnapshot(deps)({ exercice: 'EXE-2027' as ExerciceId, nom: 'Avant le comité' })
@@ -106,7 +106,7 @@ describe('gestes hors objet : correspondance sub → oid', () => {
     const noter = vi.spyOn(correspondancePersonnes, 'noter')
     const m = monde(['architecte'], 'a.durand')
     m.deps.identite = new IdentiteMemoire({ id: 'a.durand', idAnnuaire: 'oid-durand', roles: ['architecte'] })
-    await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null }] }))
+    await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] }))
     const deps = { ...m.deps, correspondancePersonnes, extensions: ['architecture', 'budget'] as const, portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'digital' }] }) }
     await prendreSnapshot(deps)({ exercice: 'EXE-2027' as ExerciceId, nom: 'Photo' })
     expect(noter).toHaveBeenCalledWith('a.durand', 'oid-durand')

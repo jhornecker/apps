@@ -44,6 +44,8 @@ export type OptionsHelm = {
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
   readonly domainesOperateur?: readonly string[]
+  /** Verrou du chargement d'un jeu de données (CADRE_CHARGEMENT) ; absent : inactif. */
+  readonly chargement?: 'actif' | 'inactif'
 }
 
 export type FichiersHelm = { readonly 'values.yaml': string; readonly 'secret.yaml': string }
@@ -112,7 +114,7 @@ export const rendreValeursHelm = (d: Descripteur, secrets: Secrets, options: Opt
   const adresses = adressesK8s(topologie)
   const r = d.ressources
   const front = separer(variablesFront(d, adresses))
-  const api = separer(variablesApi(d, secrets, adresses, options.urlHub !== undefined ? { url: options.urlHub } : undefined, options.domainesOperateur))
+  const api = separer(variablesApi(d, secrets, adresses, options.urlHub !== undefined ? { url: options.urlHub } : undefined, options.domainesOperateur, options.chargement))
   const rendu = separer(variablesRendu(d))
   const mcp = separer(variablesMcp(d))
   const n = d.offre.notifications

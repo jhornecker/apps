@@ -100,7 +100,7 @@ describe('UX-E10-F14 : export et import xlsx de la notation du parc', () => {
     const r = await appliquerImportNotation(m.deps)(fichier([{ id: 'APP-001', avis_fonctionnel: '  Besoin couvert.  ', avis_technique: null }]))
     expect(r).toMatchObject({ ok: true, valeur: { applications: ['APP-001'] } })
     const a = await app(m)
-    expect(a.avisFonctionnel).toEqual({ texte: 'Besoin couvert.', par: 'a.durand', le: '2026-11-29' })
+    expect(a.avisFonctionnel).toEqual({ texte: 'Besoin couvert.', par: 'a.durand', le: '2026-11-29', origine: 'personne' })
     expect(a.avisTechnique?.texte).toBe('Avis technique en place.')
     const trop = await previsualiserImportNotation(m.deps)(fichier([{ id: 'APP-001', avis_technique: 'x'.repeat(2001) }]))
     expect(trop.ok && trop.valeur.lignes[0]?.erreurs).toEqual([{ colonne: 'avis_technique', code: 'valeur_invalide' }])

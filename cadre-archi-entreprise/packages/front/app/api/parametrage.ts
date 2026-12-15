@@ -37,7 +37,8 @@ export const creerApiParametrage = (t: TransportApi) => ({
   lireApercuEcartEquipes: (e: { requete: string }): Promise<ApercuEcartEquipesApi> => t.lire<ApercuEcartEquipesApi>(`equipes/ecart/apercu?${e.requete}`),
   /** `requete` : paramètres déjà encodés (`coutInternes=…&coutExternes=…`). */
   lireApercuCoutEquipe: (e: { requete: string }): Promise<ApercuCoutEquipeApi> => t.lire<ApercuCoutEquipeApi>(`equipes/apercu-cout?${e.requete}`),
-  creerEquipe: (e: EntreeCreerEquipe): Promise<void> => t.ecrire<undefined>('commandes/creerEquipe', 'POST', e),
+  /** Rend le code que le serveur dérive du nom : l'écriture du TJM de l'équipe créée s'y adresse. */
+  creerEquipe: (e: EntreeCreerEquipe): Promise<{ code: string }> => t.ecrire<{ code: string }>('commandes/creerEquipe', 'POST', e),
   modifierEquipe: (e: EntreeModifierEquipe): Promise<void> => t.ecrire<undefined>('commandes/modifierEquipe', 'POST', e),
   rattacherEquipe: (e: { texte: string; equipe: string }): Promise<{ lots: number }> => t.ecrire<{ lots: number }>('commandes/rattacherEquipe', 'POST', e),
   affecterEquipeInitiative: (e: { initiative: string; equipe: string | null }): Promise<void> => t.ecrire<undefined>('commandes/affecterEquipeInitiative', 'POST', e),

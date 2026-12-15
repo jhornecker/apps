@@ -38,7 +38,7 @@ describe('MCP unique dans l’API (UX-E18-F06)', () => {
     expect((await rpc(serveur, 'mcp-archi', 'initialize', { protocolVersion: '2025-06-18' })).corps.result).toMatchObject({ serverInfo: { name: 'cadre-mcp' } })
     expect((await rpc(serveur, 'mcp-archi', 'ping')).corps.result).toEqual({})
     const noms = (await rpc(serveur, 'mcp-archi', 'tools/list')).corps.result?.tools?.map((t) => t.name)
-    expect(noms).toEqual(['rechercher', 'lire', 'chercher', 'chercher_operation', 'appeler_operation'])
+    expect(noms).toEqual(['rechercher', 'lire', 'chercher', 'chercher_operation', 'appeler_operation', 'valoriser_charge'])
   })
 
   it('chercher_operation ne découvre aucune commande ni aucune opération des domaines fermés', async () => {

@@ -17,6 +17,7 @@ export type ChoixDecisionApi = 'valide' | 'valide_en_partie' | 'refuse' | 'suspe
 export type LotRevueApi = { id: string; titre: string }
 export type PerimetreRevueApi = { portee: 'initiative' | 'lots'; lots: readonly LotRevueApi[] }
 export type SeanceRevueApi = { id: string; typeInstance: string; date: string; statut: string; jours: number | null }
+export type DemandeProposeeApi = { total: LigneVoletApi; ecart: LigneVoletApi; mention: 'chiffrage_initiative' | 'chiffrage_lots' | null }
 export type LigneVoletApi = { montant: number | null; dureeTrimestres: number | null }
 export type DecisionVoletApi = 'en_attente' | 'valide' | 'valide_en_partie' | 'reporte' | 'refuse' | 'arrete' | 'suspendu'
 export type VoletBudgetApi = {
@@ -47,13 +48,15 @@ export type InstantaneRevueApi = {
 }
 export type GestesRevueApi = {
   modifier: Geste; changerSeance: Geste; retirer: Geste; demanderAvis: Geste; preparerDossier: Geste; proposerDecision: Geste
-  issuesProposables: readonly { issue: IssueRevueApi; geste: Geste }[]
+  issuesProposables: readonly { issue: IssueRevueApi; geste: Geste; /** Axes de valeur sans note (raison `valeur_non_declaree`). */ manque?: readonly string[] }[]
 }
 export type RevueApi = {
   id: string; type: TypeRevueApi; libelle: string; etat: EtatRevueApi; perimetre: PerimetreRevueApi; motif: MotifRevueApi | null; precision: string | null; nature: NatureDemandeApi
   instance: string; seance: SeanceRevueApi | null; regularisation: boolean; seancesPossibles: readonly SeanceRevueApi[]
   attendus: readonly AttenduRevueApi[]; score: { fournis: number; total: number; pourcent: number }
-  budgetPropose: { avantVu: LigneVoletApi; ecart: { montant: number | null; dureeTrimestres: number | null }; budgetChangeDepuis: boolean } | null
+  budgetPropose: { avantVu: LigneVoletApi; ecart: { montant: number | null; dureeTrimestres: number | null }; budgetChangeDepuis: boolean; /** Qui a validé la demande, quand, d'où elle venait (UX-E32-F04). */ trace: { par: string; le: string; origine: 'personne' | 'assistant' | 'import' | 'chiffrage' } | null } | null
+  /** La demande reprise du chiffrage, tant qu'elle n'est pas enregistrée (UX-E32-F04) : écrite par le serveur. */
+  demandeProposee: DemandeProposeeApi | null
   voletBudget: VoletBudgetApi | null; horsDemande: readonly LotRevueApi[]; instantane: InstantaneRevueApi | null
   issue: IssueRevueApi | null; trancheeLe: string | null; decision: { id: string; statut: string; titre: string } | null
   avisPrealable: AvisPrealableApi; alertes: readonly string[]; gestes: GestesRevueApi

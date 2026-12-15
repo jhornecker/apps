@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { DecisionId, InstanceId, LotIniId, OptionId, RevueIniId } from './id.ts'
 import { CodeParametre, TypeInstance } from './codes.ts'
 import { DateIso } from './temps.ts'
-import { Personne, PersonneDesignee } from './objets/commun.ts'
+import { Personne, PersonneDesignee, TraceSaisie } from './objets/commun.ts'
 import { AvisArchitecture, IssueRevue, ISSUES_PAR_TYPE, TypeRevue } from './parametrage-validation.ts'
 import { MATURITES_CHIFFRAGE, StatutAttendu } from './validation.ts'
 
@@ -49,6 +49,8 @@ export type BudgetVuRevue = z.infer<typeof BudgetVuRevue>
 export const BudgetProposeRevue = z.strictObject({
   avantVu: BudgetVuRevue.prefault({}),
   ecart: EcartBudgetDemande.prefault({}),
+  /** Qui a validé la demande, quand, et si elle était reprise du chiffrage (UX-E32-F04) ; nulle pour une demande d'avant la trace. */
+  trace: TraceSaisie.nullable().default(null),
 })
 export type BudgetProposeRevue = z.infer<typeof BudgetProposeRevue>
 

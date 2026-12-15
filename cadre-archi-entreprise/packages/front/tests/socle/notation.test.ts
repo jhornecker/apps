@@ -12,7 +12,7 @@ import LegendeCarteTime from '~/components/notation/LegendeCarteTime.vue'
 import OngletAdequation from '~/components/notation/OngletAdequation.vue'
 import PanneauResultat from '~/components/notation/PanneauResultat.vue'
 import PanneauxCarteTime from '~/components/notation/PanneauxCarteTime.vue'
-import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
+import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import TableauCarteTime from '~/components/notation/TableauCarteTime.vue'
 import { brouillonAdequationDe, saisieAdequationDe } from '~/composables/useAdequationBrouillon'
@@ -51,12 +51,13 @@ const api = (lire: (c: string) => Promise<unknown>) => vi.stubGlobal('useApi', (
 
 describe('composants partagés de la notation', () => {
   it('provenance : libellé traduit, auteur et date dans l’infobulle au survol', async () => {
-    const w = mount(PastilleProvenance, { props: { provenance: 'saisi', par: 'a.durand', le: '2026-03-18' }, global: global() })
-    expect(w.find('.prov.saisi').text()).toBe('Saisi')
+    const w = mount(PastilleEtatChamp, { props: { etat: 'saisi', par: 'a.durand', le: '2026-03-18', origine: 'assistant' }, global: global() })
+    expect(w.find('.etat-champ--saisi').text()).toBe('Saisi')
     await w.find('.infobulle').trigger('mouseenter')
     expect(w.find('[role="tooltip"]').text()).toContain('a.durand')
     expect(w.find('[role="tooltip"]').text()).toContain('18/03/2026')
-    expect(mount(PastilleProvenance, { props: { provenance: 'calcul' }, global: global() }).find('.infobulle').exists()).toBe(false)
+    expect(w.find('[role="tooltip"]').text()).toContain('assistant')
+    expect(mount(PastilleEtatChamp, { props: { etat: 'calcule' }, global: global() }).find('.infobulle').exists()).toBe(false)
   })
 
   it('la provenance d\'un critère montre le nom de l\'auteur (annuaire), l\'identifiant à défaut', async () => {
@@ -77,11 +78,11 @@ describe('composants partagés de la notation', () => {
     expect(radios.map((r) => (r.element as HTMLInputElement).value)).toEqual(['', 'faible', 'moyenne', 'forte'])
     expect(w.find('[role="radiogroup"]').attributes('aria-label')).toBe('dette et vulnérabilités')
     expect(w.find('label.coche').text()).toContain('moyenne')
-    expect(w.find('.prov').exists()).toBe(true)
+    expect(w.find('.etat-champ').exists()).toBe(true)
     await radios[3]?.setValue(true)
     expect(w.emitted('update:modelValue')?.[0]).toEqual(['forte'])
     await w.setProps({ modelValue: 'forte' })
-    expect(w.find('.prov').exists()).toBe(false)
+    expect(w.find('.etat-champ').exists()).toBe(false)
     const lecture = mount(ChoixNiveau, { props: { modelValue: '', options: [{ valeur: '', titre: '—' }], etiquette: 'x', modifiable: false }, global: global() })
     expect(lecture.find('input').attributes('disabled')).toBeDefined()
   })
@@ -227,13 +228,13 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     expect((w.find('.pied .bouton.principal').element as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; assistant désactivé par le rôle', async () => {
+  it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; pas de geste « Proposer avec l’assistant »', async () => {
     api(async (c) => (c.endsWith('/adequation/technique') ? F.adequationTechniqueLecteur : ongletLecteur))
     const w = mount(OngletAdequation, { props: { id: 'APP-002', volet: 'technique' }, global: global() })
     await flushPromises()
     expect(w.find('.pied').exists()).toBe(false)
     expect(w.find('.ajout').exists()).toBe(false)
-    expect(w.find('.assistant [data-raison="role"]').exists()).toBe(true)
+    expect(w.find('[data-testid="proposer-adequation"]').exists()).toBe(false)
     expect(w.findAll('input[type="radio"]').every((r) => r.attributes('disabled') !== undefined)).toBe(true)
   })
 

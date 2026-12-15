@@ -22,7 +22,7 @@ export const volet = (surcharge: Partial<VoletBudgetApi> = {}): VoletBudgetApi =
 })
 
 const base = {
-  motif: null, precision: null, nature: 'initiale' as const, regularisation: false, alertes: [], instantane: null, horsDemande: [], budgetPropose: null,
+  motif: null, precision: null, nature: 'initiale' as const, regularisation: false, alertes: [], instantane: null, horsDemande: [], budgetPropose: null, demandeProposee: null,
   perimetre: { portee: 'initiative' as const, lots: [] }, trancheeLe: null, issue: null, decision: null,
   score: { fournis: 0, total: 0, pourcent: 0 },
   avisPrealable: { seance: null, etat: 'a_demander' as const, position: null, decision: null },

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ajouterPortefeuilles, annuler, modifierReglagesCampagne, buildPeriode, campagneDeRetenue, candidatesReprise, CampagneId, changementsSuivis, chevauchement, CLES_BUDGET_INITIATIVE, contexteMontants,
+  ajouterPortefeuilles, type ExerciceCalcul, annuler, modifierReglagesCampagne, buildPeriode, campagneDeRetenue, candidatesReprise, CampagneId, changementsSuivis, chevauchement, CLES_BUDGET_INITIATIVE, contexteMontants,
   controlerRetenue, estProjetee, estRetenueDans, estRetenueSurExercice, Exercice, idCampagne, Initiative, lireCampagneId, montantsInitiative, ouvrir, perimetreAnnuelle,
   perimetreCampagnePeriode, periodeDepuis, periodesAOuvrir, portefeuillesProposes, rangsPeriode, retenir, rouvrir, sansBudget, trimestresPeriode,
   type ExerciceId, type IniId, type LigneRetenue, type PeriodeCampagne,
 } from '../src/index.ts'
 import { EXERCICE, INITIATIVE } from './fixtures/exemples.ts'
+import { calcul } from './fixtures/campagne-2027.ts'
 
 // Campagnes de l'exercice (UX-E04-F11) et retenue par campagne (UX-E04-F12) : règles pures. Données fictives de la maquette figée :
 // Digital et Data traités au trimestre, Finance au semestre (sans cadence depuis L9 : les portefeuilles se cochent à l'ouverture) ; exercice 2027, début en janvier.
@@ -16,7 +17,7 @@ const PTF = [
   { portefeuille: 'data', enveloppe: 2_400_000 },
   { portefeuille: 'socle', enveloppe: 1_000_000 },
 ]
-const exe = (extra: Record<string, unknown> = {}): Exercice => Exercice.parse({ ...EXERCICE, portefeuilles: PTF, ...extra })
+const exe = (extra: Record<string, unknown> = {}): ExerciceCalcul => calcul(Exercice.parse({ ...EXERCICE, portefeuilles: PTF, ...extra }))
 const EXE = 'EXE-2027' as ExerciceId
 const T1_DIG_DATA = { periode: 't1', portefeuilles: ['digital', 'data'] }
 const S1_FIN = { periode: 's1', portefeuilles: ['finance'] }
@@ -29,7 +30,7 @@ describe('F11 : schéma de l\'exercice (campagnes)', () => {
   it('un exercice sans campagnes se lit (liste vide) ; la cadence (retirée en L9) n\'est plus une clé du schéma', () => {
     const e = exe()
     expect(e.campagnes).toEqual([])
-    expect(Object.keys(e.portefeuilles[0] ?? {})).toEqual(['portefeuille', 'enveloppe', 'enveloppeLignes', 'tj'])
+    expect(Object.keys(e.portefeuilles[0] ?? {})).toEqual(['portefeuille', 'enveloppe', 'enveloppeLignes'])
     expect(Exercice.safeParse({ ...EXERCICE, portefeuilles: [{ portefeuille: 'data', cadence: 'trimestre' }] }).success).toBe(false)
   })
   it('refuse : période en double, annuelle avec portefeuilles, période sans portefeuille, code en double', () => {
@@ -160,8 +161,8 @@ describe('F11 : ouvrir, ajouter, annuler, rouvrir', () => {
 const sous = (montant: number) => [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const }]
 const ini = (id: string, extra: Record<string, unknown> = {}): Initiative =>
   Initiative.parse({ ...INITIATIVE, id, titre: id, statut: 'en_instruction', portefeuille: 'data', statutBudget: 'qualifiee', sousEnveloppes: sous(400_000), demarrage: '2027-T1', dureeTrimestres: 2, ...extra })
-const ligne = (e: Exercice, i: Initiative): LigneRetenue => ({
-  initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, campagneRetenue: i.campagneRetenue, montants: montantsInitiative(i, contexteMontants(e, i.portefeuille)),
+const ligne = (e: ExerciceCalcul, i: Initiative): LigneRetenue => ({
+  initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, campagneRetenue: i.campagneRetenue, montants: montantsInitiative(i, contexteMontants(e, i.portefeuille, i.equipe)),
 })
 
 describe('F12 : projetée, retenue', () => {
@@ -207,7 +208,7 @@ describe('F12 : projetée, retenue', () => {
   })
   it('Q6 : depuis l\'annuelle, la campagne de période où tombe le build ; sinon celle en cours ; sinon l\'annuelle', () => {
     const e = exe({ campagnes: [{ periode: 'annuelle' }, T1_DIG_DATA, { periode: 't2', portefeuilles: ['data'] }, S1_FIN] })
-    const m = (i: Initiative) => montantsInitiative(i, contexteMontants(e, i.portefeuille))
+    const m = (i: Initiative) => montantsInitiative(i, contexteMontants(e, i.portefeuille, i.equipe))
     const t2 = ini('INI-015', { demarrage: '2027-T2' })
     expect(buildPeriode(m(t2), 't1')).toBe(0)
     expect(buildPeriode(m(t2), 't2')).toBeCloseTo(200_000, 6)

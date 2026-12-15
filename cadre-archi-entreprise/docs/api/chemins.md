@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 234 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 239 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -52,7 +52,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/budget/campaigns/{campagne}/reopen` | `POST /commandes/rouvrirCampagne` | rouvrirCampagne |
 | Modifier | PATCH `/budget/campaigns/{campagne}` | `POST /commandes/modifierCampagne` | modifierCampagne |
 
-## `/budget/fiscal-years` (12)
+## `/budget/fiscal-years` (13)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -65,6 +65,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/budget/fiscal-years/{exercice}/propose-smoothing` | `POST /commandes/proposerLissageCampagne` | proposerLissageCampagne |
 | Créer | POST `/budget/fiscal-years/{exercice}/resume-committed` | `POST /commandes/reprendreEngagees` | reprendreEngagees |
 | Créer | POST `/budget/fiscal-years/{exercice}/snapshots` | `POST /commandes/prendreSnapshot` | prendreSnapshot |
+| Créer | POST `/budget/fiscal-years/{id}/inherit-daily-rates` | `POST /commandes/heriterTjmExercice` | heriterTjmExercice |
 | Modifier | PATCH `/budget/fiscal-years/{id}/cross-functions/{code}` | `POST /commandes/definirFonctionTransverse` | definirFonctionTransverse |
 | Modifier | PATCH `/budget/fiscal-years/{id}/parameters` | `POST /commandes/definirParametresExercice` | definirParametresExercice |
 | Modifier | PATCH `/budget/fiscal-years/{id}/portfolios/{portefeuille}` | `POST /commandes/definirParametresPortefeuilleExercice` | definirParametresPortefeuilleExercice |
@@ -115,6 +116,12 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Modifier | PATCH `/chat/conversations/{conversation}/proposals/{proposition}` | `POST /commandes/modifierProposition` | modifierProposition |
 | Retirer | DELETE `/chat/conversations/{conversation}/files/{fichier}` | `POST /commandes/retirerFichierChat` | retirerFichierChat |
 | Retirer | DELETE `/chat/conversations/{id}` | `POST /commandes/supprimerConversation` | supprimerConversation |
+
+## `/daily-rates` (1)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Modifier | PATCH `/daily-rates` | `POST /commandes/definirTjmGlobal` | definirTjmGlobal |
 
 ## `/decisions` (17)
 
@@ -269,12 +276,13 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/objects/{id}/comments` | `POST /commandes/ajouterCommentaire` | ajouterCommentaire |
 | Modifier | PATCH `/objects/{id}` | `POST /commandes/modifierObjet` | modifierObjet |
 
-## `/portfolios` (2)
+## `/portfolios` (3)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/portfolios` | `POST /commandes/creerPortefeuille` | creerPortefeuille |
 | Modifier | PATCH `/portfolios/{code}` | `POST /commandes/modifierPortefeuille` | modifierPortefeuille |
+| Modifier | PATCH `/portfolios/{code}/daily-rates` | `POST /commandes/definirTjmPortefeuille` | definirTjmPortefeuille |
 
 ## `/rating` (3)
 
@@ -301,7 +309,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/releases/{release}` | `POST /commandes/retirerRelease` | retirerRelease |
 | Geste | POST `/releases/{release}/register` | `POST /commandes/inscrireRelease` | inscrireRelease |
 
-## `/reviews` (10)
+## `/reviews` (11)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -312,6 +320,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/reviews/{revue}/points/{decision}` | `POST /commandes/reglerPointSeance` | reglerPointSeance |
 | Créer | POST `/reviews/{revue}/propose-agenda` | `POST /commandes/proposerOrdreDuJour` | proposerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/propose-issues` | `POST /commandes/proposerIssuesDepuisTranscription` | proposerIssuesDepuisTranscription |
+| Créer | POST `/reviews/{revue}/retain-minutes` | `POST /commandes/retenirCompteRendu` | retenirCompteRendu |
 | Créer | POST `/reviews/{revue}/start` | `POST /commandes/demarrerSeance` | demarrerSeance |
 | Créer | POST `/reviews/{revue}/validate-agenda` | `POST /commandes/validerOrdreDuJour` | validerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/validate-proposals` | `POST /commandes/validerPropositionsRevue` | validerPropositionsRevue |
@@ -362,13 +371,14 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/tags/transform` | `POST /commandes/transformerTags` | transformerTags |
 
-## `/teams` (3)
+## `/teams` (4)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/teams` | `POST /commandes/creerEquipe` | creerEquipe |
 | Créer | POST `/teams/{equipe}/attach` | `POST /commandes/rattacherEquipe` | rattacherEquipe |
 | Modifier | PATCH `/teams/{code}` | `POST /commandes/modifierEquipe` | modifierEquipe |
+| Modifier | PATCH `/teams/{code}/daily-rates` | `POST /commandes/definirTjmEquipe` | definirTjmEquipe |
 
 ## `/technologies` (7)
 

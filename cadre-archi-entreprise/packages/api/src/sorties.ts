@@ -43,6 +43,7 @@ export const SortieFiche = z.object({
   maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE).nullable(),
   qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
   finDeSupport: SortieFinSupport.nullable(),
+  etats: z.record(z.string(), z.unknown()).nullable(),
 }) satisfies z.ZodType<Fiche>
 
 /** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */
@@ -140,7 +141,7 @@ export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), d
 export const SortiePortefeuilles = z.object({
   origines: z.array(CodeParametre),
   /** `instanceLien` : l'instance du portefeuille résolue en objet (ID et libellé) quand le texte du fichier est un ID connu (L4-E07). */
-  portefeuilles: z.array(Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true }).extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable() })),
+  portefeuilles: z.array(Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true, tjmInterne: true, tjmExterne: true }).extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable() })),
   unitePlanification: z.literal('trimestre'),
   horizonMois: z.number().int(),
   erreur: z.string().nullable(),

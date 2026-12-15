@@ -10,7 +10,7 @@ import type { DepsImport } from './commandes/import.ts'
 import type { DepsAssistant } from './commandes/assistant.ts'
 import type { DepsChat } from './chat/deps.ts'
 import type { BaseConnaissance } from './ports/connaissance.ts'
-import type { LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes } from './ports/parametrage-portefeuilles.ts'
+import type { LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes, EcrivainTjm } from './ports/parametrage-portefeuilles.ts'
 import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
 import type { Cliche, FournisseurTranscription } from '@cadre/domaine'
 import type { DepsSynonymes } from './requetes/rechercher.ts'
@@ -55,6 +55,8 @@ export type DepsPortefeuillesApplication = {
   portefeuilles?: LecteurParametragePortefeuilles | undefined
   ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined
   ecrivainEquipes?: EcrivainEquipes | undefined
+  /** TJM du Paramétrage (UX-E34) ; absent : les commandes TJM répondent `parametrage_non_modifiable`. */
+  ecrivainTjm?: EcrivainTjm | undefined
   cliches?: DepotDocumentsFiges<Cliche> | undefined
 }
 

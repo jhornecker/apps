@@ -20,6 +20,11 @@ export const SortieTranscription = z.strictObject({
   actions: z.array(z.strictObject({
     libelle: z.string().max(1000), responsable: z.string().max(200), echeance: z.string().max(10).nullable(), segment: z.number().int().min(1), extrait: z.string().max(MAX_EXTRAIT),
   })).max(MAX_PROPOSITIONS),
+  /** Compte rendu (UX-E32) : une synthèse et un résumé par ADR de l'ordre du jour ; le code compose le markdown. */
+  compteRendu: z.strictObject({
+    synthese: z.string().max(1500),
+    points: z.array(z.strictObject({ adr: z.string().max(32), resume: z.string().max(800), segment: z.number().int().min(1) })).max(MAX_PROPOSITIONS),
+  }).nullable().default(null),
 })
 export type SortieTranscription = z.infer<typeof SortieTranscription>
 
@@ -55,8 +60,8 @@ const refus = (detail: string): Result<never, ErreurMetier> => err(validation('s
  */
 export const verifierSortieTranscription = (
   sortie: SortieTranscription,
-  contexte: { readonly adrs: ReadonlySet<string>; readonly segments: readonly SegmentTranscription[] },
-): Result<{ issues: PropositionIssue[]; actions: PropositionAction[] }, ErreurMetier> => {
+  contexte: { readonly adrs: ReadonlySet<string>; readonly segments: readonly SegmentTranscription[]; readonly titres?: ReadonlyMap<string, string> },
+): Result<{ issues: PropositionIssue[]; actions: PropositionAction[]; compteRendu: string | null }, ErreurMetier> => {
   const issues: PropositionIssue[] = []
   const vus = new Set<string>()
   const citation = (segment: number, extrait: string): Citation | undefined => {
@@ -81,7 +86,30 @@ export const verifierSortieTranscription = (
     if (a.echeance !== null && !DateIso.safeParse(a.echeance).success) return refus('echeance_invalide')
     actions.push({ libelle, responsable: nettoyer(a.responsable), echeance: a.echeance, citation: c, statut: 'propose' })
   }
-  return ok({ issues, actions })
+  const compteRendu = composerCompteRendu(sortie.compteRendu, contexte)
+  if (!compteRendu.ok) return compteRendu
+  return ok({ issues, actions, compteRendu: compteRendu.valeur })
+}
+
+/** Markdown du compte rendu composé par le code : le modèle ne rend que des phrases ; un ADR hors ordre du jour, en double ou un segment inexistant rejette la sortie. */
+const composerCompteRendu = (
+  cr: SortieTranscription['compteRendu'],
+  contexte: { readonly adrs: ReadonlySet<string>; readonly segments: readonly SegmentTranscription[]; readonly titres?: ReadonlyMap<string, string> },
+): Result<string | null, ErreurMetier> => {
+  if (cr === null) return ok(null)
+  const vus = new Set<string>()
+  const corps: string[] = []
+  for (const p of cr.points) {
+    if (!contexte.adrs.has(p.adr)) return refus('adr_hors_ordre_du_jour')
+    if (vus.has(p.adr)) return refus('adr_en_double')
+    vus.add(p.adr)
+    if (contexte.segments[p.segment - 1] === undefined) return refus('citation_introuvable')
+    const titre = contexte.titres?.get(p.adr)
+    corps.push(`### ${p.adr}${titre === undefined ? '' : ` · ${nettoyer(titre).slice(0, 160)}`}\n\n${nettoyer(p.resume)}`)
+  }
+  const synthese = nettoyer(cr.synthese)
+  if (synthese === '') return refus('compte_rendu_vide')
+  return ok([`## Synthèse\n\n${synthese}`, ...corps].join('\n\n'))
 }
 
 /** Motif tracé dans l'ADR : composé par le code (revue, segment, extrait vérifié, note de l'architecte), jamais écrit par le modèle. */

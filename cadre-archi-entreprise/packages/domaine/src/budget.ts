@@ -21,8 +21,8 @@ export const Etp = z
   .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, { message: 'deux_decimales_au_plus' })
 export type Etp = z.infer<typeof Etp>
 /** Taux journalier, en euros. */
-export const Tj = z.number().int().min(1).max(100_000)
-export type Tj = z.infer<typeof Tj>
+/** TJ des sorties calculées : une seule source, `Tjm` (`tjm.ts`, UX-E34). */
+export { Tjm as Tj } from './tjm.ts'
 
 /** Mois de début de l'exercice : un début de trimestre civil, car les placements sont au trimestre (F01 V1-3). */
 export const DebutExercice = z.union([z.literal(1), z.literal(4), z.literal(7), z.literal(10)])

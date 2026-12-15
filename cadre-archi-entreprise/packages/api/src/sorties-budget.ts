@@ -1,5 +1,5 @@
 import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseTotalExercice, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, SortieModificationCampagne as ModificationApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
-import { ChiffresBudget, SituationRoadmap, EnteteBudget, NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import { Instant, OrigineTjm, RaisonFige, TjmGlobal, ChiffresBudget, SituationRoadmap, EnteteBudget, NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { SortieNoms } from '@cadre/application'
 import { z } from 'zod'
 
@@ -33,6 +33,8 @@ const RepriseSortie = z.strictObject({
 })
 export const SortieLectureExercice = z.object({
   exercice: Exercice, empreinte: z.string(), modifiable: z.boolean(), synthese: SyntheseExercice, complements: ComplementsExerciceSortie, reprise: RepriseSortie.nullable(), peutPasser: z.boolean(),
+  /** UX-E34 : la photo des TJM (clôture ou conversion) fait foi quand `fige` ; sinon le Paramétrage courant (`global`). */
+  tjm: z.strictObject({ fige: z.boolean(), raison: RaisonFige.nullable(), le: Instant.nullable(), global: TjmGlobal, parametrage: TjmGlobal, peutHeriter: z.boolean() }),
 })
 
 const TrimestreSortie = TrimestreMontants.omit({ chargeInterneEtp: true, transverses: true }).extend({
@@ -43,7 +45,7 @@ const TrimestreSortie = TrimestreMontants.omit({ chargeInterneEtp: true, transve
 export const MontantsSortie = MontantsInitiative.extend({ trimestresExercice: z.array(TrimestreSortie).length(4) })
 
 export const ComplementsInitiativeSortie = z.strictObject({
-  tj: z.number(), tjTransverse: z.number(), joursProductifsTrimestre: z.number(), accompagnementPct: z.number(),
+  tj: z.number(), tjOrigine: OrigineTjm, tjTransverse: z.number(), joursProductifsTrimestre: z.number(), accompagnementPct: z.number(),
   composition: z.strictObject({ interne: z.number(), externe: z.number(), accompagnement: z.number(), capex: z.number(), opex: z.number() }),
   partsExercice: z.strictObject({ sousEnveloppes: z.array(z.number()), accompagnement: z.number() }),
   tableau: TableauSousEnveloppes,
@@ -95,7 +97,7 @@ export const SortieSynthesePortefeuille = z.strictObject({
   etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']).nullable(),
   etatLibelle: z.string().nullable(),
   reste: z.number().nullable(),
-  depassement: z.number().nullable(),
+  depassement: z.number().nullable(), atterrissageAuDessus: z.number().nullable(),
   equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable(), trimestre: z.string(), ecartTrimestre: z.number().nullable() }).nullable(),
   initiatives: z.array(z.strictObject({ statut: z.string(), libelle: z.string(), nombre: z.number().int() })),
 })
@@ -214,7 +216,7 @@ const Montant = z.number().nullable()
 export const SortieSyntheseExercice = z.strictObject({
   exercice: z.strictObject({ id: ExerciceId, titre: z.string() }), unite: z.literal('EUR'),
   enveloppeGlobale: Montant, fraisStructure: z.number(), runExistant: z.number(), reliquatsEngages: z.number(), disponible: Montant, enveloppesPortefeuilles: Montant, reserveNonAffectee: Montant,
-  arbitre: z.number(), engage: z.number(), projete: z.number(), etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']), etatLibelle: z.string(), resteAAffecter: Montant, depassement: z.number(),
+  arbitre: z.number(), engage: z.number(), projete: z.number(), etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']), etatLibelle: z.string(), resteAAffecter: Montant, depassement: z.number(), atterrissageAuDessus: z.number(),
   sommeRestesPortefeuilles: Montant, portefeuillesEnDepassement: z.number().int(), definitions: z.record(z.string(), z.string()),
 }) satisfies z.ZodType<SyntheseTotalExercice>
 export const SortieSyntheseCampagnePeriode = z.strictObject({
@@ -237,7 +239,7 @@ const LigneGrilleCampagneSortie = z.strictObject({
 export const SortieGrilleCampagne = z.strictObject({
   campagne: CampagneId, exercice: ExerciceId, periode: PeriodeCampagne, nature: NatureCampagne, etat: EtatCampagne, trimestres: z.array(Trimestre), criteres: CriteresGrilleCampagne,
   blocs: z.array(z.strictObject({
-    portefeuille: CodeParametre.nullable(), base: z.number().nullable(), retenu: z.number(), ecart: z.number().nullable(), ventilation: VentilationPeriode.nullable(),
+    portefeuille: CodeParametre.nullable(), base: z.number().nullable(), retenu: z.number(), ecart: z.number().nullable(), atterrissage: z.strictObject({ total: z.number(), ecart: z.number(), auDessus: z.boolean() }).nullable(), ventilation: VentilationPeriode.nullable(),
     groupes: z.array(z.strictObject({ groupe: GroupeGrilleCampagne, lignes: z.array(LigneGrilleCampagneSortie) })),
     ligneBase: z.strictObject({ avant: IniId.nullable(), reste: z.number().nullable() }).nullable(),
   })),

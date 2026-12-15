@@ -45,6 +45,8 @@ export type SyntheseTotalExercice = {
   readonly etatLibelle: string
   readonly resteAAffecter: number | null
   readonly depassement: number
+  /** Signal orange : dépassement du disponible à l'atterrissage (à consommation identique) alors que l'arbitré tient dedans ; 0 sinon. L'état reste `dedans` : informe sans bloquer. */
+  readonly atterrissageAuDessus: number
   readonly sommeRestesPortefeuilles: number | null
   readonly portefeuillesEnDepassement: number
   readonly definitions: Readonly<Record<string, string>>
@@ -73,7 +75,7 @@ export const lireSyntheseExercice =
       enveloppeGlobale: arrondi(detail.enveloppe), fraisStructure: r(detail.fraisStructure), runExistant: r(detail.runExistant), reliquatsEngages: r(detail.reliquatsEngages),
       disponible: c.disponible, enveloppesPortefeuilles: c.enveloppes, reserveNonAffectee: arrondi(cadre.reserve),
       arbitre: c.arbitre, engage: c.retenu, projete: c.projete,
-      etat, etatLibelle: libelleEtatEnveloppe(etat) ?? '', resteAAffecter: c.ecart.reste, depassement: c.ecart.depassement,
+      etat, etatLibelle: libelleEtatEnveloppe(etat) ?? '', resteAAffecter: c.ecart.reste, depassement: c.ecart.depassement, atterrissageAuDessus: c.atterrissageAuDessus,
       sommeRestesPortefeuilles: avecEnveloppe.length === 0 ? null : avecEnveloppe.reduce((s, p) => s + (p.ecart.reste ?? 0), 0),
       portefeuillesEnDepassement: c.portefeuillesEnDepassement,
       definitions: DEFINITIONS_EXERCICE,

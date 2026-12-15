@@ -52,14 +52,15 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
     expect(caseDe(w, 'retenus').find('[data-testid="reste-info"]').exists()).toBe(false)
   })
 
-  it('dans les limites : quatre cases, total puis CAPEX et OPEX, rien en rouge, trois non chiffrées', () => {
+  it('dans les limites : quatre cases (la quatrième est l\'atterrissage), total puis CAPEX et OPEX, seul l\'atterrissage du jeu dépasse donc seul en rouge', () => {
     const w = monter(avec(DANS_LES_LIMITES))
-    expect(w.findAll('[data-testid^="case-"]').map((c) => c.attributes('data-testid'))).toEqual(['case-budget', 'case-retenus', 'case-reste', 'case-non_retenues'])
+    expect(w.findAll('[data-testid^="case-"]').map((c) => c.attributes('data-testid'))).toEqual(['case-budget', 'case-retenus', 'case-reste', 'case-atterrissage'])
     expect(texte(w, 'budget')).toBe('Budget de l\'exercice 3 000 k€ CAPEX 1 800 OPEX 1 200')
     expect(texte(w, 'retenus')).toBe('Retenus 1 499 k€ CAPEX 900 OPEX 599 engagé 0 · projeté 0')
     expect(texte(w, 'reste')).toBe('Reste à affecter 1 501 k€ CAPEX 900 OPEX 601')
-    expect(texte(w, 'non_retenues')).toBe('Initiatives non retenues 1 713 k€ CAPEX 1 000 OPEX 713 4 non retenues, dont 3 non chiffrées, non comptées')
-    expect(w.findAll('.rouge')).toHaveLength(0)
+    expect(texte(w, 'atterrissage')).toBe('Atterrissage annuel 2 330 k€ à périmètre constant · 125 k€ sur 2 205 k€')
+    expect(w.findAll('.rouge')).toHaveLength(1)
+    expect(rouge(w, 'atterrissage', '[data-testid="total"]')).toBe(true)
     expect(caseDe(w, 'budget').classes()).toContain('douce')
   })
 
@@ -74,7 +75,7 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
       expect(rouge(w, cle, sel), `${cle} ${sel}`).toBe(true)
     }
     expect(rouge(w, 'budget', '[data-testid="total"]')).toBe(false)
-    expect(rouge(w, 'non_retenues', '[data-testid="total"]')).toBe(false)
+    expect(rouge(w, 'budget', '[data-testid="total"]')).toBe(false)
   })
 
   it('une seule nature dépasse : le titre et le total restent noirs, seule la ligne CAPEX passe en rouge (« CAPEX dépassé »), dans Retenus et dans le reste', () => {
@@ -87,7 +88,7 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
     expect(rouge(w, 'reste', '[data-testid="ligne-capex"]')).toBe(true)
     expect(rouge(w, 'retenus', '[data-testid="ligne-opex"]')).toBe(false)
     expect(rouge(w, 'reste', '[data-testid="ligne-opex"]')).toBe(false)
-    expect(w.findAll('.rouge')).toHaveLength(2)
+    expect(w.findAll('.rouge')).toHaveLength(3) // CAPEX de Retenus, CAPEX du reste, et l'atterrissage du jeu
   })
 
   it('option désactivée : les quatre totaux seuls, aucune ligne CAPEX ni OPEX', () => {
@@ -108,13 +109,6 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
     }))
     expect(texte(w, 'reste')).toBe('Dépassement 300 k€')
     expect(rouge(w, 'reste', '[data-testid="total"]')).toBe(true)
-  })
-
-  it('non chiffrées : singulier pour une, rien pour zéro', () => {
-    const une = monter(avec({ ...DANS_LES_LIMITES, nonRetenues: { ...DANS_LES_LIMITES.nonRetenues, nonChiffrees: 1 } }))
-    expect(texte(une, 'non_retenues')).toContain('1 non chiffrée, non comptée')
-    const zero = monter(avec({ ...DANS_LES_LIMITES, nonRetenues: { ...DANS_LES_LIMITES.nonRetenues, nonChiffrees: 0 } }))
-    expect(zero.find('[data-testid="non-chiffrees"]').exists()).toBe(false)
   })
 
   it('enveloppe globale non saisie : budget et reste « — »', () => {

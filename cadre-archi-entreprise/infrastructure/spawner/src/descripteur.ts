@@ -59,6 +59,15 @@ export const domainesOperateur = (brut: string | undefined): string[] => {
   return sortie
 }
 
+/** CADRE_CHARGEMENT du spawner : verrou du chargement d'un jeu de données dans l'API des clients. Absent : « inactif » (production). */
+export type Chargement = 'actif' | 'inactif'
+export const chargementJeu = (brut: string | undefined): Chargement => {
+  const v = (brut ?? '').trim().toLowerCase()
+  if (v === '' || v === 'inactif') return 'inactif'
+  if (v === 'actif') return 'actif'
+  throw new ErreurDescripteur(`CADRE_CHARGEMENT : « actif » ou « inactif » attendu, reçu « ${(brut ?? '').trim()} »`)
+}
+
 const domainesAutorises = z
   .array(z.string())
   .min(1, 'au moins un domaine de messagerie est exigé')

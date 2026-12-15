@@ -7,6 +7,7 @@ import { exigerBudget } from '../extensions.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { exerciceDeCampagne, repriseProposee, type InitiativeCitee } from '../requetes/campagnes.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
+import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { tousVisibles } from '../requetes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
@@ -239,7 +240,7 @@ const retenirTransformation = async (deps: DepsCampagnes, i: Initiative, campagn
   if (!exercice.ok) return exercice
   if (estRetenueSurExercice(i, exercice.valeur.id)) return ok(i)
   const demandee = lireCampagneId(campagne).periode
-  const m = montantsInitiative(i, contexteMontants(exercice.valeur, i.portefeuille))
+  const m = montantsInitiative(i, contexteMontants(await exerciceCalcul(deps, exercice.valeur), i.portefeuille, i.equipe))
   const controle = controlerRetenue(exercice.valeur, demandee, i, m)
   if (!controle.ok) return controle
   return ok(retenir(i, campagneDeRetenue(exercice.valeur, i.portefeuille, m, demandee)))

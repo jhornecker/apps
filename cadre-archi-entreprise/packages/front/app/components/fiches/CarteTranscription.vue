@@ -205,9 +205,10 @@ const copier = async (): Promise<void> => {
       v-else-if="!erreur"
       class="vide"
     >
-      <strong>{{ t('transcription.vide') }}</strong>
+      <!-- SIMULÉ (UX-E32-F05) : l'import n'existe pas en maquette ; la transcription est annoncée importée pour que le compte rendu proposé ait sa source. -->
+      <strong>{{ t('assistant_d_abord.seance.transcription_importee', { nom: 'Transcription Teams', duree: 47 }) }}</strong>
       <p class="aide">
-        {{ t('transcription.vide_texte') }}
+        {{ t('assistant_d_abord.seance.transcription_simulee') }}
       </p>
     </div>
 

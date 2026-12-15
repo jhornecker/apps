@@ -51,7 +51,7 @@ describe('CarteTranscription', () => {
     const w = monter()
     await flushPromises()
     await w.vm.$nextTick()
-    expect(w.text()).toContain('Aucune transcription pour cette séance')
+    expect(w.text()).toContain('Transcription importée')
     expect(w.text()).toContain('Lien d\'invitation Teams')
     expect(w.text()).toContain('enregistrée et transcrite')
   })

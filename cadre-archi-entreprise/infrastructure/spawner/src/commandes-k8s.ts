@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { lireDescripteur, type Descripteur } from './descripteur.ts'
 import type { EtatBriqueValeur, NomBrique } from './echanges.ts'
-import type { Pilotage } from './etat.ts'
+import type { BriqueObservee, Pilotage } from './etat.ts'
 import type { OptionsCommande, ResultatCommande } from './executeur.ts'
 import {
   chemins,
@@ -49,7 +49,7 @@ const optionsHelm = (ctx: Contexte): OptionsHelm => {
   // Le chart ne fait pas partie des options de rendu (il sert à la commande helm).
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { chart, ...reste } = config(ctx)
-  return { ...reste, ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}), ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}) }
+  return { ...reste, ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}), ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}), ...(ctx.chargement !== undefined ? { chargement: ctx.chargement } : {}) }
 }
 
 const kubectl = (ctx: Contexte, args: readonly string[], options?: OptionsCommande): Promise<ResultatCommande> => ctx.executeur('kubectl', args, options)
@@ -211,7 +211,8 @@ type Pod = {
       readonly name?: string
       readonly ready?: boolean
       readonly restartCount?: number
-      readonly state?: { readonly waiting?: { readonly reason?: string } }
+      readonly state?: { readonly waiting?: { readonly reason?: string; readonly message?: string }; readonly terminated?: { readonly reason?: string; readonly message?: string } }
+      readonly lastState?: { readonly terminated?: { readonly reason?: string } }
     }[]
   }
 }
@@ -271,7 +272,7 @@ export const pilotageK8s: Pilotage = {
   briques: async (ctx, d) => {
     const r = await kubectl(ctx, ['get', 'pods', '-n', nomNamespace(d.code), '-o', 'json'])
     if (r.code !== 0) return undefined
-    const sortie = new Map<NomBrique, EtatBriqueValeur>()
+    const sortie = new Map<NomBrique, BriqueObservee>()
     const rang: Record<EtatBriqueValeur, number> = { repond: 3, demarrage: 2, 'ne-repond-pas': 1, arretee: 0, desactivee: 0, inconnu: 0 }
     for (const p of lirePods(r.sortie)) {
       for (const c of p.status?.containerStatuses ?? []) {
@@ -280,8 +281,13 @@ export const pilotageK8s: Pilotage = {
         const attente = c.state?.waiting?.reason
         const valeur: EtatBriqueValeur = c.ready === true ? 'repond' : attente === 'ContainerCreating' || attente === 'PodInitializing' ? 'demarrage' : 'ne-repond-pas'
         const avant = sortie.get(nom as NomBrique)
+        const valeurAvant = avant === undefined ? undefined : typeof avant === 'string' ? avant : avant.valeur
+        // Cause lisible : raison d'attente ou d'arrêt du conteneur (ImagePullBackOff, CrashLoopBackOff, OOMKilled…).
+        const raison = attente ?? c.state?.terminated?.reason ?? c.lastState?.terminated?.reason
+        const message = c.state?.waiting?.message ?? c.state?.terminated?.message
+        const detail = valeur === 'repond' ? undefined : [raison, message?.slice(0, 200), p.status?.phase !== undefined && p.status.phase !== 'Running' ? `pod ${p.status.phase}` : undefined].filter((x) => x !== undefined && x !== '').join(' : ')
         // Plusieurs réplicas : la brique répond si l'un d'eux répond.
-        if (avant === undefined || rang[valeur] > rang[avant]) sortie.set(nom as NomBrique, valeur)
+        if (valeurAvant === undefined || rang[valeur] > rang[valeurAvant]) sortie.set(nom as NomBrique, detail !== undefined && detail !== '' ? { valeur, detail } : valeur)
       }
     }
     return sortie

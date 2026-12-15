@@ -211,6 +211,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
             <TableauCout
               :complements="lecture.complements"
               :run="run"
+              :run-exercice="lecture.montants.runExercice"
               :annee="exercice.annee"
               :peut-modifier="droitChiffrer"
               @modifier="ouvrirMontants"

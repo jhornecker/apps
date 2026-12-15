@@ -168,7 +168,7 @@ resource "aws_lambda_function" "spawner" {
   architectures                  = [local.arch_lambda]
   memory_size                    = 1024
   timeout                        = 900
-  reserved_concurrent_executions = 1
+  reserved_concurrent_executions = var.concurrence_spawner
   image_config { command = ["ecouter-lambda"] }
   ephemeral_storage { size = 2048 }
   vpc_config {
@@ -180,12 +180,13 @@ resource "aws_lambda_function" "spawner" {
     local_mount_path = "/mnt/cadre"
   }
   environment {
-    variables = {
+    variables = merge({
       CADRE_SPAWNER_PILOTE      = "ecs"
       CADRE_SPAWNER_RACINE      = "/mnt/cadre"
       CADRE_SECRETS_ARN         = aws_secretsmanager_secret.spawner.arn
       CADRE_HUB_URL             = "https://${local.hote_hub}"
       CADRE_DOMAINES_OPERATEUR  = join(",", var.domaines_operateur)
+      CADRE_CHARGEMENT          = var.chargement
       CADRE_PROXY_ENTETE_SECRET = var.entete_origine
       CADRE_ECS_CLUSTER         = aws_ecs_cluster.cadre.name
       CADRE_ECS_REGISTRE        = local.registre
@@ -201,9 +202,12 @@ resource "aws_lambda_function" "spawner" {
       CADRE_ECS_PREFIXE_S3      = module.reseau.prefixe_s3
       CADRE_ECS_ECOUTEUR        = module.entree.ecouteur_arn
       CADRE_ECS_ARCHITECTURE    = var.architecture
-    }
+      },
+      # Clé publique age (non secrète), la même que pour le hub ; la clé privée SOPS_AGE_KEY reste dans le secret du spawner.
+      var.age_destinataires != "" ? { SOPS_AGE_RECIPIENTS = var.age_destinataires } : {},
+    )
   }
-  depends_on = [module.stockage, aws_cloudwatch_log_group.spawner]
+  depends_on = [module.stockage, aws_cloudwatch_log_group.spawner, aws_iam_role_policy.spawner, aws_iam_role_policy_attachment.spawner_vpc]
 }
 
 resource "aws_cloudwatch_log_group" "spawner" {
@@ -254,8 +258,9 @@ resource "aws_lambda_function" "hub" {
     local_mount_path = "/mnt/cadre"
   }
   environment {
-    variables = {
+    variables = merge({
       NODE_ENV                 = "production"
+      CADRE_SPAWNER_PILOTE     = "ecs"
       CADRE_SPAWNER_RACINE     = "/mnt/cadre"
       CADRE_SECRETS_ARN        = aws_secretsmanager_secret.hub.arn
       CADRE_HUB_HOTE           = "127.0.0.1"
@@ -267,14 +272,20 @@ resource "aws_lambda_function" "hub" {
       CADRE_DOMAINE_BASE       = var.domaine
       CADRE_DOMAINES_OPERATEUR = join(",", var.domaines_operateur)
       CADRE_HUB_SPAWNER_LAMBDA = aws_lambda_function.spawner.function_name
-    }
+      },
+      # Clé publique age (non secrète) : destinataire du chiffrement des secrets des nouveaux clients par le hub.
+      var.age_destinataires != "" ? { SOPS_AGE_RECIPIENTS = var.age_destinataires } : {},
+    )
   }
-  depends_on = [module.stockage, aws_cloudwatch_log_group.hub]
+  depends_on = [module.stockage, aws_cloudwatch_log_group.hub, aws_iam_role_policy.hub, aws_iam_role_policy_attachment.hub_vpc]
 }
 
 resource "aws_lb_target_group" "hub" {
   name        = "${var.nom}-hub"
   target_type = "lambda"
+  # Sans cela, l'ALB ne garde qu'un seul Set-Cookie par réponse : le hub en pose deux au retour de connexion
+  # (effacement de l'état OIDC et session), et la session était perdue.
+  lambda_multi_value_headers_enabled = true
   health_check {
     enabled  = true
     path     = "/sante"

@@ -15,7 +15,7 @@ const net = (t: string): string => t.replace(/[\u00a0\u202f]/g, ' ')
 
 const passage = (surcharge: Partial<PassageExerciceApi> = {}): PassageExerciceApi => ({
   depuis: 'EXE-2027', suivant: 'EXE-2028', annee: 2028, etat: 'a_ouvrir',
-  parametres: { debutMois: 1, fraisStructure: 1_500_000, tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, portefeuilles: [{ code: 'digital', tj: null }, { code: 'data', tj: 650 }], transverses: [{ code: 'architecture', pourcentage: 10, capaciteEtp: 1 }] },
+  parametres: { debutMois: 1, fraisStructure: 1_500_000, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, portefeuilles: [{ code: 'digital' }, { code: 'data' }], transverses: [{ code: 'architecture', pourcentage: 10, capaciteEtp: 1 }] },
   run: { reconduit: 2_600_000, bascule: [{ initiative: 'INI-009', titre: 'Plateforme data', nature: 'hebergement', annuel: 120_000 }], parNature: [{ nature: 'hebergement', annuel: 120_000 }], runExistantSuivant: 2_720_000 },
   engagesReconduits: [{ initiative: 'INI-101', titre: 'Refonte espace client', portefeuille: 'digital', resteAFaire: 800_000, partSuivant: 600_000, auDela: 200_000 }],
   projetes: [{ initiative: 'INI-001', titre: 'Parcours', resteAFaire: 150_000 }], nonRetenues: [{ initiative: 'INI-013', titre: 'Décommissionnement CRM' }],
@@ -41,8 +41,8 @@ afterEach(() => {
   for (const w of montes.splice(0)) w.unmount()
   document.body.innerHTML = ''
 })
-const monter = (peutPasser = true, empreinte?: string) => {
-  const w = mount(PassageExercice, { props: { exercice: 'EXE-2027', titre: 'Budget 2027', annee: 2027, peutPasser, empreinte }, global, attachTo: document.body })
+const monter = (peutPasser = true, empreinte?: string, tjm?: { interne: number; externe: number | null }) => {
+  const w = mount(PassageExercice, { props: { exercice: 'EXE-2027', titre: 'Budget 2027', annee: 2027, peutPasser, empreinte, tjm }, global, attachTo: document.body })
   montes.push(w)
   return w
 }
@@ -76,13 +76,21 @@ describe('PassageExercice', () => {
     expect((document.body.querySelector('[data-testid="passage-titre"]') as HTMLInputElement).value).toBe('Budget 2028')
   })
 
-  it('sans l\'extension Capacité, le libellé des portefeuilles ne parle que du TJ', async () => {
+  it('sans l\'extension Capacité, le libellé des portefeuilles ne parle pas de capacité', async () => {
     installer(passage())
     vi.stubGlobal('useExtensions', () => ({ actives: computed(() => ['architecture', 'budget']), charger: async () => undefined, active: (e: string) => e !== 'capacite' }))
     await ouvrir(monter())
     const t = net(document.body.textContent ?? '')
-    expect(t).toContain('2 portefeuilles (TJ)')
+    expect(t).toContain('2 portefeuilles')
+    expect(t).not.toContain('TJ)')
     expect(t).not.toContain('capacité')
+  })
+
+  it('les TJM ne se recopient plus : l\'aperçu rappelle ceux du Paramétrage que l\'exercice suivant hérite', async () => {
+    installer(passage())
+    await ouvrir(monter(true, undefined, { interne: 700, externe: 820 }))
+    expect(net(document.body.querySelector('[data-testid="passage-tjm"]')?.textContent ?? '')).toBe('TJM hérités du Paramétrage : interne 700 €, externe 820 €')
+    expect(net(document.body.textContent ?? '')).not.toContain('TJ interne')
   })
 
   it('« Ouvrir l\'exercice » : une seule commande, avec le titre saisi ; l\'exercice suivant est annoncé', async () => {

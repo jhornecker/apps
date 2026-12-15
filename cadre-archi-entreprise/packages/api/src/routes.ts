@@ -4,6 +4,7 @@ import { enregistrerRoutesChat } from './chat.ts'
 import type { DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesAdministration } from './routes-administration.ts'
 import { enregistrerRoutesPortefeuilles } from './routes-portefeuilles.ts'
+import { enregistrerRoutesTjm } from './routes-tjm.ts'
 import { enregistrerRoutesDependancesValidation } from './routes-dependances-validation.ts'
 import { enregistrerRoutesAdherences } from './routes-adherences.ts'
 import { enregistrerRoutesRoadmap } from './routes-roadmap.ts'
@@ -38,6 +39,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   enDomaine(serveur, 'chat', () => enregistrerRoutesChat(serveur, deps))
   enDomaine(serveur, 'administration', () => enregistrerRoutesAdministration(serveur, deps))
   enDomaine(serveur, 'portefeuilles', () => enregistrerRoutesPortefeuilles(serveur, deps))
+  // TJM interne et externe du Paramétrage (UX-E34)
+  enDomaine(serveur, 'tjm', () => enregistrerRoutesTjm(serveur, deps))
 
   // Extension Budget (UX-E04)
   enDomaine(serveur, 'budget', () => enregistrerRoutesBudget(serveur, deps))

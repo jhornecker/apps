@@ -1,10 +1,10 @@
 import {
-  InstanceId, alertesRevues, attendusDeriveRevue, attendusEvalues, budgetAChange, contexteMontants, err, etatRevueEngagement, forcageApplicable, issuePermiseRevue, lotsCouverts, lotsHorsDemande,
+  axesValeurManquants,   InstanceId, alertesRevues, attendusDeriveRevue, attendusEvalues, budgetAChange, contexteMontants, demandeDepuisChiffrage, err, etatRevueEngagement, forcageApplicable, issuePermiseRevue, lotsCouverts, lotsHorsDemande,
   maturiteChiffrageRevues, natureRevue, ok, refusFranchissementRevue, revueTranchee, scoreRevue, seanceConvient, syntheseCourante, voletBudget,
   ISSUES_PAR_TYPE, ATTENDUS_FORCABLES,
   type AlerteRevueCode, type AvisArchitecture, type BudgetProposeRevue, type ContexteMontants, type Decision, type DecisionId, type EtatRevueEngagement, type Initiative, type IniId,
   type InstantaneRevue, type Instance, type IssueRevue, type LotIniId, type MaturiteChiffrage, type MotifDemandeRevue, type NatureDemande, type ParametrageValidation, type PerimetreRevue, type Result,
-  type RevueEngagement, type RevueIniId, type ScoreRevue, type StatutAttendu, type SyntheseRevue, type TypeInstance, type TypeRevue, type ValidationInitiative, type VoletBudget, type DateIso,
+  type RevueEngagement, type RevueIniId, type ScoreRevue, type StatutAttendu, type SyntheseRevue, type TypeInstance, type TypeRevue, type ValidationInitiative, type VoletBudget, type DateIso, type DemandeProposee,
 } from '@cadre/domaine'
 import { attendusParametres, contexteAttendusRevue, instanceDeRevue, libelleDeType, peutAgirSurRevues } from '../commandes/revues-commun.ts'
 import { parametrageValidation } from '../commandes/validation.ts'
@@ -15,6 +15,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { joursEntre, tous, tousVisibles } from './commun.ts'
 import { exerciceParDefaut } from './exercice.ts'
+import { exerciceCalcul } from './tjm-exercice.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 
 // Vue des revues d'engagement d'une initiative (UX-E21-R4, LLD § 5.1, 8.3, 8.6 et 8.7) : tout est calculé par le serveur, le front n'écrit aucune règle. Les montants sont absents
@@ -67,7 +68,7 @@ export type GestesRevue = {
   readonly preparerDossier: GesteRevue
   readonly proposerDecision: GesteRevue
   /** Une entrée par issue du type : proposable, ou refusée avec sa raison (valeur non déclarée, chiffre manquant…). */
-  readonly issuesProposables: readonly { readonly issue: IssueRevue; readonly geste: GesteRevue }[]
+  readonly issuesProposables: readonly { readonly issue: IssueRevue; readonly geste: GesteRevue; /** Axes de valeur sans note quand la raison est `valeur_non_declaree` : l'écran les nomme. */ readonly manque?: readonly string[] | undefined }[]
 }
 
 export type RevueVue = {
@@ -88,6 +89,8 @@ export type RevueVue = {
   readonly attendus: readonly AttenduRevueVue[]
   readonly score: ScoreRevue
   readonly budgetPropose: BudgetProposeVue | null
+  /** UX-E32-F04 : la demande reprise du chiffrage, tant que la demande n'est pas enregistrée (nulle sinon, ou sans montants visibles). */
+  readonly demandeProposee: DemandeProposee | null
   readonly voletBudget: VoletBudget | null
   /** Lots ni couverts ni demandés (« hors de cette demande »). */
   readonly horsDemande: readonly LotVue[]
@@ -146,7 +149,7 @@ export const perimetreVue = (i: Pick<Initiative, 'lots'>, p: PerimetreRevue): Pe
 export const syntheseLue = async (deps: DepsPortefeuilles, i: Initiative): Promise<{ readonly contexte: ContexteMontants | null; readonly synthese: SyntheseRevue }> => {
   if (!budgetActif(deps)) return { contexte: null, synthese: syntheseCourante(i, null) }
   const exercice = exerciceParDefaut(await tousVisibles(deps, 'exercice'))
-  const contexte = exercice === undefined ? null : contexteMontants(exercice, i.portefeuille)
+  const contexte = exercice === undefined ? null : contexteMontants(await exerciceCalcul(deps, exercice), i.portefeuille, i.equipe)
   return { contexte, synthese: syntheseCourante(i, contexte) }
 }
 
@@ -158,6 +161,7 @@ type Donnees = {
   readonly decisions: readonly Decision[]
   readonly seances: readonly Instance[]
   readonly synthese: SyntheseRevue
+  readonly contexte: ContexteMontants | null
   readonly visible: boolean
   readonly aujourdhui: DateIso
 }
@@ -251,7 +255,8 @@ const gestesDe = (d: Donnees, revue: RevueEngagement, decisions: readonly Decisi
       const r = refusFranchissementRevue(d.ini, revue, issue, { budgetActif: d.visible, budgetIssue: { montant: null, dureeTrimestres: null } })
       // « réduit » et « suspendu » demandent leur budget à la proposition : ce n'est pas un refus de l'issue, le geste le saisit.
       const bloquant = r === 'budget_issue_manquant' ? null : r
-      return { issue, geste: bloquant === null ? proposer : proposer.permis ? refus(bloquant) : proposer }
+      const geste = bloquant === null ? proposer : proposer.permis ? refus(bloquant) : proposer
+      return geste.raison === 'valeur_non_declaree' ? { issue, geste, manque: axesValeurManquants(d.ini.wsjf) } : { issue, geste }
     }),
   }
 }
@@ -270,7 +275,8 @@ const revueVue = (d: Donnees, revue: RevueEngagement, alertes: readonly AlerteRe
     nature: natureRevue(revue), instance: instanceDeRevue(d.param, revue), seance,
     regularisation: seance !== null && !revueTranchee(revue) && (seance.statut === 'close' || seance.jours === null),
     seancesPossibles: seancesPossibles(d, revue), attendus: attendusVue(d, revue, av), score,
-    budgetPropose: demande === null ? null : { avantVu: d.visible ? demande.avantVu : sansMontantLigne(demande.avantVu), ecart: d.visible ? demande.ecart : sansMontantLigne(demande.ecart), budgetChangeDepuis: d.visible && budgetAChange(revue, d.synthese) },
+    budgetPropose: demande === null ? null : { trace: demande.trace, avantVu: d.visible ? demande.avantVu : sansMontantLigne(demande.avantVu), ecart: d.visible ? demande.ecart : sansMontantLigne(demande.ecart), budgetChangeDepuis: d.visible && budgetAChange(revue, d.synthese) },
+    demandeProposee: d.visible && demande === null && !revueTranchee(revue) ? demandeDepuisChiffrage(d.ini, revue, d.contexte, d.synthese) : null,
     voletBudget: volet(voletBudget(revue, d.synthese, choix), d.visible),
     horsDemande: lotsVue(d.ini, lotsHorsDemande(d.ini, revue.perimetre)),
     instantane: instantaneVisible(revue.instantane, d.visible), issue: revue.issue, trancheeLe: revue.trancheeLe,
@@ -304,8 +310,8 @@ export const revuesDe = async (deps: DepsPortefeuilles, ini: Initiative, u: Util
   const aujourdhui = deps.horloge.aujourdhui()
   const decisions = await tousVisibles(deps, 'decision')
   const seances = await tous(deps.index, 'instance')
-  const { synthese } = await syntheseLue(deps, ini)
-  const d: Donnees = { deps, ini, u, param, decisions, seances, synthese, visible: montantsVisibles(deps), aujourdhui }
+  const { synthese, contexte } = await syntheseLue(deps, ini)
+  const d: Donnees = { deps, ini, u, param, decisions, seances, synthese, contexte, visible: montantsVisibles(deps), aujourdhui }
   const alertes = alertesRevues(ini, {
     dateSeanceRevue: Object.fromEntries(ini.revues.flatMap((r) => { const s = seanceDe(d, r.seance); return s === null ? [] : [[r.id, s.date] as const] })),
     dateSeanceAvis: Object.fromEntries(ini.revues.flatMap((r) => { const dec = decisions.find((x) => x.id === r.avisArchi); const s = dec === undefined ? null : seanceDeDecision(d, dec); return s === null ? [] : [[r.id, s.date] as const] })),

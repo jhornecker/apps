@@ -45,7 +45,7 @@ const enteteDeBase = (objet: Objet): Record<string, unknown> => {
   }
   if (objet.type !== 'exercice') return sansCorps
   // UX-E04-F21 : `ventilation` fausse et `enveloppe_lignes` vides (exercice et lignes de `portefeuilles`) sont omises du fichier (aucune migration).
-  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0) || (k === 'ventilation' && v === false) || (k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
+  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0) || (k === 'ventilation' && v === false) || (k === 'tjmFige' && v === null) || (k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
   if (objet.portefeuilles.some((p) => p.enveloppeLignes.length === 0)) {
     compact['portefeuilles'] = objet.portefeuilles.map((p) => sans(p, (k, v) => k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
   }
@@ -154,12 +154,32 @@ export const sansDerogation = (entete: Record<string, unknown>): Record<string, 
   return { ...entete, typeDecision: entete['typeDecision'] === 'derogation' ? 'arbitrage' : entete['typeDecision'], liens: [...convertis, ...nouveaux], ...(arbitrage === undefined ? {} : { arbitrage }) }
 }
 
+/**
+ * UX-E34 (LLD tjm-parametrage § 6) : le TJ interne de l'exercice (`tj_interne`) et le TJ par portefeuille (`portefeuilles[].tj`) sont retirés du modèle. Un fichier non
+ * migré (ou une version archivée) qui porte encore l'une de ces clés est lu avec une photo figée (`tjm_fige`, raison `conversion`, `le` = date de dernière modification) :
+ * les mêmes TJ s'appliquent, aucun chiffre ne change. Une photo déjà présente est gardée. La prochaine écriture n'écrit plus les anciennes clés ; l'étape de migration
+ * `tjm_parametrage` convertit le fichier et le Paramétrage.
+ */
+const tjmFigeDepuisAnciennesCles = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const portefeuilles = Array.isArray(entete['portefeuilles']) ? (entete['portefeuilles'] as unknown[]) : []
+  const lignes = portefeuilles.filter((p): p is Record<string, unknown> => p !== null && typeof p === 'object' && !Array.isArray(p))
+  const aTj = lignes.some((p) => 'tj' in p)
+  if (!('tjInterne' in entete) && !aTj) return entete
+  const { tjInterne, ...reste } = entete
+  const nettoye = { ...reste, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && !Array.isArray(p) && 'tj' in p ? sans(p, (k) => k === 'tj') : p)) }
+  const modifieLe = entete['modifieLe']
+  if (entete['tjmFige'] !== undefined && entete['tjmFige'] !== null) return nettoye
+  if (typeof modifieLe !== 'string') return nettoye
+  const surcharges = Object.fromEntries(lignes.flatMap((p) => (typeof p['portefeuille'] === 'string' && typeof p['tj'] === 'number' ? [[p['portefeuille'], { interne: p['tj'], externe: null }]] : [])))
+  return { ...nettoye, tjmFige: { global: { interne: typeof tjInterne === 'number' ? tjInterne : 700, externe: null }, portefeuilles: surcharges, equipes: {}, le: `${modifieLe}T00:00:00.000Z`, raison: 'conversion' } }
+}
+
 const tolerer = (entete: Record<string, unknown>, avecCout = false): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
   // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
   if (courant !== entete) return courant['type'] === 'decision' ? sansDerogation(courant) : courant
   if (entete['type'] === 'decision') return sansDerogation(entete)
-  if (entete['type'] === 'exercice') return sansCadence(entete)
+  if (entete['type'] === 'exercice') return sansCadence(tjmFigeDepuisAnciennesCles(entete))
   if (entete['type'] !== 'initiative') return entete
   // UX-E20 : `echeance`, `taille`, `charge_jh` et `accompagnement_pct` de l'initiative sont retirés, le coût de valeur est repris dans le budget (migration `calendrier_initiative`).
   const surCinq = sansAncienneEchelle(convertirCalendrierAncien(entete, avecCout).entete)

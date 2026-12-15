@@ -19,7 +19,7 @@ import { stringify } from 'yaml'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
 import { SortieAgenda, SortieEcheancesInstances, SortieEquipes, SortieFlashProfil } from '../../api/src/sorties.ts'
-import { LectureRoadmap } from '../../application/src/index.ts'
+import { LectureRoadmap, LectureTjm } from '../../application/src/index.ts'
 import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerAnnuaireMaquette } from '../src/donnees-utilisateurs.ts'
@@ -85,7 +85,7 @@ const creerVraiServeur = async (equipes = false) => {
       depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), visites: new JournalVisitesFichiers(racine), ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
+      portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), visites: new JournalVisitesFichiers(racine), ecrivainPortefeuilles: portefeuilles, ecrivainTjm: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
       ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
       // Les noms viennent de l'annuaire, comme dans la maquette (un seul registre de personnes).
       nomsPersonnes: new NomsPersonnesAnnuaire(creerAnnuaireMaquette(), new CorrespondancePersonnesMemoire()),
@@ -309,6 +309,56 @@ const scenarioEquipes = async (jouer: Joueur): Promise<Record<string, Reponse>> 
   // La forme seule : les deux serveurs rendent le même contrat, avec leurs propres données.
   reponses['forme_equipes'] = { statut: SortieEquipes.safeParse(apres.corps).success ? 200 : 500, corps: null }
   reponses['forme_roadmap'] = { statut: LectureRoadmap.safeParse(vues.corps).success ? 200 : 500, corps: null }
+  return reponses
+}
+
+/**
+ * TJM interne et externe du Paramétrage (UX-E34) : lecture des trois niveaux, écritures (global, portefeuille, équipe), refus (borne, aucun champ, code inconnu, rôle) et
+ * valorisation. Les deux serveurs partent du même jeu fictif : les corps se comparent en entier, aussi après les écritures (valeurs résolues et origine).
+ */
+const scenarioTjm = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
+  const reponses: Record<string, Reponse> = {}
+  // Le faux serveur joue le scénario d'initialisation de la maquette (équipes d'exemple) que le vrai ignore : les lectures se comparent sur le global, les portefeuilles,
+  // le droit et l'équipe du scénario ; les équipes d'exemple et le compte de leurs surcharges sont propres au faux.
+  const lectureTjm = async (role?: RoleJoue): Promise<Reponse> => {
+    const r = await jouer('GET', '/daily-rates', undefined, role)
+    const c = r.corps as { global?: unknown; portefeuilles?: unknown; modifiable?: unknown; equipes?: { code: string }[]; surcharges?: { portefeuilles?: unknown } } | null
+    if (r.statut !== 200 || c === null) return r
+    return { statut: r.statut, corps: { global: c.global, portefeuilles: c.portefeuilles, modifiable: c.modifiable, surchargesPortefeuilles: c.surcharges?.portefeuilles, equipe: c.equipes?.find((e) => e.code === 'equipe_tjm') ?? null } }
+  }
+  reponses['lire'] = await lectureTjm()
+  reponses['lire_lecteur'] = await lectureTjm('lecteur')
+  reponses['global'] = await cmd('definirTjmGlobal', { interne: 710, externe: 830 })
+  reponses['global_zero'] = await cmd('definirTjmGlobal', { interne: 0 })
+  reponses['global_decimal'] = await cmd('definirTjmGlobal', { externe: 12.5 })
+  reponses['global_vide'] = await cmd('definirTjmGlobal', {})
+  reponses['global_champ_inconnu'] = await cmd('definirTjmGlobal', { moyen: 700 })
+  reponses['global_lecteur'] = await cmd('definirTjmGlobal', { interne: 700 }, 'lecteur')
+  reponses['global_porteur'] = await cmd('definirTjmGlobal', { interne: 700 }, 'porteur')
+  reponses['portefeuille'] = await cmd('definirTjmPortefeuille', { code: 'digital', interne: 560, externe: 700 })
+  reponses['portefeuille_herite'] = await cmd('definirTjmPortefeuille', { code: 'finance', interne: null })
+  reponses['portefeuille_inconnu'] = await cmd('definirTjmPortefeuille', { code: 'inconnu', interne: 560 })
+  reponses['portefeuille_vide'] = await cmd('definirTjmPortefeuille', { code: 'digital' })
+  reponses['portefeuille_borne'] = await cmd('definirTjmPortefeuille', { code: 'digital', interne: 100_000 })
+  reponses['portefeuille_lecteur'] = await cmd('definirTjmPortefeuille', { code: 'digital', interne: 560 }, 'lecteur')
+  // L'équipe est créée par la commande existante, puis son TJM s'écrit par le code retourné (ce que fait la fenêtre du front).
+  const creee = await cmd('creerEquipe', { libelle: 'Équipe TJM', portefeuille: 'digital', personnes: 3 })
+  reponses['equipe_creee'] = { statut: creee.statut, corps: (creee.corps as { code?: unknown } | null)?.code ?? null }
+  reponses['equipe'] = await cmd('definirTjmEquipe', { code: 'equipe_tjm', interne: 500, externe: 610 })
+  reponses['equipe_inconnue'] = await cmd('definirTjmEquipe', { code: 'inconnue', interne: 500 })
+  reponses['equipe_lecteur'] = await cmd('definirTjmEquipe', { code: 'equipe_tjm', interne: 500 }, 'lecteur')
+  reponses['relire'] = await lectureTjm()
+  reponses['relire_lecteur'] = await lectureTjm('lecteur')
+  const complete = await jouer('GET', '/daily-rates')
+  reponses['valoriser_global'] = await jouer('GET', '/daily-rates/valuation?jours=120&nature=interne')
+  reponses['valoriser_portefeuille'] = await jouer('GET', '/daily-rates/valuation?jours=120&nature=externe&portefeuille=digital')
+  reponses['valoriser_equipe'] = await jouer('GET', '/daily-rates/valuation?jours=40.5&nature=interne&equipe=equipe_tjm', undefined, 'lecteur')
+  reponses['valoriser_portefeuille_inconnu'] = await jouer('GET', '/daily-rates/valuation?jours=1&nature=interne&portefeuille=inconnu')
+  reponses['valoriser_jours_zero'] = await jouer('GET', '/daily-rates/valuation?jours=0&nature=interne')
+  reponses['valoriser_nature_inconnue'] = await jouer('GET', '/daily-rates/valuation?jours=5&nature=sous-traitant')
+  // La forme seule, contre le contrat de la sortie.
+  reponses['forme_lecture'] = { statut: LectureTjm.safeParse(complete.corps).success ? 200 : 500, corps: null }
   return reponses
 }
 
@@ -594,6 +644,29 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['rattacher_texte_deja_reconnu']?.statut).toBe(400)
     expect(vrai['forme_equipes']?.statut).toBe(200)
     expect(vrai['forme_roadmap']?.statut).toBe(200)
+  })
+
+  it('mêmes lectures, mêmes écritures et mêmes refus pour les TJM du Paramétrage (global, portefeuille, équipe, valorisation)', async () => {
+    const faux = await scenarioTjm(fauxServeur())
+    const vrai = await scenarioTjm(await vraiServeur(true))
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    expect(vrai['lire']?.statut).toBe(200)
+    expect(vrai['lire']?.corps).toMatchObject({ modifiable: true })
+    expect(vrai['lire_lecteur']?.corps).toMatchObject({ modifiable: false })
+    expect(vrai['global']?.statut).toBe(200)
+    expect(vrai['global_zero']?.statut).toBe(400)
+    expect(vrai['global_vide']).toMatchObject({ statut: 400, corps: { erreur: { detail: 'aucun_champ' } } })
+    expect(vrai['global_lecteur']?.statut).toBe(403)
+    expect(vrai['global_porteur']?.statut).toBe(403)
+    expect(vrai['portefeuille']?.statut).toBe(200)
+    expect(vrai['portefeuille_inconnu']?.statut).toBe(404)
+    expect(vrai['equipe']?.statut).toBe(200)
+    expect(vrai['equipe_inconnue']?.statut).toBe(404)
+    expect(vrai['relire']?.corps).toMatchObject({ global: { interne: 710, externe: 830 }, equipe: { propre: { interne: 500, externe: 610 } } })
+    expect(vrai['valoriser_equipe']?.corps).toMatchObject({ montant: 20_250, tjm: { valeur: 500, origine: 'equipe' } })
+    expect(vrai['valoriser_portefeuille_inconnu']?.statut).toBe(400)
+    expect(vrai['forme_lecture']?.statut).toBe(200)
   })
 
   it('mêmes refus et mêmes droits pour la portée de la matrice des adhérences', async () => {

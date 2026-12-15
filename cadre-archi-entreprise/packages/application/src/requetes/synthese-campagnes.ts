@@ -1,5 +1,5 @@
 import {
-  atterrissageExercice, bilansFiges, chiffresBudget, ecartMontantBudget, enteteDePortee, type ChiffresBudget, type EnteteBudget, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
+  atterrissageAuDessus, atterrissageExercice, bilansFiges, chiffresBudget, ecartMontantBudget, enteteDePortee, type ChiffresBudget, type EnteteBudget, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, ventilationPeriode, type LigneRetenue, type VentilationAnnuelle, type VentilationPeriode, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
   synthesesDeCampagnes, type AtterrissageExercice, type LecturePortefeuille, type PeriodeAOuvrirLue, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -49,11 +49,13 @@ export const sortieAtterrissage = (a: AtterrissageExercice): AtterrissageExercic
 export const sortieChiffresBudget = (c: ChiffresBudget): ChiffresBudget => {
   const portefeuilles = c.portefeuilles.map((p) => {
     const retenu = r(p.retenu), projete = r(p.projete), enveloppe = arrondi(p.enveloppe)
-    return { ...p, enveloppe, retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, enveloppe) }
+    const ecart = ecartMontantBudget(retenu + projete, enveloppe)
+    return { ...p, enveloppe, retenu, projete, arbitre: retenu + projete, ecart, atterrissageAuDessus: atterrissageAuDessus(ecart, p.entete.ecart) }
   })
   const retenu = r(c.retenu), projete = r(c.projete), disponible = arrondi(c.disponible)
+  const ecartExercice = ecartMontantBudget(retenu + projete, disponible)
   return {
-    ...c, disponible, enveloppes: arrondi(c.enveloppes), retenu, projete, arbitre: retenu + projete, ecart: ecartMontantBudget(retenu + projete, disponible),
+    ...c, disponible, enveloppes: arrondi(c.enveloppes), retenu, projete, arbitre: retenu + projete, ecart: ecartExercice, atterrissageAuDessus: atterrissageAuDessus(ecartExercice, c.entete.ecart),
     portefeuilles, portefeuillesEnDepassement: portefeuilles.filter((p) => p.ecart.etat === 'depasse').length,
   }
 }

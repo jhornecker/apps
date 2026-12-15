@@ -1,5 +1,5 @@
 import {
-  avecCompletude, calendrierDe, err, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
+  avecCompletude, calendrierDe, err, etatsApplication, etatsInitiative, etatsSeance, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
   type CalendrierInitiative, type Exercice, type Initiative, type MaturiteChiffrage, type TailleMacro, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -13,6 +13,7 @@ import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { lectureMontants } from './budget-initiative.ts'
+import { exerciceCalcul } from './tjm-exercice.ts'
 import { finSupportDe, type FinSupportLigne } from './fin-support.ts'
 import { auteursCites, idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
 
@@ -64,6 +65,8 @@ export type Fiche = {
    * version de technologie la plus proche, sinon repli sur l'année saisie). L'année `finSupport` de l'objet n'est qu'une note saisie. `null` sans aucune date.
    */
   finDeSupport: FinSupportLigne | null
+  /** UX-E32 : état de chaque champ suivi (calculé, proposé, saisi), calculé par le serveur ; le front ne le déduit plus. Initiative : `qualification` ; application : avis et critères ; séance : compte rendu. */
+  etats: Record<string, unknown> | null
 }
 
 export type CalculesInitiative = { chargeInterneJh?: number | undefined; taille?: TailleMacro | undefined; accompagnementPct?: number | undefined }
@@ -100,7 +103,7 @@ const calculesDe = async (deps: DepsFiche, i: Initiative, utilisateur: Utilisate
   if (!budgetActif(deps)) return {}
   const exercice = await exerciceParDefaut(deps)
   if (exercice === undefined) return {}
-  const { complements } = lectureMontants(deps, i, exercice, utilisateur)
+  const { complements } = lectureMontants(deps, i, await exerciceCalcul(deps, exercice), utilisateur)
   const chargeInterneJh = complements.chargeInterne.jh
   const tailles = capaciteActive(deps) ? (await deps.portefeuilles?.lire())?.parametrage.parametresCaf.taillesJh : undefined
   const taille = tailles === undefined ? null : tailleDepuisCharge(chargeInterneJh, tailles)
@@ -178,5 +181,6 @@ export const lireFiche =
       maturiteChiffrage: initiative === null ? null : maturiteChiffrageRevues(initiative),
       qualificationDeduite: initiative === null ? null : reponsesDeduites(initiative),
       finDeSupport: objet.type === 'application' ? finSupportDe(objet, await tous(deps.index, 'technologie'), deps.horloge.aujourdhui()) : null,
+      etats: initiative !== null ? { qualification: etatsInitiative(initiative) } : objet.type === 'application' ? etatsApplication(objet) : objet.type === 'instance' ? etatsSeance(objet, null) : null,
     })
   }

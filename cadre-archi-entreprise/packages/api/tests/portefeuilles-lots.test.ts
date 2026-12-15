@@ -46,7 +46,7 @@ describe('paramétrage des portefeuilles', () => {
       expect(r.statusCode).toBe(200)
       expect(r.json()).toEqual({
         origines: ['metier', 'technique'], unitePlanification: 'trimestre', horizonMois: 24, erreur: null, source: 'fichier',
-        portefeuilles: [{ code: 'digital', libelle: 'Digital', proprietaire: null, instance: null, plafondP1: 5, instanceLien: null }],
+        portefeuilles: [{ code: 'digital', libelle: 'Digital', proprietaire: null, instance: null, plafondP1: 5, tjmInterne: null, tjmExterne: null, instanceLien: null }],
       })
     }
     expect((await serveur.inject({ method: 'GET', url: '/portefeuilles' })).statusCode).toBe(401)
@@ -154,7 +154,7 @@ describe('modification d\'un portefeuille', () => {
     expect(r.statusCode).toBe(200)
     expect(r.json()).toEqual({ code: 'digital', libelle: 'Digital et data', proprietaire: 'A. Martin', instance: null, plafondP1: 7 })
     expect(((await get('/portefeuilles')).json() as { portefeuilles: unknown[] }).portefeuilles).toEqual([
-      { code: 'digital', libelle: 'Digital et data', proprietaire: 'A. Martin', instance: null, plafondP1: 7, instanceLien: null },
+      { code: 'digital', libelle: 'Digital et data', proprietaire: 'A. Martin', instance: null, plafondP1: 7, tjmInterne: null, tjmExterne: null, instanceLien: null },
     ])
   })
 
