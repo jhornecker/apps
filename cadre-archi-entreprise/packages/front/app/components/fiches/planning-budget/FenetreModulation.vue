@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { lireMontantK, prevuEffectif, repartirLineaire, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
+import { lireMontantK, prevuEffectif, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
 
 /**
  * SIMULÉ (maquette UX-E36) : moduler les trimestres restants pour rattraper un dépassement projeté. Le budget de l'année ne change pas ;
@@ -35,11 +35,6 @@ const ecartKe = computed(() => consommeK.value + restantK.value - budgetK.value)
 const ecart = computed(() => ecartKe.value * 1_000)
 const atterrissage = computed(() => (consommeK.value + restantK.value) * 1_000)
 const etat = computed<'rattrape' | 'encore' | 'marge'>(() => (ecart.value === 0 ? 'rattrape' : ecart.value > 0 ? 'encore' : 'marge'))
-const egal = (): void => {
-  const libelles = props.trimestres.filter((x) => x.consomme === null).map((x) => x.libelle)
-  const parts = repartirLineaire(Math.max(0, budgetK.value - consommeK.value), libelles.length)
-  saisie.value = Object.fromEntries(libelles.map((lib, i) => [lib, String(parts[i] ?? 0)]))
-}
 /** Étale l'écart à parts égales sur les trimestres restants : +15 sur 3 trimestres, −5 chacun ; une sous-consommation joue dans l'autre sens. Le résultat reste modifiable. */
 const etaler = (): void => {
   const libelles = Object.keys(saisie.value)
@@ -175,18 +170,11 @@ const valider = (): void => {
     <template #pied>
       <button
         type="button"
-        class="bouton"
+        class="bouton egal"
         data-testid="modulation-etaler"
         @click="etaler"
       >
         {{ t('fiche.planning_budget.consomme.mod_etaler') }}
-      </button>
-      <button
-        type="button"
-        class="bouton egal"
-        @click="egal"
-      >
-        {{ t('fiche.planning_budget.consomme.mod_egal') }}
       </button>
       <button
         type="button"
