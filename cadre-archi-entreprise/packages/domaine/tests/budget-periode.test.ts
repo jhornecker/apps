@@ -87,13 +87,13 @@ describe('synthèse des campagnes (RG-PER-03, 04, 06, 07)', () => {
 })
 
 describe('atterrissage (RG-PER-09 à 11, Q1, Q4)', () => {
-  it('exemple : Digital 4 066,67, Data 2 733,33 (T2 : engagé 900 > base 566,67), Finance 2 400 ; total 10 400, +400', () => {
+  it('exemple : base fixe enveloppe ÷ 4 ; un dépassement constaté n’est pas absorbé (15 déc.)', () => {
     const a = atterrissageExercice(cadre(DEPART), LIGNES)
-    expect(a.portefeuilles.map((p) => [p.portefeuille, kE(p.total), kE(p.ecart)])).toEqual([['dig', 4066.67, 66.67], ['fin', 2400, 0], ['dat', 2733.33, 333.33]])
+    expect(a.portefeuilles.map((p) => [p.portefeuille, kE(p.total), kE(p.ecart)])).toEqual([['dig', 4100, 100], ['fin', 2000, -400], ['dat', 2800, 400]])
     const data = a.portefeuilles[2]
     expect(kE(data?.baseReevaluee)).toBe(566.67)
-    expect(data?.trimestres.map((t) => [t.traite, kE(t.atterri)])).toEqual([[true, 700], [false, 900], [false, 566.67], [false, 566.67]])
-    expect([kE(a.engage), kE(a.reserveComptee), kE(a.total), kE(a.ecart), kE(a.projection)]).toEqual([2550, 1200, 10_400, 400, 7920])
+    expect(data?.trimestres.map((t) => [t.traite, kE(t.atterri)])).toEqual([[true, 700], [false, 900], [false, 600], [false, 600]])
+    expect([kE(a.engage), kE(a.reserveComptee), kE(a.total), kE(a.ecart), kE(a.projection)]).toEqual([2550, 1200, 10_100, 100, 7920])
     expect(a.sansEnveloppe).toBe(0)
   })
   it('portefeuille sans campagne : quatre trimestres non traités, base réévaluée = enveloppe ÷ 4', () => {
@@ -111,7 +111,7 @@ describe('atterrissage (RG-PER-09 à 11, Q1, Q4)', () => {
   it('enveloppe globale non saisie : total, écart et réserve nuls ; portefeuilles calculés (RG-PER-13)', () => {
     const a = atterrissageExercice(cadre(DEPART, { disponible: null, reserve: null }), LIGNES)
     expect([a.total, a.ecart, a.reserveComptee]).toEqual([null, null, null])
-    expect(kE(a.portefeuilles[0]?.total)).toBe(4066.67)
+    expect(kE(a.portefeuilles[0]?.total)).toBe(4100)
     expect(kE(syntheseDeCampagne(cadre(DEPART, { disponible: null, reserve: null }), LIGNES, 'annuelle')?.annuelle?.resteAAffecter)).toBeNull()
   })
   it('sans enveloppe : base nulle, engagé pris d’abord sur la réserve, dépassement au-delà (Q4)', () => {
@@ -120,7 +120,7 @@ describe('atterrissage (RG-PER-09 à 11, Q1, Q4)', () => {
     const data = a.portefeuilles[2]
     expect([data?.baseReevaluee, data?.ecart, kE(data?.total)]).toEqual([null, null, 1800])
     expect(data?.trimestres.every((t) => t.base === null)).toBe(true)
-    expect([kE(a.sansEnveloppe), kE(a.reserveComptee), kE(a.total)]).toEqual([1800, 1800, 8266.67])
+    expect([kE(a.sansEnveloppe), kE(a.reserveComptee), kE(a.total)]).toEqual([1800, 1800, 7900])
     // Sans portefeuille de l'exercice : un groupe à part, sans enveloppe.
     const orphelines = atterrissageExercice(cadre(DEPART), [...LIGNES, ligne('INI-040', null, [100, 100, 0, 0]), ligne('INI-041', 'inconnu', [0, 0, 50, 0])])
     expect(orphelines.portefeuilles.at(-1)).toMatchObject({ portefeuille: null, enveloppe: null, total: 250 * K })
@@ -167,7 +167,7 @@ describe('passé et initiatives finales (corrections d’audit L8)', () => {
     const abandon = close.map((l) => (l.initiative === 'INI-001' ? { ...l, finale: true } : l))
     const a = atterrissagePortefeuille(c, abandon, 'dig')
     expect(a.trimestres.map((t) => kE(t.consommation))).toEqual([1050, 1050, 130, 130])
-    expect([kE(a.baseReevaluee), kE(a.total)]).toEqual([950, 4000])
+    expect([kE(a.baseReevaluee), kE(a.total)]).toEqual([950, 4100])
     // Annuelle : une finale ne compte que ses trimestres traités.
     expect(kE(syntheseDeCampagne(cadre([campagne('annuelle', []), ...c.exercice.campagnes]), abandon, 'annuelle')?.annuelle?.retenu)).toBe(6960 - 1200)
   })

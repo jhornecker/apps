@@ -57,8 +57,8 @@ describe('listerSynthesesCampagnes', () => {
     ])
     expect(s.campagnes[0]?.annuelle).toEqual({ retenu: 6_960 * K, projete: 960 * K, resteAAffecter: 2_080 * K, run: { existant: 7_500 * K, nouveau: 0, annee: 7_500 * K } })
     const a = s.atterrissage
-    expect(a.portefeuilles.map((p) => [p.portefeuille, p.total])).toEqual([['dig', 4_066_667], ['fin', 2_400 * K], ['dat', 2_733_333]])
-    expect([a.reserve, a.reserveComptee, a.total, a.ecart, a.projection]).toEqual([1_200 * K, 1_200 * K, 10_400 * K, 400 * K, 7_920 * K])
+    expect(a.portefeuilles.map((p) => [p.portefeuille, p.total])).toEqual([['dig', 4_100 * K], ['fin', 2_000 * K], ['dat', 2_800 * K]])
+    expect([a.reserve, a.reserveComptee, a.total, a.ecart, a.projection]).toEqual([1_200 * K, 1_200 * K, 10_100 * K, 100 * K, 7_920 * K])
   })
 
   it('run nouveau (Q7) : une retenue avec run fait monter retenu et atterrissage de son run de l’année ; run de l’année consolidé', async () => {
@@ -105,7 +105,7 @@ describe('lireSyntheseCampagne', () => {
     const s = ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' }))
     expect(s.synthese).toMatchObject({ campagne: 'EXE-2027-T1', base: 1_600 * K, retenu: 1_750 * K, ecart: 150 * K, trimestres: ['2027-T1'] })
     expect(s.synthese.portefeuilles.map((p) => [p.portefeuille, p.base, p.retenu])).toEqual([['dig', 1_000 * K, 1_050 * K], ['dat', 600 * K, 700 * K]])
-    expect(s.atterrissage.total).toBe(10_400 * K)
+    expect(s.atterrissage.total).toBe(10_100 * K)
   })
 
   it('campagne absente de l’exercice : objet_introuvable ; identifiant invalide : validation', async () => {

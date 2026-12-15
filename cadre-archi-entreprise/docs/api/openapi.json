@@ -2299,6 +2299,17 @@
                       "actuelle",
                       "cible"
                     ]
+                  },
+                  "domaine": {
+                    "$ref": "#/components/schemas/S_d8becab591e3"
+                  },
+                  "editeur": {
+                    "$ref": "#/components/schemas/S_d8becab591e3"
+                  },
+                  "utilisateurs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
                   }
                 },
                 "required": [
@@ -6954,6 +6965,46 @@
                     "items": {
                       "$ref": "#/components/schemas/S_4634de8da204"
                     }
+                  },
+                  "responsable": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "annuaire": {
+                                "type": "string",
+                                "maxLength": 128,
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                              }
+                            },
+                            "required": [
+                              "annuaire"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "echeance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -9301,6 +9352,30 @@
                         "additionalProperties": false
                       }
                     },
+                    "horsCampagne": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/components/schemas/S_661bc83fad32"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "raison": {
+                            "type": "string",
+                            "const": "pas_encore_instruite"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "raison"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "atterrissage": {
                       "type": "object",
                       "properties": {
@@ -9356,6 +9431,7 @@
                     "criteres",
                     "blocs",
                     "sansBudget",
+                    "horsCampagne",
                     "atterrissage",
                     "options"
                   ],
@@ -12625,6 +12701,12 @@
                             "null"
                           ]
                         },
+                        "reserve": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "retenu": {
                           "type": "number"
                         },
@@ -12703,6 +12785,7 @@
                       "required": [
                         "disponible",
                         "enveloppes",
+                        "reserve",
                         "retenu",
                         "projete",
                         "arbitre",

@@ -295,11 +295,14 @@ export type AtterrissageExercice = z.infer<typeof AtterrissageExercice>
 export const atterrissagePortefeuille = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string | null): AtterrissagePortefeuille => {
   const enveloppe = enveloppeDe(cadre, p)
   const bq = baseReevaluee(cadre, lignes, p)
+  // Décision porteur (15 déc., remplace F13 Q1 du 6 déc.) : la base d'un trimestre à venir est fixe (enveloppe ÷ 4) ; un dépassement constaté sur un trimestre
+  // traité n'est pas absorbé par les suivants, il s'ajoute (100 sur 4 trimestres, un trimestre à 40 : atterrissage 115, +15).
+  const baseFixe = enveloppe === null ? null : enveloppe / RANGS.length
   const trimestres = RANGS.map((rang) => {
     const traite = estTraite(cadre, p, rang)
     // V13-3 révisé : trimestre traité, tout le consommé (closes comprises) ; à venir, les closes et abandonnées ne consomment plus.
     const consommation = consommationPortefeuille(cadre, lignes, p, [rang], !traite)
-    return { rang, traite, consommation, base: baseTrimestre(cadre, lignes, p, rang), atterri: traite || bq === null ? consommation : Math.max(bq, consommation) }
+    return { rang, traite, consommation, base: baseTrimestre(cadre, lignes, p, rang), atterri: traite || baseFixe === null ? consommation : Math.max(baseFixe, consommation) }
   })
   // Décision porteur (13 déc.) : l'atterrissage est celui du retenu, il peut dépasser le budget mais jamais descendre sous le retenu ;
   // un trimestre non engagé prend toujours sa part (base réévaluée) ; l'écart éventuel au retenu est porté par le dernier trimestre à venir.

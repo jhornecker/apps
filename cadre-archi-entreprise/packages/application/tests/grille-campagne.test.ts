@@ -75,7 +75,7 @@ describe('lireGrilleCampagne', () => {
     expect([b?.base, b?.retenu, b?.ecart, b?.ligneBase]).toEqual([1_600 * K, 1_750 * K, 150 * K, { avant: 'INI-012', reste: null }])
     expect(ligne(g, 'INI-021')).toMatchObject({ cumul: null, partPeriode: null, dedans: false, choix: { nature: 'case', coche: false } })
     expect(g.sansBudget).toEqual([{ id: 'INI-031', titre: 'Espace documentaire partenaires' }])
-    expect(g.atterrissage).toEqual({ disponible: 10_000 * K, total: 10_400 * K, ecart: 400 * K })
+    expect(g.atterrissage).toEqual({ disponible: 10_000 * K, total: 10_100 * K, ecart: 100 * K })
     // Lecteur : aucune case ni geste.
     expect(ligne(g, 'INI-001')?.modifiable).toEqual({ choix: false, retention: false, priorite: false, planification: false, etalement: false })
   })
@@ -182,7 +182,7 @@ describe('fiche latérale (F20)', () => {
   it('cases retenue et projetée, droits, atterrissage, revue du reste à faire', async () => {
     const m = await monter()
     const f = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-001', exercice: EXE, campagne: 'EXE-2027-T1' }))
-    expect(f.campagne).toEqual({ retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, atterrissage: { total: 10_400 * K, ecart: 400 * K } })
+    expect(f.campagne).toEqual({ retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, atterrissage: { total: 10_100 * K, ecart: 100 * K } })
     expect(f.droits.resteAFaire).toBe(true)
     const p = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-021', exercice: EXE, campagne: 'EXE-2027-T1' }))
     expect(p.campagne).toMatchObject({ retenueDans: null, projetee: true, droits: { retenir: true, projeter: true } })
