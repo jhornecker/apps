@@ -304,6 +304,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   definirOptionsDecision: M('/decisions/committee/:decision/options'),
   definirDocumentDecision: M('/decisions/committee/:decision/document'),
   rendreDecisionRevue: P('/decisions/committee/:decision/render'),
+  rouvrirPorte: P('/decisions/committee/:decision/reopen'),
 }
 
 /** Ancien chemin d'une commande. */

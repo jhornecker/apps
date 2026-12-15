@@ -39,6 +39,7 @@ import {
 import { jeuFictif, lecteurJson, ZIP } from './jeu-donnees-outils.ts'
 import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from '../src/commandes/revues-attendus.ts'
 import { proposerDecisionRevue, rendreDecisionRevue } from '../src/commandes/revues-decision.ts'
+import { rouvrirPorte } from '../src/commandes/rouvrir-porte.ts'
 import { rendreDecision } from '../src/commandes/rendre-decision.ts'
 import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from '../src/commandes/assistant-geste.ts'
 import { demarrerSeance, reglerPointSeance } from '../src/commandes/seances.ts'
@@ -210,6 +211,14 @@ const decisionRevue = () =>
     ...objets.adr(), id: 'DEC-050', typeDecision: 'porte', statut: 'soumise', decideur: 'a_designer', corps: 'Décision de la porte A', options: [{ id: 'O1', titre: 'Demande du projet', recommandee: true }], compteurOptions: 1,
     liens: [{ type: 'franchit', cible: 'INI-001', revue: 'INI-001-E1', issue: null }],
   })
+
+/** Porte A tranchée « go » par une décision rendue (DEC-050) : de quoi rouvrir. */
+const iniTranchee = (i: Identite) =>
+  objets.initiative({
+    porteur: i.utilisateur()?.id ?? 'x', statut: 'en_instruction', validation: 'avant_projet', compteurRevues: 1,
+    revues: [{ id: 'INI-001-E1', type: 'a', creeLe: '2026-11-20', creePar: 'a.durand', issue: 'go', decision: 'DEC-050', trancheeLe: '2026-11-25' }],
+  })
+const decisionTranchee = () => Objet.parse({ ...decisionRevue(), statut: 'acceptee', optionRetenue: 'O1', dateDecision: '2026-11-25' })
 
 const USECASES: Readonly<Record<string, Lanceur>> = {
   envoyerAlertes: async (i, j) => envoyerAlertes(await notifs(i, j))(),
@@ -568,6 +577,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirOptionsDecision: async (i, j) => definirOptionsDecision(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, options: [{ id: 'O1' as never, titre: 'Demande du projet' }] }),
   definirDocumentDecision: async (i, j) => definirDocumentDecision(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, document: { nature: 'lien', url: 'https://documents.exemple.fr/revue/note.pdf', libelle: 'Note' } }),
   rendreDecisionRevue: async (i, j) => rendreDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, optionRetenue: 'O1' as never, choix: 'valide' }),
+  rouvrirPorte: async (i, j) => rouvrirPorte(await avec(i, j, iniTranchee(i), decisionTranchee()))({ decision: DEC_REVUE, motif: 'Fait nouveau' }),
   lireRevues: async (i, j) => lireRevues(await avec(i, j, iniRevue(i)))({ id: INI }),
   lireDecisionRevue: async (i, j) => lireDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE }),
   lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),

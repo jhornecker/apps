@@ -1,7 +1,7 @@
 import {
   appliquerIssueRevue, CHOIX_DECISION, coutTotalAlloue, DecisionId, err, InstanceId, IniId, IssueRevue, issueDepuisChoix, OptionId, ok, personneDesignee, refusAccorde,
-  refusBudgetRevue, refusFranchissementRevue, refusIssue, refusPerimetre, refusRevue, retenirOption, revueTranchee, RevueIniId, scoreRevue, verifierTransition,
-  type ContexteMontants, type Decision, type Initiative, type Lien, type LigneVolet, type Result, type RevueEngagement,
+  refusBudgetRevue, refusFranchissementRevue, refusIssue, refusPerimetre, refusRevue, retenirOption, retranchable, revueTranchee, RevueIniId, scoreRevue, verifierTransition,
+  type ContexteMontants, type Decision, type Objet, type Initiative, type Lien, type LigneVolet, type Result, type RevueEngagement,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { budgetActif } from '../extensions.ts'
@@ -185,7 +185,16 @@ export const rendreDecisionRevue =
       const trouvee = trouverRevue(ini.valeur, franchit.revue)
       if (!trouvee.ok) return trouvee
       const revue = trouvee.valeur
-      if (revueTranchee(revue)) return err(refusRevue('revue_tranchee', revue.id))
+      // Réouverture (UX-E35 § 2.4) : une revue tranchée ne l'est de nouveau que par la décision qui remplace celle qui l'a tranchée.
+      const remplace = decision.liens.find((l): l is Extract<Lien, { type: 'remplace' }> => l.type === 'remplace')?.cible
+      const ancienneId = remplace === undefined ? null : DecisionId.safeParse(remplace).data ?? null
+      if (revueTranchee(revue) && !retranchable(revue, ancienneId)) return err(refusRevue('revue_tranchee', revue.id))
+      let ancienne: Decision | null = null
+      if (ancienneId !== null && revueTranchee(revue)) {
+        const lueAncienne = await charger(deps.depot, ancienneId, 'decision')
+        if (!lueAncienne.ok) return lueAncienne
+        ancienne = lueAncienne.valeur
+      }
       const param = await parametrageValidation(deps)
 
       // Option retenue (RG-REV-40) puis issue du choix (§ 8.4).
@@ -232,8 +241,10 @@ export const rendreDecisionRevue =
       // Effet sur l'initiative : la revue prend la demande de l'option retenue, puis l'issue est appliquée (instantané compris).
       const avecOption: Initiative = { ...ini.valeur, revues: ini.valeur.revues.map((r) => (r.id === revue.id ? demande : r)) }
       const aujourdhui = deps.horloge.aujourdhui()
+      const ouverture = decision.trace.find((x) => x.nature === 'transition' && x.de === 'brouillon' && x.vers === 'brouillon')
       const effet = appliquerIssueRevue(avecOption, revue.id, {
         decision: decision.id, issue: issue.valeur, date: aujourdhui, montant, dureeTrimestres: duree, optionRetenue: e.optionRetenue, decideur: decision.decideur,
+        ...(ancienne === null ? {} : { remplace: { decision: ancienne.id, le: ouverture?.date ?? aujourdhui, par: ouverture?.auteur ?? decideur, motif: ouverture?.motif ?? 'Réouverture' } }),
       }, { budget, attendus: contexteAttendusRevue(deps, avecOption), attendusParametres: attendusParametres(param, revue.type) })
       if (!effet.ok) return effet
       const initiative = await preparer(deps, effet.valeur.initiative, decideur)
@@ -249,10 +260,27 @@ export const rendreDecisionRevue =
         trace: [...decision.trace, evenementDecision(decision, { date: aujourdhui, auteur: decideur }, { nature: 'issue', vers: 'acceptee', issue: 'accepte', revue: e.seance ?? null, motif: note })],
       }, decideur)
       if (!decide.ok) return decide
-      // LLD § 8.5 : l'initiative d'abord (le budget et la revue), puis la décision.
+      // LLD § 8.5 : l'initiative d'abord (le budget et la revue), puis la décision, puis la décision remplacée.
+      // L'ancienne décision, en vigueur jusqu'ici, passe `remplacee` : écrite en dernier, pour ne jamais être remplacée par une décision qui n'existe pas.
+      let remplacee: Objet | null = null
+      if (ancienne !== null) {
+        const passageAncienne = verifierTransition('decision', ancienne.statut, 'remplacee')
+        if (!passageAncienne.ok) return passageAncienne
+        const preparee = await preparer(deps, {
+          ...ancienne, statut: 'remplacee',
+          trace: [...ancienne.trace, evenementDecision(ancienne, { date: aujourdhui, auteur: decideur }, { nature: 'transition', vers: 'remplacee', motif: `Remplacée par ${decision.id}` })],
+        }, decideur)
+        if (!preparee.ok) return preparee
+        remplacee = preparee.valeur
+      }
       const ecritIni = await ecrireObjet(deps, initiative.valeur, decideur, noteAction('accepterDecision', { motif: noteDeRevue(revue) }))
       if (!ecritIni.ok) return ecritIni
       const ecrit = await ecrireObjet(deps, decide.valeur, decideur)
-      return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
+      if (!ecrit.ok) return ecrit
+      if (remplacee !== null) {
+        const ecritAncienne = await ecrireObjet(deps, remplacee, decideur)
+        if (!ecritAncienne.ok) return ecritAncienne
+      }
+      return ok(ecrit.valeur as Decision)
     })
   }

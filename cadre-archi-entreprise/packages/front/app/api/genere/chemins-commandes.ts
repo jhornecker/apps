@@ -225,6 +225,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   retirerVersion: ['DELETE', 'technologies/{id}/versions/{cycle}'],
   reviserResteAFaire: ['POST', 'budget/initiatives/{id}/revise-remaining-work'],
   rouvrirCampagne: ['POST', 'budget/campaigns/{campagne}/reopen'],
+  rouvrirPorte: ['POST', 'decisions/committee/{decision}/reopen'],
   separerIdees: ['POST', 'ideas/{a}/similar/{b}/mark-distinct'],
   separerInitiatives: ['POST', 'initiatives/{a}/similar/{b}/mark-distinct'],
   soumettreDecision: ['POST', 'decisions/adr/{id}/submit'],

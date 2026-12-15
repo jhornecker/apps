@@ -249,6 +249,8 @@ export const PERMISSIONS = {
   definirOptionsDecision: ARCHITECTE_PORTEUR,
   definirDocumentDecision: ARCHITECTE_PORTEUR,
   rendreDecisionRevue: DECIDEUR,
+  // UX-E35 § 4.7 : rouvrir une porte tranchée crée seulement une décision en brouillon ; la décision en vigueur ne change qu'au rendu de la nouvelle.
+  rouvrirPorte: ARCHITECTE_DECIDEUR,
   lireRevues: TOUS,
   lireDecisionRevue: TOUS,
   proposerComplexite: ARCHITECTE_PORTEUR,
