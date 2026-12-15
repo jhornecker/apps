@@ -38,7 +38,8 @@ const mentionDetail = (c: CelluleCarte): string => {
   if (props.mode === 'time') return c.time === null ? t('capacites.sans_classement') : `${c.nbApplications} · ${libelleTime(c.time)}`
   if (props.mode === 'gaps') return t('capacites.gaps_ouverts', { n: c.gapsOuverts }, c.gapsOuverts)
   if (c.couverture === 'redondante') return t('capacites.redondante_applis', { n: c.nbApplications })
-  return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${libelleTime(c.time)}` : t('capacites.applis', { n: c.nbApplications }, c.nbApplications)
+  const applis = t('capacites.applis', { n: c.nbApplications }, c.nbApplications)
+  return aRisque.value.has(c.id) && c.time !== null ? `${applis} · ${libelleTime(c.time)}` : applis
 }
 const description = (c: CelluleCarte): string => {
   if (props.mode === 'time') return `${c.titre} : ${c.time === null ? t('capacites.sans_classement') : libelleTime(c.time)}`
@@ -229,7 +230,9 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
   background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 0.75rem 1rem 1rem;
 }
 .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.625rem; }
-.entete--ilot { align-items: flex-start; flex-wrap: nowrap; margin-bottom: 0; }
+.entete--ilot { position: relative; align-items: flex-start; flex-wrap: nowrap; margin-bottom: 0; }
+/* Le parent prend toute la largeur de sa colonne ; le « + » se superpose à son coin supérieur droit. */
+.gestes--ilot { position: absolute; top: 0.3rem; right: 0.3rem; }
 .gestes { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
 .entete--ilot .case { flex: 1; min-width: 0; }
 .case { position: relative; }
@@ -247,14 +250,15 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
   .coin { top: 0; right: 0; }
   .coin--metier { top: 50%; right: 0; }
 }
-.zone-titre { margin: 0; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.zone-titre { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .zone-titre a, .quartier-titre a { color: inherit; text-decoration: none; }
 .zone-titre a:hover, .quartier-titre a:hover { text-decoration: underline; }
 .quartiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0.875rem; align-items: start; }
 .quartier { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem; }
-.quartier-titre { margin: 0; font-size: 0.875rem; font-weight: 700; color: var(--texte-secondaire); }
+.quartier-titre { margin: 0 0 0.125rem; font-size: 1.125rem; font-weight: 700; color: var(--texte); }
 .ilots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.625rem; align-items: start; }
-.ilot { display: grid; gap: 0.375rem; min-width: 0; }
+.ilots > * { min-width: 0; }
+.ilot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; min-width: 0; }
 .cellule {
   --cellule-couleur: var(--statut-brouillon);
   display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; text-decoration: none;
@@ -263,18 +267,19 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
   border-left: 4px solid var(--cellule-couleur); border-radius: var(--rayon-petit);
 }
 .cellule:hover { background: color-mix(in srgb, var(--cellule-couleur) 24%, var(--surface)); }
-.cellule--ilot { padding: 0.55rem 0.65rem; font-weight: 700; font-size: 0.9375rem; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
-.cellule--metier { padding: 0.35rem 0.55rem; font-weight: 600; font-size: 0.8125rem; flex-wrap: wrap; min-width: 0; box-sizing: border-box; }
-.cellule--metier .cellule-titre { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
-.cellule--metier .cellule-mention { white-space: normal; margin-left: auto; text-align: right; }
+.cellule--ilot { padding: 0.65rem 0.75rem; font-weight: 700; font-size: 1rem; flex-direction: column; align-items: flex-start; gap: 0.15rem; border-left-width: 8px; }
+/* Enfant : plus petit, texte et état alignés à gauche, collé au bord droit du parent avec un léger retrait à gauche. */
+.cellule--metier { padding: 0.3rem 0.5rem; font-weight: 600; font-size: 0.75rem; flex-direction: column; align-items: flex-start; gap: 0.05rem; text-align: left; min-width: 0; box-sizing: border-box; border-left-width: 3px; }
+.cellule--metier .cellule-titre { min-width: 0; overflow-wrap: anywhere; }
+.cellule--metier .cellule-mention { white-space: normal; font-size: 0.6875rem; }
 .cellule--conforme { --cellule-couleur: var(--statut-conforme); }
 .cellule--attente { --cellule-couleur: var(--statut-attente); }
 .cellule--ecart { --cellule-couleur: var(--statut-ecart); }
 .cellule--nuance { --cellule-couleur: var(--statut-nuance); }
 .cellule--brouillon { --cellule-couleur: var(--statut-brouillon); }
 .cellule-mention { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
-.metiers { list-style: none; margin: 0; padding: 0 0 0 0.5rem; display: grid; gap: 0.25rem; }
-.metiers-resume { cursor: pointer; font-size: 0.8125rem; color: var(--texte-secondaire); padding: 0.1rem 0; }
+.metiers { list-style: none; margin: 0 0 0 auto; padding: 0; width: calc(100% - 1rem); display: grid; gap: 0.25rem; }
+.metiers-resume { margin-left: auto; width: calc(100% - 1rem); box-sizing: border-box; cursor: pointer; font-size: 0.8125rem; color: var(--texte-secondaire); padding: 0.1rem 0; }
 .metiers-bloc[open] > .metiers-resume { margin-bottom: 0.25rem; }
 .vide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 </style>
