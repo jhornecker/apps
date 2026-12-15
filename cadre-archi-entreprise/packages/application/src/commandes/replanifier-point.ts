@@ -51,7 +51,9 @@ export const replanifierPoint =
       if (!iniPorte.ok) return iniPorte
       const estPorte = decision.typeDecision === 'porte' && decision.liens.some((l) => l.type === 'franchit')
       if (!estPorte && !seanceConvient(decision, arrivee.valeur)) return err(refusSeanceNeConvientPas())
-      const liens = liensApresSeance(decision.liens, e.de, e.vers, { ordre: await prochainOrdre(deps, e.vers), dureeMin: point.dureeMin })
+      // D6 : « requis avant » désigne la séance de départ ? Il suit le point, sinon la fiche garde l'ancienne séance.
+      const suivi = decision.liens.map((l) => (l.type === 'decide_pour' && l.requisAvant === e.de ? { ...l, requisAvant: e.vers } : l))
+      const liens = liensApresSeance(suivi, e.de, e.vers, { ordre: await prochainOrdre(deps, e.vers), dureeMin: point.dureeMin })
       const trace = evenementDecision(decision, { date: deps.horloge.aujourdhui(), auteur }, { nature: 'transition', vers: decision.statut, motif: `Replanifiée de ${e.de} vers ${e.vers}` })
       const preparee = await preparer(deps, { ...decision, liens, trace: [...decision.trace, trace] }, auteur)
       if (!preparee.ok) return preparee
