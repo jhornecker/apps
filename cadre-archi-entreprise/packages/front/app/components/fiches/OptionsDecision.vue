@@ -174,7 +174,10 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
         >
           {{ t('revue.decision.ajouter_option') }}
         </button>
-        <span class="detail">{{ t('revue.decision.ajouter_aide') }}</span>
+        <span
+          v-if="!ajout"
+          class="detail"
+        >{{ t('revue.decision.ajouter_aide') }}</span>
       </p>
       <form
         v-if="ajout"
@@ -337,12 +340,17 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .detail, .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
 .options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.6rem; }
-.option { padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.option { min-width: 0; overflow-wrap: anywhere; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .option--reco, .option--retenue { border-color: var(--couleur-accent); }
 .actions-option { float: right; display: flex; gap: 0.35rem; margin-left: 0.5rem; }
 .crayon::before { content: "\270E"; }
 .detail { white-space: pre-line; }
-.formulaire textarea { font: inherit; width: 100%; }
+.formulaire textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; }
+.formulaire input[type='text'] { width: 100%; box-sizing: border-box; }
+.formulaire input.court { width: 8rem; }
+.formulaire fieldset { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); display: grid; gap: 0.25rem; }
+.formulaire legend { padding: 0 0.3rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+.formulaire textarea:focus, .formulaire input:focus { outline: 2px solid var(--couleur-accent); outline-offset: 0; }
 .option--ecartee { opacity: 0.7; }
 .pastille-bleue, .pastille-verte, .pastille-grise { font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 999px; margin-left: 0.4rem; }
 .pastille-bleue { background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); color: var(--couleur-accent); }
