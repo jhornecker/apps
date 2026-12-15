@@ -50,8 +50,7 @@ const runTotal = computed(() => (props.run === null ? t('fiche.planning_budget.r
       :classe-ligne="classe"
       dense
       compact
-    >
-    </Tableau>
+    />
     <button
       v-if="peutModifier"
       type="button"
