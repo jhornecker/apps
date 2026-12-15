@@ -5,7 +5,7 @@ import { z } from 'zod'
 // l'identité de l'appelant : **aucun droit n'est décidé ici**. Une partie refusée par l'API sort `{ partie, etat: "non_autorise" }`, sans contenu ni compte.
 // `chercher(agregat, criteres)` filtre la liste de l'agrégat sur ses colonnes (égalité, plage, tags) et rend des lignes compactes.
 
-export const NOMS_AGREGATS = ['initiative', 'application', 'decision', 'enjeu', 'capacite', 'instance', 'exercice', 'regle', 'nc', 'technologie', 'portefeuille'] as const
+export const NOMS_AGREGATS = ['initiative', 'application', 'decision', 'enjeu', 'capacite', 'instance', 'exercice', 'regle', 'nc', 'technologie', 'gap', 'idee', 'donnee_maitre', 'portefeuille'] as const
 export type NomAgregat = (typeof NOMS_AGREGATS)[number]
 
 type Partie = { readonly nom: string; readonly chemin: string; /** Rendue par défaut ; sinon seulement si `detail` la nomme. */ readonly defaut: boolean }
@@ -65,6 +65,10 @@ export const AGREGATS: readonly Agregat[] = [
   { nom: 'regle', type: 'regle', prefixes: /^REG-[A-Z]+-\d{2,}$/, parties: [FICHE] },
   { nom: 'nc', type: 'nc', prefixes: /^NC-\d{3,}$/, parties: [FICHE, ALERTES] },
   { nom: 'technologie', type: 'technologie', prefixes: /^TEC-\d{3,}$/, parties: [{ nom: 'fiche', chemin: '/technologies/:id', defaut: true }] },
+  // Types que l'ancien outil de lecture du chat (`lire_fiche`, `lister_objets`) savait lire : sans ces agrégats, `lire({ ids: ['G-03'] })` dirait « introuvable » à tort.
+  { nom: 'gap', type: 'gap', prefixes: /^G-\d{2,}$/, parties: [FICHE] },
+  { nom: 'idee', type: 'idee', prefixes: /^IDE-\d{3,}$/, parties: [FICHE] },
+  { nom: 'donnee_maitre', type: 'donnee_maitre', prefixes: /^DM-\d{2,}$/, parties: [FICHE] },
   // UX-E33-F02 : un portefeuille se lit par `PTF:<code>` (ex. PTF:soins) : libellé, budget calculé par Cadre, équipes, initiatives par statut.
   { nom: 'portefeuille', type: 'portefeuille', prefixes: /^PTF:[a-z][a-z0-9_]{0,39}$/, cle: (id) => id.slice('PTF:'.length), parties: [{ nom: 'fiche', chemin: '/portfolios/:code/summary', defaut: true }] },
 ]

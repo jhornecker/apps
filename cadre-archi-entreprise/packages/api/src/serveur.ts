@@ -39,7 +39,7 @@ export type OptionsServeur = {
   /** Secrets du processus pour les appels internes de l'assistant (jeton signé + en-tête réservé). Absents : provenance `assistant` impossible. */
   readonly secretsInternes?: SecretsInternes
   /** MCP unique dans l'API (UX-E18-F06) : `POST /mcp`. Absent : pas de route. */
-  /** UX-E18-F07 : l'assistant de Cadre lit par les tools du MCP (provenance `assistant`). Exige `secretsInternes`. */
+  /** UX-E18-F07 : l'assistant de Cadre lit par les tools du MCP (provenance `assistant`). Exige `secretsInternes`. Le défaut « actif » est posé par `main.ts` (`assistantMcpActif`) ; ici, absent = coupé. */
   readonly assistantMcp?: boolean
   readonly mcp?: { readonly journaliser?: (a: AppelOutilJournal) => void }
   readonly maintenant?: () => Date

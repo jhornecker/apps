@@ -21,9 +21,12 @@ import { masquerExtensions } from '../extensions.ts'
 import { LIMITES_CHAT } from './limites.ts'
 
 /**
- * Registre d'outils métier (L3-E01) : **un seul** registre alimente les outils déclarés au LLM du chat et, en F04, le serveur MCP.
- * Un outil = un use case existant ; ses rôles dérivent de la matrice de permissions (source unique) ; il s'exécute avec les
- * use cases composés pour l'identité de la requête, donc avec le contrôle d'accès du use case (aucun contournement).
+ * Registre d'outils métier (L3-E01) : un outil = un use case existant ; ses rôles dérivent de la matrice de permissions (source
+ * unique) ; il s'exécute avec les use cases composés pour l'identité de la requête, donc avec le contrôle d'accès du use case.
+ *
+ * UX-E18-F07 : le chat de l'assistant ne déclare plus ces outils de lecture. Il lit par les tools du MCP en processus (`registreOutils`,
+ * fournis par l'API) ; il ne garde d'ici que `OUTILS_GARDES_AVEC_MCP`. Les autres entrées de `OUTILS` ne servent plus qu'au processus
+ * MCP séparé (`packages/mcp`), jusqu'à son retrait (UX-E18-F10) : elles partent avec lui.
  */
 
 /** Les use cases que le registre appelle (structurel : `composerUseCases` les fournit tous). */
@@ -311,9 +314,17 @@ export const creerRegistre = (cas: CasOutils, extensions: readonly Extension[] =
 
 /**
  * Outils du registre en processus gardés à côté des tools du MCP (UX-E33) : ils n'ont pas d'équivalent parmi les tools de lecture
- * (trouver un objet par un morceau de libellé pour une question à choix, aide à l'utilisation de Cadre).
+ * (trouver un objet par un morceau de libellé pour une question à choix, aide à l'utilisation de Cadre : la documentation n'est pas une route).
+ * Tout autre outil de ce registre a son équivalent MCP (`lire`, `chercher`, `appeler_operation`) et n'est plus offert au chat.
  */
 export const OUTILS_GARDES_AVEC_MCP: readonly string[] = ['chercher_references', 'consulter_connaissance']
+
+/** Aucun outil de lecture : l'assistant sans tools du MCP (réglage `inactif`) ne lit pas les données. */
+export const REGISTRE_SANS_LECTURE: Registre = {
+  outils: [],
+  definitions: () => [],
+  executer: async () => ({ ok: false, contenu: JSON.stringify({ ok: false, erreur: { code: 'outil_inconnu' } }), code: 'outil_inconnu' }),
+}
 
 /** Registre des tools du MCP complété des outils gardés du registre en processus ; à nom égal, le MCP l'emporte. */
 export const combinerRegistres = (mcp: Registre, local: Registre, gardes: readonly string[] = OUTILS_GARDES_AVEC_MCP): Registre => ({

@@ -22,6 +22,7 @@ import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './pl
 import { creerServeur, journalAccesStructure } from './serveur.ts'
 import { swaggerDemande } from './swagger.ts'
 import { creerSecretsInternes, lireReglageProvenanceAutre } from './provenance.ts'
+import { assistantMcpActif } from './registre-assistant.ts'
 
 /** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
 const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] === '1' && process.env['NODE_ENV'] !== 'production'
@@ -164,7 +165,8 @@ try {
     provenanceAutre: lireReglageProvenanceAutre(process.env),
     secretsInternes: creerSecretsInternes(),
     // MCP unique dans l'API (UX-E18-F06) : `POST /mcp`, seulement si `CADRE_MCP_UNIQUE=actif` (le MCP séparé reste en place jusqu'à la bascule).
-    assistantMcp: process.env['CADRE_ASSISTANT_MCP'] === 'actif',
+    // Assistant de Cadre sur les tools du MCP (UX-E18-F07) : actif par défaut, `CADRE_ASSISTANT_MCP=inactif` le coupe (plus d'outil de lecture).
+    assistantMcp: assistantMcpActif(process.env),
     ...(process.env['CADRE_MCP_UNIQUE'] === 'actif' ? { mcp: { journaliser: (a: { outil: string; statut: string; provenance: string; dureeMs: number }) => journal.ecrire('info', 'mcp_appel', { ...a }) } } : {}),
     refusProvenance: (e) => journal.ecrire('avertissement', 'provenance_non_permise', { ...e }),
     personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },

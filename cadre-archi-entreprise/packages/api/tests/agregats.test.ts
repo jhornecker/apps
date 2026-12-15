@@ -210,5 +210,5 @@ describe('définition des agrégats', () => {
     expect(agregatDeId('REV-2026-01')?.nom).toBe('instance')
     expect(agregatDeId('rien')).toBeUndefined()
   })
-  it('onze agrégats', () => expect(AGREGATS).toHaveLength(11))
+  it('quatorze agrégats', () => expect(AGREGATS).toHaveLength(14))
 })

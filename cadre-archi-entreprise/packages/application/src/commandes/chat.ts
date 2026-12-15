@@ -136,6 +136,8 @@ export type ConfirmerEnAttente = (entree: { conversation: string; proposition: s
 /** Ressources d'un tour : registre d'outils de lecture, outils propres au chat (`extras`) et confirmation par le « oui » tapé. */
 export type RessourcesChat = {
   registre: Registre
+  /** Faux : le registre n'offre aucun outil de lecture des données ; le contexte le dit au modèle. Défaut : vrai. */
+  lecture?: boolean
   extras?: readonly OutilChat[]
   confirmer?: ConfirmerEnAttente
   /** Use cases de lecture composés pour l'identité de la requête : revalidation du contexte de page (F01). Sans eux, tout contexte envoyé est ignoré. */
@@ -331,9 +333,11 @@ const evenementDeBloc = (b: BlocChat): EvenementChat => {
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
 }
 
-/** Types créables (si l'outil est offert) et carte du modèle de données (si `proposer_modification` l'est), 6 000 caractères au plus. */
-const complementContexte = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, extras: readonly OutilChat[]): Promise<string | undefined> => {
-  const parties: string[] = []
+const LECTURE_INDISPONIBLE = "Lecture des données indisponible : tu n'as aucun outil pour lire les données de Cadre (fiches, listes, recherche, vues). Dis-le si on te demande une donnée et ne réponds jamais de mémoire."
+
+/** Types créables (si l'outil est offert) et carte du modèle de données (si `proposer_modification` l'est), 6 000 caractères au plus ; la note de lecture indisponible passe en premier. */
+const complementContexte = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, extras: readonly OutilChat[], lecture: boolean): Promise<string | undefined> => {
+  const parties: string[] = lecture ? [] : [LECTURE_INDISPONIBLE]
   if (extras.some((o) => o.nom === 'proposer_creation')) parties.push(resumeTypesCreables())
   if (extras.some((o) => o.nom === 'proposer_modification' || o.nom === 'remplir_depuis_source')) {
     parties.push(carteModele(await decrireModele({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, { niveau: 'carte' })))
@@ -420,7 +424,7 @@ const codeErreurTour = (e: Parameters<typeof ouvreDegrade>[0]): string => (e.cod
 
 /** État d'un tour de conversation : la conversation courante (mise à jour après chaque écriture) et les compteurs. */
 type EtatMener = { conv: Conversation; appelsTotal: number; donneesLues: boolean }
-type ContexteMener = { deps: DepsChat; registre: Registre; extras: readonly OutilChat[]; utilisateur: UtilisateurChat; dire: Emetteur; maj: (f: (c: Conversation) => Conversation) => Promise<void> }
+type ContexteMener = { deps: DepsChat; registre: Registre; lecture: boolean; extras: readonly OutilChat[]; utilisateur: UtilisateurChat; dire: Emetteur; maj: (f: (c: Conversation) => Conversation) => Promise<void> }
 
 /** Appelle le modèle avec le contexte construit pour la conversation courante. */
 const demanderTour = async (m: ContexteMener, conv: Conversation) => {
@@ -429,7 +433,7 @@ const demanderTour = async (m: ContexteMener, conv: Conversation) => {
   const contexte = construireContexte({
     conversation: conv, date: deps.horloge.aujourdhui(), roles: utilisateur.roles,
     outilsCaracteres: JSON.stringify(definitions).length, limiteJetons: deps.chat?.contexteJetons,
-    complement: await complementContexte(deps, utilisateur, extras),
+    complement: await complementContexte(deps, utilisateur, extras, m.lecture),
     page: blocPage(pageCourante(conv.messages)),
   })
   return appelerTour(deps, utilisateur.id, { objet: conv.id, donnees: contexte.donnees, messages: contexte.messages, outils: definitions })
@@ -476,7 +480,7 @@ const mener = async (
     const r = await majConversation(deps, utilisateur.id, etat.conv.id, (c) => ok(f(c)))
     if (r.ok) etat.conv = r.valeur
   }
-  const m: ContexteMener = { deps, registre: ressources.registre, extras, utilisateur, dire, maj }
+  const m: ContexteMener = { deps, registre: ressources.registre, lecture: ressources.lecture ?? true, extras, utilisateur, dire, maj }
   dire({ type: 'debut', conversation: etat.conv.id })
   try {
     for (let tour = 1; ; tour++) {

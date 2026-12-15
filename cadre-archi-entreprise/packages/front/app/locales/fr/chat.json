@@ -28,6 +28,10 @@
   "consulte": "Consulté : {liste}",
   "outils": {
     "rechercher": "recherche",
+    "lire": "fiches",
+    "chercher": "liste",
+    "chercher_operation": "lectures disponibles",
+    "appeler_operation": "lecture",
     "chercher_references": "références",
     "lire_fiche": "fiche",
     "lister_objets": "liste",

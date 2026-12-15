@@ -7,6 +7,12 @@ import { emettreJetonAssistant, ENTETE_INTERNE, type ReglageProvenanceAutre, typ
 // l'utilisateur du tour et appelle la route par `inject()` : plus aucun cas d'usage composé par l'assistant pour la lecture. Le jeton n'est jamais
 // remis au navigateur ni au modèle (il n'existe que le temps de l'appel, dans cette fonction).
 
+/**
+ * `CADRE_ASSISTANT_MCP` : l'assistant lit par les tools du MCP, **actif par défaut** ; seule la valeur `inactif` le coupe. Coupé, l'assistant n'a plus
+ * d'outil de lecture des données (il garde ses outils propres et la recherche de références) et ses consignes le lui disent.
+ */
+export const assistantMcpActif = (env: Readonly<Record<string, string | undefined>>): boolean => env['CADRE_ASSISTANT_MCP'] !== 'inactif'
+
 export type PasserelleAssistant = {
   readonly secrets: SecretsInternes
   readonly reglageAutre: ReglageProvenanceAutre

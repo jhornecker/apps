@@ -75,7 +75,7 @@ describe('conversations', () => {
 
 describe('POST /chat/messages (flux SSE)', () => {
   it('répond en text/event-stream avec les événements dans l\'ordre, et enregistre le tour', async () => {
-    const a = await demarrer([{ texte: 'Je regarde.', appels: [{ nom: 'flash' }] }, { texte: 'Voici le flash.' }])
+    const a = await demarrer([{ texte: 'Je regarde.', appels: [{ nom: 'chercher_references', entree: { texte: 'portail', types: ['initiative'] } }] }, { texte: 'Voici les initiatives.' }])
     const id = await a.creer()
     const r = await a.post('/chat/messages', { conversation: id, texte: 'Le flash ?' })
     expect(r.statusCode).toBe(200)
@@ -91,10 +91,10 @@ describe('POST /chat/messages (flux SSE)', () => {
   })
 
   it('un lecteur converse avec ses droits : l\'outil s\'exécute pour lui', async () => {
-    const a = await demarrer([{ appels: [{ nom: 'lister_objets', entree: { type: 'decision' } }] }, { texte: 'Aucun.' }])
+    const a = await demarrer([{ appels: [{ nom: 'chercher_references', entree: { texte: '', types: ['decision'] } }] }, { texte: 'Aucun.' }])
     const id = await a.creer('lecteur')
     const r = await a.post('/chat/messages', { conversation: id, texte: 'Les ADR ?' }, 'lecteur')
-    expect(evenements(r.body)).toContainEqual({ type: 'outil', nom: 'lister_objets', statut: 'ok' })
+    expect(evenements(r.body)).toContainEqual({ type: 'outil', nom: 'chercher_references', statut: 'ok' })
   })
 
   it('répond « dégradé » sans fournisseur, rien n\'est écrit', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { combinerRegistres, OUTILS_GARDES_AVEC_MCP, type Registre } from '../src/chat/registre.ts'
+import { combinerRegistres, OUTILS_GARDES_AVEC_MCP, REGISTRE_SANS_LECTURE, type Registre } from '../src/chat/registre.ts'
 
 const registre = (noms: readonly string[], source: string): Registre => ({
   outils: [],
@@ -18,5 +18,12 @@ describe('registre de l\'assistant avec les tools du MCP (UX-E33)', () => {
     expect((await combine.executer('consulter_connaissance', {})).contenu).toBe('local:consulter_connaissance')
     expect((await combine.executer('rechercher', {})).contenu).toBe('mcp:rechercher')
     expect((await combine.executer('lire_fiche', {})).contenu).toBe('mcp:lire_fiche')
+  })
+  it('sans tools du MCP (réglage inactif) : plus que les outils gardés, et rien d\'autre ne s\'exécute', async () => {
+    const seul = combinerRegistres(REGISTRE_SANS_LECTURE, local)
+    expect(seul.definitions(['architecte']).map((d) => d.nom)).toEqual([...OUTILS_GARDES_AVEC_MCP])
+    expect((await seul.executer('consulter_connaissance', {})).contenu).toBe('local:consulter_connaissance')
+    const perdu = await seul.executer('lire_fiche', {})
+    expect(perdu).toMatchObject({ ok: false, code: 'outil_inconnu' })
   })
 })

@@ -18,7 +18,7 @@ export type DepsChat = DepsCollecte & {
   assistant?: Assistant | undefined
   conversations?: DepotConversations | undefined
   traces?: JournalIa | undefined
-  /** UX-E18-F07 : registre d'outils de l'assistant fourni par l'API (tools du MCP, jeton interne). Absent : registre historique, composé en direct sur les use cases. */
+  /** UX-E18-F07 : registre d'outils de lecture de l'assistant fourni par l'API (tools du MCP, jeton interne). Absent (réglage `inactif`) : l'assistant n'a plus d'outil de lecture des données. */
   registreOutils?: Registre | undefined
   /** UX-E18-F08 : commandes du catalogue que l'assistant peut proposer (carte, confirmation). Absent : l'outil `proposer_commande` n'est pas offert. */
   commandes?: CommandesCatalogue | undefined

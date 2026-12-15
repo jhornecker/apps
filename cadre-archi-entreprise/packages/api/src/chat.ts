@@ -194,7 +194,7 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, depsBase: DepsRo
       const [p] = lu.error.issues
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
-    // UX-E18-F07 : avec `CADRE_ASSISTANT_MCP=actif`, les outils de lecture de l'assistant sont ceux du MCP (jeton interne, provenance `assistant`).
+    // UX-E18-F07 : les outils de lecture de l'assistant sont ceux du MCP (jeton interne, provenance `assistant`) ; sans passerelle (`CADRE_ASSISTANT_MCP=inactif`), il n'en a plus.
     const passerelle = passerelleAssistantDe(serveur)
     const utilisateur = req.identite.utilisateur()
     const registreOutils = passerelle === undefined || utilisateur === undefined ? undefined : registreViaMcp(serveur, passerelle, utilisateur, lu.data.conversation)

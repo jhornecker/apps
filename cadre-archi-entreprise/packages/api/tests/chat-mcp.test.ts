@@ -1,13 +1,16 @@
 import { enRequete } from './requete-commande.ts'
 import {
   AssistantFactice, ConnaissanceMemoire, DepotConversationsMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire,
-  AleatoireFixe, ParametrageNotificationsMemoire, ParametragePortefeuillesMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
+  AleatoireFixe, OUTILS_GARDES_AVEC_MCP, ParametrageNotificationsMemoire, ParametragePortefeuillesMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
 } from '@cadre/application'
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { describe, expect, it } from 'vitest'
 import { creerServeur } from '../src/index.ts'
 import { creerSecretsInternes } from '../src/provenance.ts'
+import { operationVisible } from '../src/outils-catalogue.ts'
+import { assistantMcpActif } from '../src/registre-assistant.ts'
+import { chargerPrompt } from '@cadre/adaptateur-assistant'
 import { catalogueDe } from '../src/catalogue.ts'
 import { COMMANDES_JAMAIS_PROPOSEES, commandesProposables, EFFETS_COMMANDES } from '../src/commandes-assistant.ts'
 
@@ -43,6 +46,11 @@ const demarrer = async (tours: readonly TourScripte[], assistantMcp: boolean) =>
 const evenements = (corps: string): { type: string; [k: string]: unknown }[] =>
   corps.split('\n\n').filter((b) => b.startsWith('event:')).map((b) => JSON.parse(b.split('\n')[1]?.slice(6) ?? '{}') as { type: string })
 
+const ANCIENS_OUTILS_LECTURE = ['lire_fiche', 'lister_objets', 'flash', 'matrice_gaps', 'carte_capacites', 'matrice_time', 'adr_en_attente', 'lire_jurisprudence', 'lire_schema', 'lister_versions'] as const
+const OUTILS_MCP = ['rechercher', 'lire', 'chercher', 'chercher_operation', 'appeler_operation'] as const
+/** Outils propres au chat (écriture proposée, questions, modèle de données, tableaux) : ni lecture de données, ni retirés. */
+const OUTILS_PROPRES_AU_CHAT = ['decrire_type', 'poser_question', 'proposer_creation', 'apercu_collecte', 'proposer_modification', 'remplir_depuis_source', 'proposer_masse', 'preparer_masse_source', 'proposer_commande', 'lire_tableau'] as const
+
 describe('assistant branché sur le MCP (UX-E18-F07)', () => {
   it('le modèle reçoit les tools du MCP, et un appel de lecture passe par la route (résultat délimité)', async () => {
     const a = await demarrer([{ appels: [{ nom: 'rechercher', entree: { texte: 'crm' } }] }, { texte: 'Rien trouvé.' }], true)
@@ -66,12 +74,59 @@ describe('assistant branché sur le MCP (UX-E18-F07)', () => {
     expect(resultats[0]?.contenu).toContain('operation_inconnue')
   })
 
-  it('réglage éteint : le registre historique reste en place (13 outils de lecture)', async () => {
+  it('réglage inactif : plus aucun outil de lecture des données, les outils gardés et propres au chat restent, et le contexte le dit', async () => {
     const a = await demarrer([{ texte: 'ok' }], false)
     await a.dire('arch', 'bonjour')
-    const outils = a.assistant.demandesTours[0]?.outils.map((o) => o.nom) ?? []
-    expect(outils).toContain('lire_fiche')
-    expect(outils).not.toContain('appeler_operation')
+    const demande = a.assistant.demandesTours[0]
+    const outils = demande?.outils.map((o) => o.nom) ?? []
+    for (const nom of [...ANCIENS_OUTILS_LECTURE, 'rechercher', 'lire', 'chercher', 'chercher_operation', 'appeler_operation']) expect(outils, nom).not.toContain(nom)
+    expect(outils).toEqual(expect.arrayContaining(['chercher_references', 'consulter_connaissance', 'decrire_type', 'poser_question', 'proposer_creation']))
+    expect(JSON.stringify(demande?.donnees)).toContain('Lecture des données indisponible')
+  })
+
+  it('réglage actif : les outils envoyés au modèle sont les tools du MCP, les deux outils gardés et les outils propres au chat, rien d\u2019autre', async () => {
+    const a = await demarrer([{ texte: 'ok' }], true)
+    await a.dire('arch', 'bonjour')
+    const demande = a.assistant.demandesTours[0]
+    const outils = demande?.outils.map((o) => o.nom) ?? []
+    for (const nom of ANCIENS_OUTILS_LECTURE) expect(outils, nom).not.toContain(nom)
+    const attendus = new Set([...OUTILS_MCP, ...OUTILS_GARDES_AVEC_MCP, ...OUTILS_PROPRES_AU_CHAT])
+    expect(outils.filter((n) => !attendus.has(n))).toEqual([])
+    for (const nom of [...OUTILS_MCP, ...OUTILS_GARDES_AVEC_MCP]) expect(outils, nom).toContain(nom)
+    expect(JSON.stringify(demande?.donnees)).not.toContain('Lecture des données indisponible')
+  })
+
+  it('l\u2019assistant lit un gap par lire (ce que lire_fiche savait faire) et le dit introuvable seulement s\u2019il n\u2019existe pas', async () => {
+    const a = await demarrer([{ appels: [{ nom: 'lire', entree: { ids: ['G-01', 'G-99'] } }] }, { texte: 'ok' }], true)
+    await a.post('/commandes/creerEnjeu', 'arch', { titre: 'Distribution', origine: 'sdsi' })
+    expect((await a.post('/commandes/creerGap', 'arch', { titre: 'Souscription', priorite: 'haute', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-01' })).statusCode).toBe(200)
+    await a.dire('arch', 'Lis G-01')
+    const resultats = a.assistant.demandesTours[1]?.messages.flatMap((m) => (m.role === 'outils' ? m.resultats : [])) ?? []
+    expect(resultats[0]?.contenu).not.toContain('"id":"G-01","etat":"introuvable"')
+    expect(resultats[0]?.contenu).toContain('"id":"G-99","etat":"introuvable"')
+    expect(resultats[0]?.contenu).toContain('"agregat":"gap"')
+  })
+})
+
+describe('réglage CADRE_ASSISTANT_MCP (UX-E18-F07)', () => {
+  it('actif par défaut : seule la valeur « inactif » coupe la lecture par le MCP', () => {
+    expect(assistantMcpActif({})).toBe(true)
+    expect(assistantMcpActif({ CADRE_ASSISTANT_MCP: '' })).toBe(true)
+    expect(assistantMcpActif({ CADRE_ASSISTANT_MCP: 'actif' })).toBe(true)
+    expect(assistantMcpActif({ CADRE_ASSISTANT_MCP: 'inactif' })).toBe(false)
+  })
+
+  it('les lectures que les consignes nomment (get_…) existent au catalogue et sont offertes à l’assistant, pour les cinq rôles', async () => {
+    const a = await demarrer([], true)
+    const texte = chargerPrompt('fr', 'conversation').texte
+    const noms = [...new Set(texte.match(/\bget_[a-z_]+/g) ?? [])]
+    expect(noms.length).toBeGreaterThanOrEqual(8)
+    for (const nom of noms) {
+      const e = catalogueDe(a.serveur).find((x) => x.operation === nom)
+      expect(e, nom).toBeDefined()
+      if (e === undefined) continue
+      for (const role of ['architecte', 'decideur', 'porteur', 'lecteur', 'responsable_production'] as const) expect(operationVisible(e, { roles: [role], provenance: 'assistant', reglageAutre: {} as never }), `${nom} ${role}`).toBe(true)
+    }
   })
 })
 
