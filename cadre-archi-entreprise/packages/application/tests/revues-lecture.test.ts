@@ -37,11 +37,11 @@ describe('lireRevues', () => {
     await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
     const [revue] = (await lire(m)).revues
     expect(revue).toMatchObject({
-      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 3, total: 7 },
+      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 1, total: 8 },
       avisPrealable: { etat: 'a_demander', position: null, seance: null }, perimetre: { portee: 'initiative', lots: [] }, decision: null, issue: null,
     })
     expect(revue?.seancesPossibles.map((s) => s.id)).toEqual(['INS-01', 'INS-02'])
-    expect(revue?.attendus.find((a) => a.code === 'cadrage')).toMatchObject({ auto: false, statut: 'non_demarre', forcer: null })
+    expect(revue?.attendus.find((a) => a.code === 'cadrage')).toMatchObject({ auto: true, statut: 'non_demarre', forcer: null })
     expect(revue?.attendus.find((a) => a.code === 'lots')).toMatchObject({ auto: true, statut: 'fourni' })
     // Le lecteur ne peut rien faire ; l'architecte peut tout, dossier compris.
     expect(revue?.gestes.modifier).toEqual({ permis: false, raison: 'role' })

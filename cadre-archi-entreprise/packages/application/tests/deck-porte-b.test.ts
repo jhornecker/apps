@@ -1,4 +1,5 @@
 import type { IniId, RevueIniId } from '@cadre/domaine'
+import { avecAttenduManuel } from './revues-outils.ts'
 import { describe, expect, it } from 'vitest'
 import { AssistantFactice, chiffresInconnus, JournalIaMemoire, nombresAutorises, preparerDossierRevue, resoudreDeckPorteB, SortieDeckPorteB, type FaitsPorteB } from '../src/index.ts'
 import { avecEquipes, monde, objets } from './outils.ts'
@@ -19,7 +20,7 @@ const recit = (surcharge: object = {}) => ({
 const sortie = (surcharge: object = {}, libres: unknown[] = []) => JSON.stringify({ recit: recit(surcharge), libres })
 const libre = (surcharge: object = {}) => ({
   apres: 'decision', titre: 'Focus : le HLD n\'est que partiel', sousTitre: null,
-  gauche: [{ type: 'citation', ref: 'attendu.cadrage.note' }, { type: 'faits', titre: 'Faits', lignes: [{ libelle: 'Séance du comité', ref: 'garde.seance' }, { libelle: 'Statut du HLD', ref: 'attendu.cadrage' }] }],
+  gauche: [{ type: 'citation', ref: 'attendu.note_comite.note' }, { type: 'faits', titre: 'Faits', lignes: [{ libelle: 'Séance du comité', ref: 'garde.seance' }, { libelle: 'Statut du HLD', ref: 'attendu.note_comite' }] }],
   droite: [{ type: 'texte', titre: null, contenu: 'Proposition : faire de la clôture du HLD une condition du go.' }],
   ...surcharge,
 })
@@ -27,7 +28,7 @@ const libre = (surcharge: object = {}) => ({
 const avec = (assistant: AssistantFactice | undefined) => {
   const m = monde(['architecte'])
   const traces = new JournalIaMemoire()
-  const deps = { ...avecEquipes(m, [{ code: 'portail', libelle: 'Équipe Portail', portefeuille: 'digital', personnes: 6 }]), assistant, traces }
+  const deps = { ...avecAttenduManuel(avecEquipes(m, [{ code: 'portail', libelle: 'Équipe Portail', portefeuille: 'digital', personnes: 6 }])), assistant, traces }
   return { m, deps, traces }
 }
 const poser = (m: ReturnType<typeof monde>) =>
@@ -37,7 +38,7 @@ const poser = (m: ReturnType<typeof monde>) =>
     objets.revue({ id: 'INS-01', typeInstance: 'comite_investissement', organe: null, date: '2027-01-14' }),
     objets.initiative({
       portefeuille: 'digital', equipe: 'portail', validation: 'avant_projet', complexite: 'complexe', porteur: 'p.martin',
-      revues: [{ id: B, type: 'b', creeLe: '2026-11-20', creePar: 'a.durand', seance: 'INS-01', attendus: [{ code: 'cadrage', statut: 'partiel', note: 'v0.6' }] }], compteurRevues: 1,
+      revues: [{ id: B, type: 'b', creeLe: '2026-11-20', creePar: 'a.durand', seance: 'INS-01', attendus: [{ code: 'note_comite', statut: 'partiel', note: 'v0.6' }] }], compteurRevues: 1,
       liens: [{ type: 'sert', cible: 'ENJ-02' }],
     }),
   )
@@ -64,7 +65,7 @@ describe('deck de la porte B (D2)', () => {
     expect(traces.traces[0]).toMatchObject({ usage: 'deck_porte_b', statut: 'ok' })
     const donnees = a.demandes[0]?.donnees ?? []
     expect(donnees.map((x) => x.nom)).toEqual(['consigne', 'faits', 'references'])
-    expect(donnees.find((x) => x.nom === 'references')?.contenu).toContain('attendu.cadrage.note | cadrage | v0.6')
+    expect(donnees.find((x) => x.nom === 'references')?.contenu).toContain('attendu.note_comite.note | note_comite | v0.6')
     expect(await pieces(m)).toHaveLength(1)
   })
   it('un nombre absent des faits remplace ce texte seul par « À compléter » ; le reste du récit est gardé et le résultat le dit', async () => {
