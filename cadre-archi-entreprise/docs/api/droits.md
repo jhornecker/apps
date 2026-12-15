@@ -72,6 +72,7 @@
 | GET | `/budget/fiscal-years/:id/committed-carryover` | lecture | listerRepriseEngagees | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/fiscal-years/:id/cross-functions/:code` | commande | definirFonctionTransverse | architecte, decideur |
 | GET | `/budget/fiscal-years/:id/history` | lecture | listerHistoriqueExercice | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/budget/fiscal-years/:id/inherit-daily-rates` | commande | heriterTjmExercice | architecte, decideur |
 | GET | `/budget/fiscal-years/:id/opening-preview` | lecture | previsualiserOuvertureCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/fiscal-years/:id/parameters` | commande | definirParametresExercice | architecte, decideur |
 | PATCH | `/budget/fiscal-years/:id/portfolios/:portefeuille` | commande | definirParametresPortefeuilleExercice | architecte, decideur |
@@ -140,6 +141,9 @@
 | POST | `/commandes/modifierIdee` | commande | modifierIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
+| GET | `/daily-rates` | lecture | lireTjm | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/daily-rates` | commande | definirTjmGlobal | architecte |
+| GET | `/daily-rates/valuation` | lecture | valoriserCharge | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/assistant/propose-follow-ups` | commande | proposerSuitesDecision | architecte, decideur |
 | POST | `/decisions/:id/assistant/propose-options` | commande | proposerOptionsDecision | architecte, decideur |
@@ -296,6 +300,7 @@
 | GET | `/portfolios` | lecture | lirePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/portfolios` | commande | creerPortefeuille | architecte |
 | PATCH | `/portfolios/:code` | commande | modifierPortefeuille | architecte |
+| PATCH | `/portfolios/:code/daily-rates` | commande | definirTjmPortefeuille | architecte |
 | GET | `/portfolios/:code/summary` | lecture | lireSynthesePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/portfolios/summaries` | lecture | lireSynthesePortefeuilles | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/rating/estate` | lecture | lireNotationParc | architecte, decideur, porteur, lecteur, responsable_production |
@@ -363,6 +368,7 @@
 | GET | `/teams` | lecture | lireEquipes | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/teams` | commande | creerEquipe | architecte |
 | PATCH | `/teams/:code` | commande | modifierEquipe | architecte |
+| PATCH | `/teams/:code/daily-rates` | commande | definirTjmEquipe | architecte |
 | POST | `/teams/:equipe/attach` | commande | rattacherEquipe | architecte |
 | GET | `/teams/cost-preview` | lecture | apercuCoutEquipe | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/teams/gap` | lecture | lireEcartEquipes | architecte, decideur, porteur, lecteur, responsable_production |

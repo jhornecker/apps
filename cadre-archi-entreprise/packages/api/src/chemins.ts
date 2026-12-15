@@ -73,6 +73,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   cloturerExercice: P('/budget/fiscal-years/:exercice/close'),
   definirParametresExercice: M('/budget/fiscal-years/:id/parameters'),
   definirParametresPortefeuilleExercice: M('/budget/fiscal-years/:id/portfolios/:portefeuille'),
+  heriterTjmExercice: P('/budget/fiscal-years/:id/inherit-daily-rates'),
   definirFonctionTransverse: M('/budget/fiscal-years/:id/cross-functions/:code'),
   prendreSnapshot: P('/budget/fiscal-years/:exercice/snapshots'),
   acterSnapshot: P('/budget/snapshots/:id/record'),
@@ -162,6 +163,10 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   creerEquipe: P('/teams'),
   modifierEquipe: M('/teams/:code'),
   rattacherEquipe: P('/teams/:equipe/attach'),
+  // TJM interne et externe du Paramétrage (UX-E34) : hors `/settings/`, la valorisation reste visible des tools
+  definirTjmGlobal: M('/daily-rates'),
+  definirTjmPortefeuille: M('/portfolios/:code/daily-rates'),
+  definirTjmEquipe: M('/teams/:code/daily-rates'),
 
   // Référentiel
   creerApplication: P('/applications'),

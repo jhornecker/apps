@@ -1,5 +1,5 @@
 import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseTotalExercice, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, SortieModificationCampagne as ModificationApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
-import { ChiffresBudget, SituationRoadmap, EnteteBudget, NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import { Instant, OrigineTjm, RaisonFige, TjmGlobal, ChiffresBudget, SituationRoadmap, EnteteBudget, NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { SortieNoms } from '@cadre/application'
 import { z } from 'zod'
 
@@ -33,6 +33,8 @@ const RepriseSortie = z.strictObject({
 })
 export const SortieLectureExercice = z.object({
   exercice: Exercice, empreinte: z.string(), modifiable: z.boolean(), synthese: SyntheseExercice, complements: ComplementsExerciceSortie, reprise: RepriseSortie.nullable(), peutPasser: z.boolean(),
+  /** UX-E34 : la photo des TJM (clôture ou conversion) fait foi quand `fige` ; sinon le Paramétrage courant (`global`). */
+  tjm: z.strictObject({ fige: z.boolean(), raison: RaisonFige.nullable(), le: Instant.nullable(), global: TjmGlobal }),
 })
 
 const TrimestreSortie = TrimestreMontants.omit({ chargeInterneEtp: true, transverses: true }).extend({
@@ -43,7 +45,7 @@ const TrimestreSortie = TrimestreMontants.omit({ chargeInterneEtp: true, transve
 export const MontantsSortie = MontantsInitiative.extend({ trimestresExercice: z.array(TrimestreSortie).length(4) })
 
 export const ComplementsInitiativeSortie = z.strictObject({
-  tj: z.number(), tjTransverse: z.number(), joursProductifsTrimestre: z.number(), accompagnementPct: z.number(),
+  tj: z.number(), tjOrigine: OrigineTjm, tjTransverse: z.number(), joursProductifsTrimestre: z.number(), accompagnementPct: z.number(),
   composition: z.strictObject({ interne: z.number(), externe: z.number(), accompagnement: z.number(), capex: z.number(), opex: z.number() }),
   partsExercice: z.strictObject({ sousEnveloppes: z.array(z.number()), accompagnement: z.number() }),
   tableau: TableauSousEnveloppes,

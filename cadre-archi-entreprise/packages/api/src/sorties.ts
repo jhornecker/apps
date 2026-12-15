@@ -140,7 +140,7 @@ export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), d
 export const SortiePortefeuilles = z.object({
   origines: z.array(CodeParametre),
   /** `instanceLien` : l'instance du portefeuille résolue en objet (ID et libellé) quand le texte du fichier est un ID connu (L4-E07). */
-  portefeuilles: z.array(Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true }).extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable() })),
+  portefeuilles: z.array(Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true, tjmInterne: true, tjmExterne: true }).extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable() })),
   unitePlanification: z.literal('trimestre'),
   horizonMois: z.number().int(),
   erreur: z.string().nullable(),

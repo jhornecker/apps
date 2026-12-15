@@ -105,6 +105,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'initiative_transitoire_sans_echeance':
     case 'calendrier_incomplet':
     case 'duree_hors_bornes':
+    case 'tjm_non_renseigne':
       return 422
   }
 }

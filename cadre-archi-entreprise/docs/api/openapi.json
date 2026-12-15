@@ -719,12 +719,12 @@
                       "additionalProperties": false
                     },
                     "initiative": {
-                      "$ref": "#/components/schemas/S_c69d9a6cd546"
+                      "$ref": "#/components/schemas/S_0ad43aa29f78"
                     },
                     "decision": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/S_c69d9a6cd546"
+                          "$ref": "#/components/schemas/S_0ad43aa29f78"
                         },
                         {
                           "type": "null"
@@ -2318,7 +2318,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -2493,7 +2493,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -2891,7 +2891,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -2973,7 +2973,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -3613,7 +3613,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -3701,7 +3701,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -3786,7 +3786,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -3875,7 +3875,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -3947,7 +3947,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -4019,7 +4019,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -4121,7 +4121,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -6071,7 +6071,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -6619,7 +6619,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -6712,7 +6712,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -6891,7 +6891,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -6985,12 +6985,12 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_c69d9a6cd546"
+                      "$ref": "#/components/schemas/S_0ad43aa29f78"
                     },
                     "nc": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_c69d9a6cd546"
+                        "$ref": "#/components/schemas/S_0ad43aa29f78"
                       }
                     }
                   },
@@ -7177,7 +7177,7 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_ce364272bf07697c"
+                      "$ref": "#/components/schemas/S_3c59e597b54c702b"
                     },
                     "retenues": {
                       "type": "array",
@@ -7306,7 +7306,7 @@
                   "type": "object",
                   "properties": {
                     "exercice": {
-                      "$ref": "#/components/schemas/S_24d90621e9cd50da"
+                      "$ref": "#/components/schemas/S_847cd4e63b7c950b"
                     },
                     "campagne": {
                       "type": "string",
@@ -7396,7 +7396,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -7489,7 +7489,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_237f1eb024ff5618"
+                  "$ref": "#/components/schemas/S_a4824351e5463ec7"
                 }
               }
             }
@@ -7577,7 +7577,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -7660,7 +7660,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -8920,6 +8920,33 @@
                               "null"
                             ]
                           },
+                          "atterrissage": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "total": {
+                                    "type": "number"
+                                  },
+                                  "ecart": {
+                                    "type": "number"
+                                  },
+                                  "auDessus": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "total",
+                                  "ecart",
+                                  "auDessus"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "ventilation": {
                             "$ref": "#/components/schemas/S_92d122ba8379c988"
                           },
@@ -9247,6 +9274,7 @@
                           "base",
                           "retenu",
                           "ecart",
+                          "atterrissage",
                           "ventilation",
                           "groupes",
                           "ligneBase"
@@ -10035,7 +10063,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -10334,7 +10362,7 @@
                   "type": "object",
                   "properties": {
                     "exercice": {
-                      "$ref": "#/components/schemas/S_24d90621e9cd50da"
+                      "$ref": "#/components/schemas/S_847cd4e63b7c950b"
                     },
                     "campagne": {
                       "type": "string",
@@ -10465,7 +10493,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_237f1eb024ff5618"
+                  "$ref": "#/components/schemas/S_a4824351e5463ec7"
                 }
               }
             }
@@ -10581,7 +10609,7 @@
                     "passage": {
                       "type": "object",
                       "properties": {
-                        "$ref": "#/components/schemas/S_b0404c5b4a1601b9"
+                        "$ref": "#/components/schemas/S_60932ca39e50e31e"
                       },
                       "required": [
                         "depuis",
@@ -11112,8 +11140,8 @@
                         "runExistant": {
                           "$ref": "#/components/schemas/S_950730db8825"
                         },
-                        "tjInterne": {
-                          "$ref": "#/components/schemas/S_5d77a92a5946"
+                        "tjmFige": {
+                          "$ref": "#/components/schemas/S_2a0e80296f82"
                         },
                         "joursProductifsEtpAn": {
                           "$ref": "#/components/schemas/S_6166b60d402a"
@@ -11128,7 +11156,7 @@
                           "$ref": "#/components/schemas/S_648f9f4c83fc"
                         },
                         "portefeuilles": {
-                          "$ref": "#/components/schemas/S_93abf9167e0f"
+                          "$ref": "#/components/schemas/S_e299897500ef"
                         },
                         "transverses": {
                           "$ref": "#/components/schemas/S_004983fbf06a"
@@ -11137,7 +11165,7 @@
                           "$ref": "#/components/schemas/S_77ca91195410"
                         },
                         "campagnes": {
-                          "$ref": "#/components/schemas/S_7e8268f6a2be"
+                          "$ref": "#/components/schemas/S_685f93636da7"
                         },
                         "titre": {
                           "$ref": "#/components/schemas/S_aca162020323"
@@ -11181,7 +11209,7 @@
                         "ventilation",
                         "fraisStructure",
                         "runExistant",
-                        "tjInterne",
+                        "tjmFige",
                         "joursProductifsEtpAn",
                         "accompagnementExternePct",
                         "plafondMonteeChargePct",
@@ -11290,6 +11318,29 @@
                               "tjEffectif": {
                                 "type": "number"
                               },
+                              "tjm": {
+                                "type": "object",
+                                "properties": {
+                                  "interne": {
+                                    "$ref": "#/components/schemas/S_abf6015bb467"
+                                  },
+                                  "externe": {
+                                    "anyOf": [
+                                      {
+                                        "$ref": "#/components/schemas/S_abf6015bb467"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "interne",
+                                  "externe"
+                                ],
+                                "additionalProperties": false
+                              },
                               "capaciteEtp": {
                                 "type": [
                                   "number",
@@ -11308,6 +11359,7 @@
                               "runNouveau",
                               "referenceApresRun",
                               "tjEffectif",
+                              "tjm",
                               "capaciteEtp",
                               "reliquatsEngages"
                             ],
@@ -11646,6 +11698,44 @@
                     },
                     "peutPasser": {
                       "type": "boolean"
+                    },
+                    "tjm": {
+                      "type": "object",
+                      "properties": {
+                        "fige": {
+                          "type": "boolean"
+                        },
+                        "raison": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_589d8957da0a"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "le": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_abcbb1ad9e30"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "global": {
+                          "$ref": "#/components/schemas/S_52430ca6d7b8"
+                        }
+                      },
+                      "required": [
+                        "fige",
+                        "raison",
+                        "le",
+                        "global"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -11655,7 +11745,8 @@
                     "synthese",
                     "complements",
                     "reprise",
-                    "peutPasser"
+                    "peutPasser",
+                    "tjm"
                   ],
                   "additionalProperties": false
                 }
@@ -12538,6 +12629,9 @@
                         "ecart": {
                           "$ref": "#/components/schemas/S_f5facaa699d1"
                         },
+                        "atterrissageAuDessus": {
+                          "type": "number"
+                        },
                         "portefeuilles": {
                           "type": "array",
                           "items": {
@@ -12564,6 +12658,9 @@
                               "ecart": {
                                 "$ref": "#/components/schemas/S_f5facaa699d1"
                               },
+                              "atterrissageAuDessus": {
+                                "type": "number"
+                              },
                               "entete": {
                                 "$ref": "#/components/schemas/S_f7e6975ef7a5"
                               }
@@ -12575,6 +12672,7 @@
                               "projete",
                               "arbitre",
                               "ecart",
+                              "atterrissageAuDessus",
                               "entete"
                             ],
                             "additionalProperties": false
@@ -12601,6 +12699,7 @@
                         "projete",
                         "arbitre",
                         "ecart",
+                        "atterrissageAuDessus",
                         "portefeuilles",
                         "portefeuillesEnDepassement",
                         "nonRetenues",
@@ -13641,7 +13740,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -14073,6 +14172,85 @@
         }
       }
     },
+    "/budget/fiscal-years/{id}/inherit-daily-rates": {
+      "post": {
+        "operationId": "heriterTjmExercice",
+        "summary": "Heriter tjm exercice",
+        "tags": [
+          "tjm"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "heriterTjmExercice",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "empreinte": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^EXE-\\d{4}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/budget/fiscal-years/{id}/opening-preview": {
       "get": {
         "operationId": "get_budget_fiscal_years_id_opening_preview",
@@ -14366,11 +14544,6 @@
                       }
                     ]
                   },
-                  "tjInterne": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100000
-                  },
                   "joursProductifsEtpAn": {
                     "type": "integer",
                     "minimum": 1,
@@ -14431,7 +14604,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -14502,18 +14675,6 @@
                     "items": {
                       "$ref": "#/components/schemas/S_f9d45c94c311"
                     }
-                  },
-                  "tj": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 100000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
                   }
                 },
                 "required": [],
@@ -14548,7 +14709,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -14933,7 +15094,7 @@
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
                   "type": "object",
                   "properties": {
-                    "$ref": "#/components/schemas/S_b0404c5b4a1601b9"
+                    "$ref": "#/components/schemas/S_60932ca39e50e31e"
                   },
                   "required": [
                     "depuis",
@@ -15198,6 +15359,9 @@
                     "depassement": {
                       "type": "number"
                     },
+                    "atterrissageAuDessus": {
+                      "type": "number"
+                    },
                     "sommeRestesPortefeuilles": {
                       "$ref": "#/components/schemas/S_e12c3c0b349e"
                     },
@@ -15233,6 +15397,7 @@
                     "etatLibelle",
                     "resteAAffecter",
                     "depassement",
+                    "atterrissageAuDessus",
                     "sommeRestesPortefeuilles",
                     "portefeuillesEnDepassement",
                     "definitions"
@@ -15581,7 +15746,7 @@
                       "type": "string"
                     },
                     "complements": {
-                      "$ref": "#/components/schemas/S_47dfea12401e6257"
+                      "$ref": "#/components/schemas/S_2bfe14113000a9dd"
                     }
                   },
                   "required": [
@@ -15686,7 +15851,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -16201,7 +16366,7 @@
                           "type": "string"
                         },
                         "complements": {
-                          "$ref": "#/components/schemas/S_47dfea12401e6257"
+                          "$ref": "#/components/schemas/S_2bfe14113000a9dd"
                         }
                       },
                       "required": [
@@ -16606,7 +16771,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -16699,7 +16864,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -17033,7 +17198,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -17150,7 +17315,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -17274,7 +17439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -17367,7 +17532,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -17452,7 +17617,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -17544,7 +17709,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -17645,7 +17810,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -18381,7 +18546,7 @@
                           "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
                         },
                         {
-                          "$ref": "#/components/schemas/S_9cebbccd38cf0da6"
+                          "$ref": "#/components/schemas/S_bed9dfc7996b2185"
                         },
                         {
                           "$ref": "#/components/schemas/S_3ad375eaf241b39f"
@@ -18511,7 +18676,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -19165,7 +19330,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -19289,7 +19454,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -19455,7 +19620,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -23899,7 +24064,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -24449,7 +24614,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -24660,7 +24825,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -24937,7 +25102,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -25914,6 +26079,470 @@
                     "appliquees",
                     "ignorees",
                     "contradictions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/daily-rates": {
+      "get": {
+        "operationId": "get_daily_rates",
+        "summary": "Lire tjm",
+        "tags": [
+          "tjm"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireTjm",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "global": {
+                      "type": "object",
+                      "properties": {
+                        "interne": {
+                          "default": 700,
+                          "$ref": "#/components/schemas/S_329db12bd554"
+                        },
+                        "externe": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/S_329db12bd554"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "interne",
+                        "externe"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "portefeuilles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "$ref": "#/components/schemas/S_41bdc14b81a8"
+                          },
+                          "libelle": {
+                            "$ref": "#/components/schemas/S_5b1cd5713a37"
+                          },
+                          "propre": {
+                            "$ref": "#/components/schemas/S_70a03ac44c5c"
+                          },
+                          "resolu": {
+                            "$ref": "#/components/schemas/S_14cb4e1d1b07"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "libelle",
+                          "propre",
+                          "resolu"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "equipes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "$ref": "#/components/schemas/S_41bdc14b81a8"
+                          },
+                          "libelle": {
+                            "$ref": "#/components/schemas/S_5b1cd5713a37"
+                          },
+                          "propre": {
+                            "$ref": "#/components/schemas/S_70a03ac44c5c"
+                          },
+                          "resolu": {
+                            "$ref": "#/components/schemas/S_14cb4e1d1b07"
+                          },
+                          "portefeuille": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_41bdc14b81a8"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "libelle",
+                          "propre",
+                          "resolu",
+                          "portefeuille",
+                          "active"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "surcharges": {
+                      "type": "object",
+                      "properties": {
+                        "portefeuilles": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "equipes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "portefeuilles",
+                        "equipes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "modifiable": {
+                      "type": "boolean"
+                    },
+                    "erreur": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "fichier",
+                        "defaut"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "global",
+                    "portefeuilles",
+                    "equipes",
+                    "surcharges",
+                    "modifiable",
+                    "erreur",
+                    "source"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "definirTjmGlobal",
+        "summary": "Definir tjm global",
+        "tags": [
+          "tjm"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "definirTjmGlobal",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "interne": {
+                    "$ref": "#/components/schemas/S_329db12bd554"
+                  },
+                  "externe": {
+                    "$ref": "#/components/schemas/S_329db12bd554"
+                  }
+                },
+                "additionalProperties": false,
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "interne": {
+                      "default": 700,
+                      "$ref": "#/components/schemas/S_329db12bd554"
+                    },
+                    "externe": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_329db12bd554"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "interne",
+                    "externe"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/daily-rates/valuation": {
+      "get": {
+        "operationId": "get_daily_rates_valuation",
+        "summary": "Valoriser charge",
+        "tags": [
+          "tjm"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "valoriserCharge",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "jours",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "nature",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "interne",
+                "externe"
+              ]
+            }
+          },
+          {
+            "name": "portefeuille",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "equipe",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "jours": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 100000
+                    },
+                    "nature": {
+                      "type": "string",
+                      "enum": [
+                        "interne",
+                        "externe"
+                      ]
+                    },
+                    "unite": {
+                      "type": "string",
+                      "const": "EUR"
+                    },
+                    "tjm": {
+                      "type": "object",
+                      "properties": {
+                        "valeur": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99999
+                        },
+                        "origine": {
+                          "type": "string",
+                          "enum": [
+                            "equipe",
+                            "portefeuille",
+                            "global"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "valeur",
+                        "origine"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "portefeuille": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_41bdc14b81a8"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "equipe": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_41bdc14b81a8"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "montant": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000000
+                    },
+                    "origineNom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "origineLibelle": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "jours",
+                    "nature",
+                    "unite",
+                    "tjm",
+                    "portefeuille",
+                    "equipe",
+                    "montant",
+                    "origineNom",
+                    "origineLibelle"
                   ],
                   "additionalProperties": false
                 }
@@ -27177,7 +27806,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -27288,7 +27917,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -27581,7 +28210,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -27658,7 +28287,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -27735,7 +28364,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -27814,7 +28443,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -27988,7 +28617,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -28105,7 +28734,7 @@
                   "type": "object",
                   "properties": {
                     "decision": {
-                      "$ref": "#/components/schemas/S_ce364272bf07697c"
+                      "$ref": "#/components/schemas/S_3c59e597b54c702b"
                     },
                     "corps": {
                       "type": "string",
@@ -28248,7 +28877,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -28331,7 +28960,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -28459,7 +29088,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -30692,7 +31321,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -35340,7 +35969,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -36317,7 +36946,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -36422,7 +37051,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -36744,7 +37373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -36832,7 +37461,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -36955,7 +37584,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -37104,7 +37733,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -37176,7 +37805,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -37260,7 +37889,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -38486,7 +39115,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -38592,7 +39221,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -38780,7 +39409,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -38947,7 +39576,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -39082,7 +39711,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -39242,7 +39871,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -39328,10 +39957,10 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_c69d9a6cd546"
+                      "$ref": "#/components/schemas/S_0ad43aa29f78"
                     },
                     "decision": {
-                      "$ref": "#/components/schemas/S_c69d9a6cd546"
+                      "$ref": "#/components/schemas/S_0ad43aa29f78"
                     }
                   },
                   "required": [
@@ -39425,7 +40054,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -39532,7 +40161,7 @@
                   "type": "object",
                   "properties": {
                     "adr": {
-                      "$ref": "#/components/schemas/S_ce364272bf07697c"
+                      "$ref": "#/components/schemas/S_3c59e597b54c702b"
                     },
                     "degrade": {
                       "type": "boolean"
@@ -39780,7 +40409,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -39946,7 +40575,7 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_ce364272bf07697c"
+                      "$ref": "#/components/schemas/S_3c59e597b54c702b"
                     }
                   },
                   "required": [
@@ -40819,7 +41448,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -40955,7 +41584,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_dac28b7db1aaf392"
+                  "$ref": "#/components/schemas/S_1f9ebb72803e6b58"
                 }
               }
             }
@@ -41053,7 +41682,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_dac28b7db1aaf392"
+                  "$ref": "#/components/schemas/S_1f9ebb72803e6b58"
                 }
               }
             }
@@ -43630,7 +44259,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -43713,7 +44342,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -43792,7 +44421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -43864,7 +44493,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -43936,7 +44565,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -44014,7 +44643,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -44095,7 +44724,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -46109,7 +46738,7 @@
                           "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
                         },
                         {
-                          "$ref": "#/components/schemas/S_9cebbccd38cf0da6"
+                          "$ref": "#/components/schemas/S_bed9dfc7996b2185"
                         },
                         {
                           "$ref": "#/components/schemas/S_3ad375eaf241b39f"
@@ -46591,7 +47220,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -46758,7 +47387,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -49870,6 +50499,28 @@
                               }
                             ]
                           },
+                          "tjmInterne": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_329db12bd554"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "tjmExterne": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_329db12bd554"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "instanceLien": {
                             "anyOf": [
                               {
@@ -49901,6 +50552,8 @@
                           "proprietaire",
                           "instance",
                           "plafondP1",
+                          "tjmInterne",
+                          "tjmExterne",
                           "instanceLien"
                         ],
                         "additionalProperties": false
@@ -50256,6 +50909,127 @@
         }
       }
     },
+    "/portfolios/{code}/daily-rates": {
+      "patch": {
+        "operationId": "definirTjmPortefeuille",
+        "summary": "Definir tjm portefeuille",
+        "tags": [
+          "tjm"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "definirTjmPortefeuille",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "interne": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/S_329db12bd554"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "externe": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/S_329db12bd554"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "interne": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_329db12bd554"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "externe": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_329db12bd554"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "interne",
+                    "externe"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/portfolios/{code}/summary": {
       "get": {
         "operationId": "get_portfolios_code_summary",
@@ -50298,7 +51072,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1d5e9ec214fedc6e"
+                  "$ref": "#/components/schemas/S_453e5f3c727a66da"
                 }
               }
             }
@@ -50360,7 +51134,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_1d5e9ec214fedc6e"
+                  "$ref": "#/components/schemas/S_453e5f3c727a66da"
                 }
               }
             }
@@ -51908,7 +52682,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -51981,7 +52755,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -52094,7 +52868,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -52167,7 +52941,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -52276,7 +53050,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -52356,7 +53130,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -52480,7 +53254,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -52680,7 +53454,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -52759,7 +53533,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -52851,7 +53625,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -53166,7 +53940,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -53280,7 +54054,7 @@
                   "type": "object",
                   "properties": {
                     "revue": {
-                      "$ref": "#/components/schemas/S_ce364272bf07697c"
+                      "$ref": "#/components/schemas/S_3c59e597b54c702b"
                     },
                     "adrNonPrets": {
                       "type": "array",
@@ -54433,7 +55207,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -54559,7 +55333,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -56977,7 +57751,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -57054,7 +57828,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -57135,7 +57909,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -57216,7 +57990,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -57891,6 +58665,26 @@
                                     }
                                   ]
                                 },
+                                "tjmInterne": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/S_329db12bd554"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "tjmExterne": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/S_329db12bd554"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "debut": {
                                   "type": [
                                     "string",
@@ -57925,6 +58719,8 @@
                                 "externes",
                                 "coutExternes",
                                 "coutTrimestriel",
+                                "tjmInterne",
+                                "tjmExterne",
                                 "debut",
                                 "fin",
                                 "initiatives",
@@ -58266,6 +59062,127 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/S_41224cbd5e055d0e"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/teams/{code}/daily-rates": {
+      "patch": {
+        "operationId": "definirTjmEquipe",
+        "summary": "Definir tjm equipe",
+        "tags": [
+          "tjm"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "definirTjmEquipe",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "interne": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/S_329db12bd554"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "externe": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/S_329db12bd554"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "interne": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_329db12bd554"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "externe": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_329db12bd554"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "interne",
+                    "externe"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -58989,7 +59906,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -59329,7 +60246,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -59429,7 +60346,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -59585,7 +60502,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -59666,7 +60583,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -59764,7 +60681,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -61486,7 +62403,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -61625,7 +62542,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -61711,7 +62628,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_44050a294cc958b0"
+                  "$ref": "#/components/schemas/S_e9f8146df0561df3"
                 }
               }
             }
@@ -62646,255 +63563,6 @@
         ],
         "additionalProperties": false
       },
-      "S_0614ba82af786299": {
-        "tj": {
-          "type": "number"
-        },
-        "tjTransverse": {
-          "type": "number"
-        },
-        "joursProductifsTrimestre": {
-          "type": "number"
-        },
-        "accompagnementPct": {
-          "type": "number"
-        },
-        "composition": {
-          "type": "object",
-          "properties": {
-            "interne": {
-              "type": "number"
-            },
-            "externe": {
-              "type": "number"
-            },
-            "accompagnement": {
-              "type": "number"
-            },
-            "capex": {
-              "type": "number"
-            },
-            "opex": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "interne",
-            "externe",
-            "accompagnement",
-            "capex",
-            "opex"
-          ],
-          "additionalProperties": false
-        },
-        "partsExercice": {
-          "type": "object",
-          "properties": {
-            "sousEnveloppes": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              }
-            },
-            "accompagnement": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "sousEnveloppes",
-            "accompagnement"
-          ],
-          "additionalProperties": false
-        },
-        "tableau": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "ligne": {
-                "type": "string",
-                "enum": [
-                  "capex",
-                  "opex",
-                  "total_nature",
-                  "interne",
-                  "externe",
-                  "total_realisation",
-                  "accompagnement"
-                ]
-              },
-              "total": {
-                "type": "number"
-              },
-              "anterieur": {
-                "type": "number"
-              },
-              "exercice": {
-                "type": "number"
-              },
-              "report": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "ligne",
-              "total",
-              "anterieur",
-              "exercice",
-              "report"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "chargeInterne": {
-          "type": "object",
-          "properties": {
-            "euros": {
-              "type": "number"
-            },
-            "jh": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "euros",
-            "jh"
-          ],
-          "additionalProperties": false
-        },
-        "transverses": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "$ref": "#/components/schemas/S_41bdc14b81a8"
-              },
-              "pourcentage": {
-                "type": "number"
-              },
-              "surcharge": {
-                "type": "boolean"
-              },
-              "euros": {
-                "type": "number"
-              },
-              "jh": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "code",
-              "pourcentage",
-              "surcharge",
-              "euros",
-              "jh"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "transversesAffichees": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "codes": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/S_41bdc14b81a8"
-                }
-              },
-              "pourcentage": {
-                "type": "number"
-              },
-              "surcharge": {
-                "type": "boolean"
-              },
-              "euros": {
-                "type": "number"
-              },
-              "jh": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "codes",
-              "pourcentage",
-              "surcharge",
-              "euros",
-              "jh"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "totalTransverses": {
-          "type": "object",
-          "properties": {
-            "pourcentage": {
-              "type": "number"
-            },
-            "euros": {
-              "type": "number"
-            },
-            "jh": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "pourcentage",
-            "euros",
-            "jh"
-          ],
-          "additionalProperties": false
-        },
-        "phasage": {
-          "$ref": "#/components/schemas/S_a4eb13a9c6a67e94"
-        },
-        "chargeExercice": {
-          "type": "object",
-          "properties": {
-            "jh": {
-              "type": "number"
-            },
-            "pic": {
-              "type": "object",
-              "properties": {
-                "jh": {
-                  "type": "number"
-                },
-                "etp": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "jh"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "required": [
-            "jh",
-            "pic"
-          ],
-          "additionalProperties": false
-        },
-        "droits": {
-          "type": "object",
-          "properties": {
-            "chiffrer": {
-              "type": "boolean"
-            },
-            "statuer": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "chiffrer",
-            "statuer"
-          ],
-          "additionalProperties": false
-        }
-      },
       "S_062ecf463fa4": {
         "type": "object",
         "properties": {
@@ -63176,6 +63844,49 @@
           "projets_majeurs",
           "petits_gains",
           "a_questionner"
+        ]
+      },
+      "S_0ad43aa29f78": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_62c815fbd8104253"
+          },
+          {
+            "$ref": "#/components/schemas/S_9b0f29f284364b17"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
+          }
         ]
       },
       "S_0b05acd3c0b07134": {
@@ -63914,6 +64625,57 @@
           "$ref": "#/components/schemas/S_74f7a498d4ac"
         }
       },
+      "S_13875f6a92ef": {
+        "type": "object",
+        "properties": {
+          "periode": {
+            "type": "string",
+            "enum": [
+              "annuelle",
+              "t1",
+              "t2",
+              "t3",
+              "t4",
+              "s1",
+              "s2"
+            ]
+          },
+          "portefeuilles": {
+            "default": [],
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_41bdc14b81a8"
+            }
+          },
+          "etat": {
+            "default": "en_cours",
+            "type": "string",
+            "enum": [
+              "en_cours",
+              "cloturee"
+            ]
+          },
+          "cloture": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_519c3dc26122"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "periode",
+          "portefeuilles",
+          "etat",
+          "cloture"
+        ],
+        "additionalProperties": false
+      },
       "S_13e1ed772516": {
         "type": "object",
         "properties": {
@@ -64110,17 +64872,32 @@
           }
         ]
       },
+      "S_14cb4e1d1b07": {
+        "type": "object",
+        "properties": {
+          "interne": {
+            "$ref": "#/components/schemas/S_abf6015bb467"
+          },
+          "externe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_abf6015bb467"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "interne",
+          "externe"
+        ],
+        "additionalProperties": false
+      },
       "S_1537a42eca0a": {
         "type": "string",
         "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$"
-      },
-      "S_156b2e978f9f": {
-        "default": [],
-        "maxItems": 7,
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_63aabc156160"
-        }
       },
       "S_1576ac072333471f": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -64164,24 +64941,6 @@
           "degrade",
           "positions",
           "explication"
-        ],
-        "additionalProperties": false
-      },
-      "S_15a3009286c95e1b": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_c03e90863cda4f79"
-        },
-        "required": [
-          "debutMois",
-          "fraisStructure",
-          "tjInterne",
-          "joursProductifsEtpAn",
-          "accompagnementExternePct",
-          "plafondMonteeChargePct",
-          "coutIntegrationEtpJours",
-          "portefeuilles",
-          "transverses"
         ],
         "additionalProperties": false
       },
@@ -64757,22 +65516,6 @@
           ]
         }
       },
-      "S_1c362ebcbbb2": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_7263f0b73d92eef3"
-        },
-        "required": [
-          "le",
-          "par",
-          "snapshot",
-          "projection",
-          "decision",
-          "seance",
-          "bilan"
-        ],
-        "additionalProperties": false
-      },
       "S_1c7ebb12e489": {
         "default": [],
         "maxItems": 40,
@@ -64823,13 +65566,6 @@
           "cible"
         ],
         "additionalProperties": false
-      },
-      "S_1d5e9ec214fedc6e": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_215e307883195dbc"
-        }
       },
       "S_1d9a973ef42d8856": {
         "modifier": {
@@ -64972,6 +65708,28 @@
           "maximum": 9007199254740991
         }
       },
+      "S_1f3cf1139806925f": {
+        "campagne": {
+          "type": "string",
+          "pattern": "^EXE-\\d{4}-(?:A|T[1-4]|S[12])$"
+        },
+        "dejaCloturee": {
+          "type": "boolean"
+        },
+        "cloture": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_519c3dc26122"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exercice": {
+          "$ref": "#/components/schemas/S_fab537e0498081ae"
+        }
+      },
       "S_1f8e5f2f90d6": {
         "type": "object",
         "properties": {
@@ -65009,6 +65767,18 @@
         },
         "required": [
           "source"
+        ],
+        "additionalProperties": false
+      },
+      "S_1f9ebb72803e6b58": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_b182cfcde0b8aab4"
+        },
+        "required": [
+          "initiative",
+          "cycle"
         ],
         "additionalProperties": false
       },
@@ -65460,30 +66230,42 @@
           ]
         }
       },
-      "S_215e307883195dbc": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_a3ec7785d3111292"
+      "S_2197bc86b3b50902": {
+        "le": {
+          "$ref": "#/components/schemas/S_abcbb1ad9e30"
         },
-        "required": [
-          "code",
-          "libelle",
-          "exercice",
-          "unite",
-          "budget",
-          "enveloppe",
-          "arbitre",
-          "engage",
-          "projete",
-          "atterrissage",
-          "etat",
-          "etatLibelle",
-          "reste",
-          "depassement",
-          "equipes",
-          "initiatives"
-        ],
-        "additionalProperties": false
+        "par": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "snapshot": {
+          "$ref": "#/components/schemas/S_be87818ad014"
+        },
+        "projection": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_be87818ad014"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "$ref": "#/components/schemas/S_bd5653df07a8"
+        },
+        "seance": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_8c32917c1c8d"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bilan": {
+          "$ref": "#/components/schemas/S_848d9cc1caaca3dc"
+        }
       },
       "S_220b3a5970d6": {
         "type": "object",
@@ -65633,20 +66415,6 @@
             "type": "null"
           }
         ]
-      },
-      "S_237f1eb024ff5618": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_a939961b7e488b5f"
-        },
-        "required": [
-          "campagne",
-          "dejaCloturee",
-          "cloture",
-          "exercice"
-        ],
-        "additionalProperties": false
       },
       "S_23a5c2ce1934": {
         "type": "object",
@@ -66309,44 +67077,6 @@
             "additionalProperties": false
           }
         ]
-      },
-      "S_24d90621e9cd50da": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_9ce5e7895def75fa"
-        },
-        "required": [
-          "id",
-          "type",
-          "statut",
-          "annee",
-          "debutMois",
-          "enveloppe",
-          "enveloppeLignes",
-          "ventilation",
-          "fraisStructure",
-          "runExistant",
-          "tjInterne",
-          "joursProductifsEtpAn",
-          "accompagnementExternePct",
-          "plafondMonteeChargePct",
-          "coutIntegrationEtpJours",
-          "portefeuilles",
-          "transverses",
-          "reprise",
-          "campagnes",
-          "titre",
-          "tags",
-          "creeLe",
-          "creePar",
-          "modifieLe",
-          "modifiePar",
-          "liens",
-          "commentaires",
-          "piecesJointes",
-          "corps"
-        ],
-        "additionalProperties": false
       },
       "S_2587392665f4": {
         "type": "string",
@@ -67195,6 +67925,91 @@
         ],
         "additionalProperties": false
       },
+      "S_2a0e80296f82": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "global": {
+                "$ref": "#/components/schemas/S_52430ca6d7b8"
+              },
+              "portefeuilles": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/components/schemas/S_41bdc14b81a8"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "interne": {
+                      "$ref": "#/components/schemas/S_8b1360273fe9"
+                    },
+                    "externe": {
+                      "$ref": "#/components/schemas/S_8b1360273fe9"
+                    }
+                  },
+                  "required": [
+                    "interne",
+                    "externe"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "equipes": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/components/schemas/S_41bdc14b81a8"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "interne": {
+                      "$ref": "#/components/schemas/S_8b1360273fe9"
+                    },
+                    "externe": {
+                      "$ref": "#/components/schemas/S_8b1360273fe9"
+                    },
+                    "portefeuille": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_41bdc14b81a8"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "interne",
+                    "externe",
+                    "portefeuille"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "le": {
+                "$ref": "#/components/schemas/S_abcbb1ad9e30"
+              },
+              "raison": {
+                "$ref": "#/components/schemas/S_589d8957da0a"
+              }
+            },
+            "required": [
+              "global",
+              "portefeuilles",
+              "equipes",
+              "le",
+              "raison"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_2a3ccfaea5be": {
         "type": "string",
         "pattern": "^CAP-\\d{2,}$"
@@ -67307,6 +68122,30 @@
           "montant",
           "nature",
           "source"
+        ],
+        "additionalProperties": false
+      },
+      "S_2bfe14113000a9dd": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_ffd0ea44241777bc"
+        },
+        "required": [
+          "tj",
+          "tjOrigine",
+          "tjTransverse",
+          "joursProductifsTrimestre",
+          "accompagnementPct",
+          "composition",
+          "partsExercice",
+          "tableau",
+          "chargeInterne",
+          "transverses",
+          "transversesAffichees",
+          "totalTransverses",
+          "phasage",
+          "chargeExercice",
+          "droits"
         ],
         "additionalProperties": false
       },
@@ -68074,13 +68913,10 @@
           }
         ]
       },
-      "S_329257f9b19e": {
-        "default": [],
-        "maxItems": 100,
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_d7899d6f41e7"
-        }
+      "S_329db12bd554": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 99999
       },
       "S_32ee5642bcd95e84": {
         "type": "object",
@@ -69553,57 +70389,6 @@
           }
         }
       },
-      "S_3aeda211c2dd": {
-        "type": "object",
-        "properties": {
-          "periode": {
-            "type": "string",
-            "enum": [
-              "annuelle",
-              "t1",
-              "t2",
-              "t3",
-              "t4",
-              "s1",
-              "s2"
-            ]
-          },
-          "portefeuilles": {
-            "default": [],
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/S_41bdc14b81a8"
-            }
-          },
-          "etat": {
-            "default": "en_cours",
-            "type": "string",
-            "enum": [
-              "en_cours",
-              "cloturee"
-            ]
-          },
-          "cloture": {
-            "default": null,
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_85e9b78e41dbbccc"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "periode",
-          "portefeuilles",
-          "etat",
-          "cloture"
-        ],
-        "additionalProperties": false
-      },
       "S_3b90958dbe58": {
         "type": "object",
         "properties": {
@@ -69838,6 +70623,49 @@
           "revue"
         ],
         "additionalProperties": false
+      },
+      "S_3c59e597b54c702b": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_62c815fbd8104253"
+          },
+          {
+            "$ref": "#/components/schemas/S_9b0f29f284364b17"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
+          }
+        ]
       },
       "S_3d0215dd0b7c": {
         "type": "string",
@@ -70157,9 +70985,139 @@
           "additionalProperties": false
         }
       },
+      "S_3f79f2b930d7": {
+        "type": "object",
+        "properties": {
+          "portefeuille": {
+            "$ref": "#/components/schemas/S_41bdc14b81a8"
+          },
+          "enveloppe": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_b17121fbea07"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enveloppeLignes": {
+            "default": [],
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_74f7a498d4ac"
+            }
+          }
+        },
+        "required": [
+          "portefeuille",
+          "enveloppe",
+          "enveloppeLignes"
+        ],
+        "additionalProperties": false
+      },
+      "S_3fb204b5b5d282bc": {
+        "id": {
+          "$ref": "#/components/schemas/S_8229086f70e4"
+        },
+        "type": {
+          "$ref": "#/components/schemas/S_d64a07f857a0"
+        },
+        "statut": {
+          "$ref": "#/components/schemas/S_f6f16ebe0da7"
+        },
+        "annee": {
+          "$ref": "#/components/schemas/S_9f5154651a47"
+        },
+        "debutMois": {
+          "$ref": "#/components/schemas/S_bfabbe7d8819"
+        },
+        "enveloppe": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "enveloppeLignes": {
+          "$ref": "#/components/schemas/S_134a4eb3188a"
+        },
+        "ventilation": {
+          "$ref": "#/components/schemas/S_56a9e079d9b4"
+        },
+        "fraisStructure": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "runExistant": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "tjmFige": {
+          "$ref": "#/components/schemas/S_b7e4c2ae4f27"
+        },
+        "joursProductifsEtpAn": {
+          "$ref": "#/components/schemas/S_6166b60d402a"
+        },
+        "accompagnementExternePct": {
+          "$ref": "#/components/schemas/S_e75ddd92e14b"
+        },
+        "plafondMonteeChargePct": {
+          "$ref": "#/components/schemas/S_8a3410dd57a2"
+        },
+        "coutIntegrationEtpJours": {
+          "$ref": "#/components/schemas/S_648f9f4c83fc"
+        },
+        "portefeuilles": {
+          "$ref": "#/components/schemas/S_e299897500ef"
+        },
+        "transverses": {
+          "$ref": "#/components/schemas/S_004983fbf06a"
+        },
+        "reprise": {
+          "$ref": "#/components/schemas/S_2363f49cbb45"
+        },
+        "campagnes": {
+          "$ref": "#/components/schemas/S_6f67e358da52"
+        },
+        "titre": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "tags": {
+          "$ref": "#/components/schemas/S_0fd6b4d42abc"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modifieLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "modifiePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "liens": {
+          "$ref": "#/components/schemas/S_395d185b0b7c"
+        },
+        "commentaires": {
+          "$ref": "#/components/schemas/S_4f430312216b"
+        },
+        "piecesJointes": {
+          "$ref": "#/components/schemas/S_d5ce7dff64ae"
+        },
+        "corps": {
+          "$ref": "#/components/schemas/S_3050a3ff1123"
+        }
+      },
       "S_3fc65174e4f6": {
         "type": "string",
         "maxLength": 2000
+      },
+      "S_3fd0bad7e8bb": {
+        "default": [],
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_4546014a32f2"
+        }
       },
       "S_40c37bb640254005": {
         "type": "object",
@@ -70321,50 +71279,6 @@
             }
           ]
         }
-      },
-      "S_44050a294cc958b0": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_62c815fbd8104253"
-          },
-          {
-            "$ref": "#/components/schemas/S_9b0f29f284364b17"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_9cebbccd38cf0da6"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
       },
       "S_445fd0edef116980": {
         "qualifiePar": {
@@ -70561,6 +71475,13 @@
         ],
         "additionalProperties": false
       },
+      "S_453e5f3c727a66da": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_edfe38553897a49f"
+        }
+      },
       "S_45434966442b": {
         "default": null,
         "anyOf": [
@@ -70580,6 +71501,39 @@
             "type": "null"
           }
         ]
+      },
+      "S_4546014a32f2": {
+        "type": "object",
+        "properties": {
+          "portefeuille": {
+            "$ref": "#/components/schemas/S_41bdc14b81a8"
+          },
+          "enveloppe": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_b17121fbea07"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enveloppeLignes": {
+            "default": [],
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_3d9f26efac9c"
+            }
+          }
+        },
+        "required": [
+          "portefeuille",
+          "enveloppe",
+          "enveloppeLignes"
+        ],
+        "additionalProperties": false
       },
       "S_45dea391d350": {
         "type": "object",
@@ -70684,29 +71638,6 @@
           "genre",
           "segment",
           "consigne"
-        ],
-        "additionalProperties": false
-      },
-      "S_47dfea12401e6257": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_0614ba82af786299"
-        },
-        "required": [
-          "tj",
-          "tjTransverse",
-          "joursProductifsTrimestre",
-          "accompagnementPct",
-          "composition",
-          "partsExercice",
-          "tableau",
-          "chargeInterne",
-          "transverses",
-          "transversesAffichees",
-          "totalTransverses",
-          "phasage",
-          "chargeExercice",
-          "droits"
         ],
         "additionalProperties": false
       },
@@ -71824,6 +72755,22 @@
           }
         ]
       },
+      "S_519c3dc26122": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_2197bc86b3b50902"
+        },
+        "required": [
+          "le",
+          "par",
+          "snapshot",
+          "projection",
+          "decision",
+          "seance",
+          "bilan"
+        ],
+        "additionalProperties": false
+      },
       "S_51a56fd99d3f": {
         "type": "object",
         "properties": {
@@ -71837,6 +72784,31 @@
         "required": [
           "cle",
           "nom"
+        ],
+        "additionalProperties": false
+      },
+      "S_52430ca6d7b8": {
+        "type": "object",
+        "properties": {
+          "interne": {
+            "default": 700,
+            "$ref": "#/components/schemas/S_329db12bd554"
+          },
+          "externe": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_329db12bd554"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "interne",
+          "externe"
         ],
         "additionalProperties": false
       },
@@ -72532,6 +73504,13 @@
         "type": "string",
         "maxLength": 64
       },
+      "S_589d8957da0a": {
+        "type": "string",
+        "enum": [
+          "cloture",
+          "conversion"
+        ]
+      },
       "S_5949010905e5": {
         "oneOf": [
           {
@@ -73158,10 +74137,6 @@
         ],
         "additionalProperties": false
       },
-      "S_5d77a92a5946": {
-        "default": 700,
-        "$ref": "#/components/schemas/S_7716cb81f944"
-      },
       "S_5e453154e883": {
         "default": null,
         "anyOf": [
@@ -73442,6 +74417,89 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 9007199254740991
+      },
+      "S_60932ca39e50e31e": {
+        "depuis": {
+          "$ref": "#/components/schemas/S_8229086f70e4"
+        },
+        "suivant": {
+          "$ref": "#/components/schemas/S_8229086f70e4"
+        },
+        "annee": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2200
+        },
+        "etat": {
+          "type": "string",
+          "enum": [
+            "a_ouvrir",
+            "deja_ouvert",
+            "suivant_existant"
+          ]
+        },
+        "parametres": {
+          "$ref": "#/components/schemas/S_ba77682bd4044ce9"
+        },
+        "run": {
+          "$ref": "#/components/schemas/S_2e5953dbba095148"
+        },
+        "engagesReconduits": {
+          "$ref": "#/components/schemas/S_f61e332398ad6873"
+        },
+        "projetes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "initiative": {
+                "$ref": "#/components/schemas/S_661bc83fad32"
+              },
+              "titre": {
+                "type": "string"
+              },
+              "resteAFaire": {
+                "$ref": "#/components/schemas/S_b17121fbea07"
+              }
+            },
+            "required": [
+              "initiative",
+              "titre",
+              "resteAFaire"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "nonRetenues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "initiative": {
+                "$ref": "#/components/schemas/S_661bc83fad32"
+              },
+              "titre": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "initiative",
+              "titre"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "alertes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "enveloppes_a_saisir",
+              "a_placer_restantes",
+              "snapshot_cloture_existant"
+            ]
+          }
+        }
       },
       "S_61092ba2d905": {
         "type": "object",
@@ -73738,57 +74796,6 @@
           "proposee",
           "options",
           "assistant"
-        ],
-        "additionalProperties": false
-      },
-      "S_63aabc156160": {
-        "type": "object",
-        "properties": {
-          "periode": {
-            "type": "string",
-            "enum": [
-              "annuelle",
-              "t1",
-              "t2",
-              "t3",
-              "t4",
-              "s1",
-              "s2"
-            ]
-          },
-          "portefeuilles": {
-            "default": [],
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/S_41bdc14b81a8"
-            }
-          },
-          "etat": {
-            "default": "en_cours",
-            "type": "string",
-            "enum": [
-              "en_cours",
-              "cloturee"
-            ]
-          },
-          "cloture": {
-            "default": null,
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_1c362ebcbbb2"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "periode",
-          "portefeuilles",
-          "etat",
-          "cloture"
         ],
         "additionalProperties": false
       },
@@ -74370,6 +75377,14 @@
           }
         ]
       },
+      "S_685f93636da7": {
+        "default": [],
+        "maxItems": 7,
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_f68af1216893"
+        }
+      },
       "S_6904745f3432d666": {
         "type": "object",
         "properties": {
@@ -74873,6 +75888,44 @@
           "jalon"
         ]
       },
+      "S_6f67e358da52": {
+        "default": [],
+        "maxItems": 7,
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_13875f6a92ef"
+        }
+      },
+      "S_70a03ac44c5c": {
+        "type": "object",
+        "properties": {
+          "interne": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_329db12bd554"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "externe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_329db12bd554"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "interne",
+          "externe"
+        ],
+        "additionalProperties": false
+      },
       "S_70bb4371963e": {
         "default": [],
         "maxItems": 20,
@@ -74899,43 +75952,6 @@
       "S_723ccc12f754": {
         "type": "string",
         "pattern": "^ENJ-\\d{2,}$"
-      },
-      "S_7263f0b73d92eef3": {
-        "le": {
-          "$ref": "#/components/schemas/S_0c5e51a1cee0f93e"
-        },
-        "par": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "snapshot": {
-          "$ref": "#/components/schemas/S_be87818ad014"
-        },
-        "projection": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_be87818ad014"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "decision": {
-          "$ref": "#/components/schemas/S_bd5653df07a8"
-        },
-        "seance": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_8c32917c1c8d"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "bilan": {
-          "$ref": "#/components/schemas/S_848d9cc1caaca3dc"
-        }
       },
       "S_73298a1ad9af": {
         "default": null,
@@ -75412,11 +76428,6 @@
           ]
         }
       },
-      "S_7716cb81f944": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 100000
-      },
       "S_77715c86ad8e": {
         "type": "object",
         "properties": {
@@ -75693,14 +76704,6 @@
           "corps"
         ],
         "additionalProperties": false
-      },
-      "S_7e8268f6a2be": {
-        "default": [],
-        "maxItems": 7,
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_3aeda211c2dd"
-        }
       },
       "S_7e885c44c8f2": {
         "type": "object",
@@ -76398,6 +77401,44 @@
           "$ref": "#/components/schemas/S_30db1d84dd1ea9a5"
         }
       },
+      "S_847cd4e63b7c950b": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_951f474dbedaa647"
+        },
+        "required": [
+          "id",
+          "type",
+          "statut",
+          "annee",
+          "debutMois",
+          "enveloppe",
+          "enveloppeLignes",
+          "ventilation",
+          "fraisStructure",
+          "runExistant",
+          "tjmFige",
+          "joursProductifsEtpAn",
+          "accompagnementExternePct",
+          "plafondMonteeChargePct",
+          "coutIntegrationEtpJours",
+          "portefeuilles",
+          "transverses",
+          "reprise",
+          "campagnes",
+          "titre",
+          "tags",
+          "creeLe",
+          "creePar",
+          "modifieLe",
+          "modifiePar",
+          "liens",
+          "commentaires",
+          "piecesJointes",
+          "corps"
+        ],
+        "additionalProperties": false
+      },
       "S_847d6e20aaed": {
         "default": [],
         "maxItems": 100,
@@ -76442,95 +77483,6 @@
           "titre"
         ],
         "additionalProperties": false
-      },
-      "S_84a3f54d0e43049a": {
-        "id": {
-          "$ref": "#/components/schemas/S_8229086f70e4"
-        },
-        "type": {
-          "$ref": "#/components/schemas/S_d64a07f857a0"
-        },
-        "statut": {
-          "$ref": "#/components/schemas/S_f6f16ebe0da7"
-        },
-        "annee": {
-          "$ref": "#/components/schemas/S_9f5154651a47"
-        },
-        "debutMois": {
-          "$ref": "#/components/schemas/S_bfabbe7d8819"
-        },
-        "enveloppe": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "enveloppeLignes": {
-          "$ref": "#/components/schemas/S_5e523ec67cef"
-        },
-        "ventilation": {
-          "$ref": "#/components/schemas/S_56a9e079d9b4"
-        },
-        "fraisStructure": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "runExistant": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "tjInterne": {
-          "$ref": "#/components/schemas/S_5d77a92a5946"
-        },
-        "joursProductifsEtpAn": {
-          "$ref": "#/components/schemas/S_6166b60d402a"
-        },
-        "accompagnementExternePct": {
-          "$ref": "#/components/schemas/S_e75ddd92e14b"
-        },
-        "plafondMonteeChargePct": {
-          "$ref": "#/components/schemas/S_8a3410dd57a2"
-        },
-        "coutIntegrationEtpJours": {
-          "$ref": "#/components/schemas/S_648f9f4c83fc"
-        },
-        "portefeuilles": {
-          "$ref": "#/components/schemas/S_329257f9b19e"
-        },
-        "transverses": {
-          "$ref": "#/components/schemas/S_004983fbf06a"
-        },
-        "reprise": {
-          "$ref": "#/components/schemas/S_77ca91195410"
-        },
-        "campagnes": {
-          "$ref": "#/components/schemas/S_7e8268f6a2be"
-        },
-        "titre": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "tags": {
-          "$ref": "#/components/schemas/S_0fd6b4d42abc"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modifieLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "modifiePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "liens": {
-          "$ref": "#/components/schemas/S_4388edc780bd"
-        },
-        "commentaires": {
-          "$ref": "#/components/schemas/S_4f430312216b"
-        },
-        "piecesJointes": {
-          "$ref": "#/components/schemas/S_ba68356bded3"
-        },
-        "corps": {
-          "$ref": "#/components/schemas/S_3050a3ff1123"
-        }
       },
       "S_857af9655bf3": {
         "default": null,
@@ -76627,22 +77579,6 @@
           "revision",
           "derniereVersion",
           "fluxAbsents"
-        ],
-        "additionalProperties": false
-      },
-      "S_85e9b78e41dbbccc": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_7263f0b73d92eef3"
-        },
-        "required": [
-          "le",
-          "par",
-          "snapshot",
-          "projection",
-          "decision",
-          "seance",
-          "bilan"
         ],
         "additionalProperties": false
       },
@@ -76933,44 +77869,6 @@
         ],
         "additionalProperties": false
       },
-      "S_89cd0519e8b61039": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_abfd3822e2ec4abc"
-        },
-        "required": [
-          "id",
-          "type",
-          "statut",
-          "annee",
-          "debutMois",
-          "enveloppe",
-          "enveloppeLignes",
-          "ventilation",
-          "fraisStructure",
-          "runExistant",
-          "tjInterne",
-          "joursProductifsEtpAn",
-          "accompagnementExternePct",
-          "plafondMonteeChargePct",
-          "coutIntegrationEtpJours",
-          "portefeuilles",
-          "transverses",
-          "reprise",
-          "campagnes",
-          "titre",
-          "tags",
-          "creeLe",
-          "creePar",
-          "modifieLe",
-          "modifiePar",
-          "liens",
-          "commentaires",
-          "piecesJointes",
-          "corps"
-        ],
-        "additionalProperties": false
-      },
       "S_89ce1c4c7166": {
         "default": [],
         "maxItems": 20,
@@ -77144,6 +78042,16 @@
           "modifications"
         ],
         "additionalProperties": false
+      },
+      "S_8b1360273fe9": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_329db12bd554"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "S_8bf1d9f645f895d0": {
         "anyOf": [
@@ -78754,6 +79662,22 @@
           ]
         }
       },
+      "S_92051267ff5b6604": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_2197bc86b3b50902"
+        },
+        "required": [
+          "le",
+          "par",
+          "snapshot",
+          "projection",
+          "decision",
+          "seance",
+          "bilan"
+        ],
+        "additionalProperties": false
+      },
       "S_9205d1463a0e": {
         "type": "string",
         "enum": [
@@ -78909,14 +79833,6 @@
           "contournements"
         ]
       },
-      "S_93abf9167e0f": {
-        "default": [],
-        "maxItems": 100,
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_d7361502d38e"
-        }
-      },
       "S_93b16975eb4a": {
         "type": "integer",
         "minimum": 1,
@@ -79014,6 +79930,95 @@
           }
         ]
       },
+      "S_951f474dbedaa647": {
+        "id": {
+          "$ref": "#/components/schemas/S_8229086f70e4"
+        },
+        "type": {
+          "$ref": "#/components/schemas/S_d64a07f857a0"
+        },
+        "statut": {
+          "$ref": "#/components/schemas/S_f6f16ebe0da7"
+        },
+        "annee": {
+          "$ref": "#/components/schemas/S_9f5154651a47"
+        },
+        "debutMois": {
+          "$ref": "#/components/schemas/S_bfabbe7d8819"
+        },
+        "enveloppe": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "enveloppeLignes": {
+          "$ref": "#/components/schemas/S_134a4eb3188a"
+        },
+        "ventilation": {
+          "$ref": "#/components/schemas/S_56a9e079d9b4"
+        },
+        "fraisStructure": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "runExistant": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "tjmFige": {
+          "$ref": "#/components/schemas/S_b7e4c2ae4f27"
+        },
+        "joursProductifsEtpAn": {
+          "$ref": "#/components/schemas/S_6166b60d402a"
+        },
+        "accompagnementExternePct": {
+          "$ref": "#/components/schemas/S_e75ddd92e14b"
+        },
+        "plafondMonteeChargePct": {
+          "$ref": "#/components/schemas/S_8a3410dd57a2"
+        },
+        "coutIntegrationEtpJours": {
+          "$ref": "#/components/schemas/S_648f9f4c83fc"
+        },
+        "portefeuilles": {
+          "$ref": "#/components/schemas/S_e299897500ef"
+        },
+        "transverses": {
+          "$ref": "#/components/schemas/S_004983fbf06a"
+        },
+        "reprise": {
+          "$ref": "#/components/schemas/S_2363f49cbb45"
+        },
+        "campagnes": {
+          "$ref": "#/components/schemas/S_685f93636da7"
+        },
+        "titre": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "tags": {
+          "$ref": "#/components/schemas/S_0fd6b4d42abc"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modifieLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "modifiePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "liens": {
+          "$ref": "#/components/schemas/S_395d185b0b7c"
+        },
+        "commentaires": {
+          "$ref": "#/components/schemas/S_4f430312216b"
+        },
+        "piecesJointes": {
+          "$ref": "#/components/schemas/S_d5ce7dff64ae"
+        },
+        "corps": {
+          "$ref": "#/components/schemas/S_3050a3ff1123"
+        }
+      },
       "S_95498c221dfe": {
         "anyOf": [
           {
@@ -79092,6 +80097,95 @@
           "cible"
         ],
         "additionalProperties": false
+      },
+      "S_9622a04f85ca2430": {
+        "id": {
+          "$ref": "#/components/schemas/S_8229086f70e4"
+        },
+        "type": {
+          "$ref": "#/components/schemas/S_d64a07f857a0"
+        },
+        "statut": {
+          "$ref": "#/components/schemas/S_f6f16ebe0da7"
+        },
+        "annee": {
+          "$ref": "#/components/schemas/S_9f5154651a47"
+        },
+        "debutMois": {
+          "$ref": "#/components/schemas/S_bfabbe7d8819"
+        },
+        "enveloppe": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "enveloppeLignes": {
+          "$ref": "#/components/schemas/S_5e523ec67cef"
+        },
+        "ventilation": {
+          "$ref": "#/components/schemas/S_56a9e079d9b4"
+        },
+        "fraisStructure": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "runExistant": {
+          "$ref": "#/components/schemas/S_950730db8825"
+        },
+        "tjmFige": {
+          "$ref": "#/components/schemas/S_b7e4c2ae4f27"
+        },
+        "joursProductifsEtpAn": {
+          "$ref": "#/components/schemas/S_6166b60d402a"
+        },
+        "accompagnementExternePct": {
+          "$ref": "#/components/schemas/S_e75ddd92e14b"
+        },
+        "plafondMonteeChargePct": {
+          "$ref": "#/components/schemas/S_8a3410dd57a2"
+        },
+        "coutIntegrationEtpJours": {
+          "$ref": "#/components/schemas/S_648f9f4c83fc"
+        },
+        "portefeuilles": {
+          "$ref": "#/components/schemas/S_3fd0bad7e8bb"
+        },
+        "transverses": {
+          "$ref": "#/components/schemas/S_004983fbf06a"
+        },
+        "reprise": {
+          "$ref": "#/components/schemas/S_77ca91195410"
+        },
+        "campagnes": {
+          "$ref": "#/components/schemas/S_685f93636da7"
+        },
+        "titre": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "tags": {
+          "$ref": "#/components/schemas/S_0fd6b4d42abc"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modifieLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "modifiePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "liens": {
+          "$ref": "#/components/schemas/S_4388edc780bd"
+        },
+        "commentaires": {
+          "$ref": "#/components/schemas/S_4f430312216b"
+        },
+        "piecesJointes": {
+          "$ref": "#/components/schemas/S_ba68356bded3"
+        },
+        "corps": {
+          "$ref": "#/components/schemas/S_3050a3ff1123"
+        }
       },
       "S_964e90867e20": {
         "type": "object",
@@ -79616,133 +80710,6 @@
           }
         ]
       },
-      "S_9ce5e7895def75fa": {
-        "id": {
-          "$ref": "#/components/schemas/S_8229086f70e4"
-        },
-        "type": {
-          "$ref": "#/components/schemas/S_d64a07f857a0"
-        },
-        "statut": {
-          "$ref": "#/components/schemas/S_f6f16ebe0da7"
-        },
-        "annee": {
-          "$ref": "#/components/schemas/S_9f5154651a47"
-        },
-        "debutMois": {
-          "$ref": "#/components/schemas/S_bfabbe7d8819"
-        },
-        "enveloppe": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "enveloppeLignes": {
-          "$ref": "#/components/schemas/S_134a4eb3188a"
-        },
-        "ventilation": {
-          "$ref": "#/components/schemas/S_56a9e079d9b4"
-        },
-        "fraisStructure": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "runExistant": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "tjInterne": {
-          "$ref": "#/components/schemas/S_5d77a92a5946"
-        },
-        "joursProductifsEtpAn": {
-          "$ref": "#/components/schemas/S_6166b60d402a"
-        },
-        "accompagnementExternePct": {
-          "$ref": "#/components/schemas/S_e75ddd92e14b"
-        },
-        "plafondMonteeChargePct": {
-          "$ref": "#/components/schemas/S_8a3410dd57a2"
-        },
-        "coutIntegrationEtpJours": {
-          "$ref": "#/components/schemas/S_648f9f4c83fc"
-        },
-        "portefeuilles": {
-          "$ref": "#/components/schemas/S_93abf9167e0f"
-        },
-        "transverses": {
-          "$ref": "#/components/schemas/S_004983fbf06a"
-        },
-        "reprise": {
-          "$ref": "#/components/schemas/S_2363f49cbb45"
-        },
-        "campagnes": {
-          "$ref": "#/components/schemas/S_7e8268f6a2be"
-        },
-        "titre": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "tags": {
-          "$ref": "#/components/schemas/S_0fd6b4d42abc"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modifieLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "modifiePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "liens": {
-          "$ref": "#/components/schemas/S_395d185b0b7c"
-        },
-        "commentaires": {
-          "$ref": "#/components/schemas/S_4f430312216b"
-        },
-        "piecesJointes": {
-          "$ref": "#/components/schemas/S_d5ce7dff64ae"
-        },
-        "corps": {
-          "$ref": "#/components/schemas/S_3050a3ff1123"
-        }
-      },
-      "S_9cebbccd38cf0da6": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_84a3f54d0e43049a"
-        },
-        "required": [
-          "id",
-          "type",
-          "statut",
-          "annee",
-          "debutMois",
-          "enveloppe",
-          "enveloppeLignes",
-          "ventilation",
-          "fraisStructure",
-          "runExistant",
-          "tjInterne",
-          "joursProductifsEtpAn",
-          "accompagnementExternePct",
-          "plafondMonteeChargePct",
-          "coutIntegrationEtpJours",
-          "portefeuilles",
-          "transverses",
-          "reprise",
-          "campagnes",
-          "titre",
-          "tags",
-          "creeLe",
-          "creePar",
-          "modifieLe",
-          "modifiePar",
-          "liens",
-          "commentaires",
-          "piecesJointes",
-          "corps"
-        ],
-        "additionalProperties": false
-      },
       "S_9d09bd523bb0": {
         "type": "object",
         "properties": {
@@ -79880,6 +80847,101 @@
         "type": "integer",
         "minimum": 2000,
         "maximum": 2200
+      },
+      "S_a00de4cc274dd2f4": {
+        "debutMois": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 4
+            },
+            {
+              "type": "number",
+              "const": 7
+            },
+            {
+              "type": "number",
+              "const": 10
+            }
+          ]
+        },
+        "fraisStructure": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_b17121fbea07"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "joursProductifsEtpAn": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "accompagnementExternePct": {
+          "$ref": "#/components/schemas/S_29794a15e461"
+        },
+        "plafondMonteeChargePct": {
+          "$ref": "#/components/schemas/S_29794a15e461"
+        },
+        "coutIntegrationEtpJours": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "portefeuilles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/S_41bdc14b81a8"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "transverses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/S_41bdc14b81a8"
+              },
+              "pourcentage": {
+                "$ref": "#/components/schemas/S_29794a15e461"
+              },
+              "capaciteEtp": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "pourcentage",
+              "capaciteEtp"
+            ],
+            "additionalProperties": false
+          }
+        }
       },
       "S_a149bb6b74e8": {
         "type": "string",
@@ -80034,186 +81096,6 @@
         ],
         "additionalProperties": false
       },
-      "S_a3ec7785d3111292": {
-        "code": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,39}$"
-        },
-        "libelle": {
-          "type": "string"
-        },
-        "exercice": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^EXE-\\d{4}$"
-                },
-                "titre": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "titre"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "unite": {
-          "type": "string",
-          "const": "EUR"
-        },
-        "budget": {
-          "type": "string",
-          "enum": [
-            "ok",
-            "non_autorise",
-            "sans_exercice",
-            "hors_exercice"
-          ]
-        },
-        "enveloppe": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "arbitre": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "engage": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "projete": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "atterrissage": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "etat": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "dedans",
-                "depasse",
-                "sans_enveloppe"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "etatLibelle": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "reste": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "depassement": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "equipes": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "nombre": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "coutAnnuel": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "ecart": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "trimestre": {
-                  "type": "string"
-                },
-                "ecartTrimestre": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "nombre",
-                "coutAnnuel",
-                "ecart",
-                "trimestre",
-                "ecartTrimestre"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "initiatives": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "statut": {
-                "type": "string"
-              },
-              "libelle": {
-                "type": "string"
-              },
-              "nombre": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "statut",
-              "libelle",
-              "nombre"
-            ],
-            "additionalProperties": false
-          }
-        }
-      },
       "S_a42299fdc5ef": {
         "type": "integer",
         "minimum": 1,
@@ -80231,6 +81113,20 @@
           "champ",
           "avant",
           "apres"
+        ],
+        "additionalProperties": false
+      },
+      "S_a4824351e5463ec7": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_1f3cf1139806925f"
+        },
+        "required": [
+          "campagne",
+          "dejaCloturee",
+          "cloture",
+          "exercice"
         ],
         "additionalProperties": false
       },
@@ -80843,28 +81739,6 @@
         ],
         "additionalProperties": false
       },
-      "S_a939961b7e488b5f": {
-        "campagne": {
-          "type": "string",
-          "pattern": "^EXE-\\d{4}-(?:A|T[1-4]|S[12])$"
-        },
-        "dejaCloturee": {
-          "type": "boolean"
-        },
-        "cloture": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_1c362ebcbbb2"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "exercice": {
-          "$ref": "#/components/schemas/S_89cd0519e8b61039"
-        }
-      },
       "S_a9ef574443115ba3": {
         "largeur": {
           "type": "integer",
@@ -81027,94 +81901,26 @@
         "format": "date-time",
         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
       },
-      "S_abfd3822e2ec4abc": {
-        "id": {
-          "$ref": "#/components/schemas/S_8229086f70e4"
+      "S_abf6015bb467": {
+        "type": "object",
+        "properties": {
+          "valeur": {
+            "$ref": "#/components/schemas/S_329db12bd554"
+          },
+          "origine": {
+            "type": "string",
+            "enum": [
+              "equipe",
+              "portefeuille",
+              "global"
+            ]
+          }
         },
-        "type": {
-          "$ref": "#/components/schemas/S_d64a07f857a0"
-        },
-        "statut": {
-          "$ref": "#/components/schemas/S_f6f16ebe0da7"
-        },
-        "annee": {
-          "$ref": "#/components/schemas/S_9f5154651a47"
-        },
-        "debutMois": {
-          "$ref": "#/components/schemas/S_bfabbe7d8819"
-        },
-        "enveloppe": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "enveloppeLignes": {
-          "$ref": "#/components/schemas/S_134a4eb3188a"
-        },
-        "ventilation": {
-          "$ref": "#/components/schemas/S_56a9e079d9b4"
-        },
-        "fraisStructure": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "runExistant": {
-          "$ref": "#/components/schemas/S_950730db8825"
-        },
-        "tjInterne": {
-          "$ref": "#/components/schemas/S_5d77a92a5946"
-        },
-        "joursProductifsEtpAn": {
-          "$ref": "#/components/schemas/S_6166b60d402a"
-        },
-        "accompagnementExternePct": {
-          "$ref": "#/components/schemas/S_e75ddd92e14b"
-        },
-        "plafondMonteeChargePct": {
-          "$ref": "#/components/schemas/S_8a3410dd57a2"
-        },
-        "coutIntegrationEtpJours": {
-          "$ref": "#/components/schemas/S_648f9f4c83fc"
-        },
-        "portefeuilles": {
-          "$ref": "#/components/schemas/S_93abf9167e0f"
-        },
-        "transverses": {
-          "$ref": "#/components/schemas/S_004983fbf06a"
-        },
-        "reprise": {
-          "$ref": "#/components/schemas/S_2363f49cbb45"
-        },
-        "campagnes": {
-          "$ref": "#/components/schemas/S_156b2e978f9f"
-        },
-        "titre": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "tags": {
-          "$ref": "#/components/schemas/S_0fd6b4d42abc"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modifieLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "modifiePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "liens": {
-          "$ref": "#/components/schemas/S_395d185b0b7c"
-        },
-        "commentaires": {
-          "$ref": "#/components/schemas/S_4f430312216b"
-        },
-        "piecesJointes": {
-          "$ref": "#/components/schemas/S_d5ce7dff64ae"
-        },
-        "corps": {
-          "$ref": "#/components/schemas/S_3050a3ff1123"
-        }
+        "required": [
+          "valeur",
+          "origine"
+        ],
+        "additionalProperties": false
       },
       "S_ac4e3bebe76c": {
         "type": "object",
@@ -81802,89 +82608,6 @@
         "type": "string",
         "const": "decision"
       },
-      "S_b0404c5b4a1601b9": {
-        "depuis": {
-          "$ref": "#/components/schemas/S_8229086f70e4"
-        },
-        "suivant": {
-          "$ref": "#/components/schemas/S_8229086f70e4"
-        },
-        "annee": {
-          "type": "integer",
-          "minimum": 2000,
-          "maximum": 2200
-        },
-        "etat": {
-          "type": "string",
-          "enum": [
-            "a_ouvrir",
-            "deja_ouvert",
-            "suivant_existant"
-          ]
-        },
-        "parametres": {
-          "$ref": "#/components/schemas/S_15a3009286c95e1b"
-        },
-        "run": {
-          "$ref": "#/components/schemas/S_2e5953dbba095148"
-        },
-        "engagesReconduits": {
-          "$ref": "#/components/schemas/S_f61e332398ad6873"
-        },
-        "projetes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "initiative": {
-                "$ref": "#/components/schemas/S_661bc83fad32"
-              },
-              "titre": {
-                "type": "string"
-              },
-              "resteAFaire": {
-                "$ref": "#/components/schemas/S_b17121fbea07"
-              }
-            },
-            "required": [
-              "initiative",
-              "titre",
-              "resteAFaire"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "nonRetenues": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "initiative": {
-                "$ref": "#/components/schemas/S_661bc83fad32"
-              },
-              "titre": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "initiative",
-              "titre"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "alertes": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "enveloppes_a_saisir",
-              "a_placer_restantes",
-              "snapshot_cloture_existant"
-            ]
-          }
-        }
-      },
       "S_b07d30bac9b2": {
         "type": "string",
         "enum": [
@@ -82182,6 +82905,24 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 1000000000000
+      },
+      "S_b182cfcde0b8aab4": {
+        "initiative": {
+          "$ref": "#/components/schemas/S_3c59e597b54c702b"
+        },
+        "cycle": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
       },
       "S_b2153f46bd14": {
         "type": "object",
@@ -83009,6 +83750,303 @@
           }
         ]
       },
+      "S_b7e4c2ae4f27": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "global": {
+                "type": "object",
+                "properties": {
+                  "interne": {
+                    "default": 700,
+                    "$ref": "#/components/schemas/S_329db12bd554"
+                  },
+                  "externe": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/S_329db12bd554"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "interne",
+                  "externe"
+                ],
+                "additionalProperties": false
+              },
+              "portefeuilles": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/components/schemas/S_41bdc14b81a8"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "interne": {
+                      "$ref": "#/components/schemas/S_8b1360273fe9"
+                    },
+                    "externe": {
+                      "$ref": "#/components/schemas/S_8b1360273fe9"
+                    }
+                  },
+                  "required": [
+                    "interne",
+                    "externe"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "equipes": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/components/schemas/S_41bdc14b81a8"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "interne": {
+                      "$ref": "#/components/schemas/S_8b1360273fe9"
+                    },
+                    "externe": {
+                      "$ref": "#/components/schemas/S_8b1360273fe9"
+                    },
+                    "portefeuille": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/S_41bdc14b81a8"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "interne",
+                    "externe",
+                    "portefeuille"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "le": {
+                "$ref": "#/components/schemas/S_abcbb1ad9e30"
+              },
+              "raison": {
+                "type": "string",
+                "enum": [
+                  "cloture",
+                  "conversion"
+                ]
+              }
+            },
+            "required": [
+              "global",
+              "portefeuilles",
+              "equipes",
+              "le",
+              "raison"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "S_b80aca7f469386fc": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "libelle": {
+          "type": "string"
+        },
+        "exercice": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^EXE-\\d{4}$"
+                },
+                "titre": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "titre"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unite": {
+          "type": "string",
+          "const": "EUR"
+        },
+        "budget": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "non_autorise",
+            "sans_exercice",
+            "hors_exercice"
+          ]
+        },
+        "enveloppe": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "arbitre": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "engage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "projete": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "atterrissage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "etat": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "dedans",
+                "depasse",
+                "sans_enveloppe"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "etatLibelle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reste": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "depassement": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "atterrissageAuDessus": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "equipes": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "coutAnnuel": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "ecart": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "trimestre": {
+                  "type": "string"
+                },
+                "ecartTrimestre": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "nombre",
+                "coutAnnuel",
+                "ecart",
+                "trimestre",
+                "ecartTrimestre"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initiatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "statut": {
+                "type": "string"
+              },
+              "libelle": {
+                "type": "string"
+              },
+              "nombre": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "statut",
+              "libelle",
+              "nombre"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
       "S_b832db60e4a7792e": {
         "anyOf": [
           {
@@ -83125,6 +84163,23 @@
           ],
           "additionalProperties": false
         }
+      },
+      "S_ba77682bd4044ce9": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_a00de4cc274dd2f4"
+        },
+        "required": [
+          "debutMois",
+          "fraisStructure",
+          "joursProductifsEtpAn",
+          "accompagnementExternePct",
+          "plafondMonteeChargePct",
+          "coutIntegrationEtpJours",
+          "portefeuilles",
+          "transverses"
+        ],
+        "additionalProperties": false
       },
       "S_baece42a99af": {
         "default": [],
@@ -83616,6 +84671,44 @@
           "type": "boolean"
         }
       },
+      "S_bed9dfc7996b2185": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_9622a04f85ca2430"
+        },
+        "required": [
+          "id",
+          "type",
+          "statut",
+          "annee",
+          "debutMois",
+          "enveloppe",
+          "enveloppeLignes",
+          "ventilation",
+          "fraisStructure",
+          "runExistant",
+          "tjmFige",
+          "joursProductifsEtpAn",
+          "accompagnementExternePct",
+          "plafondMonteeChargePct",
+          "coutIntegrationEtpJours",
+          "portefeuilles",
+          "transverses",
+          "reprise",
+          "campagnes",
+          "titre",
+          "tags",
+          "creeLe",
+          "creePar",
+          "modifieLe",
+          "modifiePar",
+          "liens",
+          "commentaires",
+          "piecesJointes",
+          "corps"
+        ],
+        "additionalProperties": false
+      },
       "S_bf21a9e8fbc5": {},
       "S_bf2d952887f24075": {
         "action": {
@@ -83780,115 +84873,6 @@
         "type": "integer",
         "minimum": -1000000000000,
         "maximum": 1000000000000
-      },
-      "S_c03e90863cda4f79": {
-        "debutMois": {
-          "anyOf": [
-            {
-              "type": "number",
-              "const": 1
-            },
-            {
-              "type": "number",
-              "const": 4
-            },
-            {
-              "type": "number",
-              "const": 7
-            },
-            {
-              "type": "number",
-              "const": 10
-            }
-          ]
-        },
-        "fraisStructure": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_b17121fbea07"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "tjInterne": {
-          "$ref": "#/components/schemas/S_7716cb81f944"
-        },
-        "joursProductifsEtpAn": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        "accompagnementExternePct": {
-          "$ref": "#/components/schemas/S_29794a15e461"
-        },
-        "plafondMonteeChargePct": {
-          "$ref": "#/components/schemas/S_29794a15e461"
-        },
-        "coutIntegrationEtpJours": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        "portefeuilles": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "$ref": "#/components/schemas/S_41bdc14b81a8"
-              },
-              "tj": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/S_7716cb81f944"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "code",
-              "tj"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "transverses": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "$ref": "#/components/schemas/S_41bdc14b81a8"
-              },
-              "pourcentage": {
-                "$ref": "#/components/schemas/S_29794a15e461"
-              },
-              "capaciteEtp": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100000
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "code",
-              "pourcentage",
-              "capaciteEtp"
-            ],
-            "additionalProperties": false
-          }
-        }
       },
       "S_c07be52c81a85556": {
         "proposition": {
@@ -84518,49 +85502,6 @@
         "type": "number",
         "minimum": 0
       },
-      "S_c69d9a6cd546": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_62c815fbd8104253"
-          },
-          {
-            "$ref": "#/components/schemas/S_9b0f29f284364b17"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_9cebbccd38cf0da6"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
-      },
       "S_c6a91a3caaa4": {
         "type": "object",
         "properties": {
@@ -84664,24 +85605,6 @@
           "couleur"
         ],
         "additionalProperties": false
-      },
-      "S_c814a58679a1f58c": {
-        "initiative": {
-          "$ref": "#/components/schemas/S_ce364272bf07697c"
-        },
-        "cycle": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
       },
       "S_c845a857dbfd": {
         "type": "object",
@@ -85281,49 +86204,6 @@
           "revue"
         ],
         "additionalProperties": false
-      },
-      "S_ce364272bf07697c": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_62c815fbd8104253"
-          },
-          {
-            "$ref": "#/components/schemas/S_9b0f29f284364b17"
-          },
-          {
-            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
-          },
-          {
-            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_9cebbccd38cf0da6"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_2a04c1493f11b475"
-          }
-        ]
       },
       "S_ce8b91b0bcbf": {
         "type": "string",
@@ -86427,96 +87307,6 @@
           "$ref": "#/components/schemas/S_8edfe77a1548182b"
         }
       },
-      "S_d7361502d38e": {
-        "type": "object",
-        "properties": {
-          "portefeuille": {
-            "$ref": "#/components/schemas/S_41bdc14b81a8"
-          },
-          "enveloppe": {
-            "default": null,
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_b17121fbea07"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "enveloppeLignes": {
-            "default": [],
-            "maxItems": 20,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/S_74f7a498d4ac"
-            }
-          },
-          "tj": {
-            "default": null,
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_7716cb81f944"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "portefeuille",
-          "enveloppe",
-          "enveloppeLignes",
-          "tj"
-        ],
-        "additionalProperties": false
-      },
-      "S_d7899d6f41e7": {
-        "type": "object",
-        "properties": {
-          "portefeuille": {
-            "$ref": "#/components/schemas/S_41bdc14b81a8"
-          },
-          "enveloppe": {
-            "default": null,
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_b17121fbea07"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "enveloppeLignes": {
-            "default": [],
-            "maxItems": 20,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/S_3d9f26efac9c"
-            }
-          },
-          "tj": {
-            "default": null,
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_7716cb81f944"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "portefeuille",
-          "enveloppe",
-          "enveloppeLignes",
-          "tj"
-        ],
-        "additionalProperties": false
-      },
       "S_d81d9f0a97db": {
         "type": "object",
         "properties": {
@@ -86873,18 +87663,6 @@
           "debut",
           "fin",
           "abandonnee"
-        ],
-        "additionalProperties": false
-      },
-      "S_dac28b7db1aaf392": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_c814a58679a1f58c"
-        },
-        "required": [
-          "initiative",
-          "cycle"
         ],
         "additionalProperties": false
       },
@@ -88102,6 +88880,14 @@
               "type": "null"
             }
           ]
+        }
+      },
+      "S_e299897500ef": {
+        "default": [],
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_3f79f2b930d7"
         }
       },
       "S_e33b6a57a767": {
@@ -89784,6 +90570,50 @@
         ],
         "additionalProperties": false
       },
+      "S_e9f8146df0561df3": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_62c815fbd8104253"
+          },
+          {
+            "$ref": "#/components/schemas/S_9b0f29f284364b17"
+          },
+          {
+            "$ref": "#/components/schemas/S_0b05acd3c0b07134"
+          },
+          {
+            "$ref": "#/components/schemas/S_c7db0aa8435a9027"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_2a04c1493f11b475"
+          }
+        ]
+      },
       "S_ea3cde5d8def": {
         "type": "object",
         "properties": {
@@ -89893,6 +90723,32 @@
         "type": "string",
         "maxLength": 2000,
         "pattern": "^https:\\/\\/[^\\s\\p{Cc}/?#@:\\\\]+(?::\\d{1,5})?(?:[/?#][^\\s\\p{Cc}]*)?$"
+      },
+      "S_edfe38553897a49f": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_b80aca7f469386fc"
+        },
+        "required": [
+          "code",
+          "libelle",
+          "exercice",
+          "unite",
+          "budget",
+          "enveloppe",
+          "arbitre",
+          "engage",
+          "projete",
+          "atterrissage",
+          "etat",
+          "etatLibelle",
+          "reste",
+          "depassement",
+          "atterrissageAuDessus",
+          "equipes",
+          "initiatives"
+        ],
+        "additionalProperties": false
       },
       "S_eec8a78f55a9": {
         "default": null,
@@ -91152,6 +92008,57 @@
         ],
         "additionalProperties": false
       },
+      "S_f68af1216893": {
+        "type": "object",
+        "properties": {
+          "periode": {
+            "type": "string",
+            "enum": [
+              "annuelle",
+              "t1",
+              "t2",
+              "t3",
+              "t4",
+              "s1",
+              "s2"
+            ]
+          },
+          "portefeuilles": {
+            "default": [],
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_41bdc14b81a8"
+            }
+          },
+          "etat": {
+            "default": "en_cours",
+            "type": "string",
+            "enum": [
+              "en_cours",
+              "cloturee"
+            ]
+          },
+          "cloture": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_92051267ff5b6604"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "periode",
+          "portefeuilles",
+          "etat",
+          "cloture"
+        ],
+        "additionalProperties": false
+      },
       "S_f698da67f32e": {
         "default": null,
         "anyOf": [
@@ -91649,6 +92556,44 @@
             "type": "null"
           }
         ]
+      },
+      "S_fab537e0498081ae": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_3fb204b5b5d282bc"
+        },
+        "required": [
+          "id",
+          "type",
+          "statut",
+          "annee",
+          "debutMois",
+          "enveloppe",
+          "enveloppeLignes",
+          "ventilation",
+          "fraisStructure",
+          "runExistant",
+          "tjmFige",
+          "joursProductifsEtpAn",
+          "accompagnementExternePct",
+          "plafondMonteeChargePct",
+          "coutIntegrationEtpJours",
+          "portefeuilles",
+          "transverses",
+          "reprise",
+          "campagnes",
+          "titre",
+          "tags",
+          "creeLe",
+          "creePar",
+          "modifieLe",
+          "modifiePar",
+          "liens",
+          "commentaires",
+          "piecesJointes",
+          "corps"
+        ],
+        "additionalProperties": false
       },
       "S_fae9a28280c7b074": {
         "type": "array",
@@ -92202,6 +93147,263 @@
             "type": "null"
           }
         ]
+      },
+      "S_ffd0ea44241777bc": {
+        "tj": {
+          "type": "number"
+        },
+        "tjOrigine": {
+          "type": "string",
+          "enum": [
+            "equipe",
+            "portefeuille",
+            "global"
+          ]
+        },
+        "tjTransverse": {
+          "type": "number"
+        },
+        "joursProductifsTrimestre": {
+          "type": "number"
+        },
+        "accompagnementPct": {
+          "type": "number"
+        },
+        "composition": {
+          "type": "object",
+          "properties": {
+            "interne": {
+              "type": "number"
+            },
+            "externe": {
+              "type": "number"
+            },
+            "accompagnement": {
+              "type": "number"
+            },
+            "capex": {
+              "type": "number"
+            },
+            "opex": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "interne",
+            "externe",
+            "accompagnement",
+            "capex",
+            "opex"
+          ],
+          "additionalProperties": false
+        },
+        "partsExercice": {
+          "type": "object",
+          "properties": {
+            "sousEnveloppes": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "accompagnement": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "sousEnveloppes",
+            "accompagnement"
+          ],
+          "additionalProperties": false
+        },
+        "tableau": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ligne": {
+                "type": "string",
+                "enum": [
+                  "capex",
+                  "opex",
+                  "total_nature",
+                  "interne",
+                  "externe",
+                  "total_realisation",
+                  "accompagnement"
+                ]
+              },
+              "total": {
+                "type": "number"
+              },
+              "anterieur": {
+                "type": "number"
+              },
+              "exercice": {
+                "type": "number"
+              },
+              "report": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "ligne",
+              "total",
+              "anterieur",
+              "exercice",
+              "report"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "chargeInterne": {
+          "type": "object",
+          "properties": {
+            "euros": {
+              "type": "number"
+            },
+            "jh": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "euros",
+            "jh"
+          ],
+          "additionalProperties": false
+        },
+        "transverses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/S_41bdc14b81a8"
+              },
+              "pourcentage": {
+                "type": "number"
+              },
+              "surcharge": {
+                "type": "boolean"
+              },
+              "euros": {
+                "type": "number"
+              },
+              "jh": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "pourcentage",
+              "surcharge",
+              "euros",
+              "jh"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "transversesAffichees": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "codes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S_41bdc14b81a8"
+                }
+              },
+              "pourcentage": {
+                "type": "number"
+              },
+              "surcharge": {
+                "type": "boolean"
+              },
+              "euros": {
+                "type": "number"
+              },
+              "jh": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "codes",
+              "pourcentage",
+              "surcharge",
+              "euros",
+              "jh"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "totalTransverses": {
+          "type": "object",
+          "properties": {
+            "pourcentage": {
+              "type": "number"
+            },
+            "euros": {
+              "type": "number"
+            },
+            "jh": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "pourcentage",
+            "euros",
+            "jh"
+          ],
+          "additionalProperties": false
+        },
+        "phasage": {
+          "$ref": "#/components/schemas/S_a4eb13a9c6a67e94"
+        },
+        "chargeExercice": {
+          "type": "object",
+          "properties": {
+            "jh": {
+              "type": "number"
+            },
+            "pic": {
+              "type": "object",
+              "properties": {
+                "jh": {
+                  "type": "number"
+                },
+                "etp": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "jh"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "jh",
+            "pic"
+          ],
+          "additionalProperties": false
+        },
+        "droits": {
+          "type": "object",
+          "properties": {
+            "chiffrer": {
+              "type": "boolean"
+            },
+            "statuer": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "chiffrer",
+            "statuer"
+          ],
+          "additionalProperties": false
+        }
       }
     },
     "securitySchemes": {
