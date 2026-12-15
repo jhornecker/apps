@@ -152,12 +152,12 @@ describe('MatriceGaps : colonnes, portée, filtres et mise en avant', () => {
     expect(r.alertes.gapsSansInitiative).toEqual(['G-03', 'G-04'])
   })
 
-  it('« non_traites » ne garde que les gaps de l\'alerte ; sans « toutes », plus aucune colonne ; les alertes ne changent pas', async () => {
+  it('« non_traites » ne garde que les gaps de l\'alerte ; les colonnes restent celles qui visent un gap suivi ; les alertes ne changent pas', async () => {
     const m = await jeu()
     const complet = await lire(m)
     const r = await lire(m, { portee: 'non_traites' })
     expect(r.groupes.flatMap((g) => ids(g.gaps))).toEqual(['G-03', 'G-04'])
-    expect(r.initiatives).toEqual([])
+    expect(ids(r.initiatives)).toEqual(ids(complet.initiatives))
     expect(r.alertes).toEqual(complet.alertes)
     const avecToutes = await lire(m, { portee: 'non_traites', colonnes: 'toutes' })
     expect(ids(avecToutes.initiatives)).toHaveLength(4)
