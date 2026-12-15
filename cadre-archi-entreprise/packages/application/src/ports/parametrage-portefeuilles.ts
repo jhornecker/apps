@@ -63,8 +63,12 @@ export interface EcrivainEquipes {
  * d'écriture que les portefeuilles et les équipes) ; sans écrivain câblé, les commandes répondent `parametrage_non_modifiable`.
  */
 export interface EcrivainTjm {
-  definirTjmGlobal(tjm: TjmGlobal): Promise<void>
-  /** `false` : code inconnu (rien n'est écrit). Valeur nulle : clé retirée du fichier. */
-  definirTjmPortefeuille(code: string, tjm: SurchargeTjm): Promise<boolean>
-  definirTjmEquipe(code: string, tjm: SurchargeTjm): Promise<boolean>
+  /** Fusion partielle sous la file d'écriture (clé absente = inchangé) ; rend le TJM global résultant. */
+  definirTjmGlobal(tjm: { interne?: number | undefined; externe?: number | null | undefined }): Promise<TjmGlobal>
+  /** Fusion partielle sous la file d'écriture : clé absente = inchangée, `null` = clé retirée du fichier (hérite). Rend la surcharge résultante, `null` : code inconnu (rien n'est écrit). */
+  definirTjmPortefeuille(code: string, tjm: DemandeTjm): Promise<SurchargeTjm | null>
+  definirTjmEquipe(code: string, tjm: DemandeTjm): Promise<SurchargeTjm | null>
 }
+
+/** Surcharge partielle demandée : clé absente = inchangée, `null` = hérite. */
+export type DemandeTjm = { readonly interne?: number | null | undefined; readonly externe?: number | null | undefined }

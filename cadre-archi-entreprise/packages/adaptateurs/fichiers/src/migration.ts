@@ -862,6 +862,8 @@ type EtatTjm = {
   niveaux: TjmDesNiveaux
   readonly codesPortefeuilles: ReadonlySet<string>
   readonly externesPortefeuilles: ReadonlyMap<string, number | null>
+  /** Couples (portefeuille, équipe) distincts des initiatives : une initiative sans portefeuille dont l'équipe est rattachée à un portefeuille se résout (Q2) au TJM de cet autre portefeuille. */
+  readonly cibles: readonly { readonly portefeuille: string | null; readonly equipe: string | null }[]
 }
 
 /** Le Paramétrage porte-t-il déjà la clé `tjm` ? (Lu dans le fichier : le schéma la préremplit toujours.) */
@@ -878,8 +880,24 @@ const parametrageADejaTjm = async (racine: string): Promise<boolean> => {
 }
 
 /** TJM interne de chaque portefeuille (exercice et Paramétrage) avant la conversion, et après d'après les niveaux courants. */
-const resolutionsIdentiques = (anciens: AnciensTj, codes: readonly string[], niveaux: TjmDesNiveaux): boolean =>
+const resolutionsIdentiques = (anciens: AnciensTj, codes: readonly string[], cibles: EtatTjm['cibles'], niveaux: TjmDesNiveaux): boolean =>
   codes.every((code) => (anciens.portefeuilles[code] ?? anciens.interne) === tjmInterne(niveaux, { portefeuille: code }).valeur)
+  // Initiatives : avant, le TJ de l'initiative était celui de son portefeuille (ou le global sans portefeuille) ; maintenant l'équipe compte (Q2).
+  && cibles.every((c) => (c.portefeuille === null ? anciens.interne : (anciens.portefeuilles[c.portefeuille] ?? anciens.interne)) === tjmInterne(niveaux, c).valeur)
+
+/** Couples (portefeuille, équipe) des initiatives du référentiel (en-têtes seulement ; un fichier illisible est ignoré ici, les autres étapes le journalisent). */
+const ciblesDesInitiatives = async (racine: string): Promise<EtatTjm['cibles']> => {
+  const dossier = dossierOuRefus(racine, 'initiatives')
+  const vus = new Map<string, { portefeuille: string | null; equipe: string | null }>()
+  for (const nom of await noms(dossier)) {
+    const fichier = await lireFichier(racine, 'initiatives', nom)
+    if (typeof fichier === 'string') continue
+    const code = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
+    const cible = { portefeuille: code(fichier.brut['portefeuille']), equipe: code(fichier.brut['equipe']) }
+    vus.set(`${cible.portefeuille ?? ''}|${cible.equipe ?? ''}`, cible)
+  }
+  return [...vus.values()]
+}
 
 const traiterExerciceTjm = async (ctx: ContexteMigration, etat: EtatTjm, exercice: ExerciceTjm, anciens: AnciensTj | null, entrees: EntreeJournal[]): Promise<void> => {
   const etape = 'tjm_parametrage'
@@ -900,7 +918,7 @@ const traiterExerciceTjm = async (ctx: ContexteMigration, etat: EtatTjm, exercic
   }
   const objet = lu.valeur
   const codes = [...new Set([...objet.portefeuilles.map((p) => p.portefeuille), ...etat.codesPortefeuilles])]
-  const herite = objet.statut === 'ouvert' && resolutionsIdentiques(anciens, codes, etat.niveaux)
+  const herite = objet.statut === 'ouvert' && resolutionsIdentiques(anciens, codes, etat.cibles, etat.niveaux)
   const echec = await reecrire(ctx, herite ? { ...objet, tjmFige: null } : objet)
   if (echec !== null) {
     entrees.push(erreur(etape, id, echec))
@@ -917,7 +935,7 @@ const convertirParametrageTjm = async (ctx: ContexteMigration, etat: EtatTjm, re
   if (ecrireGlobal) {
     const tjm = { interne: reference.interne, externe: null }
     try {
-      if (!ctx.aBlanc) await etat.parametrage.definirTjmGlobal(tjm)
+      if (!ctx.aBlanc) await etat.parametrage.definirTjmGlobal({ interne: tjm.interne })
     } catch {
       entrees.push(erreur(etape, ID_PARAMETRAGE_TJM, 'ecriture_parametrage'))
       return false
@@ -935,7 +953,7 @@ const convertirParametrageTjm = async (ctx: ContexteMigration, etat: EtatTjm, re
     if (actuelle?.interne === valeur) continue
     const externe = etat.externesPortefeuilles.get(code) ?? null
     try {
-      if (!ctx.aBlanc && !(await etat.parametrage.definirTjmPortefeuille(code, { interne: valeur, externe }))) throw new Error('portefeuille_inconnu')
+      if (!ctx.aBlanc && (await etat.parametrage.definirTjmPortefeuille(code, { interne: valeur })) === null) throw new Error('portefeuille_inconnu')
     } catch {
       entrees.push(erreur(etape, ID_PARAMETRAGE_TJM, `ecriture_parametrage:${code}`))
       return false
@@ -950,7 +968,7 @@ const convertirParametrageTjm = async (ctx: ContexteMigration, etat: EtatTjm, re
  * TJM dans le Paramétrage (LLD tjm-parametrage § 9). Le TJ interne de l'exercice et le TJ par portefeuille passent au Paramétrage : le global est le `tj_interne` de
  * l'exercice **ouvert le plus récent** (sinon le plus récent ; 700 sans exercice), les surcharges de portefeuille sont ses `tj` ; le TJM externe reste vide (`a_saisir`).
  * Chaque exercice qui porte encore les anciennes clés (du plus récent au plus ancien) les perd : un exercice clos garde une photo (`tjm_fige`, raison `conversion`) ; un
- * ouvert hérite si chaque portefeuille se résout à la même valeur qu'avant, sinon il garde la photo (`a_saisir`, `tjm_fige_ecart`). Aucun TJM d'équipe n'est créé :
+ * ouvert hérite si chaque portefeuille, et chaque initiative (portefeuille et équipe), se résout à la même valeur qu'avant, sinon il garde la photo (`a_saisir`, `tjm_fige_ecart`). Aucun TJM d'équipe n'est créé :
  * aucun chiffre affiché ne change. Idempotente ; Paramétrage illisible : rien n'est touché ; à blanc, rien n'est écrit et le journal annonce les mêmes conversions.
  */
 export const etapeTjmParametrage: EtapeMigration = {
@@ -986,6 +1004,7 @@ export const etapeTjmParametrage: EtapeMigration = {
       niveaux: tjmDesNiveaux(etatLu.parametrage),
       codesPortefeuilles: new Set(etatLu.parametrage.portefeuilles.map((p) => p.code)),
       externesPortefeuilles: new Map(etatLu.parametrage.portefeuilles.map((p) => [p.code, p.tjmExterne])),
+      cibles: await ciblesDesInitiatives(ctx.racine),
     }
     // Référence : l'exercice ouvert le plus récent, sinon le plus récent. Le Paramétrage n'est converti que s'il ne l'est pas déjà, ou si la référence porte encore ses clés.
     const reference = candidats.find((c) => c.e.statut === 'ouvert') ?? candidats[0]

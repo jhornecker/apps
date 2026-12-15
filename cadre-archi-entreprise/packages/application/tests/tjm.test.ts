@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { definirTjmEquipe, definirTjmGlobal, definirTjmPortefeuille, lireTjm, ParametragePortefeuillesMemoire, valoriserCharge } from '../src/index.ts'
+import { type EcrivainTjm, definirTjmEquipe, definirTjmGlobal, definirTjmPortefeuille, lireTjm, ParametragePortefeuillesMemoire, valoriserCharge } from '../src/index.ts'
 import { monde } from './outils.ts'
 
 // UX-E34 (T3) : use cases TJM sur adaptateurs en mémoire, valeurs fictives.
@@ -23,6 +23,7 @@ describe('lireTjm', () => {
     expect(l.ok).toBe(true)
     if (!l.ok) return
     expect(l.valeur.global).toEqual({ interne: 600, externe: 780 })
+    expect(l.valeur.globalResolu).toEqual({ interne: { valeur: 600, origine: 'global' }, externe: { valeur: 780, origine: 'global' } })
     expect(l.valeur.portefeuilles.find((p) => p.code === 'finance')).toMatchObject({ propre: { interne: 650, externe: null }, resolu: { interne: { valeur: 650, origine: 'portefeuille' }, externe: { valeur: 780, origine: 'global' } } })
     expect(l.valeur.equipes.find((e) => e.code === 'offshore')?.resolu.interne).toEqual({ valeur: 650, origine: 'portefeuille' })
     expect(l.valeur.surcharges).toEqual({ portefeuilles: 1, equipes: 0 })
@@ -39,7 +40,7 @@ describe('lireTjm', () => {
 
   it('sans lecteur câblé : défauts du domaine', async () => {
     const l = await lireTjm(monde().deps)()
-    expect(l.ok && l.valeur).toMatchObject({ global: { interne: 700, externe: null }, portefeuilles: [], equipes: [], source: 'defaut' })
+    expect(l.ok && l.valeur).toMatchObject({ global: { interne: 700, externe: null }, globalResolu: { interne: { valeur: 700, origine: 'global' }, externe: null }, portefeuilles: [], equipes: [], source: 'defaut' })
   })
 })
 
@@ -96,6 +97,45 @@ describe('definirTjmPortefeuille et definirTjmEquipe', () => {
       expect(await definirTjmPortefeuille(deps)({ code: 'finance', interne: 650 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
       expect(await definirTjmEquipe(deps)({ code: 'offshore', interne: 650 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
     }
+  })
+})
+
+describe('écritures simultanées (fusion sous la file de l\'adaptateur)', () => {
+  it('interne et externe saisis en même temps sur le même portefeuille, la même équipe et le global : aucune valeur perdue', async () => {
+    const { deps, pf } = avec()
+    await Promise.all([
+      definirTjmPortefeuille(deps)({ code: 'finance', interne: 650 }),
+      definirTjmPortefeuille(deps)({ code: 'finance', externe: 800 }),
+      definirTjmEquipe(deps)({ code: 'offshore', interne: 500 }),
+      definirTjmEquipe(deps)({ code: 'offshore', externe: 520 }),
+      definirTjmGlobal(deps)({ interne: 610 }),
+      definirTjmGlobal(deps)({ externe: 790 }),
+    ])
+    const { parametrage } = await pf.lire()
+    expect(parametrage.portefeuilles.find((p) => p.code === 'finance')).toMatchObject({ tjmInterne: 650, tjmExterne: 800 })
+    expect(parametrage.equipes.find((e) => e.code === 'offshore')).toMatchObject({ tjmInterne: 500, tjmExterne: 520 })
+    expect(parametrage.tjm).toEqual({ interne: 610, externe: 790 })
+  })
+})
+
+describe('fichier de Paramétrage inutilisable (yaml_invalide, parametrage_invalide, chemin_refuse)', () => {
+  const casse = (message: string): EcrivainTjm => {
+    const echec = async (): Promise<never> => { throw new Error(message) }
+    return { definirTjmGlobal: echec, definirTjmPortefeuille: echec, definirTjmEquipe: echec }
+  }
+  for (const message of ['yaml_invalide', 'parametrage_invalide', 'chemin_refuse'])
+    it(`${message} : refus métier parametrage_non_modifiable sur les trois commandes, jamais une exception`, async () => {
+      const { deps } = avec()
+      const d = { ...deps, ecrivainTjm: casse(message) }
+      const attendu = { ok: false, erreur: { code: 'validation', detail: 'parametrage_non_modifiable' } }
+      expect(await definirTjmGlobal(d)({ interne: 650 })).toMatchObject(attendu)
+      expect(await definirTjmPortefeuille(d)({ code: 'finance', interne: 650 })).toMatchObject(attendu)
+      expect(await definirTjmEquipe(d)({ code: 'offshore', interne: 650 })).toMatchObject(attendu)
+    })
+
+  it('une autre panne technique n\'est pas masquée', async () => {
+    const { deps } = avec()
+    await expect(definirTjmGlobal({ ...deps, ecrivainTjm: casse('disque_plein') })({ interne: 650 })).rejects.toThrow('disque_plein')
   })
 })
 

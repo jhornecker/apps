@@ -1,5 +1,10 @@
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles, type SurchargeTjm, type TjmGlobal } from '@cadre/domaine'
-import type { EcrivainEquipes, EcrivainParametragePortefeuilles, EcrivainTjm, NouvelleEquipe, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille } from '../ports/parametrage-portefeuilles.ts'
+import type { EcrivainEquipes, EcrivainParametragePortefeuilles, DemandeTjm, EcrivainTjm, NouvelleEquipe, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille } from '../ports/parametrage-portefeuilles.ts'
+
+const fusion = (propre: { tjmInterne: number | null; tjmExterne: number | null }, d: DemandeTjm): SurchargeTjm => ({
+  interne: d.interne === undefined ? propre.tjmInterne : d.interne,
+  externe: d.externe === undefined ? propre.tjmExterne : d.externe,
+})
 
 /** Paramétrage en mémoire, pour les tests : `definir` change le paramétrage « à chaud ». */
 export class ParametragePortefeuillesMemoire implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes, EcrivainTjm {
@@ -43,22 +48,29 @@ export class ParametragePortefeuillesMemoire implements LecteurParametragePortef
     return true
   }
 
-  async definirTjmGlobal(tjm: TjmGlobal): Promise<void> {
-    this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...this.#etat.parametrage, tjm }), erreur: null, source: 'fichier' }
+  async definirTjmGlobal(tjm: { interne?: number | undefined; externe?: number | null | undefined }): Promise<TjmGlobal> {
+    const courant = this.#etat.parametrage
+    const nouveau = { interne: tjm.interne ?? courant.tjm.interne, externe: tjm.externe === undefined ? courant.tjm.externe : tjm.externe }
+    this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...courant, tjm: nouveau }), erreur: null, source: 'fichier' }
+    return this.#etat.parametrage.tjm
   }
 
-  async definirTjmPortefeuille(code: string, tjm: SurchargeTjm): Promise<boolean> {
+  async definirTjmPortefeuille(code: string, tjm: DemandeTjm): Promise<SurchargeTjm | null> {
     const courant = this.#etat.parametrage
-    if (!courant.portefeuilles.some((x) => x.code === code)) return false
-    this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...courant, portefeuilles: courant.portefeuilles.map((x) => (x.code === code ? { ...x, tjmInterne: tjm.interne, tjmExterne: tjm.externe } : x)) }), erreur: null, source: 'fichier' }
-    return true
+    const cible = courant.portefeuilles.find((x) => x.code === code)
+    if (cible === undefined) return null
+    const nouveau = fusion(cible, tjm)
+    this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...courant, portefeuilles: courant.portefeuilles.map((x) => (x.code === code ? { ...x, tjmInterne: nouveau.interne, tjmExterne: nouveau.externe } : x)) }), erreur: null, source: 'fichier' }
+    return nouveau
   }
 
-  async definirTjmEquipe(code: string, tjm: SurchargeTjm): Promise<boolean> {
+  async definirTjmEquipe(code: string, tjm: DemandeTjm): Promise<SurchargeTjm | null> {
     const courant = this.#etat.parametrage
-    if (!courant.equipes.some((x) => x.code === code)) return false
-    this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...courant, equipes: courant.equipes.map((x) => (x.code === code ? { ...x, tjmInterne: tjm.interne, tjmExterne: tjm.externe } : x)) }), erreur: null, source: 'fichier' }
-    return true
+    const cible = courant.equipes.find((x) => x.code === code)
+    if (cible === undefined) return null
+    const nouveau = fusion(cible, tjm)
+    this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...courant, equipes: courant.equipes.map((x) => (x.code === code ? { ...x, tjmInterne: nouveau.interne, tjmExterne: nouveau.externe } : x)) }), erreur: null, source: 'fichier' }
+    return nouveau
   }
 
   /** Simule un fichier invalide : le dernier paramétrage valide reste servi. */

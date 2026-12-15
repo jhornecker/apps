@@ -130,6 +130,24 @@ describe('migration : étape tjm_parametrage', () => {
     }
   })
 
+  it('une initiative sans portefeuille dont l\'équipe est rattachée à un portefeuille surchargé changerait de TJ (Q2) : l\'exercice ouvert est figé', async () => {
+    const parametrage = `${PARAMETRAGE}equipes:\n  - { code: eq_digital, libelle: Équipe Digital, portefeuille: digital, personnes: 3 }\n`
+    const exercices = { 'EXE-2028': exercice(2028, 'ouvert', 650, ligne('digital', 700)) }
+    // Sans initiative : l'exercice hérite (même valeurs résolues par portefeuille).
+    const sans = await racineAvec(exercices, parametrage)
+    expect((await migrer(sans, horloge, SEULEMENT)).entrees).toContainEqual({ etape: 'tjm_parametrage', id: 'EXE-2028', action: 'modifie', detail: 'tjm_herite' })
+    // Avec l'initiative : 650 (global) avant, 700 (portefeuille de l'équipe) après : figé, journal a_saisir.
+    const racine = await racineAvec(exercices, parametrage)
+    await mkdir(join(racine, 'initiatives'), { recursive: true })
+    await writeFile(join(racine, 'initiatives', 'INI-001.md'), '---\nid: INI-001\ntype: initiative\nportefeuille: null\nequipe: eq_digital\n---\nCorps\n')
+    const r = await migrer(racine, horloge, SEULEMENT)
+    expect(r.entrees).toContainEqual({ etape: 'tjm_parametrage', id: 'EXE-2028', action: 'a_saisir', detail: 'tjm_fige_ecart' })
+    const fige = (await lireExercice(racine, 'EXE-2028')).exercice
+    expect(fige.tjmFige).toMatchObject({ raison: 'conversion', global: { interne: 650 } })
+    const niveaux = tjmDeLExercice(fige, tjmDesNiveaux((await new ParametragePortefeuillesFichiers(racine).lire()).parametrage))
+    expect(tjmInterne(niveaux, { portefeuille: null, equipe: 'eq_digital' }).valeur).toBe(650)
+  })
+
   it('idempotente : un second passage ne trouve rien à convertir et ne change aucun fichier', async () => {
     const racine = await racineAvec(SCENARIO)
     await migrer(racine, horloge, SEULEMENT)

@@ -357,23 +357,50 @@ describe.each(SUITES)('EcrivainTjm (%s)', (_nom, creer) => {
     const { ecrivain, lecteur } = await creer()
     expect((await lecteur.lire()).parametrage.tjm).toEqual({ interne: 700, externe: null })
     await ecrivain.definirTjmGlobal({ interne: 600, externe: 780 })
-    expect(await ecrivain.definirTjmPortefeuille('socle_technique', { interne: 650, externe: null })).toBe(true)
-    expect(await ecrivain.definirTjmEquipe('offshore_parcours', { interne: null, externe: 520 })).toBe(true)
+    expect(await ecrivain.definirTjmPortefeuille('socle_technique', { interne: 650, externe: null })).toEqual({ interne: 650, externe: null })
+    expect(await ecrivain.definirTjmEquipe('offshore_parcours', { interne: null, externe: 520 })).toEqual({ interne: null, externe: 520 })
     const { parametrage } = await lecteur.lire()
     expect(parametrage.tjm).toEqual({ interne: 600, externe: 780 })
     expect(parametrage.portefeuilles.map((p) => [p.code, p.tjmInterne, p.tjmExterne])).toEqual([['digital', null, null], ['socle_technique', 650, null]])
     expect(parametrage.equipes.map((e) => [e.code, e.tjmInterne, e.tjmExterne])).toEqual([['offshore_parcours', null, 520]])
   })
 
-  it('une valeur nulle retire la surcharge (hérite) ; un code inconnu rend false sans rien écrire', async () => {
+  it('une valeur nulle retire la surcharge (hérite) ; un code inconnu rend null sans rien écrire', async () => {
     const { ecrivain, lecteur } = await creer()
     await ecrivain.definirTjmPortefeuille('digital', { interne: 640, externe: 700 })
     await ecrivain.definirTjmPortefeuille('digital', { interne: null, externe: 700 })
     expect(nonNul((await lecteur.lire()).parametrage.portefeuilles[0])).toMatchObject({ tjmInterne: null, tjmExterne: 700 })
     const avant = await lecteur.lire()
-    expect(await ecrivain.definirTjmPortefeuille('inconnu', { interne: 1, externe: null })).toBe(false)
-    expect(await ecrivain.definirTjmEquipe('inconnue', { interne: 1, externe: null })).toBe(false)
+    expect(await ecrivain.definirTjmPortefeuille('inconnu', { interne: 1, externe: null })).toBeNull()
+    expect(await ecrivain.definirTjmEquipe('inconnue', { interne: 1, externe: null })).toBeNull()
     expect(await lecteur.lire()).toEqual(avant)
+  })
+
+  it('fusion partielle : clé absente = inchangée, null = retirée ; rend la valeur résultante', async () => {
+    const { ecrivain, lecteur } = await creer()
+    await ecrivain.definirTjmGlobal({ interne: 600, externe: 780 })
+    expect(await ecrivain.definirTjmGlobal({ externe: 800 })).toEqual({ interne: 600, externe: 800 })
+    expect(await ecrivain.definirTjmGlobal({ interne: 610 })).toEqual({ interne: 610, externe: 800 })
+    await ecrivain.definirTjmPortefeuille('digital', { interne: 640, externe: 700 })
+    expect(await ecrivain.definirTjmPortefeuille('digital', { externe: null })).toEqual({ interne: 640, externe: null })
+    expect(await ecrivain.definirTjmPortefeuille('digital', { interne: 650 })).toEqual({ interne: 650, externe: null })
+    expect(nonNul((await lecteur.lire()).parametrage.portefeuilles[0])).toMatchObject({ tjmInterne: 650, tjmExterne: null })
+  })
+
+  it('écritures simultanées interne / externe sur le même portefeuille, la même équipe et le global : aucune valeur perdue', async () => {
+    const { ecrivain, lecteur } = await creer()
+    await Promise.all([
+      ecrivain.definirTjmPortefeuille('digital', { interne: 640 }),
+      ecrivain.definirTjmPortefeuille('digital', { externe: 700 }),
+      ecrivain.definirTjmEquipe('offshore_parcours', { interne: 500 }),
+      ecrivain.definirTjmEquipe('offshore_parcours', { externe: 520 }),
+      ecrivain.definirTjmGlobal({ interne: 610 }),
+      ecrivain.definirTjmGlobal({ externe: 790 }),
+    ])
+    const { parametrage } = await lecteur.lire()
+    expect(nonNul(parametrage.portefeuilles[0])).toMatchObject({ tjmInterne: 640, tjmExterne: 700 })
+    expect(nonNul(parametrage.equipes[0])).toMatchObject({ tjmInterne: 500, tjmExterne: 520 })
+    expect(parametrage.tjm).toEqual({ interne: 610, externe: 790 })
   })
 
   it('le global retiré de l\'externe le remet à nul', async () => {
@@ -419,10 +446,10 @@ describe('TJM dans le fichier du paramétrage', () => {
     expect(nonNul(parametrage.equipes[0])).toMatchObject({ libelle: 'Offshore 2', tjmInterne: 500 })
   })
 
-  it('crée le fichier pour le global ; pas de fichier pour une surcharge (false, rien créé)', async () => {
+  it('crée le fichier pour le global ; pas de fichier pour une surcharge (null, rien créé)', async () => {
     const r = await racine()
     const p = new ParametragePortefeuillesFichiers(r)
-    expect(await p.definirTjmPortefeuille('digital', { interne: 1, externe: null })).toBe(false)
+    expect(await p.definirTjmPortefeuille('digital', { interne: 1, externe: null })).toBeNull()
     await expect(readdir(join(r, 'parametrage'))).rejects.toThrow()
     await p.definirTjmGlobal({ interne: 710, externe: 800 })
     expect((await p.lire()).parametrage.tjm).toEqual({ interne: 710, externe: 800 })

@@ -1,6 +1,6 @@
-import { CodeParametre, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, Tjm, type Result, type SurchargeTjm, type TjmGlobal } from '@cadre/domaine'
+import { CodeParametre, err, ok, Tjm, type Result, type SurchargeTjm, type TjmGlobal } from '@cadre/domaine'
 import { z } from 'zod'
-import type { EcrivainTjm } from '../ports/parametrage-portefeuilles.ts'
+import type { DemandeTjm, EcrivainTjm } from '../ports/parametrage-portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
@@ -21,9 +21,18 @@ export type EntreeDefinirTjmEquipe = EntreeDefinirTjmPortefeuille
 
 const refus = (e: z.ZodError): ErreurCommande => validation(e.issues[0]?.path.join('.') ?? '', 'valeur_invalide')
 
-const courant = async (deps: DepsTjm) => (await deps.portefeuilles?.lire())?.parametrage ?? PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT
+/** Erreurs de l'adaptateur qui signifient « fichier de Paramétrage inutilisable » : refus métier (rien n'est écrit), jamais un 500. Toute autre exception remonte. */
+const ECHECS_PARAMETRAGE = new Set(['yaml_invalide', 'parametrage_invalide', 'chemin_refuse'])
+const ecrire = async <T>(action: () => Promise<T>): Promise<Result<T, ErreurCommande>> => {
+  try {
+    return ok(await action())
+  } catch (e) {
+    if (e instanceof Error && ECHECS_PARAMETRAGE.has(e.message)) return err(validation('', 'parametrage_non_modifiable'))
+    throw e
+  }
+}
 
-/** Définit le TJM global (interne et/ou externe). */
+/** Définit le TJM global (interne et/ou externe) : fusion faite par l'adaptateur, sous la file d'écriture. */
 export const definirTjmGlobal =
   (deps: DepsTjm) =>
   async (entree: EntreeDefinirTjmGlobal): Promise<Result<TjmGlobal, ErreurCommande>> => {
@@ -33,46 +42,31 @@ export const definirTjmGlobal =
     const lu = EntreeDefinirTjmGlobal.safeParse(entree)
     if (!lu.success) return err(refus(lu.error))
     if (lu.data.interne === undefined && lu.data.externe === undefined) return err(validation('', 'aucun_champ'))
-    const { tjm } = await courant(deps)
-    const nouveau: TjmGlobal = { interne: lu.data.interne ?? tjm.interne, externe: lu.data.externe ?? tjm.externe }
-    await deps.ecrivainTjm.definirTjmGlobal(nouveau)
-    return ok(nouveau)
+    const ecrivain = deps.ecrivainTjm
+    const { interne, externe } = lu.data
+    return ecrire(() => ecrivain.definirTjmGlobal({ interne, externe }))
   }
 
-/** Fusionne la saisie avec la surcharge courante ; `null` si rien n'est saisi. */
-const fusionner = (propre: SurchargeTjm, d: { interne?: number | null | undefined; externe?: number | null | undefined }): SurchargeTjm | null =>
-  d.interne === undefined && d.externe === undefined ? null : { interne: d.interne === undefined ? propre.interne : d.interne, externe: d.externe === undefined ? propre.externe : d.externe }
+type Surcharger = (ecrivain: EcrivainTjm) => (code: string, tjm: DemandeTjm) => Promise<SurchargeTjm | null>
 
-/** Définit la surcharge d'un portefeuille. */
-export const definirTjmPortefeuille =
+const surcharge = (nom: 'definirTjmPortefeuille' | 'definirTjmEquipe', choisir: Surcharger) =>
   (deps: DepsTjm) =>
   async (entree: EntreeDefinirTjmPortefeuille): Promise<Result<SurchargeTjm, ErreurCommande>> => {
-    const acces = autoriser(deps, 'definirTjmPortefeuille')
+    const acces = autoriser(deps, nom)
     if (!acces.ok) return acces
-    if (deps.ecrivainTjm === undefined) return err(validation('', 'parametrage_non_modifiable'))
+    const ecrivain = deps.ecrivainTjm
+    if (ecrivain === undefined) return err(validation('', 'parametrage_non_modifiable'))
     const lu = EntreeDefinirTjmPortefeuille.safeParse(entree)
     if (!lu.success) return err(refus(lu.error))
-    const existant = (await courant(deps)).portefeuilles.find((p) => p.code === lu.data.code)
-    if (existant === undefined) return err({ code: 'objet_introuvable', id: lu.data.code })
-    const nouveau = fusionner({ interne: existant.tjmInterne, externe: existant.tjmExterne }, lu.data)
-    if (nouveau === null) return err(validation('', 'aucun_champ'))
-    if (!(await deps.ecrivainTjm.definirTjmPortefeuille(lu.data.code, nouveau))) return err({ code: 'objet_introuvable', id: lu.data.code })
-    return ok(nouveau)
+    const { code, interne, externe } = lu.data
+    if (interne === undefined && externe === undefined) return err(validation('', 'aucun_champ'))
+    const ecriture = await ecrire(() => choisir(ecrivain)(code, { interne, externe }))
+    if (!ecriture.ok) return ecriture
+    return ecriture.valeur === null ? err({ code: 'objet_introuvable', id: code }) : ok(ecriture.valeur)
   }
 
+/** Définit la surcharge d'un portefeuille. Absent = inchangé, `null` = hérite ; fusion sous la file d'écriture de l'adaptateur. */
+export const definirTjmPortefeuille = surcharge('definirTjmPortefeuille', (e) => (c, t) => e.definirTjmPortefeuille(c, t))
+
 /** Définit la surcharge d'une équipe déclarée (active ou non). */
-export const definirTjmEquipe =
-  (deps: DepsTjm) =>
-  async (entree: EntreeDefinirTjmEquipe): Promise<Result<SurchargeTjm, ErreurCommande>> => {
-    const acces = autoriser(deps, 'definirTjmEquipe')
-    if (!acces.ok) return acces
-    if (deps.ecrivainTjm === undefined) return err(validation('', 'parametrage_non_modifiable'))
-    const lu = EntreeDefinirTjmEquipe.safeParse(entree)
-    if (!lu.success) return err(refus(lu.error))
-    const existante = (await courant(deps)).equipes.find((e) => e.code === lu.data.code)
-    if (existante === undefined) return err({ code: 'objet_introuvable', id: lu.data.code })
-    const nouveau = fusionner({ interne: existante.tjmInterne, externe: existante.tjmExterne }, lu.data)
-    if (nouveau === null) return err(validation('', 'aucun_champ'))
-    if (!(await deps.ecrivainTjm.definirTjmEquipe(lu.data.code, nouveau))) return err({ code: 'objet_introuvable', id: lu.data.code })
-    return ok(nouveau)
-  }
+export const definirTjmEquipe = surcharge('definirTjmEquipe', (e) => (c, t) => e.definirTjmEquipe(c, t))
