@@ -299,6 +299,11 @@
     "sur": "{fournis} sur {total}",
     "seance_du": "Séance du comité",
     "date_non_choisie": "Non choisie",
-    "ajouter_architecture": "Ajouter dans Architecture"
+    "ajouter_architecture": "Ajouter dans Architecture",
+    "budget_valide": "Budget validé à la clôture",
+    "budget_valide_aide": "Repris du dossier de décision, figé à la clôture : déjà accordé, demande accordée, budget du projet (détail ci-dessous).",
+    "rendue": "décision rendue : {issue}",
+    "rouvrir": "Rouvrir sur demande",
+    "rouvrir_aide": "Simulé : rouvrir créerait une nouvelle décision qui remplace {id}. {id} resterait visible, marquée « remplacée »."
   }
 }
