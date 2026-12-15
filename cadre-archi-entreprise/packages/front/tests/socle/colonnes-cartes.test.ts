@@ -20,4 +20,17 @@ describe('ColonnesCartes', () => {
     expect(w.text()).toContain('Marie')
     expect(w.text()).toContain('Aucun élément')
   })
+
+  it('montre les replis sous les colonnes, fermés, avec leur nombre de cartes', () => {
+    const carte = { id: 'DEC-002', titre: 'Ancien choix', type: 'decision', statut: 'acceptee', atteignables: [], reperes: [] }
+    const w = mount(ColonnesCartes, {
+      props: { colonnes: [{ cle: 'a', libelle: 'Design Authority', cartes: [] }], replis: [{ cle: 'archivee', libelle: 'Archivées', colonnes: [{ cle: 'a', libelle: 'Design Authority', cartes: [carte] }] }] },
+      global: { plugins: [i18n], stubs: { IdLink: true, MenuStatut: true, NuxtLink: { template: '<a><slot /></a>' } } },
+    })
+    const repli = w.get('[data-testid="repli-archivee"]')
+    expect(repli.element.hasAttribute('open')).toBe(false)
+    expect(repli.get('summary').text()).toContain('Archivées')
+    expect(repli.get('summary').text()).toContain('1')
+    expect(repli.text()).toContain('Ancien choix')
+  })
 })

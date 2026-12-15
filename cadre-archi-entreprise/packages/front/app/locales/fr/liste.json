@@ -18,5 +18,17 @@
     "tableau": "Tableau"
   },
   "colonne_vide": "Aucun élément",
-  "colonne_autre": "Autres"
+  "colonne_autre": "Autres",
+  "decisions": {
+    "colonne": {
+      "a_rendre": "À rendre sous 30 jours",
+      "design_authority": "Design Authority",
+      "gouvernance_roadmap": "Gouvernance roadmap"
+    },
+    "repli": {
+      "archivees": "Archivées",
+      "a_venir": "À venir"
+    },
+    "fenetre": "Fenêtre : 15 jours avant, 30 jours après aujourd'hui."
+  }
 }

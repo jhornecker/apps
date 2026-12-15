@@ -17,6 +17,9 @@ const { t } = useI18n()
 const route = useRoute()
 const api = useApiDonneesMaitres()
 const id = computed(() => String(route.params['id']))
+/** Face (Actuel / Cible) du graphe : gardée quand l'éditeur est remonté après un enregistrement. */
+const faceCourante = ref<'actuel' | 'cible'>('actuel')
+watch(id, () => { faceCourante.value = 'actuel' })
 const etatPage = ref<'chargement' | 'erreur' | 'introuvable' | 'pret'>('chargement')
 const fiche = ref<FicheDonneeMaitreApi | null>(null)
 const enregistre = ref(false)
@@ -161,6 +164,8 @@ const modifiee = (): void => {
       :key="cleEditeur"
       :fiche="fiche"
       :enregistre="enregistre"
+      :face-initiale="faceCourante"
+      @face="faceCourante = $event"
       @maitres="maitres = $event"
       @enregistre="apresEnregistrement"
       @recharger="recharger"

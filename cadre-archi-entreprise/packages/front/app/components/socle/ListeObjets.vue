@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
-import ColonnesCartes, { type ColonneListe } from '~/components/socle/ColonnesCartes.vue'
+import ColonnesCartes, { type ColonneListe, type RepliListe } from '~/components/socle/ColonnesCartes.vue'
 import CelluleChamp from '~/components/socle/CelluleChamp.vue'
 import GroupeCases from '~/components/socle/GroupeCases.vue'
 import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
@@ -33,6 +33,8 @@ const props = defineProps<{
   masquees?: ReadonlySet<string> | undefined
   /** Nombre de filtres posés par la page, ajouté au compteur de l'accordéon. */
   filtresPage?: number
+  /** Regroupement posé par la page (remplace celui d'un champ) : colonnes fixes, et chaque ligne dit sa colonne et sa zone (`fenetre`, ou un repli sous les colonnes). `null` : ligne non montrée en colonnes. */
+  classement?: { colonnes: readonly { cle: string; libelle: string }[]; replis: readonly { cle: string; libelle: string }[]; classer: (l: { id: string; typeDecision: string; statut: string; dateDecision: string | null }) => { colonne: string; zone: string } | null }
 }>()
 /** `requete` : le statut et les filtres de la page posés dans la liste, tels que le serveur les reçoit (pour l'export). */
 const emit = defineEmits<{ affichage: [vue: { colonnes: readonly { cle: string; libelle: string }[]; lignes: readonly Readonly<Record<string, string>>[]; requete: { statut?: string; filtres?: Readonly<Record<string, string>> } }] }>()
@@ -161,9 +163,10 @@ const affichees = (l: readonly Readonly<Record<string, unknown>>[]): void => {
   emit('affichage', { colonnes: colonnes.value.map((c) => ({ cle: c.cle, libelle: c.libelle })), lignes: l.map((x) => Object.fromEntries(colonnes.value.map((c) => [c.cle, String(x[c.cle] ?? '')]))), requete: requeteExport() })
 }
 const vue = ref<'colonnes' | 'tableau'>('colonnes')
-const groupeActif = computed(() => (config.value?.groupePar !== undefined && vue.value === 'colonnes' ? config.value.groupePar : undefined))
+const groupeActif = computed(() => ((config.value?.groupePar !== undefined || props.classement !== undefined) && vue.value === 'colonnes' ? (config.value?.groupePar ?? 'classement') : undefined))
 /** Colonnes de cartes : une par valeur du filtre du champ de regroupement (même vides), plus « Autres » pour une valeur hors liste. */
 const colonnesCartes = computed<readonly ColonneListe[]>(() => {
+  if (props.classement !== undefined) return colonnesClassees('fenetre')
   const g = config.value?.groupePar
   const f = (config.value?.filtres ?? []).find((x) => x.cle === g)
   if (g === undefined || f === undefined) return []
@@ -182,6 +185,25 @@ const colonnesCartes = computed<readonly ColonneListe[]>(() => {
   const autres = donnees.value.filter((l) => !connues.has(String(brut(l) ?? '')))
   return autres.length === 0 ? colonnes : [...colonnes, { cle: '_autres', libelle: t('liste.colonne_autre'), cartes: autres.map(carte) }]
 })
+/** Classement de la page : les cartes de la zone demandée, rangées dans les colonnes de la page (type, statut et date lus dans les valeurs brutes de la ligne). */
+const colonnesClassees = (zone: string): readonly ColonneListe[] => {
+  const c = props.classement
+  if (c === undefined) return []
+  const reperes = (l: (typeof donnees.value)[number]): { libelle: string; valeur: string }[] =>
+    [...(config.value?.colonnes ?? []), ...(props.supplements?.colonnes ?? [])].flatMap((x) => {
+      const valeur = String((l as Record<string, unknown>)[x.cle] ?? '')
+      return valeur === '' ? [] : [{ libelle: t(`fiche.champ.${x.cle}`, x.cle), valeur }]
+    })
+  const rang = donnees.value.flatMap((l) => {
+    const r = c.classer({ id: l.id, typeDecision: String((l as Record<string, unknown>)['brut_typeDecision'] ?? ''), statut: l.statut, dateDecision: ((l as Record<string, unknown>)['brut_dateDecision'] as string | null) ?? null })
+    return r === null ? [] : [{ l, ...r }]
+  })
+  return c.colonnes.map((col) => ({
+    cle: col.cle, libelle: col.libelle,
+    cartes: rang.filter((x) => x.colonne === col.cle && x.zone === zone).map((x) => ({ id: x.l.id, titre: x.l.titre, type: x.l.type, statut: x.l.statut, atteignables: x.l.atteignables, reperes: reperes(x.l) })),
+  }))
+}
+const replisCartes = computed<readonly RepliListe[]>(() => (props.classement?.replis ?? []).map((r) => ({ cle: r.cle, libelle: r.libelle, colonnes: colonnesClassees(r.cle).filter((c) => c.cartes.length > 0) })).filter((r) => r.colonnes.length > 0))
 const ouvrir = async (l: Readonly<Record<string, unknown>>): Promise<void> => {
   await navigateTo(lienFiche(String(l['id'])))
 }
@@ -267,7 +289,7 @@ const cree = async (resultat: unknown): Promise<void> => {
         <slot name="filtres" />
       </FiltresAccordeon>
       <div
-        v-if="config.groupePar"
+        v-if="config.groupePar || classement"
         class="bascule"
         role="group"
         :aria-label="t('liste.vue.etiquette')"
@@ -302,6 +324,7 @@ const cree = async (resultat: unknown): Promise<void> => {
     <ColonnesCartes
       v-else-if="groupeActif"
       :colonnes="colonnesCartes"
+      :replis="replisCartes"
       @change="charger(true)"
     />
     <Tableau

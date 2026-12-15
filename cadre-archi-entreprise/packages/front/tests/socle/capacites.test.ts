@@ -141,7 +141,7 @@ describe('CarteCapacites', () => {
     const metiers = w.findAll('a.cellule--metier')
     expect(metiers[0]?.text()).toContain('redondante · 3 applications')
     expect(metiers[1]?.text()).toContain('1 application')
-    expect(metiers.find((m) => m.text().includes('Verser une rente'))?.text()).toContain('1 · Éliminer')
+    expect(metiers.find((m) => m.text().includes('Verser une rente'))?.text()).toContain('1 application · Éliminer')
     expect(w.html()).not.toMatch(/style=|#[0-9a-f]{3,6}\b/i)
   })
   it('change de couleur et de mention selon le mode', () => {

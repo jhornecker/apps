@@ -1,5 +1,5 @@
 import type { EtatMaitreApi, RoleFluxApi } from '~/api/donnees-maitres.types'
-import type { ElementEdite, EtatSchema } from '~/utils/editeur-schema'
+import { aimanter, copie, HAUTEUR, LARGEUR, type ElementEdite, type EtatSchema } from '~/utils/editeur-schema'
 
 /**
  * Habillage du graphe de circulation d'une donnée maître (UX-E23) : ce que la toile commune montre en plus d'un schéma ordinaire (rôle des flux,
@@ -60,4 +60,35 @@ export const habillageEtat = (
     clair: true,
     compact: true,
   }
+}
+
+/**
+ * Mise en page auto du graphe de circulation, dans le sens des flux : les applications qui créent ou modifient la donnée à gauche, la donnée
+ * maître au centre, celles qui ne font que la lire à droite. Chaque colonne est centrée sur la donnée, les flux vont tous à la donnée sans
+ * traverser de boîte, et l'écart entre colonnes laisse la place des libellés. Ne touche que `x` et `y` ; renvoie une copie.
+ */
+export const miseEnPageCirculation = (etat: EtatSchema, libelleRole: (r: RoleFlux) => string): EtatSchema => {
+  const res = copie(etat)
+  const roles = new Map((['cree', 'modifie', 'lit'] as const).map((r) => [normalise(libelleRole(r)), r]))
+  const ecrit = new Set<string>()
+  for (const r of etat.relations) {
+    const autre = r.de === CLE_CENTRE ? r.vers : r.vers === CLE_CENTRE ? r.de : null
+    if (autre === null) continue
+    const role = roles.get(normalise(r.libelle))
+    if (role === 'cree' || role === 'modifie') ecrit.add(autre)
+    else if (role !== 'lit' && r.vers === CLE_CENTRE) ecrit.add(autre)
+  }
+  const autres = res.elements.filter((x) => x.cle !== CLE_CENTRE)
+  const gauche = autres.filter((x) => ecrit.has(x.cle))
+  const droite = autres.filter((x) => !ecrit.has(x.cle))
+  const pasX = LARGEUR + 140
+  const pasY = HAUTEUR + 48
+  const n = Math.max(gauche.length, droite.length, 1)
+  const milieu = 60 + ((n - 1) * pasY) / 2
+  const colonne = (liste: ElementEdite[], x: number): void =>
+    liste.forEach((el, i) => { el.x = aimanter(x); el.y = aimanter(milieu + (i - (liste.length - 1) / 2) * pasY) })
+  colonne(gauche, 30)
+  colonne(res.elements.filter((x) => x.cle === CLE_CENTRE), 30 + pasX)
+  colonne(droite, 30 + 2 * pasX)
+  return res
 }
