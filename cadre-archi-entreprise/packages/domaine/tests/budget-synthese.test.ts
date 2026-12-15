@@ -35,14 +35,15 @@ describe('atterrissageAuDessus : le signal orange', () => {
   })
   it('un retenu de 900 k€ en fin d\'année sur 1 000 k€ : « dedans » mais l\'atterrissage dépasse l\'enveloppe', () => {
     const c = chiffresBudget(cadreMono(1000), [ligneRetenue([0, 0, 0, 900])])
-    const p = c.portefeuilles[0]!
-    expect(p.ecart.etat).toBe('dedans')
-    expect(p.entete.ecart).toBe(650_000)
-    expect(p.atterrissageAuDessus).toBe(650_000)
+    const p = c.portefeuilles[0]
+    expect(p).toBeDefined()
+    expect(p?.ecart.etat).toBe('dedans')
+    expect(p?.entete.ecart).toBe(650_000)
+    expect(p?.atterrissageAuDessus).toBe(650_000)
     expect(c.atterrissageAuDessus).toBe(650_000)
   })
   it('un retenu étalé qui atterrit dans l\'enveloppe : pas de signal', () => {
     const c = chiffresBudget(cadreMono(1000), [ligneRetenue([200, 200, 200, 200])])
-    expect(c.portefeuilles[0]!.atterrissageAuDessus).toBe(0)
+    expect(c.portefeuilles[0]?.atterrissageAuDessus).toBe(0)
   })
 })

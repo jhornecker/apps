@@ -100,6 +100,13 @@ describe('ouvrirExerciceSuivant : atomicité (V10-11)', () => {
         await passageComplet(m)
       })
 
+  it('UX-E34 (RG-TJM-05) : N clos par le passage porte sa photo des TJM (raison cloture) ; N+1 n’en a pas', async () => {
+    const m = await monter()
+    ok(await lancer(m))
+    expect(await lire(m, EXE)).toMatchObject({ statut: 'clos', tjmFige: { raison: 'cloture', global: { interne: 700 } } })
+    expect(await lire(m, SUIV)).toMatchObject({ tjmFige: null })
+  })
+
   it('cliché de clôture écrit puis exception : N est rouvert, N+1 retirée ; le rejeu réutilise le cliché si N n’a pas changé', async () => {
     const m = await monter()
     const avant = await lire(m, EXE)
