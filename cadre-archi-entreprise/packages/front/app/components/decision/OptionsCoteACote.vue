@@ -19,6 +19,8 @@ const emit = defineEmits<{ choisir: [id: string]; retirer: [id: string]; ajouter
 /** ADR : « accepte » seulement parmi les lignes calculées de l'arbitrage. */
 const lignesEffet = computed<readonly LigneEffet[]>(() => (props.adr === true ? ['accepte'] : LIGNES_EFFET))
 /** SIMULÉ : les lignes d'architecture d'un ADR (règles, technologies, applications, réversibilité) et les critères ajoutés ne sont pas servis ni enregistrés par le serveur. */
+/** SIMULÉ : valeurs d'exemple des lignes d'architecture, par rang d'option (le calcul serveur d'un ADR viendra avec sa LLD). */
+const valeurAdr = (l: string, rang: number): string => t(`geste_decision.options.valeur_adr.${l}.r${String(rang % 3)}`)
 const LIGNES_ADR = ['regles', 'technologies', 'applications', 'reversibilite'] as const
 const criteres = ref<string[]>([])
 const critere = ref('')
@@ -161,7 +163,7 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
                 class="o"
                 :class="{ choisie: choisie === o.id }"
               >
-                {{ t('geste_decision.options.a_calculer') }}
+                {{ valeurAdr(l, options.indexOf(o)) }}
               </td>
             </tr>
           </template>
@@ -225,6 +227,13 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
           </tr>
         </tbody>
       </table>
+      <p
+        v-if="adr && enMaquette"
+        class="aide"
+        data-testid="valeurs-adr-simulees"
+      >
+        {{ t('geste_decision.options.valeurs_adr_simulees') }}
+      </p>
     </div>
     <p
       v-if="modifiable && !figee"
