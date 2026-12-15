@@ -65,3 +65,26 @@ export const repartitionEgale = (trimestres: readonly TrimestreAtterrissage[], b
 /** Écart restant après une modulation proposée (`nouveaux` : libellé → montant) : 0 = rattrapé, positif = encore au-dessus du budget. */
 export const ecartApresModulation = (trimestres: readonly TrimestreAtterrissage[], nouveaux: Readonly<Record<string, number>>, budget: number): number =>
   situation(trimestres.map((t) => (t.consomme === null && t.libelle in nouveaux ? { ...t, module: nouveaux[t.libelle] ?? t.prevu } : t)), budget).ecart
+
+/** Lit une saisie en k€ (« 40 », « 12,5 », espaces tolérés) : euros, `null` si vide, `'invalide'` sinon. */
+export const lireMontantK = (saisie: string | undefined): number | null | 'invalide' => {
+  const v = (saisie ?? '').replaceAll(/\s/g, '').replace(',', '.')
+  if (v === '') return null
+  return /^\d{1,9}(\.\d{1,2})?$/.test(v) ? Number(v) * 1_000 : 'invalide'
+}
+
+export type EtatTrimestre = 'clos' | 'en_cours' | 'a_venir'
+/** Un trimestre avec relevé est clos ; le premier sans relevé est en cours ; les suivants sont à venir. */
+export const etatsTrimestres = (trimestres: readonly TrimestreAtterrissage[]): EtatTrimestre[] => {
+  let courant = false
+  return trimestres.map((t) => {
+    if (t.consomme !== null) return 'clos'
+    if (courant) return 'a_venir'
+    courant = true
+    return 'en_cours'
+  })
+}
+
+/** Numéro d'une décision (`DEC-041` → 41) ; 0 si l'identifiant n'a pas cette forme. */
+export const numeroDecision = (id: string): number => Number(/^DEC-(\d+)$/.exec(id)?.[1] ?? 0)
+export const identifiantDecision = (n: number): string => `DEC-${String(n).padStart(3, '0')}`

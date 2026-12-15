@@ -6,7 +6,7 @@ import { creerI18n } from '~/i18n/options'
 
 const trimestres = ['T1', 'T2', 'T3', 'T4'].map((libelle) => ({ libelle, prevu: 25_000 }))
 const texte = (w: { text: () => string }): string => w.text().replaceAll(/\s+/g, ' ').trim()
-const monter = () => mount(ConsommeAtterrissage, { props: { id: 'INI-T', trimestres, budget: 100_000, peutModifier: true }, global: { plugins: [creerI18n()] }, attachTo: document.body })
+const monter = () => mount(ConsommeAtterrissage, { props: { id: 'INI-T', titre: 'Portail', dernierNumeroDecision: 41, trimestres, budget: 100_000, peutModifier: true }, global: { plugins: [creerI18n()] }, attachTo: document.body })
 
 describe('bloc « Consommé et atterrissage » (simulé)', () => {
   beforeEach(() => {
@@ -39,6 +39,32 @@ describe('bloc « Consommé et atterrissage » (simulé)', () => {
     expect(bandeau).toContain('Demander une rallonge')
   })
 
+  it('écran 1 : tuile dernier relevé, états des trimestres, écart à la frappe, total = somme des consommés', async () => {
+    const w = monter()
+    expect(texte(w.get('[data-testid="dernier-releve"]'))).toContain('—')
+    await w.get('[data-testid="saisir-releve"]').trigger('click')
+    await w.get('[data-testid="consomme-T1"]').setValue('40')
+    expect(w.get('[data-testid="ecart-saisie"]').text()).toBe('+15')
+    await w.get('[data-testid="enregistrer-releve"]').trigger('click')
+    expect(texte(w.get('[data-testid="dernier-releve"]'))).toMatch(/T1 · 40.*saisi le .* par vous/)
+    const lignes = w.findAll('tbody tr').map((r) => texte(r))
+    expect(lignes[0]).toContain('clos')
+    expect(lignes[1]).toContain('en cours')
+    expect(lignes[2]).toContain('à venir')
+    expect(w.get('[data-testid="total-consomme"]').text()).toBe('40')
+    expect(texte(w.get('[data-testid="detail-atterrissage"]'))).toBe('40 + 75 restants = 115')
+    expect(texte(w.get('[data-testid="bandeau-depassement"]'))).toContain('de 15 k€ au total')
+  })
+
+  it('écran 3 : barre consommé / restant et légende sous le total', async () => {
+    const w = monter()
+    await saisirT1(w, '40')
+    await w.get('[data-testid="ouvrir-modulation"]').trigger('click')
+    for (const q of ['T2', 'T3', 'T4']) await w.get(`[data-testid="modulation-${q}"]`).setValue('20')
+    expect(w.findAll('[data-testid="modulation-barre"] i')).toHaveLength(4)
+    expect(texte(w.get('[data-testid="modulation-legende"]'))).toBe('Consommé T1 40 · T2 20 · T3 20 · T4 20 = 100 k€')
+  })
+
   it('moduler T2-T4 à 20 : le message passe au vert et le bandeau disparaît', async () => {
     const w = monter()
     await saisirT1(w, '40')
@@ -68,13 +94,22 @@ describe('bloc « Consommé et atterrissage » (simulé)', () => {
     await flushPromises()
     expect((w.get('[data-testid="rallonge-montant"]').element as HTMLInputElement).value).toBe('15')
     expect(texte(w.get('[data-testid="rallonge-nouveau"]'))).toBe('115 k€')
+    expect(texte(w)).toContain('Rallonge budgétaire · INI-T Portail')
+    expect(w.find('[data-testid="rallonge-vers-modulation"]').exists()).toBe(true)
     await w.get('form').trigger('submit')
     expect(w.text()).toContain('Expliquez pourquoi')
     expect(w.find('[data-testid="bandeau-rallonge-attente"]').exists()).toBe(false)
     await w.get('[data-testid="rallonge-justification"]').setValue('Recette plus longue que prévu')
     await w.get('form').trigger('submit')
     await flushPromises()
-    expect(texte(w.get('[data-testid="bandeau-rallonge-attente"]'))).toContain('DEC-041')
+    expect(texte(w.get('[data-testid="bandeau-rallonge-attente"]'))).toContain('DEC-042')
+    expect(texte(w.get('[data-testid="bandeau-rallonge-attente"]'))).toMatch(/demandée le .* par vous/)
+    expect(texte(w.get('[data-testid="budget-si-accordee"]'))).toBe('100 + 15 = 115 k€ si la rallonge est accordée')
+    const cartes = texte(w.get('[data-testid="cartes-comite"]'))
+    expect(cartes).toContain('Si le comité accorde')
+    expect(cartes).toContain('Si le comité refuse')
+    await w.get('[data-testid="ouvrir-decision"]').trigger('click')
+    expect(texte(w.get('[data-testid="decision-ouverte"]'))).toContain('Recette plus longue')
     expect(w.find('[data-testid="bandeau-depassement"]').exists()).toBe(false)
     await w.get('[data-testid="accorder"]').trigger('click')
     expect(texte(w)).toContain('budget retenu 115 k€')

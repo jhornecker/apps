@@ -12,6 +12,9 @@ export type RallongeSimulee = {
   ventilation: { capex: number; opex: number }
   statut: 'attente' | 'accordee' | 'refusee'
   decision: string
+  auteur: string
+  /** Date de la demande (jour, `AAAA-MM-JJ`). */
+  date: string
 }
 export type EtatConsommeSimule = {
   /** Consommé réel (euros) par libellé de trimestre ; absent = pas de relevé. */
@@ -19,18 +22,21 @@ export type EtatConsommeSimule = {
   /** Prévu modulé (euros) par libellé de trimestre ; absent = prévu d'origine. */
   modules: Record<string, number>
   rallonge: RallongeSimulee | null
+  /** Dernier relevé saisi (trimestre, euros, jour, auteur) ; nul sans relevé. */
+  dernierReleve: { libelle: string; montant: number; date: string; auteur: string } | null
 }
 
+let dernierNumero = 0
+/** Prochain numéro libre : après le plus grand du jeu (`base`) et après ceux déjà attribués dans cette session. */
+export const prochainNumeroDecision = (base: number): number => { dernierNumero = Math.max(dernierNumero, base) + 1; return dernierNumero }
 const etats = reactive<Record<string, EtatConsommeSimule>>({})
-let numero = 41
 
 export const useConsommeSimule = (id: string): EtatConsommeSimule => {
-  etats[id] ??= { consommes: {}, modules: {}, rallonge: null }
+  etats[id] ??= { consommes: {}, modules: {}, rallonge: null, dernierReleve: null }
   return etats[id]
 }
-export const prochaineDecisionSimulee = (): string => `DEC-0${String(numero++)}`
 /** Pour les tests : repart d'un état vide. */
 export const reinitialiserConsommeSimule = (): void => {
   for (const k of Object.keys(etats)) Reflect.deleteProperty(etats, k)
-  numero = 41
+  dernierNumero = 0
 }

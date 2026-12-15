@@ -21,6 +21,7 @@ import { lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExe
 import type { SaisieInitiative } from '~/api/budget.types'
 import type { SaisieCalendrierApi } from '~/api/objets.types'
 import type { CalendrierApi } from '~/utils/fiches/types'
+import { numeroDecision } from '~/utils/fiches/atterrissage'
 import { lireTrimestre } from '~/utils/trimestres'
 import BarreCalendrier from './planning-budget/BarreCalendrier.vue'
 import ConsommeAtterrissage from './planning-budget/ConsommeAtterrissage.vue'
@@ -68,6 +69,14 @@ const trimestresConsomme = computed(() => (lecture.value?.complements.phasage.tr
   const l = lireTrimestre(c.trimestre)
   return { libelle: l === undefined ? c.trimestre : t('budget.trimestre', { rang: l.rang, annee: l.annee }), prevu: c.build }
 }))
+/** SIMULÉ (UX-E36) : plus grand numéro de décision du jeu, pour que la rallonge simulée prenne le suivant. */
+const dernierNumeroDecision = ref(0)
+const lireNumerosDecision = async (): Promise<void> => {
+  try {
+    const lignes = await apiObjets.listerObjets({ type: 'decision' })
+    dernierNumeroDecision.value = Math.max(0, ...lignes.map((l) => numeroDecision(String(l['id'] ?? ''))))
+  } catch { /* sans liste, la rallonge simulée prend le numéro qui suit les siennes */ }
+}
 const budgetConsomme = computed(() => trimestresConsomme.value.reduce((s, c) => s + c.prevu, 0))
 const sansBudget = computed(() => lecture.value !== undefined && lecture.value.montants.coutTotalDemande === 0)
 
@@ -86,6 +95,7 @@ const charger = async (): Promise<void> => {
   try {
     await chargerParametrage()
     await lire()
+    void lireNumerosDecision()
   } catch {
     etat.value = 'erreur'
   }
@@ -314,6 +324,8 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
         <ConsommeAtterrissage
           v-if="trimestresConsomme.length > 0"
           :id="id"
+          :titre="String(objet['titre'] ?? '')"
+          :dernier-numero-decision="dernierNumeroDecision"
           :trimestres="trimestresConsomme"
           :budget="budgetConsomme"
           :peut-modifier="droitChiffrer"

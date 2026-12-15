@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { prevuEffectif, repartirLineaire, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
+import { lireMontantK, prevuEffectif, repartirLineaire, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
 
 /**
  * SIMULÉ (maquette UX-E36) : moduler les trimestres restants pour rattraper un dépassement projeté. Le budget de l'année ne change pas ;
@@ -17,9 +17,13 @@ const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const k = (euros: number): string => String(Math.round(euros / 1_000))
 const saisie = ref<Record<string, string>>(Object.fromEntries(props.trimestres.filter((x) => x.consomme === null).map((x) => [x.libelle, k(prevuEffectif(x))])))
 const nombre = (s: string | undefined): number | null => {
-  const v = (s ?? '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')
-  return v !== '' && /^\d{1,9}(\.\d{1,2})?$/.test(v) ? Number(v) * 1_000 : null
+  const v = lireMontantK(s)
+  return typeof v === 'number' ? v : null
 }
+/** Barre consommé / restant : un segment par trimestre (consommé en rouge, prévu modulé en bleu), proportionnel à son montant en k€. */
+const segments = computed(() => props.trimestres.map((x) => ({ libelle: x.libelle, consomme: x.consomme !== null, k: x.consomme !== null ? Math.round(x.consomme / 1_000) : Math.round((nombre(saisie.value[x.libelle]) ?? 0) / 1_000) })))
+const totalSegments = computed(() => Math.max(1, segments.value.reduce((s, x) => s + x.k, 0)))
+const legende = computed(() => t('fiche.planning_budget.consomme.mod_legende', { detail: segments.value.map((x) => `${x.libelle} ${formaterK(x.k * 1_000)}`).join(' · '), total: formaterMontantK(segments.value.reduce((s, x) => s + x.k, 0) * 1_000) }))
 const invalide = computed(() => Object.values(saisie.value).some((s) => nombre(s) === null))
 const nouveaux = computed<Record<string, number>>(() => Object.fromEntries(Object.entries(saisie.value).map(([lib, s]) => [lib, nombre(s) ?? 0])))
 const consomme = computed(() => props.trimestres.reduce((s, x) => s + (x.consomme ?? 0), 0))
@@ -124,6 +128,25 @@ const valider = (): void => {
         </tr>
       </tfoot>
     </table>
+    <div
+      class="barre"
+      role="img"
+      :aria-label="legende"
+      data-testid="modulation-barre"
+    >
+      <i
+        v-for="x in segments"
+        :key="x.libelle"
+        :class="{ 'barre--consomme': x.consomme }"
+        :style="{ width: `${(x.k / totalSegments) * 100}%` }"
+      />
+    </div>
+    <p
+      class="legende"
+      data-testid="modulation-legende"
+    >
+      {{ legende }}
+    </p>
     <p
       v-if="invalide"
       role="alert"
@@ -183,4 +206,8 @@ const valider = (): void => {
 .message--rattrape, .message--marge { border-color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
 .message--encore { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); }
 .egal { margin-right: auto; }
+.barre { display: flex; height: 0.75rem; border-radius: 0.4rem; overflow: hidden; background: var(--surface-douce); margin-top: 0.6rem; gap: 1px; }
+.barre i { display: block; height: 100%; background: var(--couleur-accent); }
+.barre i.barre--consomme { background: var(--statut-ecart); }
+.legende { margin: 0.3rem 0 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 </style>

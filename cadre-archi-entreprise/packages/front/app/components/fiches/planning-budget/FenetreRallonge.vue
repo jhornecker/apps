@@ -3,13 +3,14 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { lireMontantK } from '~/utils/fiches/atterrissage'
 
 /**
  * SIMULÉ (maquette UX-E36) : demande de rallonge au comité d'investissement. Le montant proposé est le dépassement projeté (modifiable, en k€) ;
  * la justification est obligatoire. L'envoi crée une décision simulée, qui n'est écrite nulle part côté serveur.
  */
-const props = defineProps<{ initiative: string; budget: number; ecart: number; atterrissage: number }>()
-const emit = defineEmits<{ valider: [saisie: { montant: number; justification: string; ventilation: { capex: number; opex: number } }]; ferme: [] }>()
+const props = defineProps<{ initiative: string; titre: string; budget: number; ecart: number; atterrissage: number; peutModuler: boolean }>()
+const emit = defineEmits<{ moduler: []; valider: [saisie: { montant: number; justification: string; ventilation: { capex: number; opex: number } }]; ferme: [] }>()
 const { t } = useI18n()
 const { formaterK, formaterMontantK } = useFormatBudget()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
@@ -17,8 +18,8 @@ const montantSaisi = ref(String(Math.max(0, Math.round(props.ecart / 1_000))))
 const justification = ref('')
 const capex = ref('')
 const nombre = (s: string): number | null => {
-  const v = s.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')
-  return v !== '' && /^\d{1,9}(\.\d{1,2})?$/.test(v) ? Number(v) * 1_000 : null
+  const v = lireMontantK(s)
+  return typeof v === 'number' ? v : null
 }
 const montant = computed(() => nombre(montantSaisi.value))
 const montantInvalide = computed(() => montant.value === null || montant.value <= 0)
@@ -36,7 +37,7 @@ const valider = (): void => {
 <template>
   <Dialogue
     ref="dialogue"
-    :titre="t('fiche.planning_budget.consomme.ral_titre', { initiative })"
+    :titre="t('fiche.planning_budget.consomme.ral_titre', { initiative, titre })"
     variante="simple"
     largeur="large"
     soumettre
@@ -108,7 +109,22 @@ const valider = (): void => {
     </label>
     <p class="aide">
       {{ t('fiche.planning_budget.consomme.ral_joint', { atterrissage: formaterMontantK(atterrissage) }) }}
-      {{ t('fiche.planning_budget.consomme.ral_plutot') }}
+      <i18n-t
+        v-if="peutModuler"
+        keypath="fiche.planning_budget.consomme.ral_plutot"
+        tag="span"
+      >
+        <template #lien>
+          <button
+            type="button"
+            class="lien"
+            data-testid="rallonge-vers-modulation"
+            @click="emit('moduler')"
+          >
+            {{ t('fiche.planning_budget.consomme.ral_plutot_lien') }}
+          </button>
+        </template>
+      </i18n-t>
     </p>
     <template #pied>
       <button
@@ -139,4 +155,5 @@ const valider = (): void => {
 textarea { font: inherit; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; }
 .champ-k { width: 6rem; font: inherit; text-align: right; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .rouge { color: var(--statut-ecart); font-weight: 600; margin: 0.3rem 0 0; }
+.lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
 </style>
