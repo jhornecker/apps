@@ -1,6 +1,6 @@
 import {
   capacitesDesEquipes, consommationEnveloppe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice,
-  type ConsommationEnveloppe, type Exercice, type ExerciceId, type IniId, type MontantsInitiative, type NatureRun, type Result, type SyntheseExercice,
+  type ConsommationEnveloppe, type Exercice, type ExerciceId, type Instant, type RaisonFige, type TjmGlobal, type IniId, type MontantsInitiative, type NatureRun, type Result, type SyntheseExercice,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
@@ -114,6 +114,8 @@ export type LectureExercice = {
   readonly reprise: RepriseDetaillee | null
   /** Rôle de l'architecte et exercice ouvert : le passage à l'exercice suivant est possible (le serveur revalide). */
   readonly peutPasser: boolean
+  /** UX-E34 : les TJM de l'exercice. `fige` : la photo (clôture ou conversion) fait foi ; sinon le Paramétrage courant (`global`). */
+  readonly tjm: { readonly fige: boolean; readonly raison: RaisonFige | null; readonly le: Instant | null; readonly global: TjmGlobal }
 }
 export type RepriseDetaillee = { readonly depuis: ExerciceId; readonly runExistantReconduit: number; readonly runBascule: readonly { readonly initiative: IniId; readonly titre: string; readonly nature: NatureRun; readonly annuel: number }[] }
 
@@ -180,7 +182,8 @@ export const lireExercice =
     const lignes = calculees.map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
     const reliquats = reliquatsEngages(lignes)
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
-    const synthese = syntheseExercice(exerciceCalculDepuis(exercice, etat.parametrage), {
+    const calcul = exerciceCalculDepuis(exercice, etat.parametrage)
+    const synthese = syntheseExercice(calcul, {
       reliquatsEngages: reliquats.total,
       reliquatsParPortefeuille: reliquats.parPortefeuille,
       runNouveauParPortefeuille: runNouveauParPortefeuille(lignes),
@@ -192,5 +195,6 @@ export const lireExercice =
     const titres = new Map(calculees.map((l) => [l.initiative.id, l.initiative.titre]))
     const reprise = exercice.reprise === null ? null : { ...exercice.reprise, runBascule: exercice.reprise.runBascule.map((b) => ({ ...b, titre: titres.get(b.initiative) ?? b.initiative })) }
     const peutPasser = exercice.statut === 'ouvert' && acces.valeur.roles.some((role) => PERMISSIONS.ouvrirExerciceSuivant.includes(role))
-    return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), modifiable, synthese: sortieSynthese(synthese, etp), complements: complementsExercice(exercice, synthese, lignes, etp), reprise, peutPasser })
+    return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), modifiable, synthese: sortieSynthese(synthese, etp), complements: complementsExercice(exercice, synthese, lignes, etp), reprise, peutPasser,
+      tjm: { fige: exercice.tjmFige !== null, raison: exercice.tjmFige?.raison ?? null, le: exercice.tjmFige?.le ?? null, global: calcul.tjm.global } })
   }

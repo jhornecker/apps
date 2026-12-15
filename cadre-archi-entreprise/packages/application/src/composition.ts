@@ -44,7 +44,9 @@ import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.t
 import { lireSyntheseExercice } from './requetes/synthese-exercice.ts'
 import { lireSynthesePortefeuilles } from './requetes/synthese-portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
-import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
+import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, heriterTjmExercice } from './commandes/exercice.ts'
+import { definirTjmEquipe, definirTjmGlobal, definirTjmPortefeuille } from './commandes/tjm.ts'
+import { lireTjm, valoriserCharge } from './requetes/tjm.ts'
 import { definirAnnotationArbitrage, definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
 import { listerExercices, lireExercice } from './requetes/exercice.ts'
 import { arbitrerInitiatives } from './commandes/arbitrage-campagne.ts'
@@ -320,12 +322,19 @@ const composerBase = (deps: DepsApplication) => {
     modifierEquipe: modifierEquipe(deps),
     affecterEquipeInitiative: affecterEquipeInitiative(deps),
     rattacherEquipe: rattacherEquipe(deps),
+    // TJM interne et externe du Paramétrage (UX-E34) : socle, sans l'extension Budget
+    lireTjm: lireTjm(deps),
+    valoriserCharge: valoriserCharge(deps),
+    definirTjmGlobal: definirTjmGlobal(deps),
+    definirTjmPortefeuille: definirTjmPortefeuille(deps),
+    definirTjmEquipe: definirTjmEquipe(deps),
     // Extension Budget (UX-E04) : chaque use case exige l'extension active
     listerExercices: listerExercices(deps),
     lireExercice: lireExercice(deps),
     creerExercice: creerExercice(deps),
     definirParametresExercice: definirParametresExercice(deps),
     definirParametresPortefeuilleExercice: definirParametresPortefeuilleExercice(deps),
+    heriterTjmExercice: heriterTjmExercice(deps),
     definirFonctionTransverse: definirFonctionTransverse(deps),
     lireMontantsInitiative: lireMontantsInitiative(deps),
     lireTotauxInitiative: lireTotauxInitiative(deps),

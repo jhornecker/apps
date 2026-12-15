@@ -89,6 +89,12 @@ export const PERMISSIONS = {
   creerPortefeuille: ARCHITECTE,
   modifierPortefeuille: ARCHITECTE,
   alertesInitiative: TOUS,
+  // TJM interne et externe du Paramétrage (UX-E34) : lecture et valorisation ouvertes, saisie réservée à l'architecte
+  lireTjm: TOUS,
+  valoriserCharge: TOUS,
+  definirTjmGlobal: ARCHITECTE,
+  definirTjmPortefeuille: ARCHITECTE,
+  definirTjmEquipe: ARCHITECTE,
   // Référentiel des équipes : l'architecte déclare (comme les portefeuilles), l'architecte et le porteur (sur ses initiatives) affectent (comme les lots) ; lecture ouverte
   lireEquipes: TOUS,
   lireEcartEquipes: TOUS,

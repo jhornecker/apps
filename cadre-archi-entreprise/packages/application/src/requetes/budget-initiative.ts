@@ -1,5 +1,5 @@
 import {
-  agregatsCapexOpex, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, trimestresDeLExercice, pourcentageTransverse, ratiosComposition,
+  agregatsCapexOpex, tjmInterne, type OrigineTjm, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, trimestresDeLExercice, pourcentageTransverse, ratiosComposition,
   type AgregatsCapexOpex, type BornesTrimestres, type GroupeTransverse, type TrimestrePhasage, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type ExerciceCalcul, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
 } from '@cadre/domaine'
 import { libelleValeur } from '../chat/modele/libelles-modele.ts'
@@ -82,6 +82,8 @@ export const calculerLignes = async (deps: DepsRequete, exercice: Exercice): Pro
 export type ComplementsInitiative = {
   /** TJ du portefeuille de l'initiative et TJ global des fonctions transverses. */
   readonly tj: number
+  /** UX-E34 : d'où vient le TJ interne de l'initiative (équipe, portefeuille ou global). */
+  readonly tjOrigine: OrigineTjm
   readonly tjTransverse: number
   readonly joursProductifsTrimestre: number
   readonly accompagnementPct: number
@@ -134,6 +136,7 @@ const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul,
   const permis = (action: Action): boolean => PERMISSIONS[action].some((role) => utilisateur.roles.includes(role))
   return {
     tj: ctx.tj,
+    tjOrigine: tjmInterne(exercice.tjm, { portefeuille: initiative.portefeuille, equipe: initiative.equipe }).origine,
     tjTransverse: ctx.tjTransverse,
     joursProductifsTrimestre: ctx.joursProductifsTrimestre,
     accompagnementPct: taux,

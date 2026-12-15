@@ -569,6 +569,18 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   creerExercice: async (i, j) => creerExercice({ ...(await base(i, j)), extensions: ['budget'] })({ annee: 2028, titre: 'Budget 2028' }),
   definirParametresExercice: async (i, j) => definirParametresExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, enveloppe: 1_000 }),
   definirParametresPortefeuilleExercice: async (i, j) => definirParametresPortefeuilleExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, portefeuille: 'digital', enveloppe: 1_000 }),
+  heriterTjmExercice: async (i, j) => application.heriterTjmExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE }),
+  lireTjm: async (i, j) => application.lireTjm({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })(),
+  valoriserCharge: async (i, j) => application.valoriserCharge({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })({ jours: 10, nature: 'interne' }),
+  definirTjmGlobal: async (i, j) => application.definirTjmGlobal({ ...(await base(i, j)), ecrivainTjm: new ParametragePortefeuillesMemoire() })({ interne: 650 }),
+  definirTjmPortefeuille: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'finance', libelle: 'Finance' }], origines: [] })
+    return application.definirTjmPortefeuille({ ...(await base(i, j)), portefeuilles: pf, ecrivainTjm: pf })({ code: 'finance', interne: 650 })
+  },
+  definirTjmEquipe: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [], origines: [], equipes: [{ code: 'eq_x', libelle: 'Équipe X', portefeuille: null, personnes: 2, active: true }] })
+    return application.definirTjmEquipe({ ...(await base(i, j)), portefeuilles: pf, ecrivainTjm: pf })({ code: 'eq_x', externe: 520 })
+  },
   definirFonctionTransverse: async (i, j) => definirFonctionTransverse({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, code: 'pmo', pourcentage: 3 }),
   lireMontantsInitiative: async (i, j) => lireMontantsInitiative({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   lireTotauxInitiative: async (i, j) => lireTotauxInitiative({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
