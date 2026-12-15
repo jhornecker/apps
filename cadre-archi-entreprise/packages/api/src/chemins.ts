@@ -238,6 +238,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   appliquerIssuesRetenues: P('/reviews/:revue/apply-issues'),
   proposerIssuesDepuisTranscription: P('/reviews/:revue/propose-issues'),
   validerPropositionsRevue: P('/reviews/:revue/validate-proposals'),
+  retenirCompteRendu: P('/reviews/:revue/retain-minutes'),
   proposerDecisionsComparables: P('/initiatives/:initiative/propose-comparable-decisions'),
 
   // Schémas et dossiers

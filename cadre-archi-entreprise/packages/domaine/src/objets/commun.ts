@@ -6,6 +6,16 @@ import { DateIso } from '../temps.ts'
 /** Identifiant de personne issu de l'IdP (`a.durand`) : texte non vide, sans espace de bord. */
 export const Personne = z.string().trim().min(1)
 
+/**
+ * Trace commune d'un champ saisi (UX-E32-F01) : qui, quand, et d'où venait la valeur validée (une personne, l'assistant, un import, le chiffrage).
+ * Posée par le code à l'écriture, jamais lue dans l'entrée du client ni dans la sortie du modèle.
+ */
+export const ORIGINES_SAISIE = ['personne', 'assistant', 'import', 'chiffrage'] as const
+export const OrigineSaisie = z.enum(ORIGINES_SAISIE)
+export type OrigineSaisie = z.infer<typeof OrigineSaisie>
+export const TraceSaisie = z.strictObject({ par: Personne, le: DateIso, origine: OrigineSaisie.default('personne') })
+export type TraceSaisie = z.infer<typeof TraceSaisie>
+
 /** Identifiant opaque d'annuaire (oid, sub) : sans espace ni séparateur, 128 caractères au plus. */
 export const IdAnnuaire = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._@-]*$/).max(128)
 

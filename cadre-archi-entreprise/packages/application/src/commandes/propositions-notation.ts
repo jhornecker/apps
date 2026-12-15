@@ -26,6 +26,8 @@ export const SortieNoterApplication = z.strictObject({
   }).refine((p) => valeurProposeeValide(p.critere, p.valeur), { message: 'valeur_invalide', path: ['valeur'] }))
     .max(CritereProposable.options.length)
     .refine((l) => new Set(l.map((p) => p.critere)).size === l.length, { message: 'critere_en_double' }),
+  /** Avis général proposé (UX-E32) : texte seulement, aucune citation ; la personne le relit et l'enregistre. */
+  avis: z.strictObject({ fonctionnel: z.string().trim().min(1).max(2000).nullable().default(null), technique: z.string().trim().min(1).max(2000).nullable().default(null) }).nullable().default(null),
 })
 
 const CONSIGNE = [
@@ -85,7 +87,7 @@ const proposerPourApplication = async (
   }
   const bloc = PropositionsNotation.parse({
     demandeeLe: le, demandeePar: par, modele: r.valeur.reponse.modele.slice(0, 200), versionPrompt: r.valeur.reponse.versionPrompt.slice(0, 40),
-    sources: lues.sources, propositions: verifiees.map((p) => ({ ...p, statut: 'propose' })),
+    sources: lues.sources, propositions: verifiees.map((p) => ({ ...p, statut: 'propose' })), avis: r.valeur.sortie.avis,
   })
   const ecrit = await enEcriture(async () => {
     const actuel = await charger(deps.depot, id, 'application')

@@ -7,7 +7,7 @@ import type { NomsApi } from '~/utils/personnes'
 
 export type NiveauConformiteApi = 'conforme' | 'moyennement_conforme' | 'non_conforme' | 'non_applicable'
 export const NIVEAUX_CONFORMITE: readonly NiveauConformiteApi[] = ['conforme', 'moyennement_conforme', 'non_conforme', 'non_applicable']
-export type AvisGeneralApi = { texte: string; par: string; le: string }
+export type AvisGeneralApi = { texte: string; par: string; le: string; origine: 'personne' | 'assistant' }
 export type RevueOngletApi = { statut: 'a_noter' | 'a_jour' | 'a_revoir'; aRevoir: boolean; revueLe: string | null; prochaineRevue: string | null; motifs: SignalEcran[]; sansChangement: { par: string; le: string } | null }
 export type ApplicationAdequationApi = { id: string; titre: string; criticite: Criticite }
 
@@ -37,6 +37,8 @@ export type AdequationFonctionnelleApi = {
   apercu: AxeApercu
   choix: string | null
   avis: AvisGeneralApi | null
+  /** Avis proposé par l'assistant, non écrit (UX-E32) ; `null` : rien à proposer. */
+  avisPropose: string | null
   revue: RevueOngletApi
   gestes: { noter: Geste; marquerRevue: Geste }
   /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */
@@ -112,6 +114,7 @@ export type AdequationTechniqueApi = {
   graphe: GrapheAdequationApi
   propositionsVerdicts: PropositionsVerdictsLuesApi | null
   avis: AvisGeneralApi | null
+  avisPropose: string | null
   revue: RevueOngletApi
   gestes: { noter: Geste; marquerRevue: Geste; graphe: Geste; validerGraphe: Geste; /** « Modifier le schéma » (UX-E22-F08). */ schema: Geste; exporter: Geste; ouvrirNc: Geste; propositions: Geste; ncAOuvrir: number }
   /** Noms des auteurs cités, par identifiant (annuaire) : `nomAffiche` replie sur l'identifiant. */

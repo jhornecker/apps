@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 238 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 239 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -309,7 +309,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Retirer | DELETE `/releases/{release}` | `POST /commandes/retirerRelease` | retirerRelease |
 | Geste | POST `/releases/{release}/register` | `POST /commandes/inscrireRelease` | inscrireRelease |
 
-## `/reviews` (10)
+## `/reviews` (11)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -320,6 +320,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/reviews/{revue}/points/{decision}` | `POST /commandes/reglerPointSeance` | reglerPointSeance |
 | Créer | POST `/reviews/{revue}/propose-agenda` | `POST /commandes/proposerOrdreDuJour` | proposerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/propose-issues` | `POST /commandes/proposerIssuesDepuisTranscription` | proposerIssuesDepuisTranscription |
+| Créer | POST `/reviews/{revue}/retain-minutes` | `POST /commandes/retenirCompteRendu` | retenirCompteRendu |
 | Créer | POST `/reviews/{revue}/start` | `POST /commandes/demarrerSeance` | demarrerSeance |
 | Créer | POST `/reviews/{revue}/validate-agenda` | `POST /commandes/validerOrdreDuJour` | validerOrdreDuJour |
 | Créer | POST `/reviews/{revue}/validate-proposals` | `POST /commandes/validerPropositionsRevue` | validerPropositionsRevue |

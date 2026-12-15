@@ -1,10 +1,10 @@
 import {
-  InstanceId, alertesRevues, attendusDeriveRevue, attendusEvalues, budgetAChange, contexteMontants, err, etatRevueEngagement, forcageApplicable, issuePermiseRevue, lotsCouverts, lotsHorsDemande,
+  InstanceId, alertesRevues, attendusDeriveRevue, attendusEvalues, budgetAChange, contexteMontants, demandeDepuisChiffrage, err, etatRevueEngagement, forcageApplicable, issuePermiseRevue, lotsCouverts, lotsHorsDemande,
   maturiteChiffrageRevues, natureRevue, ok, refusFranchissementRevue, revueTranchee, scoreRevue, seanceConvient, syntheseCourante, voletBudget,
   ISSUES_PAR_TYPE, ATTENDUS_FORCABLES,
   type AlerteRevueCode, type AvisArchitecture, type BudgetProposeRevue, type ContexteMontants, type Decision, type DecisionId, type EtatRevueEngagement, type Initiative, type IniId,
   type InstantaneRevue, type Instance, type IssueRevue, type LotIniId, type MaturiteChiffrage, type MotifDemandeRevue, type NatureDemande, type ParametrageValidation, type PerimetreRevue, type Result,
-  type RevueEngagement, type RevueIniId, type ScoreRevue, type StatutAttendu, type SyntheseRevue, type TypeInstance, type TypeRevue, type ValidationInitiative, type VoletBudget, type DateIso,
+  type RevueEngagement, type RevueIniId, type ScoreRevue, type StatutAttendu, type SyntheseRevue, type TypeInstance, type TypeRevue, type ValidationInitiative, type VoletBudget, type DateIso, type DemandeProposee,
 } from '@cadre/domaine'
 import { attendusParametres, contexteAttendusRevue, instanceDeRevue, libelleDeType, peutAgirSurRevues } from '../commandes/revues-commun.ts'
 import { parametrageValidation } from '../commandes/validation.ts'
@@ -89,6 +89,8 @@ export type RevueVue = {
   readonly attendus: readonly AttenduRevueVue[]
   readonly score: ScoreRevue
   readonly budgetPropose: BudgetProposeVue | null
+  /** UX-E32-F04 : la demande reprise du chiffrage, tant que la demande n'est pas enregistrée (nulle sinon, ou sans montants visibles). */
+  readonly demandeProposee: DemandeProposee | null
   readonly voletBudget: VoletBudget | null
   /** Lots ni couverts ni demandés (« hors de cette demande »). */
   readonly horsDemande: readonly LotVue[]
@@ -159,6 +161,7 @@ type Donnees = {
   readonly decisions: readonly Decision[]
   readonly seances: readonly Instance[]
   readonly synthese: SyntheseRevue
+  readonly contexte: ContexteMontants | null
   readonly visible: boolean
   readonly aujourdhui: DateIso
 }
@@ -271,7 +274,8 @@ const revueVue = (d: Donnees, revue: RevueEngagement, alertes: readonly AlerteRe
     nature: natureRevue(revue), instance: instanceDeRevue(d.param, revue), seance,
     regularisation: seance !== null && !revueTranchee(revue) && (seance.statut === 'close' || seance.jours === null),
     seancesPossibles: seancesPossibles(d, revue), attendus: attendusVue(d, revue, av), score,
-    budgetPropose: demande === null ? null : { avantVu: d.visible ? demande.avantVu : sansMontantLigne(demande.avantVu), ecart: d.visible ? demande.ecart : sansMontantLigne(demande.ecart), budgetChangeDepuis: d.visible && budgetAChange(revue, d.synthese) },
+    budgetPropose: demande === null ? null : { trace: demande.trace, avantVu: d.visible ? demande.avantVu : sansMontantLigne(demande.avantVu), ecart: d.visible ? demande.ecart : sansMontantLigne(demande.ecart), budgetChangeDepuis: d.visible && budgetAChange(revue, d.synthese) },
+    demandeProposee: d.visible && demande === null && !revueTranchee(revue) ? demandeDepuisChiffrage(d.ini, revue, d.contexte, d.synthese) : null,
     voletBudget: volet(voletBudget(revue, d.synthese, choix), d.visible),
     horsDemande: lotsVue(d.ini, lotsHorsDemande(d.ini, revue.perimetre)),
     instantane: instantaneVisible(revue.instantane, d.visible), issue: revue.issue, trancheeLe: revue.trancheeLe,
@@ -305,8 +309,8 @@ export const revuesDe = async (deps: DepsPortefeuilles, ini: Initiative, u: Util
   const aujourdhui = deps.horloge.aujourdhui()
   const decisions = await tousVisibles(deps, 'decision')
   const seances = await tous(deps.index, 'instance')
-  const { synthese } = await syntheseLue(deps, ini)
-  const d: Donnees = { deps, ini, u, param, decisions, seances, synthese, visible: montantsVisibles(deps), aujourdhui }
+  const { synthese, contexte } = await syntheseLue(deps, ini)
+  const d: Donnees = { deps, ini, u, param, decisions, seances, synthese, contexte, visible: montantsVisibles(deps), aujourdhui }
   const alertes = alertesRevues(ini, {
     dateSeanceRevue: Object.fromEntries(ini.revues.flatMap((r) => { const s = seanceDe(d, r.seance); return s === null ? [] : [[r.id, s.date] as const] })),
     dateSeanceAvis: Object.fromEntries(ini.revues.flatMap((r) => { const dec = decisions.find((x) => x.id === r.avisArchi); const s = dec === undefined ? null : seanceDeDecision(d, dec); return s === null ? [] : [[r.id, s.date] as const] })),

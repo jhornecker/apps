@@ -13,6 +13,7 @@ import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } fr
 import { deciderAdr } from './decisions.ts'
 import { charger, enEcriture, enregistrer, estDecidable, validation, type ErreurCommande } from './commun.ts'
 import { MAX_CARACTERES } from './assistant.ts'
+import { redigerCompteRendu } from './seances.ts'
 
 export type DepsPropositions = DepsAssistant & { documents: StockageDocuments }
 
@@ -52,10 +53,10 @@ const controlerPreconditionsProposition = async (deps: DepsPropositions, revue: 
  * aucun objet n'est modifié. La transcription est passée en données délimitées ; la sortie est validée par schéma puis par le
  * code (ADR, segments, extraits) et rejetée entière au moindre écart.
  */
-export const proposerIssuesDepuisTranscription =
+const proposerPour = (action: 'proposerIssuesDepuisTranscription' | 'proposerDepuisTranscription') =>
   (deps: DepsPropositions) =>
   async (entree: { revue: InstanceId }): Promise<Result<ResultatProposition, ErreurCommande>> => {
-    const acces = autoriser(deps, 'proposerIssuesDepuisTranscription', entree.revue)
+    const acces = autoriser(deps, action, entree.revue)
     if (!acces.ok) return acces
     const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
@@ -74,17 +75,21 @@ export const proposerIssuesDepuisTranscription =
       SortieTranscription,
     )
     if (!r.ok) return ouvreDegrade(r.erreur) ? ok({ degrade: true, propositions: null }) : err(enErreurCommande(r.erreur))
-    const verifiee = verifierSortieTranscription(r.valeur.sortie, { adrs: new Set(candidats.map((a) => a.id as string)), segments: t.segments })
+    const verifiee = verifierSortieTranscription(r.valeur.sortie, { adrs: new Set(candidats.map((a) => a.id as string)), segments: t.segments, titres: new Map(candidats.map((a) => [a.id as string, a.titre])) })
     if (!verifiee.ok) return verifiee
     const propositions = PropositionsRevue.safeParse({
       revue: revue.valeur.id, origine: 'assistant', genereLe: deps.horloge.aujourdhui(), generePar: acces.valeur.id,
       modele: r.valeur.reponse.modele, versionPrompt: r.valeur.reponse.versionPrompt, transcription: pre.valeur.empreinte,
-      issues: verifiee.valeur.issues, actions: verifiee.valeur.actions,
+      issues: verifiee.valeur.issues, actions: verifiee.valeur.actions, compteRendu: verifiee.valeur.compteRendu,
     })
     if (!propositions.success) return err(validation('sortie', 'sortie_assistant_invalide'))
     const ecrit = await joindre(deps, revue.valeur.id, propositions.data, acces.valeur.id)
     return ecrit.ok ? ok({ degrade: false, propositions: propositions.data }) : ecrit
   }
+
+export const proposerIssuesDepuisTranscription = proposerPour('proposerIssuesDepuisTranscription')
+/** UX-E32 : un seul geste propose compte rendu, issues et actions ; `proposerIssuesDepuisTranscription` reste comme alias le temps que le front change. */
+export const proposerDepuisTranscription = proposerPour('proposerDepuisTranscription')
 
 export type DecisionIssue = {
   adr: DecisionId
@@ -274,4 +279,23 @@ export const appliquerIssuesRetenues =
       if (!jointe.ok) return jointe
     }
     return ok({ appliquees, refusees })
+  }
+
+/**
+ * Retient le compte rendu proposé (UX-E32, Q5) : « retenir » écrit le corps de la séance, composé par le code depuis la proposition ;
+ * un compte rendu déjà rédigé n'est remplacé que si la personne le demande (`remplacer`). Rien n'est écrit sans cette commande.
+ */
+export const retenirCompteRendu =
+  (deps: DepsPropositions) =>
+  async (entree: { revue: InstanceId; remplacer?: boolean | undefined }): Promise<Result<Instance, ErreurCommande>> => {
+    const acces = autoriser(deps, 'retenirCompteRendu', entree.revue)
+    if (!acces.ok) return acces
+    const revue = await charger(deps.depot, entree.revue, 'instance')
+    if (!revue.ok) return revue
+    const lue = await lirePropositions(deps, revue.valeur)
+    if (!lue.ok) return lue
+    const cr = lue.valeur?.propositions.compteRendu ?? null
+    if (cr === null) return err(validation('compteRendu', 'compte_rendu_absent'))
+    if ((revue.valeur.corps ?? '').trim() !== '' && entree.remplacer !== true) return err(validation('compteRendu', 'compte_rendu_existant'))
+    return redigerCompteRendu(deps)({ revue: entree.revue, compteRendu: cr })
   }

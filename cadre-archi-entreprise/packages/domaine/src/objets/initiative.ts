@@ -5,6 +5,7 @@ import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsMisesEnProduction } from '../mises-en-production.ts'
 import { champsValidation } from '../validation.ts'
+import { TraceSaisie } from './commun.ts'
 import { REVUES_MAX, RevueEngagement } from '../revues-engagement.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
 import { champsBudgetInitiative, RunInitiative, SousEnveloppe } from '../budget.ts'
@@ -24,7 +25,10 @@ export const StatutInitiative = z.enum([
 ])
 export const CategorieInitiative = z.enum(['nouveau_produit', 'evolution', 'remplacement', 'tactique'])
 export const ClassementInitiative = z.enum(['cible', 'transitoire', 'tactique', 'hors_trajectoire'])
-export const SourceReponse = z.enum(['edb', 'etude_opportunite', 'saisie'])
+/** `cadre` : réponse proposée d'après ce que Cadre sait déjà (fiche, liens), sans document (UX-E32). */
+export const SourceReponse = z.enum(['edb', 'etude_opportunite', 'saisie', 'cadre'])
+/** Passage cité à l'appui d'une réponse proposée : nom du document et extrait vérifié par le code. */
+export const CitationReponse = z.strictObject({ source: z.string().trim().min(1).max(120), extrait: z.string().trim().min(1).max(600) })
 export const NatureValeur = z.enum([
   'gain_financier',
   'cout_evite',
@@ -55,6 +59,10 @@ export const Reponse = z.strictObject({
   reponse: z.string().trim().min(1).nullable().default(null),
   source: SourceReponse.optional(),
   valide: z.boolean().default(false),
+  /** UX-E32 : posée par le code quand la réponse est validée ; `assistant` seulement si le texte validé est celui qui était proposé. */
+  trace: TraceSaisie.nullable().default(null),
+  /** UX-E32 : passage cité d'une réponse proposée ; gardé après la validation. */
+  citation: CitationReponse.nullable().default(null),
 })
 export type Reponse = z.infer<typeof Reponse>
 

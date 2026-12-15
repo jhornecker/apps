@@ -69,6 +69,8 @@ export const AdequationFonctionnelle = z.strictObject({
   apercu: AxeApercu,
   choix: z.string().nullable(),
   avis: AvisGeneral.nullable(),
+  /** Avis proposé par l'assistant (UX-E32), non écrit : visible tant que la personne ne l'a pas enregistré tel quel. `null` : rien à proposer. */
+  avisPropose: z.string().nullable(),
   revue: RevueOnglet,
   gestes: z.strictObject({ noter: Geste, marquerRevue: Geste }),
   /** Noms des auteurs cités (avis, saisies, verdicts), par identifiant. */
@@ -158,6 +160,8 @@ export const AdequationTechnique = z.strictObject({
   }),
   propositionsVerdicts: PropositionsVerdictsLues.nullable(),
   avis: AvisGeneral.nullable(),
+  /** Avis proposé par l'assistant (UX-E32), non écrit : visible tant que la personne ne l'a pas enregistré tel quel. `null` : rien à proposer. */
+  avisPropose: z.string().nullable(),
   revue: RevueOnglet,
   gestes: z.strictObject({ noter: Geste, marquerRevue: Geste, graphe: Geste, /** « Valider le schéma » : droit, puis contradictions ouvertes. */ validerGraphe: Geste, /** « Modifier le schéma » (éditeur C1/C2, UX-E22-F08). */ schema: Geste, exporter: Geste, ouvrirNc: Geste, /** Retenir ou écarter un verdict proposé par l'assistant. */ propositions: Geste, /** Nombre de verdicts « non conforme » sans NC. */ ncAOuvrir: z.number().int() }),
   noms: SortieNoms,
@@ -235,6 +239,8 @@ export const lireSyntheseAdequation =
     }))
   }
 
+const avisProposeDe = (propose: string | null, pose: Application['avisFonctionnel']): string | null => (propose === null || pose?.texte === propose ? null : propose)
+
 /** Onglet « Adéquation fonctionnelle » : critères, aperçu de la note, avis, mise à jour. Tout rôle reconnu. */
 const construireFonctionnelle = async (deps: Deps, action: 'lireAdequationFonctionnelle' | 'apercuAdequationFonctionnelle', id: string, saisie?: SaisieFonctionnelle): Promise<Result<AdequationFonctionnelle, ErreurCommande>> => {
     const l = await lire(deps, action, id, saisie === undefined ? undefined : transformationFonctionnelle(saisie))
@@ -249,6 +255,7 @@ const construireFonctionnelle = async (deps: Deps, action: 'lireAdequationFoncti
       apercu: apercuAxe(app, 'adequation', ctx, regles),
       choix: choixLus(app).adequation,
       avis: app.avisFonctionnel,
+      avisPropose: avisProposeDe(app.propositionsNotation?.avis?.fonctionnel ?? null, app.avisFonctionnel),
       revue: revueDe(app, 'adequation', ctx, signaux, null, n.revue.motifs.filter((m) => m.motif === 'livraison')),
       gestes: { noter: geste(u, 'noterAdequationFonctionnelle'), marquerRevue: geste(u, 'marquerAdequationRevue') },
     }))
@@ -344,6 +351,7 @@ const construireTechnique = async (deps: Deps, action: 'lireAdequationTechnique'
       },
       propositionsVerdicts: propositionsEnAttente(c.propositionsVerdicts),
       avis: app.avisTechnique,
+      avisPropose: avisProposeDe(app.propositionsNotation?.avis?.technique ?? null, app.avisTechnique),
       revue: revueDe(app, 'sante', ctx, signaux, fin, n.revue.motifs.filter((m) => m.motif === 'livraison' || m.motif === 'referentiel_techno')),
       gestes: {
         noter: geste(u, 'noterAdequationTechnique'),

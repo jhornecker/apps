@@ -203,6 +203,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   requalifierNc: ['POST', 'non-conformities/{nc}/requalify'],
   restaurerDonneeMaitre: ['POST', 'master-data/{id}/restore'],
   restaurerIdee: ['POST', 'ideas/{id}/restore'],
+  retenirCompteRendu: ['POST', 'reviews/{revue}/retain-minutes'],
   retenirDansCampagne: ['POST', 'budget/initiatives/{id}/select-in-campaign'],
   retenirInitiative: ['POST', 'budget/initiatives/{id}/select'],
   retenirNotes: ['POST', 'applications/{id}/select-ratings'],

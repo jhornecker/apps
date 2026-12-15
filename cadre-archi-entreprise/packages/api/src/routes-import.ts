@@ -36,6 +36,22 @@ export const enregistrerRoutesImport = (serveur: FastifyInstance, deps: DepsRout
     { bodyLimit: CORPS_MAX_IA, config: limiteStricte(10, 60_000) },
   )
   commande(
+    serveur, deps, 'proposerQualification',
+    strict({
+      id: IniId,
+      documents: optionnel(z.array(strict({ nom: z.string().trim().min(1).max(255), nature: z.enum(NATURES_DOCUMENT), texte: z.string().max(MAX_CARACTERES) })).max(MAX_DOCUMENTS)),
+    }),
+    z.object({
+      degrade: z.boolean(),
+      appliquees: z.array(z.object({ question: z.enum(QUESTIONS_QUALIFICATION), source: z.string(), extrait: z.string() })),
+      ignorees: z.array(z.enum(QUESTIONS_QUALIFICATION)),
+      contradictions: z.array(z.object({ question: z.enum(QUESTIONS_QUALIFICATION), detail: z.string() })),
+      ecartees: z.number().int(),
+    }),
+    (c, e) => c.proposerQualification(e),
+    { bodyLimit: CORPS_MAX_IA, config: limiteStricte(10, 60_000) },
+  )
+  commande(
     serveur, deps, 'genererBrouillonAdr',
     strict({ initiative: IniId, decideur: z.string().max(200), titre: optionnel(z.string().max(300)), bloquant: z.boolean(), requisAvant: optionnel(RequisAvant) }),
     z.object({ adr: Objet, degrade: z.boolean() }),

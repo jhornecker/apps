@@ -55,5 +55,5 @@ export const retenirOption = (revue: RevueEngagement, option: Pick<OptionDecisio
   if (option === 'aucune' || option.id === ID_OPTION_DEMANDE) return ok(revue)
   if (option.demande === null) return err(refusRevue('option_sans_demande', revue.id, option.id))
   const vu = revue.budgetPropose?.avantVu ?? { montant: null, dureeTrimestres: null }
-  return ok({ ...revue, perimetre: option.demande.perimetre, budgetPropose: { avantVu: vu, ecart: option.demande.ecart } })
+  return ok({ ...revue, perimetre: option.demande.perimetre, budgetPropose: { avantVu: vu, ecart: option.demande.ecart, trace: null } })
 }

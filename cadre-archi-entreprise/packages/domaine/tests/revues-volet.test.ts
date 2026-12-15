@@ -166,7 +166,7 @@ describe('RG-REV-33 et 34 : options d\'une décision de revue', () => {
     const o2 = option('O2', demande([L(1), L(2)], { montant: 60_000, dureeTrimestres: 2 }))
     const retenue = retenirOption(r, o2)
     expect(retenue.ok && retenue.valeur.perimetre).toEqual({ portee: 'lots', lots: [L(1), L(2)] })
-    expect(retenue.ok && retenue.valeur.budgetPropose).toEqual({ avantVu: { montant: 120_000, dureeTrimestres: 4 }, ecart: { montant: 60_000, dureeTrimestres: 2 } })
+    expect(retenue.ok && retenue.valeur.budgetPropose).toEqual({ avantVu: { montant: 120_000, dureeTrimestres: 4 }, ecart: { montant: 60_000, dureeTrimestres: 2 }, trace: null })
     expect(retenirOption(r, option('O1'))).toEqual({ ok: true, valeur: r })
     expect(retenirOption(r, 'aucune')).toEqual({ ok: true, valeur: r })
     expect(retenirOption(r, option('O3'))).toMatchObject({ ok: false, erreur: { raison: 'option_sans_demande' } })

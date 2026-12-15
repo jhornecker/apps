@@ -140,6 +140,8 @@
 | POST | `/commandes/joindreDocumentIdee` | commande | joindreDocumentIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/modifierIdee` | commande | modifierIdee | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/commandes/previsualiserImportNotation` | apercu | previsualiserImportNotation | architecte |
+| POST | `/commandes/proposerDepuisTranscription` | commande | proposerDepuisTranscription | architecte |
+| POST | `/commandes/proposerQualification` | commande | proposerQualification | architecte, porteur |
 | POST | `/commandes/qualifierDepuisEdb` | commande | qualifierDepuisEdb | architecte, porteur |
 | GET | `/daily-rates` | lecture | lireTjm | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/daily-rates` | commande | definirTjmGlobal | architecte |
@@ -323,6 +325,7 @@
 | POST | `/reviews/:revue/points/:decision` | commande | reglerPointSeance | architecte |
 | POST | `/reviews/:revue/propose-agenda` | commande | proposerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/propose-issues` | commande | proposerIssuesDepuisTranscription | architecte |
+| POST | `/reviews/:revue/retain-minutes` | commande | retenirCompteRendu | architecte |
 | POST | `/reviews/:revue/start` | commande | demarrerSeance | architecte |
 | POST | `/reviews/:revue/validate-agenda` | commande | validerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/validate-proposals` | commande | validerPropositionsRevue | architecte |

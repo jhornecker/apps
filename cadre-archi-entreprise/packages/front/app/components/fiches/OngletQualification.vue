@@ -12,7 +12,7 @@ import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 /** Les dix questions de qualification : réponse, source (document ou saisie), validation humaine. Ne bloque aucun passage d'étape. */
 type Reponse = { reponse: string | null; source?: string; valide: boolean }
 const QUESTIONS = ['enjeu', 'sponsor', 'nature', 'perimetre', 'donnees', 'utilisateurs', 'realisation', 'integrations', 'contraintes', 'dureeDeVie'] as const
-const props = defineProps<{ id: string; qualification: Readonly<Record<string, Reponse | undefined>>; completude: number; integre?: boolean; deduites?: Readonly<Record<string, string>> }>()
+const props = defineProps<{ id: string; qualification: Readonly<Record<string, Reponse | undefined>>; completude: number; integre?: boolean; deduites?: Readonly<Record<string, string>>; /** État de chaque question rendu par le serveur (`etats.qualification`). */ etats?: Readonly<Record<string, { etat: 'calcule' | 'propose' | 'saisi' | 'vide'; par: string | null; le: string | null; origine: 'personne' | 'assistant' | 'import' | 'chiffrage' | null }>> | undefined }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
@@ -58,6 +58,11 @@ const courant = (q: string) => {
   return cree
 }
 /** Une réponse a changé quand son brouillon diffère de ce que la fiche porte. */
+/** État rendu par le serveur pour une question (`vide` : aucune pastille, géré par le gabarit). */
+const etatServi = (q: string): 'calcule' | 'propose' | 'saisi' => {
+  const e = props.etats?.[q]?.etat
+  return e === 'calcule' || e === 'propose' ? e : 'saisi'
+}
 const modifiee = (q: string): boolean => {
   const b = brouillons.value[q]
   const r = props.qualification[q]
@@ -293,16 +298,15 @@ defineExpose({ enregistrer, annuler, nbModifiees, modifieesNoms, nbValidees, enC
                 @input="ajuster"
               />
               <PastilleEtatChamp
-                v-if="deduites?.[q] !== undefined && courant(q).reponse === deduites[q]"
-                class="deduit"
-                etat="calcule"
+                v-if="!modifiee(q) && etats?.[q] !== undefined && etats[q]?.etat !== 'vide'"
+                :class="{ deduit: etats[q]?.etat === 'calcule' }"
+                :etat="etatServi(q)"
+                :par="etats?.[q]?.par"
+                :le="etats?.[q]?.le"
+                :origine="etats?.[q]?.origine"
               />
               <PastilleEtatChamp
-                v-else-if="courant(q).reponse.trim() !== '' && !courant(q).valide && courant(q).source !== 'saisie'"
-                etat="propose"
-              />
-              <PastilleEtatChamp
-                v-else-if="courant(q).reponse.trim() !== '' && courant(q).valide"
+                v-else-if="modifiee(q) && courant(q).reponse.trim() !== ''"
                 etat="saisi"
               />
             </label>

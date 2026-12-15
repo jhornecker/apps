@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import AjoutTechnologie from '~/components/notation/AjoutTechnologie.vue'
-import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
+import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
 import type { AdequationTechniqueApi } from '~/api/adequation.types'
@@ -88,7 +88,7 @@ const retirer = async (tec: TechnologieUtilisee): Promise<void> => {
     </ul>
     <MessageErreur :message="erreur" />
     <div class="calcul">
-      <PastilleProvenance provenance="calcul" />
+      <PastilleEtatChamp etat="calcule" />
       <span>{{ fin ?? t('notation.fin.aucune') }}</span>
     </div>
     <AjoutTechnologie

@@ -293,6 +293,7 @@ export const PERMISSIONS = {
   genererDossier: ARCHITECTE,
   // IA embarquée : propose, ne décide pas
   qualifierDepuisEdb: ARCHITECTE_PORTEUR,
+  proposerQualification: ARCHITECTE_PORTEUR,
   genererBrouillonAdr: ARCHITECTE,
   // Référentiel
   creerRegle: ARCHITECTE,
@@ -448,7 +449,9 @@ export const PERMISSIONS = {
   lireFournisseursTranscription: ARCHITECTE,
   // Issues et actions proposées par l'assistant : l'architecte propose et valide, le décideur applique les issues (deciderAdr)
   proposerIssuesDepuisTranscription: ARCHITECTE,
+  proposerDepuisTranscription: ARCHITECTE,
   validerPropositionsRevue: ARCHITECTE,
+  retenirCompteRendu: ARCHITECTE,
   appliquerIssuesRetenues: DECIDEUR,
   lirePropositionsRevue: ARCHITECTE_DECIDEUR,
   // Passages de la transcription importés en commentaires des objets de la revue (L2-E05-F03)

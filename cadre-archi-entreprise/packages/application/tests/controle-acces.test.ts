@@ -31,8 +31,8 @@ import {
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
-  genererBrouillonAdr, qualifierDepuisEdb, genererSchema, regenererSchema, enregistrerSchema, proposerMiseEnPageSchema, reconstruireSchemaDepuisFichier, retirerCibleSchema, lireSchema, genererDossier,
-  importerTranscription, importerCommentaires, lireJurisprudence, proposerDecisionsComparables, lireFournisseursTranscription, proposerIssuesDepuisTranscription, validerPropositionsRevue, appliquerIssuesRetenues, lirePropositionsRevue, SourceTranscriptionsMemoire, lireTranscriptionRevue, lireInvitationRevue,
+  genererBrouillonAdr, qualifierDepuisEdb, proposerQualification, proposerDepuisTranscription, genererSchema, regenererSchema, enregistrerSchema, proposerMiseEnPageSchema, reconstruireSchemaDepuisFichier, retirerCibleSchema, lireSchema, genererDossier,
+  importerTranscription, importerCommentaires, lireJurisprudence, proposerDecisionsComparables, lireFournisseursTranscription, proposerIssuesDepuisTranscription, validerPropositionsRevue, retenirCompteRendu, appliquerIssuesRetenues, lirePropositionsRevue, SourceTranscriptionsMemoire, lireTranscriptionRevue, lireInvitationRevue,
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
@@ -182,7 +182,7 @@ const avecPropositions = async (i: Identite, j: JournalAccesMemoire) => {
   const d = await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' }), objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }))
   const arch = { ...d, identite: IdentiteMemoire.avecRoles('arch', 'architecte'), journal: new JournalAccesMemoire() }
   const source = new SourceTranscriptionsMemoire('manuel', { reference: 'r', intervenants: [], segments: [{ locuteur: 'A', debut: null, texte: 'On accepte.' }] })
-  const sortie = JSON.stringify({ issues: [{ adr: 'ADR-001', issue: 'accepte', segment: 1, extrait: 'On accepte', motif: 'm' }], actions: [] })
+  const sortie = JSON.stringify({ issues: [{ adr: 'ADR-001', issue: 'accepte', segment: 1, extrait: 'On accepte', motif: 'm' }], actions: [], compteRendu: { synthese: 'Séance.', points: [{ adr: 'ADR-001', resume: 'Accepté.', segment: 1 }] } })
   const prets = { ...arch, assistant: new AssistantFactice([sortie]), transcriptions: { manuel: source } }
   await importerTranscription(prets)({ revue: REV, fournisseur: 'manuel', fichier: { nom: 'a.txt', contenu: new Uint8Array([65]) } })
   await proposerIssuesDepuisTranscription(prets)({ revue: REV })
@@ -413,6 +413,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   matriceTime: async (i, j) => matriceTime(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))({ colonnes: 'toutes', portee: 'non_traites', priorites: ['p1'] }),
   decisionsEnAttente: async (i, j) => decisionsEnAttente(await base(i, j))({ groupe: 'instance' }),
+  proposerQualification: async (i, j) => proposerQualification(await base(i, j))({ id: INI, documents: [{ nom: 'e.md', nature: 'edb', texte: 'x' }] }),
   qualifierDepuisEdb: async (i, j) => qualifierDepuisEdb(await base(i, j))({ id: INI, documents: [{ nom: 'e.md', nature: 'edb', texte: 'x' }] }),
   genererBrouillonAdr: async (i, j) => genererBrouillonAdr(await base(i, j))({ initiative: INI, decideur: 'DSI', bloquant: false }),
   redigerBrouillonDecision: async (i, j) => redigerBrouillonDecision(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
@@ -450,7 +451,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     const sortie = JSON.stringify({ issues: [], actions: [] })
     return proposerIssuesDepuisTranscription({ ...d, assistant: new AssistantFactice([sortie]) })({ revue: REV })
   },
+  proposerDepuisTranscription: async (i, j) => {
+    const d = await avecPropositions(i, j)
+    return proposerDepuisTranscription({ ...d, assistant: new AssistantFactice([JSON.stringify({ issues: [], actions: [] })]) })({ revue: REV })
+  },
   validerPropositionsRevue: async (i, j) => validerPropositionsRevue(await avecPropositions(i, j))({ revue: REV, issues: [], actions: [] }),
+  retenirCompteRendu: async (i, j) => retenirCompteRendu(await avecPropositions(i, j))({ revue: REV }),
   appliquerIssuesRetenues: async (i, j) => appliquerIssuesRetenues(await avecPropositions(i, j))({ revue: REV }),
   lirePropositionsRevue: async (i, j) => lirePropositionsRevue(await avecPropositions(i, j))({ revue: REV }),
   lireJurisprudence: async (i, j) => lireJurisprudence(await base(i, j))({ id: 'REG-SAAS-02' as never }),

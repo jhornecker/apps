@@ -181,6 +181,7 @@ const seancesLiees = computed(() => {
       :budget-visible="budgetVisible"
       :noms="donnees.noms"
       :valeur-declaree="r.type === 'b' ? donnees.valeurDeclaree : null"
+      :proposee="r.type === 'b' && budgetVisible ? r.demandeProposee : null"
       @planifier="(s) => planifier(r, s)"
       @attendu="(c, s) => attendu(r, c, s)"
       @proposer="(i, m, d) => proposer(r, i, m, d)"

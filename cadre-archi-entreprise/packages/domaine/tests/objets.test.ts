@@ -92,7 +92,7 @@ describe('valeurs par défaut', () => {
     expect(minimale.corps).toBe('')
     expect(minimale.classement).toBeNull()
     expect(minimale.completude).toBe(0)
-    expect(minimale.qualification.dureeDeVie).toEqual({ reponse: null, valide: false })
+    expect(minimale.qualification.dureeDeVie).toEqual({ reponse: null, valide: false, trace: null, citation: null })
     expect(Object.keys(minimale.qualification)).toHaveLength(10)
     expect(minimale.valeur).toEqual({ cout: null, nature: [], valeurAttendue: null, horizonMois: null })
   })

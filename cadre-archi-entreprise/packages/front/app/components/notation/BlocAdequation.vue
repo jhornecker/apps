@@ -6,7 +6,7 @@ import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
 import { CRITERES_ADEQUATION, propositionDe, type OngletNotationApi } from '~/utils/notation'
 
 /** Bloc « Adéquation fonctionnelle » de l'onglet Notation : complétude, satisfaction, contournements (et la proposition de l'assistant), note proposée. */
-defineProps<{ lu: OngletNotationApi; modifiable: boolean }>()
+defineProps<{ lu: OngletNotationApi; modifiable: boolean; /** Propositions de l'assistant par critère (SIMULÉES, UX-E32). */ simulee?: Readonly<Record<string, { valeur: string; source: string; extrait: string }>> | null }>()
 /** Le brouillon de l'onglet (`useNotationBrouillon`), modifié sur place. */
 const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
 const emit = defineEmits<{ change: [] }>()
@@ -28,6 +28,7 @@ const { t } = useI18n()
       :trace="lu.notation.criteres[c]"
       :modifiable="modifiable"
       :noms="lu.noms"
+      :propose="simulee?.[c] ?? null"
       @update:model-value="brouillon.criteres[c] = $event"
     >
       <PropositionAssistant

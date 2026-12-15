@@ -23,6 +23,10 @@ export const MAX_CARACTERES = 200_000
 
 // --- F02 · Qualification depuis l'EDB -------------------------------------------------------------------------
 
+/** Longueur minimale d'un passage cité : un extrait de quelques caractères se retrouve toujours dans la source et n'appuie rien. */
+const EXTRAIT_MIN = 15
+const normaliserPassage = (s: string): string => s.toLowerCase().replaceAll(/[‘’ʼ]/g, "'").replaceAll(/[“”]/g, '"').replaceAll(/\s+/g, ' ').trim()
+
 export const NATURES_DOCUMENT = ['edb', 'etude_opportunite'] as const
 export type DocumentFourni = { nom: string; nature: (typeof NATURES_DOCUMENT)[number]; texte: string }
 export type EntreeQualifierDepuisEdb = { id: IniId; documents: readonly DocumentFourni[] }
@@ -40,7 +44,7 @@ const SortieQualification = z.object({
 export type ResultatQualification = {
   /** `true` : pas d'assistant utilisable, rien n'a été fait. */
   degrade: boolean
-  appliquees: readonly { question: QuestionQualification; source: 'edb' | 'etude_opportunite'; extrait: string }[]
+  appliquees: readonly { question: QuestionQualification; source: 'edb' | 'etude_opportunite' | 'cadre'; extrait: string }[]
   /** Questions déjà validées par un humain : la proposition n'a pas été écrite. */
   ignorees: readonly QuestionQualification[]
   contradictions: readonly { question: QuestionQualification; detail: string }[]
@@ -82,13 +86,95 @@ export const qualifierDepuisEdb =
           ignorees.push(p.question)
           continue
         }
-        qualification = { ...qualification, [p.question]: { reponse: p.reponse, source: p.source, valide: false } }
+        // Le passage cité n'est gardé que s'il se retrouve dans un document de cette nature : sans citation, la réponse n'est pas montrée « proposée ».
+        const doc = entree.documents.find((d) => d.nature === p.source && p.extrait.trim().length >= EXTRAIT_MIN && normaliserPassage(d.texte).includes(normaliserPassage(p.extrait)))
+        qualification = { ...qualification, [p.question]: { reponse: p.reponse, source: p.source, valide: false, trace: null, citation: doc === undefined ? null : { source: doc.nom.slice(0, 120), extrait: p.extrait.trim().slice(0, 600) } } }
         appliquees.push({ question: p.question, source: p.source, extrait: p.extrait })
       }
       return ok({ ...i, qualification })
     })
     if (!ecrit.ok) return ecrit
     return ok({ degrade: false, appliquees, ignorees, contradictions: sortie.contradictions })
+  }
+
+// --- UX-E32 · Proposer la qualification (documents ou « ce que Cadre sait déjà ») -------------------------------
+
+const SOURCES_PROPOSEES = ['edb', 'etude_opportunite', 'cadre'] as const
+const SortieProposerQualification = z.strictObject({
+  reponses: z.array(z.strictObject({
+    question: z.enum(QUESTIONS_QUALIFICATION),
+    reponse: z.string().trim().min(1).max(2000),
+    source: z.enum(SOURCES_PROPOSEES),
+    extrait: z.string().trim().min(1).max(600),
+  })).max(QUESTIONS_QUALIFICATION.length),
+  contradictions: z.array(z.strictObject({ question: z.enum(QUESTIONS_QUALIFICATION), detail: z.string().max(500) })).max(QUESTIONS_QUALIFICATION.length),
+})
+export type EntreeProposerQualification = { id: IniId; /** Absents : « ce que Cadre sait déjà » (fiche et liens). */ documents?: readonly DocumentFourni[] | undefined }
+export type ResultatProposerQualification = ResultatQualification & {
+  /** Propositions écartées parce que leur extrait est introuvable dans la source (le code vérifie chaque passage cité). */
+  ecartees: number
+}
+
+/**
+ * Propose les réponses de qualification, soit d'après des documents fournis, soit d'après ce que Cadre sait déjà de l'initiative. Écrites non validées, avec le passage
+ * cité (vérifié par le code : un extrait introuvable écarte la proposition) ; une réponse déjà validée n'est jamais écrasée. Le modèle n'écrit rien lui-même.
+ */
+export const proposerQualification =
+  (deps: DepsAssistant) =>
+  async (entree: EntreeProposerQualification): Promise<Result<ResultatProposerQualification, ErreurCommande>> => {
+    const acces = autoriser(deps, 'proposerQualification', entree.id)
+    if (!acces.ok) return acces
+    const documents = entree.documents ?? []
+    if (documents.length > MAX_DOCUMENTS) return err(validation('documents', 'nombre_documents_invalide'))
+    if (documents.reduce((n, d) => n + d.texte.length, 0) > MAX_CARACTERES) return err(validation('documents', 'documents_trop_longs'))
+    if (documents.some((d) => d.texte.trim() === '')) return err(validation('documents', 'document_vide'))
+    const initiative = await charger(deps.depot, entree.id, 'initiative')
+    if (!initiative.ok) return initiative
+    const degrade: ResultatProposerQualification = { degrade: true, appliquees: [], ignorees: [], contradictions: [], ecartees: 0 }
+    if (!actif(deps)) return ok(degrade)
+
+    const i = initiative.valeur
+    const liens: string[] = []
+    for (const l of i.liens.filter((x) => x.type === 'vise' || x.type === 'touche').slice(0, 20)) {
+      const cible = await deps.depot.lire(l.cible as never)
+      liens.push(`${l.type} ${l.cible} : ${cible.ok ? cible.valeur.titre : 'inconnu'}`)
+    }
+    const fiche = [`Titre : ${i.titre}`, `Catégorie : ${i.categorie}`, `Statut : ${i.statut}`, `Sponsor : ${i.sponsor ?? 'non renseigné'}`, ...liens].join('\n')
+    const sources: readonly { nature: string; nom: string; texte: string }[] = [...documents.map((d) => ({ nature: d.nature, nom: d.nom, texte: d.texte })), { nature: 'cadre', nom: 'Fiche Cadre', texte: fiche }]
+    const donnees = [
+      { nom: 'initiative', contenu: fiche },
+      ...documents.map((d, k) => ({ nom: `document_${String(k + 1)}_${d.nature}`, contenu: d.texte })),
+    ]
+    const r = await appeler(deps, acces.valeur.id, { usage: 'qualification', objet: entree.id, donnees }, SortieProposerQualification)
+    if (!r.ok) return ouvreDegrade(r.erreur) ? ok(degrade) : err(enErreurCommande(r.erreur))
+
+    let ecartees = 0
+    // Le passage cité doit se retrouver dans un document de la nature annoncée (ou dans la fiche pour `cadre`), et être assez long pour appuyer la réponse.
+    const trouvee = (p: { source: string; extrait: string }): { nom: string } | undefined =>
+      p.extrait.trim().length < EXTRAIT_MIN ? undefined : sources.find((s) => s.nature === p.source && normaliserPassage(s.texte).includes(normaliserPassage(p.extrait)))
+    const verifiees = r.valeur.sortie.reponses.flatMap((p) => {
+      const s = trouvee(p)
+      if (s === undefined) { ecartees += 1; return [] }
+      return [{ ...p, nomSource: s.nom }]
+    })
+    const appliquees: ResultatQualification['appliquees'][number][] = []
+    const ignorees: QuestionQualification[] = []
+    const ecrit = await modifier(deps, 'initiative', entree.id, acces.valeur.id, (init: Initiative) => {
+      let qualification = init.qualification
+      for (const p of verifiees) {
+        if (appliquees.some((a) => a.question === p.question) || ignorees.includes(p.question)) continue
+        if (qualification[p.question].valide) {
+          ignorees.push(p.question)
+          continue
+        }
+        const nom = p.nomSource
+        qualification = { ...qualification, [p.question]: { reponse: p.reponse, source: p.source, valide: false, trace: null, citation: { source: nom.slice(0, 120), extrait: p.extrait } } }
+        appliquees.push({ question: p.question, source: p.source, extrait: p.extrait })
+      }
+      return ok({ ...init, qualification })
+    })
+    if (!ecrit.ok) return ecrit
+    return ok({ degrade: false, appliquees, ignorees, contradictions: r.valeur.sortie.contradictions, ecartees })
   }
 
 // --- F03 · Brouillon d'ADR ---------------------------------------------------------------------------------------

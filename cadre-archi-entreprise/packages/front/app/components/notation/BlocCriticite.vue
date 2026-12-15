@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChoixNiveau from '~/components/notation/ChoixNiveau.vue'
 import LigneChamp from '~/components/notation/LigneChamp.vue'
-import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
+import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
+import { etatDeProvenance } from '~/utils/etat-champ'
 import { CRITICITES, type Criticite, type Trace } from '~/utils/notation'
 import type { NomsApi } from '~/utils/personnes'
 
@@ -46,9 +47,10 @@ const idUtilisateurs = 'notation-utilisateurs'
           inputmode="numeric"
           :readonly="!modifiable"
         >
-        <PastilleProvenance
+        <PastilleEtatChamp
           v-if="traceUtilisateurs && String(traceUtilisateurs.valeur) === utilisateurs"
-          :provenance="traceUtilisateurs.provenance"
+          :etat="etatDeProvenance(traceUtilisateurs.provenance).etat"
+          :origine="etatDeProvenance(traceUtilisateurs.provenance).origine"
           :par="traceUtilisateurs.par"
           :le="traceUtilisateurs.le"
           :noms="noms"
