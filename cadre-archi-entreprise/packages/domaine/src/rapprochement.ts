@@ -173,6 +173,42 @@ export const doublonsInitiatives = (
   return couples.toSorted((x, y) => y.score - x.score || comparerCodes(x.cle, y.cle)).slice(0, parametres.limite)
 }
 
+export type ProcheDuCandidat = { readonly id: string; readonly proximite: Proximite; readonly score: number; readonly raisons: readonly RaisonDoublon[] }
+export const PROCHES_CREATION_MAX = 3
+
+/**
+ * Initiatives existantes proches d'une initiative qu'on s'apprête à créer (carte de création du chat) : même score et même seuil que les couples de doublons (`doublonsInitiatives`),
+ * sans identifiant (la nouvelle n'existe pas encore). Les initiatives finales sont ignorées. Rien n'est écrit.
+ */
+export const initiativesProchesDuCandidat = (
+  candidat: Omit<InitiativeDoublon, 'id' | 'statut'>, initiatives: readonly InitiativeDoublon[], parametres: ParametresDoublons = PARAMETRES_DOUBLONS,
+): readonly ProcheDuCandidat[] => {
+  const nouveau: InitiativeDoublon = { ...candidat, id: 'INI-000' as InitiativeDoublon['id'], statut: 'brouillon' }
+  return initiatives
+    .filter((i) => i.statut !== 'cloturee' && i.statut !== 'abandonnee')
+    .flatMap((i) => {
+      const { score, raisons } = raisonsDe(nouveau, i, parametres)
+      return score < parametres.seuil ? [] : [{ id: i.id, proximite: score >= parametres.seuilTresProche ? ('tres' as const) : ('peu' as const), score, raisons }]
+    })
+    .toSorted((x, y) => y.score - x.score || comparerCodes(x.id, y.id))
+    .slice(0, PROCHES_CREATION_MAX)
+}
+
+/** Applications dont le titre partage au moins deux mots significatifs avec celui qu'on s'apprête à créer (ou le même titre), pour signaler un doublon possible ; 3 au plus. */
+export const titresProchesDuCandidat = (titre: string, existants: readonly { readonly id: string; readonly titre: string }[]): readonly { readonly id: string; readonly motsCommuns: readonly string[] }[] => {
+  const miens = motsDe(titre)
+  const lisibles = motsLisibles(titre)
+  return existants
+    .flatMap((e) => {
+      const siens = new Set(motsDe(e.titre))
+      const communs = miens.filter((m) => siens.has(m))
+      const identique = communs.length > 0 && communs.length === miens.length && communs.length === siens.size
+      return communs.length >= 2 || identique ? [{ id: e.id, motsCommuns: communs.map((m) => lisibles.get(m) ?? m) }] : []
+    })
+    .toSorted((x, y) => y.motsCommuns.length - x.motsCommuns.length || comparerCodes(x.id, y.id))
+    .slice(0, PROCHES_CREATION_MAX)
+}
+
 // --- Fusion d'idées (§ 4.2) ---
 
 /** Délai d'annulation d'une fusion, date de la fusion comprise : `annulableJusquau = le + 30`. */

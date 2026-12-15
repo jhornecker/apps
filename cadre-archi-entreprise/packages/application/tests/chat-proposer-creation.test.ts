@@ -255,3 +255,51 @@ describe('droits et refus de la création (RG-CRE-07)', () => {
     expect(await e.m.depot.lire('CAP-02' as ObjetId)).toMatchObject({ ok: false })
   })
 })
+
+describe('doublons à la création (rejeu du 15 décembre, point 10)', () => {
+  const INI = { cle: 'o1', type: 'initiative', champs: { titre: 'Refonte du portail distributeur', categorie: 'evolution', portefeuille: 'finance' }, liens: [{ type: 'touche', cible: 'APP-001', attributs: { nature: 'modifie' } }, { type: 'sert', cible: 'ENJ-02' }] }
+  const poser = async (e: Env) => e.m.poser(objets.initiative({ liens: [{ type: 'touche', cible: 'APP-001', nature: 'modifie' }, { type: 'sert', cible: 'ENJ-02' }] }), objets.application(), objets.enjeu(), objets.regle())
+
+  it('une initiative proche d\'une existante : l\'agent reçoit les métadonnées, aucune carte n\'est posée', async () => {
+    const e = demarrer(['architecte'], [creer(INI)])
+    await poser(e)
+    const r = await jouer(e, 'Crée une initiative de refonte du portail')
+    expect(r.retour.ok).toBe(true)
+    expect(r.retour.donnee).toMatchObject({ statut: 'objets_proches', proches: [{ id: 'INI-001', type: 'initiative', titre: 'Portail distributeur', proximite: 'peu', score: 7, cle: 'o1' }] })
+    expect(r.proposition).toBeUndefined()
+  })
+
+  it('avec doublonsVus : la carte est posée, comme avant', async () => {
+    const e = demarrer(['architecte'], [{ appels: [{ nom: 'proposer_creation', entree: { objets: [INI], doublonsVus: true } }] }])
+    await poser(e)
+    const r = await jouer(e, 'Crée-la quand même')
+    expect(r.retour.ok).toBe(true)
+    expect(r.proposition?.statut).toBe('en_attente')
+  })
+
+  it('une initiative sans rapport n\'est pas gênée', async () => {
+    const e = demarrer(['architecte'], [creer({ cle: 'o1', type: 'initiative', champs: { titre: 'Migration messagerie', categorie: 'evolution' } })])
+    await poser(e)
+    const r = await jouer(e, 'Crée une initiative messagerie')
+    expect(r.proposition?.statut).toBe('en_attente')
+  })
+
+  it('une application dont le titre partage deux mots avec une existante est signalée', async () => {
+    const e = demarrer(['architecte'], [creer({ cle: 'o1', type: 'application', champs: { titre: 'Gestion des contrats d\'assurance', nature: 'saas', hebergement: 'saas', criticite: 'haute' } })])
+    await poser(e)
+    const r = await jouer(e, 'Crée une application de gestion des contrats d\'assurance')
+    expect(r.retour.donnee).toMatchObject({ statut: 'objets_proches', proches: [{ id: 'APP-001', type: 'application', raisons: [{ code: 'mots_proches' }] }] })
+  })
+})
+
+describe('délai de fin de support en clair (rejeu du 15 décembre, point 5)', () => {
+  it('« moins de 2 ans » reste un cran : le délai est dit en mois puis en années', async () => {
+    const { delaiEnClair } = await import('../src/requetes/fin-support.ts')
+    expect(delaiEnClair('2027-03-31', '2026-12-15')).toBe('dans 3 mois')
+    expect(delaiEnClair('2027-01-05', '2026-12-15')).toBe("dans moins d'un mois")
+    expect(delaiEnClair('2028-09-01', '2026-12-15')).toBe('dans 20 mois')
+    expect(delaiEnClair('2029-06-30', '2026-12-15')).toBe('dans 2 ans')
+    expect(delaiEnClair('2023-10-10', '2026-12-15')).toBe('depuis 3 ans')
+    expect(delaiEnClair('2026-12-15', '2026-12-15')).toBe("aujourd'hui")
+  })
+})

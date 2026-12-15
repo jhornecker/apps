@@ -229,10 +229,16 @@ describe('conversations : cycle de vie', () => {
     expect(val(await c.cas.listerConversations())).toEqual([])
   })
 
-  it('plafonne le nombre de conversations et purge les expirées à la création', async () => {
+  it('au-delà du plafond, la plus ancienne conversation est supprimée ; les expirées sont purgées à la création', async () => {
     const c = demarrer()
-    for (let i = 0; i < LIMITES_CHAT.conversations; i++) expect((await c.cas.creerConversation()).ok).toBe(true)
-    expect(await c.cas.creerConversation()).toMatchObject({ ok: false, erreur: { detail: 'trop_de_conversations' } })
+    const premiere = val(await c.cas.creerConversation())
+    c.m.horloge.avancer(60)
+    for (let i = 1; i < LIMITES_CHAT.conversations; i++) expect((await c.cas.creerConversation()).ok).toBe(true)
+    expect(val(await c.cas.listerConversations())).toHaveLength(LIMITES_CHAT.conversations)
+    expect((await c.cas.creerConversation()).ok).toBe(true)
+    const apres = val(await c.cas.listerConversations()) ?? []
+    expect(apres).toHaveLength(LIMITES_CHAT.conversations)
+    expect(apres.map((x) => x.id)).not.toContain(premiere?.id)
     c.m.horloge.avancer((LIMITES_CHAT.conservationJours + 1) * 86400)
     expect((await c.cas.creerConversation()).ok).toBe(true)
     expect(val(await c.cas.listerConversations())).toHaveLength(1)

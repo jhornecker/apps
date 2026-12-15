@@ -26,7 +26,7 @@ export const SortieReferences = z.array(
 const ResumeCapacite = z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite, statut: StatutCapacite })
 
 /** Fin de support d'une application (liste et fiche) : calculée par le serveur à la date du jour, depuis la version de technologie. */
-const SortieFinSupport = z.object({ le: DateIso.nullable(), atteinte: z.boolean(), niveau: NiveauFinDeSupport.nullable(), niveauLibelle: z.string().nullable(), technologie: z.object({ id: z.string(), titre: z.string() }).nullable() })
+const SortieFinSupport = z.object({ le: DateIso.nullable(), atteinte: z.boolean(), niveau: NiveauFinDeSupport.nullable(), niveauLibelle: z.string().nullable(), delaiLibelle: z.string().nullable(), technologie: z.object({ id: z.string(), titre: z.string() }).nullable() })
 
 export const SortieFiche = z.object({
   objet: Objet,
@@ -54,7 +54,7 @@ const SignalLigne = z.discriminatedUnion('code', [
   z.object({ code: z.literal('sans_initiative_active') }),
 ])
 
-export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()), signaux: z.array(SignalLigne).optional(), finSupport: SortieFinSupport.optional() })) satisfies z.ZodType<readonly LigneListe[]>
+export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()), designees: z.record(z.string(), z.string()), signaux: z.array(SignalLigne).optional(), finSupport: SortieFinSupport.optional(), libelles: z.record(z.string(), z.string()).optional() })) satisfies z.ZodType<readonly LigneListe[]>
 
 export const SortieFlash = z.object({
   indicateurs: z.object({
