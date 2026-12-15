@@ -274,7 +274,7 @@
     "aller": "Aller sur le dossier de décision",
     "init": {
       "avancement": "Avancement du dossier",
-      "reperes": "{scenarios} scénario(s) · recueil {fournis}/{total}",
+      "reperes": "{scenarios} scénario(s) · pièces du dossier {presents}/{total}",
       "titre": "Initialiser le dossier",
       "au_choix": "au choix, tout reste modifiable",
       "pptx": "Partir d'un PPTX",

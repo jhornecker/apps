@@ -31,6 +31,7 @@ beforeEach(() => {
   ecrire.mockReset()
   ecrire.mockImplementation(async () => ({}))
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('useApi', () => ({ lire: async () => ({}), ecrire }))
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('useFormat', () => ({ date: (iso: string) => iso.split('-').reverse().join('/') }))
   vi.stubGlobal('useChat', () => ({ preparer: vi.fn() }))
@@ -301,7 +302,8 @@ describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
 describe('porte B : « on n’engage pas sans valeur » (RG-VPB-06)', () => {
   it('le serveur refuse « go » sans valeur déclarée : l\'issue est grisée avec sa raison, les autres restent permises', async () => {
     const refuse = { permis: false, raison: 'valeur_non_declaree' as const }
-    const revue = revueB({ gestes: { ...revueB().gestes, issuesProposables: [{ issue: 'go', geste: refuse }, { issue: 'go_reserves', geste: refuse }, { issue: 'ajourne', geste: { permis: true, raison: null } }, { issue: 'no_go', geste: { permis: true, raison: null } }] } })
+    // Porte B : les issues se rendent dans le dossier de décision ; le menu « Proposer la décision » reste sur les autres portes.
+    const revue = revueB({ type: 'a', gestes: { ...revueB().gestes, issuesProposables: [{ issue: 'go', geste: refuse }, { issue: 'go_reserves', geste: refuse }, { issue: 'ajourne', geste: { permis: true, raison: null } }, { issue: 'no_go', geste: { permis: true, raison: null } }] } })
     const w = monterCarte(revue, F.valeurDeclareeVide)
     await w.find('.proposer > button').trigger('click')
     const items = w.findAll('.proposer [role="menuitem"]')
@@ -314,7 +316,7 @@ describe('porte B : « on n’engage pas sans valeur » (RG-VPB-06)', () => {
     expect(w.emitted('proposer')).toEqual([['ajourne', null, null]])
   })
   it('valeur déclarée : go permis', async () => {
-    const w = monterCarte(revueB(), F.valeurDeclaree)
+    const w = monterCarte(revueB({ type: 'a' }), F.valeurDeclaree)
     await w.find('.proposer > button').trigger('click')
     await w.findAll('.proposer [role="menuitem"]').find((i) => i.text() === 'Go')?.trigger('click')
     expect(w.emitted('proposer')).toEqual([['go', null, null]])

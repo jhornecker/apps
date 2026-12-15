@@ -13,7 +13,6 @@ import { libellePersonne } from '~/utils/personnes'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
-import PointsSeance from '~/components/decision/PointsSeance.vue'
 import BlocsDecisionsSeance from '~/components/fiches/BlocsDecisionsSeance.vue'
 import CompteRenduPropose from '~/components/fiches/CompteRenduPropose.vue'
 import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
@@ -209,11 +208,6 @@ const decider = async (adr: string): Promise<void> => {
       :message="message"
     />
     <BlocsDecisionsSeance
-      v-if="!cloturee"
-      :revue="fiche.id"
-      :cle="inscrits.map((l) => l.id).join(',') + fiche.statut"
-    />
-    <PointsSeance
       v-if="!cloturee"
       :revue="fiche.id"
       :cle="inscrits.map((l) => l.id).join(',') + fiche.statut"

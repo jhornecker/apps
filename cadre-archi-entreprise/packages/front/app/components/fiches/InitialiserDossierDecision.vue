@@ -1,24 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FenetreEchange, { type BilanEchange } from '~/components/assistant/FenetreEchange.vue'
 import Pill from '~/components/socle/Pill.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import type { DecisionRevueApi } from '~/api/revues.types'
+import { useDossierDecision } from '~/composables/useDossierDecision'
 
 /**
  * En tête du dossier de décision d'une porte (PNG « dossier-decision-initialisation ») : avancement du dossier, initialisation (PPTX, assistant, saisie) tant que la décision
  * n'est pas rendue, puis le dossier présenté en séance, qui reste attaché à la décision (consultable après la clôture).
- * SIMULÉ (maquette, à écrire côté serveur après validation) : l'avancement (4 repères), l'initialisation depuis un PPTX et par l'assistant, et la finalisation du dossier présenté.
+ * SIMULÉ (maquette, à écrire côté serveur après validation) : l'initialisation depuis un PPTX et par l'assistant, et la finalisation du dossier présenté.
  */
 const props = defineProps<{ vue: DecisionRevueApi }>()
 const { t } = useI18n()
 const { date: formaterDate } = useFormat()
 
 const rendue = computed(() => props.vue.decision.statut === 'acceptee' || props.vue.decision.statut === 'rejetee')
-const attendus = computed(() => props.vue.revue.score)
-const repères = computed(() => [props.vue.options.length > 0, props.vue.document !== null, attendus.value.total > 0 && attendus.value.fournis === attendus.value.total, rendue.value || props.vue.optionRetenue !== null])
-const pourcent = computed(() => Math.round((repères.value.filter(Boolean).length / repères.value.length) * 100))
+const { avancement, charger } = useDossierDecision()
+onMounted(() => { void charger(props.vue.decision.id) })
+const pourcent = computed(() => avancement.value?.pourcent ?? 0)
+const presentsAttendus = computed(() => avancement.value ?? { presents: 0, attendus: 0 })
 
 const message = ref('')
 const depot = (fichiers: File[]): void => { message.value = t('revue.dossier_decision.init.pptx_simule', { nom: fichiers[0]?.name ?? '' }) }
@@ -41,7 +43,7 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
         max="100"
         :aria-label="t('revue.dossier_decision.avancement', { n: pourcent })"
       />
-      <span class="note">{{ t('revue.dossier_decision.init.reperes', { scenarios: vue.options.length, fournis: attendus.fournis, total: attendus.total }) }}</span>
+      <span class="note">{{ t('revue.dossier_decision.init.reperes', { scenarios: vue.options.length, presents: presentsAttendus.presents, total: presentsAttendus.attendus }) }}</span>
     </header>
 
     <div

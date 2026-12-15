@@ -472,7 +472,7 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       </div>
     </div>
     <VoletBudgetRevue
-      v-if="revue.voletBudget"
+      v-if="revue.voletBudget && !porteB"
       :volet="revue.voletBudget"
       :perimetre="revue.perimetre"
       :hors-demande="revue.horsDemande"
@@ -484,14 +484,17 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       @modifier="emit('modifier', $event)"
     />
     <p
-      v-if="revue.budgetPropose?.budgetChangeDepuis"
+      v-if="revue.budgetPropose?.budgetChangeDepuis && !porteB"
       class="hors"
       role="status"
     >
       {{ t('revue.budget.a_change') }}
     </p>
-    <!-- Provisoire sur la porte B : les issues (go, réserves…) restent ici tant que le dossier de décision ne les porte pas (étape suivante de la maquette). -->
-    <div class="gestes">
+    <!-- Porte B : le budget, les issues et « Rendre la décision » se font dans le dossier de décision ; la porte ne garde que le bouton « Ouvrir un dossier de décision ». -->
+    <div
+      v-if="!porteB"
+      class="gestes"
+    >
       <BoutonGeste
         :geste="revue.gestes.preparerDossier"
         :libelle="dossierLibelle"

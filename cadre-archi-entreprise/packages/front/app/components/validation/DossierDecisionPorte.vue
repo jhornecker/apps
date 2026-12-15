@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import Pill from '~/components/socle/Pill.vue'
 import type { RevueApi } from '~/api/revues.types'
+import { useDossierDecision } from '~/composables/useDossierDecision'
 
 /**
  * Colonne « Dossier de décision » de la porte B (parcours porte B du 15 déc., PNG fiche-porte-b-1/2/3) : trois états seulement, un bouton puis un lien.
  * Pas de dossier → « Ouvrir un dossier de décision » ; en cours → lien vers la décision et avancement ; finalisé → « Télécharger le dossier de choix » et « Aller sur le dossier de décision ».
- * SIMULÉ (maquette, à écrire côté serveur après validation) : l'avancement du dossier reprend la part d'attendus fournis ; le dossier est « finalisé » quand tous le sont.
+ * L'avancement est celui du dossier servi par le serveur (le même sur la porte, le dossier et la séance) ; « finalisé » = dossier complet.
  * Le travail (initialisation, scénarios, synthèse) se fait dans le dossier lui-même, pas ici.
  */
 const props = defineProps<{ revue: RevueApi; occupe: boolean }>()
@@ -16,8 +17,11 @@ const emit = defineEmits<{ ouvrir: [] }>()
 const { t } = useI18n()
 
 const decision = computed(() => props.revue.decision)
-const pourcent = computed(() => props.revue.score.pourcent)
-const finalise = computed(() => decision.value !== null && props.revue.score.total > 0 && props.revue.score.fournis === props.revue.score.total)
+const { avancement, charger } = useDossierDecision()
+onMounted(() => { if (decision.value !== null) void charger(decision.value.id) })
+watch(() => decision.value?.id, (id) => { if (id !== undefined) void charger(id) })
+const pourcent = computed(() => avancement.value?.pourcent ?? 0)
+const finalise = computed(() => decision.value !== null && avancement.value?.complet === true)
 const etat = computed<'aucun' | 'en_cours' | 'finalise'>(() => (decision.value === null ? 'aucun' : finalise.value ? 'finalise' : 'en_cours'))
 </script>
 

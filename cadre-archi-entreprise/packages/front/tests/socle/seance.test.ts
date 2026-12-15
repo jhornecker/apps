@@ -161,7 +161,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(lignes).toHaveLength(1)
     expect(lignes[0]?.text()).toContain('Reporté')
     expect(lignes[0]?.find('button').exists()).toBe(false)
-    expect(w.find('[data-testid="points-seance"]').exists()).toBe(true)
+    expect(w.find('[data-testid="blocs-decisions-seance"]').exists()).toBe(true)
     await w.find('[aria-label="Retirer ADR-002 de la séance"]').trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', id: 'ADR-002' })
