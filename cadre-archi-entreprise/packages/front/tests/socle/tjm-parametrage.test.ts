@@ -56,6 +56,26 @@ describe('CarteTjmGlobal (Paramétrage › Général)', () => {
     expect(w.get('[data-testid="lien-equipes"]').text()).toBe('2 équipe(s) ›')
   })
 
+  it('une lecture du serveur qui échoue est annoncée (pas de page muette) et n\'offre aucune saisie', async () => {
+    const lire = vi.fn(async (): Promise<unknown> => { throw new Error('indisponible') })
+    vi.stubGlobal('useApi', () => ({ lire, ecrire: vi.fn() }))
+    const w = await monter()
+    expect(w.get('[role="alert"]').text()).toContain('Les TJM n\'ont pas pu être lus')
+    expect(w.find('[data-testid="tjm-enregistrer"]').exists()).toBe(false)
+  })
+
+  it('chaque champ est décrit par son unité et son origine (aria-describedby)', async () => {
+    installer()
+    const w = mount(FenetreEquipe, { props: { portefeuilles: [{ code: 'digital', libelle: 'Digital' }] }, global, attachTo: document.body })
+    await flushPromises()
+    const champ = w.get('#eq-tjm-interne')
+    const ids = (champ.attributes('aria-describedby') ?? '').split(' ')
+    expect(ids).toEqual(['eq-tjm-interne-unite', 'eq-tjm-interne-origine'])
+    for (const id of ids) expect(document.getElementById(id)).not.toBeNull()
+    const carte = await monter()
+    expect(carte.get('[data-testid="tjm-interne"]').attributes('aria-describedby')).toBe('tjm-global-interne-unite')
+  })
+
   it('enregistre les deux valeurs par la commande du serveur, puis relit', async () => {
     const { ecrire, lire } = installer()
     const w = await monter()
@@ -68,7 +88,7 @@ describe('CarteTjmGlobal (Paramétrage › Général)', () => {
   })
 
   it('un externe jamais saisi reste omis : seul l\'interne est envoyé', async () => {
-    const { ecrire } = installer(lectureTjm({ global: { interne: 520, externe: null } }))
+    const { ecrire } = installer(lectureTjm({ global: { interne: 520, externe: null }, globalResolu: { interne: { valeur: 520, origine: 'global' }, externe: null } }))
     const w = await monter()
     expect((w.get('[data-testid="tjm-externe"]').element as HTMLInputElement).value).toBe('')
     await w.get('[data-testid="tjm-enregistrer"]').trigger('click')
@@ -231,8 +251,24 @@ describe('FenetreEquipe : TJM de l\'équipe', () => {
     expect(w.get('#eq-tjm-externe').attributes('placeholder')).toBe('680')
   })
 
+  it('l\'héritage affiché est la valeur `resolu` servie par le serveur, jamais recalculée (portefeuille choisi, ou `globalResolu` sans portefeuille)', async () => {
+    const base = lectureTjm()
+    const lecture = {
+      ...base,
+      globalResolu: { interne: { valeur: 111, origine: 'global' as const }, externe: { valeur: 222, origine: 'global' as const } },
+      portefeuilles: base.portefeuilles.map((p) => (p.code === 'data' ? { ...p, resolu: { interne: { valeur: 333, origine: 'portefeuille' as const }, externe: { valeur: 444, origine: 'portefeuille' as const } } } : p)),
+    }
+    installer(lecture)
+    const w = await monter({ portefeuilles: [...portefeuilles, { code: 'data', libelle: 'Data' }] })
+    expect(w.get('#eq-tjm-interne').attributes('placeholder')).toBe('111')
+    expect(w.get('#eq-tjm-externe').attributes('placeholder')).toBe('222')
+    await w.get('#eq-portefeuille').setValue('data')
+    expect([w.get('#eq-tjm-interne').attributes('placeholder'), w.get('#eq-tjm-externe').attributes('placeholder')]).toEqual(['333', '444'])
+    expect(w.findAll('.origine').map((o) => o.text())).toEqual(['hérité · portefeuille', 'hérité · portefeuille'])
+  })
+
   it('un externe global non saisi : rien à hériter, « non renseigné »', async () => {
-    installer(lectureTjm({ global: { interne: 520, externe: null } }))
+    installer(lectureTjm({ global: { interne: 520, externe: null }, globalResolu: { interne: { valeur: 520, origine: 'global' }, externe: null } }))
     const w = await monter({})
     expect(w.get('#eq-tjm-externe').attributes('placeholder')).toBe('')
     expect(w.findAll('.origine').map((o) => o.text())[1]).toBe('non renseigné')
@@ -309,16 +345,25 @@ describe('CapaciteInterne : TJM hérités lus du serveur', () => {
   })
 
   it('exercice figé par la conversion : la note et le geste « hériter » (architecte, exercice ouvert)', async () => {
-    const lecture = { ...exercice2027({ capacite: true }), tjm: { fige: true, raison: 'conversion' as const, le: '2026-12-15T00:00:00.000Z', global: { interne: 700, externe: 820 } } }
+    const lecture = { ...exercice2027({ capacite: true }), tjm: { fige: true, raison: 'conversion' as const, le: '2026-12-15T00:00:00.000Z', global: { interne: 700, externe: 820 }, parametrage: { interne: 700, externe: 820 }, peutHeriter: true } }
     const w = monter(lecture)
     expect(w.get('[data-testid="tjm-fige"]').text()).toContain('ne suivent pas le Paramétrage')
     await w.get('[data-testid="tjm-heriter"]').trigger('click')
-    expect(w.emitted('saisir')?.[0]).toEqual(['heriterTjmExercice', {}])
-    expect(monter(lecture, false).find('[data-testid="tjm-heriter"]').exists()).toBe(false)
+    // Le geste passe par la confirmation du socle : rien n'est émis avant, et Annuler n'émet rien.
+    expect(w.emitted('saisir')).toBeUndefined()
+    expect(net(w.get('[data-testid="tjm-heriter-texte"]').text())).toBe('Les j/h et les ETP de cet exercice suivront désormais le Paramétrage : ils changeront chaque fois qu\'un TJM y sera modifié.')
+    await w.get('[data-testid="tjm-heriter-annuler"]').trigger('click')
+    expect(w.emitted('saisir')).toBeUndefined()
+    expect(w.find('[data-testid="tjm-heriter-texte"]').exists()).toBe(false)
+    await w.get('[data-testid="tjm-heriter"]').trigger('click')
+    await w.get('[data-testid="tjm-heriter-confirmer"]').trigger('click')
+    expect(w.emitted('saisir')).toEqual([['heriterTjmExercice', {}]])
+    expect(w.find('[data-testid="tjm-heriter-texte"]').exists()).toBe(false)
+    expect(monter({ ...lecture, tjm: { ...lecture.tjm, peutHeriter: false } }).find('[data-testid="tjm-heriter"]').exists()).toBe(false)
   })
 
   it('exercice clos : photo de clôture annoncée, sans geste', () => {
-    const lecture = { ...exercice2027({ capacite: true }), tjm: { fige: true, raison: 'cloture' as const, le: '2026-12-15T00:00:00.000Z', global: { interne: 700, externe: 820 } } }
+    const lecture = { ...exercice2027({ capacite: true }), tjm: { fige: true, raison: 'cloture' as const, le: '2026-12-15T00:00:00.000Z', global: { interne: 700, externe: 820 }, parametrage: { interne: 700, externe: 820 }, peutHeriter: true } }
     const w = monter(lecture)
     expect(w.get('[data-testid="tjm-fige"]').text()).toContain('figés à la clôture')
     expect(w.find('[data-testid="tjm-heriter"]').exists()).toBe(false)

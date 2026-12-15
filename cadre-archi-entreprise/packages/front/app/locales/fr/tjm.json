@@ -40,10 +40,13 @@
     "lien_portefeuille": "Portefeuille ›",
     "fige_cloture": "Exercice clos : les TJM sont ceux figés à la clôture, ils ne bougent plus.",
     "fige_conversion": "Les TJM de cet exercice sont ceux qu'il portait avant leur passage au Paramétrage : ils ne suivent pas le Paramétrage.",
-    "heriter": "Hériter du Paramétrage"
+    "heriter": "Hériter du Paramétrage",
+    "heriter_titre": "Hériter des TJM du Paramétrage",
+    "heriter_confirmation": "Les j/h et les ETP de cet exercice suivront désormais le Paramétrage : ils changeront chaque fois qu'un TJM y sera modifié."
   },
+  "erreur_lecture": "Les TJM n'ont pas pu être lus : rechargez la page. Aucune saisie n'est offerte tant qu'ils ne sont pas lus.",
   "enregistrer": "Enregistrer",
   "enregistre": "Enregistré.",
-  "erreur": "Saisissez un nombre entier de jours-euros (1 à 99 999).",
+  "erreur": "Saisissez un nombre entier d'euros par jour (1 à 99 999).",
   "montant": "{v} €"
 }

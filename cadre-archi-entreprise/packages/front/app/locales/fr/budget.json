@@ -249,6 +249,7 @@
     "phasage_note": "Toutes les sous-enveloppes suivent le même phasage linéaire.",
     "charge_interne": "Charge interne",
     "charge_interne_aide": "ce que l'initiative consomme de la capacité {portefeuille} (TJ {tj} €, {jours} j par trimestre)",
+    "charge_interne_aide_equipe": "ce que l'initiative consomme de la capacité {portefeuille} (TJ {tj} € propre à son équipe, {jours} j par trimestre)",
     "charge_internes": "Internes + accompagnement",
     "charge_euros": "{interne} + {accompagnement} = {total}",
     "charge_tj": "÷ TJ",

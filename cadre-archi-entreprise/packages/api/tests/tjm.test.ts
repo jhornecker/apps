@@ -9,6 +9,8 @@ import type { Extension } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { describe, expect, it } from 'vitest'
 import { creerServeur } from '../src/index.ts'
+import { serveurPourCatalogue } from '../src/catalogue-serveur.ts'
+import { creerSecretsInternes, emettreJetonAssistant, ENTETE_INTERNE } from '../src/provenance.ts'
 
 // UX-E34 (T3) : routes des TJM du Paramétrage. Données fictives.
 
@@ -87,20 +89,49 @@ describe('API TJM : écritures', () => {
     expect((await h.post('definirTjmEquipe', { code: 'inconnue', interne: 650 })).statusCode).toBe(404)
   })
 
-  it('geste inherit-daily-rates : architecte et décideur, exercice ouvert ; le lecteur est refusé', async () => {
+  it('geste inherit-daily-rates : architecte seul, exercice ouvert ; décideur et lecteur refusés', async () => {
     const h = await demarrer()
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
     expect(enRequete('heriterTjmExercice', { id: 'EXE-2027' })).toMatchObject({ method: 'POST', url: '/budget/fiscal-years/EXE-2027/inherit-daily-rates' })
     const r = await h.post('heriterTjmExercice', { id: 'EXE-2027' })
     expect(r.statusCode).toBe(200)
     expect(r.json().tjmFige).toBeNull()
-    expect((await h.post('heriterTjmExercice', { id: 'EXE-2027' }, 'lecteur')).statusCode).toBe(403)
+    for (const qui of ['decideur', 'porteur', 'lecteur']) expect((await h.post('heriterTjmExercice', { id: 'EXE-2027' }, qui)).statusCode).toBe(403)
     // La lecture de l'exercice expose le TJM global qui s'applique (plus de `tjInterne`).
     await h.post('definirTjmGlobal', { interne: 640, externe: 700 })
     const lu = (await h.get('/budget/fiscal-years/EXE-2027')).json()
-    expect(lu.tjm).toEqual({ fige: false, raison: null, le: null, global: { interne: 640, externe: 700 } })
+    expect(lu.tjm).toEqual({ fige: false, raison: null, le: null, global: { interne: 640, externe: 700 }, parametrage: { interne: 640, externe: 700 }, peutHeriter: true })
     expect(lu.exercice).not.toHaveProperty('tjInterne')
     expect((await h.post('heriterTjmExercice', { id: 'EXE-2099' })).statusCode).toBe(404)
+  })
+})
+
+describe('API TJM : provenance (§ 10, § 11)', () => {
+  const ECRITURES = [
+    { method: 'PATCH' as const, url: '/daily-rates', payload: { interne: 650 } },
+    { method: 'PATCH' as const, url: '/portfolios/finance/daily-rates', payload: { interne: 650 } },
+    { method: 'PATCH' as const, url: '/teams/offshore/daily-rates', payload: { externe: 520 } },
+    { method: 'POST' as const, url: '/budget/fiscal-years/EXE-2027/inherit-daily-rates', payload: {} },
+  ]
+  const architecte: Utilisateur = { id: 'a.durand', roles: ['architecte'] }
+  const secrets = creerSecretsInternes()
+  const maintenant = new Date('2026-12-13T10:00:00Z')
+
+  it('l\'assistant et un client « autre » ne peuvent écrire aucun TJM (403 provenance_non_permise) ; la lecture et la valorisation leur restent ouvertes', async () => {
+    const serveur = await serveurPourCatalogue({
+      authentifier: async (j) => (j === 'jeton-interface' ? architecte : undefined), authentifierMcp: async (j) => (j === 'jeton-mcp' ? architecte : undefined), secretsInternes: secrets, maintenant: () => maintenant,
+    })
+    const jetonAssistant = emettreJetonAssistant(secrets, architecte, 'c1', Math.floor(maintenant.getTime() / 1000))
+    for (const e of ECRITURES) {
+      const assistant = await serveur.inject({ ...e, headers: { authorization: `Bearer ${jetonAssistant}`, [ENTETE_INTERNE]: secrets.entete } })
+      expect([e.url, assistant.statusCode, assistant.json()]).toEqual([e.url, 403, { erreur: 'provenance_non_permise' }])
+      const autre = await serveur.inject({ ...e, headers: { authorization: 'Bearer jeton-mcp' } })
+      expect([e.url, autre.statusCode, autre.json()]).toEqual([e.url, 403, { erreur: 'provenance_non_permise' }])
+    }
+    for (const url of ['/daily-rates', '/daily-rates/valuation?jours=10&nature=interne']) {
+      expect([url, (await serveur.inject({ method: 'GET', url, headers: { authorization: 'Bearer jeton-mcp' } })).statusCode]).toEqual([url, 200])
+      expect([url, (await serveur.inject({ method: 'GET', url, headers: { authorization: `Bearer ${jetonAssistant}`, [ENTETE_INTERNE]: secrets.entete } })).statusCode]).toEqual([url, 200])
+    }
   })
 })
 

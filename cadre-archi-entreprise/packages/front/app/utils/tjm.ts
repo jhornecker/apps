@@ -8,19 +8,12 @@ export type TjmHerite = Readonly<Record<NatureTjm, TjmResoluApi | null>>
 export const NATURES_TJM: readonly NatureTjm[] = ['interne', 'externe']
 
 /**
- * Aperçu d'affichage de l'héritage, à partir des niveaux lus (le serveur reste l'autorité : toute valeur enregistrée est résolue par lui). Le portefeuille
- * (nul : aucun, donc le global) fournit sa valeur propre, sinon la valeur globale.
+ * Ce que reçoit un niveau sans valeur propre, tel que le serveur l'a résolu (aucune règle d'héritage ici) : la valeur résolue du portefeuille (sa propre valeur,
+ * sinon le global), ou `globalResolu` quand il n'y a pas de portefeuille.
  */
 export const heriteDuPortefeuille = (lecture: LectureTjmApi | null, portefeuille: string | null): TjmHerite | undefined => {
   if (lecture === null) return undefined
-  const propre = portefeuille === null ? undefined : lecture.portefeuilles.find((p) => p.code === portefeuille)?.propre
-  const niveau = (n: NatureTjm): TjmResoluApi | null => {
-    const p = propre?.[n] ?? null
-    if (p !== null) return { valeur: p, origine: 'portefeuille' }
-    const g = lecture.global[n]
-    return g === null ? null : { valeur: g, origine: 'global' }
-  }
-  return { interne: niveau('interne'), externe: niveau('externe') }
+  return (portefeuille === null ? undefined : lecture.portefeuilles.find((p) => p.code === portefeuille)?.resolu) ?? lecture.globalResolu
 }
 
 /** Saisie d'un TJM : vide = hérite (`null`), entier de 1 à 99 999 = valeur, tout autre texte = `undefined` (refusé avant l'envoi). */

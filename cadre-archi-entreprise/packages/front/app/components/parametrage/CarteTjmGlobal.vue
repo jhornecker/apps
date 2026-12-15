@@ -13,7 +13,7 @@ import { tjmDeSaisie, texteTjm } from '~/utils/tjm'
  * le nombre de surcharges viennent du serveur (`GET /daily-rates`) ; la saisie n'est offerte que si le serveur annonce le droit (`modifiable`).
  */
 const { t } = useI18n()
-const { api, lecture, charger } = useLectureTjm()
+const { api, lecture, erreur: erreurLecture, charger } = useLectureTjm()
 const { envoi, erreur, executer } = useEnvoi()
 const interne = ref('')
 const externe = ref('')
@@ -49,6 +49,7 @@ const enregistrer = async (): Promise<void> => {
     <p class="aide">
       {{ t('tjm.global.aide') }}
     </p>
+    <MessageErreur :message="erreurLecture ? t('tjm.erreur_lecture') : ''" />
     <ChampsTjm
       v-model:interne="interne"
       v-model:externe="externe"

@@ -72,7 +72,7 @@
 | GET | `/budget/fiscal-years/:id/committed-carryover` | lecture | listerRepriseEngagees | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/fiscal-years/:id/cross-functions/:code` | commande | definirFonctionTransverse | architecte, decideur |
 | GET | `/budget/fiscal-years/:id/history` | lecture | listerHistoriqueExercice | architecte, decideur, porteur, lecteur, responsable_production |
-| POST | `/budget/fiscal-years/:id/inherit-daily-rates` | commande | heriterTjmExercice | architecte, decideur |
+| POST | `/budget/fiscal-years/:id/inherit-daily-rates` | commande | heriterTjmExercice | architecte |
 | GET | `/budget/fiscal-years/:id/opening-preview` | lecture | previsualiserOuvertureCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/fiscal-years/:id/parameters` | commande | definirParametresExercice | architecte, decideur |
 | PATCH | `/budget/fiscal-years/:id/portfolios/:portefeuille` | commande | definirParametresPortefeuilleExercice | architecte, decideur |

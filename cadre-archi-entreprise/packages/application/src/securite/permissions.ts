@@ -145,8 +145,8 @@ export const PERMISSIONS = {
   lireExercice: TOUS,
   creerExercice: ARCHITECTE_DECIDEUR,
   definirParametresExercice: ARCHITECTE_DECIDEUR,
-  // UX-E34 : libère un exercice figé par la conversion (il hérite des TJM du Paramétrage), même droit que les paramètres de l'exercice.
-  heriterTjmExercice: ARCHITECTE_DECIDEUR,
+  // UX-E34 : libère un exercice figé par la conversion (il hérite des TJM du Paramétrage), architecte seul (LLD § 7, EPIC UX-E34), plus strict que les paramètres de l'exercice.
+  heriterTjmExercice: ARCHITECTE,
   definirParametresPortefeuilleExercice: ARCHITECTE_DECIDEUR,
   definirFonctionTransverse: ARCHITECTE_DECIDEUR,
   lireMontantsInitiative: TOUS,

@@ -17,6 +17,8 @@ export type LigneEquipeTjmApi = LignePortefeuilleTjmApi & { portefeuille: string
 /** `GET /daily-rates` : les trois niveaux ; `modifiable` annonce le droit de saisie (le serveur revalide chaque écriture). */
 export type LectureTjmApi = {
   global: TjmGlobalApi
+  /** Ce que reçoit un niveau sans portefeuille ni valeur propre : le global, avec son origine. */
+  globalResolu: TjmResolusApi
   portefeuilles: readonly LignePortefeuilleTjmApi[]
   equipes: readonly LigneEquipeTjmApi[]
   surcharges: { portefeuilles: number; equipes: number }

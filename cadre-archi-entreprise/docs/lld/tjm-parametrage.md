@@ -123,11 +123,11 @@ Effet sur les calculs existants (aucune règle actuelle ne change de forme) :
 
 | Use case | Fichier | Entrée (zod strict) | Sortie | Rôle | Erreurs |
 | --- | --- | --- | --- | --- | --- |
-| `lireTjm` (requête) | `application/src/requetes/tjm.ts` (nouveau) | aucune | `LectureTjm` : `global`, `portefeuilles[] { code, libelle, propre: SurchargeTjm, resolu: { interne: TjmResolu, externe: TjmResolu \| null } }`, `equipes[]` (idem + `portefeuille`), `surcharges: { portefeuilles, equipes }` (comptes) | tous (`lireTjm` = `TOUS`, comme `lirePortefeuilles`) | — |
+| `lireTjm` (requête) | `application/src/requetes/tjm.ts` (nouveau) | aucune | `LectureTjm` : `global`, `portefeuilles[] { code, libelle, propre: SurchargeTjm, resolu: { interne: TjmResolu, externe: TjmResolu \| null } }`, `globalResolu` (ce que reçoit un niveau sans portefeuille ni valeur propre), `equipes[]` (idem + `portefeuille`), `surcharges: { portefeuilles, equipes }` (comptes) | tous (`lireTjm` = `TOUS`, comme `lirePortefeuilles`) | — |
 | `definirTjmGlobal` | `application/src/commandes/tjm.ts` (nouveau) | `{ interne?: Tjm, externe?: Tjm }` | `TjmGlobal` | architecte | `validation` (`aucun_champ`, `valeur_invalide`), `parametrage_non_modifiable`, `non_autorise` |
 | `definirTjmPortefeuille` | idem | `{ code: CodeParametre, interne?: Tjm \| null, externe?: Tjm \| null }` (absent = inchangé, `null` = hérite) | `SurchargeTjm` | architecte | + `objet_introuvable` |
 | `definirTjmEquipe` | idem | idem, équipe déclarée (active ou non) | `SurchargeTjm` | architecte | + `objet_introuvable` |
-| `heriterTjmExercice` | `application/src/commandes/exercice.ts` | `{ id: ExerciceId, empreinte? }` | `Exercice` | architecte (comme `definirParametresExercice`) | `etat_incompatible` (exercice clos), `conflit_modification`, `extension_inactive` |
+| `heriterTjmExercice` | `application/src/commandes/exercice.ts` | `{ id: ExerciceId, empreinte? }` | `Exercice` | architecte seul | `etat_incompatible` (exercice clos), `conflit_modification`, `extension_inactive` |
 | `valoriserCharge` (requête) | `application/src/requetes/tjm.ts` | `{ jours: JoursValorises, nature: NatureTjm, portefeuille?: string, equipe?: string }` (code, ou libellé exact sans casse ni accents) | `Valorisation` | tous | `validation` (`portefeuille_inconnu`, `equipe_inconnue`), `tjm_non_renseigne` (`{ nature }`, 422) |
 
 - `heriterTjmExercice` retire `tjmFige` d'un exercice **ouvert** que la conversion a figé (Q1). Note d'écriture `heriterTjmExercice`.
@@ -145,10 +145,11 @@ Construction de `ExerciceCalcul` : helper `application/src/requetes/tjm-exercice
 // packages/application/src/ports/parametrage-portefeuilles.ts (ajout)
 /** Écrit les TJM dans `parametrage/portefeuilles.yaml` sans toucher au reste du fichier. */
 export interface EcrivainTjm {
-  definirTjmGlobal(tjm: TjmGlobal): Promise<void>
-  /** `false` : code inconnu (rien n'est écrit). Valeur nulle : clé retirée du fichier. */
-  definirTjmPortefeuille(code: string, tjm: SurchargeTjm): Promise<boolean>
-  definirTjmEquipe(code: string, tjm: SurchargeTjm): Promise<boolean>
+  /** Fusion partielle sous la file d'écriture (clé absente = inchangé) ; rend le TJM global résultant. */
+  definirTjmGlobal(tjm: { interne?: number; externe?: number | null }): Promise<TjmGlobal>
+  /** Clé absente = inchangée, `null` = clé retirée du fichier. Rend la surcharge résultante ; `null` : code inconnu (rien n'est écrit). */
+  definirTjmPortefeuille(code: string, tjm: DemandeTjm): Promise<SurchargeTjm | null>
+  definirTjmEquipe(code: string, tjm: DemandeTjm): Promise<SurchargeTjm | null>
 }
 ```
 
@@ -169,7 +170,7 @@ Chemins en anglais ; enregistrés par `commande()` / `lecture()` avec leur `meta
 | `POST /budget/fiscal-years/{id}/inherit-daily-rates` | `heriterTjmExercice` (geste) | commande | architecte | oui |
 | `GET /daily-rates/valuation?jours=&nature=&portefeuille=&equipe=` | `valoriserCharge` | lecture | tous | — |
 
-Sorties modifiées : lecture de l'exercice (`tjInterne` retiré ; `+ tjm: { fige: boolean, raison: RaisonFige \| null, le: Instant \| null, global: TjmGlobal }` ; lignes de synthèse avec `tjm`), `ComplementsInitiativeSortie` (`+ tjOrigine: OrigineTjm`), aperçu de passage (TJ retirés), sorties `/portfolios` et `/teams` (`+ tjmInterne`, `tjmExterne` propres). Hors `/settings/` volontairement : `valoriserCharge` doit rester visible des tools (`CHEMINS_JAMAIS_EXPOSES`). `docs/api/openapi.json`, `chemins.md` et `droits.md` régénérés par `pnpm catalogue:api`. Les quatre commandes ne portent pas d'outil (`outil: false`).
+Sorties modifiées : lecture de l'exercice (`tjInterne` retiré ; `+ tjm: { fige, raison, le, global: TjmGlobal, parametrage: TjmGlobal (Paramétrage courant : ce que N+1 héritera, utilisé par l'aperçu du passage), peutHeriter: boolean }` ; lignes de synthèse avec `tjm`), `ComplementsInitiativeSortie` (`+ tjOrigine: OrigineTjm`), aperçu de passage (TJ retirés), sorties `/portfolios` et `/teams` (`+ tjmInterne`, `tjmExterne` propres). Hors `/settings/` volontairement : `valoriserCharge` doit rester visible des tools (`CHEMINS_JAMAIS_EXPOSES`). `docs/api/openapi.json`, `chemins.md` et `droits.md` régénérés par `pnpm catalogue:api`. Les quatre commandes ne portent pas d'outil (`outil: false`).
 
 ## 8. Assistant et MCP (F05)
 

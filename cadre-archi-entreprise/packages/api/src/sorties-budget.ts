@@ -34,7 +34,7 @@ const RepriseSortie = z.strictObject({
 export const SortieLectureExercice = z.object({
   exercice: Exercice, empreinte: z.string(), modifiable: z.boolean(), synthese: SyntheseExercice, complements: ComplementsExerciceSortie, reprise: RepriseSortie.nullable(), peutPasser: z.boolean(),
   /** UX-E34 : la photo des TJM (clôture ou conversion) fait foi quand `fige` ; sinon le Paramétrage courant (`global`). */
-  tjm: z.strictObject({ fige: z.boolean(), raison: RaisonFige.nullable(), le: Instant.nullable(), global: TjmGlobal }),
+  tjm: z.strictObject({ fige: z.boolean(), raison: RaisonFige.nullable(), le: Instant.nullable(), global: TjmGlobal, parametrage: TjmGlobal, peutHeriter: z.boolean() }),
 })
 
 const TrimestreSortie = TrimestreMontants.omit({ chargeInterneEtp: true, transverses: true }).extend({

@@ -92,7 +92,7 @@ export type LectureExerciceApi = {
   /** Rôle de l'architecte et exercice ouvert : le passage à l'exercice suivant est possible (le serveur revalide). */
   peutPasser: boolean
   /** UX-E34 : les TJM de l'exercice viennent du Paramétrage ; `fige` quand une photo (clôture ou conversion) fait foi. */
-  tjm: { fige: boolean; raison: 'cloture' | 'conversion' | null; le: string | null; global: TjmGlobalApi }
+  tjm: { fige: boolean; raison: 'cloture' | 'conversion' | null; le: string | null; global: TjmGlobalApi; parametrage: TjmGlobalApi; peutHeriter: boolean }
 }
 
 export type NatureMontant = 'capex' | 'opex'

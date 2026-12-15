@@ -21,6 +21,8 @@ const NATURES = NATURES_TJM
 const modele = (n: NatureTjm): string => (n === 'interne' ? props.interne : props.externe)
 const saisir = (n: NatureTjm, v: string): void => (n === 'interne' ? emit('update:interne', v) : emit('update:externe', v))
 const repli = computed(() => (n: NatureTjm): string => String(props.herite?.[n]?.valeur ?? ''))
+/** Chaque champ est décrit par son unité et, quand l'héritage est affiché, par son origine (la valeur grise n'est pas lue comme une saisie). */
+const decrit = (n: NatureTjm): string => (props.herite === undefined ? `${props.idPrefixe}-${n}-unite` : `${props.idPrefixe}-${n}-unite ${props.idPrefixe}-${n}-origine`)
 const origine = (n: NatureTjm): string => {
   if (props.herite === undefined || modele(n).trim() !== '') return t('tjm.origine.propre')
   const h = props.herite[n]
@@ -44,13 +46,18 @@ const origine = (n: NatureTjm): string => {
           inputmode="numeric"
           :placeholder="repli(n)"
           :readonly="lectureSeule"
+          :aria-describedby="decrit(n)"
           :data-testid="`tjm-${n}`"
           @input="saisir(n, ($event.target as HTMLInputElement).value)"
         >
-        <span class="unite">{{ t('tjm.unite') }}</span>
+        <span
+          :id="`${idPrefixe}-${n}-unite`"
+          class="unite"
+        >{{ t('tjm.unite') }}</span>
       </div>
       <span
         v-if="herite !== undefined"
+        :id="`${idPrefixe}-${n}-origine`"
         class="origine"
         :class="{ herite: modele(n).trim() === '' }"
       >{{ origine(n) }}</span>

@@ -115,7 +115,7 @@ export type LectureExercice = {
   /** Rôle de l'architecte et exercice ouvert : le passage à l'exercice suivant est possible (le serveur revalide). */
   readonly peutPasser: boolean
   /** UX-E34 : les TJM de l'exercice. `fige` : la photo (clôture ou conversion) fait foi ; sinon le Paramétrage courant (`global`). */
-  readonly tjm: { readonly fige: boolean; readonly raison: RaisonFige | null; readonly le: Instant | null; readonly global: TjmGlobal }
+  readonly tjm: { readonly fige: boolean; readonly raison: RaisonFige | null; readonly le: Instant | null; readonly global: TjmGlobal; readonly parametrage: TjmGlobal; readonly peutHeriter: boolean }
 }
 export type RepriseDetaillee = { readonly depuis: ExerciceId; readonly runExistantReconduit: number; readonly runBascule: readonly { readonly initiative: IniId; readonly titre: string; readonly nature: NatureRun; readonly annuel: number }[] }
 
@@ -196,5 +196,6 @@ export const lireExercice =
     const reprise = exercice.reprise === null ? null : { ...exercice.reprise, runBascule: exercice.reprise.runBascule.map((b) => ({ ...b, titre: titres.get(b.initiative) ?? b.initiative })) }
     const peutPasser = exercice.statut === 'ouvert' && acces.valeur.roles.some((role) => PERMISSIONS.ouvrirExerciceSuivant.includes(role))
     return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), modifiable, synthese: sortieSynthese(synthese, etp), complements: complementsExercice(exercice, synthese, lignes, etp), reprise, peutPasser,
-      tjm: { fige: exercice.tjmFige !== null, raison: exercice.tjmFige?.raison ?? null, le: exercice.tjmFige?.le ?? null, global: calcul.tjm.global } })
+      tjm: { fige: exercice.tjmFige !== null, raison: exercice.tjmFige?.raison ?? null, le: exercice.tjmFige?.le ?? null, global: calcul.tjm.global, parametrage: etat.parametrage.tjm,
+        peutHeriter: exercice.statut === 'ouvert' && acces.valeur.roles.some((role) => PERMISSIONS.heriterTjmExercice.includes(role)) } })
   }

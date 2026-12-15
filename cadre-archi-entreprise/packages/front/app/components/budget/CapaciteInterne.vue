@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { ChampsParametresExercice, LignePortefeuilleApi, SaisieExercice } from '~/api/budget.types'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { LectureExerciceApi } from '~/utils/budget'
@@ -48,6 +49,12 @@ const colonnes = computed<readonly Colonne[]>(() => [
 const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['total'] === true ? 'total' : undefined)
 const calcule = (l: Readonly<Record<string, unknown>>): NonNullable<LectureExerciceApi['complements']['portefeuilles'][string]> | undefined =>
   l['calcule'] as LectureExerciceApi['complements']['portefeuilles'][string] | undefined
+/** « Hériter du Paramétrage » change les j/h et ETP de l'exercice : le geste passe par une confirmation, jamais un clic direct. */
+const confirmation = ref(false)
+const heriter = (): void => {
+  confirmation.value = false
+  emit('saisir', 'heriterTjmExercice', {})
+}
 const saisirExercice = (champ: 'joursProductifsEtpAn', v: number | string | null): void => {
   if (v !== null) emit('saisir', 'definirParametresExercice', { [champ]: Number(v) } as ChampsParametresExercice)
 }
@@ -83,15 +90,44 @@ const saisirExercice = (champ: 'joursProductifsEtpAn', v: number | string | null
     >
       {{ t(`tjm.exercice.fige_${lecture.tjm.raison ?? 'conversion'}`) }}
       <button
-        v-if="modifiable && lecture.tjm.raison === 'conversion'"
+        v-if="lecture.tjm.peutHeriter && lecture.tjm.raison === 'conversion'"
         type="button"
         class="heriter"
         data-testid="tjm-heriter"
-        @click="emit('saisir', 'heriterTjmExercice', {})"
+        @click="confirmation = true"
       >
         {{ t('tjm.exercice.heriter') }}
       </button>
     </p>
+    <Dialogue
+      v-if="confirmation"
+      :titre="t('tjm.exercice.heriter_titre')"
+      variante="popup"
+      croix
+      @ferme="confirmation = false"
+    >
+      <p data-testid="tjm-heriter-texte">
+        {{ t('tjm.exercice.heriter_confirmation') }}
+      </p>
+      <template #pied>
+        <button
+          type="button"
+          class="btn"
+          data-testid="tjm-heriter-annuler"
+          @click="confirmation = false"
+        >
+          {{ t('action.annuler') }}
+        </button>
+        <button
+          type="button"
+          class="btn primaire"
+          data-testid="tjm-heriter-confirmer"
+          @click="heriter"
+        >
+          {{ t('tjm.exercice.heriter') }}
+        </button>
+      </template>
+    </Dialogue>
     <Tableau
       :colonnes="colonnes"
       :lignes="lignes"

@@ -310,7 +310,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
                   :annee="lecture.exercice.annee"
                   :peut-passer="lecture.peutPasser"
                   :empreinte="lecture.empreinte"
-                  :tjm="lecture.tjm.global"
+                  :tjm="lecture.tjm.parametrage"
                   @ouvert="passe"
                 />
               </div>

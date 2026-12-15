@@ -1,7 +1,6 @@
-import type { TjmDesNiveaux} from '@cadre/domaine';
 import {
-  CodeParametre, err, normaliserEquipe, NatureTjm, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreTjm, JoursValorises, SurchargeTjm, TjmGlobal, tjmDesNiveaux,
-  TjmResolu, valoriser, Valorisation, type Result,
+  CodeParametre, err, JoursValorises, NatureTjm, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreTjm, SurchargeTjm, TjmGlobal, tjmDesNiveaux,
+  TjmResolu, valoriser, Valorisation, type Result, type TjmDesNiveaux,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -17,6 +16,8 @@ const LigneEquipeTjm = LignePortefeuilleTjm.extend({ portefeuille: CodeParametre
 
 export const LectureTjm = z.strictObject({
   global: TjmGlobal,
+  /** Ce qu'un niveau sans valeur propre et sans portefeuille hérite : le global, avec son origine (le front ne réécrit pas la règle d'héritage). */
+  globalResolu: Resolus,
   portefeuilles: z.array(LignePortefeuilleTjm),
   equipes: z.array(LigneEquipeTjm),
   /** Nombre de portefeuilles et d'équipes qui portent au moins une valeur propre. */
@@ -50,7 +51,7 @@ export const lireTjm =
       code: x.code, libelle: x.libelle, portefeuille: x.portefeuille, active: x.active, propre: { interne: x.tjmInterne, externe: x.tjmExterne }, resolu: resoudre(niveaux, { equipe: x.code }),
     }))
     return ok({
-      global: p.tjm, portefeuilles, equipes,
+      global: p.tjm, globalResolu: resoudre(niveaux, {}), portefeuilles, equipes,
       surcharges: { portefeuilles: portefeuilles.filter((x) => auMoinsUne(x.propre)).length, equipes: equipes.filter((x) => auMoinsUne(x.propre)).length },
       modifiable: acces.valeur.roles.some((r) => PERMISSIONS.definirTjmGlobal.includes(r)),
       erreur: etat.erreur, source: etat.source,

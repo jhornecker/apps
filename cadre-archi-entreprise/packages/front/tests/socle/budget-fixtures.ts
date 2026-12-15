@@ -40,7 +40,7 @@ export const exercice2027 = (opts: { capacite: boolean; modifiable?: boolean } =
     modifiable: opts.modifiable ?? true,
     reprise: null,
     peutPasser: false,
-    tjm: { fige: false, raison: null, le: null, global: { interne: 700, externe: 820 } },
+    tjm: { fige: false, raison: null, le: null, global: { interne: 700, externe: 820 }, parametrage: { interne: 700, externe: 820 }, peutHeriter: true },
     exercice: {
       id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, debutMois: 1, titre: 'Budget 2027', enveloppe: 7_200 * K, fraisStructure: 1_500 * K, runExistant: 2_600 * K,
       joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,

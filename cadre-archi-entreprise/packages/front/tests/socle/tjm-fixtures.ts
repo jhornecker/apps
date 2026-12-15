@@ -6,6 +6,7 @@ import type { LectureTjmApi } from '~/utils/tjm'
  */
 export const lectureTjm = (surcharge: Partial<LectureTjmApi> = {}): LectureTjmApi => ({
   global: { interne: 520, externe: 680 },
+  globalResolu: { interne: { valeur: 520, origine: 'global' }, externe: { valeur: 680, origine: 'global' } },
   portefeuilles: [
     { code: 'digital', libelle: 'Digital', propre: { interne: 560, externe: null }, resolu: { interne: { valeur: 560, origine: 'portefeuille' }, externe: { valeur: 680, origine: 'global' } } },
     { code: 'finance', libelle: 'Finance', propre: { interne: null, externe: 640 }, resolu: { interne: { valeur: 520, origine: 'global' }, externe: { valeur: 640, origine: 'portefeuille' } } },
