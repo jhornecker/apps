@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import TableauSousEnveloppes from '~/components/budget/TableauSousEnveloppes.vue'
@@ -37,10 +37,22 @@ const colonnes = computed(() => [
 const ajout = computed(() => (props.modifiable ? { libelle: t('budget.initiative.ajouter_sous_enveloppe') } : undefined))
 const nomLigne = (l: { libelle: string | null; indice: number }): string => l.libelle ?? `${t('budget.initiative.libelle_defaut')} ${String(l.indice + 1)}`
 
+/**
+ * Liste en cours de saisie : deux champs quittés l'un après l'autre (Tab) envoient deux listes avant que la relecture n'ait rendu la première.
+ * Chaque geste part de la dernière liste envoyée, pas de celle, encore ancienne, que le parent affiche. Elle s'efface dès que le parent
+ * affiche la liste envoyée (ou autre chose : un refus, une relecture).
+ */
+const envoyee = ref<readonly SousEnveloppeApi[] | null>(null)
+watch(() => props.sousEnveloppes, (liste) => { if (envoyee.value === null || JSON.stringify(liste) === JSON.stringify(envoyee.value)) envoyee.value = null })
+const base = (): readonly SousEnveloppeApi[] => envoyee.value ?? props.sousEnveloppes
+const envoyer = (liste: readonly SousEnveloppeApi[]): void => {
+  envoyee.value = liste
+  emit('changer', liste)
+}
 const remplacer = (indice: number, champs: Partial<SousEnveloppeApi>): void =>
-  emit('changer', props.sousEnveloppes.map((s, i) => (i === indice ? { ...s, ...champs } : s)))
-const ajouter = (): void => emit('changer', [...props.sousEnveloppes, { libelle: null, montant: 0, nature: 'capex', source: 'interne' }])
-const retirer = (indice: number): void => emit('changer', props.sousEnveloppes.filter((_, i) => i !== indice))
+  envoyer(base().map((s, i) => (i === indice ? { ...s, ...champs } : s)))
+const ajouter = (): void => envoyer([...base(), { libelle: null, montant: 0, nature: 'capex', source: 'interne' }])
+const retirer = (indice: number): void => envoyer(base().filter((_, i) => i !== indice))
 const libelleNature = (c: string): string => t(`budget.nature.${c}`)
 const libelleSource = (c: string): string => t(`budget.source.${c}`)
 const k = (v: number): string => formaterK(v)
@@ -48,6 +60,7 @@ const k = (v: number): string => formaterK(v)
 
 <template>
   <ListeGeree
+    data-testid="sous-enveloppes"
     :titre="t('budget.initiative.sous_enveloppes')"
     :colonnes="colonnes"
     :lignes="lignes"
@@ -100,6 +113,7 @@ const k = (v: number): string => formaterK(v)
     </template>
     <template #cell-montant="{ ligne }">
       <ChampSaisie
+        data-champ-montant
         :model-value="(ligne['montant'] as number)"
         unite="€"
         :largeur="9"

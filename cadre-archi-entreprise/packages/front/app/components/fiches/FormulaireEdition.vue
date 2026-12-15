@@ -204,6 +204,13 @@ const enregistrer = async (forcer = false): Promise<void> => {
           :class="`champ--${nom(c.cle)}`"
         >
           <label :for="id(c)">{{ libelle(c) }}<span v-if="c.requis"> *</span></label>
+          <p
+            v-if="fiche.type === 'initiative' && te(`edition.aide_champ.${nom(c.cle)}`)"
+            :id="`${id(c)}-indice`"
+            class="aide"
+          >
+            {{ t(`edition.aide_champ.${nom(c.cle)}`) }}
+          </p>
           <select
             v-if="c.kind === 'choix' && optionsDe(c) && c.espace"
             :id="id(c)"

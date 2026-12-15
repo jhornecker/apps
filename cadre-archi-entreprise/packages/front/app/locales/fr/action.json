@@ -140,7 +140,12 @@
     "quartier": "Quartier parent",
     "ilot": "Îlot parent"
   },
-  "aide": {},
+  "aide": {
+    "creer_initiative": {
+      "categorie": "Nature du changement : nouveau produit, évolution d'un existant, remplacement ou solution tactique.",
+      "origine": "D'où vient la demande (métier, réglementaire, technique…), selon les origines du Paramétrage."
+    }
+  },
   "adr_genere": "Brouillon de décision d'architecture rédigé par l'assistant : à relire et à valider.",
   "adr_gabarit": "Assistant indisponible : décision d'architecture créée avec le gabarit, sections à écrire.",
   "libelle": {

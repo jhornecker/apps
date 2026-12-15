@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiBudget } from '~/api/budget'
 import { useApiObjets } from '~/api/objets'
@@ -12,6 +12,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { creerFileSerie } from '~/utils/file-serie'
 import { creerPlanning, fournirPlanning } from '~/composables/planning/contexte'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -85,9 +86,9 @@ const charger = async (): Promise<void> => {
 onMounted(() => { if (props.budget) void charger(); else etat.value = 'vide' })
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
-const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
+const ecrireMaintenant = async (...saisie: SaisieInitiative): Promise<void> => {
   const l = lecture.value
-  if (l === undefined || occupe.value) return
+  if (l === undefined) return
   const cible = { id: props.id, empreinte: l.empreinte }
   const chiffrage = exercice.value === undefined ? {} : { exercice: exercice.value.id }
   occupe.value = true
@@ -100,6 +101,7 @@ const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
       default: break
     }
   } catch (e) {
+    refus.value++
     dire(e)
   } finally {
     occupe.value = false
@@ -108,8 +110,7 @@ const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
   emit('change')
 }
 /** Une seule commande pour le calendrier (`definirCalendrier`) : le serveur calcule la fin ou le début et refuse ce qui est incomplet. */
-const ecrireCalendrier = async (saisie: SaisieCalendrierApi): Promise<void> => {
-  if (occupe.value) return
+const ecrireCalendrierMaintenant = async (saisie: SaisieCalendrierApi): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
@@ -122,11 +123,27 @@ const ecrireCalendrier = async (saisie: SaisieCalendrierApi): Promise<void> => {
   try { await lire() } catch { etat.value = 'erreur' }
   emit('change')
 }
+/** Change à chaque refus : les listes en cours de saisie repartent de ce que le serveur a gardé. */
+const refus = ref(0)
+const enFile = creerFileSerie()
+/** Les saisies partent l'une après l'autre : aucune n'est ignorée, chacune reprend l'empreinte de la lecture qui suit la précédente. */
+const ecrire = (...saisie: SaisieInitiative): Promise<void> => enFile(() => ecrireMaintenant(...saisie))
+const ecrireCalendrier = (saisie: SaisieCalendrierApi): Promise<void> => enFile(() => ecrireCalendrierMaintenant(saisie))
 const surcharger = (code: string, pourcentage: number | null): Promise<void> => {
   const autres = Object.fromEntries(Object.entries(surcharges.value).filter(([c]) => c !== code))
   return ecrire('definirTransversesInitiative', { transversesPct: pourcentage === null ? autres : { ...autres, [code]: pourcentage } })
 }
 const ouvrirMontants = (): void => { mode.value = 'edition'; montantsOuverts.value = !montantsOuverts.value }
+const racine = ref<HTMLElement | null>(null)
+/** « Chiffrer » du bandeau « Sans budget » : ouvre toujours la saisie (jamais la ferme) et place le curseur sur le premier montant, ou sur le « + » quand il n'y a encore aucune ligne. */
+const chiffrer = async (): Promise<void> => {
+  mode.value = 'edition'
+  montantsOuverts.value = true
+  await nextTick()
+  const cible = racine.value?.querySelector<HTMLElement>('[data-testid="sous-enveloppes"] [data-champ-montant] input, [data-testid="sous-enveloppes"] button')
+  cible?.scrollIntoView?.({ block: 'center' })
+  cible?.focus()
+}
 
 const trimestre = (q: string): string => {
   const l = lireTrimestre(q)
@@ -144,7 +161,10 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
 </script>
 
 <template>
-  <div class="planning-budget">
+  <div
+    ref="racine"
+    class="planning-budget"
+  >
     <Chargement v-if="etat === 'chargement' || etatPlan === 'chargement'" />
     <Erreur
       v-else-if="etat === 'erreur'"
@@ -204,7 +224,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
         <SansBudgetInitiative
           v-if="sansBudget"
           :peut-chiffrer="droitChiffrer"
-          @chiffrer="ouvrirMontants"
+          @chiffrer="chiffrer"
         />
         <div class="deux">
           <div class="colonne">
@@ -235,7 +255,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                   </template>
                 </i18n-t>
                 <br>
-                <span class="aide">{{ t(repartition.apres > 0 ? 'fiche.planning_budget.repartition_detail' : 'fiche.planning_budget.repartition_tout', { n: repartition.dans, annee: repartition.annee, part: repartition.part, m: repartition.apres, report: repartition.report }) }}</span>
+                <span class="aide">{{ t(repartition.apres > 0 ? 'fiche.planning_budget.repartition_detail' : 'fiche.planning_budget.repartition_tout', { n: t('fiche.planning_budget.n_trimestres', { n: repartition.dans }, repartition.dans), annee: repartition.annee, part: repartition.part, m: t('fiche.planning_budget.n_trimestres', { n: repartition.apres }, repartition.apres), report: repartition.report }) }}</span>
               </p>
               <p
                 v-else
@@ -280,6 +300,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
           :titre="t('fiche.planning_budget.modifier_montants')"
         >
           <SousEnveloppesInitiative
+            :key="refus"
             :sous-enveloppes="sousEnveloppes"
             :montants="lecture.montants"
             :complements="lecture.complements"

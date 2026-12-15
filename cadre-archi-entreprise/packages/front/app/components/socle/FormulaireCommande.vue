@@ -116,6 +116,12 @@ const valider = async (): Promise<void> => {
       <label :for="`f-${nom(c.cle)}`">
         {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
       </label>
+      <p
+        v-if="te(`action.aide.${action.cle}.${nom(c.cle)}`)"
+        class="aide"
+      >
+        {{ t(`action.aide.${action.cle}.${nom(c.cle)}`) }}
+      </p>
       <input
         v-if="c.verrouille"
         :id="`f-${nom(c.cle)}`"
@@ -230,6 +236,7 @@ const valider = async (): Promise<void> => {
 <style scoped>
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
+.aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input.verrouille { background: var(--surface-douce); color: var(--texte); cursor: default; }
 input[type='checkbox'] { justify-self: start; }

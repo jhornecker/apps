@@ -398,7 +398,8 @@
     "fermer_montants": "Fermer l'édition des montants",
     "repartition_titre": "Répartition dans le temps",
     "repartition_lineaire": "Linéaire, {montant} par trimestre à partir de {debut}.",
-    "repartition_detail": "{n} trimestres en {annee} = {part}, puis {m} trimestres = {report}.",
+    "repartition_detail": "{n} en {annee} = {part}, puis {m} = {report}.",
+    "n_trimestres": "{n} trimestre | {n} trimestres",
     "repartition_vide": "Pas de répartition tant que le coût et le démarrage ne sont pas saisis.",
     "charge_titre": "Charge des équipes",
     "charge_interne": "Charge interne en {annee}",
@@ -406,7 +407,7 @@
     "charge_transverse": "Charge transverse (architecture, sécurité, production)",
     "charge_transverse_valeur": "{jh} j/h",
     "detail_transverse": "Détail de la charge transverse",
-    "repartition_tout": "{n} trimestres en {annee} = {part}."
+    "repartition_tout": "{n} en {annee} = {part}."
   },
   "touche_app": {
     "capacites": "{n} capacité servie | {n} capacités servies",

@@ -1,6 +1,13 @@
 {
   "generique": "L'opération a échoué. Réessayez dans un instant.",
   "validation": "Une valeur saisie est invalide : {champ}.",
+  "champ": {
+    "saisie": {
+      "duree": "la durée (de 1 à 40 trimestres)",
+      "debut": "le trimestre de début",
+      "fin": "le trimestre de fin"
+    }
+  },
   "non_autorise": "Votre rôle ne permet pas cette action.",
   "non_authentifie": "Votre session a expiré. Reconnectez-vous.",
   "objet_introuvable": "Un objet cité n'existe pas (vérifiez les ID saisis).",
