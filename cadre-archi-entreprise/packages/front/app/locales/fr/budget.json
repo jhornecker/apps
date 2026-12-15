@@ -8,6 +8,8 @@
   "aucun_exercice_demander": "Aucun exercice n'est ouvert pour l'instant. Demandez à l'architecte ou au décideur d'ouvrir l'exercice.",
   "ouvrir_exercice": {
     "bouton": "Ouvrir un exercice",
+    "confirmer": "Ouvrir un nouvel exercice ({annee}) ? Ce geste crée un exercice complet.",
+    "continuer": "Continuer",
     "deja_existant": "Un exercice existe déjà pour cette année."
   },
   "erreur_chargement": "Le budget n'a pas pu être lu.",
@@ -225,6 +227,7 @@
     "run_montant_aide": "négatif pour un décommissionnement",
     "run_debut": "Début",
     "run_debut_aide": "défaut : livraison",
+    "run_nature_aide": "ce que le run finance : licences, TMA, hébergement ou autre",
     "run_nature": "Nature",
     "changer_run_debut": "Changer le début du run : {valeur}",
     "changer_run_nature": "Changer la nature du run : {valeur}",
@@ -1143,7 +1146,10 @@
       "a_arbitrer_dabord": "À arbitrer d'abord : retenues pour {periode} ou restées des campagnes précédentes ({n})",
       "autres": "Non retenues ({n})",
       "autres_suite": "Autres non retenues ({n})",
-      "ni_retenues_ni_projetees": "Non retenues ({n})"
+      "ni_retenues_ni_projetees": "Non retenues ({n})",
+      "autres_periode": "Non planifiées dans {periode} ({n})",
+      "autres_suite_periode": "Autres non planifiées dans {periode} ({n})",
+      "ni_retenues_ni_projetees_periode": "Non planifiées dans {periode} ({n})"
     },
     "base_periode": "Base de travail {nom} : {montant} k€ (indicative, on peut dépasser)",
     "base_annuelle": "Disponible de l'exercice : {montant} k€",
@@ -1388,7 +1394,7 @@
     "creer": "+ Créer une campagne",
     "portefeuilles": "Portefeuilles concernés",
     "actions": "Actions",
-    "ouvrir": "Ouvrir",
+    "ouvrir": "Ouvrir la campagne",
     "consulter": "Consulter",
     "ouvrir_suite": "Ouvrir ›",
     "glyphe_modifier": "✎",

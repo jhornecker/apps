@@ -86,6 +86,14 @@ const charger = async (): Promise<void> => {
 onMounted(() => { if (props.budget) void charger(); else etat.value = 'vide' })
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
+/** « Enregistré » après une sauvegarde automatique (calendrier, montants) : sans bouton, rien ne dit sinon que c'est pris en compte. */
+const enregistre = ref(false)
+let minuteurEnregistre: ReturnType<typeof setTimeout> | undefined
+const annoncerEnregistre = (): void => {
+  enregistre.value = true
+  clearTimeout(minuteurEnregistre)
+  minuteurEnregistre = setTimeout(() => { enregistre.value = false }, 3000)
+}
 const ecrireMaintenant = async (...saisie: SaisieInitiative): Promise<void> => {
   const l = lecture.value
   if (l === undefined) return
@@ -100,6 +108,7 @@ const ecrireMaintenant = async (...saisie: SaisieInitiative): Promise<void> => {
       case 'definirTransversesInitiative': await api.definirTransversesInitiative({ ...cible, ...chiffrage, ...saisie[1] }); break
       default: break
     }
+    annoncerEnregistre()
   } catch (e) {
     refus.value++
     dire(e)
@@ -115,6 +124,7 @@ const ecrireCalendrierMaintenant = async (saisie: SaisieCalendrierApi): Promise<
   message.value = ''
   try {
     await apiObjets.definirCalendrier({ id: props.id, saisie, ...(empreinteFiche.value === undefined ? {} : { empreinte: empreinteFiche.value }) })
+    annoncerEnregistre()
   } catch (e) {
     dire(e)
   } finally {
@@ -175,6 +185,14 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
         :message="message"
         classe="alerte"
       />
+      <p
+        v-if="enregistre"
+        class="enregistre"
+        role="status"
+        data-testid="enregistre"
+      >
+        {{ t('fiche.planning_budget.enregistre') }}
+      </p>
       <BarreCalendrier
         v-if="lecture && exercice"
         :id="id"
@@ -332,6 +350,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
 .pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.6rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.9rem; }
+.enregistre { margin: 0; font-size: 0.85rem; color: var(--statut-conforme, var(--texte-secondaire)); font-weight: 600; }
 .phrases { margin: 0; line-height: 1.6; }
 .charge { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; }
 .charge dt { color: var(--texte-secondaire); }

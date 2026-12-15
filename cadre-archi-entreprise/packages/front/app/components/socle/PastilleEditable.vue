@@ -12,7 +12,7 @@ import type { CouleurPastille } from '~/utils/statuts'
  * l'envoi : un appel à la fois, message d'erreur traduit, menu refermé, puis `change` quand l'écriture a réussi. `ecrire` rend
  * `false` quand il n'a rien écrit (le choix est traité ailleurs, un dialogue de motif par exemple) : pas de `change` alors.
  */
-export type PastilleOption = { valeur: string; type?: TypeObjet; code?: string; libelle?: string; couleur?: CouleurPastille }
+export type PastilleOption = { valeur: string; type?: TypeObjet; code?: string; libelle?: string; couleur?: CouleurPastille; /** Titre de groupe (« 2027 ») : affiché au-dessus de la première option du groupe, pour ne pas confondre T2 2026 et T2 2027. */ groupe?: string }
 const props = defineProps<{
   /** La pastille affichée. */
   type?: TypeObjet
@@ -82,21 +82,29 @@ const choisir = async (valeur: string): Promise<void> => {
       role="menu"
       :aria-label="menu"
     >
-      <button
-        v-for="o in options"
+      <template
+        v-for="(o, i) in options"
         :key="o.valeur"
-        type="button"
-        role="menuitem"
-        :disabled="occupe || envoi"
-        @click.stop="choisir(o.valeur)"
       >
-        <Pill
-          :type="o.type"
-          :code="o.code"
-          :libelle="o.libelle"
-          :couleur="o.couleur"
-        />
-      </button>
+        <span
+          v-if="o.groupe !== undefined && o.groupe !== options[i - 1]?.groupe"
+          class="groupe"
+          role="presentation"
+        >{{ o.groupe }}</span>
+        <button
+          type="button"
+          role="menuitem"
+          :disabled="occupe || envoi"
+          @click.stop="choisir(o.valeur)"
+        >
+          <Pill
+            :type="o.type"
+            :code="o.code"
+            :libelle="o.libelle"
+            :couleur="o.couleur"
+          />
+        </button>
+      </template>
     </div>
     <MessageErreur
       :message="erreur || erreurEnvoi"
@@ -117,5 +125,7 @@ const choisir = async (valeur: string): Promise<void> => {
 }
 .menu button { width: 100%; padding: 0.3rem 0.5rem; border: 0; border-radius: var(--rayon-petit); background: none; text-align: left; cursor: pointer; font: inherit; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--surface-douce); outline: none; }
+.groupe { padding: 0.3rem 0.5rem 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; color: var(--texte-secondaire); border-top: 1px solid var(--bordure); }
+.groupe:first-child { border-top: 0; padding-top: 0; }
 .erreur { font-size: 0.8125rem; }
 </style>

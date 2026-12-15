@@ -100,6 +100,9 @@ describe('Ouvrir un exercice (page Budget)', () => {
     const { ecritures, lire } = installerApi({ peutCreer: true })
     const w = await monterPage()
     await w.get('[data-testid="ouvrir-exercice"]').trigger('click')
+    // Depuis le menu « … » le geste demande d'abord confirmation (C6).
+    expect(w.find('[data-testid="confirmer-ouvrir-exercice"]').exists()).toBe(true)
+    await w.get('[data-testid="continuer-ouvrir-exercice"]').trigger('click')
     await flushPromises()
     expect((document.querySelector('#f-annee') as HTMLInputElement).value).toBe('2028')
     await remplirEtEnvoyer({ titre: 'Budget 2028', mois: '4' })
@@ -124,6 +127,7 @@ describe('Ouvrir un exercice (page Budget)', () => {
     const w = await monterPage()
     const lecturesAvant = lire.mock.calls.length
     await w.get('[data-testid="ouvrir-exercice"]').trigger('click')
+    await w.get('[data-testid="continuer-ouvrir-exercice"]').trigger('click')
     await flushPromises()
     await remplirEtEnvoyer({ titre: 'Doublon', annee: '2027' })
     expect(document.querySelector('dialog')?.textContent).toContain('Un exercice existe déjà pour cette année.')

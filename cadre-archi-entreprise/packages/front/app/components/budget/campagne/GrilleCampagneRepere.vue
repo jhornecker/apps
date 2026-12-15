@@ -17,7 +17,9 @@ const k = (v: number | null): string => (v === null ? '—' : formaterK(v))
 const texte = computed((): string => {
   const r = props.repere
   if (r.genre === 'groupe') {
-    const cle = r.groupe === 'autres' && r.suite ? 'autres_suite' : r.groupe
+    const base = r.groupe === 'autres' && r.suite ? 'autres_suite' : r.groupe
+    // Dans une campagne de période, « retenue » se dit « planifiée » : le bloc des autres s'appelle « Non planifiées dans T1 » (C5).
+    const cle = !annuelle.value && (base === 'autres' || base === 'autres_suite' || base === 'ni_retenues_ni_projetees') ? `${base}_periode` : base
     return t(`budget.arbitrer.groupe.${cle}`, { periode: props.court, n: r.nombre })
   }
   if (r.genre === 'base') {

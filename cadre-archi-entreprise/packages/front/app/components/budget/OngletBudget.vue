@@ -107,6 +107,14 @@ watch(() => props.id, () => {
 })
 
 /** Une saisie : commande de l'initiative avec l'empreinte de la dernière lecture ; l'onglet est relu (refus compris) et la fiche prévenue. Les commandes de chiffrage portent l'exercice affiché : le serveur refuse l'écriture s'il est clos. */
+/** « Enregistré » après une saisie : sans bouton, rien ne dit sinon qu'elle est prise en compte. */
+const enregistre = ref(false)
+let minuteurEnregistre: ReturnType<typeof setTimeout> | undefined
+const annoncerEnregistre = (): void => {
+  enregistre.value = true
+  clearTimeout(minuteurEnregistre)
+  minuteurEnregistre = setTimeout(() => { enregistre.value = false }, 3000)
+}
 const ecrireMaintenant = async (...saisie: SaisieInitiative): Promise<void> => {
   const l = lecture.value
   if (l === undefined) return
@@ -123,6 +131,7 @@ const ecrireMaintenant = async (...saisie: SaisieInitiative): Promise<void> => {
       case 'definirDemarrage': await api.definirDemarrage({ ...cible, ...saisie[1] }); break
       case 'definirStatutBudget': await api.definirStatutBudget({ ...cible, ...saisie[1] }); break
     }
+    annoncerEnregistre()
   } catch (e) {
     refus.value++
     dire(e)
@@ -175,6 +184,14 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       <MessageErreur
         :message="message"
       />
+      <p
+        v-if="enregistre"
+        class="enregistre"
+        role="status"
+        data-testid="enregistre"
+      >
+        {{ t('fiche.planning_budget.enregistre') }}
+      </p>
       <SansBudgetInitiative
         v-if="sansBudget"
         :peut-chiffrer="lecture.complements.droits.chiffrer && modifiable"
@@ -254,6 +271,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 .bloc > :first-child { grid-column: span 1; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
 .mode { display: flex; justify-content: flex-end; }
+.enregistre { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--texte-secondaire); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 .alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
