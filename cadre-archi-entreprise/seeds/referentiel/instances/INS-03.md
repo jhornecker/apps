@@ -7,6 +7,7 @@ organe: null
 portefeuille: socle
 date: 2026-12-15
 duree_min: 60
+heure: null
 membres:
   - a.durand
   - c.bernard
