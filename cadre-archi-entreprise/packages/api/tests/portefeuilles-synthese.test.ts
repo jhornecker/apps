@@ -124,6 +124,7 @@ describe('lire EXE : total unique de l\'exercice calculé par le serveur (rejeu 
   type Total = {
     exercice: { id: string }; enveloppeGlobale: number | null; disponible: number | null; enveloppesPortefeuilles: number | null; reserveNonAffectee: number | null
     arbitre: number; engage: number; projete: number; etat: string; resteAAffecter: number | null; sommeRestesPortefeuilles: number | null; definitions: Record<string, string>
+    initiatives: { total: number; retenues: number; projetees: number; reliquatsEngages: number; comptees: number; nonRetenues: number }
   }
   it('disponible = enveloppe − frais − run existant ; il dépasse la somme des enveloppes de portefeuille de la réserve ; reste à affecter = disponible − arbitré', async () => {
     const h = await preparer()
@@ -140,6 +141,10 @@ describe('lire EXE : total unique de l\'exercice calculé par le serveur (rejeu 
     const [soins] = (await h.get('/portfolios/soins/summary', 'porteur')).json<Synthese[]>()
     expect(soins?.arbitre).toBe(t.arbitre)
     expect(t.definitions['disponible']).toContain('réserve')
+    // Rejeu du 16 décembre : chaque compteur d'initiatives est nommé ; « comptées au budget » = retenues + projetées + reliquats, le total est celui de la campagne.
+    expect(t.initiatives.comptees).toBe(t.initiatives.retenues + t.initiatives.projetees + t.initiatives.reliquatsEngages)
+    expect(t.initiatives.total).toBeGreaterThanOrEqual(t.initiatives.comptees)
+    expect(t.definitions['initiatives']).toContain('total')
     // `lire EXE-2027` rend le total en première partie.
     const [g] = await h.outil('arch', 'lire', { ids: ['EXE-2027'] }) as { parties: { partie: string; etat: string; donnee?: Total }[] }[]
     expect(g?.parties.find((x) => x.partie === 'synthese')).toMatchObject({ etat: 'ok', donnee: { disponible: t.disponible, arbitre: t.arbitre } })
