@@ -56,7 +56,7 @@ const https = (url: string | undefined): string | null => (url !== undefined && 
 
 const DOCUMENT_DE: Readonly<Record<string, string>> = { hld: 'hld', analyse_secu: 'securite', conformite: 'conformite', cadrage: 'cadrage' }
 /** La séance du comité dit si l'avis de la Design Authority est arrivé avant ou après (indication du serveur). */
-const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action'> => {
+const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action' | 'aide'> => {
   const avis = props.revue.avisPrealable
   const comite = props.revue.seance === null ? '' : formaterDate(props.revue.seance.date)
   if (a.statut === 'fourni') {
