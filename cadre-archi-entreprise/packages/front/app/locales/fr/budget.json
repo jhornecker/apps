@@ -446,7 +446,11 @@
       "roadmap": "Roadmap",
       "simplifiee": "Simplifiée",
       "capacitaire": "Charge des équipes",
-      "budget": "Budget"
+      "budget": "Budget",
+      "aide_simplifiee": "une barre par initiative (par défaut)",
+      "aide_budget": "les k€ par trimestre",
+      "aide_capacitaire": "le monde demandé par trimestre",
+      "affichage_liste": "Affichage du planning"
     }
   },
   "grille": {

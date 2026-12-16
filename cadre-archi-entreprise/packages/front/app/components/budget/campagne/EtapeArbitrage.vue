@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BarreVue from '~/components/budget/BarreVue.vue'
+import ListeAffichages from '~/components/budget/ListeAffichages.vue'
 import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
 import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
 import EtapePlanifier from '~/components/budget/campagne/EtapePlanifier.vue'
@@ -204,14 +204,12 @@ watch(() => route.query, () => {
               :etiquette="t('budget.arbitrage_etape.vue')"
               @update:model-value="choisirPresentation"
             />
-            <template v-if="!tableau">
-              <span class="etiquette">{{ t('budget.arbitrage_etape.affichage') }}</span>
-              <BarreVue
-                :vue="vue"
-                :avec-capacite="avecCapacite"
-                @choisir="choisirVue"
-              />
-            </template>
+            <ListeAffichages
+              v-if="!tableau"
+              :vue="vue"
+              :avec-capacite="avecCapacite"
+              @choisir="choisirVue"
+            />
           </div>
           <SelecteurCampagne
             v-if="campagnes.ouvertes.value.length > 1 && campagnes.campagne.value !== null"
