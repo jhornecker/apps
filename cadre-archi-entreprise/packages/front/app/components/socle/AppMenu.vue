@@ -35,6 +35,15 @@ const titreBadge = (r: Rubrique): string | undefined => {
   return te(`navigation.badge_titre.${r.badge}`) ? t(`navigation.badge_titre.${r.badge}`, { n: b.valeur }) : undefined
 }
 
+/** Destination d'un clic sur la pastille : la liste filtrée sur ce que le nombre compte (le statut est lu par la liste dans l'URL). */
+const LIEN_BADGE: Readonly<Record<string, string>> = {
+  initiativesEnInstruction: '/initiatives?statut=en_instruction',
+  decisionsEnAttente: '/decisions?statut=soumise',
+  ncOuvertes: '/nc?statut=ouverte',
+  reglesActives: '/regles?statut=active',
+}
+const lienBadge = (r: Rubrique): string => (r.badge !== undefined ? LIEN_BADGE[r.badge] : undefined) ?? r.route
+
 /** Regroupements affichés : Flash (sans titre), Pilotage, Décisions & enjeux, Architecture, Administration (toujours présente). */
 const sections = computed(() =>
   // Tant que la session et les extensions ne sont pas lues, le menu serait réduit puis complet : on attend de les connaître.
@@ -146,6 +155,7 @@ watch(() => route.path, fermer)
         <li
           v-for="r in g.rubriques"
           :key="r.cle"
+          class="rubrique"
         >
           <NuxtLink
             :to="r.route"
@@ -164,16 +174,24 @@ watch(() => route.path, fermer)
             /></span>
             <span class="libelle">{{ libelleMenu(r) }}</span>
             <span
-              v-if="badgeDe(r)"
-              class="badge"
-              :class="{ alerte: badgeDe(r)?.alerte }"
-              :title="titreBadge(r)"
-            >{{ badgeDe(r)?.valeur }}</span>
-            <span
               v-if="enLecture(r)"
               class="lecture"
             >{{ t('navigation.lecture') }}</span>
           </NuxtLink>
+          <Infobulle
+            v-if="badgeDe(r)"
+            class="badge-bulle"
+            :titre="titreBadge(r)"
+            :focalisable="false"
+            alignement="droite"
+          >
+            <NuxtLink
+              :to="lienBadge(r)"
+              class="badge"
+              :class="{ alerte: badgeDe(r)?.alerte }"
+              :aria-label="`${titreBadge(r) ?? ''} — ${t('navigation.badge_voir')}`"
+            >{{ badgeDe(r)?.valeur }}</NuxtLink>
+          </Infobulle>
         </li>
       </ul>
     </template>
@@ -224,6 +242,8 @@ watch(() => route.path, fermer)
 .entree.actif .pastille-menu { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .libelle { flex: 1; min-width: 0; }
 .badge {
+  display: block;
+  text-decoration: none;
   min-width: 1.6rem;
   padding: 0 0.45rem;
   border-radius: 999px;
@@ -232,6 +252,13 @@ watch(() => route.path, fermer)
   color: var(--texte-secondaire);
   background: var(--fond);
 }
+/* Pastille chiffrée : un lien (liste filtrée sur ce qu'elle compte) avec infobulle, posée au bout de la ligne de la rubrique, comme avant. */
+.rubrique { position: relative; }
+.rubrique:hover, .rubrique:focus-within { z-index: 2; }
+.rubrique:has(.badge-bulle) .entree { padding-right: 2.9rem; }
+.badge-bulle { position: absolute; top: 50%; right: 0.6rem; transform: translateY(-50%); }
+.badge:hover { text-decoration: underline; }
+.badge:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .badge.alerte { background: var(--statut-ecart); color: var(--couleur-sur-statut); font-weight: 600; }
 .titre-groupe {
   margin: 1.5rem 0 0.5rem;
@@ -290,7 +317,9 @@ watch(() => route.path, fermer)
   .etroit .titre-groupe { height: 0; margin: 0.9rem 0; padding: 0; overflow: hidden; font-size: 0; }
   .etroit .entree { justify-content: center; padding-inline: 0; }
   /* Le badge devient un point sur la pastille ; le nombre reste dans le texte pour les lecteurs d'écran. */
-  .etroit .badge { position: absolute; top: 0.2rem; right: 0.35rem; min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; font-size: 0; }
+  .etroit .badge-bulle { top: 0.2rem; right: 0.35rem; transform: none; }
+  .etroit .rubrique:has(.badge-bulle) .entree { padding-right: 0; }
+  .etroit .badge { min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; font-size: 0; }
   .menu.survole {
     position: fixed;
     inset: 0 auto 0 0;
