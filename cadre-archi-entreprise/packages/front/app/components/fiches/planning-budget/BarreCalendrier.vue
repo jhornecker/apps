@@ -154,7 +154,9 @@ const changerMode = (m: 'debut' | 'fin'): void => {
         class="mode"
         data-testid="poser-demarrage"
         @click="emit('poser', calendrier.debut, dureeDefaut)"
-      >{{ t('fiche.planning_budget.poser_demarrage') }}</button>
+      >
+        {{ t('fiche.planning_budget.poser_demarrage') }}
+      </button>
     </p>
     <p
       v-if="refus !== ''"
