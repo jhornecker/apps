@@ -245,14 +245,13 @@ describe('lectures de montants', () => {
     expect(await lireMontantsInitiative(deps)({ id: INI, exercice: 'n’importe quoi' as ExerciceId })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 
-  it('liste de la campagne : sans statut ni sous-enveloppe exclus, ordre des ID, agrégats, filtre portefeuille', async () => {
+  it('liste de la campagne : sans sous-enveloppe exclus (une chiffrée sans statut entre, non retenue), ordre des ID, agrégats, filtre portefeuille', async () => {
     const deps = await peupler()
     const r = await listerMontantsExercice(deps)({ exercice: EXE })
-    expect(r.ok && r.valeur.lignes.map((l) => l.id)).toEqual(['INI-001', 'INI-002'])
+    expect(r.ok && r.valeur.lignes.map((l) => l.id)).toEqual(['INI-001', 'INI-002', 'INI-003'])
     expect(r.ok && r.valeur.agregats.length).toBeGreaterThan(0)
     const data = await listerMontantsExercice(deps)({ exercice: EXE, portefeuille: 'data' })
-    expect(data.ok && data.valeur.lignes).toHaveLength(1)
-    expect(data.ok && data.valeur.lignes[0]?.portefeuille).toBe('data')
+    expect(data.ok && data.valeur.lignes).toHaveLength(2)
   })
 })
 

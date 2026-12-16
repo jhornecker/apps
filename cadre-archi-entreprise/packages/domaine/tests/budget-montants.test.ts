@@ -305,7 +305,9 @@ describe('cohérence, campagne, agrégats', () => {
 
   it('périmètre de la campagne', () => {
     expect(dansLaCampagne(ini({ statutBudget: 'qualifiee', sousEnveloppes: [se(1)] }))).toBe(true)
-    expect(dansLaCampagne(ini({ statutBudget: null, sousEnveloppes: [se(1)] }))).toBe(false)
+    expect(dansLaCampagne(ini({ statutBudget: null, sousEnveloppes: [se(1)] }))).toBe(true)
+    expect(montantsInitiative(ini({ statutBudget: null, sousEnveloppes: [se(1)] }), CTX).statutBudget).toBe('non_retenue')
+    expect(montantsInitiative(ini({ statutBudget: null }), CTX).statutBudget).toBeNull()
     expect(dansLaCampagne(ini({ statutBudget: 'qualifiee' }))).toBe(false)
   })
 

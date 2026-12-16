@@ -281,7 +281,7 @@ export const controlerRetenue = (
 export const retenir = <I extends Pick<Initiative, 'campagneRetenue' | 'statutBudget'>>(i: I, campagne: CampagneId): I =>
   i.campagneRetenue !== null && estRetenueSurExercice(i, lireCampagneId(campagne).exercice)
     ? i
-    : { ...i, campagneRetenue: campagne, statutBudget: i.statutBudget === 'non_retenue' ? 'entrant_roadmap' : i.statutBudget }
+    : { ...i, campagneRetenue: campagne, statutBudget: i.statutBudget === 'non_retenue' || i.statutBudget === null ? 'entrant_roadmap' : i.statutBudget }
 
 /** Une initiative vue par les périmètres de campagne (F12). */
 export type LigneRetenue = {

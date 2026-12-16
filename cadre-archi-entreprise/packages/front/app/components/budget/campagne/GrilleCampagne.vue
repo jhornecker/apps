@@ -160,38 +160,12 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
         </template>
       </Tableau>
     </div>
-    <section
-      v-if="grille.horsCampagne.length > 0"
-      class="hors-campagne"
-      data-testid="hors-campagne"
-    >
-      <h3>{{ t('budget.arbitrer.hors_campagne.titre', { n: grille.horsCampagne.length }) }}</h3>
-      <p class="aide-hors">
-        {{ t('budget.arbitrer.hors_campagne.explication') }}
-      </p>
-      <ul>
-        <li
-          v-for="i in grille.horsCampagne"
-          :key="i.id"
-        >
-          <a
-            href="#"
-            @click.prevent="emit('ouvrir', i.id)"
-          >{{ i.id }} · {{ i.titre }}</a>
-          — {{ t(`budget.arbitrer.hors_campagne.raison.${i.raison}`) }}
-        </li>
-      </ul>
-    </section>
   </Carte>
 </template>
 
 <style scoped>
 .tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
 .tete h2 { margin: 0; font-size: 1.1rem; }
-.hors-campagne { margin-top: 0.8rem; font-size: 0.9rem; }
-.hors-campagne .aide-hors { margin: 0 0 0.3rem; color: var(--texte-secondaire); }
-.hors-campagne h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
-.hors-campagne ul { margin: 0; padding-left: 1.2rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; flex: 1 1 18rem; }
 /* Plus large que la carte (téléphone) : la grille défile ici, la page non. */ .defilement { overflow-x: auto; max-width: 100%; }
 /* Écran large (la grille tient sans défiler, ≥ 1300 px) : l'en-tête du tableau reste figé en haut, sous la fine ligne de l'écran (`--collant-haut`) ; un conteneur qui défile empêcherait le collage. Plus étroit, la grille défile ici. */

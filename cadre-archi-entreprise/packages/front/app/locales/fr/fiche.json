@@ -416,6 +416,7 @@
       "titre": "Consommé et atterrissage",
       "aide": "Le prévu est le budget retenu réparti à parts égales sur les trimestres, sauf modulation. Saisissez le consommé réel, trimestre par trimestre.",
       "budget": "Budget retenu",
+      "budget_demande": "Coût demandé",
       "budget_rallonge": "dont rallonge {montant}",
       "consomme": "Consommé à ce jour",
       "atterrissage": "Atterrissage projeté",

@@ -59,13 +59,15 @@ export const trimestresServis = (
 
 /**
  * Situation d'une initiative : `budget` = coût total alloué du build (rallonges comprises). Un relevé remplace la modulation de son trimestre.
- * Le premier trimestre sans relevé est « en cours » ; ceux d'avant lui avec relevé sont « clos », les suivants « à venir ».
+ * Avec `courant` (le vrai trimestre du jour) : « en cours » est ce trimestre, « clos » ceux d'avant ou ceux qui ont un relevé, « à venir » les suivants.
+ * Sans lui (repli) : le premier trimestre sans relevé est « en cours », ceux d'avant lui avec relevé sont « clos », les suivants « à venir ».
  */
 export const situationAtterrissage = (
   budget: number,
   phasage: readonly PrevuTrimestre[],
   releves: readonly Pick<ReleveConsomme, 'trimestre' | 'euros'>[],
   modulation: readonly ModulationTrimestre[],
+  courantReel?: Trimestre,
 ): SituationAtterrissage => {
   const relevePar = new Map(releves.map((r) => [indexDe(r.trimestre), r.euros]))
   const modulePar = new Map(modulation.map((m) => [indexDe(m.trimestre), m.montant]))
@@ -80,7 +82,9 @@ export const situationAtterrissage = (
     const mod = rel === null ? (modulePar.get(q) ?? null) : null
     const effectif = mod ?? t.prevu
     let etat: EtatTrimestre = 'clos'
-    if (rel === null) {
+    if (courantReel !== undefined) {
+      if (rel === null && q >= indexDe(courantReel)) etat = q === indexDe(courantReel) ? 'en_cours' : 'a_venir'
+    } else if (rel === null) {
       etat = courant ? 'a_venir' : 'en_cours'
       courant = true
     }

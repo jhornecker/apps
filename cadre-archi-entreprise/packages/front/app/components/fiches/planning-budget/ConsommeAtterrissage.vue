@@ -184,7 +184,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
     </p>
     <div class="tuiles">
       <div class="tuile">
-        <span class="lib">{{ t('fiche.planning_budget.consomme.budget') }}</span>
+        <span class="lib">{{ t(lecture?.nonRetenue ? 'fiche.planning_budget.consomme.budget_demande' : 'fiche.planning_budget.consomme.budget') }}</span>
         <strong>{{ formaterMontantK(budgetRetenu) }}</strong>
         <small v-if="rallonge?.statut === 'accordee'">{{ t('fiche.planning_budget.consomme.budget_rallonge', { montant: formaterMontantK(rallonge.montant) }) }}</small>
         <small
