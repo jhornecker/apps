@@ -189,7 +189,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       />
     </div>
     <Carte
-      v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && fiche.corps"
+      v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && !decisionGeste && fiche.corps"
       :titre="t('fiche.synthese.corps')"
     >
       <Markdown :source="sansTitreRedondant(fiche.corps)" />
