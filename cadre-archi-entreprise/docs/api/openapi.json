@@ -30692,6 +30692,7 @@
         "x-cadre-nature": "commande",
         "x-cadre-action": "rendreDecisionRevue",
         "x-cadre-roles": [
+          "architecte",
           "decideur"
         ],
         "requestBody": {
