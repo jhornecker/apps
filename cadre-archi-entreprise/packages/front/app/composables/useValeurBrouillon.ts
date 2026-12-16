@@ -59,7 +59,12 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
     erreurApercu.value = ''
     void relancer()
   }
-  watch([id, initiative], reinitialiser, { immediate: true })
+  watch(id, reinitialiser, { immediate: true })
+  // Nouvelle lecture de la même fiche (par exemple « Valider la complexité ») : une saisie non enregistrée n'est jamais effacée ; seule la référence de comparaison suit la lecture.
+  watch(initiative, () => {
+    if (!modifie.value) { reinitialiser(); return }
+    initial.value = JSON.stringify(brouillonValeurDe(initiative.value))
+  })
   // Seules les notes et la taille changent l'aperçu ; revenir à la saisie du dernier aperçu demandé n'en relance pas un.
   watch(() => parametresApercuValeur(brouillon), () => {
     clearTimeout(minuteur)

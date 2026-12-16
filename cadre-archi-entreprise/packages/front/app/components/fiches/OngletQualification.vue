@@ -137,6 +137,10 @@ defineExpose({ enregistrer, annuler, nbModifiees, modifieesNoms, nbValidees, enC
         :aria-label="t('qualification.reponses_sur', { n: nbValidees })"
       />
       <span
+        class="a-faire-liste"
+        data-testid="aide-validation"
+      >{{ t('qualification.validation_aide') }}</span>
+      <span
         v-if="aFaire.length > 0"
         class="a-faire-liste"
       >{{ t('qualification.a_faire_liste', { liste: aFaire.join(', ') }) }}</span>
