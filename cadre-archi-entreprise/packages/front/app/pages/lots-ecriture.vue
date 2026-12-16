@@ -117,44 +117,44 @@ definirEcran({ titre: t('lots_ecriture.titre') })
       </Carte>
       <Carte :titre="t('lots_ecriture.detail')">
         <ZoneDefilante :libelle="t('lots_ecriture.detail')">
-        <table class="tableau">
-          <thead>
-            <tr>
-              <th>{{ t('lots_ecriture.detail_colonnes.operation') }}</th>
-              <th>{{ t('lots_ecriture.detail_colonnes.type') }}</th>
-              <th>{{ t('lots_ecriture.detail_colonnes.cible') }}</th>
-              <th>{{ t('lots_ecriture.detail_colonnes.champs') }}</th>
-              <th>{{ t('lots_ecriture.detail_colonnes.etat') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="l in ouvert.simulation"
-              :key="l.rang"
-              :data-testid="`ligne-${String(l.rang)}`"
-            >
-              <td>{{ t(`lots_ecriture.effet.${l.effet}`) }}</td>
-              <td>{{ l.type ?? '' }}</td>
-              <td>{{ resultatDe(l.rang)?.id ?? l.cible ?? '' }}</td>
-              <td>
-                <ul class="valeurs">
-                  <li
-                    v-for="v in l.valeurs"
-                    :key="v.champ"
-                  >
-                    {{ ligneValeur(v) }}
-                  </li>
-                </ul>
-              </td>
-              <td>
-                <Pill
-                  :libelle="l.statut === 'ok' ? t('lots_ecriture.ligne_ok') : `${t('lots_ecriture.ligne_refuse')} · ${l.code ?? ''}${l.detail === null ? '' : ` (${l.detail})`}`"
-                  :couleur="l.statut === 'ok' ? 'conforme' : 'ecart'"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          <table class="tableau">
+            <thead>
+              <tr>
+                <th>{{ t('lots_ecriture.detail_colonnes.operation') }}</th>
+                <th>{{ t('lots_ecriture.detail_colonnes.type') }}</th>
+                <th>{{ t('lots_ecriture.detail_colonnes.cible') }}</th>
+                <th>{{ t('lots_ecriture.detail_colonnes.champs') }}</th>
+                <th>{{ t('lots_ecriture.detail_colonnes.etat') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="l in ouvert.simulation"
+                :key="l.rang"
+                :data-testid="`ligne-${String(l.rang)}`"
+              >
+                <td>{{ t(`lots_ecriture.effet.${l.effet}`) }}</td>
+                <td>{{ l.type ?? '' }}</td>
+                <td>{{ resultatDe(l.rang)?.id ?? l.cible ?? '' }}</td>
+                <td>
+                  <ul class="valeurs">
+                    <li
+                      v-for="v in l.valeurs"
+                      :key="v.champ"
+                    >
+                      {{ ligneValeur(v) }}
+                    </li>
+                  </ul>
+                </td>
+                <td>
+                  <Pill
+                    :libelle="l.statut === 'ok' ? t('lots_ecriture.ligne_ok') : `${t('lots_ecriture.ligne_refuse')} · ${l.code ?? ''}${l.detail === null ? '' : ` (${l.detail})`}`"
+                    :couleur="l.statut === 'ok' ? 'conforme' : 'ecart'"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </ZoneDefilante>
         <p class="aide">
           {{ t('lots_ecriture.texte_source') }}
@@ -203,46 +203,46 @@ definirEcran({ titre: t('lots_ecriture.titre') })
         v-else
         :libelle="t('lots_ecriture.titre')"
       >
-      <table class="tableau">
-        <thead>
-          <tr>
-            <th>{{ t('lots_ecriture.colonnes.lot') }}</th>
-            <th>{{ t('lots_ecriture.colonnes.canal') }}</th>
-            <th>{{ t('lots_ecriture.colonnes.prepare') }}</th>
-            <th>{{ t('lots_ecriture.colonnes.lignes') }}</th>
-            <th>{{ t('lots_ecriture.colonnes.etat') }}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="l in lots"
-            :key="l.id"
-            :data-testid="`lot-${l.id}`"
-          >
-            <td>{{ l.id }}</td>
-            <td>{{ t(`lots_ecriture.canal.${l.canal}`) }}</td>
-            <td>{{ quand(l.creeLe) }}</td>
-            <td>{{ l.simulation.length }}</td>
-            <td>
-              <Pill
-                :libelle="t(`lots_ecriture.statut.${l.statut}`)"
-                :couleur="couleur(l.statut)"
-              />
-            </td>
-            <td>
-              <button
-                type="button"
-                class="bouton"
-                :aria-label="`${t('lots_ecriture.ouvrir')} ${l.id}`"
-                @click="ouvrir(l)"
-              >
-                {{ t('lots_ecriture.ouvrir') }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+        <table class="tableau">
+          <thead>
+            <tr>
+              <th>{{ t('lots_ecriture.colonnes.lot') }}</th>
+              <th>{{ t('lots_ecriture.colonnes.canal') }}</th>
+              <th>{{ t('lots_ecriture.colonnes.prepare') }}</th>
+              <th>{{ t('lots_ecriture.colonnes.lignes') }}</th>
+              <th>{{ t('lots_ecriture.colonnes.etat') }}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="l in lots"
+              :key="l.id"
+              :data-testid="`lot-${l.id}`"
+            >
+              <td>{{ l.id }}</td>
+              <td>{{ t(`lots_ecriture.canal.${l.canal}`) }}</td>
+              <td>{{ quand(l.creeLe) }}</td>
+              <td>{{ l.simulation.length }}</td>
+              <td>
+                <Pill
+                  :libelle="t(`lots_ecriture.statut.${l.statut}`)"
+                  :couleur="couleur(l.statut)"
+                />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="bouton"
+                  :aria-label="`${t('lots_ecriture.ouvrir')} ${l.id}`"
+                  @click="ouvrir(l)"
+                >
+                  {{ t('lots_ecriture.ouvrir') }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </ZoneDefilante>
     </Carte>
   </div>

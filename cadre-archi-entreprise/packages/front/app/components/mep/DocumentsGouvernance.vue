@@ -71,56 +71,56 @@ const enregistrer = async (): Promise<void> => {
   >
     <MessageErreur :message="erreurLecture" />
     <ZoneDefilante :libelle="t('fiche_archi.documents.titre')">
-    <table class="docs">
-      <thead>
-        <tr>
-          <th scope="col">
-            {{ t('fiche_archi.documents.colonne.document') }}
-          </th>
-          <th scope="col">
-            {{ t('fiche_archi.documents.colonne.pour') }}
-          </th>
-          <th scope="col">
-            {{ t('fiche_archi.documents.colonne.etat') }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="type in TYPES_DOCUMENT_GOUVERNANCE"
-          :key="type"
-          :data-type="type"
-        >
-          <td>{{ t(`mep.documents.type.${type}`) }}</td>
-          <td>{{ t(`fiche_archi.documents.pour.${type}`) }}</td>
-          <td>
-            <div class="etat">
-              <a
-                v-if="hrefDe(type)"
-                class="fourni"
-                :href="hrefDe(type)"
-                target="_blank"
-                rel="noopener noreferrer"
-                :title="lienDe(type)?.libelle ?? ''"
-              >{{ t('fiche_archi.documents.fourni') }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
-              <span
-                v-else
-                class="a-fournir"
-              >{{ t('fiche_archi.documents.a_fournir') }}</span>
-              <button
-                v-if="modifiable"
-                type="button"
-                class="bouton"
-                :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
-                @click="ouvrir(type)"
-              >
-                {{ t(lienDe(type) ? 'fiche_archi.documents.modifier_lien' : 'fiche_archi.documents.ajouter_lien') }}
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+      <table class="docs">
+        <thead>
+          <tr>
+            <th scope="col">
+              {{ t('fiche_archi.documents.colonne.document') }}
+            </th>
+            <th scope="col">
+              {{ t('fiche_archi.documents.colonne.pour') }}
+            </th>
+            <th scope="col">
+              {{ t('fiche_archi.documents.colonne.etat') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="type in TYPES_DOCUMENT_GOUVERNANCE"
+            :key="type"
+            :data-type="type"
+          >
+            <td>{{ t(`mep.documents.type.${type}`) }}</td>
+            <td>{{ t(`fiche_archi.documents.pour.${type}`) }}</td>
+            <td>
+              <div class="etat">
+                <a
+                  v-if="hrefDe(type)"
+                  class="fourni"
+                  :href="hrefDe(type)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :title="lienDe(type)?.libelle ?? ''"
+                >{{ t('fiche_archi.documents.fourni') }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
+                <span
+                  v-else
+                  class="a-fournir"
+                >{{ t('fiche_archi.documents.a_fournir') }}</span>
+                <button
+                  v-if="modifiable"
+                  type="button"
+                  class="bouton"
+                  :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
+                  @click="ouvrir(type)"
+                >
+                  {{ t(lienDe(type) ? 'fiche_archi.documents.modifier_lien' : 'fiche_archi.documents.ajouter_lien') }}
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </ZoneDefilante>
     <p class="aide">
       {{ t('fiche_archi.documents.note') }}
