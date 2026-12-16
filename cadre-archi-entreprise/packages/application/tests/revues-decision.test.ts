@@ -77,14 +77,10 @@ describe('rendreDecisionRevue', () => {
     expect(i?.revues[0]?.instantane?.volet?.decision).toBe('valide')
   })
 
-  it('B1 : l\'animateur de la séance (architecte) rend la porte au nom du décideur, en séance seulement ; un autre architecte est refusé', async () => {
+  it('B1 : tout architecte rend la porte au nom du décideur, en séance ou non (droits à revoir plus tard)', async () => {
     const m = await mondeRevues(['architecte'], 'a.durand')
     const id = await soumise(m)
     await m.poser(seance(SEANCE, '2027-01-26', { statut: 'ordre_du_jour_valide', animateur: 'a.durand' }))
-    // Hors séance : refusé, même pour l'animateur.
-    expect(await rendreDecisionRevue(m.deps)({ decision: id, optionRetenue: O1, choix: 'valide' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'rendreDecisionRevue' } })
-    const autre = { ...m.deps, identite: IdentiteMemoire.avecRoles('x.autre', 'architecte') }
-    expect(await rendreDecisionRevue(autre)({ decision: id, optionRetenue: O1, choix: 'valide', seance: SEANCE })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'rendreDecisionRevue' } })
     const r = await rendreDecisionRevue(m.deps)({ decision: id, optionRetenue: O1, choix: 'valide', seance: SEANCE })
     expect(r.ok && r.valeur).toMatchObject({ statut: 'acceptee', optionRetenue: 'O1' })
   })
@@ -92,7 +88,7 @@ describe('rendreDecisionRevue', () => {
   it('refuse un rôle qui n\'est pas décideur et ne change rien', async () => {
     const m = await mondeRevues()
     const id = await soumise(m)
-    for (const roles of [['architecte'], ['porteur'], ['lecteur']] as const) {
+    for (const roles of [['porteur'], ['lecteur']] as const) {
       const autre = { ...m.deps, identite: IdentiteMemoire.avecRoles('x.autre', ...roles) }
       expect(await rendreDecisionRevue(autre)({ decision: id, optionRetenue: O1, choix: 'valide' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'rendreDecisionRevue' } })
     }

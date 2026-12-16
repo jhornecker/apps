@@ -122,8 +122,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         v-if="seance !== null && seance.peutDemarrer"
         type="button"
         class="bouton plein"
-        :disabled="occupe || seance.aVenir"
-        :title="seance.aVenir ? t('seance.demarrage.a_venir', { date: formaterDate(seance.date) }) : undefined"
+        :disabled="occupe"
         data-testid="demarrer-seance"
         @click="demander"
       >
