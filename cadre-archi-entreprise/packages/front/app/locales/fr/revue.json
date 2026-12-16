@@ -213,6 +213,7 @@
     "resume_option": "Résumé (facultatif)",
     "modifier_option": "Modifier l'option",
     "duree_trimestres": "Durée (en trimestres)",
+    "option_demande_projet": "L'option 1 est la demande du projet : son montant, sa durée et son périmètre se saisissent dans l'onglet Planning et budget de l'initiative, pas ici.",
     "duree_requise": "Indiquez la durée en trimestres : une option de porte B en porte toujours une.",
     "perimetre_aide": "Sans lot coché : l'initiative entière.",
     "valider_option": "Enregistrer",

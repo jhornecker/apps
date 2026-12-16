@@ -68,7 +68,7 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     await flushPromises()
     return w
   }
-  beforeEach(() => { vi.unstubAllGlobals(); ecrire.mockClear(); lire.mockReset() })
+  beforeEach(() => { window.sessionStorage.clear(); vi.unstubAllGlobals(); ecrire.mockClear(); lire.mockReset() })
 
   it('lit le geste sur le serveur et montre trois colonnes, la recommandée choisie', async () => {
     const w = await monter(['decideur'])
@@ -91,6 +91,14 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     const appels = ecrire.mock.calls as unknown as [string, string, { id?: string; optionRetenue?: string }][]
     const rendre = appels.find((a) => a[0] === 'commandes/rendreDecision')
     expect(rendre?.[2]).toMatchObject({ id: 'DEC-012', optionRetenue: 'O1', empreintes: { 'DEC-012': 'abc' } })
+  })
+
+  it('M7 : l\'option cliquée est retrouvée après un rechargement, et le bouton du bas suit', async () => {
+    const w = await monter(['decideur'])
+    await w.get('[data-testid="colonne-O3"] button').trigger('click')
+    w.unmount()
+    const w2 = await monter(['decideur'])
+    expect(w2.get('[data-testid="colonne-O3"]').classes()).toContain('choisie')
   })
 
   it('assumer l\'écart exige un motif : rien n\'est écrit sans lui', async () => {

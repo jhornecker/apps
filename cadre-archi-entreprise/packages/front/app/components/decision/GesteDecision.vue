@@ -50,10 +50,20 @@ const abandons = (o: { effet: { code: string } | null }): boolean => o.effet?.co
 const listes = computed(() => ({ principales: toutes.value.filter((o) => !abandons(o)), autres: toutes.value.filter(abandons) }))
 const aRendre = computed(() => props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise')
 const choisie = ref<string | null>(null)
-const choisirParDefaut = (): void => { choisie.value = geste.value?.optionRetenue ?? listes.value.principales.find((o) => o.recommandee)?.id ?? null }
-watch(() => geste.value?.id, choisirParDefaut)
-watch(choisie, (c) => emit('choisie', c !== null), { immediate: true })
 const option = computed(() => toutes.value.find((o) => o.id === choisie.value) ?? null)
+/** L'option cliquée est gardée dans l'onglet (par décision) : un rechargement la retrouve au lieu de revenir à la recommandée (M7). Rien n'est écrit sur le serveur. */
+const cleChoix = (): string => `cadre_option_choisie_${props.fiche.id}`
+const choixGarde = (): string | null => { try { return globalThis.window.sessionStorage.getItem(cleChoix()) } catch { return null } }
+const garderChoix = (id: string): void => { try { globalThis.window.sessionStorage.setItem(cleChoix(), id) } catch { /* stockage bloqué : le choix reste à l'écran seulement */ } }
+const choisirParDefaut = (): void => {
+  const gardee = choixGarde()
+  const connue = gardee !== null && toutes.value.some((o) => o.id === gardee) ? gardee : null
+  choisie.value = geste.value?.optionRetenue ?? connue ?? listes.value.principales.find((o) => o.recommandee)?.id ?? null
+}
+const choisir = (id: string): void => { choisie.value = id; garderChoix(id) }
+watch(() => geste.value?.id, choisirParDefaut)
+// Le bouton de l'en-tête et celui du bas lisent la même chose : une option qui existe vraiment dans la décision.
+watch(() => option.value !== null, (c) => emit('choisie', c), { immediate: true })
 
 const liens = computed(() => (Array.isArray(props.fiche.brut['liens']) ? (props.fiche.brut['liens'] as { type?: string; cible?: string }[]) : []))
 const seance = computed(() => liens.value.find((l) => l.type === 'inscrit_a')?.cible)
@@ -211,7 +221,7 @@ const ajouterOption = async (): Promise<void> => {
       :avec-criteres="avecCriteres"
       :max-criteres="geste?.gestes.definirCriteres.max"
       @definir-criteres="definirCriteres"
-      @choisir="choisie = $event"
+      @choisir="choisir"
       @retirer="demanderRetrait"
       @recommander="recommander"
       @ajouter="ajoutOuvert = true"
