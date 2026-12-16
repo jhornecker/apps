@@ -16,6 +16,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 import { useApiInstances } from '~/api/instances'
 import type { GesteDecisionApi, OptionGesteApi } from '~/api/instances.types'
 import { useApiObjets } from '~/api/objets'
+import ConfirmerRetraitOption from '~/components/decision/ConfirmerRetraitOption.vue'
 import { useTitresObjets } from '~/composables/useTitresObjets'
 import { friseDe, nomDecideur, trimestresLisibles, type LigneEffet } from '~/utils/geste-decision'
 import type { FicheVue } from '~/utils/fiches/types'
@@ -115,6 +116,17 @@ const ecrireOptions = async (liste: EntreeOptionApi[]): Promise<boolean> => {
   if (ok) { await recharger(); choisirParDefaut(); emit('change') }
   return ok
 }
+/** ✕ : on confirme d'abord (fenêtre), puis le retrait s'écrit et reste annulable. */
+const aConfirmer = ref<{ id: string; titre: string } | null>(null)
+const demanderRetrait = (id: string): void => {
+  const o = toutes.value.find((x) => x.id === id)
+  if (o !== undefined && toutes.value.length > 2) aConfirmer.value = { id, titre: o.titre }
+}
+const confirmerRetrait = async (): Promise<void> => {
+  const c = aConfirmer.value
+  aConfirmer.value = null
+  if (c !== null) await retirerOption(c.id)
+}
 const retirerOption = async (id: string): Promise<void> => {
   const o = toutes.value.find((x) => x.id === id)
   if (o === undefined || toutes.value.length <= 2) return
@@ -161,6 +173,13 @@ const ajouterOption = async (): Promise<void> => {
       @saisir="ajoutOuvert = true"
       @change="recharger().then(() => emit('change'))"
     />
+    <Carte
+      v-if="fiche.corps"
+      :titre="t('fiche.synthese.corps')"
+      data-testid="description-decision"
+    >
+      <Markdown :source="fiche.corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')" />
+    </Carte>
     <OptionsCoteACote
       :options="listes.principales"
       :autres="listes.autres"
@@ -174,7 +193,7 @@ const ajouterOption = async (): Promise<void> => {
       :max-criteres="geste?.gestes.definirCriteres.max"
       @definir-criteres="definirCriteres"
       @choisir="choisie = $event"
-      @retirer="retirerOption"
+      @retirer="demanderRetrait"
       @recommander="recommander"
       @ajouter="ajoutOuvert = true"
     />
@@ -206,6 +225,12 @@ const ajouterOption = async (): Promise<void> => {
         {{ t('geste_decision.options.annuler') }}
       </button>
     </form>
+    <ConfirmerRetraitOption
+      v-if="aConfirmer"
+      :option="aConfirmer.titre"
+      @confirme="confirmerRetrait"
+      @annule="aConfirmer = null"
+    />
     <p
       v-if="retiree"
       class="aide"
