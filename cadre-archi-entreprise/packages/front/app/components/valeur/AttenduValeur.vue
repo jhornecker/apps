@@ -84,7 +84,7 @@ const basculer = (code: string): void => {
 </template>
 
 <style scoped>
-.corps { display: grid; gap: 0.8rem; }
+.corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
 .k { display: block; margin-bottom: 0.3rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .puces { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .puce { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure-controle); border-radius: 99px; font: inherit; font-size: 0.82rem; cursor: pointer; background: var(--surface); color: var(--texte); }

@@ -240,13 +240,13 @@ const vide = computed(() => {
 </template>
 
 <style scoped>
-.lignes { list-style: none; margin: 0; padding: 0; display: grid; }
+.lignes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .lignes li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--bordure); }
 .lignes li:first-child { border-top: 0; }
 .sans-coupure { white-space: nowrap; }
 .titre { flex: 1 1 10rem; min-width: 0; }
 .indication { color: var(--texte-secondaire); font-size: 0.875rem; }
-.barres { display: grid; gap: 0.9rem; }
+.barres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
 .barre-ligne { display: grid; grid-template-columns: 7rem minmax(6rem, 1fr) auto auto; gap: 0.6rem; align-items: center; }
 .barre-ligne .legende { grid-column: 2 / -1; }
 .nom { font-weight: 500; text-transform: capitalize; }

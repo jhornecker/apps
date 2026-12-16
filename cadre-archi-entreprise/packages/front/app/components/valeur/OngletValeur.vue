@@ -173,7 +173,7 @@ defineExpose({ valider, annuler, modifie, envoi, apercuAJour, modifiable, nbChan
 @media (max-width: 52rem) { .valeur-integre { grid-template-columns: minmax(0, 1fr); } }
 .valeur-integre :deep(.puces) { margin-bottom: 0.8rem; }
 .calcule { background: var(--surface-douce); }
-.droite { display: grid; gap: 1rem; min-width: 0; }
+.droite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .niveau { padding: 0; }
 .tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding: 0.75rem 1.1rem; border-bottom: 1px solid var(--bordure); }
 .tete h2 { margin: 0; font-size: 1rem; }

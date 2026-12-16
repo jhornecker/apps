@@ -140,7 +140,7 @@ const libellePoint = (p: Point): string => [
 </template>
 
 <style scoped>
-.metro { display: grid; gap: 0.75rem; min-width: 0; }
+.metro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
 .defile { overflow-x: auto; }
 svg { width: 100%; min-width: 44rem; height: auto; }
 text { font-family: inherit; }

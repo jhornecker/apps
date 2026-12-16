@@ -226,9 +226,9 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
 </template>
 
 <style scoped>
-.barres { position: relative; margin: 0; display: grid; gap: 0.4rem; container-type: inline-size; }
+.barres { position: relative; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; container-type: inline-size; }
 .corps { display: grid; gap: 0.4rem 1.1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.graphique { display: grid; gap: 0.4rem; min-width: 0; }
+.graphique { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
 @container (min-width: 52rem) { .avec-panneau .corps { grid-template-columns: minmax(0, 1fr) 27rem; } }
 .graphe { width: 100%; height: auto; max-height: 20rem; overflow: visible; }
 .graduation { stroke: var(--graphe-axe); stroke-width: 1; stroke-dasharray: 2 3; }

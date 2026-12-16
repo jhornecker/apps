@@ -211,7 +211,7 @@ h4 { margin: 0; font-size: 1.0625rem; display: flex; gap: 0.5rem; align-items: b
 h5 { margin: 0 0 0.25rem; font-size: 0.8125rem; color: var(--texte-secondaire); display: flex; gap: 0.4rem; align-items: center; }
 .alerte { font: inherit; font-size: 0.8125rem; border: 1px solid var(--statut-ecart); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); cursor: pointer; padding: 0 0.4rem; }
 .aucune, .meta { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
-ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
+ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
 .livrables li { padding-left: 0.75rem; position: relative; }
 .livrables li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.3rem; height: 0.3rem; border-radius: 50%; background: var(--carte-couleur); }
 .autres { font: inherit; margin-top: 0.25rem; border: 1px dashed var(--bordure); border-radius: var(--rayon-petit); background: transparent; color: var(--couleur-accent); cursor: pointer; }

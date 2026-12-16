@@ -69,7 +69,7 @@ const libelleOption = (o: OptionRetenue): string => t(`notation.resultat.option_
 .ligne:last-child { border-bottom: 0; }
 .ligne b { font-size: 1.05rem; }
 .ligne .selecteur { max-width: 10rem; font-size: 0.85rem; padding: 0.3rem 0.5rem; }
-.motif { display: grid; gap: 0.3rem; padding: 0.4rem 0; font-size: 0.82rem; font-weight: 600; }
+.motif { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; padding: 0.4rem 0; font-size: 0.82rem; font-weight: 600; }
 .motif textarea { font: inherit; font-weight: 400; font-size: 0.88rem; min-height: 3.2rem; resize: vertical; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; font-weight: 400; }
 .pastilles { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: flex-end; }

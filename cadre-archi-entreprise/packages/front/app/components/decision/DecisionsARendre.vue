@@ -118,7 +118,7 @@ onMounted(async () => {
 header { display: flex; gap: 0.7rem; align-items: baseline; margin-bottom: 0.5rem; }
 h2 { margin: 0; font-size: 1rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
 .texte { display: block; }
 .texte .aide { display: block; }

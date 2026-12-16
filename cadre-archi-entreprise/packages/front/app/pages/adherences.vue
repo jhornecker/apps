@@ -258,7 +258,7 @@ const apresChangement = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.page { display: grid; gap: 1.25rem; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .entete h1 { margin: 0; font-size: 1.4rem; }
 .entete p { margin: 0.2rem 0 0; color: var(--texte-secondaire); }
 .portee { margin-bottom: 1rem; }

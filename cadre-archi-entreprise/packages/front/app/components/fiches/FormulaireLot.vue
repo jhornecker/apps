@@ -170,11 +170,11 @@ const enregistrer = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.formulaire { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+.formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
 h3 { margin: 0; }
 input, textarea, select { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); width: 100%; }
-fieldset { display: grid; gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; }
-.liens { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; }
+.liens { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 .liens li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
 .actions { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
@@ -182,7 +182,7 @@ button.secondaire, .liens button { background: var(--surface); color: var(--coul
 button:disabled { opacity: 0.6; cursor: default; }
 .avertissement { margin: 0; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .reste { justify-self: start; }
-.jours { display: grid; gap: 0.3rem; }
+.jours { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
 .jours label, .aide-champ { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .erreur { margin: 0; }
 </style>

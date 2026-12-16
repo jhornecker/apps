@@ -142,8 +142,8 @@ const masquer = (cle: number): void => {
 </template>
 
 <style scoped>
-.documents { display: grid; gap: 1.25rem; }
-.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.documents { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .liste li { display: flex; align-items: center; gap: 0.85rem; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .type {
   display: inline-grid; place-items: center; flex: none; min-width: 2.6rem; height: 2.1rem; padding: 0 0.4rem; border-radius: var(--rayon-petit);
@@ -154,15 +154,15 @@ const masquer = (cle: number): void => {
 .type--presentation { background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .type--image { background: color-mix(in srgb, var(--statut-nuance) 16%, var(--surface)); color: color-mix(in srgb, var(--statut-nuance) 75%, var(--texte)); }
 .type--texte { background: var(--surface-douce); color: var(--texte-secondaire); }
-.texte { display: grid; min-width: 0; }
+.texte { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .texte a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .meta { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .encours { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); color: var(--texte-secondaire); }
 .rond { width: 1rem; height: 1rem; border: 2px solid var(--bordure); border-top-color: var(--couleur-accent); border-radius: 50%; animation: tour 0.9s linear infinite; }
 @keyframes tour { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rond { animation: none; } }
-.depot { display: grid; gap: 0.6rem; }
-.envois { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.depot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.envois { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
 .envois li { display: flex; align-items: baseline; gap: 0.75rem; font-size: 0.875rem; }
 .envois .nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .envois .etat { color: var(--texte-secondaire); }

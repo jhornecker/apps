@@ -59,8 +59,8 @@ const nb = (): number => props.portefeuilles.length + props.statuts.length + pro
 </template>
 
 <style scoped>
-.filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.4rem 2.25rem; align-items: start; }
-fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.45rem; align-content: start; min-width: 0; }
+.filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 1.4rem 2.25rem; align-items: start; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; align-content: start; min-width: 0; }
 legend { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); padding: 0; margin-bottom: 0.55rem; }
 label { display: inline-flex; gap: 0.5rem; align-items: center; min-height: 1.75rem; font-size: 0.9rem; }
 input[type='checkbox'] { width: 1.5rem; height: 1.5rem; margin: 0; flex: none; }

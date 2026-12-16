@@ -319,13 +319,13 @@ definirEcran({ titre: t('sante.titre') })
 </template>
 
 <style scoped>
-.sante { display: grid; gap: 1.25rem; max-width: 64rem; min-width: 0; }
+.sante { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-width: 64rem; min-width: 0; }
 .aide { margin: 0.5rem 0 0; color: var(--texte-secondaire); }
 .ligne-statut { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0; }
 .ligne-statut .aide { margin: 0; }
-.alertes { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.alertes { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .alertes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem; }
-.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem 1.5rem; margin: 0 0 1rem; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: 1rem 1.5rem; margin: 0 0 1rem; }
 .sous-titre { margin: 1rem 0 0.5rem; font-size: 1rem; }
 .fenetre { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .fenetre select { font: inherit; padding: 0.3rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }

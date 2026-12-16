@@ -225,7 +225,7 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 </template>
 
 <style scoped>
-.zones { display: grid; gap: 1.25rem; }
+.zones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .zone {
   background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 0.75rem 1rem 1rem;
 }
@@ -278,7 +278,7 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .cellule--nuance { --cellule-couleur: var(--statut-nuance); }
 .cellule--brouillon { --cellule-couleur: var(--statut-brouillon); }
 .cellule-mention { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
-.metiers { list-style: none; margin: 0 0 0 auto; padding: 0; width: calc(100% - 1rem); display: grid; gap: 0.25rem; }
+.metiers { list-style: none; margin: 0 0 0 auto; padding: 0; width: calc(100% - 1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 .metiers-resume { margin-left: auto; width: calc(100% - 1rem); box-sizing: border-box; cursor: pointer; font-size: 0.8125rem; color: var(--texte-secondaire); padding: 0.1rem 0; }
 .metiers-bloc[open] > .metiers-resume { margin-bottom: 0.25rem; }
 .vide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }

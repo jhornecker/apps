@@ -138,10 +138,10 @@ const texteAnnuelle = computed(() => {
 </template>
 
 <style scoped>
-.frise { position: relative; display: grid; gap: 0.3rem; overflow-x: auto; }
+.frise { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; overflow-x: auto; }
 .rangee { display: grid; grid-template-columns: 8rem repeat(12, minmax(2.6rem, 1fr)); gap: 0.15rem; align-items: center; min-width: 40rem; }
 .mois { font-size: 0.75rem; color: var(--texte-secondaire); text-align: center; }
-.lib { grid-column: 1; font-weight: 600; font-size: 0.88rem; display: grid; }
+.lib { grid-column: 1; font-weight: 600; font-size: 0.88rem; display: grid; grid-template-columns: minmax(0, 1fr); }
 .lib small { font-weight: 400; color: var(--texte-secondaire); }
 a.bloc { color: inherit; text-decoration: none; }
 a.bloc:hover, a.bloc:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }

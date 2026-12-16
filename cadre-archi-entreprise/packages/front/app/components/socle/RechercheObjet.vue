@@ -159,7 +159,7 @@ const ajouter = (r: Reference): void => {
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 input[type='search'] { box-sizing: border-box; width: 100%; font: inherit; padding: 0.55rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input[type='search']:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
-.resultats { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; max-height: 50vh; overflow-y: auto; }
+.resultats { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); max-height: 50vh; overflow-y: auto; }
 .resultats li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--bordure); }
 .resultats li > :first-child { flex: 1; min-width: 0; }
 .pris { color: var(--texte-secondaire); font-size: 0.875rem; }

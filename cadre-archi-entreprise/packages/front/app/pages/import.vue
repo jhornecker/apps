@@ -459,9 +459,9 @@ const bilan = computed(() => ({
 </template>
 
 <style scoped>
-.import { display: grid; gap: 1rem; }
+.import { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .colonnes { display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-.gauche { display: grid; gap: 1rem; min-width: 0; }
+.gauche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .droite { min-width: 0; }
 @media (max-width: 62rem) { .colonnes { grid-template-columns: minmax(0, 1fr); } }
 .option { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 0.75rem; font-size: 0.875rem; }
@@ -469,13 +469,13 @@ const bilan = computed(() => ({
 .trace { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .erreur { margin: 0; }
 .info { margin: 0; color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
-ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+ul { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 .lots, .documents { list-style: none; padding: 0; }
 .lots li, .documents li { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; justify-content: space-between; }
 .lots button { font: inherit; background: none; border: 0; padding: 0; color: var(--couleur-accent); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
 .id { font-family: var(--police-mono); }
 .nom { overflow-wrap: anywhere; }
-.comptes { margin: 0; display: grid; gap: 0.35rem; }
+.comptes { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
 .comptes div { display: flex; justify-content: space-between; }
 .comptes dt { color: var(--texte); }
 .comptes dd { margin: 0; font-weight: 600; }

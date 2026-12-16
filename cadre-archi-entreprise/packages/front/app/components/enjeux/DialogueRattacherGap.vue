@@ -112,7 +112,7 @@ const rattacher = async (): Promise<void> => {
 <style scoped>
 .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
 .sous { margin: 0; color: var(--texte-secondaire); font-size: 0.88rem; }
-.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; max-height: 22rem; overflow: auto; }
+.liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; max-height: 22rem; overflow: auto; }
 .ligne { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); cursor: pointer; font-size: 0.9rem; }
 .ligne:hover { background: var(--surface-douce); }
 .id { font-family: var(--police-mono); font-size: 0.78rem; color: var(--texte-secondaire); }

@@ -89,7 +89,7 @@ const groupes = computed(() => {
 .question { margin-top: 0.6rem; padding: 0.6rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); border: 1px solid var(--bordure); }
 .question.repondue { opacity: 0.75; }
 .enonce { margin: 0 0 0.5rem; font-weight: 600; }
-.cite { margin: 0 0 0.5rem; padding-left: 0.6rem; border-left: 3px solid var(--bordure-forte); font-size: 0.8125rem; display: grid; gap: 0.1rem; }
+.cite { margin: 0 0 0.5rem; padding-left: 0.6rem; border-left: 3px solid var(--bordure-forte); font-size: 0.8125rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
 .cite .ex { font-style: italic; color: var(--texte); }
 .cite .rep { font-weight: 600; color: var(--texte-secondaire); }
 .groupe + .groupe { margin-top: 0.5rem; }

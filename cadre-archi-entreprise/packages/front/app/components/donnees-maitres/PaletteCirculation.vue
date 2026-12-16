@@ -92,11 +92,11 @@ const role = (r: 'cree' | 'modifie' | 'lit'): string => t(`donnees_maitres.role.
 <style scoped>
 .palette { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
 .palette h4 { margin: 0.25rem 0 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
-.palette ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.palette ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
 .entree { font: inherit; padding: 0.4rem 0.6rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; text-align: start; }
 .entree:hover { border-color: var(--couleur-accent); }
 .case-maitre { display: flex; gap: 0.4rem; align-items: flex-start; padding: 0.4rem 0.5rem; border: 1px solid var(--statut-conforme); border-radius: var(--rayon-petit); background: var(--surface-douce); cursor: pointer; }
-.alerte { margin: 0; display: grid; gap: 0.25rem; padding: 0.4rem 0.5rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); color: var(--texte); }
+.alerte { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; padding: 0.4rem 0.5rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); color: var(--texte); }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .carre { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.45rem; vertical-align: -1px; }
 .carre.cree { background: var(--statut-nuance); }

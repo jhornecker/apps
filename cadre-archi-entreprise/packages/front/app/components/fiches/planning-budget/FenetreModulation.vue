@@ -238,7 +238,7 @@ const valider = (): void => {
 .champ-k { width: 5.5rem; font: inherit; text-align: right; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .rouge { color: var(--texte-ecart); font-weight: 700; }
 .vert { color: var(--statut-conforme); font-weight: 700; }
-.message { display: grid; gap: 0.15rem; margin-top: 0.8rem; padding: 0.7rem 0.9rem; border-radius: var(--rayon); border: 1px solid; }
+.message { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; margin-top: 0.8rem; padding: 0.7rem 0.9rem; border-radius: var(--rayon); border: 1px solid; }
 .message--rattrape, .message--marge { border-color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
 .message--encore { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); }
 .egal { margin-right: auto; display: inline-flex; align-items: center; gap: 0.4rem; }

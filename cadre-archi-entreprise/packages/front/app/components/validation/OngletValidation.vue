@@ -379,7 +379,7 @@ const seancesLiees = computed(() => {
 </template>
 
 <style scoped>
-.validation { display: grid; gap: 1.25rem; }
+.validation { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .bas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
 .liste { width: 100%; border-collapse: collapse; }
 .liste td { padding: 0.4rem 0.25rem; border-bottom: 1px solid var(--bordure); }
@@ -391,7 +391,7 @@ const seancesLiees = computed(() => {
 @media (prefers-reduced-motion: reduce) { .rond { animation: none; } }
 .message { color: color-mix(in srgb, var(--statut-conforme) 70%, var(--texte)); }
 .complexite { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
-.complexite label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+.complexite label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
 @media (max-width: 1100px) { .bas { grid-template-columns: 1fr; } }
@@ -400,7 +400,7 @@ button { cursor: pointer; }
 .a-preparer h2 { margin: 0; font-size: 1.05rem; }
 .a-preparer--ignoree { color: var(--texte-secondaire); opacity: 0.7; }
 .demander summary { cursor: pointer; font-weight: 600; }
-.revue-intermediaire { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); padding: 0.75rem 1rem; display: grid; gap: 0.6rem; }
+.revue-intermediaire { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); padding: 0.75rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .revue-intermediaire h2 { margin: 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .pastille-orange, .pastille-grise { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; }
 .pastille-orange { background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); color: var(--texte); }

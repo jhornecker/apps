@@ -196,9 +196,9 @@ const lignes = computed(() => {
 </template>
 
 <style scoped>
-.ajuster { display: grid; gap: 0.8rem; min-width: 0; }
+.ajuster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; min-width: 0; }
 .ajuster p { margin: 0; }
 .discret { color: var(--texte-secondaire); }
 .nouveau { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.motif { display: grid; gap: 0.3rem; }
+.motif { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
 </style>

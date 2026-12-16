@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
 .classement { position: relative; }
 .liste { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 20; width: 22rem; max-width: 80vw; padding: 0.8rem 1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau); }
 h3 { margin: 0 0 0.5rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-secondaire); }
-ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+ol { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
 li { padding: 0.25rem 0; border-bottom: 1px solid var(--bordure); }
 .score { color: var(--texte-secondaire); font-size: 0.85rem; }
 .aucune { margin: 0; color: var(--texte-secondaire); }

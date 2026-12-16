@@ -185,14 +185,14 @@ const surChoix = (id: string, e: Event): void => {
 <style scoped>
 .aide { margin: 0 0 1rem; color: var(--texte-secondaire); }
 .colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem; align-items: start; }
-.colonne { display: grid; gap: 0.7rem; align-content: start; min-height: 12rem; padding: 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); transition: border-color var(--duree-effet) ease, background-color var(--duree-effet) ease; }
+.colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; align-content: start; min-height: 12rem; padding: 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); transition: border-color var(--duree-effet) ease, background-color var(--duree-effet) ease; }
 .colonne--libre { border-style: dashed; }
 .colonne--survol { border-color: var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface-douce)); }
 .colonne-tete { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .colonne-tete h3 { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .compte { min-width: 1.5rem; padding: 0 0.45rem; text-align: center; border-radius: 999px; border: 1px solid var(--bordure-controle); background: var(--surface); font-size: 0.8125rem; font-weight: 600; }
 .vide { margin: 0; padding: 1rem 0; text-align: center; font-size: 0.875rem; color: var(--texte-secondaire); }
-.carte-ini { display: grid; gap: 0.5rem; padding: 0.75rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.carte-ini { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .carte-ini[draggable='true'] { cursor: grab; }
 .carte-ini[draggable='true']:hover { border-color: var(--couleur-accent); }
 .carte-ini--glissee { opacity: 0.45; }

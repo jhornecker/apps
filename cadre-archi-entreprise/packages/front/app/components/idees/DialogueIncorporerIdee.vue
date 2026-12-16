@@ -122,8 +122,8 @@ const incorporer = async (): Promise<void> => {
 
 <style scoped>
 .sous { margin: 0 0 1rem; color: var(--texte-secondaire); font-size: 0.88rem; }
-.champs { display: grid; gap: 1rem; }
-label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
+.champs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
 input, select { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .repris { margin-top: 1rem; padding: 0.6rem 0.75rem; background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
 .repris h3 { margin: 0 0 0.4rem; font-size: 0.88rem; }

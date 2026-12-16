@@ -212,10 +212,10 @@ const apres = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.mep { display: grid; gap: 1rem; }
+.mep { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .zone { padding: 0.5rem 1rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .ajout { margin: 0.75rem 0 0; }
-.ncs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.ncs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .bandeau--douce { border-color: var(--statut-attente); }
 .bandeau { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--statut-ecart); border-radius: 10px; }
 .gestes { display: flex; gap: 1rem; margin-block-start: 0.25rem; }

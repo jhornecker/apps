@@ -44,10 +44,10 @@ const { t, d } = useI18n()
 </template>
 
 <style scoped>
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; align-items: center; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 li.courante { border-color: var(--couleur-accent); }
-.ouvrir { display: grid; text-align: left; gap: 0.1rem; padding: 0.55rem 0.8rem; font: inherit; color: var(--texte); background: none; border: 0; cursor: pointer; min-width: 0; }
+.ouvrir { display: grid; grid-template-columns: minmax(0, 1fr); text-align: left; gap: 0.1rem; padding: 0.55rem 0.8rem; font: inherit; color: var(--texte); background: none; border: 0; cursor: pointer; min-width: 0; }
 .titre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta { font-size: 0.75rem; color: var(--texte-secondaire); }
 .suppr { margin-right: 0.5rem; font: inherit; font-size: 0.8125rem; padding: 0.25rem 0.6rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure); background: var(--surface); color: var(--texte-secondaire); cursor: pointer; }

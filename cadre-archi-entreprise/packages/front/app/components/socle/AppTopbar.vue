@@ -240,7 +240,7 @@ const roleLibelle = computed(() => {
   color: inherit; font: inherit; cursor: pointer; text-align: center; text-decoration: none;
 }
 .connexion { margin-top: 0; background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: transparent; }
-.qui { display: grid; text-align: right; line-height: 1.2; }
+.qui { display: grid; grid-template-columns: minmax(0, 1fr); text-align: right; line-height: 1.2; }
 .role { font-size: 0.8125rem; color: var(--texte-secondaire); }
 .avatar {
   display: inline-grid;

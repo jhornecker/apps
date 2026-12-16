@@ -62,7 +62,7 @@ const { texteSignal: texte } = useSignalRevue()
 .discret { color: var(--texte-secondaire); }
 .maj { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0; width: 100%; }
 .maj dt { color: var(--texte); }
-.maj dd { margin: 0; text-align: right; display: grid; }
+.maj dd { margin: 0; text-align: right; display: grid; grid-template-columns: minmax(0, 1fr); }
 .maj dd small { color: var(--texte-secondaire); }
 .signal-pastille { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 </style>

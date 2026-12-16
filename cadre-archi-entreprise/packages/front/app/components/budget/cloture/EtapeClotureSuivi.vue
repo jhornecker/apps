@@ -94,6 +94,6 @@ const modifie = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.cloture-suivi { display: grid; gap: 1rem; min-width: 0; }
+.cloture-suivi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .suivi { margin: 0.5rem 0 0; font-size: 1.05rem; }
 </style>

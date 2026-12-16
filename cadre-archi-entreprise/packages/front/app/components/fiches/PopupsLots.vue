@@ -66,6 +66,6 @@ const libelleAlerte = (code: string): string => (te(`lots.alerte.${code}`) ? t(`
 
 <style scoped>
 .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
-.liste-popup { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.liste-popup { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .liste-popup li { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 </style>

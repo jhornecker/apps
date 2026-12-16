@@ -75,7 +75,7 @@ defineExpose({ replier: (): void => { ouverte.value = undefined } })
 </template>
 
 <style scoped>
-.touche { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.touche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 h2 { margin: 0; font-size: 1.0625rem; }
 .pastilles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .pastille { font: inherit; padding: 0.3rem 0.85rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--texte); cursor: pointer; }

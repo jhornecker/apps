@@ -140,9 +140,9 @@ const soutenir = async (id: string): Promise<void> => {
 </template>
 
 <style scoped>
-.proches { padding: 0.8rem 1rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: var(--surface-douce); display: grid; gap: 0.5rem; }
+.proches { padding: 0.8rem 1rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: var(--surface-douce); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 h3 { margin: 0; font-size: 1rem; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 li { padding: 0.6rem 0.8rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
 .ligne { display: flex; justify-content: space-between; gap: 0.6rem; align-items: center; }
 .note { margin: 0.2rem 0 0; color: var(--texte-secondaire); font-size: 0.82rem; }

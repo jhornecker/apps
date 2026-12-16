@@ -203,7 +203,7 @@ const kpis = computed(() => {
 </template>
 
 <style scoped>
-.technologies { display: grid; gap: 1rem; min-width: 0; }
+.technologies { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .bandeau { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; justify-content: space-between; }
 .filtres-catalogue { margin-bottom: 0.75rem; }
 .gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -217,7 +217,7 @@ const kpis = computed(() => {
 .alerte { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; justify-content: space-between; padding: 0.65rem 1rem; font-size: 0.88rem; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-ecart) 35%, var(--bordure)); border-radius: var(--rayon); }
 .alerte .bouton { text-decoration: none; }
 .grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1rem; align-items: start; }
-.colonne { display: grid; gap: 1rem; min-width: 0; }
+.colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .defile { max-width: 100%; overflow-x: auto; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 @media (max-width: 1100px) { .grille { grid-template-columns: minmax(0, 1fr); } }

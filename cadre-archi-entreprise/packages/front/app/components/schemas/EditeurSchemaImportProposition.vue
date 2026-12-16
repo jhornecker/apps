@@ -125,7 +125,7 @@ h4 { margin: 0.5rem 0 0; font-size: 0.875rem; }
 p { margin: 0; }
 .aide { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .etiq { display: inline-block; padding: 0 0.4rem; border-radius: 999px; background: var(--surface-douce); color: var(--texte-secondaire); font-size: 0.75rem; }
-.liste { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: 0.2rem; }
+.liste { margin: 0; padding-inline-start: 1.1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
 .liste.ok { color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
 .liste.attention { color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }

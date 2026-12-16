@@ -133,7 +133,7 @@ const enregistrer = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.formulaire { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+.formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
 h3 { margin: 0; }
 input, select { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); width: 100%; }
 .actions { display: flex; gap: 0.5rem; }

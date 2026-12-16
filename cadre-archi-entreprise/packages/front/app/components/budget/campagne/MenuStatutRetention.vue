@@ -156,7 +156,7 @@ const choisir = (o: Option): void => {
 .declencheur:disabled { cursor: default; }
 .chevron { font-size: 0.7rem; color: var(--texte-secondaire); }
 .chevron::before { content: '\25BE'; }
-.liste { position: absolute; z-index: 20; top: 100%; left: 0; display: grid; margin: 0.25rem 0 0; padding: 0.25rem; min-width: 11rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 0.5rem; box-shadow: 0 6px 18px rgb(0 0 0 / 0.15); }
+.liste { position: absolute; z-index: 20; top: 100%; left: 0; display: grid; grid-template-columns: minmax(0, 1fr); margin: 0.25rem 0 0; padding: 0.25rem; min-width: 11rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 0.5rem; box-shadow: 0 6px 18px rgb(0 0 0 / 0.15); }
 .option { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.3rem 0.5rem; border: 0; border-radius: 0.35rem; background: none; font: inherit; text-align: left; cursor: pointer; }
 .option:hover, .option:focus-visible { background: var(--surface-douce); }
 .coche { width: 1rem; color: var(--texte-secondaire); }

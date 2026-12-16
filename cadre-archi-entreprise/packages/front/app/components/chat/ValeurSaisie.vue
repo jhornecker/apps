@@ -47,7 +47,7 @@ const secondaires = computed(() => (props.valeur.genre === 'sous_enveloppes' ? p
 </template>
 
 <style scoped>
-.valeur { display: grid; gap: 0.1rem; min-width: 0; overflow-wrap: anywhere; }
+.valeur { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; min-width: 0; overflow-wrap: anywhere; }
 .sans { color: var(--texte-secondaire); font-weight: 400; }
 .src { color: var(--texte-secondaire); font-weight: 400; font-size: 0.74rem; }
 </style>

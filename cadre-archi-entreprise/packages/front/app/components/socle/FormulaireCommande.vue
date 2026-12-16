@@ -241,7 +241,7 @@ const valider = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+.champ { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; margin-bottom: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
 .sujet { margin: 0 0 0.8rem; font-weight: 600; }
 .aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }

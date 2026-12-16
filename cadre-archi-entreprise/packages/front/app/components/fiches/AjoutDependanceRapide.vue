@@ -88,7 +88,7 @@ const ajouter = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.rapide { display: grid; gap: 0.5rem; }
+.rapide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .criticite { display: flex; gap: 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.5rem 0.75rem; }
 .actions { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }

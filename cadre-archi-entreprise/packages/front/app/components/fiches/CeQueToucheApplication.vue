@@ -362,7 +362,7 @@ td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--bordure); }
 .rattacher { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
 .bouton { font: inherit; padding: 0.3rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .filtre { font: inherit; padding: 0.35rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); min-width: 16rem; }
-.candidats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; flex-basis: 100%; }
+.candidats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; flex-basis: 100%; }
 .candidats button { font: inherit; background: none; border: 0; cursor: pointer; text-align: left; color: var(--texte); }
 .candidats button:hover { color: var(--couleur-accent); }
 .vide, .aide { margin: 0.5rem 0 0; color: var(--texte-secondaire); }

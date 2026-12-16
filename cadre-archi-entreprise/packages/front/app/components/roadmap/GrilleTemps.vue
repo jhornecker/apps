@@ -113,7 +113,7 @@ defineExpose({ zone })
 .grille.haute { --hauteur-ligne: 4.75rem; }
 .grille.serree { --hauteur-ligne: 2.4rem; }
 .trimestre.evidence { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
-.en-tete { position: relative; display: grid; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.en-tete { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); font-size: 0.8125rem; color: var(--texte-secondaire); }
 .annees, .trimestres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .annees { grid-template-columns: repeat(2, minmax(0, 1fr)); font-weight: 700; color: var(--texte); font-size: 0.9375rem; }
 .annee { padding: 0.15rem 0.3rem; border-left: 2px solid var(--bordure); }
@@ -139,6 +139,6 @@ defineExpose({ zone })
 .ici::before { content: ''; position: absolute; top: -0.2rem; left: -0.25rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--statut-ecart); }
 .ici-etiquette.a-gauche { transform: translateX(-100%); }
 .ici-etiquette { position: absolute; top: 0.1rem; z-index: 3; transform: translateX(-50%); padding: 0 0.45rem; font-size: 0.6875rem; font-weight: 700; line-height: 1.25rem; white-space: nowrap; color: var(--couleur-sur-statut); background: var(--statut-ecart); border-radius: 999px; pointer-events: none; }
-.etiquettes { display: grid; padding: 0.25rem 0.75rem 0.25rem 0; border-top: 1px solid var(--bordure); }
+.etiquettes { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0.25rem 0.75rem 0.25rem 0; border-top: 1px solid var(--bordure); }
 .gouttiere { min-height: 0.5rem; }
 </style>

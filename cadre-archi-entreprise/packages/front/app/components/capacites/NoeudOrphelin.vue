@@ -28,6 +28,6 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.sous-arbre { list-style: none; margin: 0.4rem 0 0; padding: 0 0 0 1rem; border-left: 2px solid var(--bordure); display: grid; gap: 0.3rem; font-size: 0.875rem; }
+.sous-arbre { list-style: none; margin: 0.4rem 0 0; padding: 0 0 0 1rem; border-left: 2px solid var(--bordure); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-size: 0.875rem; }
 .niveau { color: var(--texte-secondaire); margin-right: 0.5rem; font-size: 0.8125rem; }
 </style>

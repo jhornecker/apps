@@ -45,7 +45,7 @@ const groupes = computed(() => grouperParStrategique(arbre.value, props.ids))
 </template>
 
 <style scoped>
-.groupes { display: grid; gap: 0.4rem; margin-bottom: 0.4rem; }
+.groupes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin-bottom: 0.4rem; }
 .strategique { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texte-secondaire); }
 .enjeux { margin: 0.15rem 0 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .etiquette { font-size: 0.75rem; padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--surface-douce); border: 1px solid var(--bordure); }

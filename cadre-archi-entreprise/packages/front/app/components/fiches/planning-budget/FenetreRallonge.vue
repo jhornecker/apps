@@ -147,11 +147,11 @@ const valider = (): void => {
 <style scoped>
 .aide { margin: 0.5rem 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; }
-.case { display: grid; gap: 0.2rem; padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); align-content: start; }
+.case { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); align-content: start; }
 .case strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .case small { color: var(--texte-secondaire); }
 .lib { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); font-weight: 600; }
-.bloc { display: grid; gap: 0.3rem; margin-top: 0.8rem; }
+.bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; margin-top: 0.8rem; }
 textarea { font: inherit; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; }
 .champ-k { width: 6rem; font: inherit; text-align: right; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .rouge { color: var(--texte-ecart); font-weight: 600; margin: 0.3rem 0 0; }

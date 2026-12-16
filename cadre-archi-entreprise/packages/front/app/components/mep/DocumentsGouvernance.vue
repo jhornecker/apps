@@ -70,6 +70,7 @@ const enregistrer = async (): Promise<void> => {
     :titre="t('fiche_archi.documents.titre')"
   >
     <MessageErreur :message="erreurLecture" />
+    <ZoneDefilante :libelle="t('fiche_archi.documents.titre')">
     <table class="docs">
       <thead>
         <tr>
@@ -120,6 +121,7 @@ const enregistrer = async (): Promise<void> => {
         </tr>
       </tbody>
     </table>
+    </ZoneDefilante>
     <p class="aide">
       {{ t('fiche_archi.documents.note') }}
     </p>
@@ -164,10 +166,10 @@ const enregistrer = async (): Promise<void> => {
 </template>
 
 <style scoped>
-label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
 input, select, textarea { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; font-weight: 400; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 select:disabled, input:disabled { background: var(--surface-douce); cursor: default; }
-fieldset { display: grid; gap: 0.6rem; margin: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
+fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .docs { width: 100%; border-collapse: collapse; }
 .docs th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--bordure); }
@@ -180,5 +182,5 @@ legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(-
 .bloc { display: block; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .alerte { color: var(--texte-attente); margin-block-start: 0.5rem; }
-.champs { display: grid; gap: 0.75rem; }
+.champs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 </style>

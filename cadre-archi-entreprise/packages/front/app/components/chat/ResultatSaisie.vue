@@ -126,7 +126,7 @@ const raison = computed(() => {
 </template>
 
 <style scoped>
-.resultat { display: grid; gap: 0.3rem; }
+.resultat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
 .resultat:not(:first-child) { margin-top: 0.55rem; }
 .resultat p { margin: 0; }
 .historique { font-size: 0.8125rem; color: var(--texte-secondaire); }

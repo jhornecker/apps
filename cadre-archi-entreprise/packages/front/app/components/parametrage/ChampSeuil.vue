@@ -38,7 +38,7 @@ const { nombre } = useFormat()
 <style scoped>
 .champ { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--bordure); }
 .champ:first-of-type { border-top: 0; }
-label { display: grid; gap: 0.2rem; font-size: 0.88rem; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.88rem; }
 small { color: var(--texte-secondaire); font-size: 0.8rem; }
 .saisie { display: grid; grid-template-columns: 5.5rem auto; gap: 0.15rem 0.4rem; align-items: center; }
 .defaut { grid-column: 1 / -1; }

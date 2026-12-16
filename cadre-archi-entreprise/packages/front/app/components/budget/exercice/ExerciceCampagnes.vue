@@ -147,7 +147,7 @@ const ouverte = (campagne: string): void => {
 </template>
 
 <style scoped>
-.exercice-campagnes { display: grid; gap: 1rem; }
+.exercice-campagnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .erreur { color: var(--texte-ecart); }
 .m { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.85rem; }
 :deep(.frise) { margin-bottom: 1rem; }

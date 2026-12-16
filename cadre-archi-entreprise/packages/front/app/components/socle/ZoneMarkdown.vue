@@ -92,7 +92,7 @@ const clavier = (e: KeyboardEvent): void => {
 </template>
 
 <style scoped>
-.zone-markdown { display: grid; gap: 0.5rem; min-width: 0; }
+.zone-markdown { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
 .modes { display: inline-flex; gap: 0.25rem; }
 .modes button {
   font: inherit; padding: 0.25rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface);

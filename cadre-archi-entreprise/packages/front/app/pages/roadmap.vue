@@ -234,8 +234,8 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
 </template>
 
 <style scoped>
-.page { display: grid; gap: 1rem; min-width: 0; }
-.corps { display: grid; gap: 0.75rem; min-width: 0; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
 .defile { overflow-x: auto; max-width: 100%; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }

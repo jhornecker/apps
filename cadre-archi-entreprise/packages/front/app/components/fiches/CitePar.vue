@@ -47,6 +47,6 @@ const { t } = useI18n()
 <style scoped>
 .aucun { margin: 0; color: var(--texte-secondaire); }
 h3 { margin: 0.75rem 0 0.4rem; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); }
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 </style>

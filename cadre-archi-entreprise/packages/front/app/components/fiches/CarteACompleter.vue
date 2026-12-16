@@ -304,8 +304,8 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
 <style scoped>
 .a-completer { border-color: color-mix(in srgb, var(--couleur-accent) 35%, var(--bordure)); }
 .assistant { position: relative; }
-.menu { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 5; min-width: 22rem; display: grid; gap: 0.15rem; padding: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: 0 6px 24px rgb(0 0 0 / 14%); }
-.menu button { display: grid; text-align: left; gap: 0.1rem; padding: 0.55rem 0.75rem; border: 0; border-radius: var(--rayon-petit); background: none; font: inherit; color: var(--texte); cursor: pointer; }
+.menu { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 5; min-width: 22rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: 0 6px 24px rgb(0 0 0 / 14%); }
+.menu button { display: grid; grid-template-columns: minmax(0, 1fr); text-align: left; gap: 0.1rem; padding: 0.55rem 0.75rem; border: 0; border-radius: var(--rayon-petit); background: none; font: inherit; color: var(--texte); cursor: pointer; }
 .menu button:hover, .menu button:focus-visible { background: var(--surface-douce, #eef2fb); }
 .menu small { color: var(--texte-secondaire); }
 .rien { margin: 0; color: var(--texte-secondaire); }
@@ -313,10 +313,10 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
 .nombre { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--provenance-assistant-fond); color: var(--provenance-assistant-texte); margin-right: 0.5rem; }
 .nombre.neutre { background: var(--surface-douce, #eef0f4); color: var(--texte-secondaire); }
 .document { display: flex; gap: 0.75rem; align-items: end; margin-bottom: 0.75rem; }
-.document label { display: grid; gap: 0.2rem; flex: 1; font-size: 0.85rem; }
+.document label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; flex: 1; font-size: 0.85rem; }
 .entete-props { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
 .espace { flex: 1; }
-.lignes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.lignes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .ligne { display: grid; grid-template-columns: 12rem 1fr 14rem auto; gap: 0.75rem; align-items: center; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .ligne.proposee { border-color: var(--provenance-assistant-fond); background: color-mix(in srgb, var(--provenance-assistant-fond) 35%, var(--surface)); }
 .propose { display: inline-block; white-space: nowrap; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--provenance-assistant-fond); color: var(--provenance-assistant-texte); }

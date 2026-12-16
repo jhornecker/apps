@@ -39,6 +39,6 @@ const { t } = useI18n()
 .texte { display: inline-flex; align-items: baseline; gap: 0.3rem; min-width: 0; }
 /* Un identifiant technique long (sans annuaire) se coupe au lieu de déborder de sa carte. */
 .nom { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-.texte.empile { display: grid; gap: 0; }
+.texte.empile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .detail { color: var(--texte-secondaire); font-size: 0.8rem; font-weight: 400; }
 </style>

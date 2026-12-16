@@ -188,13 +188,13 @@ const modifiee = (): void => {
 </template>
 
 <style scoped>
-.fiche { display: grid; gap: 1rem; }
+.fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .titre { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
 .resume { color: var(--texte-secondaire); font-size: 0.9375rem; }
 .bandeau { display: grid; grid-template-columns: 1.4fr 0.7fr 1fr; gap: 1.5rem; }
 .bandeau h2 { margin: 0 0 0.4rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); }
 .bandeau p { margin: 0; }
-.maitres { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; gap: 0.3rem; }
+.maitres { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
 .maitres li { display: flex; align-items: center; gap: 0.4rem; }
 .maitres .nom { font-weight: 700; color: var(--texte); text-decoration: none; }
 .maitres .nom:hover { text-decoration: underline; }

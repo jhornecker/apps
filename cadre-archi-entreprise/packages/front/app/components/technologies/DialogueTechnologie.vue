@@ -76,7 +76,7 @@ const creer = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.champs { display: grid; gap: 0.75rem; }
-label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+.champs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
 input, select { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 </style>

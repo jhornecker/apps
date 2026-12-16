@@ -106,7 +106,7 @@ const codeErreur = computed(() => {
 </template>
 
 <style scoped>
-.commande { margin-top: 0.6rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; gap: 0.55rem; min-width: 0; }
+.commande { margin-top: 0.6rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; min-width: 0; }
 .commande.executee { border-color: color-mix(in srgb, var(--statut-conforme) 50%, var(--bordure)); }
 .commande.echec { border-color: color-mix(in srgb, var(--statut-ecart) 50%, var(--bordure)); }
 .commande.annulee, .commande.remplacee, .commande.expiree { opacity: 0.7; }
@@ -117,7 +117,7 @@ h4 { margin: 0; font-size: 0.92rem; }
 .echec .etat { border-color: var(--statut-ecart); }
 .resume { margin: 0; font-size: 0.9rem; }
 .sans-apercu { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); font-style: italic; }
-.differences, .effets { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.875rem; }
+.differences, .effets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-size: 0.875rem; }
 .differences li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; }
 .nature { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
 .differences small { color: var(--texte-secondaire); }

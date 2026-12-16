@@ -269,11 +269,11 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 .budget-initiative.en-tiroir { container-type: inline-size; }
 .bloc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
 .bloc > :first-child { grid-column: span 1; }
-.colonne { display: grid; gap: 1.1rem; align-content: start; }
+.colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-content: start; }
 .mode { display: flex; justify-content: flex-end; }
 .enregistre { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--texte-secondaire); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
-.alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.alertes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
 /* Fiche complète : deux colonnes dès 70 rem de fenêtre (comportement d'origine). Dans le tiroir de la fiche d'arbitrage : selon la largeur du tiroir, non celle de la fenêtre. */
 @media (min-width: 70rem) { .budget-initiative:not(.en-tiroir) .bloc { grid-template-columns: 1.55fr 1fr; } }

@@ -90,7 +90,7 @@ const { etat, lots, deps, erreur, charger, horsFenetre, nbNonTenues, lienDepuis,
 </template>
 
 <style scoped>
-.planning { display: grid; gap: 1.1rem; }
+.planning { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .note { margin: 0.6rem 0 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: inherit; background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 </style>

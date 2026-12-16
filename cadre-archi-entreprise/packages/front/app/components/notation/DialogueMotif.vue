@@ -53,7 +53,7 @@ const valider = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.motif { display: grid; gap: 0.35rem; font-weight: 600; }
+.motif { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; font-weight: 600; }
 .motif textarea { font: inherit; font-weight: 400; min-height: 5rem; resize: vertical; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .discret { color: var(--texte-secondaire); font-weight: 400; }
 </style>

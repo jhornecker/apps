@@ -285,8 +285,8 @@ const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .resume p { margin: 0 0 0.4rem; }
 .vide { margin-bottom: 0.75rem; }
-.import { display: grid; gap: 0.6rem; margin-top: 0.75rem; max-width: 36rem; }
-.import label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
+.import { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin-top: 0.75rem; max-width: 36rem; }
+.import label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-size: 0.875rem; }
 input, select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .segments { width: 100%; border-collapse: collapse; margin-top: 0.6rem; }
 .segments th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); padding: 0.35rem 0.5rem; }

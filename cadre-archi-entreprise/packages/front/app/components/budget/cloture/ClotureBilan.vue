@@ -78,7 +78,7 @@ const aide = computed(() => t(props.apercu.fige ? 'budget.cloture.bilan.aide_fig
 .aide { margin: 0 0 0.5rem; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .depasse { color: var(--texte-ecart); font-weight: 600; }
 :deep(tr.total) { font-weight: 600; }
-.motif { display: grid; gap: 0.2rem; margin-top: 0.9rem; }
+.motif { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; margin-top: 0.9rem; }
 .motif label { font-weight: 600; font-size: 0.875rem; }
 .motif .aide { margin: 0; }
 textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

@@ -186,9 +186,9 @@ const cloturer = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.corps { display: grid; gap: 0.6rem; }
-.effets { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.875rem; }
-.reunion { display: grid; gap: 0.3rem; }
+.corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.effets { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; font-size: 0.875rem; }
+.reunion { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
 .reunion > label { font-weight: 600; font-size: 0.875rem; }
 .champs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; align-items: center; }
 .champs > :first-child { min-width: 0; }

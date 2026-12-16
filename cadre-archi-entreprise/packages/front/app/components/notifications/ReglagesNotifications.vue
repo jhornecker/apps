@@ -216,9 +216,9 @@ const envoyer = async (): Promise<void> => {
 
 <style scoped>
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
-.formulaire { display: grid; gap: 1rem; }
-fieldset { display: grid; gap: 0.5rem; border: 1px solid var(--bordure); border-radius: 0.5rem; padding: 0.75rem 1rem; }
-label { display: grid; gap: 0.25rem; }
+.formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; border: 1px solid var(--bordure); border-radius: 0.5rem; padding: 0.75rem 1rem; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 label:has(> input[type='checkbox']) { display: flex; align-items: center; gap: 0.5rem; }
 .roles { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
 .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }

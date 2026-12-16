@@ -188,12 +188,12 @@ const deposer = async (): Promise<void> => {
 
 <style scoped>
 .page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
-.droite { display: grid; gap: 0.6rem; }
+.droite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .sous { margin: 0 0 1rem; color: var(--texte-secondaire); font-size: 0.88rem; }
-.champs { display: grid; gap: 1rem; }
+.champs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
-fieldset { display: grid; gap: 0.3rem; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
+fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 legend { font-weight: 600; font-size: 0.88rem; padding: 0 0.3rem; }
 input, textarea { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .pastilles { display: flex; flex-wrap: wrap; gap: 0.4rem; }

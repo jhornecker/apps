@@ -372,8 +372,8 @@ h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .tableau td { padding: 0.55rem 0.5rem; border-top: 1px solid var(--bordure); vertical-align: top; overflow-wrap: anywhere; }
 .motif { margin: 0.25rem 0 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .passage { font-style: italic; }
-.gestes { display: grid; gap: 0.4rem; min-width: 14rem; }
-.gestes label { display: grid; gap: 0.15rem; font-size: 0.8125rem; }
+.gestes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 14rem; }
+.gestes label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; font-size: 0.8125rem; }
 .boutons { display: flex; gap: 0.5rem; }
 .appliquer { margin-top: 1rem; }
 .erreur { margin: 0.75rem 0 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }

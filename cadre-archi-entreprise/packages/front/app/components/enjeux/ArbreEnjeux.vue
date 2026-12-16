@@ -169,10 +169,10 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
 </template>
 
 <style scoped>
-.arbre { display: grid; gap: 1rem; }
+.arbre { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .strat { background: var(--surface); border: 1px solid var(--bordure); border-left: 6px solid var(--couleur-accent); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.7rem; padding: 0.9rem 1.1rem; background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); }
-.ops { display: grid; gap: 0.8rem; padding: 0.9rem 1rem 1rem; background: var(--surface-douce); }
+.ops { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; padding: 0.9rem 1rem 1rem; background: var(--surface-douce); }
 .titre-strat { margin: 0; font-size: 1.1rem; }
 .espace { flex: 1; }
 .muted { color: var(--texte-secondaire); font-size: 0.85rem; }
@@ -189,7 +189,7 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
 .krs { grid-area: krs; }
 .op-titre { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
 .intitule { font-weight: 600; }
-.krs { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem 1.5rem; min-width: 0; padding-top: 0.9rem; border-top: 1px dashed var(--bordure); }
+.krs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem 1.5rem; min-width: 0; padding-top: 0.9rem; border-top: 1px dashed var(--bordure); }
 .kr { background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: 6px; padding: 0.55rem 0.7rem 0.65rem; }
 .krs-entete { grid-column: 1 / -1; }
 .kr-ligne { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }

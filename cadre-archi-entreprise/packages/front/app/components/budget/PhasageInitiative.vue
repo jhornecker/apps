@@ -84,8 +84,8 @@ const k = (v: number): string => formaterK(v)
 
 <style scoped>
 .aide { color: var(--texte-secondaire); font-size: 0.82rem; }
-.trim { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: 0.35rem; font-size: 0.8rem; text-align: center; }
-.trim li { display: grid; gap: 0.1rem; align-content: center; min-height: 3rem; padding: 0.45rem 0.2rem; border-radius: var(--rayon); background: var(--tableau-zebre); color: var(--texte-secondaire); }
+.trim { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: 0.35rem; font-size: 0.8rem; text-align: center; }
+.trim li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; align-content: center; min-height: 3rem; padding: 0.45rem 0.2rem; border-radius: var(--rayon); background: var(--tableau-zebre); color: var(--texte-secondaire); }
 .trim li.exercice { background: var(--surface-douce); color: var(--couleur-accent); font-weight: 700; }
 .trim li.report { background: var(--tableau-entete); border: 1px dashed var(--bordure-forte); color: var(--texte); font-weight: 700; }
 .trim em { font-style: normal; font-weight: 500; }
