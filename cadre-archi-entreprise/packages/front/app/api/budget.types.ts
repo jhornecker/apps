@@ -181,6 +181,7 @@ export type LectureAtterrissageApi = {
   budget: number; consomme: number; atterrissage: number; ecart: number; releves: number; restants: number; finProjetee: string | null
   trimestres: readonly LigneAtterrissageApi[]
   dernierReleve: { trimestre: string; euros: number; le: string; par: string } | null
+  noms?: NomsApi
   etaler: { proposition: Readonly<Record<string, number>>; nonAbsorbe: number } | null
   jusquaPossibles: readonly string[]
   empreinte: string

@@ -4,6 +4,7 @@ import { roleArchitecteOuPorteurDeLaSienne } from '../commandes/budget-initiativ
 import { situationDe } from './atterrissage-calcul.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
+import { SortieNoms } from './noms.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 
 // Lecture de l'atterrissage d'une initiative (UX-E36, LLD § 4.6) : tout est calculé ici, le front n'additionne rien.
@@ -29,6 +30,8 @@ export const LectureAtterrissage = SituationAtterrissage.extend({
   trimestreCourant: Trimestre,
   /** Rallonge demandée ou accordée la plus récente de l'initiative (UX-E36 § 2.3), nulle sinon. */
   rallonge: z.strictObject({ decision: z.string(), statut: z.string(), montant: z.number(), capex: z.number(), opex: z.number(), justification: z.string(), demandeLe: z.string(), demandePar: z.string(), budgetSiAccordee: z.number(), ecartSiAccordee: z.number() }).nullable(),
+  /** Noms des auteurs du relevé et de la rallonge (annuaire) ; absent quand la lecture n'en cite pas ou que l'annuaire ne répond pas. */
+  noms: SortieNoms.optional(),
   gestes: z.strictObject({ relever: GesteAtterrissage, moduler: GesteAtterrissage, demanderRallonge: GesteAtterrissage, retirerRallonge: GesteAtterrissage }),
 })
 export type LectureAtterrissage = z.infer<typeof LectureAtterrissage>

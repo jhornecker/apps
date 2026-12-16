@@ -159,14 +159,15 @@ Rien de neuf dans le modèle : le lien `franchit { revue, issue: null }` est pos
 
 | Geste | Qui | Contrôle en plus |
 | --- | --- | --- |
-| Relever le consommé, moduler, demander ou retirer une rallonge | qui peut chiffrer l'initiative (`droits.chiffrer` : `definirSousEnveloppes` + rôle sur l'objet, périmètre du porteur et du manager de portefeuille) | Initiative ni abandonnée ni close ; extension Budget active ; trimestre relevé ≤ trimestre courant |
+| Relever le consommé, moduler, demander ou retirer une rallonge | l'architecte (et le décideur pour la rallonge), ou le porteur / créateur de l'initiative à tout statut non final (`roleArchitecteOuPorteurDeLaSienne`) ; retirer une rallonge suit la même règle sur l'initiative de la décision | Initiative ni abandonnée ni close ; extension Budget active ; trimestre relevé ≤ trimestre courant |
 | Rendre une rallonge | décideur ; l'animateur en séance (UX-E29 Q2) | Comme toute décision ; ajustement refusé = rendu refusé, rien d'écrit |
 | Critères, options | qui peut définir les options (inchangé) | Décision non figée |
 | Proposer options et critères depuis un PPTX ou un échange | idem | N'écrit rien ; le fichier est une donnée non fiable, délimitée par l'adaptateur |
 | Rouvrir un ADR ou un arbitrage | architecte et décideur | Décision rendue `acceptee` ; motif obligatoire ; aucune réouverture déjà ouverte |
-| Rattacher une porte à une revue | architecte, porteur de l'initiative (comme `proposerDecisionRevue`) | § 2.8 |
+| Rattacher une porte à une revue | architecte ; un autre rôle seulement si la porte est déjà liée (`franchit` / `decide_pour`) à l'initiative de la revue | § 2.8 |
+| Définir les critères | architecte seulement, ADR et arbitrage, 12 critères au plus | Décision non figée ; options d'une rallonge figées (`options_de_rallonge_figees`, `effet_rallonge_reserve`) ; une rallonge n'est pas réouvrable (`rallonge_non_reouvrable`) |
 
-Les lectures masquent les montants hors périmètre et sans l'extension Budget (`retirerBudget`), y compris `rallonge` et l'atterrissage.
+**Périmètre des lectures** (`perimetreBudgetDe`) : architecte et décideur voient tout ; un porteur voit les initiatives qu'il porte ou a créées et celles de ses portefeuilles déclarés ; un lecteur voit tout, ou seulement les sponsors de ses directions déclarées. `lireAtterrissageInitiative` répond `objet_introuvable` hors périmètre et `lireSuiviConsomme` filtre les initiatives. Sans l'extension Budget (`retirerBudget`), rien n'est servi.
 
 ## 4. Commandes et lectures
 
@@ -199,8 +200,13 @@ Entrée `{ initiative, trimestres: { trimestre, montant: number | null }[] }` ; 
   dernierReleve: { trimestre, euros, le, par } | null,
   etaler: { proposition: Record<Trimestre, number>, nonAbsorbe: number } | null,   // null sans écart ; durée prévue (autre durée : ?etalerJusqua=T3-2027)
   finProjetee: Trimestre | null,                                                   // dernier trimestre servi non nul
-  rallonge: { decision, statut, montant, capex, opex, justification, demandeLe, demandePar, budgetSiAccordee } | null,
-  gestes: { relever, moduler, demanderRallonge, retirerRallonge }   // permis + raison, comme les autres gestes
+  rallonge: { decision, statut, montant, capex, opex, justification, demandeLe, demandePar, budgetSiAccordee, ecartSiAccordee } | null,
+  gestes: { relever, moduler, demanderRallonge, retirerRallonge },  // permis + raison, comme les autres gestes
+  // Servis pour que le front n'additionne ni ne compare rien :
+  jusquaPossibles: Trimestre[],        // choix « jusqu'à » d'Étaler : fin prévue + 8 trimestres au plus
+  empreinte: string,                   // empreinte de l'initiative, reprise par les commandes (conflit si elle a bougé)
+  enDepassement: boolean, totalPrevu: number, restantProjete: number,
+  noms?: Record<string, { nom, direction }>   // auteurs du relevé et de la rallonge (annuaire)
 }
 ```
 
@@ -216,7 +222,7 @@ Inchangé (Q3) : statut, date, trace. Aucune écriture sur les technologies ni l
 
 ### 4.9 Lecture du geste (`GET /decisions/:id/geste`)
 
-Sert `criteres` et `gestes.definirCriteres` (ADR et arbitrage). Pour un ADR, aucune ligne d'arbitrage (`calendrier`, `budget`…) ni ligne calculée ; seule « Ce qu'on accepte » reste.
+Sert `criteres` et `gestes: { definirCriteres, rouvrir, rattacher }`, chacun `{ permis, raison }` (`rattacher` porte aussi les `revues` proposées) : le front n'a aucun droit à recalculer (ADR et arbitrage). Pour un ADR, aucune ligne d'arbitrage (`calendrier`, `budget`…) ni ligne calculée ; seule « Ce qu'on accepte » reste.
 
 ### 4.10 `proposerScenariosDossier` élargi
 

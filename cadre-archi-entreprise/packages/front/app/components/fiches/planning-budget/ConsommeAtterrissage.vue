@@ -7,6 +7,7 @@ import Carte from '~/components/socle/Carte.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { nomAffiche } from '~/utils/personnes'
 import { lireMontantK, modulables, prevuEffectif, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
 import { lireTrimestre } from '~/utils/trimestres'
 import FenetreModulation from './FenetreModulation.vue'
@@ -69,13 +70,13 @@ const sit = computed(() => {
   return { budget: l?.budget ?? 0, consomme: l?.consomme ?? 0, atterrissage: l?.atterrissage ?? 0, ecart: l?.ecart ?? 0, releves: l?.releves ?? 0 }
 })
 const budgetRetenu = computed(() => sit.value.budget)
-const etat = computed(() => ({ dernierReleve: lecture.value?.dernierReleve == null ? null : { libelle: libelleTrimestre(lecture.value.dernierReleve.trimestre), montant: lecture.value.dernierReleve.euros, date: lecture.value.dernierReleve.le, auteur: lecture.value.dernierReleve.par } }))
+const etat = computed(() => ({ dernierReleve: lecture.value?.dernierReleve == null ? null : { libelle: libelleTrimestre(lecture.value.dernierReleve.trimestre), montant: lecture.value.dernierReleve.euros, date: lecture.value.dernierReleve.le, auteur: nomAffiche(lecture.value.noms, lecture.value.dernierReleve.par) } }))
 /** Rallonge de la décision du comité : « soumise » ou « brouillon » = en attente ; accordée = déjà dans le budget ; sinon refusée. */
 const rallonge = computed(() => {
   const r = lecture.value?.rallonge
   if (r == null) return null
   const statut = r.statut === 'soumise' || r.statut === 'brouillon' ? 'attente' : r.statut === 'acceptee' ? 'accordee' : 'refusee'
-  return { montant: r.montant, justification: r.justification, statut, decision: r.decision, auteur: r.demandePar, date: r.demandeLe, budgetSiAccordee: r.budgetSiAccordee, ecartSiAccordee: r.ecartSiAccordee } as const
+  return { montant: r.montant, justification: r.justification, statut, decision: r.decision, auteur: nomAffiche(lecture.value?.noms, r.demandePar), date: r.demandeLe, budgetSiAccordee: r.budgetSiAccordee, ecartSiAccordee: r.ecartSiAccordee } as const
 })
 const depasse = computed(() => lecture.value?.enDepassement === true)
 /** Écart d'un trimestre tel que le serveur le rend (nul sans relevé). */

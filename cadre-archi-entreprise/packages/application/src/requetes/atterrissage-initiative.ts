@@ -6,6 +6,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { lireAtterrissage, type LectureAtterrissage, type RallongeLue } from './atterrissage.ts'
 import type { ParametragePerimetres } from '../ports/parametrage-perimetres.ts'
+import { nomsDes, type DepsNoms } from './noms.ts'
 import { perimetreBudgetDe } from './perimetre-budget.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'
 
@@ -16,7 +17,7 @@ export const EntreeLireAtterrissage = z.strictObject({ id: IniId, etalerJusqua: 
 export type EntreeLireAtterrissage = z.input<typeof EntreeLireAtterrissage>
 
 export const lireAtterrissageInitiative =
-  (deps: DepsRequete & { perimetres?: ParametragePerimetres | undefined }) =>
+  (deps: DepsRequete & DepsNoms & { perimetres?: ParametragePerimetres | undefined }) =>
   async (entree: EntreeLireAtterrissage): Promise<Result<LectureAtterrissage, ErreurCommande>> => {
     const lu = EntreeLireAtterrissage.safeParse(entree)
     if (!lu.success) return err({ code: 'validation', chemin: lu.error.issues[0]?.path.join('.') ?? '', detail: 'valeur_invalide' })
@@ -34,5 +35,7 @@ export const lireAtterrissageInitiative =
     const decisions = await tousVisibles(deps, 'decision')
     const derniere = decisions.filter((d) => d.rallonge?.initiative === initiative.id).toSorted((a, b) => (a.id < b.id ? 1 : -1))[0]
     const rallonge: RallongeLue | null = derniere?.rallonge == null ? null : { id: derniere.id, statut: derniere.statut, demande: derniere.rallonge }
-    return ok(lireAtterrissage(initiative, ctx, acces.valeur, deps.horloge.aujourdhui(), rallonge, lu.data.etalerJusqua))
+    const lecture = lireAtterrissage(initiative, ctx, acces.valeur, deps.horloge.aujourdhui(), rallonge, lu.data.etalerJusqua)
+    const noms = await nomsDes(deps, [lecture.dernierReleve?.par, lecture.rallonge?.demandePar])
+    return ok(Object.keys(noms).length === 0 ? lecture : { ...lecture, noms })
   }
