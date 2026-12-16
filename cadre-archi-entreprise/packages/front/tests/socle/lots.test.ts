@@ -54,6 +54,9 @@ describe('croissance de la taille de l\'initiative', () => {
     expect(croissanceTaille(2, 4, 0, 4)).toBe(6)
     // reste 2 absorbé : la taille ne bouge pas.
     expect(croissanceTaille(2, 4, 2, 4)).toBeNull()
+    // premier lot d'une initiative de 4 trimestres (lot implicite) : un lot de 2 ne la fait pas grandir (faux avertissement « de 4 à 6 »).
+    expect(croissanceTaille(0, 2, 0, 4, true)).toBeNull()
+    expect(croissanceTaille(0, 6, 0, 4, true)).toBe(6)
     // un lot sans taille compte un trimestre (comme le serveur), un lot abandonné rien.
     expect(compteDuLot({ statut: 'a_planifier', dureeTrimestres: null })).toBe(1)
     expect(compteDuLot({ statut: 'abandonne', dureeTrimestres: 3 })).toBe(0)

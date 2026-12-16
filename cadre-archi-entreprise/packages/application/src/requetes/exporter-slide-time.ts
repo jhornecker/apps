@@ -21,6 +21,10 @@ const MOTIF = {
 } as const
 const COURT = (v: string): string => (v.length > 120 ? `${v.slice(0, 119)}…` : v)
 const MAX_POINTS = 80
+/** Vue de la carte (780 × 560) : le service de rendu refuse (422, soit un 502 à l'écran) une bulle dont le centre sort de la vue, ce que les bulles de mêmes notes en cercle font en bord de grille. */
+const LARGEUR_VUE = 780
+const HAUTEUR_VUE = 560
+const dans = (v: number, max: number): number => Math.min(max, Math.max(0, v))
 const MAX_PANNEAU = 8
 
 /**
@@ -49,7 +53,7 @@ export const donneesSlideTime = (c: CarteTime, date: string): DonneesSlideObjet 
       points: points.map((p, i) => {
         const b = bulleTime(voisins[i] as (typeof voisins)[number], voisins)
         return {
-          titre: COURT(p.titre), sous_titre: p.application, cx: b.cx, cy: b.cy, r: b.r, ton: TON_CRITICITE[p.criticite], inconnu: b.inconnu,
+          titre: COURT(p.titre), sous_titre: p.application, cx: dans(b.cx, LARGEUR_VUE), cy: dans(b.cy, HAUTEUR_VUE), r: b.r, ton: TON_CRITICITE[p.criticite], inconnu: b.inconnu,
           a_revoir: p.aRevoir, decide: p.ecart && p.decide !== null ? NOM_TIME[p.decide] : null, etiquette: b.etiquette,
         }
       }),

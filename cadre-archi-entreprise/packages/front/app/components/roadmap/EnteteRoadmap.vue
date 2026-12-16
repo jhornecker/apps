@@ -79,6 +79,7 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
         <span
           v-if="!budget.nonRetenues && budget.nonRetenuesMasquees > 0"
           class="discret"
+          :title="t('roadmap.non_retenues_aide')"
         >({{ t('roadmap.non_retenues_masquees', { n: budget.nonRetenuesMasquees }, budget.nonRetenuesMasquees) }})</span>
       </label>
       <button

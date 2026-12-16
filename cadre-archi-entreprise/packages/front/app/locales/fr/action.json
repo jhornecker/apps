@@ -150,6 +150,7 @@
       "origine": "D'où vient la demande (métier, réglementaire, technique…), selon les origines du Paramétrage."
     }
   },
+  "piece_generee": "Fichier généré et joint à la décision (onglet Documents) : téléchargez-le ici :",
   "adr_genere": "Brouillon de décision d'architecture rédigé par l'assistant : à relire et à valider.",
   "adr_gabarit": "Assistant indisponible : décision d'architecture créée avec le gabarit, sections à écrire.",
   "libelle": {

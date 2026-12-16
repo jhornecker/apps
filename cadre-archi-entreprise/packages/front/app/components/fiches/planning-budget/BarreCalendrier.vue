@@ -25,9 +25,11 @@ const trimestre = (q: string): string => {
   return l === undefined ? q : t('budget.trimestre', { rang: l.rang, annee: l.annee })
 }
 const demarrage = computed(() => props.calendrier?.debut ?? null)
-const duree = computed(() => (props.calendrier?.debut == null ? null : props.calendrier.duree))
+/** Durée saisie avant la date de début : gardée à l'écran (jamais perdue) et enregistrée avec le début choisi ensuite. */
+const dureeEnAttente = ref<number | null>(null)
+const duree = computed(() => (props.calendrier?.debut == null ? dureeEnAttente.value : props.calendrier.duree))
 /** Durée proposée quand l'initiative n'en a pas encore : un trimestre (la lecture du serveur dit « durée nulle : un trimestre »). */
-const dureeDefaut = computed(() => props.calendrier?.duree ?? 1)
+const dureeDefaut = computed(() => dureeEnAttente.value ?? props.calendrier?.duree ?? 1)
 // Pas d'aperçu à la frappe : chaque choix de la barre se calcule tout de suite (`calculer`) puis s'enregistre.
 const { apercu, refus, calculer } = useApercuCalendrier(() => props.id, () => null)
 const fin = computed(() => (mode.value === 'debut' ? (props.calendrier?.fin ?? '') : finSaisie.value))
@@ -44,9 +46,11 @@ const saisirDuree = (v: number | string | null): void => {
   const n = Number(v)
   if (mode.value === 'debut') {
     if (demarrage.value !== null) emit('changer', { mode: 'debut', debut: demarrage.value, duree: n })
+    else dureeEnAttente.value = n
     return
   }
   if (finSaisie.value !== '') void proposer({ mode: 'fin', fin: finSaisie.value, duree: n })
+  else dureeEnAttente.value = n
 }
 const choisirFin = (v: string | null): void => {
   if (v === null) return

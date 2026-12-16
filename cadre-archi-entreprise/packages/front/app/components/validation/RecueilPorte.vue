@@ -80,6 +80,13 @@ const macroTexte = (): string => {
   const p = periode(props.chiffrage?.debut ?? null, props.chiffrage?.fin ?? null)
   return [formaterMontantK(total.montant), duree === '' ? '' : t('recueil.macro_chiffrage.sur', { duree })].filter((x) => x !== '').join(' ') + (p === '' ? '' : ` (${p})`)
 }
+/** Dit ce qui manque au chiffrage : le montant, la durée, ou les deux. */
+const manqueMacro = (): string => {
+  const total = props.revue.demandeProposee?.total ?? null
+  const montant = total !== null && total.montant !== null
+  const duree = total !== null && total.dureeTrimestres !== null
+  return montant ? t('recueil.macro_chiffrage.manque_duree') : duree ? t('recueil.macro_chiffrage.manque_montant') : t('recueil.macro_chiffrage.manque')
+}
 const chargeTexte = (): string => (props.chiffrage?.jh == null ? t('recueil.charge_transverse.fait') : t('recueil.charge_transverse.jh', { n: nombre(Math.round(props.chiffrage.jh)) }))
 
 const ligneDe = (a: AttenduRevueApi): Ligne => {
@@ -91,7 +98,7 @@ const ligneDe = (a: AttenduRevueApi): Ligne => {
   switch (a.code) {
     case 'macro_chiffrage':
     case 'chiffrage_ferme':
-      return { ...base, etat, texte: fait ? macroTexte() : t('recueil.macro_chiffrage.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
+      return { ...base, etat, texte: fait ? macroTexte() : manqueMacro(),  action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
     case 'charge_transverse':
       return { ...base, etat, texte: fait ? chargeTexte() : t('recueil.charge_transverse.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
     case 'lots':

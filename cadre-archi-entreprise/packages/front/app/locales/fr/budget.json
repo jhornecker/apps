@@ -1128,7 +1128,7 @@
     "hors_campagne": {
       "titre": "Hors campagne ({n})",
       "raison": {
-        "pas_encore_instruite": "En qualification : n'entre pas encore en campagne"
+        "pas_encore_instruite": "Chiffrée mais sans statut budgétaire : elle n'entre pas en campagne. Il manque son statut (fiche, onglet Planning et budget) ; son statut d'initiative n'y change rien."
       }
     },
     "groupe_colonnes": {
