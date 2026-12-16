@@ -197,5 +197,5 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
 .avis .texte { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .avis:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .pied { margin-top: auto; padding-top: 0.7rem; border-top: 1px solid var(--bordure); }
-@media (max-width: 68.75rem) { .synthese-notation { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 68.75rem) { .synthese-notation { grid-template-columns: minmax(0, 1fr); } .squelette { min-height: 38rem; } }
 </style>
