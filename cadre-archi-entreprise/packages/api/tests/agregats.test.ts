@@ -246,3 +246,17 @@ describe('chercher une technologie par un bout de nom (rejeu du 15 décembre, po
     expect(p.lignes.map((l) => l.titre)).toEqual(['Node.js'])
   })
 })
+
+describe('dates de titres lisibles (rejeu du 16 décembre, Q5)', () => {
+  it('une date ISO dans un titre se dit JJ/MM/AAAA, rien d’autre ne bouge', async () => {
+    const { titreLisible, avecNomsLisibles } = await import('../src/noms-lisibles.ts')
+    expect(titreLisible('Design authority du 2026-12-17')).toBe('Design authority du 17/12/2026')
+    expect(titreLisible('Refonte CRM 2027')).toBe('Refonte CRM 2027')
+    expect(avecNomsLisibles({ objet: { titre: 'Comité du 2026-09-17', echeance: '2026-09-17' } })).toEqual({ objet: { titre: 'Comité du 17/09/2026', echeance: '2026-09-17' } })
+  })
+  it('l’exercice se lit aussi par l’identifiant d’une de ses campagnes (EXE-2027-A)', () => {
+    expect(agregatDeId('EXE-2027-A')?.nom).toBe('exercice')
+    expect(agregatDeId('EXE-2027-T2')?.nom).toBe('exercice')
+    expect(agregatDeId('EXE-2027-X')).toBeUndefined()
+  })
+})

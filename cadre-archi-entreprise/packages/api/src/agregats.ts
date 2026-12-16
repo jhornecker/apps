@@ -1,6 +1,6 @@
 import { LIMITES_CHAT, plafonnerResultat } from '@cadre/application'
 import { z } from 'zod'
-import { avecNomsLisibles } from './noms-lisibles.ts'
+import { avecNomsLisibles, titreLisible } from './noms-lisibles.ts'
 
 // UX-E18-F14 : lecture par agrégats. `lire(ids)` rend la grappe d'un objet (sa fiche et ses parties) en appelant les lectures existantes par `inject()` avec
 // l'identité de l'appelant : **aucun droit n'est décidé ici**. Une partie refusée par l'API sort `{ partie, etat: "non_autorise" }`, sans contenu ni compte.
@@ -74,7 +74,9 @@ export const AGREGATS: readonly Agregat[] = [
   // Préparer un comité (rejeu du 15 décembre : plafond d'appels atteint) : la séance (ordre du jour, points, décisions attendues) vient dans la même lecture que la fiche.
   { nom: 'instance', type: 'instance', prefixes: /^(?:INS-\d{2,}|REV-\d{4}-\d{2})$/, parties: [FICHE, { nom: 'seance', chemin: '/instances/:id/seance', defaut: true }] },
   {
-    nom: 'exercice', type: 'exercice', prefixes: /^EXE-\d{4}$/,
+    nom: 'exercice', type: 'exercice', prefixes: /^EXE-\d{4}(?:-(?:A|T[1-4]|S[12]))?$/,
+    // Rejeu du 16 décembre (Q28) : sur l'écran d'une campagne (EXE-2027-A), l'identifiant de la page est celui de la campagne ; elle se lit par son exercice.
+    cle: (id) => id.slice(0, 8),
     parties: [
       { nom: 'fiche', chemin: '/budget/fiscal-years/:id', defaut: true },
       // Total unique calculé par Cadre (enveloppe, disponible, arbitré, engagé, reste à affecter) et ce que chacun mesure : jamais additionner les portefeuilles soi-même.
@@ -251,7 +253,7 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
   if (a.nom === 'initiative' && !besoinCout) lignes = [...(await avecCouts(lignes.slice(0, limite), lire)), ...lignes.slice(limite)]
   // Technologie absente du référentiel : la liste officielle endoflife.date propose le produit à rattacher (le code cherche, le modèle ne devine pas un nom de produit).
   const produits = a.nom === 'technologie' && c.recherche !== undefined ? await produitsEndoflife(c.recherche, lire) : undefined
-  const compacte = (l: Ligne) => ({ id: l.id, titre: l.titre, statut: l.statut, ...(l.extrait === undefined ? {} : { colonnes: l.extrait }), ...(l.tags === undefined || l.tags.length === 0 ? {} : { tags: l.tags }), ...(l.signaux === undefined || l.signaux.length === 0 ? {} : { signaux: l.signaux }), ...(l.finSupport === undefined ? {} : { finSupport: l.finSupport }), ...(l.libelles === undefined ? {} : { noms: l.libelles }) })
+  const compacte = (l: Ligne) => ({ id: l.id, titre: titreLisible(l.titre), statut: l.statut, ...(l.extrait === undefined ? {} : { colonnes: l.extrait }), ...(l.tags === undefined || l.tags.length === 0 ? {} : { tags: l.tags }), ...(l.signaux === undefined || l.signaux.length === 0 ? {} : { signaux: l.signaux }), ...(l.finSupport === undefined ? {} : { finSupport: l.finSupport }), ...(l.libelles === undefined ? {} : { noms: l.libelles }) })
   // Le texte rendu ne doit jamais être coupé en pleine ligne (le modèle croirait la liste finie) : on retire des lignes entières jusqu'à ce que tout tienne, et on dit ce qui reste.
   let n = Math.min(limite, lignes.length)
   for (;;) {

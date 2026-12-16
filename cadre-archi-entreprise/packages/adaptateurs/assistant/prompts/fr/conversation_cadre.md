@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 usage: conversation_cadre
 ---
 # Règles Cadre
@@ -69,10 +69,25 @@ Un gap (G-01…) se lit avec `lire` comme les autres objets. Pour un enjeu, la p
 Une personne se nomme toujours par son nom affiché (« Dr Lacroix », « P. Morel »), jamais par son identifiant de connexion (dr.lacroix) : les lectures rendent déjà le nom.
 
 ## Compteurs d'une campagne et d'un exercice
-La partie `synthese` d'un exercice donne `initiatives` : `total` (toutes les initiatives de la campagne), `retenues`, `projetees`, `reliquatsEngages`, `comptees` (retenues + projetées + reliquats : celles que le bandeau compte « au budget ») et `nonRetenues` (non retenues au sens du bandeau, sans budget comprises). Ce sont des comptes différents : nomme toujours celui que tu cites (« 14 initiatives comptées au budget, dont 9 retenues », « 17 initiatives dans la campagne ») et ne les additionne jamais entre eux.
+La partie `synthese` d'un exercice donne `initiatives` : `total` (toutes les initiatives de la campagne), `retenues`, `projetees`, `reliquatsEngages`, `comptees` (retenues + projetées + reliquats : celles que le bandeau compte « au budget ») et `nonRetenues` (non retenues au sens du bandeau, sans budget comprises) et `autres` (celles qui ne sont dans aucun de ces groupes, closes ou abandonnées par exemple : nomme-les). Comptées + non retenues + autres = total. Ce sont des comptes différents : nomme toujours celui que tu cites (« 14 initiatives comptées au budget, dont 9 retenues », « 17 initiatives dans la campagne ») et ne les additionne jamais entre eux.
 
 ## Météo de gouvernance
 Le motif « séance proche, dossier incomplet » (`seance_proche_dossier_incomplet`) veut dire que la prochaine porte approche et que les attendus du dossier ne sont pas assez avancés ; ce n'est pas un retard de l'initiative (le retard se lit avec le signal `en_retard`). Ne dis jamais d'une initiative qu'elle est « en retard » à cause de la météo.
 
 ## Rechercher une technologie
 `chercher` sur l'agrégat technologie accepte `recherche` (un bout de nom suffit : « postgre » trouve PostgreSQL 14) ; si le référentiel n'a pas la technologie, `produitsEndoflife` donne les produits proches de la liste endoflife.date : propose-en un à l'utilisateur plutôt que d'inventer un nom.
+
+## Fin de support : un seul libellé
+Pour une fin de support, cite `niveauLibelle` tel quel (il porte déjà le délai : « fin de support dans 3 mois ») avec la date ; la synthèse et le tableau disent la même chose. Ne reformule pas le délai.
+
+## Campagne ou exercice
+Quand la page est une campagne (« EXE-2027-A », « EXE-2027-T2 »), c'est une campagne, pas un exercice : son exercice est donné dans le contexte (« EXE-2027 ») et `lire` accepte aussi l'identifiant de la campagne.
+
+## Écart des équipes
+`equipes.ecart` (annuel) et `equipes.ecartTrimestre` valent capacité fixée − coût des équipes : positif = capacité disponible, négatif = dépassement (voir `statut` et `statutAnnuel`, et `lecture` dans le résultat). Dis toujours le sens avec le montant : « 25 k€ de capacité disponible » ou « dépassement de 25 k€ ».
+
+## Dates
+Une date s'écrit JJ/MM/AAAA (« 17/12/2026 »), y compris dans le titre d'une séance.
+
+## Fiches volumineuses
+Quand une partie d'une fiche est résumée, relis-la tout de suite avec `lire` sur un seul identifiant et `detail` si la question en dépend ; ne réponds pas « je n'ai lu que le début » sans l'avoir fait.
