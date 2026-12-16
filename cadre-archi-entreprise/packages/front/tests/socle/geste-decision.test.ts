@@ -56,13 +56,13 @@ describe('utils/geste-decision (mise en forme seulement)', () => {
 describe('GesteDecision (fiche d\'un arbitrage)', () => {
   const ecrire = vi.fn(async () => ({}))
   const lire = vi.fn()
-  const monter = async (roles: string[], statut = 'soumise') => {
-    lire.mockResolvedValue(GESTE(statut))
+  const monter = async (roles: string[], statut = 'soumise', surcharge: { options?: OptionGesteApi[]; corps?: string } = {}) => {
+    lire.mockResolvedValue({ ...GESTE(statut), ...(surcharge.options === undefined ? {} : { options: surcharge.options }) })
     vi.stubGlobal('useSession', () => ({ etat: ref({ roles }) }))
     vi.stubGlobal('useFormat', () => ({ date: (iso: string) => iso }))
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     const w = mount(GesteDecision, {
-      props: { fiche: fiche(statut) },
+      props: { fiche: { ...fiche(statut), corps: surcharge.corps ?? null } },
       global: { plugins: [createI18n({ legacy: false, locale: 'fr', messages, missingWarn: false, fallbackWarn: false })], stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' } } },
     })
     await flushPromises()
@@ -100,6 +100,19 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     await flushPromises()
     expect(ecrire.mock.calls.some((a) => (a as unknown as string[])[0] === 'commandes/rendreDecision')).toBe(false)
     expect(w.text()).toContain('Le motif est obligatoire')
+  })
+
+  it('reprend en un clic les options écrites dans la description, via la commande serveur', async () => {
+    const w = await monter(['architecte'], 'soumise', { options: [], corps: 'Contexte.\nOptions : Garder Oracle, Migrer vers PostgreSQL' })
+    expect(w.get('[data-testid="reprendre-options"]').text()).toContain('Garder Oracle')
+    await w.get('[data-testid="reprendre-options-bouton"]').trigger('click')
+    await flushPromises()
+    const appel = (ecrire.mock.calls as unknown as [string, string, { decision?: string; options?: { titre: string }[] }][]).find((a) => a[0] === 'commandes/definirOptionsDecision')
+    expect(appel?.[2]).toMatchObject({ decision: 'DEC-012', options: [{ titre: 'Garder Oracle' }, { titre: 'Migrer vers PostgreSQL' }] })
+  })
+  it('ne propose pas la reprise quand la décision a déjà des options', async () => {
+    const w = await monter(['architecte'], 'soumise', { corps: 'Options : A, B' })
+    expect(w.find('[data-testid="reprendre-options"]').exists()).toBe(false)
   })
 
   it('une décision rendue masque le bloc et fige les options', async () => {
