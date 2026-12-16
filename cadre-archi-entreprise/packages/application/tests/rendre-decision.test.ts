@@ -240,3 +240,14 @@ describe('non-divulgation (UX-E29)', () => {
     expect(await lireSeanceGeste(deps)({ id: REV })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: REV } })
   })
 })
+
+describe('rendreDecision : remplacement (UX-E36)', () => {
+  it('rendre une décision qui en remplace une autre passe l\'ancienne en « remplacée »', async () => {
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['decideur'], {}, { adr: { liens: [...liens, { type: 'remplace', cible: 'ADR-000' }] } })
+    await m.poser(objets.adr({ id: 'ADR-000', statut: 'acceptee', corps: 'ancienne', options: [opt('O1', null), opt('O2', null)], compteurOptions: 2, optionRetenue: 'O1', dateDecision: '2026-10-01' }))
+    const r = await rd(m)({ id: ADR, revue: REV, optionRetenue: 'O1' })
+    expect(r.ok, JSON.stringify(r)).toBe(true)
+    expect((await lu(m, 'ADR-000')).statut).toBe('remplacee')
+    expect((await lu(m, ADR)).statut).toBe('acceptee')
+  })
+})

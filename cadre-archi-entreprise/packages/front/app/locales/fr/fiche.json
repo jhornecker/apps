@@ -414,7 +414,6 @@
     "consomme": {
       "titre": "Consommé et atterrissage",
       "aide": "Le prévu est le budget retenu réparti à parts égales sur les trimestres, sauf modulation. Saisissez le consommé réel, trimestre par trimestre.",
-      "etiquette_simule": "saisi à la main · import GTA plus tard",
       "budget": "Budget retenu",
       "budget_rallonge": "dont rallonge {montant}",
       "consomme": "Consommé à ce jour",
@@ -452,9 +451,6 @@
       "attente_modulation": "La modulation des trimestres reste possible tant que la décision est ouverte.",
       "ouvrir_decision": "Ouvrir la décision",
       "retirer": "Retirer la demande",
-      "simule_comite": "Simulation de la maquette · réponse du comité :",
-      "simule_accorder": "Accorder",
-      "simule_refuser": "Refuser",
       "accordee": "Rallonge de {montant} accordée ({decision}) : budget retenu {budget}.",
       "refusee": "Rallonge de {montant} refusée ({decision}) : le budget retenu reste {budget}. Reste la voie A, moduler les trimestres restants.",
       "pastille_depassement": "Dépassement projeté {montant}",
@@ -509,7 +505,10 @@
       "carte_refuse": "Si le comité refuse",
       "carte_refuse_texte": "Budget retenu inchangé {budget}, dépassement toujours +{ecart}. Retour à la voie A : moduler les trimestres restants pour rattraper.",
       "auteur_inconnu": "vous",
-      "mod_etaler": "Étaler sur les trimestres restants"
+      "mod_etaler": "Étaler sur les trimestres restants",
+      "mod_jusqua": "Étaler jusqu'à",
+      "mod_jusqua_prevue": "la durée prévue",
+      "mod_non_absorbe": "La proposition ne peut pas retirer {montant} sans passer un trimestre sous zéro : ce solde reste au-dessus du budget."
     }
   },
   "enjeu_applications": {

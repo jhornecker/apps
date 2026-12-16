@@ -4,7 +4,7 @@ import type {
   FicheArbitrageApi, GrilleCampagneApi, LectureMontantsInitiativeApi, ResultatCampagneApi, ResultatProposerLissageApi, RoadmapBudgetApi, RoadmapCampagneApi,
   RoadmapCapacitaireApi, SynthesesCampagnesApi, SyntheseCampagnePeriodeApi,
   ChampsFonctionTransverse, ChampsParametresExercice, ChampsParametresPortefeuille, ComparaisonSnapshotApi, DecisionActee, EntreeCloturerCampagne, EntreeCloturerExercice, EntreeReviserResteAFaire, FiltresHistoriqueExercice, LectureExerciceApi,
-  LigneArbitrageApi, ListeExercicesApi, RunApi, SousEnveloppeApi, StatutBudget, ListeSnapshotsApi, PassageExerciceApi, PrevisualisationActeApi, ResultatOuvertureApi,
+  LectureAtterrissageApi, SuiviConsommeApi, LigneArbitrageApi, ListeExercicesApi, RunApi, SousEnveloppeApi, StatutBudget, ListeSnapshotsApi, PassageExerciceApi, PrevisualisationActeApi, ResultatOuvertureApi,
 } from './budget.types'
 import type { ResultatArbitrageApi } from '~/utils/grille'
 import type { TransportApi } from './transport'
@@ -112,6 +112,15 @@ export const creerApiBudget = (t: TransportApi) => ({
   // Chiffrage d'une initiative
   lireMontantsInitiative: (e: { id: string; exercice: string }): Promise<LectureMontantsInitiativeApi> =>
     t.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(e.id)}/montants?exercice=${encodeURIComponent(e.exercice)}`),
+  // Consommé, modulation et rallonge (UX-E36) : le serveur calcule l'atterrissage et sert les gestes permis.
+  lireAtterrissage: (e: { id: string; etalerJusqua?: string }): Promise<LectureAtterrissageApi> =>
+    t.lire<LectureAtterrissageApi>(`budget/initiatives/${encodeURIComponent(e.id)}/landing${e.etalerJusqua === undefined ? '' : `?etalerJusqua=${encodeURIComponent(e.etalerJusqua)}`}`),
+  lireSuiviConsomme: (e: { exercice?: string } = {}): Promise<SuiviConsommeApi> =>
+    t.lire<SuiviConsommeApi>(`budget/consumption-follow-up${e.exercice === undefined ? '' : `?exercice=${encodeURIComponent(e.exercice)}`}`),
+  releverConsomme: (e: SurInitiative & { trimestre: string; euros: number | null; jours?: number | null }): Promise<void> => t.ecrire<undefined>('commandes/releverConsomme', 'POST', e),
+  modulerTrimestres: (e: SurInitiative & { trimestres: readonly { trimestre: string; montant: number | null }[] }): Promise<void> => t.ecrire<undefined>('commandes/modulerTrimestres', 'POST', e),
+  demanderRallonge: (e: SurInitiative & { montant: number; capex: number; justification: string; decideur: string | null }): Promise<void> => t.ecrire<undefined>('commandes/demanderRallonge', 'POST', e),
+  retirerRallonge: (e: { decision: string; motif?: string }): Promise<void> => t.ecrire<undefined>('commandes/retirerRallonge', 'POST', e),
   definirSousEnveloppes: (e: SurInitiative & { exercice?: string; sousEnveloppes: readonly SousEnveloppeApi[] }): Promise<void> => t.ecrire<undefined>('commandes/definirSousEnveloppes', 'POST', e),
   definirRunInitiative: (e: SurInitiative & { exercice?: string; run: RunApi | null }): Promise<void> => t.ecrire<undefined>('commandes/definirRunInitiative', 'POST', e),
   definirTransversesInitiative: (e: SurInitiative & { exercice?: string; transversesPct: Readonly<Record<string, number>> }): Promise<void> =>

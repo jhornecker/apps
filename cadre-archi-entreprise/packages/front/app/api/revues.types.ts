@@ -113,3 +113,8 @@ export type EntreeRendreDecisionApi = {
 }
 
 export type ResultatDepotDossierApi = { piece: { nom: string }; passages: number }
+
+/** Critère libre d'une décision ADR ou arbitrage (UX-E36) : un libellé et une valeur par option. */
+export type CritereDecisionApi = { id: string; libelle: string; origine: 'personne' | 'document' | 'assistant'; valeurs: Record<string, string> }
+/** Saisie d'un critère : sans `id`, un nouveau ; avec `id`, celui qui est modifié. La liste envoyée remplace celle de la décision. */
+export type SaisieCritereApi = { id?: string; libelle: string; valeurs?: Record<string, string>; origine?: 'personne' | 'assistant' | 'document' }

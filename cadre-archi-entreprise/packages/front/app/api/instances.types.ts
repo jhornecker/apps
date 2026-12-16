@@ -117,6 +117,12 @@ export type GesteDecisionApi = {
     comparable: { decision: string; titre: string; optionRetenue: string | null; titreOption: string | null; raisons: string[] } | null
   }
   peutRendre: { permis: boolean; raison: 'role' | 'etat' | 'porte' | null; auNomDuDecideur: boolean }
+  /** Gestes de la décision unique (UX-E36), servis par le serveur : critères libres, réouverture, rattachement d'une porte à une revue. */
+  gestes: {
+    definirCriteres: { permis: boolean; raison: 'role' | 'etat' | 'type' | null; max: number }
+    rouvrir: { permis: boolean; raison: 'role' | 'etat' | 'type' | null }
+    rattacher: { permis: boolean; raison: 'role' | 'etat' | 'type' | 'deja' | 'aucune_revue' | null; revues: { revue: string; type: string; initiative: string }[] }
+  }
   empreintes: Record<string, string>
   application: { le: string; lignes: { cle: string; objet: string; avant: string | null; apres: string | null }[]; retirees: string[] } | null
 }
@@ -142,5 +148,6 @@ export type SuiteProposeeApi = { libelle: string; responsable: string | null; de
 
 /** Un scénario proposé par l'assistant (rien n'est écrit) : `refus` non nul = contrôle du code échoué (code neutre), le scénario est montré avec sa raison. */
 export type ScenarioProposeApi = { titre: string; resume: string; montant: number | null; dureeTrimestres: number | null; lots: string[]; refus: string | null }
-export type ResultatScenariosApi = { source: 'pptx' | 'echange'; degrade: boolean; scenarios: ScenarioProposeApi[] }
+export type CriterePoseApi = { libelle: string; valeurs: { scenario: string; texte: string }[]; refus: string | null; origine: 'document' | 'assistant' }
+export type ResultatScenariosApi = { source: 'pptx' | 'echange'; degrade: boolean; scenarios: ScenarioProposeApi[]; criteres?: CriterePoseApi[] }
 export type EntreeProposerScenariosApi = { decision: string; source: 'pptx' | 'echange'; message?: string; piece?: string }

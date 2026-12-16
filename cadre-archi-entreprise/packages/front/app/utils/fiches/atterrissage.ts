@@ -1,7 +1,6 @@
 /**
- * SIMULÉ (maquette UX-E36, consommé et dépassements) : calculs de l'atterrissage d'une initiative sur ses trimestres, en euros.
- * Ces règles seront écrites côté serveur (LLD) ; ici elles vivent dans le front, sans rien enregistrer, et sont reprises telles quelles
- * par la LLD : prévu linéaire par défaut, consommé réel saisi à la main, dépassement jamais absorbé tout seul.
+ * Aperçu local à la saisie (UX-E36) : calculs de l'atterrissage d'une initiative sur ses trimestres, en euros.
+ * Le serveur fait foi (`GET budget/initiatives/:id/landing`) ; ces calculs ne servent qu'à prévisualiser une saisie avant l'envoi. Règles : prévu linéaire par défaut, consommé réel saisi à la main, dépassement jamais absorbé tout seul.
  *
  * Atterrissage projeté = consommé réel des trimestres saisis + prévu (éventuellement modulé) des trimestres non saisis.
  */
@@ -70,7 +69,7 @@ export const ecartApresModulation = (trimestres: readonly TrimestreAtterrissage[
 export const lireMontantK = (saisie: string | undefined): number | null | 'invalide' => {
   const v = (saisie ?? '').replaceAll(/\s/g, '').replace(',', '.')
   if (v === '') return null
-  return /^\d{1,9}(\.\d{1,2})?$/.test(v) ? Number(v) * 1_000 : 'invalide'
+  return /^\d{1,9}(\.\d{1,2})?$/.test(v) ? Math.round(Number(v) * 1_000) : 'invalide'
 }
 
 export type EtatTrimestre = 'clos' | 'en_cours' | 'a_venir'

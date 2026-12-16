@@ -6,8 +6,8 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import { lireMontantK } from '~/utils/fiches/atterrissage'
 
 /**
- * SIMULÉ (maquette UX-E36) : demande de rallonge au comité d'investissement. Le montant proposé est le dépassement projeté (modifiable, en k€) ;
- * la justification est obligatoire. L'envoi crée une décision simulée, qui n'est écrite nulle part côté serveur.
+ * UX-E36 : demande de rallonge au comité d'investissement. Le montant proposé est le dépassement projeté (modifiable, en k€) ;
+ * la justification est obligatoire. L'envoi crée la décision d'arbitrage (serveur) ; l'aperçu à la saisie est local (seule exception : aucun calcul ne fait foi, le serveur recalcule).
  */
 const props = defineProps<{ initiative: string; titre: string; budget: number; ecart: number; atterrissage: number; peutModuler: boolean }>()
 const emit = defineEmits<{ moduler: []; valider: [saisie: { montant: number; justification: string; ventilation: { capex: number; opex: number } }]; ferme: [] }>()

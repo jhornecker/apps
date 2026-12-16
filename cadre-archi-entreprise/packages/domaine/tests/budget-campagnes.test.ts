@@ -171,8 +171,8 @@ describe('F12 : projetée, retenue', () => {
     expect(estProjetee({ dansLaCampagne: true, statutBudget: 'non_retenue' })).toBe(false)
     expect(estProjetee({ dansLaCampagne: false, statutBudget: 'engagee' })).toBe(false)
   })
-  it('campagneRetenue : clé budget (neuf clés depuis UX-E12-F01) ; retenue dans, retenue sur l\'exercice (un autre exercice ne compte pas)', () => {
-    expect(CLES_BUDGET_INITIATIVE).toHaveLength(9)
+  it('campagneRetenue : clé budget (onze clés depuis UX-E36) ; retenue dans, retenue sur l\'exercice (un autre exercice ne compte pas)', () => {
+    expect(CLES_BUDGET_INITIATIVE).toHaveLength(11)
     expect(CLES_BUDGET_INITIATIVE).toContain('campagneRetenue')
     const i = ini('INI-006', { campagneRetenue: 'EXE-2027-T1' })
     expect(estRetenueDans(i, 'EXE-2027-T1' as CampagneId)).toBe(true)

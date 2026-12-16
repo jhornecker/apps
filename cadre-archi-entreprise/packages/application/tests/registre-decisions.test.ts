@@ -9,7 +9,7 @@ import { monde, objets } from './outils.ts'
 const PAS_D_EXTENSION = { extensions: [] as const }
 
 describe('RedigerBrouillonDecision : types de décision et instance', () => {
-  it.each(TypeDecision.options.filter((t) => t !== 'adr' && t !== 'arbitrage_budgetaire'))('crée une décision de type %s en brouillon, ID DEC-NNN', async (typeDecision) => {
+  it.each(TypeDecision.options.filter((t) => t !== 'adr' && t !== 'arbitrage_budgetaire' && t !== 'porte'))('crée une décision de type %s en brouillon, ID DEC-NNN', async (typeDecision) => {
     const m = monde()
     const r = await redigerBrouillonDecision(m.deps)({ typeDecision, titre: 'Classer les P1', decideur: 'DSI', corps: 'Contexte', portefeuille: 'digital' })
     expect(r).toMatchObject({ ok: true, valeur: { id: 'DEC-001', type: 'decision', typeDecision, statut: 'brouillon', typeInstance: null, portefeuille: 'digital' } })
@@ -80,7 +80,7 @@ describe('extension Architecture (RG-DEC-02)', () => {
 
 describe('soumission et agenda de l\'instance', () => {
   const brouillon = (m: ReturnType<typeof monde>, extra: object = {}) =>
-    m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', corps: 'Texte', portefeuille: null, ...extra }))
+    m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', corps: 'Texte', portefeuille: null, options: [{ id: 'O1', titre: 'Option 1', recommandee: false, effet: null }, { id: 'O2', titre: 'Option 2', recommandee: false, effet: null }], compteurOptions: 2, ...extra }))
   const relire = async (m: ReturnType<typeof monde>, id = 'DEC-001') => {
     const l = await m.depot.lire(id as never)
     if (!l.ok || l.valeur.type !== 'decision') throw new Error('absent')

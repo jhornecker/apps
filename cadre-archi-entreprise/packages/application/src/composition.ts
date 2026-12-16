@@ -9,6 +9,7 @@ import { replanifierPoint } from './commandes/replanifier-point.ts'
 import { deposerDossierPresente } from './commandes/deposer-dossier-presente.ts'
 import { telechargerDossierPresente } from './requetes/dossier-presente.ts'
 import { rouvrirPorte } from './commandes/rouvrir-porte.ts'
+import { rouvrirDecision } from './commandes/rouvrir-decision.ts'
 import { proposerScenariosDossier } from './commandes/proposer-scenarios-dossier.ts'
 import { rendreDecision } from './commandes/rendre-decision.ts'
 import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from './commandes/assistant-geste.ts'
@@ -61,6 +62,8 @@ import { retenirInitiative } from './commandes/retention.ts'
 import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
+import { modulerTrimestres, releverConsomme } from './commandes/consomme.ts'
+import { demanderRallonge, retirerRallonge } from './commandes/rallonge.ts'
 import { previsualiserResteAFaire } from './requetes/reste-a-faire.ts'
 import { listerSynthesesCampagnes, lireSyntheseCampagne } from './requetes/synthese-campagnes.ts'
 import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
@@ -76,6 +79,8 @@ import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
+import { lireSuiviConsomme } from './requetes/suivi-consomme.ts'
+import { lireAtterrissageInitiative } from './requetes/atterrissage-initiative.ts'
 import { lireMontantsInitiative, lireTotauxInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
@@ -344,6 +349,8 @@ const composerBase = (deps: DepsApplication) => {
     definirFonctionTransverse: definirFonctionTransverse(deps),
     lireMontantsInitiative: lireMontantsInitiative(deps),
     lireTotauxInitiative: lireTotauxInitiative(deps),
+    lireAtterrissageInitiative: lireAtterrissageInitiative(deps),
+    lireSuiviConsomme: lireSuiviConsomme(deps),
     lireSynthesePortefeuilles: lireSynthesePortefeuilles(deps),
     listerMontantsExercice: listerMontantsExercice(deps),
     definirSousEnveloppes: definirSousEnveloppes(deps),
@@ -360,6 +367,10 @@ const composerBase = (deps: DepsApplication) => {
     definirAnnotationArbitrage: definirAnnotationArbitrage(deps),
     // Reste à faire (UX-E04-F14)
     reviserResteAFaire: reviserResteAFaire(deps),
+    releverConsomme: releverConsomme(deps),
+    modulerTrimestres: modulerTrimestres(deps),
+    demanderRallonge: demanderRallonge(deps),
+    retirerRallonge: retirerRallonge(deps),
     previsualiserResteAFaire: previsualiserResteAFaire(deps),
     // Synthèses de campagne et atterrissage (UX-E04-F13)
     listerSynthesesCampagnes: listerSynthesesCampagnes(deps),
@@ -669,6 +680,7 @@ const composerBase = (deps: DepsApplication) => {
     telechargerDossierPresente: telechargerDossierPresente(deps),
     proposerScenariosDossier: proposerScenariosDossier(deps),
     rouvrirPorte: rouvrirPorte(deps),
+    rouvrirDecision: rouvrirDecision(deps),
     rendreDecision: rendreDecision(deps),
     comprendreOptionDecision: comprendreOptionDecision(deps),
     proposerOptionsDecision: proposerOptionsDecision(deps),

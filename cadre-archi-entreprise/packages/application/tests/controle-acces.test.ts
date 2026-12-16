@@ -40,11 +40,13 @@ import { jeuFictif, lecteurJson, ZIP } from './jeu-donnees-outils.ts'
 import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from '../src/commandes/revues-attendus.ts'
 import { proposerDecisionRevue, rendreDecisionRevue } from '../src/commandes/revues-decision.ts'
 import { rouvrirPorte } from '../src/commandes/rouvrir-porte.ts'
+import { rouvrirDecision } from '../src/commandes/rouvrir-decision.ts'
+import { rattacherDecisionRevue } from '../src/commandes/rattacher-decision-revue.ts'
 import { rendreDecision } from '../src/commandes/rendre-decision.ts'
 import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from '../src/commandes/assistant-geste.ts'
 import { demarrerSeance, reglerPointSeance } from '../src/commandes/seances.ts'
 import { modifierRevue, preparerRevue, retirerRevue } from '../src/commandes/revues-gestion.ts'
-import { definirDocumentDecision, definirOptionsDecision } from '../src/commandes/revues-options.ts'
+import { definirCriteresDecision, definirDocumentDecision, definirOptionsDecision } from '../src/commandes/revues-options.ts'
 import { lireDecisionRevue } from '../src/requetes/decision-revue.ts'
 import { lireRevues } from '../src/requetes/revues-vue.ts'
 import { LecteurArchiveMemoire, RemplacementReferentielMemoire } from '../src/index.ts'
@@ -63,7 +65,7 @@ import { apercuCalendrier, creerExercice, definirCalendrier, definirDemarrage, d
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
 import { lireSyntheseExercice } from '../src/index.ts'
-import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire } from '../src/index.ts'
+import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerRallonge, lireAtterrissageInitiative, lireSuiviConsomme } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
@@ -434,7 +436,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   deciderAdr: async (i, j) =>
     deciderAdr(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte', motif: 'Validé' }),
   rendreDecision: async (i, j) => {
-    const deps = await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide', animateur: 'u' }))
+    const deps = await avec(i, j, objets.adr({ statut: 'soumise', options: [{ id: 'O1', titre: 'Option 1', recommandee: false, effet: null }, { id: 'O2', titre: 'Option 2', recommandee: false, effet: null }], compteurOptions: 2, liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide', animateur: 'u' }))
     const lue = await deps.depot.lire('ADR-001' as never)
     return rendreDecision(deps)({ id: 'ADR-001' as never, revue: REV, optionRetenue: 'aucune', motif: 'Sans suite', empreintes: lue.ok ? { 'ADR-001': empreinteObjet(lue.valeur) } : {} })
   },
@@ -579,6 +581,11 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirOptionsDecision: async (i, j) => definirOptionsDecision(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, options: [{ id: 'O1' as never, titre: 'Demande du projet' }] }),
   definirDocumentDecision: async (i, j) => definirDocumentDecision(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, document: { nature: 'lien', url: 'https://documents.exemple.fr/revue/note.pdf', libelle: 'Note' } }),
   rendreDecisionRevue: async (i, j) => rendreDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE, optionRetenue: 'O1' as never, choix: 'valide' }),
+  definirCriteresDecision: async (i, j) => definirCriteresDecision(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }), Objet.parse({ ...objets.adr(), id: 'DEC-052', typeDecision: 'arbitrage', statut: 'brouillon' })))({ decision: 'DEC-052' as never, criteres: [{ libelle: 'Coût' }] }),
+  rattacherDecisionRevue: async (i, j) => rattacherDecisionRevue(await avec(i, j, iniRevue(i), Objet.parse({ ...decisionRevue(), liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }] })))({ decision: DEC_REVUE, revue: 'INI-001-E2' as never }),
+  rouvrirDecision: async (i, j) => rouvrirDecision(await avec(i, j, Objet.parse({ ...objets.adr(), id: 'DEC-053', typeDecision: 'adr', statut: 'acceptee', optionRetenue: 'O1', dateDecision: '2026-11-25' })))({ decision: 'DEC-053' as never, motif: 'Fait nouveau' }),
+  lireSuiviConsomme: async (i, j) => lireSuiviConsomme({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({}),
+  lireAtterrissageInitiative: async (i, j) => lireAtterrissageInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI }),
   rouvrirPorte: async (i, j) => rouvrirPorte(await avec(i, j, iniTranchee(i), decisionTranchee()))({ decision: DEC_REVUE, motif: 'Fait nouveau' }),
   lireRevues: async (i, j) => lireRevues(await avec(i, j, iniRevue(i)))({ id: INI }),
   lireDecisionRevue: async (i, j) => lireDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE }),
@@ -647,6 +654,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: async (i, j) => lireFicheArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   reviserResteAFaire: async (i, j) => reviserResteAFaire({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, campagneRetenue: 'EXE-2027-A' }))), extensions: ['budget'] })({ id: INI, exercice: EXE, resteAFaire: 100, dureeRestante: 1 }),
+  releverConsomme: async (i, j) => releverConsomme({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, demarrage: '2026-T1' }))), extensions: ['budget'] })({ id: INI, trimestre: '2026-T1', euros: 100 }),
+  modulerTrimestres: async (i, j) => modulerTrimestres({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, demarrage: '2026-T4' }))), extensions: ['budget'] })({ id: INI, trimestres: [{ trimestre: '2026-T4', montant: 100 }] }),
+  demanderRallonge: async (i, j) => demanderRallonge({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, demarrage: '2026-T1', consomme: [{ trimestre: '2026-T1', euros: 900_000, jours: null, source: 'saisie', le: '2026-01-01', par: 'x' }] }))), extensions: ['budget'] })({ id: INI, montant: 100, capex: 100, justification: 'x' }),
+  retirerRallonge: async (i, j) => retirerRallonge({ ...(await avec(i, j, objets.exercice(), objets.initiative({ id: 'INI-001', porteur: i.utilisateur()?.id ?? 'x' }), Objet.parse({ ...objets.adr(), id: 'DEC-051', typeDecision: 'arbitrage', statut: 'soumise', decideur: 'a_designer', corps: 'Rallonge', rallonge: { initiative: 'INI-001', montant: 100, capex: 100, opex: 0, justification: 'x', budget: 1, atterrissage: 2, ecart: 1, demandeLe: '2026-11-29', demandePar: 'x' } }))), extensions: ['budget'] })({ decision: 'DEC-051' as never }),
   lireSyntheseExercice: async (i, j) => lireSyntheseExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   listerSynthesesCampagnes: async (i, j) => listerSynthesesCampagnes({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   lireGrilleCampagne: async (i, j) => lireGrilleCampagne({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'] })({ campagne: 'EXE-2027-A' }),
@@ -837,7 +848,7 @@ describe('contrôle d\'accès dans chaque use case', () => {
         it(`${nom} : accepte le rôle ${role}`, async () => {
           const journal = new JournalAccesMemoire()
           const r = await lancer(IdentiteMemoire.avecRoles('u', role), journal)
-          expect(r.ok).toBe(true)
+          expect(r.ok, JSON.stringify(r)).toBe(true)
           expect(journal.refus_).toHaveLength(0)
         })
       } else {

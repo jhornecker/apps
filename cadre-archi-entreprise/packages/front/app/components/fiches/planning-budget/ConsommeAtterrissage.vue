@@ -1,46 +1,94 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiBudget } from '~/api/budget'
+import type { LectureAtterrissageApi } from '~/api/budget.types'
 import Carte from '~/components/socle/Carte.vue'
-import { prochainNumeroDecision, useConsommeSimule } from '~/composables/useConsommeSimule'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { ecartTrimestre, etatsTrimestres, identifiantDecision, lireMontantK, modulables, prevuEffectif, situation, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
+import { nomAffiche } from '~/utils/personnes'
+import { lireMontantK, modulables, prevuEffectif, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
+import { lireTrimestre } from '~/utils/trimestres'
 import FenetreModulation from './FenetreModulation.vue'
 import FenetreRallonge from './FenetreRallonge.vue'
 
 /**
- * SIMULÉ (maquette UX-E36) : bloc « Consommé et atterrissage » de l'onglet Planning et budget. Le prévu vient du phasage du serveur (en euros) ;
- * le consommé réel se saisit à la main (un relevé remplace l'ancien), l'atterrissage projeté = consommé des trimestres saisis + prévu des autres.
- * Un dépassement n'est jamais absorbé tout seul : deux voies, moduler les trimestres restants (le budget ne change pas) ou demander une rallonge
- * au comité (décision simulée DEC-0xx, accordée ou refusée depuis la maquette). Rien n'est enregistré côté serveur.
+ * Bloc « Consommé et atterrissage » de l'onglet Planning et budget (UX-E36). Tout vient du serveur (`GET /budget/initiatives/:id/landing`) : le prévu, le consommé, l'atterrissage,
+ * l'écart, la rallonge et les gestes permis. Un relevé, une modulation ou une demande de rallonge sont des commandes ; la lecture est refaite après chacune. Un dépassement n'est jamais
+ * absorbé tout seul : moduler les trimestres restants (le budget ne change pas) ou demander une rallonge au comité d'investissement, qui la rend. Le module marche sans exercice budgétaire.
+ * Seul l'aperçu à la frappe des deux fenêtres (modulation, rallonge) est calculé ici, sur ce que le serveur a rendu ; l'enregistrement relit toujours le serveur.
  */
-declare const __MAQUETTE__: boolean | undefined
-/** Les boutons qui jouent le comité n'existent qu'en maquette : jamais dans l'application construite pour de vrai. */
-const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
-const props = withDefaults(defineProps<{ id: string; titre?: string; trimestres: readonly { libelle: string; prevu: number }[]; budget: number; peutModifier: boolean; dernierNumeroDecision?: number }>(), { titre: '', dernierNumeroDecision: 0 })
+const props = defineProps<{ id: string; titre?: string }>()
+const emit = defineEmits<{ change: [] }>()
 const { t, locale } = useI18n()
-const { etat: session } = useSession()
-const auteurCourant = computed(() => session.value.nom ?? t('fiche.planning_budget.consomme.auteur_inconnu'))
-const aujourdhui = (): string => new Date().toISOString().slice(0, 10)
-const dateLue = (iso: string): string => new Date(`${iso}T12:00:00`).toLocaleDateString(locale.value)
+const api = useApiBudget()
+const { envoi, erreur, executer } = useEnvoi()
 const { formaterK, formaterMontantK, ecartK } = useFormatBudget()
+const dateLue = (iso: string): string => new Date(`${iso}T12:00:00`).toLocaleDateString(locale.value)
 const decisionOuverte = ref(false)
-const etat = useConsommeSimule(props.id)
 
-const budgetRetenu = computed(() => props.budget + (etat.rallonge?.statut === 'accordee' ? etat.rallonge.montant : 0))
-const lignes = computed<TrimestreAtterrissage[]>(() => props.trimestres.map((x) => ({ libelle: x.libelle, prevu: x.prevu, module: etat.modules[x.libelle] ?? null, consomme: etat.consommes[x.libelle] ?? null })))
-/** L'écart se lit en k€ entiers, comme tout ce qui s'affiche et se saisit : moins de 500 € d'arrondi n'est ni dépassement ni marge. */
-const sit = computed(() => { const s = situation(lignes.value, budgetRetenu.value); return { ...s, ecart: Math.round(s.ecart / 1_000) * 1_000 } })
-const depasse = computed(() => sit.value.ecart > 0)
+const lecture = ref<LectureAtterrissageApi | null>(null)
+const relire = async (): Promise<void> => {
+  try { lecture.value = await api.lireAtterrissage({ id: props.id }) } catch { lecture.value = null }
+}
+onMounted(relire)
+watch(() => props.id, relire)
+const gestes = computed(() => lecture.value?.gestes)
+const peut = (g: 'relever' | 'moduler' | 'demanderRallonge' | 'retirerRallonge'): boolean => gestes.value?.[g].permis === true
+
+const libelleTrimestre = (q: string): string => {
+  const l = lireTrimestre(q)
+  return l === undefined ? q : t('budget.trimestre', { rang: l.rang, annee: l.annee })
+}
+/** Code du trimestre (`2027-T1`) par libellé : les fenêtres se parlent en libellés, le serveur en codes. */
+const codes = computed(() => Object.fromEntries((lecture.value?.trimestres ?? []).map((x) => [libelleTrimestre(x.trimestre), x.trimestre])))
+const lignes = computed<TrimestreAtterrissage[]>(() => (lecture.value?.trimestres ?? []).map((x) => ({ libelle: libelleTrimestre(x.trimestre), prevu: x.prevu, module: x.module, consomme: x.consomme })))
+// --- « Étaler » : une proposition du serveur (jamais écrite), éventuellement jusqu'à un autre trimestre que la fin prévue ---
+const jusqua = ref('')
+const lectureEtaler = ref<LectureAtterrissageApi | null>(null)
+const choisirJusqua = async (code: string): Promise<void> => {
+  jusqua.value = code
+  lectureEtaler.value = null
+  if (code === '') return
+  try { lectureEtaler.value = await api.lireAtterrissage({ id: props.id, etalerJusqua: code }) } catch { lectureEtaler.value = null }
+}
+const proposition = computed(() => (lectureEtaler.value ?? lecture.value)?.etaler ?? null)
+/** Lignes de la fenêtre : celles du serveur, plus les trimestres au-delà de la fin prévue que la proposition utilise (durée allongée). */
+const lignesFenetre = computed<TrimestreAtterrissage[]>(() => {
+  const connus = new Set(lignes.value.map((x) => x.libelle))
+  const en_plus = Object.keys(proposition.value?.proposition ?? {}).map((c) => ({ libelle: libelleTrimestre(c), prevu: 0, module: null, consomme: null })).filter((x) => !connus.has(x.libelle))
+  return [...lignes.value, ...en_plus]
+})
+const codesFenetre = computed(() => ({ ...Object.fromEntries(Object.keys(proposition.value?.proposition ?? {}).map((c) => [libelleTrimestre(c), c])), ...codes.value }))
+const propositionLibelles = computed<Record<string, number> | null>(() => (proposition.value === null ? null : Object.fromEntries(Object.entries(proposition.value.proposition).map(([c, v]) => [libelleTrimestre(c), v]))))
+const optionsJusqua = computed(() => (lecture.value?.jusquaPossibles ?? []).map((c) => ({ code: c, libelle: libelleTrimestre(c) })))
+
+/** Tout vient du serveur, tel quel : le front n'arrondit ni ne recalcule (l'affichage seul est en k€). */
+const sit = computed(() => {
+  const l = lecture.value
+  return { budget: l?.budget ?? 0, consomme: l?.consomme ?? 0, atterrissage: l?.atterrissage ?? 0, ecart: l?.ecart ?? 0, releves: l?.releves ?? 0 }
+})
+const budgetRetenu = computed(() => sit.value.budget)
+const etat = computed(() => ({ dernierReleve: lecture.value?.dernierReleve == null ? null : { libelle: libelleTrimestre(lecture.value.dernierReleve.trimestre), montant: lecture.value.dernierReleve.euros, date: lecture.value.dernierReleve.le, auteur: nomAffiche(lecture.value.noms, lecture.value.dernierReleve.par) } }))
+/** Rallonge de la décision du comité : « soumise » ou « brouillon » = en attente ; accordée = déjà dans le budget ; sinon refusée. */
+const rallonge = computed(() => {
+  const r = lecture.value?.rallonge
+  if (r == null) return null
+  const statut = r.statut === 'soumise' || r.statut === 'brouillon' ? 'attente' : r.statut === 'acceptee' ? 'accordee' : 'refusee'
+  return { montant: r.montant, justification: r.justification, statut, decision: r.decision, auteur: nomAffiche(lecture.value?.noms, r.demandePar), date: r.demandeLe, budgetSiAccordee: r.budgetSiAccordee, ecartSiAccordee: r.ecartSiAccordee } as const
+})
+const depasse = computed(() => lecture.value?.enDepassement === true)
+/** Écart d'un trimestre tel que le serveur le rend (nul sans relevé). */
+const ecartServi = (l: TrimestreAtterrissage): number | null => lecture.value?.trimestres[lignes.value.indexOf(l)]?.ecart ?? null
 const restants = computed(() => modulables(lignes.value))
-const rallonge = computed(() => etat.rallonge)
 const voies = computed(() => depasse.value && (rallonge.value === null || rallonge.value.statut === 'refusee'))
-const premierDepassement = computed(() => lignes.value.find((l) => (ecartTrimestre(l) ?? 0) > 0))
-const etats = computed(() => etatsTrimestres(lignes.value))
-const totalPrevu = computed(() => lignes.value.reduce((s, l) => s + prevuEffectif(l), 0))
-const restantProjete = computed(() => sit.value.atterrissage - sit.value.consomme)
-const nouveauBudget = computed(() => (rallonge.value === null ? budgetRetenu.value : budgetRetenu.value + rallonge.value.montant))
-const unSeul = computed(() => lignes.value.filter((l) => (ecartTrimestre(l) ?? 0) > 0).length === 1)
+const premierDepassement = computed(() => lignes.value.find((l) => (ecartServi(l) ?? 0) > 0))
+const etats = computed(() => (lecture.value?.trimestres ?? []).map((x) => x.etat))
+const totalPrevu = computed(() => lecture.value?.totalPrevu ?? 0)
+const restantProjete = computed(() => lecture.value?.restantProjete ?? 0)
+const nouveauBudget = computed(() => rallonge.value?.budgetSiAccordee ?? budgetRetenu.value)
+const unSeul = computed(() => lignes.value.filter((l) => (ecartServi(l) ?? 0) > 0).length === 1)
 
 // --- Saisie du consommé (relevé) ---
 const enSaisie = ref(false)
@@ -52,46 +100,73 @@ const ouvrirSaisie = (): void => {
 }
 const nombre = lireMontantK
 const invalide = computed(() => enSaisie.value && Object.values(brouillon.value).some((s) => nombre(s) === 'invalide'))
-/** Écart d'un trimestre pendant la saisie : calculé à la frappe, sans attendre l'enregistrement. */
+/** Écart d'un trimestre pendant la saisie : aperçu à la frappe, le serveur fait foi à l'enregistrement. */
 const ecartSaisie = (l: TrimestreAtterrissage): number | null => {
   const v = nombre(brouillon.value[l.libelle])
   return typeof v === 'number' ? v - prevuEffectif(l) : null
 }
-const enregistrer = (): void => {
+/** Chaque commande reprend l'empreinte de l'initiative **lue avec l'atterrissage** : une modification faite entre-temps par quelqu'un d'autre est refusée (conflit), jamais écrasée.
+ * Entre deux commandes d'un même enregistrement, la lecture est refaite pour reprendre l'empreinte que la première a changée. */
+const empreinte = async (): Promise<string> => {
+  if (lecture.value === null) throw new Error('atterrissage_non_lu')
+  return lecture.value.empreinte
+}
+const apres = async (): Promise<void> => { await relire(); emit('change') }
+const enregistrer = async (): Promise<void> => {
   if (invalide.value) return
-  let dernier: { libelle: string; montant: number } | null = null
-  for (const l of lignes.value) {
-    const v = nombre(brouillon.value[l.libelle])
-    if (typeof v === 'number') {
-      if (v !== l.consomme) dernier = { libelle: l.libelle, montant: v }
-      etat.consommes[l.libelle] = v
-    } else Reflect.deleteProperty(etat.consommes, l.libelle)
-  }
-  if (dernier !== null) etat.dernierReleve = { ...dernier, date: aujourdhui(), auteur: auteurCourant.value }
-  enSaisie.value = false
+  const ok = await executer(async () => {
+    for (const l of lignes.value) {
+      const v = nombre(brouillon.value[l.libelle])
+      const euros = typeof v === 'number' ? v : null
+      // Comparé au k€ affiché : un relevé à 40 400 € que l'on ne touche pas n'est pas réécrit à 40 000 €.
+      if (euros === l.consomme || (euros !== null && l.consomme !== null && Math.round(euros / 1_000) === Math.round(l.consomme / 1_000))) continue
+      await api.releverConsomme({ id: props.id, empreinte: await empreinte(), trimestre: codes.value[l.libelle] ?? l.libelle, euros })
+      await relire()
+    }
+  })
+  await apres()
+  if (ok) enSaisie.value = false
 }
 
 // --- Fenêtres ---
 const fenetre = ref<'modulation' | 'rallonge' | null>(null)
-const moduler = (nouveaux: Record<string, number>): void => { for (const [lib, v] of Object.entries(nouveaux)) etat.modules[lib] = v }
-const demander = (s: { montant: number; justification: string; ventilation: { capex: number; opex: number } }): void => {
-  etat.rallonge = { ...s, statut: 'attente', decision: identifiantDecision(prochainNumeroDecision(props.dernierNumeroDecision)), auteur: auteurCourant.value, date: aujourdhui() }
-  decisionOuverte.value = false
+const moduler = async (nouveaux: Record<string, number>): Promise<void> => {
+  // Seuls les trimestres réellement changés (au k€ affiché) partent : un simple « Valider » ne fige rien à une valeur arrondie.
+  const changes = Object.entries(nouveaux).filter(([lib, montant]) => {
+    const l = lignes.value.find((x) => x.libelle === lib)
+    return l === undefined || Math.round(montant / 1_000) !== Math.round(prevuEffectif(l) / 1_000)
+  })
+  if (changes.length === 0) return
+  await executer(async () => {
+    await api.modulerTrimestres({ id: props.id, empreinte: await empreinte(), trimestres: changes.map(([lib, montant]) => ({ trimestre: codesFenetre.value[lib] ?? lib, montant })) })
+  })
+  await apres()
 }
-const repondre = (statut: 'accordee' | 'refusee'): void => { if (etat.rallonge !== null) etat.rallonge = { ...etat.rallonge, statut } }
-const retirer = (): void => { etat.rallonge = null }
+const demander = async (s: { montant: number; justification: string; ventilation: { capex: number; opex: number } }): Promise<void> => {
+  await executer(async () => {
+    await api.demanderRallonge({ id: props.id, empreinte: await empreinte(), montant: s.montant, capex: s.ventilation.capex, justification: s.justification, decideur: null })
+  })
+  decisionOuverte.value = false
+  await apres()
+}
+const retirer = async (): Promise<void> => {
+  const r = rallonge.value
+  if (r === null) return
+  await executer(async () => { await api.retirerRallonge({ decision: r.decision }) })
+  await apres()
+}
 const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 </script>
 
 <template>
   <Carte
+    v-if="lecture !== null"
     :titre="t('fiche.planning_budget.consomme.titre')"
     data-testid="consomme-atterrissage"
   >
     <template #action>
-      <span class="etiquette">{{ t('fiche.planning_budget.consomme.etiquette_simule') }}</span>
       <button
-        v-if="peutModifier && !enSaisie"
+        v-if="peut('relever') && !enSaisie"
         type="button"
         class="bouton"
         data-testid="saisir-releve"
@@ -100,6 +175,10 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
         {{ t('fiche.planning_budget.consomme.saisir') }}
       </button>
     </template>
+    <MessageErreur
+      :message="erreur"
+      classe="alerte"
+    />
     <p class="aide">
       {{ t('fiche.planning_budget.consomme.aide') }}
     </p>
@@ -143,7 +222,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
       role="status"
       data-testid="bandeau-depassement"
     >
-      <strong>{{ unSeul && premierDepassement ? t('fiche.planning_budget.consomme.alerte_titre', { trimestre: premierDepassement.libelle, consomme: formaterMontantK(premierDepassement.consomme ?? 0), prevu: formaterMontantK(prevuEffectif(premierDepassement)), ecart: formaterMontantK(ecartTrimestre(premierDepassement) ?? 0) }) : t('fiche.planning_budget.consomme.alerte_titre_multi', { atterrissage: formaterMontantK(sit.atterrissage), budget: formaterMontantK(budgetRetenu), ecart: formaterMontantK(sit.ecart) }) }}</strong>
+      <strong>{{ unSeul && premierDepassement ? t('fiche.planning_budget.consomme.alerte_titre', { trimestre: premierDepassement.libelle, consomme: formaterMontantK(premierDepassement.consomme ?? 0), prevu: formaterMontantK(prevuEffectif(premierDepassement)), ecart: formaterMontantK(ecartServi(premierDepassement) ?? 0) }) : t('fiche.planning_budget.consomme.alerte_titre_multi', { atterrissage: formaterMontantK(sit.atterrissage), budget: formaterMontantK(budgetRetenu), ecart: formaterMontantK(sit.ecart) }) }}</strong>
       <p>{{ t('fiche.planning_budget.consomme.alerte_texte', { atterrissage: formaterMontantK(sit.atterrissage), budget: formaterMontantK(budgetRetenu) }) }}</p>
       <div class="voies">
         <div class="voie">
@@ -152,7 +231,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
           <button
             type="button"
             class="bouton principal"
-            :disabled="!peutModifier || restants.length === 0"
+            :disabled="!peut('moduler') || restants.length === 0"
             data-testid="ouvrir-modulation"
             @click="fenetre = 'modulation'"
           >
@@ -165,7 +244,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
           <button
             type="button"
             class="bouton"
-            :disabled="!peutModifier"
+            :disabled="!peut('demanderRallonge')"
             data-testid="ouvrir-rallonge"
             @click="fenetre = 'rallonge'"
           >
@@ -198,7 +277,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
       </p>
       <div class="actions">
         <button
-          v-if="peutModifier && depasse && restants.length > 0"
+          v-if="peut('moduler') && depasse && restants.length > 0"
           type="button"
           class="bouton"
           @click="fenetre = 'modulation'"
@@ -215,34 +294,13 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
           {{ t(decisionOuverte ? 'fiche.planning_budget.consomme.decision_fermer' : 'fiche.planning_budget.consomme.ouvrir_decision') }}
         </button>
         <button
-          v-if="peutModifier"
+          v-if="peut('retirerRallonge')"
           type="button"
           class="bouton"
+          :disabled="envoi"
           @click="retirer"
         >
           {{ t('fiche.planning_budget.consomme.retirer') }}
-        </button>
-        <span
-          v-if="enMaquette"
-          class="simule"
-        >{{ t('fiche.planning_budget.consomme.simule_comite') }}</span>
-        <button
-          v-if="enMaquette"
-          type="button"
-          class="bouton"
-          data-testid="accorder"
-          @click="repondre('accordee')"
-        >
-          {{ t('fiche.planning_budget.consomme.simule_accorder') }}
-        </button>
-        <button
-          v-if="enMaquette"
-          type="button"
-          class="bouton"
-          data-testid="refuser"
-          @click="repondre('refusee')"
-        >
-          {{ t('fiche.planning_budget.consomme.simule_refuser') }}
         </button>
       </div>
     </div>
@@ -253,7 +311,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
     >
       <div class="carte-issue carte-issue--accorde">
         <strong>{{ t('fiche.planning_budget.consomme.carte_accorde') }}</strong>
-        <p>{{ t('fiche.planning_budget.consomme.carte_accorde_texte', { nouveau: formaterMontantK(nouveauBudget), atterrissage: formaterMontantK(sit.atterrissage), ecart: ecartK(sit.atterrissage - nouveauBudget), montant: formaterMontantK(rallonge.montant) }) }}</p>
+        <p>{{ t('fiche.planning_budget.consomme.carte_accorde_texte', { nouveau: formaterMontantK(nouveauBudget), atterrissage: formaterMontantK(sit.atterrissage), ecart: ecartK(rallonge.ecartSiAccordee), montant: formaterMontantK(rallonge.montant) }) }}</p>
       </div>
       <div class="carte-issue carte-issue--refuse">
         <strong>{{ t('fiche.planning_budget.consomme.carte_refuse') }}</strong>
@@ -332,9 +390,9 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
           </td>
           <td
             v-else
-            :class="{ rouge: (ecartTrimestre(l) ?? 0) > 0 }"
+            :class="{ rouge: (ecartServi(l) ?? 0) > 0 }"
           >
-            {{ ecartTrimestre(l) === null ? '—' : ecartK(ecartTrimestre(l)) }}
+            {{ ecartServi(l) === null ? '—' : ecartK(ecartServi(l)) }}
           </td>
         </tr>
       </tbody>
@@ -388,7 +446,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
       <button
         type="button"
         class="bouton principal"
-        :disabled="invalide"
+        :disabled="invalide || envoi"
         data-testid="enregistrer-releve"
         @click="enregistrer"
       >
@@ -398,16 +456,21 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 
     <FenetreModulation
       v-if="fenetre === 'modulation'"
-      :trimestres="lignes"
+      :trimestres="lignesFenetre"
+      :proposition="propositionLibelles"
+      :non-absorbe="proposition?.nonAbsorbe ?? 0"
+      :options-jusqua="optionsJusqua"
+      :jusqua="jusqua"
       :budget="budgetRetenu"
       :ecart-initial="Math.max(0, sit.ecart)"
+      @jusqua="choisirJusqua"
       @valider="moduler"
-      @ferme="fenetre = null"
+      @ferme="fenetre = null; choisirJusqua('')"
     />
     <FenetreRallonge
       v-if="fenetre === 'rallonge'"
       :initiative="id"
-      :titre="titre"
+      :titre="titre ?? ''"
       :peut-moduler="restants.length > 0"
       :budget="budgetRetenu"
       :ecart="Math.max(0, sit.ecart)"
@@ -421,7 +484,6 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 
 <style scoped>
 .aide { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.9rem; }
-.etiquette { font-size: 0.75rem; color: var(--texte-secondaire); border: 1px dashed var(--bordure-controle); border-radius: var(--rayon-petit); padding: 0.1rem 0.45rem; margin-right: 0.5rem; }
 .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); border: 1px solid var(--bordure); border-radius: var(--rayon); margin-bottom: 0.9rem; }
 .tuile { display: grid; gap: 0.1rem; padding: 0.7rem 0.9rem; border-right: 1px solid var(--bordure); }
 .tuile:last-child { border-right: 0; }
@@ -438,7 +500,6 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 .voie { padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 0.3rem; align-content: start; }
 .voie p { margin: 0 0 0.4rem; color: var(--texte-secondaire); font-size: 0.9rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
-.simule { color: var(--texte-secondaire); font-size: 0.85rem; margin-left: auto; }
 .trim { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .trim th, .trim td { padding: 0.5rem 0.7rem; text-align: right; border-bottom: 1px solid var(--bordure); }
 .trim th:first-child { text-align: left; font-weight: 600; }

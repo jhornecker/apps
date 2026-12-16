@@ -1,5 +1,5 @@
 import {
-  CheminPieceJointe, DecisionId, EffetOption, OrigineOption, decisionFigee, definirDocument, definirOptions, DemandeOption, err, ok, OptionId, refusBudgetRevue, refusOptionsRevue, UrlHttps,
+  CheminPieceJointe, criteresSansOptionsRetirees, definirCriteres, DecisionId, EffetOption, OrigineOption, decisionFigee, definirDocument, definirOptions, DemandeOption, err, ok, OptionId, refusBudgetRevue, refusOptionsRevue, UrlHttps,
   type Decision, type Initiative, type Lien, type Result, type RevueEngagement, type SaisieOption,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -81,6 +81,9 @@ export const definirOptionsDecision =
     if (!lu.success) return err(invalide(lu.error))
     const e = lu.data
     return surDecision(deps, 'definirOptionsDecision', e.decision, async (decision, revue, auteur) => {
+      // La rallonge ne passe que par sa demande formelle (`demanderRallonge`) : ses options sont figées et nul autre arbitrage ne porte l'effet « rallonge ».
+      if (decision.rallonge !== null) return err(validation('options', 'options_de_rallonge_figees'))
+      if (e.options.some((o) => o.effet?.code === 'rallonge')) return err(validation('options.effet', 'effet_rallonge_reserve'))
       const saisies: SaisieOption[] = e.options.map((o) => ({ ...o }))
       const definies = definirOptions(decision, saisies)
       if (!definies.ok) return definies
@@ -101,7 +104,7 @@ export const definirOptionsDecision =
           if (ajustement !== null) return err(ajustement)
         }
       }
-      const ecrit = await enregistrer(deps, { ...decision, options, compteurOptions }, auteur, noteAction('definirOptionsDecision'))
+      const ecrit = await enregistrer(deps, { ...decision, options, compteurOptions, criteres: criteresSansOptionsRetirees(decision.criteres, options) }, auteur, noteAction('definirOptionsDecision'))
       return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
     })
   }
@@ -127,6 +130,27 @@ export const definirDocumentDecision =
         document = defini.valeur
       }
       const ecrit = await enregistrer(deps, { ...decision, document }, auteur, noteAction('definirDocumentDecision'))
+      return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
+    })
+  }
+
+export const EntreeDefinirCriteresDecision = z.strictObject({
+  decision: DecisionId,
+  criteres: z.array(z.strictObject({ id: z.string().regex(/^C\d{1,3}$/).optional(), libelle: Texte(80), valeurs: z.record(OptionId, Texte(200)).optional(), origine: z.enum(['personne', 'assistant', 'document']).optional() })).max(12),
+})
+export type EntreeDefinirCriteresDecision = z.input<typeof EntreeDefinirCriteresDecision>
+
+/** Remplace la liste entière des critères libres d'un ADR ou d'un arbitrage (UX-E36 § 4.7) : mêmes droits que les options ; refusé une fois la décision rendue. */
+export const definirCriteresDecision =
+  (deps: DepsRevues) =>
+  async (entree: EntreeDefinirCriteresDecision): Promise<Result<Decision, ErreurCommande>> => {
+    const lu = EntreeDefinirCriteresDecision.safeParse(entree)
+    if (!lu.success) return err(invalide(lu.error))
+    const e = lu.data
+    return surDecision(deps, 'definirCriteresDecision', e.decision, async (decision, _revue, auteur) => {
+      const definis = definirCriteres(decision, e.criteres)
+      if (!definis.ok) return definis
+      const ecrit = await enregistrer(deps, { ...decision, ...definis.valeur }, auteur, noteAction('definirCriteresDecision'))
       return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
     })
   }

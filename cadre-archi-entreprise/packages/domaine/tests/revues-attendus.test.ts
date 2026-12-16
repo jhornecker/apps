@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attendusDeriveRevue, attendusEvalues, forcageApplicable, forcerAttendu, refusDeclaration, scoreRevue, type ContexteAttendus, type DateIso } from '../src/index.ts'
+import { attendusDeriveRevue, attenduDerive, attendusEvalues, forcageApplicable, forcerAttendu, refusDeclaration, scoreRevue, type ContexteAttendus, type DateIso } from '../src/index.ts'
 import { initiativeRevues, revue, revueTranchee } from './fixtures/revues.ts'
 
 const CTX: ContexteAttendus = { aujourdhui: '2027-05-10' as DateIso, budgetActif: true }
@@ -32,6 +32,12 @@ describe('attendus dérivés d\'une porte B', () => {
   it('charge_transverse suit le coût saisi', () => {
     expect(attendusDeriveRevue(initiativeRevues(), revue({ type: 'b' }), CTX).charge_transverse).toBe('fourni')
     expect(attendusDeriveRevue(initiativeRevues({ sousEnveloppes: [] }), revue({ type: 'b' }), CTX).charge_transverse).toBe('non_demarre')
+  })
+  it('conformite (porte B, UX-E36) : coché dès que le lien du formulaire existe, dérivé donc non déclarable', () => {
+    expect(attendusDeriveRevue(initiativeRevues({ documentsGouvernance: { conformite: LIEN } }), revue({ type: 'b' }), CTX)).toMatchObject({ conformite: 'fourni' })
+    expect(attendusDeriveRevue(initiativeRevues(), revue({ type: 'b' }), CTX)).toMatchObject({ conformite: 'non_demarre' })
+    expect(attendusDeriveRevue(initiativeRevues({ documentsGouvernance: { conformite: LIEN } }), revue({ type: 'a' }), CTX)).not.toHaveProperty('conformite')
+    expect(attenduDerive('b', 'conformite')).toBe(true)
   })
   it('hld, analyse_secu et cadrage : cochés dès que le lien existe, sans attendre l\'avis', () => {
     const doc = { hld: LIEN, securite: LIEN, cadrage: LIEN }

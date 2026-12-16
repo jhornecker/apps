@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import IconeEtaler from '~/components/socle/IconeEtaler.vue'
@@ -7,16 +7,25 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import { lireMontantK, prevuEffectif, type TrimestreAtterrissage } from '~/utils/fiches/atterrissage'
 
 /**
- * SIMULÉ (maquette UX-E36) : moduler les trimestres restants pour rattraper un dépassement projeté. Le budget de l'année ne change pas ;
+ * UX-E36 : moduler les trimestres restants pour rattraper un dépassement projeté. Le budget de l'année ne change pas ;
  * un trimestre avec relevé est figé. L'atterrissage se recalcule à la frappe, en k€ ; le message passe du rouge au vert quand l'écart est nul.
  */
-const props = defineProps<{ trimestres: readonly TrimestreAtterrissage[]; budget: number; ecartInitial: number }>()
-const emit = defineEmits<{ valider: [nouveaux: Record<string, number>]; ferme: [] }>()
+const props = defineProps<{
+  trimestres: readonly TrimestreAtterrissage[]; budget: number; ecartInitial: number
+  /** Proposition « Étaler » du serveur (libellé → euros), modifiable avant l'envoi ; `nonAbsorbe` : ce qu'elle ne peut pas retirer sans passer sous zéro. */
+  proposition: Readonly<Record<string, number>> | null; nonAbsorbe: number
+  /** Derniers trimestres possibles de l'étalement, servis par le serveur ; `jusqua` : celui choisi (vide : la durée prévue). */
+  optionsJusqua: readonly { code: string; libelle: string }[]; jusqua: string
+}>()
+const emit = defineEmits<{ valider: [nouveaux: Record<string, number>]; ferme: []; jusqua: [code: string] }>()
 const { t } = useI18n()
 const { formaterK, formaterMontantK, ecartK } = useFormatBudget()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const k = (euros: number): string => String(Math.round(euros / 1_000))
 const saisie = ref<Record<string, string>>(Object.fromEntries(props.trimestres.filter((x) => x.consomme === null).map((x) => [x.libelle, k(prevuEffectif(x))])))
+watch(() => props.trimestres, (liste) => {
+  for (const x of liste) if (x.consomme === null && saisie.value[x.libelle] === undefined) saisie.value[x.libelle] = k(prevuEffectif(x))
+})
 const nombre = (s: string | undefined): number | null => {
   const v = lireMontantK(s)
   return typeof v === 'number' ? v : null
@@ -36,12 +45,11 @@ const ecartKe = computed(() => consommeK.value + restantK.value - budgetK.value)
 const ecart = computed(() => ecartKe.value * 1_000)
 const atterrissage = computed(() => (consommeK.value + restantK.value) * 1_000)
 const etat = computed<'rattrape' | 'encore' | 'marge'>(() => (ecart.value === 0 ? 'rattrape' : ecart.value > 0 ? 'encore' : 'marge'))
-/** Étale l'écart à parts égales sur les trimestres restants : +15 sur 3 trimestres, −5 chacun ; une sous-consommation joue dans l'autre sens. Le résultat reste modifiable. */
+/** « Étaler » : reprend la proposition du serveur dans les champs, qui restent modifiables. Rien n'est calculé ici. */
 const etaler = (): void => {
-  const libelles = Object.keys(saisie.value)
-  if (libelles.length === 0) return
-  const part = ecartKe.value / libelles.length
-  saisie.value = Object.fromEntries(libelles.map((lib) => [lib, String(Number(((nombre(saisie.value[lib]) ?? 0) / 1_000 - part).toFixed(2)))]))
+  const p = props.proposition
+  if (p === null) return
+  saisie.value = Object.fromEntries(props.trimestres.filter((x) => x.consomme === null).map((x) => [x.libelle, k(p[x.libelle] ?? prevuEffectif(x))]))
 }
 const valider = (): void => {
   if (invalide.value) return
@@ -151,6 +159,13 @@ const valider = (): void => {
       {{ legende }}
     </p>
     <p
+      v-if="nonAbsorbe > 0"
+      class="rouge"
+      data-testid="modulation-non-absorbe"
+    >
+      {{ t('fiche.planning_budget.consomme.mod_non_absorbe', { montant: formaterMontantK(nonAbsorbe) }) }}
+    </p>
+    <p
       v-if="invalide"
       role="alert"
       class="rouge"
@@ -169,9 +184,25 @@ const valider = (): void => {
       <span>{{ t(`fiche.planning_budget.consomme.mod_${etat}_texte`) }}</span>
     </div>
     <template #pied>
+      <label class="jusqua">
+        {{ t('fiche.planning_budget.consomme.mod_jusqua') }}
+        <select
+          :value="jusqua"
+          data-testid="modulation-jusqua"
+          @change="emit('jusqua', ($event.target as HTMLSelectElement).value)"
+        >
+          <option value="">{{ t('fiche.planning_budget.consomme.mod_jusqua_prevue') }}</option>
+          <option
+            v-for="o in optionsJusqua"
+            :key="o.code"
+            :value="o.code"
+          >{{ o.libelle }}</option>
+        </select>
+      </label>
       <button
         type="button"
         class="bouton egal"
+        :disabled="proposition === null"
         data-testid="modulation-etaler"
         @click="etaler"
       >
@@ -215,4 +246,5 @@ const valider = (): void => {
 .barre i { display: block; height: 100%; background: var(--couleur-accent); }
 .barre i.barre--consomme { background: var(--statut-ecart); }
 .legende { margin: 0.3rem 0 0; color: var(--texte-secondaire); font-size: 0.85rem; }
+.jusqua { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
 </style>

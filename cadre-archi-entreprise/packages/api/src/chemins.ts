@@ -97,6 +97,10 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   acterAjustement: P('/budget/initiatives/:id/record-adjustment'),
   definirAnnotationArbitrage: M('/budget/initiatives/:id/arbitration-note'),
   reviserResteAFaire: P('/budget/initiatives/:id/revise-remaining-work'),
+  releverConsomme: P('/budget/initiatives/:id/record-actuals'),
+  modulerTrimestres: P('/budget/initiatives/:id/modulate-quarters'),
+  demanderRallonge: P('/budget/initiatives/:id/request-extension'),
+  retirerRallonge: P('/decisions/:decision/withdraw-extension'),
   definirStatutBudget: M('/budget/initiatives/:id/status'),
   definirTransversesInitiative: M('/budget/initiatives/:id/cross-cutting'),
 
@@ -302,9 +306,12 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   proposerDecisionRevue: P('/initiatives/:id/reviews/:revue/propose-decision'),
   preparerDossierRevue: P('/initiatives/:id/reviews/:revue/prepare-file'),
   definirOptionsDecision: M('/decisions/committee/:decision/options'),
+  definirCriteresDecision: M('/decisions/committee/:decision/criteria'),
+  rattacherDecisionRevue: M('/decisions/committee/:decision/attach-review'),
   definirDocumentDecision: M('/decisions/committee/:decision/document'),
   rendreDecisionRevue: P('/decisions/committee/:decision/render'),
   rouvrirPorte: P('/decisions/committee/:decision/reopen'),
+  rouvrirDecision: P('/decisions/committee/:decision/reopen-decision'),
 }
 
 /** Ancien chemin d'une commande. */

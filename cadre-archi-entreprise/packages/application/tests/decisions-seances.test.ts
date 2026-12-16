@@ -41,7 +41,7 @@ describe('RedigerBrouillonDecision', () => {
 describe('SoumettreDecision', () => {
   it('passe brouillon → proposé si le texte existe', async () => {
     const m = monde()
-    await m.poser(objets.adr({ corps: '## Contexte' }))
+    await m.poser(objets.adr({ options: [{ id: 'O1', titre: 'Option 1', recommandee: false, effet: null }, { id: 'O2', titre: 'Option 2', recommandee: false, effet: null }], compteurOptions: 2, corps: '## Contexte' }))
     const r = await soumettreDecision(m.deps)({ id: ADR })
     expect(r.ok && r.valeur.statut).toBe('soumise')
     expect(await soumettreDecision(m.deps)({ id: ADR })).toMatchObject({ ok: true }) // déjà proposé : transition identique tolérée
@@ -298,6 +298,7 @@ describe('parcours complet', () => {
     const adr = await redigerBrouillonDecision(m.deps)({ titre: 'SaaS', decideur: 'DSI', corps: 'Contexte', initiative: { id: INI, bloquant: true, requisAvant: 'fin_instruction' } })
     expect(adr.ok).toBe(true)
     const ADR = adr.ok ? adr.valeur.id : ('' as DecisionId)
+    await (await import('../src/commandes/revues-options.ts')).definirOptionsDecision(m.deps as never)({ decision: ADR, options: [{ titre: 'Option 1' }, { titre: 'Option 2' }] })
     await soumettreDecision(m.deps)({ id: ADR })
     const revue = await planifierRevue(m.deps)({ organe: 'design_authority', date: '2026-12-03', dureeMin: 60 })
     const rev = revue.ok ? revue.valeur.id : ('' as InstanceId)
@@ -359,7 +360,7 @@ describe('Revues : audit', () => {
   it('l\'ancienneté d\'un ADR proposé ne repart pas à zéro après un commentaire ; les ADR reportés deux fois passent devant', async () => {
     const m = monde(['architecte'])
     await m.poser(objets.revue(), objets.revue({ id: 'REV-2026-10', statut: 'close' }), objets.revue({ id: 'REV-2026-11', statut: 'close' }))
-    await m.poser(objets.adr({ id: 'ADR-001', statut: 'brouillon', corps: 'x' }))
+    await m.poser(objets.adr({ id: 'ADR-001', statut: 'brouillon', options: [{ id: 'O1', titre: 'Option 1', recommandee: false, effet: null }, { id: 'O2', titre: 'Option 2', recommandee: false, effet: null }], compteurOptions: 2, corps: 'x' }))
     await soumettreDecision(m.deps)({ id: ADR })
     m.horloge.avancer(10 * 86_400)
     await ajouterCommentaire(m.deps)({ id: ADR, texte: 'remarque' })

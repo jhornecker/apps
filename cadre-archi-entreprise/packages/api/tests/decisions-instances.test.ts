@@ -42,6 +42,7 @@ describe('registre des décisions et instances (API)', () => {
     const decision = await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', portefeuille: 'digital', titre: 'Arbitrer', decideur: 'DSI', corps: 'Contexte' })
     expect(decision.statusCode).toBe(200)
     expect(decision.json()).toMatchObject({ id: 'DEC-001', typeDecision: 'arbitrage', statut: 'brouillon' })
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     const soumise = await post('soumettreDecision', { id: 'DEC-001' })
     expect(soumise.json()).toMatchObject({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'INS-01' }] })
     const agenda = await get('/agenda?typeInstance=comite_portefeuille', 'lecteur')
@@ -55,6 +56,7 @@ describe('registre des décisions et instances (API)', () => {
     await post('planifierRevue', { typeInstance: 'comite_portefeuille', portefeuille: 'digital', date: '2026-12-10', dureeMin: 60 })
     await post('planifierRevue', { typeInstance: 'comite_dsi', date: '2027-02-10', dureeMin: 60 })
     await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', portefeuille: 'digital', titre: 'Arbitrer', decideur: 'DSI', corps: 'Contexte' })
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     await post('soumettreDecision', { id: 'DEC-001' })
     const r = await get('/agenda/echeances', 'lecteur')
     expect(r.statusCode).toBe(200)
@@ -68,6 +70,7 @@ describe('registre des décisions et instances (API)', () => {
   it('une décision soumise sans séance prévue : succès et alerte, jamais de refus', async () => {
     const { post, get } = await demarrer()
     await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', titre: 'Classer', decideur: 'DSI', corps: 'x' })
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     expect((await post('soumettreDecision', { id: 'DEC-001' })).statusCode).toBe(200)
     expect((await get('/decisions/DEC-001/alertes')).json()).toEqual({ alertes: ['aucune_seance_prevue'] })
   })

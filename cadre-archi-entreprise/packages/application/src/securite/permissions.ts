@@ -173,6 +173,12 @@ export const PERMISSIONS = {
   // Reste à faire (UX-E04-F14, V14-10) : tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case) ; l'aperçu est une lecture.
   // Synthèses de campagne et atterrissage (UX-E04-F13) : lectures ouvertes.
   reviserResteAFaire: SAUF_LECTEUR,
+  lireAtterrissageInitiative: TOUS,
+  lireSuiviConsomme: TOUS,
+  releverConsomme: SAUF_LECTEUR,
+  modulerTrimestres: SAUF_LECTEUR,
+  demanderRallonge: SAUF_LECTEUR,
+  retirerRallonge: SAUF_LECTEUR,
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
   lireSyntheseExercice: TOUS,
@@ -247,6 +253,9 @@ export const PERMISSIONS = {
   demanderAvisArchitectureRevue: ARCHITECTE_PORTEUR,
   proposerDecisionRevue: ARCHITECTE,
   definirOptionsDecision: ARCHITECTE_PORTEUR,
+  definirCriteresDecision: ARCHITECTE,
+  rattacherDecisionRevue: ARCHITECTE_PORTEUR,
+  rouvrirDecision: ARCHITECTE_DECIDEUR,
   definirDocumentDecision: ARCHITECTE_PORTEUR,
   rendreDecisionRevue: DECIDEUR,
   // UX-E35 § 4.7 : rouvrir une porte tranchée crée seulement une décision en brouillon ; la décision en vigueur ne change qu'au rendu de la nouvelle.

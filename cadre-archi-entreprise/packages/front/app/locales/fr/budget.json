@@ -175,7 +175,7 @@
       "cout_non_chiffre": "non chiffrée",
       "part": "Part {annee}",
       "part_report": " · report {annee} : {montant}",
-        "part_precision": "{debut} → {fin} · build",
+      "part_precision": "{debut} → {fin} · build",
       "part_vide": "aucun build sur l'exercice",
       "report": "Report {annee}",
       "report_precision": "{debut} → {fin}",
@@ -1125,8 +1125,13 @@
       "classique": "Classique",
       "portefeuille": "Par portefeuille"
     },
-    "hors_campagne": { "titre": "Hors campagne ({n})", "raison": { "pas_encore_instruite": "En qualification : n'entre pas encore en campagne" } },
-      "groupe_colonnes": {
+    "hors_campagne": {
+      "titre": "Hors campagne ({n})",
+      "raison": {
+        "pas_encore_instruite": "En qualification : n'entre pas encore en campagne"
+      }
+    },
+    "groupe_colonnes": {
       "identite": "Identité",
       "planification": "Planification",
       "budget": "Budget de l'exercice {annee}"
@@ -1453,5 +1458,17 @@
     "cloture_fin": "à clôturer en fin d'exercice",
     "cloture_possible": "prête à clôturer",
     "cloture_faite": "exercice clôturé"
+  },
+  "suivi_consomme": {
+    "titre": "Consommé et atterrissage par portefeuille",
+    "aide": "Signal calculé par Cadre : le dépassement projeté est la somme des dépassements d'atterrissage des initiatives ; la marge est ce qui reste sous leur budget. Rien n'est bloqué.",
+    "erreur": "Le suivi du consommé n'a pas pu être lu.",
+    "vide": "Aucune initiative avec un budget pour cet exercice.",
+    "portefeuille": "Portefeuille",
+    "initiatives": "Initiatives en dépassement",
+    "depassement": "Dépassement projeté",
+    "marge": "Marge restante",
+    "n_en_depassement": "{n} sur {total}",
+    "aucun": "Aucun"
   }
 }

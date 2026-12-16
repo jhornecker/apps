@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 243 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 250 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -70,12 +70,15 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Modifier | PATCH `/budget/fiscal-years/{id}/parameters` | `POST /commandes/definirParametresExercice` | definirParametresExercice |
 | Modifier | PATCH `/budget/fiscal-years/{id}/portfolios/{portefeuille}` | `POST /commandes/definirParametresPortefeuilleExercice` | definirParametresPortefeuilleExercice |
 
-## `/budget/initiatives` (12)
+## `/budget/initiatives` (15)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
+| Créer | POST `/budget/initiatives/{id}/modulate-quarters` | `POST /commandes/modulerTrimestres` | modulerTrimestres |
+| Créer | POST `/budget/initiatives/{id}/record-actuals` | `POST /commandes/releverConsomme` | releverConsomme |
 | Créer | POST `/budget/initiatives/{id}/record-adjustment` | `POST /commandes/acterAjustement` | acterAjustement |
 | Créer | POST `/budget/initiatives/{id}/remove-from-campaign` | `POST /commandes/retirerDeCampagne` | retirerDeCampagne |
+| Créer | POST `/budget/initiatives/{id}/request-extension` | `POST /commandes/demanderRallonge` | demanderRallonge |
 | Créer | POST `/budget/initiatives/{id}/revise-remaining-work` | `POST /commandes/reviserResteAFaire` | reviserResteAFaire |
 | Créer | POST `/budget/initiatives/{id}/select` | `POST /commandes/retenirInitiative` | retenirInitiative |
 | Créer | POST `/budget/initiatives/{id}/select-in-campaign` | `POST /commandes/retenirDansCampagne` | retenirDansCampagne |
@@ -123,12 +126,13 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Modifier | PATCH `/daily-rates` | `POST /commandes/definirTjmGlobal` | definirTjmGlobal |
 
-## `/decisions` (20)
+## `/decisions` (24)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/decisions/{decision}/propose-scenarios` | `POST /commandes/proposerScenariosDossier` | proposerScenariosDossier |
 | Créer | POST `/decisions/{decision}/reschedule` | `POST /commandes/replanifierPoint` | replanifierPoint |
+| Créer | POST `/decisions/{decision}/withdraw-extension` | `POST /commandes/retirerRallonge` | retirerRallonge |
 | Créer | POST `/decisions/{id}/assistant/propose-follow-ups` | `POST /commandes/proposerSuitesDecision` | proposerSuitesDecision |
 | Créer | POST `/decisions/{id}/assistant/propose-options` | `POST /commandes/proposerOptionsDecision` | proposerOptionsDecision |
 | Créer | POST `/decisions/{id}/assistant/read-action` | `POST /commandes/lireActionDecision` | lireActionDecision |
@@ -141,6 +145,9 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/decisions/adr/draft` | `POST /commandes/redigerBrouillonDecision` | redigerBrouillonDecision |
 | Créer | POST `/decisions/adr/propose-arbitration` | `POST /commandes/proposerArbitrage` | proposerArbitrage |
 | Créer | POST `/decisions/committee/{decision}/reopen` | `POST /commandes/rouvrirPorte` | rouvrirPorte |
+| Créer | POST `/decisions/committee/{decision}/reopen-decision` | `POST /commandes/rouvrirDecision` | rouvrirDecision |
+| Modifier | PATCH `/decisions/committee/{decision}/attach-review` | `POST /commandes/rattacherDecisionRevue` | rattacherDecisionRevue |
+| Modifier | PATCH `/decisions/committee/{decision}/criteria` | `POST /commandes/definirCriteresDecision` | definirCriteresDecision |
 | Modifier | PATCH `/decisions/committee/{decision}/document` | `POST /commandes/definirDocumentDecision` | definirDocumentDecision |
 | Modifier | PATCH `/decisions/committee/{decision}/options` | `POST /commandes/definirOptionsDecision` | definirOptionsDecision |
 | Geste | POST `/decisions/{id}/render` | `POST /commandes/rendreDecision` | rendreDecision |

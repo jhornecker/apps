@@ -3,6 +3,7 @@ import type {
   DecisionId} from '@cadre/domaine';
 import {
   CATEGORIES_POINT,
+  revueTranchee,
   categoriePoint,
   compareDatesIso,
   deplacer,
@@ -74,6 +75,12 @@ export const GesteDecisionVue = z.strictObject({
   document: DocumentGesteVue.nullable(),
   aSavoir: z.strictObject({ initiatives: z.array(z.strictObject({ initiative: z.string(), titre: z.string(), debut: z.string().nullable(), montantAnnee: z.number().nullable() })), comparable: ComparableVue.nullable() }),
   peutRendre: z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'etat', 'porte']).nullable(), auNomDuDecideur: z.boolean() }),
+  /** Gestes de la décision unique (UX-E36) : critères libres (architecte), réouverture, rattachement d'une porte à une revue ; le front n'en déduit rien. */
+  gestes: z.strictObject({
+    definirCriteres: z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'etat', 'type']).nullable(), max: z.number().int() }),
+    rouvrir: z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'etat', 'type']).nullable() }),
+    rattacher: z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'etat', 'type', 'deja', 'aucune_revue']).nullable(), revues: z.array(z.strictObject({ revue: z.string(), type: z.string(), initiative: z.string() })) }),
+  }),
   /** Empreintes de la décision et des initiatives visibles qu'elle vise : renvoyées à `rendreDecision`, qui refuse (409) si l'une a changé depuis. */
   empreintes: z.record(z.string(), z.string()),
   application: z.strictObject({ le: z.string(), lignes: z.array(z.strictObject({ cle: z.string(), objet: z.string(), avant: z.string().nullable(), apres: z.string().nullable() })), retirees: z.array(z.string()) }).nullable(),
@@ -260,6 +267,43 @@ const seancesPossibles = async (deps: DepsRoadmap, d: Decision, courante: Instan
 
 const SEANCES_OUVERTES: readonly string[] = ['planifiee', 'ordre_du_jour_valide']
 
+const A_CRITERES = ['adr', 'arbitrage']
+const gestesDe = (d: Decision, u: Utilisateur, autres: readonly Decision[], initiatives: readonly Initiative[]): GesteDecisionVue['gestes'] => {
+  const avecCriteres = A_CRITERES.includes(d.typeDecision) && d.rallonge === null
+  const ouverte = d.statut === 'brouillon' || d.statut === 'soumise'
+  const criteres: GesteDecisionVue['gestes']['definirCriteres'] = { permis: false, raison: null, max: 12 }
+  if (!A_CRITERES.includes(d.typeDecision) || d.rallonge !== null) criteres.raison = 'type'
+  else if (!u.roles.includes('architecte')) criteres.raison = 'role'
+  else if (!ouverte) criteres.raison = 'etat'
+  else criteres.permis = true
+  const rouvrir: GesteDecisionVue['gestes']['rouvrir'] = { permis: false, raison: null }
+  if (!avecCriteres) rouvrir.raison = 'type'
+  else if (!u.roles.some((r) => (PERMISSIONS.rouvrirDecision as readonly string[]).includes(r))) rouvrir.raison = 'role'
+  else if (d.statut !== 'acceptee') rouvrir.raison = 'etat'
+  else rouvrir.permis = true
+  const rattacher: GesteDecisionVue['gestes']['rattacher'] = { permis: false, raison: null, revues: [] }
+  if (d.typeDecision !== 'porte') rattacher.raison = 'type'
+  else if (!ouverte) rattacher.raison = 'etat'
+  else if (d.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) rattacher.raison = 'deja'
+  else if (!u.roles.some((r) => (PERMISSIONS.rattacherDecisionRevue as readonly string[]).includes(r))) rattacher.raison = 'role'
+  else {
+    const cibles = new Set(d.liens.filter((l) => l.type === 'franchit' || l.type === 'decide_pour').map((l) => l.cible))
+    const architecte = u.roles.includes('architecte')
+    for (const i of initiatives) {
+      // Même règle que la commande : un porteur ne rattache que la porte qui vise déjà son initiative.
+      if (!architecte && (!cibles.has(i.id) || !peutAgirSurRevues(i, u))) continue
+      if (architecte && cibles.size > 0 && !cibles.has(i.id)) continue
+      for (const r of i.revues) {
+        const ouverteDeLaRevue = autres.some((x) => (x.statut === 'brouillon' || x.statut === 'soumise') && x.liens.some((l) => l.type === 'franchit' && l.revue === r.id))
+        if (!revueTranchee(r) && !ouverteDeLaRevue) rattacher.revues.push({ revue: r.id, type: r.type, initiative: i.id })
+      }
+    }
+    if (rattacher.revues.length === 0) rattacher.raison = 'aucune_revue'
+    else rattacher.permis = true
+  }
+  return { definirCriteres: criteres, rouvrir, rattacher }
+}
+
 export const lireGesteDecision =
   (deps: DepsRoadmap) =>
   async (entree: { id: DecisionId }): Promise<Result<GesteDecisionVue, ErreurCommande>> => {
@@ -288,6 +332,7 @@ export const lireGesteDecision =
         comparable: comparable(d, autres),
       },
       peutRendre: peutRendre(d, seance, deps, deps.identite.utilisateur()?.roles.includes('decideur') === true),
+      gestes: gestesDe(d, acces.valeur, autres, d.typeDecision === 'porte' ? (await tousVisibles(deps, 'initiative')).filter((i) => i.statut !== 'abandonnee' && i.statut !== 'cloturee') : []),
       empreintes: await empreintesDe(deps, d, liees),
       application: d.application === null ? null : { le: d.application.le, lignes: d.application.lignes.map((l) => ({ ...l })), retirees: [...d.application.retirees] },
     })

@@ -9,6 +9,7 @@ import {
   estPersonneDesignee,
   initiativesDeLaDecision,
   objetVisible,
+  optionsInsuffisantes,
   ok,
   verifierTransition,
   DecisionId,
@@ -28,6 +29,7 @@ import { z } from 'zod'
 import { empreinteObjet } from './empreinte.ts'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { calendrierApres } from './budget-initiative.ts'
+import { releverEnveloppe } from './rallonge.ts'
 import { charger, ecrireObjet, noteAction, enEcriture, estDecidable, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { extensionsActives } from '../extensions.ts'
@@ -93,6 +95,7 @@ export const rendreDecision =
       if (decision.typeDecision === 'porte') return err(validation('id', 'utiliser_rendre_decision_revue'))
       if (decision.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) return err(validation('id', 'utiliser_rendre_decision_revue'))
       if (decision.statut !== 'soumise' || !estDecidable(decision)) return err({ code: 'etat_incompatible', id: decision.id, statut: decision.statut })
+      if (decision.rallonge === null && optionsInsuffisantes(decision)) return err(validation('options', 'options_insuffisantes'))
 
       if (e.empreintes[decision.id] !== empreinteObjet(decision)) return err({ code: 'conflit_modification', id: decision.id })
 
@@ -186,6 +189,12 @@ export const rendreDecision =
           suivante = assumerDependances(ini, autres, decision.id, aujourdhui)
           if (!aDependanceVers(ini, autres)) continue
         }
+        // L'enveloppe ne se relève que pour une vraie demande de rallonge, du montant demandé (jamais celui lu sur l'option).
+        if (ecriture.rallonge !== undefined && decision.rallonge !== null) {
+          const relevee = await releverEnveloppe(deps, suivante, { montant: decision.rallonge.montant, capex: decision.rallonge.capex, opex: decision.rallonge.opex }, decision.id)
+          if (!relevee.ok) return relevee
+          suivante = relevee.valeur
+        }
         const prete = await preparer(deps, suivante, auteur)
         if (!prete.ok) return prete
         aEcrire.push(prete.valeur)
@@ -213,6 +222,19 @@ export const rendreDecision =
         validePar: pour === null ? auteur : (typeof decision.decideur === 'string' ? decision.decideur : (decision.decideur?.annuaire ?? auteur)),
       }, auteur)
       if (!rendue.ok) return rendue
+      // Réouverture (UX-E36 § 4.11) : la décision remplacée, en vigueur jusqu'ici, passe `remplacee` quand la nouvelle est rendue acceptée ; écrite en dernier.
+      const lienRemplace = decision.liens.find((l): l is Extract<Lien, { type: 'remplace' }> => l.type === 'remplace')
+      if (vers === 'acceptee' && lienRemplace !== undefined) {
+        const ancienne = await charger(deps.depot, lienRemplace.cible, 'decision')
+        if (ancienne.ok && ancienne.valeur.statut === 'acceptee') {
+          const preparee = await preparer(deps, {
+            ...ancienne.valeur, statut: 'remplacee',
+            trace: [...ancienne.valeur.trace, evenementDecision(ancienne.valeur, { date: aujourdhui, auteur }, { nature: 'transition', vers: 'remplacee', motif: `Remplacée par ${decision.id}` })],
+          }, auteur)
+          if (!preparee.ok) return preparee
+          aEcrire.push(preparee.valeur)
+        }
+      }
       // Écriture : la décision (avec ses tâches) puis les initiatives. Un échec (ou une exception) en cours de route remet les objets touchés dans leur
       // état d'avant, du dernier au premier : pas d'état partiel. Chaque version écrite reste dans `_historique/` (le retour arrière s'y ajoute).
       const touches: Objet[] = []

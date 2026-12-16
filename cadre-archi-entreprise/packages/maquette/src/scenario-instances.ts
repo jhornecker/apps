@@ -28,6 +28,8 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   }
   const soumettre = async (corps: Record<string, unknown>): Promise<void> => {
     const decision = (await appeler('redigerBrouillonDecision', { decideur: designeeMaquette('c.bernard'), ...corps })) as { id: string }
+    // Une décision se soumet avec au moins deux options (UX-E36) : celles-ci sont le jeu par défaut du scénario.
+    await appeler('definirOptionsDecision', { decision: decision.id, options: [{ titre: 'Retenir', resume: 'Retenir la proposition telle quelle.', recommandee: true }, { titre: 'Écarter', resume: 'Ne pas donner suite.' }] })
     await appeler('soumettreDecision', { id: decision.id })
   }
 
