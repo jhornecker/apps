@@ -15,7 +15,7 @@ import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { analyserSynonymes, assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
-import { NomsPersonnesAnnuaire, NomsPersonnesAvecSecours, NomsPersonnesRepli } from '@cadre/application'
+import { NomsPersonnesAnnuaire, NomsPersonnesAvecSecours, NomsPersonnesRepli, NomsPersonnesSessions, type Utilisateur } from '@cadre/application'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
@@ -85,10 +85,17 @@ try {
   const perimetres = new ParametragePerimetresFichiers(configuration.racineReferentiel)
   const parametrageIdees = new ParametrageIdeesFichiers(configuration.racineReferentiel)
   const instructionsClient = await lireInstructionsClient(configuration.racineReferentiel)
+  const nomsSessions = new NomsPersonnesSessions()
+  const avecRetenueDuNom = (verifier: (jeton: string) => Promise<Utilisateur | undefined>, retenir: (u: Utilisateur | undefined) => void) =>
+    async (jeton: string): Promise<Utilisateur | undefined> => { const u = await verifier(jeton); retenir(u); return u }
   const application = {
     correspondancePersonnes,
     // Sans annuaire (essai local) : le nom vient du jeu (`parametrage/personnes.yaml`), à défaut de l'identifiant (`dr.lacroix` → `Dr Lacroix`).
-    nomsPersonnes: annuaire.actif ? new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) : new NomsPersonnesAvecSecours(new NomsPersonnesJeuFichiers(configuration.racineReferentiel), new NomsPersonnesRepli()),
+    // La personne connectée est aussi nommée par son jeton (`name`) quand ni l'annuaire ni le jeu ne la connaissent.
+    nomsPersonnes: new NomsPersonnesAvecSecours(
+      annuaire.actif ? new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) : new NomsPersonnesAvecSecours(new NomsPersonnesJeuFichiers(configuration.racineReferentiel), new NomsPersonnesRepli()),
+      nomsSessions,
+    ),
     parametrageEnjeux,
     perimetres,
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),
@@ -169,7 +176,7 @@ try {
     ...(process.env['CADRE_MCP_UNIQUE'] === 'actif' ? { mcp: { journaliser: (a: { outil: string; statut: string; provenance: string; dureeMs: number }) => journal.ecrire('info', 'mcp_appel', { ...a }) } } : {}),
     refusProvenance: (e) => journal.ecrire('avertissement', 'provenance_non_permise', { ...e }),
     personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },
-    authentifier: creerVerificateurJetons(
+    authentifier: avecRetenueDuNom(creerVerificateurJetons(
       {
         emetteur: configuration.oidc.emetteur,
         audience: configuration.oidc.audience,
@@ -180,7 +187,7 @@ try {
       // Diagnostic des jetons : revendications décodées et raison du refus, jamais le jeton. Développement seulement :
       // sans effet dès que NODE_ENV=production (l'image Docker le fixe).
       { sansRole: (d) => journal.ecrire('avertissement', 'jeton_sans_role', { revendications: JSON.stringify(d.revendications), noms: d.noms.join(','), attendu: JSON.stringify(d.attendu) }), refusDomaine: (r) => journal.ecrire('avertissement', 'acces_refuse_domaine', { raison: r.raison, ...(r.domaine === undefined ? {} : { domaine: r.domaine }) }), ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'diagnostic_jeton', ...d }))) } : {}) },
-    ),
+    ), (u) => nomsSessions.retenir(u)),
     debit: configuration.debit,
     application,
     telemetrie,

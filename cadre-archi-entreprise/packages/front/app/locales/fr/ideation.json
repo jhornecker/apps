@@ -3,8 +3,8 @@
   "sous_titre": "Déposez une idée, soutenez celles des autres : la gouvernance en incorpore dans les initiatives.",
   "onglets": {
     "etiquette": "Vues des idées",
-    "matcher": "Matcher",
-    "mes_matchs": "Mes matchs",
+    "matcher": "Départager",
+    "mes_matchs": "Mes coups de cœur",
     "toutes": "Toutes les idées"
   },
   "deposer": "+ Déposer une idée",
@@ -170,9 +170,9 @@
     "incorporer": "Incorporer dans les initiatives",
     "ouvrir": "Voir la fiche",
     "vide_titre": "Vous avez tout vu",
-    "vide_texte": "Plus aucune idée à départager pour l'instant. Retrouvez celles que vous aimez dans « Mes matchs ».",
+    "vide_texte": "Plus aucune idée à départager pour l'instant. Retrouvez celles que vous aimez dans « Mes coups de cœur ».",
     "visuel": "Visuel de l'idée {titre}",
-    "annonce_aime": "« {titre} » ajoutée à vos matchs.",
+    "annonce_aime": "« {titre} » ajoutée à vos coups de cœur.",
     "annonce_passee": "« {titre} » écartée de votre pile.",
     "annonce_suivante": "Idée suivante : « {titre} »."
   },
@@ -181,10 +181,10 @@
     "sans_affinite": "—",
     "affinite_aide": "Part des enjeux et du portefeuille de l'idée qui vous concernent.",
     "retirer": "Retirer",
-    "vide_titre": "Pas encore de match",
-    "vide_texte": "Les idées que vous aimez dans le Matcher apparaissent ici.",
+    "vide_titre": "Pas encore de coup de cœur",
+    "vide_texte": "Les idées que vous aimez dans « Départager » apparaissent ici.",
     "votes": "{n} soutiens",
-    "retirer_aria": "Retirer « {titre} » de mes matchs"
+    "retirer_aria": "Retirer « {titre} » de mes coups de cœur"
   },
   "expire_le": "Expire le {date}",
   "archive": {
@@ -199,7 +199,7 @@
     "annuler": "Annuler",
     "archiver": {
       "titre": "Archiver l'idée",
-      "intro": "L'idée sort des listes et du matcher. Elle reste lisible de l'architecte et du demandeur, dans l'onglet « Archivées », et peut être restaurée.",
+      "intro": "L'idée sort des listes et de « Départager ». Elle reste lisible de l'architecte et du demandeur, dans l'onglet « Archivées », et peut être restaurée.",
       "valider": "Archiver"
     },
     "supprimer": {

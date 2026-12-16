@@ -101,7 +101,8 @@
   "hebergement": {
     "on_premise": "Sur site",
     "cloud": "Cloud",
-    "saas": "SaaS"
+    "saas": "SaaS",
+    "hds": "Hébergeur de santé (HDS)"
   },
   "time": {
     "tolerate": "Tolérer",

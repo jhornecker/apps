@@ -142,7 +142,8 @@
   "hebergement": {
     "on_premise": "Sur site",
     "cloud": "Cloud",
-    "saas": "SaaS"
+    "saas": "SaaS",
+    "hds": "Hébergeur de santé (HDS)"
   },
   "lien_action": {
     "cree": "Crée",

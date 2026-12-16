@@ -21,6 +21,7 @@ import {
 } from '@cadre/domaine'
 import { CORPS_MAX } from './modifier-objet.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdInstance, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { LIBELLES_CHAMPS } from '../chat/modele/libelles-codes.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { extensionsActives, typeInstancePermis } from '../extensions.ts'
@@ -55,7 +56,7 @@ export const planifierRevue =
         deps,
         id,
         {
-          id, type: 'instance', statut: 'planifiee', titre: entree.titre ?? `${typeInstance} ${entree.date}`, typeInstance,
+          id, type: 'instance', statut: 'planifiee', titre: entree.titre ?? `${LIBELLES_CHAMPS['typeInstance']?.[typeInstance] ?? typeInstance} ${entree.date}`, typeInstance,
           organe: entree.organe ?? null, portefeuille: entree.portefeuille ?? null, date: entree.date, dureeMin: entree.dureeMin, heure: entree.heure ?? null, membres: entree.membres ?? [], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
         },
         auteur,

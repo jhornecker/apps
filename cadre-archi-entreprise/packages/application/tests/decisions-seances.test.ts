@@ -444,3 +444,11 @@ describe('Revues : audit', () => {
     expect(await inscrireAdrARevue(m.deps)({ id: 'ADR-003' as DecisionId, revue: 'REV-2026-99' as InstanceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })
+
+describe('titre d’une séance créée sans titre', () => {
+  it('reprend le libellé du type d’instance, jamais son code', async () => {
+    const m = monde()
+    const r = await planifierRevue(m.deps)({ typeInstance: 'comite_investissement', date: '2027-01-14', dureeMin: 60 })
+    expect(r.ok && r.valeur.titre).toBe("Comité d'investissement 2027-01-14")
+  })
+})

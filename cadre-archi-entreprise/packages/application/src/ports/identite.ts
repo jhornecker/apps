@@ -9,6 +9,8 @@ export type Utilisateur = {
    * propre à chaque application et ne correspond pas à l'identifiant Graph ; l'annuaire des personnes compare donc sur celui-ci.
    */
   readonly idAnnuaire?: string
+  /** Nom complet porté par le jeton (revendication `name`), quand l'IdP le donne : sert à afficher la personne connectée sans annuaire. Jamais stocké. */
+  readonly nom?: string
 }
 
 /** Utilisateur de la requête en cours. Une instance par requête ; `undefined` si personne n'est authentifié. */
