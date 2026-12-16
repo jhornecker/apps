@@ -165,9 +165,9 @@ h2, h3 { overflow-wrap: anywhere; }
   .sections .corps, .simple .corps { flex: 1 1 auto; }
   .sections footer, .simple footer {
     position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); background: var(--surface);
-    border-top: 1px solid var(--bordure); flex-wrap: nowrap; justify-content: stretch;
+    border-top: 1px solid var(--bordure); flex-wrap: nowrap; justify-content: flex-end;
   }
-  .sections footer :slotted(*), .simple footer :slotted(*) { flex: 1 1 0; min-height: 2.75rem; }
+  .sections footer :slotted(*), .simple footer :slotted(*) { min-height: 2.75rem; }
   .simple { padding: 1rem 1rem 0; }
   .simple footer { margin-inline: -1rem; }
 }
