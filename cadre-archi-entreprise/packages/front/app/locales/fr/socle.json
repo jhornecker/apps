@@ -27,8 +27,7 @@
     "decideur": "Décideur",
     "responsable_production": "Responsable de la production",
     "porteur": "Porteur d'initiative",
-    "lecteur": "Lecteur",
-    "responsable_production": "Responsable de la production"
+    "lecteur": "Lecteur"
   },
   "fil": "Fil d'Ariane",
   "markdown": {
@@ -79,5 +78,9 @@
     "periode": "Période",
     "total": "Total",
     "sans_valeur": "—"
+  },
+  "onglets": {
+    "section": "Section ({n} sur {total})",
+    "plus": "Plus"
   }
 }
