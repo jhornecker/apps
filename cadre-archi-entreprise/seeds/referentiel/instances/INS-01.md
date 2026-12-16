@@ -7,6 +7,7 @@ organe: null
 portefeuille: digital
 date: 2026-12-10
 duree_min: 90
+heure: null
 membres:
   - a.durand
   - c.bernard

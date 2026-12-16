@@ -7,6 +7,7 @@ organe: null
 portefeuille: finance
 date: 2026-11-05
 duree_min: 60
+heure: null
 membres:
   - a.durand
   - c.bernard

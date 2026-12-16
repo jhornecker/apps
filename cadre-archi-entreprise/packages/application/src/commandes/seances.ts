@@ -33,6 +33,8 @@ export type EntreePlanifierRevue = {
   portefeuille?: CodeParametre | null | undefined
   date: DateIso
   dureeMin: number
+  /** Heure de début (HH:MM), facultative. */
+  heure?: string | null | undefined
   membres?: readonly PersonneDesignee[] | undefined
   titre?: string | undefined
 }
@@ -54,7 +56,7 @@ export const planifierRevue =
         id,
         {
           id, type: 'instance', statut: 'planifiee', titre: entree.titre ?? `${typeInstance} ${entree.date}`, typeInstance,
-          organe: entree.organe ?? null, portefeuille: entree.portefeuille ?? null, date: entree.date, dureeMin: entree.dureeMin, membres: entree.membres ?? [], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
+          organe: entree.organe ?? null, portefeuille: entree.portefeuille ?? null, date: entree.date, dureeMin: entree.dureeMin, heure: entree.heure ?? null, membres: entree.membres ?? [], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
         },
         auteur,
       )

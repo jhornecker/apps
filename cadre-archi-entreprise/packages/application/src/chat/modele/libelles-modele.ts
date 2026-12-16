@@ -31,7 +31,7 @@ const CHAMPS: Readonly<Record<string, string>> = {
   time: 'Position TIME', timeJustification: 'Justification de la position TIME', criticite: 'Criticité', decideur: 'Décideur', typeInstance: "Type d'instance", gravite: 'Gravité',
   source: 'Source', responsable: 'Responsable', maturiteActuelle: 'Maturité actuelle', maturiteCible: 'Maturité cible', niveau: 'Niveau', force: 'Force', verification: 'Vérification',
   critere: 'Critère', applicabilite: 'Applicabilité (liste)', indicateur: 'Indicateur', horizon: 'Horizon', etatActuel: 'État actuel', etatCible: 'État cible', organe: 'Organe',
-  date: 'Date', dureeMin: 'Durée (en minutes)', membres: 'Membres (liste)',
+  date: 'Date', dureeMin: 'Durée (en minutes)', heure: 'Heure', membres: 'Membres (liste)',
 }
 
 export const libelleChamp = (champ: string): string => CHAMPS[champ] ?? champ

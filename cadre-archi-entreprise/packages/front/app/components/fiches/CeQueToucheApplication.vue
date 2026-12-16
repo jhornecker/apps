@@ -123,7 +123,7 @@ const chercher = async (): Promise<void> => {
   if (cle === undefined || g === undefined) return
   const a = action(cle)
   try {
-    const r = await api.listerReferences({ texte: filtre.value.trim(), types: g.cibles, limite: 200, statuts: a === undefined ? undefined : champCible(a)?.statuts })
+    const r = await api.listerReferences({ texte: filtre.value.trim(), types: g.cibles, limite: 20, statuts: a === undefined ? undefined : champCible(a)?.statuts })
     const pris = new Set((section(cle)?.lignes ?? []).map((l) => l.id))
     const restants = r.filter((x) => !pris.has(x.id))
     total.value = restants.length

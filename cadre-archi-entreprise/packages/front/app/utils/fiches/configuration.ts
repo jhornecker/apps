@@ -133,7 +133,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   },
   instance: {
     bandeau: [code('typeInstance', 'type_instance'), code('organe', 'instance')],
-    attributs: [{ cle: 'portefeuille', format: 'portefeuille' }, date('date'), nombre('dureeMin'), { cle: 'membres', format: 'liste' }, date('ordreDuJourValideLe'), date('packEnvoyeLe')],
+    attributs: [{ cle: 'portefeuille', format: 'portefeuille' }, date('date'), texte('heure'), nombre('dureeMin'), { cle: 'membres', format: 'liste' }, date('ordreDuJourValideLe'), date('packEnvoyeLe')],
     sections: [sortant('traite', ['initiative']), entrant('inscrit_a', ['decision'], [nombre('ordre'), lien('issue', 'lien_issue')])],
   },
 }

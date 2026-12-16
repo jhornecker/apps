@@ -25,7 +25,7 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
   lecture(serveur, deps, '/decisions/:id/alerts', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
   lecture(serveur, deps, '/instances/:id/seance', z.object({ id: InstanceId }), SeanceGesteVue, (c, e) => c.lireSeanceGeste(e))
   commande(serveur, deps, 'planifierRevue', strict({
-    typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(PersonneDesignee)), titre: optionnel(z.string()),
+    typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), heure: optionnel(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)), membres: optionnel(z.array(PersonneDesignee)), titre: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.planifierRevue(e))
   commande(serveur, deps, 'proposerOrdreDuJour', strict({ revue: InstanceId }), z.object({
     revue: InstanceId,

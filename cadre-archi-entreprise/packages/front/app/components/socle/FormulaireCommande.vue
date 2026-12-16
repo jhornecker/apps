@@ -199,7 +199,7 @@ const valider = async (): Promise<void> => {
         v-else
         :id="`f-${nom(c.cle)}`"
         v-model="saisie[c.cle] as string"
-        :type="c.kind === 'date' ? 'date' : 'text'"
+        :type="c.kind === 'date' ? 'date' : c.kind === 'heure' ? 'time' : 'text'"
         :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
         :placeholder="c.exemple"
         :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"
@@ -245,7 +245,7 @@ const valider = async (): Promise<void> => {
 label { font-weight: 600; font-size: 0.9rem; }
 .sujet { margin: 0 0 0.8rem; font-weight: 600; }
 .aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
-input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+input[type='text'], input[type='date'], input[type='time'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input.verrouille { background: var(--surface-douce); color: var(--texte); cursor: default; }
 input[type='checkbox'] { justify-self: start; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }

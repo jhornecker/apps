@@ -7,6 +7,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import DialogueDecision from '~/components/mep/DialogueDecision.vue'
+import DialogueNcComite from '~/components/mep/DialogueNcComite.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { couleurEtatRelease, TYPES_DOCUMENT, type ReleaseApi, type VueSeanceApi } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
@@ -25,6 +26,7 @@ const choisie = ref('')
 const vue = ref<VueSeanceApi | undefined>(undefined)
 const aInscrire = ref('')
 const decidant = ref<ReleaseApi | null>(null)
+const ouvrantNc = ref<ReleaseApi | null>(null)
 const erreur = ref('')
 
 const erreurLecture = ref('')
@@ -70,6 +72,10 @@ const inscrire = async (): Promise<void> => {
   } catch (e) {
     erreur.value = texteErreurMep(e, t, te)
   }
+}
+const apresNc = async (): Promise<void> => {
+  ouvrantNc.value = null
+  await chargerSeance()
 }
 const apresDecision = async (): Promise<void> => {
   decidant.value = null
@@ -188,6 +194,15 @@ const apresDecision = async (): Promise<void> => {
           >
             {{ t('mep.comite.decider') }}
           </button>
+          <button
+            v-if="vue.gestes.decider"
+            type="button"
+            class="bouton"
+            :aria-label="t('mep.comite.nc_ouvrir_release', { version: rel(ligne).version, initiative: rel(ligne).initiative })"
+            @click="ouvrantNc = rel(ligne)"
+          >
+            {{ t('mep.comite.nc_ouvrir') }}
+          </button>
         </template>
       </Tableau>
     </Carte>
@@ -197,6 +212,12 @@ const apresDecision = async (): Promise<void> => {
       :release="decidant"
       @ferme="decidant = null"
       @decide="apresDecision"
+    />
+    <DialogueNcComite
+      v-if="ouvrantNc"
+      :release="ouvrantNc"
+      @ferme="ouvrantNc = null"
+      @ouverte="apresNc"
     />
   </div>
 </template>

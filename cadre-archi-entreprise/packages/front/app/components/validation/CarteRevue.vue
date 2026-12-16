@@ -12,6 +12,8 @@ import RecueilPorte from '~/components/validation/RecueilPorte.vue'
 import GuidePorte from '~/components/validation/GuidePorte.vue'
 import MenuChoix from '~/components/socle/MenuChoix.vue'
 import type { DocumentApi } from '~/api/mep.types'
+import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
+import { CREATIONS, type ActionConfig } from '~/utils/actions'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
@@ -70,8 +72,19 @@ const libelleChoix = (x: { date: string; charge?: { points: number; minutes: num
   const charge = x.charge.points === 0 ? t('recueil.seance.aucun_point') : t('recueil.seance.points', { n: x.charge.points, minutes: x.charge.dureeMin }, x.charge.points)
   return `${date} — ${charge}`
 }
-const router = useRouter()
-const choisirSeanceMenu = (id: string): void => { if (id === CREER) { void router.push('/instances'); return } emit('planifier', id === '' ? null : id) }
+/** « + Créer une séance du comité » : le formulaire de planification s'ouvre ici (type de la porte imposé, date, heure, durée), la séance créée est aussitôt choisie. */
+const creation = ref(false)
+const actionCreation = computed<ActionConfig>(() => {
+  const base = CREATIONS['instance']
+  if (base === undefined) throw new Error('création de séance non configurée')
+  return { ...base, champs: base.champs.filter((c) => c.cle !== 'organe').map((c) => (c.cle === 'typeInstance' ? { ...c, defaut: props.revue.instance, verrouille: true } : c)) }
+})
+const seanceCreee = (r: unknown): void => {
+  creation.value = false
+  const id = (r as { id?: unknown } | undefined)?.id
+  if (typeof id === 'string') emit('planifier', id)
+}
+const choisirSeanceMenu = (id: string): void => { if (id === CREER) { creation.value = true; return } emit('planifier', id === '' ? null : id) }
 const choisirSeance = (e: Event): void => { const id = (e.target as HTMLSelectElement).value; emit('planifier', id === '' ? null : id) }
 const options = computed(() => {
   const l = [...props.revue.seancesPossibles]
@@ -454,6 +467,12 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
         @proposer="(i, m, d) => emit('proposer', i, m, d)"
       />
     </div>
+    <FormulaireCommande
+      v-if="creation"
+      :action="actionCreation"
+      @fait="seanceCreee"
+      @ferme="creation = false"
+    />
   </section>
 </template>
 
