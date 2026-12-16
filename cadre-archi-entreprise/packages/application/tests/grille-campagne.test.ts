@@ -166,7 +166,7 @@ describe('lireGrilleCampagne', () => {
 describe('bandeau de période (lireSyntheseCampagne, F17)', () => {
   it('T1 : 3 mois, sans formule, 3 initiatives qui consomment, écart +9,38 % ; annuelle : 12 mois', async () => {
     const m = await monter()
-    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau).toEqual({ mois: 3, moisRestants: null, passe: null, initiatives: 3, ecartPart: 0.0938, clotureEnFinExercice: false, ventilation: null,
+    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau).toEqual({ mois: 3, moisRestants: null, passe: null, initiatives: 3, ecartPart: 0.0938, clotureEnFinExercice: false, ventilation: null, enveloppesPortefeuilles: null,
       // V5 : mêmes totaux que la synthèse (1 600 de base, 1 750 retenus, +150) ; option de ventilation désactivée, donc ni CAPEX ni OPEX
       ventilationPeriode: { base: { total: 1_600_000, capex: null, opex: null }, retenu: { total: 1_750_000, capex: null, opex: null }, ecart: { etat: 'depasse', total: 150_000, capex: null, opex: null } },
     })
@@ -208,5 +208,15 @@ describe('fiche latérale (F20)', () => {
       expect((de('interne')?.[c] ?? 0) + (de('externe')?.[c] ?? 0)).toBe(de('total_realisation')?.[c])
     }
     expect(ok(await lireMontantsInitiative(deps(m))({ id: 'INI-031' as IniId, exercice: EXE })).complements.tableau).toEqual([])
+  })
+})
+
+describe('E5 : ce que les enveloppes de portefeuille totalisent face au budget de l\'exercice', () => {
+  it('somme des enveloppes saisies et écart du budget à cette somme (positif : non réparti, négatif : au-delà)', async () => {
+    const { enveloppesDesPortefeuilles } = await import('../src/requetes/synthese-campagnes.ts')
+    expect(enveloppesDesPortefeuilles([1_900_000, 1_530_000, null], 3_498_000)).toEqual({ somme: 3_430_000, ecart: 68_000 })
+    expect(enveloppesDesPortefeuilles([3_600_000], 3_498_000)).toEqual({ somme: 3_600_000, ecart: -102_000 })
+    expect(enveloppesDesPortefeuilles([null], 3_498_000)).toBeNull()
+    expect(enveloppesDesPortefeuilles([1_000], null)).toBeNull()
   })
 })

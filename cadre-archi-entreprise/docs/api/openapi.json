@@ -9919,6 +9919,29 @@
                         },
                         "ventilationPeriode": {
                           "$ref": "#/components/schemas/S_92d122ba8379c988"
+                        },
+                        "enveloppesPortefeuilles": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "somme": {
+                                  "type": "number"
+                                },
+                                "ecart": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "somme",
+                                "ecart"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -9929,7 +9952,8 @@
                         "ecartPart",
                         "clotureEnFinExercice",
                         "ventilation",
-                        "ventilationPeriode"
+                        "ventilationPeriode",
+                        "enveloppesPortefeuilles"
                       ],
                       "additionalProperties": false
                     }

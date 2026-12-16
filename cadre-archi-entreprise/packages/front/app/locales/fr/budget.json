@@ -1095,7 +1095,12 @@
       "coche": "✓",
       "phrase_depasse": "Si chaque portefeuille consomme sa base (ou ce qui y est déjà engagé, si c'est plus) sur les trimestres qui lui restent, l'exercice atterrit à {total} k€, soit {ecart} ({part}) au-delà du disponible.",
       "phrase_portefeuilles": "{portefeuilles}.",
-      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} k€ : dans le disponible ({ecart})."
+      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} k€ : dans le disponible ({ecart}).",
+      "enveloppes": {
+        "zero": "Les enveloppes des portefeuilles couvrent tout le budget ({somme} k€).",
+        "non_reparti": "Enveloppes des portefeuilles : {somme} k€ ; {ecart} k€ du budget ne sont dans aucune enveloppe.",
+        "au_dela": "Enveloppes des portefeuilles : {somme} k€ ; {ecart} k€ de plus que le budget."
+      }
     },
     "lexique": {
       "titre": "Lexique",

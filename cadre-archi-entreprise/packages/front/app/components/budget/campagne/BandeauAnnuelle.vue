@@ -35,10 +35,18 @@ const infos = computed(() => {
 })
 
 type LigneCase = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
-type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null; detail?: string }
+type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null; detail?: string; enveloppes?: string }
 
 const ligne = (nature: 'capex' | 'opex', montant: number | null, rouge = false, libelle = t(`budget_ventile.nature.${nature}`)): readonly LigneCase[] =>
   montant === null ? [] : [{ nature, libelle, montant: formaterK(montant), rouge }]
+
+/** E5 : une ligne sous « Budget de l'exercice » qui dit pourquoi les enveloppes des portefeuilles ne font pas le budget (somme et écart rendus par le serveur). */
+const phraseEnveloppes = computed((): string | undefined => {
+  const e = props.synthese.bandeau.enveloppesPortefeuilles ?? null
+  if (e === null) return undefined
+  const cle = e.ecart === 0 ? 'zero' : e.ecart > 0 ? 'non_reparti' : 'au_dela'
+  return t(`budget.arbitrer.bandeau.enveloppes.${cle}`, { somme: formaterK(e.somme), ecart: formaterK(Math.abs(e.ecart)) })
+})
 
 const cases = computed<readonly CaseBandeau[]>(() => {
   const { synthese: s, bandeau, atterrissage: a } = props.synthese
@@ -62,7 +70,7 @@ const cases = computed<readonly CaseBandeau[]>(() => {
     return l === null ? [] : ligne(nature, l.montant, l.etat === 'depasse', l.etat === 'depasse' ? t(`budget_ventile.bandeau.${nature}_depasse`) : undefined)
   }
   return [
-    { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(v.budget.total), rouge: false, douce: true, lignes: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)], note: null },
+    { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(v.budget.total), rouge: false, douce: true, lignes: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)], note: null, ...(phraseEnveloppes.value === undefined ? {} : { enveloppes: phraseEnveloppes.value }) },
     {
       cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(v.retenus.total), rouge: depasse, douce: false,
       lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null, detail: engageProjete.value,
@@ -114,6 +122,13 @@ const cases = computed<readonly CaseBandeau[]>(() => {
         data-testid="engage-projete"
       >
         {{ c.detail }}
+      </p>
+      <p
+        v-if="c.enveloppes"
+        class="note"
+        data-testid="ecart-enveloppes"
+      >
+        {{ c.enveloppes }}
       </p>
       <p
         v-if="c.note !== null"

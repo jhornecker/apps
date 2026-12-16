@@ -498,6 +498,8 @@ export type BandeauPeriodeApi = {
   ventilation?: VentilationAnnuelleApi | null
   /** Nul pour l'annuelle et une période clôturée ; absent d'un serveur d'avant V5. */
   ventilationPeriode?: VentilationPeriodeApi | null
+  /** E5 : somme des enveloppes de portefeuille et écart du budget de l'exercice à cette somme (budget − somme) ; nul hors annuelle ou sans enveloppe. */
+  enveloppesPortefeuilles?: { somme: number; ecart: number } | null
 }
 export type SyntheseCampagnePeriodeApi = {
   synthese: SynthesePeriodeApi
