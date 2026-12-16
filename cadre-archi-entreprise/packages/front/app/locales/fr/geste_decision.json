@@ -42,6 +42,8 @@
     "autres": "2 autres options calculées : abandonner l'une ou l'autre des deux initiatives",
     "autres_n": "▸ {n} autre option calculée : abandonner une initiative | ▸ {n} autres options calculées : abandonner une initiative",
     "aucune": "Cette décision n'a pas d'options calculées.",
+    "reprendre_texte": "La description écrit déjà {n} options :",
+    "reprendre": "Reprendre ces {n} options",
     "choisir": "Choisir l'option « {option} »",
     "vide": "—",
     "cadre": "Cadre",

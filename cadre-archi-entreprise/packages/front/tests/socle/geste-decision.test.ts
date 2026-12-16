@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
-import { ajouterJours, friseDe, nomDecideur, texteCellule } from '~/utils/geste-decision'
+import { ajouterJours, friseDe, nomDecideur, optionsDeLaDescription, texteCellule } from '~/utils/geste-decision'
 import { messages } from '~/i18n/messages'
 import type { GesteDecisionApi, OptionGesteApi } from '~/api/instances.types'
 import type { FicheVue } from '~/utils/fiches/types'
@@ -106,5 +106,17 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     const rendue = await monter(['decideur'], 'acceptee')
     expect(rendue.find('[data-testid="rendre-decision"]').exists()).toBe(false)
     expect(rendue.get('[data-testid="colonne-O1"] button').attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('optionsDeLaDescription', () => {
+  it('lit « Options : A, B, C », une liste à puces ou « Option 1 : … »', () => {
+    expect(optionsDeLaDescription('Contexte.\nOptions : Décaler le lot 2, Abandonner, Assumer le retard')).toEqual(['Décaler le lot 2', 'Abandonner', 'Assumer le retard'])
+    expect(optionsDeLaDescription('## Options\n- Garder Oracle\n- Migrer vers PostgreSQL\n\nSuite')).toEqual(['Garder Oracle', 'Migrer vers PostgreSQL'])
+    expect(optionsDeLaDescription('Option 1 : Go\nOption 2 : No go')).toEqual(['Go', 'No go'])
+  })
+  it('ne propose rien sans au moins deux options', () => {
+    expect(optionsDeLaDescription('Options : une seule')).toEqual([])
+    expect(optionsDeLaDescription('Pas d\'options ici')).toEqual([])
   })
 })

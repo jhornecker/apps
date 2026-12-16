@@ -6,7 +6,6 @@ import {
   cibleUneDesInitiatives,
   effetsOptions,
   err,
-  estPersonneDesignee,
   initiativesDeLaDecision,
   objetVisible,
   optionsInsuffisantes,
@@ -112,11 +111,14 @@ export const rendreDecision =
         if (inscription === undefined) return err({ code: 'objet_introuvable', id: e.revue })
         if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: decision.id, statut: inscription.issue })
         if (!roles.includes('decideur')) {
-          const animateur = revue.valeur.animateur ?? revue.valeur.creePar
-          if (!estPersonneDesignee(animateur, utilisateur.id, utilisateur.idAnnuaire)) return err({ code: 'non_autorise', usecase: 'rendreDecision' })
+          // Droits à revoir feature par feature : tout architecte peut rendre au nom du décideur (tracé « rendue par X pour Y »).
+          if (!roles.includes('architecte')) return err({ code: 'non_autorise', usecase: 'rendreDecision' })
           pour = decision.decideur
         }
-      } else if (!roles.includes('decideur')) return err({ code: 'non_autorise', usecase: 'rendreDecision' })
+      } else if (!roles.includes('decideur')) {
+        if (!roles.includes('architecte')) return err({ code: 'non_autorise', usecase: 'rendreDecision' })
+        pour = decision.decideur
+      }
 
       const vers = e.optionRetenue === 'aucune' ? 'rejetee' : 'acceptee'
       const passage = verifierTransition('decision', decision.statut, vers)

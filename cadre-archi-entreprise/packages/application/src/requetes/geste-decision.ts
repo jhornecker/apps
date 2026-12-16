@@ -171,7 +171,7 @@ const peutRendre = (decision: Decision, seance: Instance | null, deps: Dependanc
   if (decision.statut !== 'soumise') return { permis: false, raison: 'etat', auNomDuDecideur: false }
   if (estDecideur) return { permis: true, raison: null, auNomDuDecideur: false }
   const u = deps.identite.utilisateur()
-  const animateur = seance === null || u === undefined || !u.roles.includes('architecte') ? false : estPersonneDesignee(seance.animateur ?? seance.creePar, u.id, u.idAnnuaire) && (seance.statut === 'ordre_du_jour_valide' || seance.statut === 'tenue')
+  const animateur = u !== undefined && u.roles.includes('architecte')
   return animateur ? { permis: true, raison: null, auNomDuDecideur: true } : { permis: false, raison: 'role', auNomDuDecideur: false }
 }
 
