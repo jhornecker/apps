@@ -18,6 +18,8 @@ export type ValidationApi = {
   gouvernance: SyntheseGouvernanceApi
   /** Détail de l'attendu « Valeur déclarée » de la porte B (UX-E08-F02, RG-VPB-05). */
   valeurDeclaree: ValeurDeclareeApi
+  /** Toutes les décisions qui portent sur l'initiative (ADR, arbitrages, portes), avec leur séance éventuelle. */
+  decisionsLiees?: readonly { id: string; titre: string; statut: string; typeDecision: string | null; date: string | null; seance: string | null }[]
 }
 export type MeteoCode = 'soleil' | 'nuage' | 'orage' | 'neutre'
 export type RaisonMeteo = 'sans_echeance' | 'echeance_depassee' | 'alerte_rouge' | 'retard' | 'alerte_orange' | 'a_jour'

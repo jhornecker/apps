@@ -50284,6 +50284,50 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "decisionsLiees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "statut": {
+                            "type": "string"
+                          },
+                          "typeDecision": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "seance": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "statut",
+                          "typeDecision",
+                          "date",
+                          "seance"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -50300,7 +50344,8 @@
                     "lotsCouverts",
                     "maturite",
                     "situation",
-                    "prochaineAction"
+                    "prochaineAction",
+                    "decisionsLiees"
                   ],
                   "additionalProperties": false
                 }

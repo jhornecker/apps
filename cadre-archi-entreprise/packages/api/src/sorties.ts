@@ -229,6 +229,7 @@ export const SortieValidation = z.object({
   maturite: SortieRevues.shape.maturite,
   situation: SortieRevues.shape.situation,
   prochaineAction: SortieRevues.shape.prochaineAction,
+  decisionsLiees: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), typeDecision: z.string().nullable(), date: z.string().nullable(), seance: z.string().nullable() })),
 }) satisfies z.ZodType<ValidationVue>
 
 // --- Dépendances (L4-E02) ----------------------------------------------------------------------------------------------------

@@ -214,6 +214,7 @@
     "decisions_ancien": "ex-Décisions",
     "decision_aucune": "Aucune décision.",
     "decision_avis": "Avis d'architecture",
+    "groupe": { "a_trancher": "À trancher ({n})", "rendues": "Rendues ({n})" },
     "statut": {
       "acceptee": "Acceptée",
       "partielle": "Validée en partie",

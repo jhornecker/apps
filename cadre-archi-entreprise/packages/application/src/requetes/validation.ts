@@ -40,7 +40,11 @@ export type ValidationVue = {
   readonly maturite: MaturiteChiffrage
   readonly situation: SituationRevues
   readonly prochaineAction: ProchaineAction | null
+  /** E19 : toutes les décisions qui portent sur l'initiative (ADR, arbitrages, portes), avec leur état et leur séance ; l'onglet les groupe par état. */
+  readonly decisionsLiees: readonly DecisionLieeVue[]
 }
+
+export type DecisionLieeVue = { readonly id: string; readonly titre: string; readonly statut: string; readonly typeDecision: string | null; readonly date: string | null; readonly seance: string | null }
 
 /**
  * Alerte de l'onglet : une alerte de validation (RG-GAT-01 à 03), ou une alerte de dépendance de l'initiative (L4-E02 ; `cible` : la
@@ -122,6 +126,15 @@ export const lireValidation =
         return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible }]
       }),
     ]
+    const decisionsLiees: DecisionLieeVue[] = []
+    for (const e of await deps.index.liensEntrants(ini.id)) {
+      if (e.sourceType !== 'decision' || e.lien.type !== 'decide_pour') continue
+      const d = await deps.index.lire(e.source)
+      if (d?.type !== 'decision') continue
+      const seance = d.liens.find((l) => l.type === 'inscrit_a')
+      decisionsLiees.push({ id: d.id, titre: d.titre, statut: d.statut, typeDecision: d.typeDecision ?? null, date: d.dateDecision ?? null, seance: seance === undefined ? null : seance.cible })
+    }
+    decisionsLiees.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
     return ok({
       initiative: ini.id,
       validation: ini.validation,
@@ -137,5 +150,6 @@ export const lireValidation =
       maturite: rv.maturite,
       situation: rv.situation,
       prochaineAction: rv.prochaineAction,
+      decisionsLiees,
     })
   }
