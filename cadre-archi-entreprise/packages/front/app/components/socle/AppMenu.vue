@@ -281,6 +281,10 @@ watch(() => route.path, fermer)
   .etroit .accroche,
   .etroit .marque { padding: 0; justify-content: center; text-align: center; }
   .etroit .epingle { display: none; }
+  /* Menu replié : icônes seules. Libellés et accroche restent lisibles par les lecteurs d'écran, sans déborder de la barre. */
+  .etroit .libelle,
+  .etroit .accroche,
+  .etroit .entree .lecture { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   .etroit .nom { font-size: 0; }
   .etroit .nom::before { content: attr(data-initiale); font-size: 1.5rem; color: var(--couleur-accent); }
   .etroit .titre-groupe { height: 0; margin: 0.9rem 0; padding: 0; overflow: hidden; font-size: 0; }

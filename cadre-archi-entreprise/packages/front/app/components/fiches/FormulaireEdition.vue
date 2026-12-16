@@ -390,6 +390,11 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 @media (max-width: 56.25rem) { .conflit { grid-template-columns: minmax(0, 1fr); } }
 .conflit p { margin: 0; }
 .boutons { display: flex; justify-content: flex-end; gap: 0.6rem; }
+/* Téléphone : Annuler / Enregistrer restent collés en bas de l'écran pendant que le formulaire défile (comme les fenêtres de saisie). */
+@media (max-width: 40rem) {
+  .boutons { position: sticky; bottom: 0; z-index: 5; margin: 0 -0.5rem; padding: 0.75rem 0.5rem calc(0.75rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--bordure); box-shadow: 0 -4px 12px rgb(0 0 0 / 0.06); }
+  .boutons > button { flex: 1; }
+}
 button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
