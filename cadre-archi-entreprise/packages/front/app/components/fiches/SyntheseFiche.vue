@@ -20,6 +20,7 @@ import { useI18n } from 'vue-i18n'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { nomAffiche } from '~/utils/personnes'
+import OngletDecisions from '~/components/fiches/OngletDecisions.vue'
 
 /**
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
@@ -188,7 +189,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       />
     </div>
     <Carte
-      v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && fiche.corps"
+      v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && !decisionGeste && fiche.corps"
       :titre="t('fiche.synthese.corps')"
     >
       <Markdown :source="sansTitreRedondant(fiche.corps)" />
@@ -261,6 +262,13 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
     <CitePar
       v-if="fiche.type !== 'initiative' && fiche.type !== 'application' && fiche.type !== 'instance' && !decisionRefondue"
       :groupes="fiche.citePar"
+      @change="emit('change')"
+    />
+    <!-- Sorties de la décision, à la fin du parcours de choix : tâches à faire et trace des issues (plus d'onglet séparé). -->
+    <OngletDecisions
+      v-if="!edition && fiche.type === 'decision'"
+      :fiche="fiche"
+      data-testid="suites-decision"
       @change="emit('change')"
     />
     <p

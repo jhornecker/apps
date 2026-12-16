@@ -6,6 +6,7 @@ import type { DecisionRevueApi, EntreeOptionApi, LotRevueApi, OptionRevueApi, Pe
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { PieceJointeApi } from '~/utils/fiches/types'
+import ConfirmerRetraitOption from '~/components/decision/ConfirmerRetraitOption.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { codeLot, codesLots, entreesDesOptions, eurosDepuisK, listeDe } from '~/utils/revues-engagement'
 
@@ -45,6 +46,12 @@ const sauvegarder = (options: readonly EntreeOptionApi[]): Promise<boolean> => e
 const liste = (): EntreeOptionApi[] => entreesDesOptions(props.vue.options)
 /** ✕ : retire le scénario (jamais « Demande du projet », `O1`) ; sur une porte on peut les retirer tous (porte sans scénario = Go ou No-go). Annulable. */
 const retiree = ref<{ titre: string; avant: EntreeOptionApi[] } | null>(null)
+const aConfirmer = ref<OptionRevueApi | null>(null)
+const confirmerRetrait = async (): Promise<void> => {
+  const o = aConfirmer.value
+  aConfirmer.value = null
+  if (o !== null) await retirer(o)
+}
 const retirer = async (o: OptionRevueApi): Promise<void> => {
   const avant = liste()
   if (await sauvegarder(avant.filter((x) => x.id !== o.id))) retiree.value = { titre: titreNet(o), avant }
@@ -154,7 +161,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             :aria-label="t('revue.decision.retirer_option', { option: titreNet(o) })"
             :title="t('revue.decision.retirer_option', { option: titreNet(o) })"
             :data-testid="`retirer-${o.id}`"
-            @click="retirer(o)"
+            @click="aConfirmer = o"
           >
             {{ t('geste_decision.symbole.croix') }}
           </button>
@@ -186,6 +193,12 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
         </button>
       </li>
     </ul>
+    <ConfirmerRetraitOption
+      v-if="aConfirmer"
+      :option="titreNet(aConfirmer)"
+      @confirme="confirmerRetrait"
+      @annule="aConfirmer = null"
+    />
     <p
       v-if="retiree"
       class="detail"
