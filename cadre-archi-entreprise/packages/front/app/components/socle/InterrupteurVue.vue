@@ -30,8 +30,8 @@ const VUES: readonly VueInitiatives[] = ['liste', 'portefeuilles']
 </template>
 
 <style scoped>
-.interrupteur { display: inline-flex; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); overflow: hidden; background: var(--surface); }
-button { font: inherit; padding: 0.35rem 0.9rem; border: 0; background: none; color: var(--texte); cursor: pointer; }
+.interrupteur { max-width: 100%; min-width: 0; overflow-x: auto; display: inline-flex; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); }
+button { flex: none; white-space: nowrap; font: inherit; padding: 0.35rem 0.9rem; border: 0; background: none; color: var(--texte); cursor: pointer; }
 button + button { border-left: 1px solid var(--bordure-controle); }
 button.actif { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }

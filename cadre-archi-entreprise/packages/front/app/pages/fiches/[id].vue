@@ -286,7 +286,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
 .retour::before { content: '← '; }
 .retour { font: inherit; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; padding: 0; }
 .entete-ini > :first-child { flex: 1 1 24rem; min-width: 0; }
-.entete-ini > :last-child { flex: none; }
+.entete-ini > :last-child { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .entete-ini { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
 .fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 </style>

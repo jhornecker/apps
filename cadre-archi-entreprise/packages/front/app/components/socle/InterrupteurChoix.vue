@@ -58,8 +58,8 @@ const choisir = (o: OptionChoix): void => {
 </template>
 
 <style scoped>
-.interrupteur { display: inline-flex; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); }
-button { font: inherit; padding: 0.35rem 0.9rem; border: 0; background: none; color: var(--texte); cursor: pointer; }
+.interrupteur { max-width: 100%; min-width: 0; overflow-x: auto; display: inline-flex; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); }
+button { flex: none; white-space: nowrap; font: inherit; padding: 0.35rem 0.9rem; border: 0; background: none; color: var(--texte); cursor: pointer; }
 .interrupteur > :first-child, .interrupteur > :first-child > button { border-top-left-radius: var(--rayon-petit); border-bottom-left-radius: var(--rayon-petit); }
 .interrupteur > :last-child, .interrupteur > :last-child > button { border-top-right-radius: var(--rayon-petit); border-bottom-right-radius: var(--rayon-petit); }
 .interrupteur > * + * { border-left: 1px solid var(--bordure-controle); }

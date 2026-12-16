@@ -194,8 +194,8 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
 .hors-campagne ul { margin: 0; padding-left: 1.2rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; flex: 1 1 18rem; }
 /* Plus large que la carte (téléphone) : la grille défile ici, la page non. */ .defilement { overflow-x: auto; max-width: 100%; }
-/* Écran large : l'en-tête du tableau reste figé en haut, sous la fine ligne de l'écran (`--collant-haut`) ; un conteneur qui défile empêcherait le collage. */
-@media (min-width: 900px) {
+/* Écran large (la grille tient sans défiler, ≥ 1300 px) : l'en-tête du tableau reste figé en haut, sous la fine ligne de l'écran (`--collant-haut`) ; un conteneur qui défile empêcherait le collage. Plus étroit, la grille défile ici. */
+@media (min-width: 1300px) {
   .defilement, .defilement :deep(.tableau) { overflow-x: visible; }
   :deep(thead) { position: sticky; top: var(--collant-haut, 0); z-index: 5; }
 }

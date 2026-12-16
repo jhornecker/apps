@@ -222,7 +222,18 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 <style scoped>
 /* Écran étroit : un tableau plus large que son conteneur défile dans la carte au lieu de la déborder. */
 .tableau { overflow-x: auto; }
-.tableau.deborde { overflow-x: visible; }
+.tableau.deborde { overflow-x: auto; }
+/* Large écran : un tableau « débordant » déborde comme le tableau natif ; en dessous de 901 px il défile, avec un fondu qui signale la suite. */
+@media (min-width: 901px) {
+  .tableau.deborde { overflow-x: visible; }
+}
+.tableau {
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right center / 2rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--texte) 22%, transparent), transparent) left center / 0.6rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--texte) 22%, transparent), transparent) right center / 0.6rem 100% no-repeat scroll;
+}
 .filtre {
   display: block;
   margin-bottom: 0.75rem;

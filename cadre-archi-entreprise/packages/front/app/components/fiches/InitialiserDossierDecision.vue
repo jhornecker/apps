@@ -251,7 +251,7 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
 
 <style scoped>
 .init { display: grid; gap: 0.75rem; }
-.avance { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.6rem 1rem; background: var(--surface); }
+.avance { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.6rem 1rem; background: var(--surface); }
 .avance h2 { margin: 0; font-size: 1.05rem; }
 progress { width: 8rem; flex: none; height: 0.55rem; accent-color: var(--couleur-accent); }
 .bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }

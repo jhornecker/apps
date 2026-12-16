@@ -272,7 +272,7 @@ watch(() => route.query, () => {
 <style scoped>
 .barre-arbitrage { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .presentation { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; min-width: 0; }
-.a-droite { margin-left: auto; flex: 0 0 auto; }
+.a-droite { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .etiquette, .meme { color: var(--texte-secondaire); font-size: 0.85rem; }
 .campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 /* Repère de hauteur nulle (le trou de la grille est repris par la marge) : il se colle en haut dès que le gros bandeau est passé, la fine ligne flotte dessous. */

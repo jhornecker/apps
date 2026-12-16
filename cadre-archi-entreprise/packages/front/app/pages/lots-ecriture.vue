@@ -116,6 +116,7 @@ definirEcran({ titre: t('lots_ecriture.titre') })
         </p>
       </Carte>
       <Carte :titre="t('lots_ecriture.detail')">
+        <ZoneDefilante :libelle="t('lots_ecriture.detail')">
         <table class="tableau">
           <thead>
             <tr>
@@ -154,6 +155,7 @@ definirEcran({ titre: t('lots_ecriture.titre') })
             </tr>
           </tbody>
         </table>
+        </ZoneDefilante>
         <p class="aide">
           {{ t('lots_ecriture.texte_source') }}
         </p>
@@ -197,10 +199,11 @@ definirEcran({ titre: t('lots_ecriture.titre') })
         :titre="t('lots_ecriture.vide_titre')"
         :texte="t('lots_ecriture.vide_texte')"
       />
-      <table
+      <ZoneDefilante
         v-else
-        class="tableau"
+        :libelle="t('lots_ecriture.titre')"
       >
+      <table class="tableau">
         <thead>
           <tr>
             <th>{{ t('lots_ecriture.colonnes.lot') }}</th>
@@ -240,6 +243,7 @@ definirEcran({ titre: t('lots_ecriture.titre') })
           </tr>
         </tbody>
       </table>
+      </ZoneDefilante>
     </Carte>
   </div>
 </template>

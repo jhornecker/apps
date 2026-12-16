@@ -189,7 +189,7 @@ const ouvrir = (e: MouseEvent, id: string): void => {
 
 <style scoped>
 /* Sous 40rem, le dessin garde une largeur lisible et défile (maquette 02, audit j). */
-.defilement { overflow-x: auto; }
+.defilement { position: relative; overflow-x: auto; }
 .defilement:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 @media (max-width: 40rem) { .defilement .carte-time { min-width: 640px; } }
 .carte-time { display: block; width: 100%; height: auto; }
