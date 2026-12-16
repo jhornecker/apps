@@ -121,5 +121,6 @@ h3 { margin: 0.6rem 0 0.2rem; font-size: 0.8rem; text-transform: uppercase; lett
 .ecart { margin-left: 0.4rem; }
 .a-revoir { color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
 .source-dates { display: grid; gap: 0.5rem; min-width: 0; }
+@media (max-width: 56.25rem) { .source-dates { grid-template-columns: minmax(0, 1fr); } }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 </style>

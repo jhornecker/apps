@@ -6,6 +6,22 @@ import { fileURLToPath } from 'node:url'
  * construction de production résout `#porte` vers le vrai `$fetch` et ne contient rien de la maquette.
  */
 const maquette = process.env['CADRE_MAQUETTE'] === '1'
+/** PWA : manifeste, couleur de barre et icônes (chemins relatifs dans la maquette, qui se sert sur n'importe quel sous-chemin). */
+const racine = maquette ? './' : '/'
+const tetePwa = {
+  meta: [
+    { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+    { name: 'theme-color', content: '#2f5be7' },
+    { name: 'mobile-web-app-capable', content: 'yes' },
+    { name: 'apple-mobile-web-app-capable', content: 'yes' },
+    { name: 'apple-mobile-web-app-title', content: 'Cadre' },
+  ],
+  link: [
+    { rel: 'manifest', href: `${racine}manifest.webmanifest`, crossorigin: 'use-credentials' },
+    { rel: 'apple-touch-icon', href: `${racine}icones/apple-touch-icon.png` },
+    { rel: 'icon', type: 'image/png', href: `${racine}icones/icone-192.png` },
+  ],
+}
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
@@ -24,7 +40,7 @@ export default defineNuxtConfig({
         buildDir: '.nuxt-maquette',
         // Aucun code serveur (BFF) dans la maquette : le dossier `server/` n'est pas lu.
         serverDir: '.sans-serveur',
-        app: { baseURL: './', buildAssetsDir: 'assets/', head: { htmlAttrs: { lang: 'fr' } } },
+        app: { baseURL: './', buildAssetsDir: 'assets/', head: { htmlAttrs: { lang: 'fr' }, ...tetePwa } },
         router: { options: { hashMode: true } },
         routeRules: {},
         nitro: { output: { dir: '.output-maquette', publicDir: '.output-maquette/public' }, prerender: { crawlLinks: false, routes: [] } },
@@ -32,9 +48,9 @@ export default defineNuxtConfig({
     : {}),
   // Composants du socle utilisables sans préfixe de dossier : <Pill>, <IdLink>…
   components: [{ path: '~/components/socle', pathPrefix: false }, { path: '~/components/fiches', pathPrefix: false }, { path: '~/components/chat', pathPrefix: false }, '~/components'],
-  css: ['~/assets/themes/clair.css', '~/assets/themes/ardoise.css', '~/assets/themes/sombre.css', '~/assets/themes/chaud.css'],
+  css: ['~/assets/cartes-tables.css', '~/assets/themes/clair.css', '~/assets/themes/ardoise.css', '~/assets/themes/sombre.css', '~/assets/themes/chaud.css'],
   ...(maquette ? {} : {
-    app: { head: { htmlAttrs: { lang: 'fr' } } },
+    app: { head: { htmlAttrs: { lang: 'fr' }, ...tetePwa } },
     // Anciennes adresses des rubriques renommées par le registre des décisions (L4-E07).
     routeRules: { '/adr': { redirect: '/decisions' }, '/revues': { redirect: '/instances' } },
   }),

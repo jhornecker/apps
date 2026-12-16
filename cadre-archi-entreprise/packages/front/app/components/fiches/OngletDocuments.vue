@@ -143,7 +143,9 @@ const masquer = (cle: number): void => {
 
 <style scoped>
 .documents { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .documents { grid-template-columns: minmax(0, 1fr); } }
 .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .liste li { display: flex; align-items: center; gap: 0.85rem; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .type {
   display: inline-grid; place-items: center; flex: none; min-width: 2.6rem; height: 2.1rem; padding: 0 0.4rem; border-radius: var(--rayon-petit);
@@ -155,6 +157,7 @@ const masquer = (cle: number): void => {
 .type--image { background: color-mix(in srgb, var(--statut-nuance) 16%, var(--surface)); color: color-mix(in srgb, var(--statut-nuance) 75%, var(--texte)); }
 .type--texte { background: var(--surface-douce); color: var(--texte-secondaire); }
 .texte { display: grid; min-width: 0; }
+@media (max-width: 56.25rem) { .texte { grid-template-columns: minmax(0, 1fr); } }
 .texte a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .meta { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .encours { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); color: var(--texte-secondaire); }
@@ -162,7 +165,9 @@ const masquer = (cle: number): void => {
 @keyframes tour { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rond { animation: none; } }
 .depot { display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .depot { grid-template-columns: minmax(0, 1fr); } }
 .envois { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+@media (max-width: 56.25rem) { .envois { grid-template-columns: minmax(0, 1fr); } }
 .envois li { display: flex; align-items: baseline; gap: 0.75rem; font-size: 0.875rem; }
 .envois .nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .envois .etat { color: var(--texte-secondaire); }

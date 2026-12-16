@@ -136,6 +136,7 @@ const soumettre = (): void => {
 
 <style scoped>
 .champ { display: grid; gap: 0.3rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 .champ label, .champ .lbl { font-weight: 600; font-size: 0.9rem; padding: 0; }
 .champ input[type='email'], .champ input[type='text'] { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .champ input.err { border-color: var(--statut-ecart); box-shadow: 0 0 0 2px color-mix(in srgb, var(--statut-ecart) 22%, transparent); }
@@ -143,6 +144,7 @@ const soumettre = (): void => {
 .x { flex: none; display: grid; place-items: center; width: 1rem; height: 1rem; margin-top: 1px; border-radius: 50%; background: var(--texte-ecart); color: var(--couleur-sur-statut); font-size: 0.65rem; font-weight: 700; }
 .petit { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .cartes { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .cartes { grid-template-columns: minmax(0, 1fr); } }
 .rc { position: relative; display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); cursor: pointer; font-weight: 400; }
 .rc input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .rc:has(input:focus-visible) { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

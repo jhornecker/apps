@@ -171,10 +171,13 @@ const enregistrer = async (): Promise<void> => {
 
 <style scoped>
 .formulaire { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+@media (max-width: 56.25rem) { .formulaire { grid-template-columns: minmax(0, 1fr); } }
 h3 { margin: 0; }
 input, textarea, select { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); width: 100%; }
 fieldset { display: grid; gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; }
+@media (max-width: 56.25rem) { fieldset { grid-template-columns: minmax(0, 1fr); } }
 .liens { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .liens { grid-template-columns: minmax(0, 1fr); } }
 .liens li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
 .actions { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
@@ -183,6 +186,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 .avertissement { margin: 0; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .reste { justify-self: start; }
 .jours { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .jours { grid-template-columns: minmax(0, 1fr); } }
 .jours label, .aide-champ { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .erreur { margin: 0; }
 </style>

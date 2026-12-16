@@ -173,6 +173,7 @@ const libelleSavoir = (s: DecisionRevueApi['aSavoirAvantDeTrancher'][number]): s
 
 <style scoped>
 .decision { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .decision { grid-template-columns: minmax(0, 1fr); } }
 .bloc { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .bloc p { margin: 0; }
 .rappel { margin: 0; padding: 0.6rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte-secondaire); font-size: 0.875rem; }

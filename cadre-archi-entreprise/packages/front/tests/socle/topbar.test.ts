@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.stubGlobal('watch', watch)
   vi.stubGlobal('useRoute', () => ({ get path() { return chemin.value } }))
   vi.stubGlobal('useSession', () => ({ etat, deconnecter }))
+  vi.stubGlobal('useTiroir', () => ({ ouvert: ref(false), basculer: vi.fn(), ouvrir: vi.fn(), fermer: vi.fn() }))
   etat.value = { chargee: true, connecte: true, nom: 'Anne Durand', roles: ['decideur', 'lecteur'] }
   deconnecter.mockReset()
   deconnecter.mockResolvedValue(undefined)
@@ -142,5 +143,15 @@ describe('AppTopbar : recherche globale', () => {
     const w = mount(AppTopbar, { props: { titre: 'Idées' }, global: avecRecherche })
     expect(w.find('.recherche-globale').exists()).toBe(false)
     expect(w.text()).toContain('Chloé Lefèvre')
+  })
+})
+
+describe('AppTopbar : burger du menu en largeur étroite', () => {
+  it('un bouton nommé ouvre le tiroir du menu et annonce son état', () => {
+    const w = mount(AppTopbar, { props: { titre: 'Flash' }, global })
+    const b = w.get('button.burger')
+    expect(b.attributes('aria-label')).toBe('Ouvrir le menu')
+    expect(b.attributes('aria-controls')).toBe('menu-lateral')
+    expect(b.attributes('aria-expanded')).toBe('false')
   })
 })

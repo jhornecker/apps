@@ -1,0 +1,14 @@
+/* Tableaux faits main (`<table v-cartes>`) : sous 40 rem, une carte par ligne. Le libellé de colonne vient de `data-libelle`, posé par la directive. */
+@media (max-width: 40rem) {
+  table[data-cartes], table[data-cartes] tbody, table[data-cartes] tfoot { display: block; width: 100%; min-width: 0; }
+  table[data-cartes] thead { display: none; }
+  table[data-cartes] tr {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0 0 0.6rem; padding: 0.7rem 0.9rem;
+    background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon);
+  }
+  table[data-cartes] td, table[data-cartes] th { display: block; padding: 0; border: 0; background: none; font-size: 0.875rem; text-align: left; min-width: 0; max-width: 100%; }
+  table[data-cartes] td[data-libelle]::before, table[data-cartes] th[data-libelle]::before { content: attr(data-libelle) ' : '; color: var(--texte-secondaire); font-weight: 400; }
+  table[data-cartes] tr > :first-child { flex: 1 1 100%; font-size: 1rem; font-weight: 600; }
+  table[data-cartes] tr > :first-child[data-libelle]::before { font-size: 0.8125rem; }
+  table[data-cartes] td:empty { display: none; }
+}

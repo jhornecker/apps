@@ -48,13 +48,14 @@ const ids = (g: GrilleCampagne, bloc = 0) => g.blocs[bloc]?.groupes.map((x) => [
 const ligne = (g: GrilleCampagne, id: string) => g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).find((l) => l.initiative === id)
 
 describe('lireGrilleCampagne', () => {
-  it('C1 : une initiative chiffrée sans statut budget n\'est ni « sans budget » ni dans une grille : elle est listée hors campagne, avec la raison', async () => {
+  it('C1 : une initiative chiffrée sans statut budget entre d\'office dans la grille, non retenue, à classer ; elle n\'est ni « sans budget » ni hors campagne', async () => {
     const m = await monter(['lecteur'])
     for (const campagne of ['EXE-2027-A', 'EXE-2027-T1'] as const) {
       const g = ok(await lireGrilleCampagne(deps(m))({ campagne }))
-      expect(g.horsCampagne).toEqual([{ id: 'INI-004', titre: 'Chiffrée, pas instruite', raison: 'pas_encore_instruite' }])
+      expect(g.horsCampagne).toEqual([])
       expect(g.sansBudget.map((x) => x.id)).not.toContain('INI-004')
-      expect(g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).map((l) => l.initiative)).not.toContain('INI-004')
+      expect(g.sansBudget.map((x) => x.id)).toContain('INI-031')
+      expect(g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).map((l) => l.initiative)).toContain('INI-004')
     }
   })
 
@@ -66,7 +67,7 @@ describe('lireGrilleCampagne', () => {
       ['engagees_avant', []],
       ['retenues', ['INI-001', 'INI-006', 'INI-012', 'INI-015', 'INI-018']],
       ['a_arbitrer_dabord', ['INI-021']],
-      ['autres', ['INI-020']],
+      ['autres', ['INI-004', 'INI-020']],
     ])
     const b = g.blocs[0]
     expect(b?.groupes[1]?.lignes.map((l) => [l.cumul, l.partPeriode, l.auDela])).toEqual([

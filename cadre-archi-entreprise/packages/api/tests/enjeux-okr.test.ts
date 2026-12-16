@@ -8,6 +8,7 @@ import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import type { FastifyInstance } from 'fastify'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { creerServeur } from '../src/index.ts'
+import { lireGrappes } from '../src/agregats.ts'
 
 const UTILISATEURS: Record<string, Utilisateur> = { arch: { id: 'a.durand', roles: ['architecte'] }, lecteur: { id: 'l.petit', roles: ['lecteur'] } }
 const auth = (j: string) => ({ authorization: `Bearer ${j}` })
@@ -65,6 +66,25 @@ describe('enjeux en OKR (API)', () => {
     expect((await post('ajouterResultatCle', { ...kr, calcul: { code: 'part_applications_etiquette', etiquette: 'x' } })).statusCode).toBe(400)
     expect((await post('modifierResultatCle', { enjeu: 'ENJ-02', resultat: 'O1.1', actuel: 2 })).statusCode).toBe(400)
     expect((await post('retirerResultatCle', { enjeu: 'ENJ-02', resultat: 'KR-1' }, 'lecteur')).statusCode).toBe(403)
+  })
+
+  it('lire un enjeu rend la valeur calculée et la progression du serveur, jamais « n.c. » (rejeu du 16 décembre, Q40 et Q41)', async () => {
+    await post('creerEnjeu', { titre: 'Stratégie', niveau: 'strategique', horizon: 2028 })
+    await post('creerEnjeu', { titre: 'Opé', strategique: 'ENJ-01' })
+    await post('creerApplication', { titre: 'App A', domaine: 'Finance', tags: ['cloud'] })
+    await post('creerApplication', { titre: 'App B', domaine: 'Finance', tags: [] })
+    await post('ajouterResultatCle', { enjeu: 'ENJ-02', libelle: 'Part cloud', mode: 'calcule', calcul: { code: 'part_applications_etiquette', etiquette: 'cloud' }, depart: 0, cible: 100 })
+    await post('ajouterResultatCle', { enjeu: 'ENJ-02', libelle: 'Précision', mode: 'saisi', unite: 'pourcentage', depart: 85, actuel: 91, cible: 97 })
+    const lecteur = async (chemin: string) => { const r = await serveur.inject({ method: 'GET', url: chemin, headers: auth('arch') }); return { statut: r.statusCode, corps: r.body } }
+    const [g] = JSON.parse(await lireGrappes({ ids: ['ENJ-02'] }, lecteur)) as { parties: { partie: string; etat: string; donnee?: { code: string; resultatsCles: { code: string; actuel: number | null; progression: number | null }[] } }[] }[]
+    const krs = g?.parties.find((p) => p.partie === 'resultats_cles')
+    expect(krs?.etat).toBe('ok')
+    expect(krs?.donnee?.code).toBe('O1.1')
+    const calcule = krs?.donnee?.resultatsCles.find((r) => r.code === 'KR-1')
+    const arbre = (await serveur.inject({ method: 'GET', url: '/stakes/tree', headers: auth('arch') })).json<{ strategiques: { operationnels: { resultatsCles: { code: string; actuel: number | null; progression: number | null }[] }[] }[] }>()
+    // Même valeur que l'écran : celle du service, pas un calcul de l'assistant.
+    expect(calcule).toMatchObject({ actuel: arbre.strategiques[0]?.operationnels[0]?.resultatsCles[0]?.actuel, progression: arbre.strategiques[0]?.operationnels[0]?.resultatsCles[0]?.progression })
+    expect(krs?.donnee?.resultatsCles.find((r) => r.code === 'KR-2')).toMatchObject({ actuel: 91, progression: 50 })
   })
 })
 

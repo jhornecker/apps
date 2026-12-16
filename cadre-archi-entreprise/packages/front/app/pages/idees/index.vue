@@ -70,6 +70,7 @@ const onglets = computed(() => [
 </template>
 
 <style scoped>
+@media (max-width: 56.25rem) { .idees { grid-template-columns: minmax(0, 1fr); } }
 .idees { display: grid; gap: 1rem; }
 .entete { display: flex; justify-content: flex-end; }
 </style>

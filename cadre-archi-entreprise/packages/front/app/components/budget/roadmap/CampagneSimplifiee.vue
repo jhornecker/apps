@@ -152,6 +152,7 @@ const libelleAtterrissage = (atterrissage: number, ecart: number | null): string
 
 <style scoped>
 .simplifiee { display: grid; gap: 0.75rem; min-width: 0; }
+@media (max-width: 56.25rem) { .simplifiee { grid-template-columns: minmax(0, 1fr); } }
 .defile { min-width: 0; overflow-x: auto; }
 .ligne-etiquette { display: block; align-self: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; }
 .nom-ptf { --c: var(--portefeuille-0); font-size: 0.875rem; padding-left: 0.5rem; border-left: 4px solid var(--c); }

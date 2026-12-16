@@ -259,6 +259,7 @@ const apresChangement = async (): Promise<void> => {
 
 <style scoped>
 .page { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .page { grid-template-columns: minmax(0, 1fr); } }
 .entete h1 { margin: 0; font-size: 1.4rem; }
 .entete p { margin: 0.2rem 0 0; color: var(--texte-secondaire); }
 .portee { margin-bottom: 1rem; }

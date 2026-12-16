@@ -103,6 +103,7 @@ const compteurs = computed(() => {
 
 <style scoped>
 .parc { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .parc { grid-template-columns: minmax(0, 1fr); } }
 .kpis { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
 .kpis li { padding: 0.5rem 0.9rem; font-size: 0.86rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .kpis b { font-size: 1.15rem; margin-right: 0.25rem; }

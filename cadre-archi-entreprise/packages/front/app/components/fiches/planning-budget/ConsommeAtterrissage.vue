@@ -184,7 +184,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
     </p>
     <div class="tuiles">
       <div class="tuile">
-        <span class="lib">{{ t('fiche.planning_budget.consomme.budget') }}</span>
+        <span class="lib">{{ t(lecture?.nonRetenue ? 'fiche.planning_budget.consomme.budget_demande' : 'fiche.planning_budget.consomme.budget') }}</span>
         <strong>{{ formaterMontantK(budgetRetenu) }}</strong>
         <small v-if="rallonge?.statut === 'accordee'">{{ t('fiche.planning_budget.consomme.budget_rallonge', { montant: formaterMontantK(rallonge.montant) }) }}</small>
         <small
@@ -333,7 +333,10 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
       {{ t('fiche.planning_budget.consomme.refusee', { montant: formaterMontantK(rallonge.montant), decision: rallonge.decision, budget: formaterMontantK(budgetRetenu) }) }}
     </p>
 
-    <table class="trim">
+    <table
+      v-cartes
+      class="trim"
+    >
       <thead>
         <tr>
           <th scope="col">
@@ -484,8 +487,9 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 
 <style scoped>
 .aide { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.9rem; }
-.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); border: 1px solid var(--bordure); border-radius: var(--rayon); margin-bottom: 0.9rem; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); border: 1px solid var(--bordure); border-radius: var(--rayon); margin-bottom: 0.9rem; }
 .tuile { display: grid; gap: 0.1rem; padding: 0.7rem 0.9rem; border-right: 1px solid var(--bordure); }
+@media (max-width: 56.25rem) { .tuile { grid-template-columns: minmax(0, 1fr); } }
 .tuile:last-child { border-right: 0; }
 .tuile strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .tuile small { color: var(--texte-secondaire); }
@@ -496,8 +500,9 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 .bandeau--rouge { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
 .bandeau--attente { border-color: var(--statut-attente); background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); }
 .bandeau--vert { border-color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
-.voies { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.8rem; margin-top: 0.7rem; }
+.voies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0.8rem; margin-top: 0.7rem; }
 .voie { padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 0.3rem; align-content: start; }
+@media (max-width: 56.25rem) { .voie { grid-template-columns: minmax(0, 1fr); } }
 .voie p { margin: 0 0 0.4rem; color: var(--texte-secondaire); font-size: 0.9rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
 .trim { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -510,7 +515,7 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 .decision { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0.5rem 0 0; font-size: 0.9rem; }
 .decision dt { color: var(--texte-secondaire); }
 .decision dd { margin: 0; }
-.deux-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0.8rem; margin: 0.8rem 0; }
+.deux-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 0.8rem; margin: 0.8rem 0; }
 .carte-issue { padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .carte-issue p { margin: 0.3rem 0 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .carte-issue--accorde strong { color: var(--statut-conforme); }

@@ -196,7 +196,7 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
 <style scoped>
 /* Colonne de droite de la coque (layout) : toute la hauteur de la fenêtre, le contenu défile dans le fil. */
 .panneau {
-  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; min-width: 0; background: var(--fond);
+  position: sticky; top: 0; z-index: var(--couche-panneau); height: 100vh; display: flex; flex-direction: column; min-width: 0; background: var(--fond);
   border-left: 1px solid var(--bordure); box-shadow: var(--ombre-panneau); overflow: hidden;
 }
 .corps { flex: 1; min-height: 0; overflow-y: auto; padding: 0.9rem; }

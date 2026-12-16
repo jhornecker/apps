@@ -383,7 +383,10 @@ const seancesLiees = computed(() => {
             <h4 class="groupe-decisions">
               {{ t(`validation.onglet.groupe.${g.cle}`, { n: g.lignes.length }) }}
             </h4>
-            <table class="liste">
+            <table
+              v-cartes
+              class="liste"
+            >
               <tbody>
                 <tr
                   v-for="d in g.lignes"
@@ -415,6 +418,7 @@ const seancesLiees = computed(() => {
       <Carte :titre="t('validation.onglet.seances')">
         <table
           v-if="seancesLiees.length > 0"
+          v-cartes
           class="liste"
         >
           <tbody>
@@ -443,6 +447,7 @@ const seancesLiees = computed(() => {
 .groupe-decisions { margin: 0.6rem 0 0.25rem; font-size: 0.85rem; color: var(--texte-secondaire); }
 .champ-seance { display: grid; gap: 0.25rem; margin-top: 0.5rem; }
 .validation { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .validation { grid-template-columns: minmax(0, 1fr); } }
 .bas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
 .liste { width: 100%; border-collapse: collapse; }
 .liste td { padding: 0.4rem 0.25rem; border-bottom: 1px solid var(--bordure); }
@@ -455,6 +460,7 @@ const seancesLiees = computed(() => {
 .message { color: color-mix(in srgb, var(--statut-conforme) 70%, var(--texte)); }
 .complexite { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
 .complexite label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+@media (max-width: 56.25rem) { .complexite label { grid-template-columns: minmax(0, 1fr); } }
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
 @media (max-width: 1100px) { .bas { grid-template-columns: 1fr; } }
@@ -464,6 +470,7 @@ button { cursor: pointer; }
 .a-preparer--ignoree { color: var(--texte-secondaire); opacity: 0.7; }
 .demander summary { cursor: pointer; font-weight: 600; }
 .revue-intermediaire { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); padding: 0.75rem 1rem; display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .revue-intermediaire { grid-template-columns: minmax(0, 1fr); } }
 .revue-intermediaire h2 { margin: 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .pastille-orange, .pastille-grise { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; }
 .pastille-orange { background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); color: var(--texte); }

@@ -15,7 +15,8 @@ import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
  * base viennent du serveur. Chiffres compacts ; la phrase d'atterrissage est dans un accordéon fermé par défaut, avec une icône « i ».
  * Les quatre cases sont ventilées en CAPEX et OPEX : `BandeauAnnuelle` pour l'annuelle, `BandeauPeriode` pour une campagne de période (UX-E04-F21, V5).
  */
-const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; portee: string; libelle: (code: string) => string }>()
+/** `compact` (haut de l'Arbitrage) : les quatre cases seules ; `seulDetail` : au contraire, la ligne de pilotage et la phrase d'atterrissage seules (le « détail du calcul », déplié à la demande). */
+const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; portee: string; libelle: (code: string) => string; compact?: boolean; seulDetail?: boolean }>()
 const { t } = useI18n()
 const { formaterK, ecartK, partSignee, resteOuDepassement } = useFormatBudget()
 const s = computed(() => props.synthese.synthese)
@@ -34,21 +35,26 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
     data-testid="bandeau-campagne-periode"
   >
     <BandeauAnnuelle
-      v-if="annuelle"
+      v-if="annuelle && !seulDetail"
       :synthese="synthese"
+      :compact="compact"
+      :libelle="libelle"
     />
     <BandeauPeriode
-      v-else
+      v-else-if="!seulDetail"
       :synthese="synthese"
       :portee="portee"
+      :compact="compact"
     />
     <EnteteBudget
+      v-if="!compact"
       :entete="synthese.entete"
       :atterrissage="synthese.atterrissage"
       data-testid="bandeau-entete"
     />
     <Accordeon
-      v-if="a.total !== null"
+      v-if="a.total !== null && !compact"
+      :ouvert-par-defaut="seulDetail"
       class="phrase-acc"
       :titre="t('budget.arbitrer.bandeau.atterrissage')"
       :resume="`${k(a.total)} ${t('budget.arbitrer.unite')} · ${resteOuDepassement(a.ecart)}`"

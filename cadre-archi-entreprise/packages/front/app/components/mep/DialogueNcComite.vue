@@ -84,7 +84,9 @@ const enregistrer = async (): Promise<void> => {
 
 <style scoped>
 label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input, select, textarea { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; font-weight: 400; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .champs { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 </style>

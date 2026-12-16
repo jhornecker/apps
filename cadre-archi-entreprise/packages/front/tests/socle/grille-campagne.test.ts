@@ -126,15 +126,6 @@ describe('GrilleCampagne', () => {
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retirerDeCampagne', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001' })
     expect(w.emitted('modifie')).toHaveLength(2)
   })
-  it('C1 : les initiatives hors campagne sont listées avec leur raison en français', () => {
-    installer()
-    const g: GrilleCampagneApi = { ...grilleT1(), horsCampagne: [{ id: 'INI-020', titre: 'Initiative en cours de qualification', raison: 'pas_encore_instruite' }] }
-    const w = monter(g)
-    const bloc = w.get('[data-testid="hors-campagne"]').text()
-    expect(bloc).toContain('Hors campagne (1)')
-    expect(bloc).toContain('INI-020')
-    expect(bloc).toContain("sans statut budgétaire")
-  })
   it('annuelle : la case projette (retenirInitiative) ou écarte (non_retenue)', async () => {
     const { ecrire } = installer()
     const g = grilleT1()

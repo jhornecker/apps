@@ -199,6 +199,7 @@ defineExpose({ journal })
 
 <style scoped>
 .fil { flex: 1; min-height: 0; overflow-y: auto; padding: 0.9rem; display: grid; align-content: start; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .fil { grid-template-columns: minmax(0, 1fr); } }
 .suggestions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
 .suggestions button { font: inherit; font-size: 0.875rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
 .suggestions button:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }

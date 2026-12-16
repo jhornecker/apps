@@ -38,7 +38,7 @@ defineProps<{ chiffres: readonly ChiffreCartouche[]; etiquette: string }>()
 <style scoped>
 /* Tuile de chiffre unique (UX-E27) : cases séparées, quatre au plus par rangée, même hauteur, valeur toujours en noir ; un état = filet de couleur à gauche. */
 .cartouche { background: none; border: 0; box-shadow: none; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; margin: 0; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.75rem; margin: 0; }
 .chiffre { padding: 0.9rem 1.1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); min-width: 0; }
 .chiffre.accent { border-left: 4px solid var(--statut-attente); }
 .chiffre:has(.c-ecart) { border-left: 4px solid var(--statut-ecart); }

@@ -104,7 +104,7 @@ export const blocPage = (page: ContextePage | null): string | null => {
   switch (page.page) {
     case 'fiche': return [`page : fiche`, `objet : ${uneLigne(page.objet)}`, `type : ${page.type}`, `titre : ${uneLigne(page.titre)}`, `statut : ${uneLigne(page.statut)}`, ...(page.onglet === null ? [] : [`onglet : ${uneLigne(page.onglet)}`])].join('\n')
     case 'liste': return [`page : liste`, `type : ${page.type}`, `statut : ${page.statut === null ? 'tous' : uneLigne(page.statut)}`, `affichees : ${String(page.nombre)}`, ...Object.entries(page.filtres).map(([c, v]) => `filtre ${uneLigne(c)} : ${uneLigne(v)}`), ...(page.ignores.length === 0 ? [] : [`filtres non reconnus : ${page.ignores.map(uneLigne).join(', ')}`])].join('\n')
-    case 'campagne': return [`page : campagne`, `campagne : ${uneLigne(page.campagne)}`].join('\n')
+    case 'campagne': return [`page : campagne`, `campagne : ${uneLigne(page.campagne)} (une campagne, pas un exercice)`, `exercice de cette campagne : ${uneLigne(page.campagne).slice(0, 8)}`].join('\n')
     case 'autre': return 'page : autre (aucun objet ouvert)'
   }
 }

@@ -182,6 +182,7 @@ const remplacer = async (): Promise<void> => {
 .icone { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--couleur-accent); color: var(--couleur-sur-accent); font-size: 1.1rem; flex: none; }
 .icone::before { content: '\2191'; }
 .texte { display: grid; gap: 0.1rem; }
+@media (max-width: 56.25rem) { .texte { grid-template-columns: minmax(0, 1fr); } }
 .texte .aide { margin: 0; font-size: 0.85rem; }
 .avertissement { padding: 0.5rem 0.8rem; border-radius: var(--rayon-petit); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .danger { background: var(--statut-ecart); color: var(--couleur-sur-statut); }

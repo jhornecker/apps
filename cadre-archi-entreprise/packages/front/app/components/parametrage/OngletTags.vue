@@ -104,7 +104,10 @@ const CRAYON = '✎'
         >
           {{ t('tags.parametrage.vide') }}
         </p>
-        <table v-else>
+        <table
+          v-else
+          v-cartes
+        >
           <thead>
             <tr>
               <th scope="col">
@@ -167,7 +170,7 @@ const CRAYON = '✎'
             {{ CRAYON }} {{ t('tags.parametrage.renommer') }}
           </button>
         </div>
-        <table>
+        <table v-cartes>
           <thead>
             <tr>
               <th
@@ -292,9 +295,10 @@ const CRAYON = '✎'
 
 <style scoped>
 .onglet { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .onglet { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0; color: var(--texte-secondaire); }
 .bilan { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); }
-.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); gap: 1.25rem; align-items: start; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.25rem; align-items: start; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); padding: 0.5rem 0.6rem; background: var(--surface-douce); }
 td { padding: 0.5rem 0.6rem; border-top: 1px solid var(--bordure); }

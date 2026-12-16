@@ -60,6 +60,7 @@ const libelleOutils = computed(() => outils.value.map((o) => t(`chat.outils.${o}
 
 <style scoped>
 .message { display: grid; gap: 0.2rem; max-width: 100%; min-width: 0; }
+@media (max-width: 56.25rem) { .message { grid-template-columns: minmax(0, 1fr); } }
 .message.utilisateur { justify-items: end; }
 .auteur { margin: 0; font-size: 0.75rem; color: var(--texte-secondaire); }
 .bulle { max-width: min(46rem, 100%); padding: 0.55rem 0.85rem; border-radius: var(--rayon); border: 1px solid var(--bordure); min-width: 0; overflow-wrap: anywhere; }

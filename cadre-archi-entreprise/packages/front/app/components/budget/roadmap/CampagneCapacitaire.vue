@@ -132,6 +132,7 @@ const lecture = computed(() => donnees.value?.lecture)
 
 <style scoped>
 .vue-capacitaire { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .vue-capacitaire { grid-template-columns: minmax(0, 1fr); } }
 .outils { display: flex; justify-content: flex-end; }
 .lecture { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .lecture b { color: var(--texte); }

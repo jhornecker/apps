@@ -189,6 +189,7 @@ export type LectureAtterrissageApi = {
   totalPrevu: number
   restantProjete: number
   trimestreCourant: string
+  nonRetenue: boolean
   rallonge: RallongeAtterrissageApi | null
   gestes: { relever: GesteAtterrissageApi; moduler: GesteAtterrissageApi; demanderRallonge: GesteAtterrissageApi; retirerRallonge: GesteAtterrissageApi }
 }

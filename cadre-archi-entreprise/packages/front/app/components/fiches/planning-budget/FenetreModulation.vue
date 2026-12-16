@@ -71,7 +71,10 @@ const valider = (): void => {
     <p class="aide">
       {{ t('fiche.planning_budget.consomme.mod_aide', { budget: formaterMontantK(budget) }) }}
     </p>
-    <table class="mod">
+    <table
+      v-cartes
+      class="mod"
+    >
       <thead>
         <tr>
           <th scope="col">
@@ -239,6 +242,7 @@ const valider = (): void => {
 .rouge { color: var(--texte-ecart); font-weight: 700; }
 .vert { color: var(--statut-conforme); font-weight: 700; }
 .message { display: grid; gap: 0.15rem; margin-top: 0.8rem; padding: 0.7rem 0.9rem; border-radius: var(--rayon); border: 1px solid; }
+@media (max-width: 56.25rem) { .message { grid-template-columns: minmax(0, 1fr); } }
 .message--rattrape, .message--marge { border-color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
 .message--encore { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); }
 .egal { margin-right: auto; display: inline-flex; align-items: center; gap: 0.4rem; }

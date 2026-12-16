@@ -198,12 +198,14 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
 
 <style scoped>
 .arbitrer { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .arbitrer { grid-template-columns: minmax(0, 1fr); } }
 .champs { display: grid; grid-template-columns: minmax(7rem, 1fr) auto; gap: 0.6rem 1rem; margin: 0; align-items: center; }
 .champs dt { color: var(--texte-secondaire); }
 .champs dd { margin: 0; display: grid; gap: 0.2rem; justify-items: start; }
 h4 { margin: 0 0 0.3rem; }
 .discret { margin: 0; color: var(--texte-secondaire); font-size: 0.8rem; }
 .alertes { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .alertes { grid-template-columns: minmax(0, 1fr); } }
 .atterrissage { margin: 0; display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.9rem; border-radius: var(--rayon); background: var(--surface-douce); }
 .depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
 .texte-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

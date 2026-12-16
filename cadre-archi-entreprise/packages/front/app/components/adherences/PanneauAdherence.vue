@@ -447,6 +447,7 @@ onBeforeUnmount(() => {
 .cote-dessus .fleche { bottom: -7px; border-left: 0; border-top: 0; }
 .tete h2 { margin: 0 2rem 0.3rem 0; font-size: 1rem; }
 .initiatives { list-style: none; margin: 0.2rem 0 0.8rem; padding: 0; display: grid; gap: 0.25rem; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { .initiatives { grid-template-columns: minmax(0, 1fr); } }
 .score { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-weight: 700; margin: 0.2rem 0 0.4rem; }
 .info { margin: 0.2rem 0 0.6rem; font-size: 0.84rem; }
 .info summary { color: var(--couleur-accent); cursor: pointer; margin-bottom: 0.4rem; }
@@ -455,6 +456,7 @@ onBeforeUnmount(() => {
 .discret { color: var(--texte-secondaire); font-size: 0.875rem; }
 h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); margin: 0.8rem 0 0.3rem; }
 .signaux { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { .signaux { grid-template-columns: minmax(0, 1fr); } }
 .elements { margin-left: 0.3rem; font-family: var(--police-mono); font-size: 0.78rem; color: var(--texte-secondaire); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--bordure); }
 .espace { flex: 1; }
@@ -463,6 +465,7 @@ h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; colo
 .actions button.danger { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); border-color: color-mix(in srgb, var(--statut-ecart) 45%, var(--surface)); }
 .actions button:disabled, .proposition button:disabled { opacity: 0.6; cursor: default; }
 .abandon label { display: grid; gap: 0.25rem; font-size: 0.85rem; color: var(--texte-secondaire); margin-top: 0.4rem; }
+@media (max-width: 56.25rem) { .abandon label { grid-template-columns: minmax(0, 1fr); } }
 .abandon textarea { width: 100%; box-sizing: border-box; padding: 0.5rem 0.65rem; font: inherit; font-size: 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--couleur-accent) 20%, var(--surface)); resize: vertical; }
 .consequences { margin-top: 0.7rem; padding: 0.55rem 0.75rem; font-size: 0.84rem; color: var(--texte-secondaire); border-radius: var(--rayon-petit); border: 1px solid color-mix(in srgb, var(--statut-ecart) 30%, var(--surface)); background: color-mix(in srgb, var(--statut-ecart) 6%, var(--surface)); }
 .consequences p { margin: 0; }

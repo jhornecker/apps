@@ -340,9 +340,16 @@ const comment = computed(() => {
 .note { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 0.4rem; background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .discret { color: var(--texte-secondaire); font-size: 0.8rem; }
 .liste { display: grid; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .entete, .famille { display: grid; grid-template-columns: 11rem 8rem minmax(0, 1fr) 2rem; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; }
 .entete { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); }
 .famille { border-top: 1px solid var(--bordure); }
+@media (max-width: 40rem) {
+  .entete { display: none; }
+  .famille { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; padding: 0.6rem 0.5rem; }
+  .famille > :first-child { grid-column: 1 / -1; }
+  .famille > .niveau { grid-column: 1 / -1; }
+}
 .famille.ouverte { background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
 .nom { all: unset; cursor: pointer; display: inline-flex; gap: 0.4rem; align-items: center; }
 .nom:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
@@ -359,6 +366,7 @@ const comment = computed(() => {
 .segments button:disabled { cursor: default; }
 .segments button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }
 .panneau { display: grid; gap: 0.5rem; margin: 0.4rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
+@media (max-width: 56.25rem) { .panneau { grid-template-columns: minmax(0, 1fr); } }
 .choix { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--bordure-forte); border-radius: 0.4rem; overflow: hidden; width: fit-content; }
 .choix button { all: unset; cursor: pointer; padding: 0.3rem 0.7rem; font-size: 0.84rem; border-right: 1px solid var(--bordure); background: var(--surface); }
 .choix button:last-child { border-right: 0; }

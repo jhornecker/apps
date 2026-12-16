@@ -105,7 +105,7 @@ const prochaine = computed(() => (a: AgendaApi) => a.seances.find((s) => s.id ==
 .agendas {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
 }
 .agenda {
   border: 1px solid var(--bordure);

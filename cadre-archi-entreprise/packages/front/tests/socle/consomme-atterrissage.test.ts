@@ -8,7 +8,7 @@ import { transportMemoire } from './transport-memoire'
 // Bloc « Consommé et atterrissage » (UX-E36) : lu sur `GET budget/initiatives/:id/landing`, écrit par les commandes ; le front ne calcule que l'aperçu d'une saisie.
 const permis = { permis: true, raison: null }
 const lecture = (extra: Partial<LectureAtterrissageApi> = {}): LectureAtterrissageApi => ({
-  budget: 100_000, consomme: 40_000, atterrissage: 115_000, ecart: 15_000, releves: 1, restants: 3, finProjetee: null,
+  budget: 100_000, consomme: 40_000, atterrissage: 115_000, ecart: 15_000, releves: 1, restants: 3, finProjetee: null, nonRetenue: false,
   trimestres: [
     { trimestre: '2027-T1', prevu: 25_000, module: null, consomme: 40_000, ecart: 15_000, etat: 'clos' },
     { trimestre: '2027-T2', prevu: 25_000, module: null, consomme: null, ecart: null, etat: 'en_cours' },

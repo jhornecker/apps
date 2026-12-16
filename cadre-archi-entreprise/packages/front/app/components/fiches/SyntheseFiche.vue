@@ -285,10 +285,12 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
 
 <style scoped>
 .synthese { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+@media (max-width: 56.25rem) { .synthese { grid-template-columns: minmax(0, 1fr); } }
 .lien-historique { margin: 0; }
-.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
 .bloc { display: grid; gap: 1.25rem; }
-.deuxcol { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
+@media (max-width: 56.25rem) { .bloc { grid-template-columns: minmax(0, 1fr); } }
+.deuxcol { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; }
 .attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }
 dt { color: var(--texte-secondaire); }
 dd { margin: 0; overflow-wrap: anywhere; }

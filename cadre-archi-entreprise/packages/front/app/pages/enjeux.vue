@@ -182,10 +182,12 @@ const apresGap = async (): Promise<void> => {
 
 <style scoped>
 .page { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .page { grid-template-columns: minmax(0, 1fr); } }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .espace { flex: 1; }
 .muted { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }
 .message { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); }
 .non-rattaches { margin: 0.5rem 0 0; padding-left: 0; list-style: none; display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .non-rattaches { grid-template-columns: minmax(0, 1fr); } }
 .non-rattaches li { display: flex; align-items: center; gap: 0.6rem; }
 </style>

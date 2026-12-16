@@ -1,6 +1,5 @@
 
 /** Rubriques du menu latéral (spec : Navigation générale). Les libellés sont `navigation.<cle>`. */
-export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'decisionsEnAttente' | 'ncOuvertes' | 'reglesActives' | 'technologiesActives'
 
 export type Rubrique = {
   readonly cle: string
@@ -13,7 +12,6 @@ export type Rubrique = {
   readonly roles?: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]
   /** Rubrique ouverte à toute personne connectée, même sans rôle (idéation) : la seule que voit une personne sans rôle. */
   readonly ouverteATous?: true
-  readonly badge?: SourceBadge
   /** Écran atteint depuis une autre rubrique (une étape de l'exercice budgétaire) : jamais une entrée du menu. */
   readonly horsMenu?: true
 }
@@ -22,17 +20,17 @@ export const RUBRIQUES: readonly Rubrique[] = [
   // Flash seul en tête, sans titre de groupe.
   { cle: 'flash', route: '/flash', groupe: 'flash' },
   // Pilotage : ce qui se suit au quotidien. L'exercice budgétaire (extension Budget) est un fil de 4 étapes ; l'arbitrage en est une étape.
-  { cle: 'initiatives', route: '/initiatives', groupe: 'pilotage', badge: 'initiativesEnInstruction' },
+  { cle: 'initiatives', route: '/initiatives', groupe: 'pilotage' },
   { cle: 'roadmap', route: '/roadmap', groupe: 'pilotage' },
   { cle: 'budget', route: '/budget', groupe: 'pilotage', extension: 'budget' },
   // Campagne budgétaire (UX-E04-F08) : étape de l'exercice, jamais une entrée du menu.
   { cle: 'arbitrage', route: '/arbitrage', groupe: 'pilotage', extension: 'budget', horsMenu: true },
   { cle: 'applications', route: '/applications', groupe: 'pilotage' },
   // Décisions & enjeux : ce qui se tranche et ce que le SI doit servir.
-  { cle: 'decisions', route: '/decisions', groupe: 'decisions_enjeux', badge: 'decisionsEnAttente' },
+  { cle: 'decisions', route: '/decisions', groupe: 'decisions_enjeux' },
   { cle: 'instances', route: '/instances', groupe: 'decisions_enjeux' },
   { cle: 'enjeux', route: '/enjeux', groupe: 'decisions_enjeux', extension: 'architecture' },
-  { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'decisions_enjeux', extension: 'architecture', badge: 'gapsSansInitiative' },
+  { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'decisions_enjeux', extension: 'architecture' },
   { cle: 'adherences', route: '/adherences', groupe: 'decisions_enjeux' },
   // Idées (UX-E17) : déposer, soutenir, commenter ; ouverte à toute personne connectée, la seule que voit une personne sans rôle.
   { cle: 'idees', route: '/idees', groupe: 'decisions_enjeux', ouverteATous: true },
@@ -40,9 +38,9 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'capacites', route: '/capacites', groupe: 'architecture', extension: 'architecture' },
   // Données maîtres (UX-E23) : absente de la liste du porteur du 14 déc., conservée ici (à confirmer).
   { cle: 'donnees_maitres', route: '/donnees-maitres', groupe: 'architecture', extension: 'architecture' },
-  { cle: 'nc', route: '/nc', groupe: 'architecture', extension: 'architecture', badge: 'ncOuvertes' },
-  { cle: 'regles', route: '/regles', groupe: 'architecture', extension: 'architecture', badge: 'reglesActives' },
-  { cle: 'technologies', route: '/technologies', groupe: 'architecture', badge: 'technologiesActives' },
+  { cle: 'nc', route: '/nc', groupe: 'architecture', extension: 'architecture' },
+  { cle: 'regles', route: '/regles', groupe: 'architecture', extension: 'architecture' },
+  { cle: 'technologies', route: '/technologies', groupe: 'architecture' },
   // Administration (toujours présente).
   { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'administration' },
   { cle: 'import', route: '/import', groupe: 'administration' },
@@ -66,8 +64,6 @@ export const rubriquesVisibles = (extensions: readonly string[], roles: readonly
 export const rubriqueDeRoute = (chemin: string): Rubrique | undefined =>
   RUBRIQUES.find((r) => chemin === r.route || chemin.startsWith(`${r.route}/`))
 
-export type Badge = { readonly valeur: number; readonly alerte: boolean }
-export type Badges = Partial<Record<SourceBadge, Badge>>
 
 /** Élément du fil d'Ariane : sans `to`, c'est la page courante. */
 export type ElementFil = { libelle: string; to?: string }

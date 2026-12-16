@@ -126,6 +126,7 @@ const avant = computed(() => avantDemarrage(props.lot))
 
 <style scoped>
 .dates { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .dates { grid-template-columns: minmax(0, 1fr); } }
 label { color: var(--texte-secondaire); font-size: 0.8125rem; }
 select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); width: 100%; }
 .lecture { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.75rem; margin: 0; font-size: 0.875rem; }

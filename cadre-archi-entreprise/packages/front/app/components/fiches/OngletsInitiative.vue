@@ -217,14 +217,16 @@ const enregistrerTout = async (): Promise<void> => {
 
 <style scoped>
 .regroupe { display: grid; gap: 1.75rem; }
+@media (max-width: 56.25rem) { .regroupe { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
 
 .qualif-valeur { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .qualif-valeur { grid-template-columns: minmax(0, 1fr); } }
 .actions-onglet { position: sticky; bottom: 0.5rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem; padding: 0.75rem 1.1rem; border: 1px solid var(--bordure); border-radius: 0.75rem; background: var(--surface); box-shadow: var(--ombre-panneau); }
 .bilan-modifs { margin: 0 auto 0 0; font-size: 0.9rem; }
 .aide-modifs { color: var(--texte-secondaire); }
 .deux-colonnes--architecture { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem; align-items: start; }
 .carte-onglet { border: 1px solid var(--bordure); border-radius: 0.75rem; padding: 1rem 1.25rem; background: var(--surface); min-width: 0; }
 .note-onglet { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .retour::before { content: '← '; }

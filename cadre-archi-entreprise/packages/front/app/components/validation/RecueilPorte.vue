@@ -254,6 +254,7 @@ const forcer = (code: string): void => {
 
 <style scoped>
 .recueil { list-style: none; margin: 0; padding: 0; display: grid; }
+@media (max-width: 56.25rem) { .recueil { grid-template-columns: minmax(0, 1fr); } }
 .ligne { display: grid; grid-template-columns: 1.6rem minmax(7rem, 11rem) minmax(0, 1fr) auto; gap: 0.2rem 0.9rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--bordure); }
 .ligne:last-child { border-bottom: 0; }
 .nom { font-weight: 600; }

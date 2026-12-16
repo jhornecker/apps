@@ -29,7 +29,8 @@ export type EtapeFrise = {
   /** Identifiant de test des étapes cliquables et de leur précision (`data-testid`). */
   testid?: string
 }
-defineProps<{ etapes: readonly EtapeFrise[]; libelle: string; cliquable?: boolean }>()
+/** `ligne` : frise basse sur une seule ligne (ronds de 30 px reliés par un trait, nom à droite du rond, sans précision) ; l'étape en cours garde son halo et son nom en gras. */
+defineProps<{ etapes: readonly EtapeFrise[]; libelle: string; cliquable?: boolean; ligne?: boolean }>()
 const emit = defineEmits<{ choisir: [code: string] }>()
 const { t } = useI18n()
 const contenu = (e: EtapeFrise): string => {
@@ -44,6 +45,7 @@ const plein = (e: EtapeFrise): boolean => (e.forme === 'porte' || e.forme === 'r
   <component
     :is="cliquable === true ? 'nav' : 'div'"
     class="frise-etapes"
+    :class="{ ligne }"
     :aria-label="libelle"
   >
     <ol :class="{ 'avec-ici': etapes.some((x) => x.ici) }">
@@ -119,5 +121,16 @@ button.corps:hover .marque { border-color: var(--couleur-accent); }
 .etape--ignoree { opacity: 0.45; }
 .etape--ignoree .marque.ambre { border-color: var(--bordure); color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Frise sur une ligne (haut de l'Arbitrage) : rond de 30 px, trait qui s'étire entre les étapes, nom à droite du rond. */
+.ligne ol { display: flex; align-items: center; gap: 0; }
+.ligne .etape { padding-top: 0; flex: 0 0 auto; justify-content: flex-start; align-items: center; }
+.ligne .etape + .etape { flex: 1 1 2rem; min-width: 2rem; }
+.ligne .etape + .etape::before { display: block; position: static; flex: 1 1 auto; width: auto; min-width: 1rem; margin: 0 0.4rem 0 0.2rem; right: auto; top: auto; }
+.ligne .etape--courant { flex: 0 0 auto; }
+.ligne .corps { display: flex; align-items: center; gap: 0.5rem; padding: 0; text-align: left; flex: none; }
+.ligne .marque { width: 1.9rem; height: 1.9rem; border-width: 2px; font-size: 0.9rem; flex: none; }
+.ligne .libelle, .ligne .etape--courant .libelle { font-size: 0.92rem; white-space: nowrap; }
+.ligne .sous-titre, .ligne .detail { display: none; }
+@media (max-width: 40rem) { .ligne .etape:not(.etape--courant) .libelle { display: none; } .ligne .etape + .etape { flex: 1 1 0; min-width: 0.6rem; } .ligne .etape--courant { flex: 0 0 auto; } .ligne .etape + .etape--courant::before { min-width: 0.6rem; } }
 @media (max-width: 720px) { ol { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } .etape::before { display: none; } }
 </style>

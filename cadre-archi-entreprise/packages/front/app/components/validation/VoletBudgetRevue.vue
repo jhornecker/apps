@@ -368,11 +368,13 @@ const toutePortee = (): void => { emit('modifier', { perimetre: { portee: 'initi
 
 <style scoped>
 .volet { margin-top: 0.75rem; display: grid; gap: 0.75rem; padding: 0.9rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: color-mix(in srgb, var(--couleur-accent) 4%, var(--surface)); }
+@media (max-width: 56.25rem) { .volet { grid-template-columns: minmax(0, 1fr); } }
 h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .note-bleue { font-size: 0.8125rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); color: var(--couleur-accent); }
 .cases { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.5fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5rem; align-items: stretch; }
 .volet--fige .cases { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr) auto minmax(0, 1fr) auto minmax(0, 1.3fr); }
 .case { overflow-wrap: anywhere; display: grid; align-content: start; gap: 0.3rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); min-width: 0; }
+@media (max-width: 56.25rem) { .case { grid-template-columns: minmax(0, 1fr); } }
 .case--decision { border-style: dashed; background: transparent; }
 .signe { align-self: center; color: var(--texte-secondaire); font-size: 1.1rem; }
 .case p { margin: 0; }
@@ -393,6 +395,7 @@ h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; align-items: ce
 .reglages select { font: inherit; padding: 0.15rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .perimetre summary { cursor: pointer; }
 .perimetre fieldset { display: grid; gap: 0.25rem; margin: 0.4rem 0 0; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+@media (max-width: 56.25rem) { .perimetre fieldset { grid-template-columns: minmax(0, 1fr); } }
 .hors { margin: 0; padding: 0.55rem 0.8rem; border-left: 4px solid var(--statut-attente); background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); font-size: 0.9rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 900px) { .cases, .volet--fige .cases { grid-template-columns: 1fr; } .signe { display: none; } }

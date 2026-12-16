@@ -251,13 +251,16 @@ const lienDocument = computed(() => (props.vue.document?.nature === 'lien' ? pro
 
 <style scoped>
 .init { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .init { grid-template-columns: minmax(0, 1fr); } }
 .avance { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.6rem 1rem; background: var(--surface); }
+@media (max-width: 56.25rem) { .avance { flex-wrap: wrap; } }
 .avance h2 { margin: 0; font-size: 1.05rem; }
 progress { width: 8rem; flex: none; height: 0.55rem; accent-color: var(--couleur-accent); }
 .bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
 .bloc h3 { margin: 0 0 0.5rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
 .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
 .zone { border: 2px dashed var(--bordure); border-radius: var(--rayon); padding: 0.6rem 0.8rem; display: grid; gap: 0.4rem; align-content: start; }
+@media (max-width: 56.25rem) { .zone { grid-template-columns: minmax(0, 1fr); } }
 .replanif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-left: auto; }
 .dossier-presente { margin-left: auto; }
 .dossier-presente + .replanif { margin-left: 0; }

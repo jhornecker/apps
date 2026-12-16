@@ -14,8 +14,8 @@ export const LIMITES_CHAT = {
   // 18 au plus : une réponse d'outils porte 20 résultats (conversation-base), et le test en pose 2 de plus que le plafond.
   appelsOutils: 18,
   conversations: 50,
-  /** Taille d'un résultat d'outil rendu au modèle (au-delà : tronqué et signalé). */
-  resultatOutil: 12_000,
+  /** Taille d'un résultat d'outil rendu au modèle (au-delà : tronqué et signalé). 16 000 depuis le rejeu du 16 décembre (Q4, Q48) : 12 000 résumait des fiches lues par lots de cinq. */
+  resultatOutil: 16_000,
   /** Budget de contexte, en jetons (estimés à 3 caractères) ; surchargeable par `CADRE_CHAT_CONTEXTE_JETONS`. */
   contexteJetons: 24_000,
   /** Part du budget réservée aux fichiers déposés, et plafond de texte d'un fichier dans le contexte. */

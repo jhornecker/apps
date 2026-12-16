@@ -447,7 +447,11 @@
       "roadmap": "Roadmap",
       "simplifiee": "Simplifiée",
       "capacitaire": "Charge des équipes",
-      "budget": "Budget"
+      "budget": "Budget",
+      "aide_simplifiee": "une barre par initiative (par défaut)",
+      "aide_budget": "les k€ par trimestre",
+      "aide_capacitaire": "le monde demandé par trimestre",
+      "affichage_liste": "Affichage du planning"
     }
   },
   "grille": {
@@ -1093,6 +1097,23 @@
       "atterrissage_detail": "à périmètre constant · {ecart} k€ sur {disponible} k€",
       "ecart_portefeuille": "{portefeuille} {ecart}",
       "coche": "✓",
+      "def_budget": "enveloppe de l'exercice, CAPEX et OPEX",
+      "def_retenus": "initiatives retenues : engagé + projeté",
+      "def_reste": "budget − retenus : ce que l'arbitrage peut encore donner",
+      "def_atterrissage": "engagé + ce que chaque portefeuille consommera d'ici décembre",
+      "atterrissage_depasse": "dépassement de {ecart} k€ ({portefeuilles})",
+      "atterrissage_dedans": "dans le disponible ({ecart} k€ de marge)",
+      "detail_calcul": "Détail du calcul",
+      "hors_campagne": "{n} hors campagne (non chiffrée) | {n} hors campagne (non chiffrées)",
+      "hors_campagne_titre": "{n} initiative hors campagne | {n} initiatives hors campagne",
+      "hors_campagne_aide": "non chiffrées : elles entrent dans la campagne, en non retenues, dès qu'elles ont un chiffrage",
+      "chiffrer_fiche": "Chiffrer →",
+      "col_id": "ID",
+      "col_initiative": "Initiative",
+      "col_portefeuille": "Portefeuille",
+      "col_porteur": "Porteur",
+      "exporter_slide": "Exporter en slide",
+      "cout_valeur": "Coût × valeur ↗",
       "phrase_depasse": "Si chaque portefeuille consomme sa base (ou ce qui y est déjà engagé, si c'est plus) sur les trimestres qui lui restent, l'exercice atterrit à {total} k€, soit {ecart} ({part}) au-delà du disponible.",
       "phrase_portefeuilles": "{portefeuilles}.",
       "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} k€ : dans le disponible ({ecart}).",
@@ -1130,13 +1151,6 @@
       "etiquette": "Affichage",
       "classique": "Classique",
       "portefeuille": "Par portefeuille"
-    },
-    "hors_campagne": {
-      "titre": "Hors campagne ({n})",
-      "explication": "Ces initiatives ont des lignes de coût mais aucun statut budgétaire : elles n'entrent pas en campagne. Posez-leur un statut depuis la fiche (onglet Planning et budget) ; leur statut d'initiative n'y change rien.",
-      "raison": {
-        "pas_encore_instruite": "sans statut budgétaire"
-      }
     },
     "groupe_colonnes": {
       "identite": "Identité",
@@ -1193,9 +1207,9 @@
       "retenir_annuelle": "Planifier {id} dans la campagne de période choisie par Cadre"
     },
     "sans_budget": {
-      "titre": "{n} initiative sans budget | {n} initiatives sans budget",
-      "texte": "dans {portee} : elles n'entrent dans aucune campagne tant qu'elles ne sont pas chiffrées.",
-      "chiffrer": "{id} {titre} · chiffrer"
+      "titre": "Hors campagne : {n} initiative non chiffrée | Hors campagne : {n} initiatives non chiffrées",
+      "texte": "dans {portee}, sans aucun coût saisi. Dès qu'une initiative est chiffrée, elle entre d'elle-même dans la campagne, non retenue : c'est l'arbitrage qui la retient.",
+      "chiffrer": "{id} {titre} · chiffrer ↗"
     },
     "fil_etape": {
       "planifier": "Planifier",

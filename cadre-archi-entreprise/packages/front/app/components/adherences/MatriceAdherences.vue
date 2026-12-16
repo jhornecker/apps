@@ -194,7 +194,7 @@ defineExpose({ trouverCase })
 </template>
 
 <style scoped>
-.defilement { overflow-x: auto; --matrice-fixe: 26rem; --matrice-colonne: 4.4rem; }
+.defilement { position: relative; max-width: 100%; overflow-x: auto; --matrice-fixe: 26rem; --matrice-colonne: 4.4rem; }
 table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .c-port { width: 6.5rem; }
 .c-proj { width: 17rem; }

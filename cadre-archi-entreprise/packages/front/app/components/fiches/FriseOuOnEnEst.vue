@@ -125,7 +125,9 @@ const causes = computed(() => (validation.value?.alertes ?? []).map((a) => minus
 
 <style scoped>
 .frise { padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .frise { grid-template-columns: minmax(0, 1fr); } }
 .bloc { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .bloc { grid-template-columns: minmax(0, 1fr); } }
 .phrase { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .barre { width: 12rem; height: 0.5rem; accent-color: var(--couleur-accent); }
 .alertes { margin: 0; padding: 0.75rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }

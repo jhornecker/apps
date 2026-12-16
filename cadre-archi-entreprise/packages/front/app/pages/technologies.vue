@@ -204,6 +204,7 @@ const kpis = computed(() => {
 
 <style scoped>
 .technologies { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .technologies { grid-template-columns: minmax(0, 1fr); } }
 .bandeau { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; justify-content: space-between; }
 .filtres-catalogue { margin-bottom: 0.75rem; }
 .gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -218,6 +219,7 @@ const kpis = computed(() => {
 .alerte .bouton { text-decoration: none; }
 .grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1rem; align-items: start; }
 .colonne { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .colonne { grid-template-columns: minmax(0, 1fr); } }
 .defile { max-width: 100%; overflow-x: auto; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 @media (max-width: 1100px) { .grille { grid-template-columns: minmax(0, 1fr); } }

@@ -448,6 +448,7 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
 
 <style scoped>
 .fiche-idee { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .fiche-idee { grid-template-columns: minmax(0, 1fr); } }
 .retour { color: var(--couleur-accent); font-size: 0.88rem; text-decoration: none; }
 .entete { display: flex; align-items: center; gap: 1rem; }
 .entete > div { flex: 1; min-width: 0; }
@@ -457,14 +458,19 @@ h2 { margin: 0; font-size: 1.35rem; }
 .bandeau.conforme { border-color: var(--statut-conforme); }
 .colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1rem; align-items: start; }
 .principal-col, .droite { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .principal-col, .droite { grid-template-columns: minmax(0, 1fr); } }
 .liste { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.88rem; }
 .commentaires { display: grid; gap: 0.75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+@media (max-width: 56.25rem) { .commentaires { grid-template-columns: minmax(0, 1fr); } }
 .commentaires p { margin: 0; }
 .qui { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem; }
 .quand { color: var(--texte-secondaire); font-size: 0.8rem; }
 .saisie { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .saisie { grid-template-columns: minmax(0, 1fr); } }
 .saisie label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { .saisie label { grid-template-columns: minmax(0, 1fr); } }
 textarea { font: inherit; font-weight: 400; width: 100%; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); resize: vertical; }
 .saisie button { justify-self: end; }
 .vote { margin: 0 0 0.75rem; font-size: 2.2rem; font-weight: 800; text-align: center; color: var(--couleur-accent); }
@@ -472,6 +478,7 @@ textarea { font: inherit; font-weight: 400; width: 100%; padding: 0.45rem 0.6rem
 .meta dt { color: var(--texte-secondaire); }
 .meta dd { margin: 0; min-width: 0; }
 .gestes { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .gestes { grid-template-columns: minmax(0, 1fr); } }
 .lien-bouton { font: inherit; padding: 0; color: var(--couleur-accent); background: none; border: 0; cursor: pointer; text-decoration: underline; }
 @media (max-width: 60rem) { .colonnes { grid-template-columns: minmax(0, 1fr); } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

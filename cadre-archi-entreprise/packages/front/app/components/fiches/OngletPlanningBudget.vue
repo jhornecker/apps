@@ -373,8 +373,10 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
 
 <style scoped>
 .planning-budget { display: grid; gap: 1.1rem; }
+@media (max-width: 56.25rem) { .planning-budget { grid-template-columns: minmax(0, 1fr); } }
 .deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
+@media (max-width: 56.25rem) { .colonne { grid-template-columns: minmax(0, 1fr); } }
 .pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.6rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.9rem; }
 .enregistre { min-height: 1.3rem; margin: 0; font-size: 0.85rem; color: var(--statut-conforme, var(--texte-secondaire)); font-weight: 600; }

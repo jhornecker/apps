@@ -22,15 +22,27 @@ const items = computed<EtapeFrise[]>(() => ETAPES_EXERCICE.map((e, i) => ({
 </script>
 
 <template>
-  <FriseEtapes
-    class="etapes"
-    cliquable
-    :libelle="t('budget.exercice_budgetaire.etapes.libelle')"
-    :etapes="items"
-    @choisir="(c) => emit('choisir', c as EtapeExercice)"
-  />
+  <div class="bloc-etapes">
+    <FriseEtapes
+      class="etapes frise"
+      cliquable
+      ligne
+      :libelle="t('budget.exercice_budgetaire.etapes.libelle')"
+      :etapes="items"
+      @choisir="(c) => emit('choisir', c as EtapeExercice)"
+    />
+    <!-- Emplacement de la vue et de la campagne (étape Arbitrage) : elles s'y téléportent pour tenir sur la même ligne. -->
+    <div
+      id="etapes-droite"
+      class="droite"
+    />
+  </div>
 </template>
 
 <style scoped>
-.etapes { padding: 0.9rem 1rem 0.7rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-sizing: border-box; }
+.bloc-etapes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.5rem 1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-sizing: border-box; }
+.frise { flex: 1 1 24rem; min-width: 0; }
+.droite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-left: auto; }
+.droite:empty { display: none; }
+@media (max-width: 40rem) { .droite { width: 100%; margin-left: 0; } }
 </style>

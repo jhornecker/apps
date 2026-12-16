@@ -189,8 +189,10 @@ watch(choix, (c) => emit('choisi', c), { immediate: true })
 
 <style scoped>
 .recherche { display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .recherche { grid-template-columns: minmax(0, 1fr); } }
 p { margin: 0; font-size: 0.85rem; }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input:not([type='checkbox']) { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .choix { display: flex; gap: 0.45rem; align-items: flex-start; font-weight: 400; font-size: 0.86rem; }
 .bandeau { padding: 0.55rem 0.8rem; border-radius: var(--rayon-petit); color: var(--texte-secondaire); background: color-mix(in srgb, var(--statut-brouillon) 14%, var(--surface)); }

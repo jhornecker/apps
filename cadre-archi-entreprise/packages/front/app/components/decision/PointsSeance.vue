@@ -145,6 +145,7 @@ watch(() => props.cle, charger)
 
 <style scoped>
 .points { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .points { grid-template-columns: minmax(0, 1fr); } }
 .point { display: grid; grid-template-columns: 1.8rem 1fr auto auto auto; gap: 0.7rem; align-items: center; padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .point.rendue { opacity: 0.8; }
 .point:not(.rendue) { border-left: 4px solid var(--statut-attente); }

@@ -42,5 +42,6 @@ const vue = computed<VueInitiatives>({
 
 <style scoped>
 .page { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .page { grid-template-columns: minmax(0, 1fr); } }
 .commandes { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 </style>

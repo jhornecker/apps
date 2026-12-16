@@ -119,6 +119,7 @@ const initiatives = computed(() => (props.donnees.barres[props.index]?.infobulle
 
 <style scoped>
 .panneau-capacite { display: grid; gap: 0.35rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 56.25rem) { .panneau-capacite { grid-template-columns: minmax(0, 1fr); } }
 .ligne { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
 .sur { margin-left: 0.3em; }
 .discret { color: var(--texte-secondaire); font-size: 0.8rem; }

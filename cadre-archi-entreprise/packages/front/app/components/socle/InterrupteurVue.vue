@@ -35,4 +35,8 @@ button { font: inherit; padding: 0.35rem 0.9rem; border: 0; background: none; co
 button + button { border-left: 1px solid var(--bordure-controle); }
 button.actif { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }
+@media (max-width: 56.25rem) {
+  .interrupteur { max-width: 100%; min-width: 0; overflow-x: auto; }
+  button { flex: none; white-space: nowrap; }
+}
 </style>

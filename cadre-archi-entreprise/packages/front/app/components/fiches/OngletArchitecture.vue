@@ -26,4 +26,5 @@ const { aRole } = useSession()
 
 <style scoped>
 .colonne-droite { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .colonne-droite { grid-template-columns: minmax(0, 1fr); } }
 </style>

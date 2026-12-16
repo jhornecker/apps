@@ -90,9 +90,10 @@ onMounted(charger)
 
 <style scoped>
 .flash { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .flash { grid-template-columns: minmax(0, 1fr); } }
 .entete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .sous-titre { margin: 0; color: var(--texte-secondaire); }
-.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }
 .grille { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .grille > * { grid-column: span 12; }
 @media (min-width: 900px) {

@@ -7,13 +7,12 @@ import { initialeRubrique } from '~/utils/menu-lateral'
 import { accesRubrique, groupeReplieParDefaut, profilDeRoles } from '~/utils/menu-profil'
 
 /**
- * Menu latéral : rubriques et badges de la spec.
+ * Menu latéral : rubriques de la spec (pas de pastilles chiffrées : c'est le rôle du Flash).
  * Épinglé, il est ouvert en permanence ; sinon c'est une barre d'icônes (initiales) qui s'ouvre par-dessus le contenu au survol ou au focus.
  */
 const { t, te } = useI18n()
 /** Libellé du menu : `navigation.menu_<cle>` s'il existe (le titre de page, lui, reste `navigation.<cle>`). */
 const libelleMenu = (r: Rubrique): string => (te(`navigation.menu_${r.cle}`) ? t(`navigation.menu_${r.cle}`) : t(`navigation.${r.cle}`))
-const { badges } = useBadges()
 const { actives, chargees } = useExtensions()
 const route = useRoute()
 const { etat: session } = useSession()
@@ -26,14 +25,6 @@ const choix = ref<Partial<Record<Rubrique['groupe'], boolean>>>({})
 const replie = (g: Rubrique['groupe']): boolean => !(choix.value[g] ?? !groupeReplieParDefaut(profil.value, g))
 const basculerGroupe = (g: Rubrique['groupe']): void => { choix.value = { ...choix.value, [g]: replie(g) } }
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
-const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
-/** Infobulle explicite du badge : ce que le nombre compte (et l'ancienneté quand il alerte). */
-const titreBadge = (r: Rubrique): string | undefined => {
-  const b = badgeDe(r)
-  if (b === undefined || r.badge === undefined) return undefined
-  if (b.alerte) return t('navigation.badge_alerte', { n: b.valeur })
-  return te(`navigation.badge_titre.${r.badge}`) ? t(`navigation.badge_titre.${r.badge}`, { n: b.valeur }) : undefined
-}
 
 /** Regroupements affichés : Flash (sans titre), Pilotage, Décisions & enjeux, Architecture, Administration (toujours présente). */
 const sections = computed(() =>
@@ -146,6 +137,7 @@ watch(() => route.path, fermer)
         <li
           v-for="r in g.rubriques"
           :key="r.cle"
+          class="rubrique"
         >
           <NuxtLink
             :to="r.route"
@@ -163,12 +155,6 @@ watch(() => route.path, fermer)
               :style="{ '--masque': masqueIconeMenu(r.cle) }"
             /></span>
             <span class="libelle">{{ libelleMenu(r) }}</span>
-            <span
-              v-if="badgeDe(r)"
-              class="badge"
-              :class="{ alerte: badgeDe(r)?.alerte }"
-              :title="titreBadge(r)"
-            >{{ badgeDe(r)?.valeur }}</span>
             <span
               v-if="enLecture(r)"
               class="lecture"
@@ -196,6 +182,7 @@ watch(() => route.path, fermer)
 .nom-accent { color: var(--couleur-accent); }
 .accroche { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); }
 .rubriques { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+@media (max-width: 56.25rem) { .rubriques { grid-template-columns: minmax(0, 1fr); } }
 .entree {
   position: relative;
   display: flex;
@@ -219,19 +206,9 @@ watch(() => route.path, fermer)
 }
 .pictogramme { width: 1rem; height: 1rem; background: currentColor; mask: var(--masque) center / contain no-repeat; -webkit-mask: var(--masque) center / contain no-repeat; }
 .entree:hover { background: var(--surface-douce); }
-.entree.actif { background: var(--surface-douce); color: var(--couleur-accent); font-weight: 600; }
+.entree.actif { background: var(--surface-douce); color: var(--couleur-accent); }
 .entree.actif .pastille-menu { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .libelle { flex: 1; min-width: 0; }
-.badge {
-  min-width: 1.6rem;
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  text-align: center;
-  font-size: 0.8125rem;
-  color: var(--texte-secondaire);
-  background: var(--fond);
-}
-.badge.alerte { background: var(--statut-ecart); color: var(--couleur-sur-statut); font-weight: 600; }
 .titre-groupe {
   margin: 1.5rem 0 0.5rem;
   padding: 1rem 0.75rem 0;
@@ -268,6 +245,11 @@ watch(() => route.path, fermer)
 .epingle:not(.actif) .punaise { transform: rotate(45deg); }
 .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* Tiroir (largeur étroite) : l'épinglage n'a pas de sens, le menu s'ouvre à la demande. */
+@media (max-width: 900px) {
+  .epingle { display: none; }
+}
+
 /* Barre d'icônes (menu non épinglé) et ouverture par-dessus le contenu : écrans larges seulement, en dessous le menu reste empilé. */
 @media (min-width: 901px) {
   .menu.etroit { padding-inline: 0.6rem; overflow-x: hidden; }
@@ -275,12 +257,14 @@ watch(() => route.path, fermer)
   .etroit .accroche,
   .etroit .marque { padding: 0; justify-content: center; text-align: center; }
   .etroit .epingle { display: none; }
+  /* Menu replié : icônes seules. Libellés et accroche restent lisibles par les lecteurs d'écran, sans déborder de la barre. */
+  .etroit .libelle,
+  .etroit .accroche,
+  .etroit .entree .lecture { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   .etroit .nom { font-size: 0; }
   .etroit .nom::before { content: attr(data-initiale); font-size: 1.5rem; color: var(--couleur-accent); }
   .etroit .titre-groupe { height: 0; margin: 0.9rem 0; padding: 0; overflow: hidden; font-size: 0; }
   .etroit .entree { justify-content: center; padding-inline: 0; }
-  /* Le badge devient un point sur la pastille ; le nombre reste dans le texte pour les lecteurs d'écran. */
-  .etroit .badge { position: absolute; top: 0.2rem; right: 0.35rem; min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; font-size: 0; }
   .menu.survole {
     position: fixed;
     inset: 0 auto 0 0;

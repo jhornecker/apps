@@ -239,7 +239,9 @@ const exporter = async (): Promise<void> => {
 .dessin.grand { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0; }
 .etat { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
 .contradictions { list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.4rem; font-size: 0.85rem; }
+@media (max-width: 56.25rem) { .contradictions { grid-template-columns: minmax(0, 1fr); } }
 .contradictions li { display: grid; gap: 0.4rem; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
+@media (max-width: 56.25rem) { .contradictions li { grid-template-columns: minmax(0, 1fr); } }
 .absents { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.7rem; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); font-size: 0.85rem; }
 .versions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 </style>
