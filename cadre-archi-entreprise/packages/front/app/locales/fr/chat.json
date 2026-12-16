@@ -621,7 +621,7 @@
       "valeur": "{champ} → {valeur}",
       "pourcentage": "{champ} : {pct}",
       "pourcentage_nature": "{champ} ({nature}) : {pct}",
-      "decalage": "{champ} : décalé de {n} trimestre | {champ} : décalé de {n} trimestres"
+      "decalage": "{champ} : décalé de {n} trimestre, pour les lignes qui en ont un (les autres restent inchangées) | {champ} : décalé de {n} trimestres, pour les lignes qui en ont un (les autres restent inchangées)"
     },
     "issue": {
       "modifiee": "Modifiée",

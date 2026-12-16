@@ -1127,8 +1127,9 @@
     },
     "hors_campagne": {
       "titre": "Hors campagne ({n})",
+      "explication": "Ces initiatives ont des lignes de coût mais aucun statut budgétaire : elles n'entrent pas en campagne. Posez-leur un statut depuis la fiche (onglet Planning et budget) ; leur statut d'initiative n'y change rien.",
       "raison": {
-        "pas_encore_instruite": "En qualification : n'entre pas encore en campagne"
+        "pas_encore_instruite": "sans statut budgétaire"
       }
     },
     "groupe_colonnes": {

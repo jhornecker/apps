@@ -95,9 +95,14 @@ const ouvrir = async (a: ActionConfig): Promise<void> => {
 }
 /** Résultat de « Rédiger un ADR avec l'assistant » : l'ADR créé, et si le gabarit a remplacé la rédaction. */
 const retour = ref<{ id: string; degrade: boolean } | undefined>(undefined)
+/** Résultat de « Générer la slide de décision » : le fichier est joint à la décision, et se télécharge d'ici. */
+const piece = ref<{ nom: string; href: string } | undefined>(undefined)
 const fait = (resultat?: unknown): void => {
-  const r = resultat as { adr?: { id?: unknown }; degrade?: unknown } | undefined
+  const r = resultat as { adr?: { id?: unknown }; degrade?: unknown; nom?: unknown; chemin?: unknown } | undefined
   retour.value = typeof r?.adr?.id === 'string' ? { id: r.adr.id, degrade: r.degrade === true } : undefined
+  piece.value = typeof r?.nom === 'string' && typeof r.chemin === 'string' && r.chemin.startsWith('documents/')
+    ? { nom: r.nom, href: `/api/objects/${encodeURIComponent(props.objet.id)}/documents?chemin=${encodeURIComponent(r.chemin)}` }
+    : undefined
   ouverte.value = undefined
   emit('change')
 }
@@ -268,6 +273,15 @@ const fait = (resultat?: unknown): void => {
     >
       {{ t(retour.degrade ? 'action.adr_gabarit' : 'action.adr_genere') }}
       <IdLink :id="retour.id" />
+    </p>
+    <p
+      v-if="piece"
+      role="status"
+      class="retour"
+      data-testid="piece-generee"
+    >
+      {{ t('action.piece_generee') }}
+      <a :href="piece.href">{{ piece.nom }}</a>
     </p>
   </div>
 </template>

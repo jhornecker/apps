@@ -46,8 +46,9 @@ export const compteDuLot = (lot: Pick<LotInitApi, 'statut' | 'dureeTrimestres'> 
  * Taille de l'initiative après enregistrement d'une durée de lot, si elle doit grandir pour la contenir (`null` sinon : elle ne change pas). Simple information avant envoi :
  * le serveur recalcule et fait foi. `dureeLot` est ce que le lot compte aujourd'hui (`compteDuLot`, 0 pour un lot à créer), `voulue` ce qu'il comptera.
  */
-export const croissanceTaille = (dureeLot: number, voulue: number, reste: number | undefined, dureeInitiative: number | null | undefined): number | null => {
+export const croissanceTaille = (dureeLot: number, voulue: number, reste: number | undefined, dureeInitiative: number | null | undefined, sansLotActif = false): number | null => {
   if (reste === undefined || dureeInitiative === null || dureeInitiative === undefined) return null
-  const somme = dureeInitiative - reste - dureeLot + voulue
+  // Sans lot actif, l'initiative garde sa taille (lot implicite) : le premier lot ne la fait grandir que s'il la dépasse à lui seul (comme le serveur).
+  const somme = sansLotActif ? voulue : dureeInitiative - reste - dureeLot + voulue
   return somme > dureeInitiative ? somme : null
 }

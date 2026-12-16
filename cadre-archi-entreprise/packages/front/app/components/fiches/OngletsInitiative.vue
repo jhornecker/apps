@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CarteComplexite from '~/components/fiches/CarteComplexite.vue'
 import OngletArchitecture from '~/components/fiches/OngletArchitecture.vue'
 import { useI18n } from 'vue-i18n'
@@ -34,6 +34,10 @@ const deduites = computed<Record<string, string>>(() => {
 const peutEnregistrer = computed(() => valeur.value?.modifiable === true || qualification.value !== null)
 const aModifier = computed(() => (qualification.value?.nbModifiees ?? 0) > 0 || valeur.value?.modifie === true)
 const nbModifs = computed(() => (qualification.value?.nbModifiees ?? 0) + (valeur.value?.nbChangements ?? 0))
+/** Saisie non enregistrée : le navigateur prévient avant un rechargement ou une fermeture (une saisie de notes se perdait sans un mot). */
+const prevenirSiModifie = (e: BeforeUnloadEvent): void => { if (aModifier.value) { e.preventDefault(); e.returnValue = '' } }
+onMounted(() => { window.addEventListener('beforeunload', prevenirSiModifie) })
+onBeforeUnmount(() => { window.removeEventListener('beforeunload', prevenirSiModifie) })
 const detailModifs = computed(() => [...(valeur.value?.modifie === true ? [t('valeur.integre.titre')] : []), ...(qualification.value?.modifieesNoms ?? [])].join(', '))
 const annulerTout = (): void => { valeur.value?.annuler(); qualification.value?.annuler() }
 /** Un seul bouton Enregistrer pour tout l'onglet : les réponses modifiées, puis les notes de valeur. */

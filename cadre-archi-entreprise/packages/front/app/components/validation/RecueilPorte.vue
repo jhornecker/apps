@@ -47,7 +47,7 @@ const periode = (debut: string | null, fin: string | null): string => {
 
 type Etat = 'fait' | 'manque' | 'alerte'
 type Action = { libelle: string; onglet?: string; fiche?: string; defiler?: string; evenement?: 'demanderAvis' | 'cocher'; href?: string }
-type Ligne = { code: string; etat: Etat; libelle: string; texte: string; action: Action | null; lien: { libelle: string; href: string } | null; forcable: boolean }
+type Ligne = { code: string; etat: Etat; libelle: string; texte: string; action: Action | null; aide?: string; lien: { libelle: string; href: string } | null; forcable: boolean }
 
 const libelle = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)
 const niveau = (c: string): string => (te(`validation.complexite.niveau.${c}`) ? t(`validation.complexite.niveau.${c}`) : c)
@@ -56,7 +56,7 @@ const https = (url: string | undefined): string | null => (url !== undefined && 
 
 const DOCUMENT_DE: Readonly<Record<string, string>> = { hld: 'hld', analyse_secu: 'securite', conformite: 'conformite', cadrage: 'cadrage' }
 /** La séance du comité dit si l'avis de la Design Authority est arrivé avant ou après (indication du serveur). */
-const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action'> => {
+const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action' | 'aide'> => {
   const avis = props.revue.avisPrealable
   const comite = props.revue.seance === null ? '' : formaterDate(props.revue.seance.date)
   if (a.statut === 'fourni') {
@@ -65,7 +65,7 @@ const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action'>
   }
   if (avis.etat === 'a_demander') {
     return props.revue.gestes.demanderAvis.permis
-      ? { etat: 'manque', texte: t('recueil.avis.a_demander'), action: { libelle: t('recueil.demander_da'), evenement: 'demanderAvis' } }
+      ? { etat: 'manque', texte: t('recueil.avis.a_demander'), aide: t('recueil.avis.a_demander_aide'), action: { libelle: t('recueil.demander_da'), evenement: 'demanderAvis' } }
       : { etat: 'manque', texte: t('recueil.avis.a_demander'), action: null }
   }
   const demandee = avis.seance === null ? t('recueil.avis.demande') : t('recueil.avis.demande_seance', { date: formaterDate(avis.seance.date) })
@@ -80,6 +80,13 @@ const macroTexte = (): string => {
   const p = periode(props.chiffrage?.debut ?? null, props.chiffrage?.fin ?? null)
   return [formaterMontantK(total.montant), duree === '' ? '' : t('recueil.macro_chiffrage.sur', { duree })].filter((x) => x !== '').join(' ') + (p === '' ? '' : ` (${p})`)
 }
+/** Dit ce qui manque au chiffrage : le montant, la durée, ou les deux. */
+const manqueMacro = (): string => {
+  const total = props.revue.demandeProposee?.total ?? null
+  const montant = total !== null && total.montant !== null
+  const duree = total !== null && total.dureeTrimestres !== null
+  return montant ? t('recueil.macro_chiffrage.manque_duree') : duree ? t('recueil.macro_chiffrage.manque_montant') : t('recueil.macro_chiffrage.manque')
+}
 const chargeTexte = (): string => (props.chiffrage?.jh == null ? t('recueil.charge_transverse.fait') : t('recueil.charge_transverse.jh', { n: nombre(Math.round(props.chiffrage.jh)) }))
 
 const ligneDe = (a: AttenduRevueApi): Ligne => {
@@ -91,7 +98,7 @@ const ligneDe = (a: AttenduRevueApi): Ligne => {
   switch (a.code) {
     case 'macro_chiffrage':
     case 'chiffrage_ferme':
-      return { ...base, etat, texte: fait ? macroTexte() : t('recueil.macro_chiffrage.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
+      return { ...base, etat, texte: fait ? macroTexte() : manqueMacro(),  action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
     case 'charge_transverse':
       return { ...base, etat, texte: fait ? chargeTexte() : t('recueil.charge_transverse.manque'), action: fait ? { libelle: t('recueil.voir'), onglet: 'planning-budget' } : planning }
     case 'lots':
@@ -172,6 +179,10 @@ const forcer = (code: string): void => {
       <span class="nom">{{ l.libelle }}</span>
       <span class="texte">
         {{ l.texte }}
+        <small
+          v-if="l.aide"
+          class="aide-ligne"
+        >{{ l.aide }}</small>
         <a
           v-if="l.lien"
           class="externe"
@@ -239,6 +250,7 @@ const forcer = (code: string): void => {
 .ligne:last-child { border-bottom: 0; }
 .nom { font-weight: 600; }
 .texte { color: var(--texte-secondaire); }
+.aide-ligne { display: block; font-size: 0.8rem; margin-top: 0.15rem; }
 .ligne--manque .texte { color: var(--texte-attente); }
 .ligne--alerte .texte { color: var(--texte-ecart); font-weight: 600; }
 .case { width: 1.5rem; height: 1.5rem; box-sizing: border-box; border-radius: 0.35rem; border: 2px solid var(--statut-attente); background: var(--surface); display: inline-block; }

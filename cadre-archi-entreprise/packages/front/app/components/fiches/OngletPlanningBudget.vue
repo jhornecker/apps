@@ -186,13 +186,16 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
         :message="message"
         classe="alerte"
       />
+      <!-- Réservé en permanence : l'apparition de « Enregistré » ne décale plus la page (le clic suivant tombait à côté). -->
       <p
-        v-if="enregistre"
         class="enregistre"
+        :class="{ 'enregistre--cache': !enregistre }"
         role="status"
         data-testid="enregistre"
       >
-        {{ t('fiche.planning_budget.enregistre') }}
+        <template v-if="enregistre">
+          {{ t('fiche.planning_budget.enregistre') }}
+        </template>
       </p>
       <BarreCalendrier
         v-if="lecture && exercice"
@@ -357,7 +360,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
 .pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.6rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.9rem; }
-.enregistre { margin: 0; font-size: 0.85rem; color: var(--statut-conforme, var(--texte-secondaire)); font-weight: 600; }
+.enregistre { min-height: 1.3rem; margin: 0; font-size: 0.85rem; color: var(--statut-conforme, var(--texte-secondaire)); font-weight: 600; }
 .phrases { margin: 0; line-height: 1.6; }
 .charge { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; }
 .charge dt { color: var(--texte-secondaire); }

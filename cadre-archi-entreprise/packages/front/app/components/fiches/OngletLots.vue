@@ -234,6 +234,7 @@ const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rou
         :initiative="id"
         :lot="formulaire.lot"
         :reste="donnees.reste"
+        :sans-lot-actif="donnees.lots.every((l) => l.statut === 'abandonne')"
         :duree-initiative="donnees.dureeTrimestres"
         :choix="donnees.choixEquipes ?? []"
         :equipe-initiative="donnees.equipeInitiative ?? null"

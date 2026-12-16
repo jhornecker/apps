@@ -14,6 +14,7 @@
   "annee_valeur": "{debut} – {fin}",
   "non_retenues": "Afficher les non retenues",
   "non_retenues_masquees": "{n} non retenue masquée | {n} non retenues masquées",
+  "non_retenues_aide": "Une initiative est masquée tant qu'elle n'est pas retenue dans la campagne : soit elle n'a pas de statut budgétaire (fiche, onglet Planning et budget), soit elle n'a pas été retenue à l'arbitrage. Cochez la case pour la voir.",
   "exporter": "Exporter :",
   "exporter_simple": "PowerPoint (vision simple)",
   "vision_simple_court": "vision simple",

@@ -15,7 +15,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * touchées. Les cibles se choisissent par recherche (jamais un ID tapé de mémoire). Le serveur valide et fait foi ; un refus
  * s'affiche dans le formulaire, rien n'est perdu.
  */
-const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined; choix?: readonly ChoixEquipeApi[] | undefined; equipeInitiative?: EquipeLueApi | null | undefined; estimationJours?: boolean | undefined; demarrageInitiative?: string | null | undefined }>()
+const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined; choix?: readonly ChoixEquipeApi[] | undefined; equipeInitiative?: EquipeLueApi | null | undefined; estimationJours?: boolean | undefined; sansLotActif?: boolean | undefined; demarrageInitiative?: string | null | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
 const { t } = useI18n()
 const api = useApiRoadmap()
@@ -37,7 +37,7 @@ const saisie = computed(() => (/^\d{1,2}$/.test(duree.value.trim()) ? Number(dur
 /** Taille de l'initiative après enregistrement, seulement si elle change (un lot sans taille compte un trimestre, un lot abandonné rien). */
 const croissance = computed(() => {
   if (saisie.value === null || props.lot?.statut === 'abandonne') return null
-  return croissanceTaille(compteDuLot(props.lot), saisie.value, props.reste, props.dureeInitiative)
+  return croissanceTaille(compteDuLot(props.lot), saisie.value, props.reste, props.dureeInitiative, props.sansLotActif === true)
 })
 const prendreLeReste = (): void => { duree.value = String(compteDuLot(props.lot) + (props.reste ?? 0)) }
 const { envoi, erreur, executer } = useEnvoi()
