@@ -93,7 +93,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
     const dossier = { complet: true, presents: 0, attendus: 0, manquants: [] }
     const point = (decision: string, categorie = 'autres') => ({ decision, titre: `Titre ${decision}`, statut: 'soumise', categorie, ordre: 1, dureeMin: 15, issue: null, optionRetenue: null, dossier, options: [], application: null })
-    const seance = { revue: 'REV-2026-09', titre: 'DA', statut: 'planifiee', date: '2026-12-20', demarreeLe: null, dureeMin: 60, animateur: null, points: [point('ADR-002')], avancement: { rendus: 0, total: 1 }, dureePoints: 15, depassement: null, peutDemarrer: false, peutRendre: false }
+    const seance = { revue: 'REV-2026-09', titre: 'DA', statut: 'planifiee', date: '2026-12-20', demarreeLe: null, dureeMin: 60, animateur: null, points: [point('ADR-002')], avancement: { rendus: 0, total: 1 }, dureePoints: 15, depassement: null, peutDemarrer: false, peutRendre: false, aVenir: false }
     vi.stubGlobal('useApi', () => ({ lire: async (chemin: string) => (chemin.endsWith('/seance') ? seance : []), ecrire }))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('watch', watch)

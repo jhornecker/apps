@@ -90,8 +90,9 @@ const demarrer = async (): Promise<void> => {
     const excuses = (props.membres ?? []).filter((_, i) => excusesCoches.value.includes(i))
     await api.demarrerSeance({ revue: props.revue, presents, excuses })
     emit('change')
-  } catch {
-    seance.value = null
+  } catch (e) {
+    // Le refus se dit près du bouton ; la page ne change pas (le tableau des décisions reste).
+    dire(e)
   }
 }
 const blocs = computed(() => ORDRE.map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => p.categorie === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
@@ -121,12 +122,24 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         v-if="seance !== null && seance.peutDemarrer"
         type="button"
         class="bouton plein"
-        :disabled="occupe"
+        :disabled="occupe || seance.aVenir"
+        :title="seance.aVenir ? t('seance.demarrage.a_venir', { date: formaterDate(seance.date) }) : undefined"
         data-testid="demarrer-seance"
         @click="demander"
       >
         {{ t('geste_decision.seance.demarrer') }}
       </button>
+      <span
+        v-if="seance !== null && seance.aVenir && seance.peutDemarrer"
+        class="note"
+        data-testid="demarrage-a-venir"
+      >{{ t('seance.demarrage.a_venir', { date: formaterDate(seance.date) }) }}</span>
+      <span
+        v-if="erreurReplanif !== ''"
+        class="note"
+        role="alert"
+        data-testid="erreur-demarrage"
+      >{{ erreurReplanif }}</span>
     </p>
     <Dialogue
       v-if="confirmation"

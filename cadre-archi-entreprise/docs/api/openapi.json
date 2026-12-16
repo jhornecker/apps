@@ -43924,6 +43924,9 @@
                     },
                     "peutRendre": {
                       "type": "boolean"
+                    },
+                    "aVenir": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -43939,7 +43942,8 @@
                     "dureePoints",
                     "depassement",
                     "peutDemarrer",
-                    "peutRendre"
+                    "peutRendre",
+                    "aVenir"
                   ],
                   "additionalProperties": false
                 }

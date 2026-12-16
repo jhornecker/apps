@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiRevues } from '~/api/revues'
 import type { DecisionRevueApi, EntreeOptionApi, LotRevueApi, OptionRevueApi, PerimetreSaisieApi } from '~/api/revues.types'
@@ -20,7 +20,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t, locale } = useI18n()
 const api = useApiRevues()
 const { formaterMontantK } = useFormatBudget()
-const { erreur, executer, envoi } = useEnvoi({ generique: 'validation.erreur' })
+const { erreur, executer, envoi } = useEnvoi()
 
 const peutOptions = computed(() => props.vue.gestes.modifierOptions.permis)
 const peutDocument = computed(() => props.vue.gestes.definirDocument.permis)
@@ -80,9 +80,13 @@ const modifier = (o: OptionRevueApi): void => {
   ajout.value = true
 }
 const fermer = (): void => { ajout.value = false; editee.value = null; titre.value = ''; resume.value = ''; montantK.value = ''; duree.value = ''; choisis.value = [] }
+const erreurDuree = ref('')
+watch(duree, () => { erreurDuree.value = '' })
 const ajouter = async (): Promise<void> => {
   if (titre.value.trim() === '') return
   const n = Number(duree.value)
+  // Porte B : une option porte toujours sa durée ; on le dit à côté du champ, sans aller-retour au serveur.
+  if (props.vue.revue.type === 'b' && !(Number.isInteger(n) && n > 0)) { erreurDuree.value = t('revue.decision.duree_requise'); return }
   const demande = {
     perimetre: (choisis.value.length === 0 ? { portee: 'initiative' } : { portee: 'lots', lots: choisis.value }) as PerimetreSaisieApi,
     ecart: { montant: eurosDepuisK(montantK.value), dureeTrimestres: Number.isInteger(n) && n > 0 ? n : null },
@@ -261,7 +265,14 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             type="text"
             inputmode="numeric"
             class="court"
+            :aria-invalid="erreurDuree !== ''"
           >
+          <span
+            v-if="erreurDuree !== ''"
+            class="erreur-champ"
+            role="alert"
+            data-testid="erreur-duree"
+          >{{ erreurDuree }}</span>
         </label>
         <fieldset v-if="lots.length > 0">
           <legend>{{ t('revue.budget.perimetre') }}</legend>
@@ -388,6 +399,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
 .bloc p { margin: 0; }
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .detail, .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
+.erreur-champ { display: block; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.85em; }
 .options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.6rem; }
 .option { min-width: 0; overflow-wrap: anywhere; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .option--reco { background: color-mix(in srgb, var(--statut-conforme) 9%, var(--surface)); }

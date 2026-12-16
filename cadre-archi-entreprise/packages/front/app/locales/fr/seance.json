@@ -63,6 +63,7 @@
   "taches_ouvertes": "{n} tâche ouverte | {n} tâches ouvertes",
   "deplacer_ici": "Inscrire {id} à cette séance",
   "demarrage": {
+    "a_venir": "La séance du {date} n'a pas encore eu lieu.",
     "titre": "Démarrer la séance ?",
     "texte": "Une fois démarrée, l'ordre du jour est figé. Qui est présent ? Décochez les personnes excusées.",
     "excuse": "excusé(e)",

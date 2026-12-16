@@ -213,6 +213,7 @@
     "resume_option": "Résumé (facultatif)",
     "modifier_option": "Modifier l'option",
     "duree_trimestres": "Durée (en trimestres)",
+    "duree_requise": "Indiquez la durée en trimestres : une option de porte B en porte toujours une.",
     "perimetre_aide": "Sans lot coché : l'initiative entière.",
     "valider_option": "Enregistrer",
     "document": "Document de la décision",
