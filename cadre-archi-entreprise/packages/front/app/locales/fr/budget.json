@@ -451,7 +451,9 @@
       "aide_simplifiee": "une barre par initiative (par défaut)",
       "aide_budget": "les k€ par trimestre",
       "aide_capacitaire": "le monde demandé par trimestre",
-      "affichage_liste": "Affichage du planning"
+      "affichage_liste": "Affichage du planning",
+      "deplier": "▾",
+      "coche_choix": "✓"
     }
   },
   "grille": {

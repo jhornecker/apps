@@ -60,7 +60,7 @@ const props = withDefaults(defineProps<{
    * il affiche la flèche du tri reçu et annonce le geste par `trier`. Absent, le tableau trie lui-même.
    */
   triExterne?: { cle: string; sens: Sens } | null
-}>(), { cartes: undefined })
+}>(), { cartes: undefined, triInitial: undefined, puces: undefined, classeLigne: undefined, etendue: undefined, groupes: undefined, triExterne: undefined })
 const emit = defineEmits<{ ouvrir: [ligne: Ligne]; trier: [tri: { cle: string; sens: Sens }]; /** Lignes réellement affichées (après filtre et tri) : l'export d'un tableau part de là. */ affichees: [lignes: readonly Ligne[]] }>()
 const { t } = useI18n()
 const enCartes = computed(() => props.cartes ?? true)
