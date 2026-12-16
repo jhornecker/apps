@@ -196,7 +196,7 @@ watch(() => route.path, () => {
 .saut { position: absolute; left: -999px; }
 .saut:focus { left: 0.5rem; top: 0.5rem; z-index: 20; background: var(--surface); padding: 0.4rem 0.8rem; }
 /* Largeur étroite : le menu est un tiroir qui glisse depuis la gauche (bouton burger de la barre haute) ; il ne pousse plus le contenu. */
-.voile { position: fixed; inset: 0; z-index: 29; padding: 0; border: 0; background: rgb(0 0 0 / 0.4); cursor: pointer; }
+.voile { position: fixed; inset: 0; z-index: 29; padding: 0; border: 0; background: color-mix(in srgb, var(--texte) 35%, transparent); cursor: pointer; }
 @media (max-width: 900px) {
   .coque, .coque.chat-ouvert, .coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr); }
   .cote {
