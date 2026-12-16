@@ -68,10 +68,13 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     await flushPromises()
     return w
   }
+  /** E28 : une seule étape est ouverte ; on ouvre le tableau des options (étape 2) comme le fait « modifier ». */
+  const ouvrirComparaison = async (w: Awaited<ReturnType<typeof monter>>) => { await w.get('[data-testid="etape-2-modifier"]').trigger('click') }
   beforeEach(() => { window.sessionStorage.clear(); vi.unstubAllGlobals(); ecrire.mockClear(); lire.mockReset() })
 
   it('lit le geste sur le serveur et montre trois colonnes, la recommandée choisie', async () => {
     const w = await monter(['decideur'])
+    await ouvrirComparaison(w)
     expect(lire).toHaveBeenCalled()
     expect(w.get('[data-testid="bandeau-decision"]').text()).toContain('Claire Bernard')
     expect(w.findAll('thead th.o')).toHaveLength(3)
@@ -80,6 +83,7 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
 
   it('un clic sur une colonne la choisit', async () => {
     const w = await monter(['decideur'])
+    await ouvrirComparaison(w)
     await w.get('[data-testid="colonne-O2"] button').trigger('click')
     expect(w.get('[data-testid="colonne-O2"]').classes()).toContain('choisie')
   })
@@ -95,15 +99,19 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
 
   it('M7 : l\'option cliquée est retrouvée après un rechargement, et le bouton du bas suit', async () => {
     const w = await monter(['decideur'])
+    await ouvrirComparaison(w)
     await w.get('[data-testid="colonne-O3"] button').trigger('click')
     w.unmount()
     const w2 = await monter(['decideur'])
+    await ouvrirComparaison(w2)
     expect(w2.get('[data-testid="colonne-O3"]').classes()).toContain('choisie')
   })
 
   it('assumer l\'écart exige un motif : rien n\'est écrit sans lui', async () => {
     const w = await monter(['decideur'])
+    await ouvrirComparaison(w)
     await w.get('[data-testid="colonne-O3"] button').trigger('click')
+    await w.get('[data-testid="etape-2-continuer"]').trigger('click')
     await w.get('[data-testid="rendre-valider"]').trigger('click')
     await flushPromises()
     expect(ecrire.mock.calls.some((a) => (a as unknown as string[])[0] === 'commandes/rendreDecision')).toBe(false)
@@ -123,6 +131,28 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     expect(w.find('[data-testid="reprendre-options"]').exists()).toBe(false)
   })
 
+  it('E28 : sans option, une seule étape est ouverte : les deux champs, les trois liens, et le reste attend', async () => {
+    const w = await monter(['architecte'], 'brouillon', { options: [] })
+    expect(w.get('[data-testid="etape-1"]').attributes('data-etat')).toBe('ouverte')
+    expect(w.get('[data-testid="etape-2"]').attributes('data-etat')).toBe('a_venir')
+    expect(w.get('[data-testid="etape-4"]').attributes('data-etat')).toBe('a_venir')
+    expect(w.find('[data-testid="option-a"]').exists()).toBe(true)
+    expect(w.find('[data-testid="rendre-valider"]').exists()).toBe(false)
+  })
+  it('E28 : deux options écrites dans les champs partent en une seule écriture', async () => {
+    const w = await monter(['architecte'], 'brouillon', { options: [] })
+    await w.get('[data-testid="option-a"]').setValue('Charte d\'usage')
+    await w.get('[data-testid="option-b"]').setValue('Interdiction')
+    await w.get('[data-testid="deux-options"]').trigger('submit')
+    await flushPromises()
+    const appel = (ecrire.mock.calls as unknown as [string, string, { options?: { titre: string }[] }][]).find((a) => a[0] === 'commandes/definirOptionsDecision')
+    expect(appel?.[2].options?.map((o) => o.titre)).toEqual(['Charte d\'usage', 'Interdiction'])
+  })
+  it('E28 : une étape faite se replie en une ligne avec « modifier »', async () => {
+    const w = await monter(['decideur'])
+    expect(w.get('[data-testid="etape-1"]').attributes('data-etat')).toBe('faite')
+    expect(w.get('[data-testid="etape-4"]').attributes('data-etat')).toBe('ouverte')
+  })
   it('une décision rendue masque le bloc et fige les options', async () => {
     const rendue = await monter(['decideur'], 'acceptee')
     expect(rendue.find('[data-testid="rendre-decision"]').exists()).toBe(false)

@@ -105,6 +105,7 @@ describe('liste des initiatives : filtres paramétrés', () => {
     vi.stubGlobal('useFormat', () => ({ date: String, echeance: String, nombre: String }))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('useSession', () => ({ etat: ref({ roles: ['architecte'] }) }))
+    vi.stubGlobal('useRoute', () => ({ query: {}, path: '/' }))
     for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
   })
   afterEach(() => { vi.unstubAllGlobals(); lire.mockClear() })

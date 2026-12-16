@@ -26,7 +26,7 @@ import OngletDecisions from '~/components/fiches/OngletDecisions.vue'
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
  * type (score, notation, alertes, arbitrage), corps, attributs, enfants d'une capacité, liens et citations. Configuration par type.
  */
-const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: []; optionChoisie: [boolean] }>()
+const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: []; optionChoisie: [boolean]; nbOptions: [number] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
 const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number; decisionRevue?: DecisionRevueApi | null }>()
@@ -125,6 +125,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :fiche="fiche"
       @change="emit('change')"
       @choisie="emit('optionChoisie', $event)"
+      @nb-options="emit('nbOptions', $event)"
     />
     <BlocArbitrage
       v-else-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"

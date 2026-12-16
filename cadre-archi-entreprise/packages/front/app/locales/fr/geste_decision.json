@@ -255,7 +255,8 @@
     "proposer_d_abord": "Proposez d'abord le dossier",
     "erreur_proposer": "La décision n'a pas pu être proposée.",
     "au_fil_de_l_eau": "Les modifications s'enregistrent au fil de l'eau.",
-    "choisir_option": "Choisissez d'abord une option dans le tableau"
+    "choisir_option": "Choisissez d'abord une option dans le tableau",
+    "deux_options": "Ajoutez d'abord au moins deux options"
   },
   "avancement": {
     "titre": "Avancement du dossier",
@@ -330,5 +331,31 @@
     "revue_a": "Porte A · {id}",
     "revue_b": "Porte B · {id}",
     "revue_intermediaire": "Revue intermédiaire · {id}"
+  },
+  "etapes": {
+    "modifier": "modifier",
+    "e1": "Ajoutez au moins deux options",
+    "e2": "Comparer et recommander",
+    "e3": "Préparer la séance",
+    "e4": "Rendre la décision",
+    "option_a": "Option A",
+    "option_b": "Option B",
+    "option_phrase": "Une phrase suffit",
+    "ajouter_deux": "Ajouter ces deux options",
+    "ajouter_option": "+ Ajouter une option",
+    "partir_document": "Partir d'un document",
+    "proposer_assistant": "✦ Proposer avec l'assistant",
+    "repere": "Cadre a repéré {n} option dans la description : {liste} | Cadre a repéré {n} options dans la description : {liste}",
+    "continuer": "Continuer",
+    "resume_options": "{n} options : {liste}",
+    "resume_comparee": "{n} options comparées",
+    "resume_recommandee": "recommandée : {option}",
+    "resume_seance": "séance du {date}",
+    "resume_sans_seance": "sans séance pour l'instant",
+    "quand_e2": "s'ouvre dès deux options",
+    "quand_e3": "s'ouvre après la comparaison",
+    "quand_e4": "s'ouvre quand la décision est proposée, en séance",
+    "description": "Description",
+    "retirer_croix": "✕"
   }
 }

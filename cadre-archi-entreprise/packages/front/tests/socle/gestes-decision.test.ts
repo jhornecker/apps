@@ -61,11 +61,17 @@ describe('formulaire de décision : gestes annoncés par le serveur', () => {
 })
 
 describe('en-tête d\'une décision selon son état (PNG dec-025-etats)', () => {
-  const monter = (statut: string, typeDecision = 'adr') => mount(ActionsFiche, { props: { objet: { id: 'ADR-002', type: 'decision', typeDecision, titre: 't', statut } as ObjetApi, modifiable: ['titre'] }, global })
-  it('brouillon : « Proposer » plein, « Rendre la décision » grisé avec sa bulle, un clic propose', async () => {
-    const w = monter('brouillon')
-    expect(w.find('[data-testid="proposer-decision"]').exists()).toBe(true)
-    expect(w.find('[data-testid="rendre-grise"]').attributes('title')).toBe('Proposez d\'abord le dossier')
+  const monter = (statut: string, typeDecision = 'adr', nbOptions?: number) => mount(ActionsFiche, { props: { objet: { id: 'ADR-002', type: 'decision', typeDecision, titre: 't', statut } as ObjetApi, modifiable: ['titre'], ...(nbOptions === undefined ? {} : { nbOptions }) }, global })
+  it('E28 : brouillon sans deux options, « Proposer » est grisé avec sa raison et « Rendre la décision » a disparu', () => {
+    const w = monter('brouillon', 'adr', 1)
+    expect(w.get('[data-testid="proposer-decision"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-testid="proposer-raison"]').text()).toContain('au moins deux options')
+    expect(w.findAll('button').some((b) => b.text() === 'Rendre la décision')).toBe(false)
+  })
+  it('brouillon : « Proposer » plein dès deux options, pas de « Rendre la décision », un clic propose', async () => {
+    const w = monter('brouillon', 'adr', 2)
+    expect(w.find('[data-testid="proposer-decision"]').attributes('disabled')).toBeUndefined()
+    expect(w.find('[data-testid="rendre-grise"]').exists()).toBe(false)
     await w.get('[data-testid="proposer-decision"]').trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/soumettreDecision', 'POST', { id: 'ADR-002' })
