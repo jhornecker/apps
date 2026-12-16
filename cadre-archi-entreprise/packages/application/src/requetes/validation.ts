@@ -1,5 +1,5 @@
 import {
-  alertesValidation, ALERTES_VALIDATION, err, joursEntre, niveauValeur, NIVEAU_ALERTE_VALIDATION, ok, porteAtteinteRevues, SEUIL_ATTENDUS_JOURS, syntheseGouvernance,
+  alertesRevues, alertesValidation, ALERTES_VALIDATION, err, joursEntre, niveauValeur, NIVEAU_ALERTE_VALIDATION, ok, porteAtteinteRevues, SEUIL_ATTENDUS_JOURS, syntheseGouvernance,
   type AlerteValidation, type IniId, type MaturiteChiffrage, type NiveauAlerteValidation, type AlerteDependance, type SyntheseGouvernance, type Result, type ValidationInitiative,
 } from '@cadre/domaine'
 import { parametrageValidation } from '../commandes/validation.ts'
@@ -111,7 +111,12 @@ export const lireValidation =
       })
     const parcours = ORDRE_PARCOURS.map((code, i) => ({ code, etat: etatParcours(i, courante) }))
     const alertesVue: AlerteValidationVue[] = [
-      ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
+      // `lot_hors_perimetre` nomme le lot (E20) : une alerte par lot en cours que ni la porte B ni une revue intermédiaire ne couvre.
+      ...alertes.flatMap((code): AlerteValidationVue[] => {
+        if (code !== 'lot_hors_perimetre') return [{ code, niveau: NIVEAU_ALERTE_VALIDATION[code] }]
+        const lots = alertesRevues(ini).flatMap((x) => (x.code === 'lot_hors_perimetre' && x.lot !== null ? [x.lot] : []))
+        return lots.length === 0 ? [{ code, niveau: NIVEAU_ALERTE_VALIDATION[code] }] : lots.map((lot) => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code], cible: lot }))
+      }),
       ...dependances.flatMap((d): AlerteValidationVue[] => {
         if (d.alerte === null) return []
         return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible }]
