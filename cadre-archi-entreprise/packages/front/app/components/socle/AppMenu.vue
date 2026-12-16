@@ -7,13 +7,12 @@ import { initialeRubrique } from '~/utils/menu-lateral'
 import { accesRubrique, groupeReplieParDefaut, profilDeRoles } from '~/utils/menu-profil'
 
 /**
- * Menu latéral : rubriques et badges de la spec.
+ * Menu latéral : rubriques de la spec (pas de pastilles chiffrées : c'est le rôle du Flash).
  * Épinglé, il est ouvert en permanence ; sinon c'est une barre d'icônes (initiales) qui s'ouvre par-dessus le contenu au survol ou au focus.
  */
 const { t, te } = useI18n()
 /** Libellé du menu : `navigation.menu_<cle>` s'il existe (le titre de page, lui, reste `navigation.<cle>`). */
 const libelleMenu = (r: Rubrique): string => (te(`navigation.menu_${r.cle}`) ? t(`navigation.menu_${r.cle}`) : t(`navigation.${r.cle}`))
-const { badges } = useBadges()
 const { actives, chargees } = useExtensions()
 const route = useRoute()
 const { etat: session } = useSession()
@@ -26,23 +25,6 @@ const choix = ref<Partial<Record<Rubrique['groupe'], boolean>>>({})
 const replie = (g: Rubrique['groupe']): boolean => !(choix.value[g] ?? !groupeReplieParDefaut(profil.value, g))
 const basculerGroupe = (g: Rubrique['groupe']): void => { choix.value = { ...choix.value, [g]: replie(g) } }
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
-const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
-/** Infobulle explicite du badge : ce que le nombre compte (et l'ancienneté quand il alerte). */
-const titreBadge = (r: Rubrique): string | undefined => {
-  const b = badgeDe(r)
-  if (b === undefined || r.badge === undefined) return undefined
-  if (b.alerte) return t('navigation.badge_alerte', { n: b.valeur })
-  return te(`navigation.badge_titre.${r.badge}`) ? t(`navigation.badge_titre.${r.badge}`, { n: b.valeur }) : undefined
-}
-
-/** Destination d'un clic sur la pastille : la liste filtrée sur ce que le nombre compte (le statut est lu par la liste dans l'URL). */
-const LIEN_BADGE: Readonly<Record<string, string>> = {
-  initiativesEnInstruction: '/initiatives?statut=en_instruction',
-  decisionsEnAttente: '/decisions?statut=soumise',
-  ncOuvertes: '/nc?statut=ouverte',
-  reglesActives: '/regles?statut=active',
-}
-const lienBadge = (r: Rubrique): string => (r.badge !== undefined ? LIEN_BADGE[r.badge] : undefined) ?? r.route
 
 /** Regroupements affichés : Flash (sans titre), Pilotage, Décisions & enjeux, Architecture, Administration (toujours présente). */
 const sections = computed(() =>
@@ -178,20 +160,6 @@ watch(() => route.path, fermer)
               class="lecture"
             >{{ t('navigation.lecture') }}</span>
           </NuxtLink>
-          <Infobulle
-            v-if="badgeDe(r)"
-            class="badge-bulle"
-            :titre="titreBadge(r)"
-            :focalisable="false"
-            alignement="droite"
-          >
-            <NuxtLink
-              :to="lienBadge(r)"
-              class="badge"
-              :class="{ alerte: badgeDe(r)?.alerte }"
-              :aria-label="`${titreBadge(r) ?? ''} — ${t('navigation.badge_voir')}`"
-            >{{ badgeDe(r)?.valeur }}</NuxtLink>
-          </Infobulle>
         </li>
       </ul>
     </template>
@@ -238,28 +206,9 @@ watch(() => route.path, fermer)
 }
 .pictogramme { width: 1rem; height: 1rem; background: currentColor; mask: var(--masque) center / contain no-repeat; -webkit-mask: var(--masque) center / contain no-repeat; }
 .entree:hover { background: var(--surface-douce); }
-.entree.actif { background: var(--surface-douce); color: var(--couleur-accent); font-weight: 600; }
+.entree.actif { background: var(--surface-douce); color: var(--couleur-accent); }
 .entree.actif .pastille-menu { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .libelle { flex: 1; min-width: 0; }
-.badge {
-  display: block;
-  text-decoration: none;
-  min-width: 1.6rem;
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  text-align: center;
-  font-size: 0.8125rem;
-  color: var(--texte-secondaire);
-  background: var(--fond);
-}
-/* Pastille chiffrée : un lien (liste filtrée sur ce qu'elle compte) avec infobulle, posée au bout de la ligne de la rubrique, comme avant. */
-.rubrique { position: relative; }
-.rubrique:hover, .rubrique:focus-within { z-index: 2; }
-.rubrique:has(.badge-bulle) .entree { padding-right: 2.9rem; }
-.badge-bulle { position: absolute; top: 50%; right: 0.6rem; transform: translateY(-50%); }
-.badge:hover { text-decoration: underline; }
-.badge:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
-.badge.alerte { background: var(--statut-ecart); color: var(--couleur-sur-statut); font-weight: 600; }
 .titre-groupe {
   margin: 1.5rem 0 0.5rem;
   padding: 1rem 0.75rem 0;
@@ -316,10 +265,6 @@ watch(() => route.path, fermer)
   .etroit .nom::before { content: attr(data-initiale); font-size: 1.5rem; color: var(--couleur-accent); }
   .etroit .titre-groupe { height: 0; margin: 0.9rem 0; padding: 0; overflow: hidden; font-size: 0; }
   .etroit .entree { justify-content: center; padding-inline: 0; }
-  /* Le badge devient un point sur la pastille ; le nombre reste dans le texte pour les lecteurs d'écran. */
-  .etroit .badge-bulle { top: 0.2rem; right: 0.35rem; transform: none; }
-  .etroit .rubrique:has(.badge-bulle) .entree { padding-right: 0; }
-  .etroit .badge { min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; font-size: 0; }
   .menu.survole {
     position: fixed;
     inset: 0 auto 0 0;

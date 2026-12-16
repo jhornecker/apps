@@ -52,11 +52,9 @@ const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 /** Chaque filtre démarre à « tous » (valeur vide) : l'option « Toutes les … » est sélectionnée d'emblée. */
 const filtresVides = (): Record<string, string> => Object.fromEntries((LISTES[props.rubrique]?.filtres ?? []).map((f) => [f.cle, '']))
 const filtres = ref<Record<string, string>>(filtresVides())
-/** Lien depuis une pastille du menu (`?statut=…`) : la liste s'ouvre déjà filtrée sur ce que le nombre compte. */
-const statutDemande = ((): string => { const q = useRoute().query['statut']; return typeof q === 'string' ? q : '' })()
-const statut = ref(LISTES[props.rubrique]?.casesCochables === true ? '' : statutDemande)
+const statut = ref('')
 /** Rubrique à cases à cocher (`casesCochables`) : valeurs cochées par filtre (clé `statut` pour le statut), appliquées ici sur les lignes reçues. */
-const cochees = ref<Record<string, string[]>>(LISTES[props.rubrique]?.casesCochables === true && statutDemande !== '' ? { statut: [statutDemande] } : {})
+const cochees = ref<Record<string, string[]>>({})
 const cocher = (cle: string, v: string[]): void => { cochees.value = { ...cochees.value, [cle]: v } }
 const nbCochees = computed(() => Object.values(cochees.value).filter((v) => v.length > 0).length)
 const creer = ref(false)

@@ -125,11 +125,12 @@ button.corps:hover .marque { border-color: var(--couleur-accent); }
 .ligne ol { display: flex; align-items: center; gap: 0; }
 .ligne .etape { padding-top: 0; flex: 0 0 auto; justify-content: flex-start; align-items: center; }
 .ligne .etape + .etape { flex: 1 1 2rem; min-width: 2rem; }
-.ligne .etape + .etape::before { position: static; flex: 1 1 auto; width: auto; min-width: 1rem; margin: 0 0.4rem 0 0.2rem; right: auto; top: auto; }
+.ligne .etape + .etape::before { display: block; position: static; flex: 1 1 auto; width: auto; min-width: 1rem; margin: 0 0.4rem 0 0.2rem; right: auto; top: auto; }
+.ligne .etape--courant { flex: 0 0 auto; }
 .ligne .corps { display: flex; align-items: center; gap: 0.5rem; padding: 0; text-align: left; flex: none; }
 .ligne .marque { width: 1.9rem; height: 1.9rem; border-width: 2px; font-size: 0.9rem; flex: none; }
 .ligne .libelle, .ligne .etape--courant .libelle { font-size: 0.92rem; white-space: nowrap; }
 .ligne .sous-titre, .ligne .detail { display: none; }
 @media (max-width: 40rem) { .ligne .etape:not(.etape--courant) .libelle { display: none; } .ligne .etape + .etape { flex: 1 1 0; min-width: 0.6rem; } .ligne .etape--courant { flex: 0 0 auto; } .ligne .etape + .etape--courant::before { min-width: 0.6rem; } }
-@media (max-width: 720px) { .ligne ol { display: flex; } ol { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } .etape::before { display: none; } }
+@media (max-width: 720px) { ol { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } .etape::before { display: none; } }
 </style>

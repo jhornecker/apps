@@ -13,7 +13,6 @@ const BandeauMaquette = __MAQUETTE__ ? defineAsyncComponent(() => import('~/comp
 const { t } = useI18n()
 const route = useRoute()
 const { charger, etat } = useSession()
-const { recharger } = useBadges()
 const { charger: chargerExtensions } = useExtensions()
 const { theme } = useTheme()
 const ecran = useEcran()
@@ -76,12 +75,9 @@ onMounted(async () => {
     return
   }
   await chargerExtensions()
-  await recharger()
 })
-// Une navigation peut avoir changé les compteurs (un ADR décidé, une NC levée) : on les relit.
 watch(() => route.path, () => {
   fermerTiroir()
-  if (etat.value.connecte) void recharger()
 })
 </script>
 

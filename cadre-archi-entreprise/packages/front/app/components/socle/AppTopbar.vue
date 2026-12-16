@@ -13,6 +13,15 @@ const { etat, deconnecter } = useSession()
 const { basculer: pleinEcran } = usePleinEcran()
 const { ouvert: tiroirOuvert, basculer: basculerTiroir } = useTiroir()
 const ouvert = ref(false)
+/** Barre étroite (téléphone, ou panneau de l'assistant ouvert) : la recherche est une icône qui déroule le champ sur sa propre ligne. */
+const rechercheOuverte = ref(false)
+const barre = ref<HTMLElement | null>(null)
+const ouvrirRecherche = async (): Promise<void> => {
+  rechercheOuverte.value = !rechercheOuverte.value
+  if (!rechercheOuverte.value) return
+  await nextTick()
+  barre.value?.querySelector<HTMLInputElement>('.recherche-barre input')?.focus()
+}
 const conteneur = ref<HTMLElement | null>(null)
 const occupe = ref(false)
 const fermer = (): void => {
@@ -66,7 +75,11 @@ const roleLibelle = computed(() => {
 </script>
 
 <template>
-  <header class="barre">
+  <header
+    ref="barre"
+    class="barre"
+    :class="{ 'recherche-ouverte': rechercheOuverte }"
+  >
     <button
       type="button"
       class="burger"
@@ -119,6 +132,33 @@ const roleLibelle = computed(() => {
       v-if="!etat.sansRole"
       class="recherche-barre"
     />
+    <button
+      v-if="!etat.sansRole"
+      type="button"
+      class="loupe"
+      :aria-expanded="rechercheOuverte"
+      :aria-label="t('recherche.etiquette')"
+      @click="ouvrirRecherche"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle
+          cx="11"
+          cy="11"
+          r="7"
+        />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    </button>
     <button
       type="button"
       class="plein-ecran"
@@ -210,6 +250,7 @@ const roleLibelle = computed(() => {
 
 <style scoped>
 .barre {
+  container: barre / inline-size;
   display: flex;
   align-items: center;
   gap: 1.25rem;
@@ -271,6 +312,16 @@ const roleLibelle = computed(() => {
 @media (max-width: 40rem) {
   .barre { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.6rem 1rem; }
   .fil { display: none; }
+}
+/* Barre étroite (la largeur de la barre, pas celle de la fenêtre : le panneau de l'assistant la rétrécit) : le titre prend la place, la recherche devient une icône. */
+.loupe { display: none; flex: none; width: 2.4rem; height: 2.4rem; place-items: center; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
+.loupe[aria-expanded='true'] { color: var(--couleur-accent); border-color: var(--couleur-accent); }
+@container barre (max-width: 62rem) {
+  .loupe { display: inline-grid; }
+  .recherche-barre { display: none; }
+  .recherche-ouverte .recherche-barre { display: block; order: 5; flex: 1 1 100%; width: 100%; }
+  .barre { flex-wrap: wrap; }
+  .titres { flex: 1 1 0; }
 }
 .theme-compte { margin: 0.4rem 0; }
 </style>

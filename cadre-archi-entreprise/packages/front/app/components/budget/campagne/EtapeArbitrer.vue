@@ -169,6 +169,7 @@ const ouvrirDepuisPopin = (id: string): void => { popin.value = false; emit('ouv
 .pastille:disabled { opacity: 0.55; cursor: default; }
 .pastille:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .hors-campagne { padding: 0.9rem 1rem; background: var(--surface); border: 2px solid var(--couleur-accent); border-radius: var(--rayon); overflow-x: auto; }
+.hors-campagne :deep(code), .hors-campagne :deep(.bouton) { white-space: nowrap; }
 .hors-campagne h3 { margin: 0 0 0.6rem; font-size: 0.95rem; }
 .hors-campagne h3 small { margin-left: 0.5rem; font-size: 0.78rem; font-weight: 400; color: var(--texte-secondaire); }
 .hors-campagne a { text-decoration: none; }
