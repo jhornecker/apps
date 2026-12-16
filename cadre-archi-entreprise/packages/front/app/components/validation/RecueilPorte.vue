@@ -47,7 +47,7 @@ const periode = (debut: string | null, fin: string | null): string => {
 
 type Etat = 'fait' | 'manque' | 'alerte'
 type Action = { libelle: string; onglet?: string; fiche?: string; defiler?: string; evenement?: 'demanderAvis' | 'cocher'; href?: string }
-type Ligne = { code: string; etat: Etat; libelle: string; texte: string; action: Action | null; lien: { libelle: string; href: string } | null; forcable: boolean }
+type Ligne = { code: string; etat: Etat; libelle: string; texte: string; action: Action | null; aide?: string; lien: { libelle: string; href: string } | null; forcable: boolean }
 
 const libelle = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)
 const niveau = (c: string): string => (te(`validation.complexite.niveau.${c}`) ? t(`validation.complexite.niveau.${c}`) : c)
@@ -65,7 +65,7 @@ const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action'>
   }
   if (avis.etat === 'a_demander') {
     return props.revue.gestes.demanderAvis.permis
-      ? { etat: 'manque', texte: t('recueil.avis.a_demander'), action: { libelle: t('recueil.demander_da'), evenement: 'demanderAvis' } }
+      ? { etat: 'manque', texte: t('recueil.avis.a_demander'), aide: t('recueil.avis.a_demander_aide'), action: { libelle: t('recueil.demander_da'), evenement: 'demanderAvis' } }
       : { etat: 'manque', texte: t('recueil.avis.a_demander'), action: null }
   }
   const demandee = avis.seance === null ? t('recueil.avis.demande') : t('recueil.avis.demande_seance', { date: formaterDate(avis.seance.date) })
@@ -179,6 +179,10 @@ const forcer = (code: string): void => {
       <span class="nom">{{ l.libelle }}</span>
       <span class="texte">
         {{ l.texte }}
+        <small
+          v-if="l.aide"
+          class="aide-ligne"
+        >{{ l.aide }}</small>
         <a
           v-if="l.lien"
           class="externe"
@@ -246,6 +250,7 @@ const forcer = (code: string): void => {
 .ligne:last-child { border-bottom: 0; }
 .nom { font-weight: 600; }
 .texte { color: var(--texte-secondaire); }
+.aide-ligne { display: block; font-size: 0.8rem; margin-top: 0.15rem; }
 .ligne--manque .texte { color: var(--texte-attente); }
 .ligne--alerte .texte { color: var(--texte-ecart); font-weight: 600; }
 .case { width: 1.5rem; height: 1.5rem; box-sizing: border-box; border-radius: 0.35rem; border: 2px solid var(--statut-attente); background: var(--surface); display: inline-block; }

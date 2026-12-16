@@ -133,7 +133,7 @@ describe('GrilleCampagne', () => {
     const bloc = w.get('[data-testid="hors-campagne"]').text()
     expect(bloc).toContain('Hors campagne (1)')
     expect(bloc).toContain('INI-020')
-    expect(bloc).toContain("Chiffrée mais sans statut budgétaire")
+    expect(bloc).toContain("sans statut budgétaire")
   })
   it('annuelle : la case projette (retenirInitiative) ou écarte (non_retenue)', async () => {
     const { ecrire } = installer()

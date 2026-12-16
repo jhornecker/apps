@@ -25,14 +25,15 @@
   "charge_transverse": {
     "fait": "Charge transverse calculée d'après le chiffrage",
     "manque": "Calculée dès que le montant est saisi dans Planning et budget",
-    "jh": "{n} j/h estimés"
+    "jh": "{n} j/h, calculés d'après le chiffrage"
   },
   "document": {
     "fait": "Lien renseigné le {date}",
     "manque": "Aucun lien renseigné"
   },
   "avis": {
-    "a_demander": "Pas encore demandée. La demande crée un avis d'architecture et l'inscrit à la prochaine séance de la Design Authority.",
+    "a_demander": "Pas encore demandée",
+    "a_demander_aide": "La demande crée un avis d'architecture et l'inscrit à la prochaine séance de la Design Authority.",
     "demande": "Demandée",
     "demande_seance": "Demandée, séance du {date}",
     "apres_comite": "après le comité du {date} : avancez la séance de la Design Authority avant ce comité",

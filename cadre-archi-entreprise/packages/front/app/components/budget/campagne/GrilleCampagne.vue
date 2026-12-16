@@ -166,6 +166,9 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
       data-testid="hors-campagne"
     >
       <h3>{{ t('budget.arbitrer.hors_campagne.titre', { n: grille.horsCampagne.length }) }}</h3>
+      <p class="aide-hors">
+        {{ t('budget.arbitrer.hors_campagne.explication') }}
+      </p>
       <ul>
         <li
           v-for="i in grille.horsCampagne"
@@ -186,6 +189,7 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
 .tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
 .tete h2 { margin: 0; font-size: 1.1rem; }
 .hors-campagne { margin-top: 0.8rem; font-size: 0.9rem; }
+.hors-campagne .aide-hors { margin: 0 0 0.3rem; color: var(--texte-secondaire); }
 .hors-campagne h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
 .hors-campagne ul { margin: 0; padding-left: 1.2rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; flex: 1 1 18rem; }
