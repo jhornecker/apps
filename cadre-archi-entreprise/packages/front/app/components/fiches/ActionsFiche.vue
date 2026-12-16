@@ -11,6 +11,7 @@ import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import DialogueRouvrirPorte from '~/components/validation/DialogueRouvrirPorte.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useApiInstances } from '~/api/instances'
+import { useGenerationFichier } from '~/composables/useGenerationFichier'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
@@ -96,14 +97,13 @@ const ouvrir = async (a: ActionConfig): Promise<void> => {
 }
 /** Résultat de « Rédiger un ADR avec l'assistant » : l'ADR créé, et si le gabarit a remplacé la rédaction. */
 const retour = ref<{ id: string; degrade: boolean } | undefined>(undefined)
-/** Résultat de « Générer la slide de décision » : le fichier est joint à la décision, et se télécharge d'ici. */
-const piece = ref<{ nom: string; href: string } | undefined>(undefined)
+/** Résultat de « Générer la slide de décision » et « Générer le pack » : téléchargé tout de suite (composable commun), joint à la fiche, et dit. */
+const generation = useGenerationFichier()
+const piece = generation.piece
 const fait = (resultat?: unknown): void => {
-  const r = resultat as { adr?: { id?: unknown }; degrade?: unknown; nom?: unknown; chemin?: unknown } | undefined
+  const r = resultat as { adr?: { id?: unknown }; degrade?: unknown } | undefined
   retour.value = typeof r?.adr?.id === 'string' ? { id: r.adr.id, degrade: r.degrade === true } : undefined
-  piece.value = typeof r?.nom === 'string' && typeof r.chemin === 'string' && r.chemin.startsWith('documents/')
-    ? { nom: r.nom, href: `/api/objects/${encodeURIComponent(props.objet.id)}/documents?chemin=${encodeURIComponent(r.chemin)}` }
-    : undefined
+  void generation.recevoir(props.objet.id, resultat)
   ouverte.value = undefined
   emit('change')
 }
@@ -278,7 +278,7 @@ const fait = (resultat?: unknown): void => {
       class="retour"
       data-testid="piece-generee"
     >
-      {{ t('action.piece_generee') }}
+      {{ generation.info.value || t('action.piece_generee') }}
       <a :href="piece.href">{{ piece.nom }}</a>
     </p>
   </div>
