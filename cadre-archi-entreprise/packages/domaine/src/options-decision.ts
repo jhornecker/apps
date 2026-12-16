@@ -79,7 +79,7 @@ export const definirOptions = (decision: DecisionFigeable & Pick<Decision, 'opti
   }
   if (options.filter((o) => o.recommandee).length > 1) return err(invalide('options.recommandee', 'plusieurs_recommandees'))
   // UX-E36 : une fois proposée, une décision unique (ADR, arbitrage) ne descend pas sous deux options.
-  if (decision.statut !== 'brouillon' && decision.typeDecision !== undefined && TYPES_A_CRITERES.includes(decision.typeDecision) && options.length < OPTIONS_MIN) return err(invalide('options', 'options_insuffisantes'))
+  if (decision.statut !== 'brouillon' && decision.typeDecision !== undefined && TYPES_A_CRITERES.includes(decision.typeDecision) && options.length < OPTIONS_MIN && options.length < decision.options.length) return err(invalide('options', 'options_insuffisantes'))
   return ok({ options, compteurOptions: Math.max(compteur, decision.compteurOptions) })
 }
 

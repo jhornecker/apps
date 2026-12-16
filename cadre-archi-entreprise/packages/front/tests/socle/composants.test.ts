@@ -17,7 +17,7 @@ const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Etat
 describe('Pill', () => {
   it('traduit le code neutre et pose la couleur de statut', () => {
     const w = mount(Pill, { props: { type: 'decision', code: 'soumise' }, global })
-    expect(w.text()).toBe('Soumise')
+    expect(w.text()).toBe('À trancher')
     expect(w.classes()).toContain('pill--attente')
   })
   it('même couleur quel que soit le thème : aucune classe de thème, pas de couleur en ligne', () => {

@@ -1,5 +1,5 @@
 import {
-  CHOIX_DECISION, DecisionId, demandeDeLOption, demandeDuProjet, err, formatDocument, issueDepuisChoix, issuePermiseRevue, lotsHorsDemande, ok, recommandationDifferente, revueTranchee, voletParOption,
+  CHOIX_DECISION, DecisionId, demandeDeLOption, estPersonneDesignee, demandeDuProjet, err, formatDocument, issueDepuisChoix, issuePermiseRevue, lotsHorsDemande, ok, recommandationDifferente, revueTranchee, voletParOption,
   type ChoixDecision, type DemandeOption, type Decision, type DocumentDecision, type EcartBudgetDemande, type FormatDocument, type Initiative, type IssueRevue, type PersonneDesignee,
   type Result, type VoletBudget,
 } from '@cadre/domaine'
@@ -7,7 +7,6 @@ import { peutAgirSurRevues, trouverRevue } from '../commandes/revues-commun.ts'
 import { parametrageValidation } from '../commandes/validation.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { PERMISSIONS } from '../securite/permissions.ts'
 import { tousVisibles } from './commun.ts'
 import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
@@ -143,9 +142,14 @@ export const lireDecisionRevue =
 
     const peutDefinir = u.roles.includes('architecte') || peutAgirSurRevues(ini, u)
     const geste = (ok_: boolean, raison: string): GesteRevue => (ok_ ? PERMIS : refus(raison))
-    const roleDecideur = u.roles.some((r) => (PERMISSIONS.rendreDecisionRevue as readonly string[]).includes(r))
+    // Le décideur rend ; l'animateur de la séance où la décision est inscrite rend au nom du décideur, pendant la séance.
+    const inscrite = decision.liens.find((l): l is Extract<Decision['liens'][number], { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue === null)
+    const seanceLue = inscrite === undefined ? null : await deps.index.lire(inscrite.cible)
+    const parAnimateur = u.roles.includes('architecte') && seanceLue?.type === 'instance' && (seanceLue.statut === 'ordre_du_jour_valide' || seanceLue.statut === 'tenue')
+      && estPersonneDesignee(seanceLue.animateur ?? seanceLue.creePar, u.id, u.idAnnuaire)
+    const roleDecideur = u.roles.includes('decideur') || parAnimateur
     let rendre: GesteRevue = PERMIS
-    if (!roleDecideur) rendre = refus('role')
+    if (!roleDecideur) rendre = refus('role_rendre')
     else if (rendue || revueTranchee(revue)) rendre = refus('decision_rendue')
     else if (decision.statut !== 'soumise') rendre = refus('decision_non_soumise')
     const nonFigee = !rendue

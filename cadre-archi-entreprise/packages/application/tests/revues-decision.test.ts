@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { IdentiteMemoire, deciderAdr, soumettreDecision } from '../src/index.ts'
 import { preparerRevue } from '../src/commandes/revues-gestion.ts'
 import { proposerDecisionRevue, rendreDecisionRevue } from '../src/commandes/revues-decision.ts'
-import { commeAdmin, commeDecideur, INI, mondeBudget, mondeRevues, PORTEUR, revuesDe, SEANCE } from './revues-outils.ts'
+import { commeAdmin, commeDecideur, INI, mondeBudget, mondeRevues, PORTEUR, revuesDe, SEANCE, seance } from './revues-outils.ts'
 import type { Monde } from './outils.ts'
 
 const E1 = RevueIniId.parse('INI-001-E1')
@@ -75,6 +75,18 @@ describe('rendreDecisionRevue', () => {
     expect(i?.dureeTrimestres).toBe(2)
     expect(i?.revues[0]).toMatchObject({ issue: 'go', trancheeLe: '2026-11-29', decision: id })
     expect(i?.revues[0]?.instantane?.volet?.decision).toBe('valide')
+  })
+
+  it('B1 : l\'animateur de la séance (architecte) rend la porte au nom du décideur, en séance seulement ; un autre architecte est refusé', async () => {
+    const m = await mondeRevues(['architecte'], 'a.durand')
+    const id = await soumise(m)
+    await m.poser(seance(SEANCE, '2027-01-26', { statut: 'ordre_du_jour_valide', animateur: 'a.durand' }))
+    // Hors séance : refusé, même pour l'animateur.
+    expect(await rendreDecisionRevue(m.deps)({ decision: id, optionRetenue: O1, choix: 'valide' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'rendreDecisionRevue' } })
+    const autre = { ...m.deps, identite: IdentiteMemoire.avecRoles('x.autre', 'architecte') }
+    expect(await rendreDecisionRevue(autre)({ decision: id, optionRetenue: O1, choix: 'valide', seance: SEANCE })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'rendreDecisionRevue' } })
+    const r = await rendreDecisionRevue(m.deps)({ decision: id, optionRetenue: O1, choix: 'valide', seance: SEANCE })
+    expect(r.ok && r.valeur).toMatchObject({ statut: 'acceptee', optionRetenue: 'O1' })
   })
 
   it('refuse un rôle qui n\'est pas décideur et ne change rien', async () => {

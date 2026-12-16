@@ -154,14 +154,19 @@ const erreur = (e: unknown): void => {
   message.value = err.id === undefined ? texte : `${err.id} : ${texte}`
 }
 
+/** Le refus de clore s'affiche près du bouton (B3), pas seulement en haut de page. */
+const messageCloture = ref('')
 const clore = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
+  messageCloture.value = ''
   try {
     await apiInstances.cloreRevue({ revue: props.fiche.id, actions: [] })
     emit('change')
   } catch (e) {
     erreur(e)
+    messageCloture.value = message.value
+    message.value = ''
   } finally {
     occupe.value = false
   }
@@ -349,6 +354,10 @@ const clore = async (): Promise<void> => {
         >
           {{ t('seance.clore') }}
         </button>
+        <MessageErreur
+          :message="messageCloture"
+          data-testid="erreur-cloture"
+        />
       </div>
     </Carte>
     <FormulaireCommande
@@ -372,7 +381,7 @@ const clore = async (): Promise<void> => {
 .issue { font-weight: 600; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .propositions ul { list-style: none; padding: 0; }
-.cloture { display: flex; margin-top: 1rem; }
+.cloture { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
 .cr-edition { display: grid; gap: 0.75rem; }
 .gestes-cr { display: flex; gap: 0.6rem; }
 .actions-suivi { width: 100%; border-collapse: collapse; }

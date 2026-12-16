@@ -234,7 +234,7 @@
     "diapositive_sans_schema": "Cette diapositive ne contient ni formes à lire ni image : choisissez-en une autre.",
     "consigne_trop_longue": "La consigne dépasse 500 caractères.",
     "marques_invalides": "Les marques demandées sont invalides.",
-    "deja_inscrite": "Cette décision est déjà inscrite à une séance : replanifiez-la plutôt.",
+    "deja_inscrite": "Cette décision est déjà inscrite à une séance : inscrivez-la à une autre séance depuis son point.",
     "seance_ne_convient_pas": "Cette séance ne convient pas à cette décision (type d'instance ou règle de la porte).",
     "seance_passee": "Cette séance est passée : choisissez une séance à venir.",
     "meme_seance": "La décision est déjà inscrite à cette séance.",

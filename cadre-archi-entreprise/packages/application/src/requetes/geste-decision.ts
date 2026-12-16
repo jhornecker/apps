@@ -165,7 +165,7 @@ const contexteDeCalcul = async (deps: DepsRoadmap) => {
 
 type Dependances = Pick<DepsRoadmap, 'identite'>
 const peutRendre = (decision: Decision, seance: Instance | null, deps: Dependances, estDecideur: boolean): GesteDecisionVue['peutRendre'] => {
-  if (decision.typeDecision === 'porte' || decision.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) return { permis: false, raison: 'porte', auNomDuDecideur: false }
+  // Une porte se rend comme les autres décisions (même règle : le décideur, ou l'animateur au nom du décideur en séance) ; seule la commande diffère (`rendreDecisionRevue`).
   if (decision.statut !== 'soumise') return { permis: false, raison: 'etat', auNomDuDecideur: false }
   if (estDecideur) return { permis: true, raison: null, auNomDuDecideur: false }
   const u = deps.identite.utilisateur()

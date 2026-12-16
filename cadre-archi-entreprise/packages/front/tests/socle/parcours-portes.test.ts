@@ -74,7 +74,7 @@ describe('séance : blocs par catégorie servie et « Replanifier »', () => {
   it('« Replanifier » propose les séances servies par le geste de la décision et appelle `replanifierPoint` (toute décision)', async () => {
     installer({ 'instances/INS-01/seance': seance([point('ADR-002', 'Avis', 'design_authority')]), 'decisions/ADR-002/geste': geste({ id: 'ADR-002' }), 'commandes/replanifierPoint': {} })
     const w = await monter()
-    await w.findAll('button').find((b) => b.text() === 'Replanifier')?.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Inscrire à une autre séance')?.trigger('click')
     await flushPromises()
     const choix = w.findAll('[data-testid="replanifier-vers"]')
     expect(choix).toHaveLength(1)
@@ -154,7 +154,7 @@ describe('dossier de décision : initialisation, scénarios proposés, « Propos
   })
   it('« Replanifier » du dossier : `replanifierPoint` depuis la séance où la décision est inscrite', async () => {
     const w = await monter({ 'commandes/replanifierPoint': {} }, { revue: revueB({ seance: { id: 'INS-01', typeInstance: 'comite_investissement', date: '2027-01-21', statut: 'planifiee', jours: 30 } }) })
-    await w.findAll('button').find((b) => b.text() === 'Replanifier')?.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Inscrire à une autre séance')?.trigger('click')
     await w.find('[role="menuitem"]').trigger('click')
     await flushPromises()
     expect(transport.appels.find((a) => a.chemin === 'commandes/replanifierPoint')?.corps).toEqual({ decision: 'DEC-037', de: 'INS-01', vers: 'INS-04' })

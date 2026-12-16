@@ -179,7 +179,7 @@ describe('lireDecisionRevue', () => {
   it('le geste « rendre » est refusé à l\'architecte, et à tous quand la décision n\'est pas soumise ou est déjà rendue', async () => {
     const { m, id } = await decisionComplete()
     const archi = await lireDecisionRevue({ ...m.deps, identite: IdentiteMemoire.avecRoles('a.durand', 'architecte') })({ decision: id })
-    expect(archi.ok && archi.valeur.gestes).toMatchObject({ rendre: { permis: false, raison: 'role' }, modifierOptions: { permis: true }, definirDocument: { permis: true } })
+    expect(archi.ok && archi.valeur.gestes).toMatchObject({ rendre: { permis: false, raison: 'role_rendre' }, modifierOptions: { permis: true }, definirDocument: { permis: true } })
     const d = commeDecideur(m)
     await rendreDecisionRevue(d)({ decision: id, optionRetenue: OptionId.parse('O2'), choix: 'valide' })
     const rendue = await lireDecisionRevue({ ...m.deps, identite: IdentiteMemoire.avecRoles('a.durand', 'architecte', 'decideur') })({ decision: id })

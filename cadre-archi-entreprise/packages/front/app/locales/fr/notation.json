@@ -135,7 +135,8 @@
   },
   "geste": {
     "raison": {
-      "role": "Ton rôle ne permet pas ce geste.",
+      "role": "Votre rôle ne permet pas ce geste.",
+      "role_rendre": "Vous ne pouvez pas trancher : seul le décideur le peut, ou l'animateur de la séance, en son nom, pendant la séance.",
       "a_venir": "Arrive avec un prochain lot.",
       "desactivee": "La synchronisation avec endoflife.date est désactivée.",
       "validee": "L'évaluation est validée : elle ne change plus.",
@@ -200,7 +201,7 @@
     "annuler": "Annuler",
     "pied_aide": "Chaque valeur porte son auteur, sa date et sa provenance (saisi, calculé, importé, assistant retenu).",
     "enregistre": "Notation enregistrée.",
-    "lecture_seule": "Lecture seule : ton rôle ne permet pas de noter.",
+    "lecture_seule": "Lecture seule : votre rôle ne permet pas de noter.",
     "apercu_erreur": "Le calcul en direct n'a pas abouti : {erreur}"
   },
   "explication": {
@@ -256,7 +257,7 @@
     "option_forcee": "forcée à {note}",
     "option_manuelle": "{note} (à la main)",
     "option_aucune": "—",
-    "motif": "Pourquoi tu forces la note ?",
+    "motif": "Pourquoi forcez-vous la note ?",
     "motif_conseil": "(fortement conseillé)",
     "motif_sante": "Motif de la santé forcée",
     "motif_adequation": "Motif de l'adéquation forcée",

@@ -40,6 +40,21 @@ describe('lireGesteDecision (UX-E29)', () => {
     const lecteur = await lireGesteDecision(await prepare(['lecteur']))({ id: ADR })
     expect(lecteur.ok && lecteur.valeur.peutRendre).toMatchObject({ permis: false })
   })
+  it('B1 : une porte se rend comme les autres décisions (décideur, ou animateur au nom du décideur)', async () => {
+    const porte = (roles: Parameters<typeof monde>[0]) => async () => {
+      const m = monde(roles, 'u.lecteur')
+      await m.poser(
+        objets.adr({ typeDecision: 'porte', statut: 'soumise', corps: 'x', liens, options, compteurOptions: 2 }),
+        objets.revue({ statut: 'ordre_du_jour_valide', dureeMin: 30, animateur: 'u.lecteur' }),
+        objets.initiative({ demarrage: '2027-T1', dureeTrimestres: 2 }), objets.initiative({ id: 'INI-002', demarrage: '2027-T2', dureeTrimestres: 2 }),
+      )
+      return m.deps
+    }
+    const decideur = await lireGesteDecision(await porte(['decideur'])())({ id: ADR })
+    expect(decideur.ok && decideur.valeur.peutRendre).toEqual({ permis: true, raison: null, auNomDuDecideur: false })
+    const anim = await lireGesteDecision(await porte(['architecte'])())({ id: ADR })
+    expect(anim.ok && anim.valeur.peutRendre).toEqual({ permis: true, raison: null, auNomDuDecideur: true })
+  })
   it('une décision inconnue est introuvable', async () => {
     expect(await lireGesteDecision(await prepare())({ id: 'ADR-099' as DecisionId })).toMatchObject({ ok: false })
   })

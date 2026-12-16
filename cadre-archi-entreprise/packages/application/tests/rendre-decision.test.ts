@@ -103,14 +103,14 @@ describe('rendreDecision : une écriture, sans conflit (UX-E29)', () => {
 
 describe('démarrer la séance et régler un point (UX-E29)', () => {
   it('démarrer pose la date et passe à tenue ; la séance tenue accepte la décision', async () => {
-    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte', 'decideur'])
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte', 'decideur'], { date: '2026-11-29' })
     const r = await demarrerSeance(m.deps)({ revue: REV })
     expect(r.ok && r.valeur.statut).toBe('tenue')
     expect((await lu(m, REV)).demarreeLe).toBe('2026-11-29')
     expect((await rd(m)({ id: ADR, revue: REV, optionRetenue: 'O1' })).ok).toBe(true)
   })
   it('démarrer garde les présents et les excusés saisis (C5)', async () => {
-    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'])
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { date: '2026-11-29' })
     const r = await demarrerSeance(m.deps)({ revue: REV, presents: ['p.morel'], excuses: ['c.bernard'] })
     expect(r.ok).toBe(true)
     const revue = await lu(m, REV)
@@ -209,9 +209,14 @@ describe('rendreDecision : retour arrière (UX-E29)', () => {
 
 describe('séance : démarrer et régler (UX-E29)', () => {
   it('démarrer depuis planifiée valide l\'ordre du jour et passe à tenue en une écriture', async () => {
-    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { statut: 'planifiee' })
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { statut: 'planifiee', date: '2026-11-29' })
     const r = await demarrerSeance(m.deps)({ revue: REV })
     expect(r.ok && r.valeur).toMatchObject({ statut: 'tenue', demarreeLe: '2026-11-29', ordreDuJourValideLe: '2026-11-29' })
+  })
+  it('démarrer une séance future est refusé (M2) ; le jour même, c\'est permis', async () => {
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { statut: 'planifiee', date: '2026-11-30' })
+    expect(await demarrerSeance(m.deps)({ revue: REV })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'date', detail: 'seance_future' } })
+    expect((await lu(m, REV)).statut).toBe('planifiee')
   })
   it('démarrer une séance close est refusé', async () => {
     const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { statut: 'close' })

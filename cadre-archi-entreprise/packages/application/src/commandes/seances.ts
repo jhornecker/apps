@@ -385,6 +385,8 @@ export const demarrerSeance =
       if (r.statut === 'tenue') return ok(r)
       if (r.statut !== 'planifiee' && r.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: r.id, statut: r.statut })
       const aujourdhui = deps.horloge.aujourdhui()
+      // M2 : on ne démarre pas une séance dont la date n'est pas arrivée.
+      if (compareDatesIso(r.date, aujourdhui) > 0) return err(validation('date', 'seance_future'))
       const valide = r.statut === 'planifiee' ? verifierTransition('instance', 'planifiee', 'ordre_du_jour_valide') : ok('ordre_du_jour_valide')
       if (!valide.ok) return valide
       const tenue = verifierTransition('instance', 'ordre_du_jour_valide', 'tenue')

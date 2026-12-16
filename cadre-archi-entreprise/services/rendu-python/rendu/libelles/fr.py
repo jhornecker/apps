@@ -2,7 +2,7 @@ LIBELLES: dict[str, dict[str, str]] = {
     "statut_adr": {
         "brouillon": "Brouillon",
         # Statuts du registre des décisions (L4-E07) ; les codes d'avant le registre restent traduits.
-        "soumise": "Soumise",
+        "soumise": "À trancher",
         "acceptee": "Acceptée",
         "rejetee": "Rejetée",
         "remplacee": "Remplacée",
