@@ -189,5 +189,4 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
 :deep(.ligne.au-dela > *) { background: var(--grille-au-dela); }
 :deep(.ligne.au-dela > :first-child) { box-shadow: inset 3px 0 0 var(--grille-au-dela-trait); }
 :deep(.ligne.ecartee > *) { color: var(--texte-secondaire); }
-:deep(.ligne.ecartee .titre) { text-decoration: line-through; }
 </style>
