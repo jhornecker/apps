@@ -165,10 +165,13 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
 .liste { position: relative; }
 .plus { font: inherit; padding: 0.6rem 0.1rem; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--texte-secondaire); cursor: pointer; }
 .plus.actif { color: var(--texte); font-weight: 600; border-bottom-color: var(--couleur-accent); }
-.section { display: grid; gap: 0.15rem; padding: 0.55rem 0.9rem; background: var(--surface); border: 2px solid var(--couleur-accent); border-radius: var(--rayon); }
+.section { display: grid; gap: 0.15rem; padding: 0.55rem 0.9rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.section:focus-within { border-color: var(--couleur-accent); box-shadow: 0 0 0 2px var(--couleur-accent); }
 @media (max-width: 56.25rem) { .section { grid-template-columns: minmax(0, 1fr); } }
 .section-compte { font-size: 0.75rem; color: var(--couleur-accent); }
 .section-choix { font: inherit; font-weight: 600; width: 100%; padding: 0; border: 0; background: transparent; color: var(--texte); }
+/* Le focus est porté par le cadre de la section (une seule bordure, pas deux). */
+.section-choix:focus-visible { outline: none; }
 .note { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; margin-left: 0.4rem; padding: 0 0.3rem; border-radius: 999px; background: var(--couleur-accent); color: var(--couleur-sur-accent); font-size: 0.75rem; font-weight: 700; }
 .onglet {
   font: inherit;
