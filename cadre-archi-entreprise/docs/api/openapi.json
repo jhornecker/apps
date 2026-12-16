@@ -50902,7 +50902,8 @@
                               "enum": [
                                 "lot_hors_perimetre",
                                 "lot_en_cours_suspendue",
-                                "lot_avant_demarrage"
+                                "lot_avant_demarrage",
+                                "lot_en_cours_futur"
                               ]
                             }
                           },
