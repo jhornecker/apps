@@ -56587,6 +56587,12 @@
                                     "null"
                                   ]
                                 },
+                                "montantTotal": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
                                 "dependances": {
                                   "anyOf": [
                                     {
@@ -56699,6 +56705,7 @@
                                 "horsFenetre",
                                 "situation",
                                 "montantExercice",
+                                "montantTotal",
                                 "dependances",
                                 "lots"
                               ],
