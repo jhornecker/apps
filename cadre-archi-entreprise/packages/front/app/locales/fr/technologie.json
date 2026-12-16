@@ -145,7 +145,7 @@
       "dates": "Dates de fin de la version",
       "produit": "produit « {produit} », synchronisé le {le}.",
       "produit_jamais": "produit « {produit} », pas encore synchronisé.",
-      "produit_absent": "pas de produit endoflife.date : dates saisies à la main.",
+      "produit_absent": "Pas de produit endoflife.date : dates saisies à la main.",
       "produit_propose": "Produit proposé : « {produit} ».",
       "voir_source": "Voir la source ↗",
       "resume": "{cycle} : {etat}",

@@ -146,7 +146,7 @@ const apres = async (): Promise<void> => {
       <button
         v-if="modifier.permis"
         type="button"
-        class="bouton petit"
+        class="bouton petit ajout"
         @click="ajout = true"
       >
         {{ t('technologie.ecran.detail.ajouter_version') }}
@@ -188,6 +188,7 @@ const apres = async (): Promise<void> => {
 h3 { margin: 0.6rem 0 0.2rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); }
 p { margin: 0 0 0.5rem; font-size: 0.86rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
+.ajout { margin: 0.25rem 1rem 0.5rem 0; }
 .versions { list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.86rem; }
 .versions li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--bordure); }
 .versions li:first-child { border-top: 0; }

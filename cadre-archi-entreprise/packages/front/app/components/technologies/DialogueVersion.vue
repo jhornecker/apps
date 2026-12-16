@@ -68,7 +68,7 @@ const revenir = async (): Promise<void> => {
         {{ t('technologie.ecran.detail.produit_absent') }}
         <span v-if="produitPropose">{{ t('technologie.ecran.detail.produit_propose', { produit: produitPropose }) }}</span>
       </p>
-      <p>
+      <p v-if="!nouvelle">
         {{ t('technologie.ecran.detail.resume', { cycle: version.cycle, etat: etat || t('technologie.ecran.source.vide') }) }}
         <span
           v-if="version.source === 'manuelle' && version.motif"
