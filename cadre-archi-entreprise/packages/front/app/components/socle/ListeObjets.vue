@@ -112,11 +112,11 @@ const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: stri
 const nbFiltres = computed(() => (props.filtresPage ?? 0) + nbCochees.value + (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
 const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
 const colonnes = computed<Colonne[]>(() => [
-  { cle: 'id', libelle: t('fiche.champ.id') },
-  { cle: 'titre', libelle: t('fiche.champ.titre') },
-  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`), ...(c.cle === config.value?.triInitial?.cle ? { texte: (l: Readonly<Record<string, unknown>>) => String(l[`brut_${c.cle}`] ?? '') } : {}) })),
+  { cle: 'id', libelle: t('fiche.champ.id'), carte: 'repere' as const },
+  { cle: 'titre', libelle: t('fiche.champ.titre'), carte: 'titre' as const },
+  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c, i) => ({ cle: c.cle, ...(i >= 3 ? { carte: 'masque' as const } : {}), libelle: t(`fiche.champ.${c.cle}`), ...(c.cle === config.value?.triInitial?.cle ? { texte: (l: Readonly<Record<string, unknown>>) => String(l[`brut_${c.cle}`] ?? '') } : {}) })),
   ...(props.supplements?.colonnes ?? []),
-  { cle: 'statutTexte', libelle: t('fiche.champ.statut') },
+  { cle: 'statutTexte', libelle: t('fiche.champ.statut'), carte: 'info' as const },
 ])
 /** Ligne retenue par les cases cochées : au moins une valeur cochée par groupe renseigné. */
 const cochee = (l: Ligne): boolean => Object.entries(cochees.value).every(([cle, v]) => v.length === 0 || v.includes(cle === 'statut' ? l.statut : String(l.extrait[cle] ?? '')))

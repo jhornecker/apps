@@ -16,10 +16,14 @@ export type Colonne = {
   aligne?: 'droite'
   /** Cellule d'en-tête de ligne (`<th scope="row">`) : la colonne qui nomme la ligne (identifiant, libellé). */
   entete?: boolean
+  /** Carte (téléphone) : `repere` = petite ligne de référence, `titre` = titre de la carte, `info` = pastille, `masque` = absente de la carte. Sans valeur : pastille pour les colonnes en 3e et 4e position, masquée au-delà. */
+  carte?: 'repere' | 'titre' | 'info' | 'masque'
+  /** Colonne secondaire : masquée de 40 à 70 rem (pliable, petite tablette), sauf choix de l'utilisateur dans « Colonnes ». */
+  secondaire?: boolean
   /** Texte affiché pour la ligne (libellé traduit d'un statut…) : le tri et le filtre portent dessus, pas sur le code brut. */
   texte?: (ligne: Ligne) => string
 }
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   colonnes: readonly Colonne[]
   lignes: readonly Ligne[]
   cleLigne: string
@@ -38,6 +42,11 @@ const props = defineProps<{
   lisible?: boolean
   /** Tableau plus large que son conteneur : il le déborde au lieu d'y défiler, comme le tableau natif qu'il remplace (rendu inchangé de la liste des lots, de la lecture du planning et des portefeuilles). */
   deborde?: boolean
+  /**
+   * Liste d'objets (design system mobile) : sous 40 rem chaque ligne devient une carte (la ligne s'ouvre, la modification passe par la fiche) ; de 40 à 70 rem la première
+   * colonne reste figée et un bouton « Colonnes » choisit les colonnes secondaires. Par défaut : les tableaux dont les lignes s'ouvrent (`ouvrable`), hors grilles de saisie.
+   */
+  cartes?: boolean
   /** Classe ajoutée à une ligne (ligne de total, ligne secondaire…). */
   classeLigne?: (ligne: Ligne) => string | undefined
   /** Cellule qui s'étend sur les suivantes (`colspan`) : nombre de colonnes couvertes par la cellule de cette colonne, 1 par défaut. */
@@ -49,9 +58,24 @@ const props = defineProps<{
    * il affiche la flèche du tri reçu et annonce le geste par `trier`. Absent, le tableau trie lui-même.
    */
   triExterne?: { cle: string; sens: Sens } | null
-}>()
+}>(), { cartes: undefined })
 const emit = defineEmits<{ ouvrir: [ligne: Ligne]; trier: [tri: { cle: string; sens: Sens }]; /** Lignes réellement affichées (après filtre et tri) : l'export d'un tableau part de là. */ affichees: [lignes: readonly Ligne[]] }>()
 const { t } = useI18n()
+const enCartes = computed(() => props.cartes ?? (props.ouvrable === true && !props.dense && !props.compact && props.groupes === undefined && props.etendue === undefined))
+/** Rôle d'une colonne dans la carte : l'annotation de la colonne, sinon pastille pour les 4 premières, masquée ensuite. */
+const roleCarte = (c: Colonne, i: number): 'repere' | 'titre' | 'info' | 'masque' => c.carte ?? (c.cle === 'id' ? 'repere' : c.cle === 'titre' ? 'titre' : i < 4 ? 'info' : 'masque')
+const secondaires = computed(() => props.colonnes.filter((c) => c.secondaire === true))
+const montrees = ref<readonly string[]>([])
+const bascule = (cle: string): void => {
+  montrees.value = montrees.value.includes(cle) ? montrees.value.filter((x) => x !== cle) : [...montrees.value, cle]
+}
+const classeColonne = (c: Colonne, i: number): Record<string, boolean> => ({
+  droite: c.aligne === 'droite',
+  [`carte-${roleCarte(c, i)}`]: enCartes.value,
+  secondaire: c.secondaire === true,
+  affichee: c.secondaire === true && montrees.value.includes(c.cle),
+})
+const triables = computed(() => props.colonnes.filter((c) => c.tri !== false))
 
 const interne = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
 const externe = computed(() => props.triExterne !== undefined)
@@ -77,23 +101,29 @@ const ouvrirLigne = (e: Event, l: Ligne): void => {
   emit('ouvrir', l)
 }
 /** Cellules d'une ligne : celles couvertes par l'étendue d'une cellule précédente ne sont pas rendues. */
-const cellules = (l: Ligne): readonly { colonne: Colonne; colspan: number }[] => {
-  const sortie: { colonne: Colonne; colspan: number }[] = []
+const cellules = (l: Ligne): readonly { colonne: Colonne; colspan: number; indice: number }[] => {
+  const sortie: { colonne: Colonne; colspan: number; indice: number }[] = []
   let reste = 0
-  for (const colonne of props.colonnes) {
+  for (const [indice, colonne] of props.colonnes.entries()) {
     if (reste > 0) {
       reste -= 1
       continue
     }
     const colspan = Math.max(1, Math.min(props.etendue?.(l, colonne.cle) ?? 1, props.colonnes.length))
     reste = colspan - 1
-    sortie.push({ colonne, colspan })
+    sortie.push({ colonne, colspan, indice })
   }
   return sortie
 }
 const trier = (c: Colonne): void => {
   if (c.tri === false) return
   const suivant: { cle: string; sens: Sens } = tri.value?.cle === c.cle && tri.value.sens === 'asc' ? { cle: c.cle, sens: 'desc' } : { cle: c.cle, sens: 'asc' }
+  if (externe.value) emit('trier', suivant)
+  else interne.value = suivant
+}
+/** Tri choisi hors en-tête (cartes : l'en-tête est masqué). */
+const trierSur = (cle: string, sens: Sens = 'asc'): void => {
+  const suivant = { cle, sens }
   if (externe.value) emit('trier', suivant)
   else interne.value = suivant
 }
@@ -110,8 +140,60 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 <template>
   <div
     class="tableau"
-    :class="{ dense, lisible, compact, deborde }"
+    :class="{ dense, lisible, compact, deborde, 'en-cartes': enCartes }"
   >
+    <div
+      v-if="enCartes"
+      class="outils-cartes"
+    >
+      <label class="tri-cartes">
+        <span>{{ t('socle.tableau.trier_par') }}</span>
+        <select
+          :value="tri?.cle ?? ''"
+          @change="trierSur(($event.target as HTMLSelectElement).value)"
+        >
+          <option
+            value=""
+            disabled
+          >
+            —
+          </option>
+          <option
+            v-for="c in triables"
+            :key="c.cle"
+            :value="c.cle"
+          >{{ c.libelle }}</option>
+        </select>
+      </label>
+      <button
+        v-if="tri"
+        type="button"
+        class="sens-cartes"
+        :aria-label="t('socle.tableau.sens')"
+        @click="trierSur(tri.cle, tri.sens === 'asc' ? 'desc' : 'asc')"
+      >
+        {{ tri.sens === 'asc' ? '↑' : '↓' }}
+      </button>
+      <details
+        v-if="secondaires.length > 0"
+        class="choix-colonnes"
+      >
+        <summary>{{ t('socle.tableau.colonnes', { n: colonnes.length - secondaires.length + montrees.length, total: colonnes.length }) }}</summary>
+        <div class="liste-colonnes">
+          <label
+            v-for="c in secondaires"
+            :key="c.cle"
+          >
+            <input
+              type="checkbox"
+              :checked="montrees.includes(c.cle)"
+              @change="bascule(c.cle)"
+            >
+            {{ c.libelle }}
+          </label>
+        </div>
+      </details>
+    </div>
     <label
       v-if="filtrable"
       class="filtre"
@@ -141,10 +223,10 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
         </tr>
         <tr>
           <th
-            v-for="c in colonnes"
+            v-for="(c, i) in colonnes"
             :key="c.cle"
             scope="col"
-            :class="{ droite: c.aligne === 'droite' }"
+            :class="classeColonne(c, i)"
             :aria-sort="sensAria(c)"
           >
             <slot
@@ -187,11 +269,12 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
         >
           <component
             :is="c.entete ? 'th' : 'td'"
-            v-for="{ colonne: c, colspan } in cellules(l)"
+            v-for="{ colonne: c, colspan, indice } in cellules(l)"
             :key="c.cle"
             :scope="c.entete ? 'row' : undefined"
             :colspan="colspan > 1 ? colspan : undefined"
-            :class="{ droite: c.aligne === 'droite' && colspan === 1 }"
+            :data-libelle="c.libelle"
+            :class="{ ...classeColonne(c, indice), droite: c.aligne === 'droite' && colspan === 1 }"
           >
             <slot
               :name="`cell-${c.cle}`"
@@ -227,12 +310,14 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 @media (min-width: 901px) {
   .tableau.deborde { overflow-x: visible; }
 }
-.tableau {
-  background:
-    linear-gradient(to right, var(--surface) 30%, transparent) left center / 2rem 100% no-repeat local,
-    linear-gradient(to left, var(--surface) 30%, transparent) right center / 2rem 100% no-repeat local,
-    linear-gradient(to right, color-mix(in srgb, var(--texte) 22%, transparent), transparent) left center / 0.6rem 100% no-repeat scroll,
-    linear-gradient(to left, color-mix(in srgb, var(--texte) 22%, transparent), transparent) right center / 0.6rem 100% no-repeat scroll;
+@media (max-width: 70rem) {
+  .tableau {
+    background:
+      linear-gradient(to right, var(--surface) 30%, transparent) left center / 2rem 100% no-repeat local,
+      linear-gradient(to left, var(--surface) 30%, transparent) right center / 2rem 100% no-repeat local,
+      linear-gradient(to right, color-mix(in srgb, var(--texte) 22%, transparent), transparent) left center / 0.6rem 100% no-repeat scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--texte) 22%, transparent), transparent) right center / 0.6rem 100% no-repeat scroll;
+  }
 }
 .filtre {
   display: block;
@@ -330,4 +415,44 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
 /* La ligne qui change de place est surlignée le temps du déplacement : on voit laquelle bouge. */
 .ligne-mobile-move > * { background-color: var(--surface-douce); transition: background-color 0.8s ease; }
 @media (prefers-reduced-motion: reduce) { .ligne-mobile-move { transition: none; } .ligne-mobile-move > * { transition: none; } }
+
+/* Listes d'objets (design system mobile). Outils des cartes : tri et colonnes, visibles seulement quand ils servent. */
+.outils-cartes { display: none; }
+@media (max-width: 40rem) {
+  .tableau.en-cartes .outils-cartes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 0.75rem; }
+  .tableau.en-cartes .choix-colonnes { display: none; }
+  .tri-cartes { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+  .tri-cartes select, .sens-cartes { font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+  .sens-cartes { min-width: 2.5rem; cursor: pointer; }
+  .tableau.en-cartes { overflow-x: visible; background: none; }
+  .tableau.en-cartes table, .tableau.en-cartes tbody { display: block; }
+  .tableau.en-cartes thead { display: none; }
+  .tableau.en-cartes .ligne {
+    position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin-bottom: 0.6rem; padding: 0.75rem 2.25rem 0.75rem 0.9rem;
+    background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon);
+  }
+  .tableau.en-cartes .ligne::after { content: '›'; position: absolute; right: 0.9rem; top: 50%; transform: translateY(-50%); font-size: 1.4rem; color: var(--texte-secondaire); }
+  .tableau.en-cartes .ligne > *, .tableau.en-cartes .ligne:nth-child(even) > *, .tableau.en-cartes .ligne:hover > * { padding: 0; border: 0; background: none; box-shadow: none; }
+  .tableau.en-cartes .carte-repere { flex: 1 1 100%; font-size: 0.8125rem; color: var(--texte-secondaire); }
+  .tableau.en-cartes .carte-titre { flex: 1 1 100%; font-size: 1rem; font-weight: 600; }
+  .tableau.en-cartes .carte-info { font-size: 0.8125rem; }
+  .tableau.en-cartes .carte-info::before { content: attr(data-libelle) ' : '; color: var(--texte-secondaire); }
+  .tableau.en-cartes .carte-masque { display: none; }
+  .tableau.en-cartes .ligne :deep(.crayon) { display: none; }
+}
+/* Pliable et petite tablette (40 à 70 rem) : première colonne figée, colonnes secondaires derrière « Colonnes ». */
+@media (min-width: 40.01rem) and (max-width: 70rem) {
+  .tableau.en-cartes .secondaire:not(.affichee) { display: none; }
+  .tableau.en-cartes .outils-cartes { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+  .tableau.en-cartes .tri-cartes, .tableau.en-cartes .sens-cartes { display: none; }
+  .tableau.en-cartes tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--texte) 30%, transparent); }
+  .tableau.en-cartes thead th:first-child { background: var(--tableau-entete); }
+  .tableau.en-cartes .ligne:nth-child(even) > :first-child { background: var(--tableau-zebre); }
+  .choix-colonnes { position: relative; }
+  .choix-colonnes summary { cursor: pointer; padding: 0.4rem 0.75rem; color: var(--couleur-accent); font-weight: 600; background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); list-style: none; }
+  .liste-colonnes { position: absolute; right: 0; z-index: 5; display: grid; gap: 0.4rem; min-width: 14rem; margin-top: 0.3rem; padding: 0.75rem 0.9rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau); }
+}
+@media (min-width: 70.01rem) {
+  .tableau.en-cartes .outils-cartes { display: none; }
+}
 </style>
