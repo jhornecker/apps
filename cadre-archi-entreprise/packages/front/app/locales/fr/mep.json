@@ -113,6 +113,7 @@
       "rejetee": "Rejetée",
       "reportee": "Reportée"
     },
+    "verdict_reserve": "Le verdict du comité et l'ouverture d'une non-conformité de comité sont réservés au responsable de production.",
     "nc_ouvrir": "Ouvrir une non-conformité",
     "nc_ouvrir_release": "Ouvrir une non-conformité sur {initiative} (version {version})",
     "nc_ouvrir_titre": "Ouvrir une non-conformité · {initiative} {version}",
