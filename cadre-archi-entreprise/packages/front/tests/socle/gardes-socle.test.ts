@@ -88,8 +88,8 @@ const variables = (theme: string): Map<string, string> => {
 }
 /** Communes à tous les thèmes par décision (« couleur fixe partout ») : définies dans le thème clair seulement. */
 const COMMUNE = /^--(statut-.+|geste-.+|couleur-sur-statut|priorite-\d)$/
-/** Mise en page, sans rapport avec le thème : hauteurs, largeurs, polices, rayons, durées. */
-const MISE_EN_PAGE = /^--(rayon(-petit)?|police(-mono)?|menu-largeur(-ouvert|-rail)?|duree-effet|barre-hauteur)$/
+/** Mise en page, sans rapport avec le thème : hauteurs, largeurs, polices, rayons, durées, couches (z-index). */
+const MISE_EN_PAGE = /^--(rayon(-petit)?|police(-mono)?|menu-largeur(-ouvert|-rail)?|duree-effet|barre-hauteur|couche-.+)$/
 const estCouleur = (valeur: string): boolean => /#[0-9a-f]{3,8}\b|rgb\(/i.test(valeur)
 
 describe('parité des thèmes', () => {
