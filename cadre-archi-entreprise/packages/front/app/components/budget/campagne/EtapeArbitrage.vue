@@ -348,7 +348,7 @@ watch(() => route.query, () => {
 
 <style scoped>
 .export-message { margin: 0 0 0.5rem; font-size: 0.875rem; }
-.export-erreur { color: var(--ecart, #b42318); }
+.export-erreur { color: var(--texte-ecart); }
 .barre-arbitrage.dans-frise { flex-wrap: nowrap; gap: 0.4rem 1rem; }
 @media (max-width: 40rem) { .barre-arbitrage.dans-frise { flex-wrap: wrap; width: 100%; } .barre-arbitrage.dans-frise .a-droite { margin-left: 0; } }
 .barre-arbitrage { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1.5rem; }

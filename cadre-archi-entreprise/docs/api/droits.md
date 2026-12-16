@@ -287,9 +287,9 @@
 | POST | `/non-conformities/:nc/accept-by-adr` | commande | accepterNcParAdr | decideur |
 | POST | `/non-conformities/:nc/attach-to-gap` | commande | rattacherNcAGap | architecte |
 | POST | `/non-conformities/:nc/lift` | commande | leverNc | architecte |
-| POST | `/non-conformities/:nc/lift-committee` | commande | leverNcComite | responsable_production |
-| POST | `/non-conformities/:nc/requalify` | commande | requalifierNc | responsable_production |
-| POST | `/non-conformities/open-committee` | commande | ouvrirNcComite | responsable_production |
+| POST | `/non-conformities/:nc/lift-committee` | commande | leverNcComite | architecte, responsable_production |
+| POST | `/non-conformities/:nc/requalify` | commande | requalifierNc | architecte, responsable_production |
+| POST | `/non-conformities/open-committee` | commande | ouvrirNcComite | architecte, responsable_production |
 | PATCH | `/notifications/configuration` | commande | configurerNotifications | architecte |
 | GET | `/notifications/preferences` | lecture | lirePreferencesNotifications | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/notifications/preferences` | commande | definirPreferencesNotifications | architecte, decideur, porteur, lecteur, responsable_production |
@@ -330,7 +330,7 @@
 | DELETE | `/releases/:release` | commande | retirerRelease | architecte, porteur |
 | PATCH | `/releases/:release` | commande | modifierRelease | architecte, porteur |
 | POST | `/releases/:release/cancel-registration` | commande | retirerInscription | architecte, responsable_production |
-| POST | `/releases/:release/decide` | commande | deciderRelease | responsable_production |
+| POST | `/releases/:release/decide` | commande | deciderRelease | architecte, responsable_production |
 | POST | `/releases/:release/register` | commande | inscrireRelease | architecte, responsable_production |
 | POST | `/reviews` | commande | planifierRevue | architecte |
 | POST | `/reviews/:revue/apply-issues` | commande | appliquerIssuesRetenues | decideur |

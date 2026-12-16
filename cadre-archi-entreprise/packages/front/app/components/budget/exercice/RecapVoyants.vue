@@ -153,8 +153,9 @@ watch(() => props.exercice, () => void charger())
 </template>
 
 <style scoped>
-.recap-bloc { display: grid; }
+.recap-bloc { display: grid; min-width: 0; }
+.recap-bloc :deep(.bouton-export) { max-width: 100%; white-space: normal; text-align: left; }
 .recap { flex: none; }
-.export { margin: 0.6rem 1rem; font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.export { margin: 0.6rem 1rem; max-width: calc(100% - 2rem); font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .lignes-recap { margin: 0 1rem 0.8rem; }
 </style>
