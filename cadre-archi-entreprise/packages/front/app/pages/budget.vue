@@ -335,9 +335,6 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
             </details>
           </div>
         </div>
-        <p class="intro">
-          {{ t(`budget.intro_${onglet}`) }}
-        </p>
         <EtapesExercice
           class="etapes-page"
           :etape="etape"
@@ -449,7 +446,6 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
 .ligne-titre { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; justify-content: flex-end; font-size: 0.85rem; color: var(--texte-secondaire); }
 h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.intro { margin: 0; color: var(--texte-secondaire); max-width: 44rem; }
 .info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 .sans-rangee :deep([role='tablist']) { display: none; }

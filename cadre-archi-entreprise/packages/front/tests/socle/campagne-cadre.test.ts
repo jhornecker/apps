@@ -102,6 +102,9 @@ describe('étape Arbitrage de l\'exercice : Tableau / Planning et campagne coura
     expect(presentation(w, 'Planning')?.attributes('aria-checked')).toBe('false')
     expect(w.find('[data-testid="selecteur-campagne"]').exists()).toBe(true)
     expect(w.find('[data-testid="bandeau-campagne-periode"]').exists()).toBe(true)
+    // Hors campagne : une pastille (E4) ; le panneau des non chiffrées ne s'ouvre qu'au clic.
+    expect(w.find('[data-testid="sans-budget"]').exists()).toBe(false)
+    await w.get('[data-testid="pastille-hors-campagne"]').trigger('click')
     expect(w.find('[data-testid="sans-budget"]').exists()).toBe(true)
     expect(w.find('[data-testid="grille-campagne"]').exists()).toBe(true)
     expect(w.find('[data-testid="barre-vue"]').exists()).toBe(false)

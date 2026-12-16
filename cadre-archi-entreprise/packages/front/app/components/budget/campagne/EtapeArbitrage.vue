@@ -12,6 +12,8 @@ import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
+import { useApiRoadmap } from '~/api/roadmap'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import { useContextePage } from '~/composables/useContextePage'
 import { declarationCampagne } from '~/utils/contexte-page'
 import { useCampagneCourante } from '~/composables/useCampagneCourante'
@@ -56,6 +58,20 @@ const majDefile = (): void => {
 onMounted(() => window.addEventListener('scroll', majDefile, { passive: true }))
 onBeforeUnmount(() => window.removeEventListener('scroll', majDefile))
 
+/** Pastille « Exporter en slide » : même export que celui du récapitulatif (slide du budget de l'exercice), rien n'est calculé ici. */
+const apiRoadmap = useApiRoadmap()
+const exportEnCours = ref(false)
+const exporterSlide = async (): Promise<void> => {
+  if (exportEnCours.value) return
+  exportEnCours.value = true
+  try {
+    const f = await apiRoadmap.exporterSlideBudget({ exercice: props.exercice })
+    declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
+  } catch { /* l'export échoue sans bloquer l'écran : le récapitulatif affiche le message détaillé */ } finally { exportEnCours.value = false }
+}
+/** La vue et la campagne se posent sur la ligne de la frise des étapes (page Budget) quand elle est là. */
+const cibleEtapes = ref(false)
+onMounted(() => { cibleEtapes.value = document.getElementById('etapes-droite') !== null })
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const courant = computed(() => props.exercice)
 /** `?vue=cloture` (ancien lien) tombe sur le Tableau : la clôture est l'étape 4. */
@@ -172,37 +188,41 @@ watch(() => route.query, () => {
       @reessayer="charger"
     />
     <template v-else>
-      <div class="barre-arbitrage">
-        <div class="presentation">
-          <span class="etiquette">{{ t('budget.arbitrage_etape.vue') }}</span>
-          <InterrupteurChoix
-            :model-value="tableau ? 'grille' : 'planning'"
-            :options="optionsVue"
-            :etiquette="t('budget.arbitrage_etape.vue')"
-            @update:model-value="choisirPresentation"
-          />
-          <template v-if="!tableau">
-            <span class="etiquette">{{ t('budget.arbitrage_etape.affichage') }}</span>
-            <BarreVue
-              :vue="vue"
-              :avec-capacite="avecCapacite"
-              @choisir="choisirVue"
+      <Teleport
+        to="#etapes-droite"
+        :disabled="!cibleEtapes"
+      >
+        <div
+          class="barre-arbitrage"
+          :class="{ 'dans-frise': cibleEtapes }"
+        >
+          <div class="presentation">
+            <span class="etiquette">{{ t('budget.arbitrage_etape.vue') }}</span>
+            <InterrupteurChoix
+              :model-value="tableau ? 'grille' : 'planning'"
+              :options="optionsVue"
+              :etiquette="t('budget.arbitrage_etape.vue')"
+              @update:model-value="choisirPresentation"
             />
-          </template>
-          <span
-            v-else
-            class="meme"
-          >{{ t('budget.arbitrage_etape.meme_chose') }}</span>
+            <template v-if="!tableau">
+              <span class="etiquette">{{ t('budget.arbitrage_etape.affichage') }}</span>
+              <BarreVue
+                :vue="vue"
+                :avec-capacite="avecCapacite"
+                @choisir="choisirVue"
+              />
+            </template>
+          </div>
+          <SelecteurCampagne
+            v-if="campagnes.ouvertes.value.length > 1 && campagnes.campagne.value !== null"
+            class="a-droite"
+            :campagnes="campagnes.ouvertes.value"
+            :model-value="campagnes.campagne.value"
+            :libelle="libelle"
+            @update:model-value="choisirCampagne"
+          />
         </div>
-        <SelecteurCampagne
-          v-if="campagnes.ouvertes.value.length > 1 && campagnes.campagne.value !== null"
-          class="a-droite"
-          :campagnes="campagnes.ouvertes.value"
-          :model-value="campagnes.campagne.value"
-          :libelle="libelle"
-          @update:model-value="choisirCampagne"
-        />
-      </div>
+      </Teleport>
       <EtatVide
         v-if="campagnes.campagne.value === null && !campagnes.erreur.value"
         :titre="t('budget.arbitrer.aucune_campagne')"
@@ -219,6 +239,7 @@ watch(() => route.query, () => {
           :synthese="campagnes.synthese.value"
           :portee="portee"
           :libelle="libelle"
+          compact
         />
         <div
           v-if="campagnes.synthese.value && tableau"
@@ -234,11 +255,12 @@ watch(() => route.query, () => {
               :synthese="campagnes.synthese.value"
               :portee="portee"
               :libelle="libelle"
+              compact
             />
           </div>
         </div>
         <RecapVoyants
-          v-if="courant !== '' && resume"
+          v-if="!tableau && courant !== '' && resume"
           :key="version"
           :exercice="courant"
           :annee="Number(resume.annee)"
@@ -251,12 +273,33 @@ watch(() => route.query, () => {
           :portee="portee"
           :libelle="libelle"
           :edition="edition && !clos"
+          :export-en-cours="exportEnCours"
           @criteres="changerCriteres"
           @modifie="relire"
           @ouvrir="(id) => fiche.afficher(id)"
-        />
+          @exporter="exporterSlide"
+        >
+          <template #detail>
+            <BandeauCampagnePeriode
+              v-if="campagnes.synthese.value"
+              :synthese="campagnes.synthese.value"
+              :portee="portee"
+              :libelle="libelle"
+              seul-detail
+            />
+            <RecapVoyants
+              v-if="courant !== '' && resume"
+              :key="version"
+              :exercice="courant"
+              :annee="Number(resume.annee)"
+              mode="arbitrage"
+              :libelle="libelle"
+            />
+          </template>
+        </EtapeArbitrer>
+
         <EtapePlanifier
-          v-else
+          v-if="!tableau"
           :exercice="courant"
           :campagne="campagnes.campagne.value"
           :vue="vue === 'capacitaire' && !avecCapacite ? 'simplifiee' : vue"
@@ -284,6 +327,8 @@ watch(() => route.query, () => {
 </template>
 
 <style scoped>
+.barre-arbitrage.dans-frise { flex-wrap: nowrap; gap: 0.4rem 1rem; }
+@media (max-width: 40rem) { .barre-arbitrage.dans-frise { flex-wrap: wrap; width: 100%; } .barre-arbitrage.dans-frise .a-droite { margin-left: 0; } }
 .barre-arbitrage { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .presentation { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; min-width: 0; }
 .a-droite { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; }
