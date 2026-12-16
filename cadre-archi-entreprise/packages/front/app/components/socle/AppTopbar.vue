@@ -11,6 +11,7 @@ const filAffiche = computed(() => (props.fil ?? []).filter((e, i, tous) => !(i =
 const { t } = useI18n()
 const { etat, deconnecter } = useSession()
 const { basculer: pleinEcran } = usePleinEcran()
+const { ouvert: tiroirOuvert, basculer: basculerTiroir } = useTiroir()
 const ouvert = ref(false)
 const conteneur = ref<HTMLElement | null>(null)
 const occupe = ref(false)
@@ -66,6 +67,27 @@ const roleLibelle = computed(() => {
 
 <template>
   <header class="barre">
+    <button
+      type="button"
+      class="burger"
+      aria-controls="menu-lateral"
+      :aria-expanded="tiroirOuvert"
+      :aria-label="t('navigation.ouvrir_menu')"
+      @click="basculerTiroir"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
     <div class="titres">
       <nav
         v-if="filAffiche.length > 0"
@@ -93,7 +115,10 @@ const roleLibelle = computed(() => {
       >{{ sousTitre }}</span>
     </div>
     <!-- Pas de recherche globale pour une personne sans rôle : elle ne lit que les idées (LLD ideation § 3.1) -->
-    <RechercheGlobale v-if="!etat.sansRole" />
+    <RechercheGlobale
+      v-if="!etat.sansRole"
+      class="recherche-barre"
+    />
     <button
       type="button"
       class="plein-ecran"
@@ -193,9 +218,10 @@ const roleLibelle = computed(() => {
   background: var(--surface);
   border-bottom: 1px solid var(--bordure);
 }
-.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1 0 24rem; min-width: 0; }
+.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1 1 14rem; min-width: 0; }
+.burger { display: none; flex: none; width: 2.4rem; height: 2.4rem; place-items: center; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
 .utilisateur { flex: none; white-space: nowrap; }
-.fil { color: var(--texte-secondaire); white-space: nowrap; }
+.fil { color: var(--texte-secondaire); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .fil a { color: inherit; text-decoration: none; }
 .titre { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sous-titre { min-width: 0; overflow: hidden; color: var(--texte-secondaire); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -229,11 +255,21 @@ const roleLibelle = computed(() => {
 }
 .plein-ecran { flex: none; width: 2.4rem; height: 2.4rem; font: inherit; font-size: 1.1rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
 .plein-ecran:hover { background: var(--surface-douce); }
+/* Entre 901 et 1200 px : le nom et le rôle du compte cèdent la place à l'avatar, pour que la barre tienne à côté du menu (240 px). */
+@media (max-width: 75rem) {
+  .qui { display: none; }
+}
+/* Largeur étroite (téléphone, pliable fermé ou ouvert) : le menu est un tiroir ouvert par le burger ; la recherche passe sur sa propre ligne. */
+@media (max-width: 56.25rem) {
+  .burger { display: inline-grid; }
+  .barre { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.6rem 1rem; }
+  .titres { flex: 1 1 0; }
+  .recherche-barre { order: 5; flex: 1 1 100%; width: 100%; }
+}
 /* Téléphone : la barre passe à la ligne et le nom du compte (porté par le nom accessible du bouton) cède la place à l'avatar. */
 @media (max-width: 40rem) {
   .barre { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.6rem 1rem; }
-  .titres { flex-basis: 100%; }
-  .qui { display: none; }
+  .fil { display: none; }
 }
 .theme-compte { margin: 0.4rem 0; }
 </style>

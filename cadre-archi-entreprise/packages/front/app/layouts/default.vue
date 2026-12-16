@@ -19,8 +19,10 @@ const { theme } = useTheme()
 const ecran = useEcran()
 const { epingle } = useMenu()
 const { actif: plein, quitter: quitterPlein } = usePleinEcran()
+const { ouvert: tiroir, fermer: fermerTiroir } = useTiroir()
 const surEchap = (e: KeyboardEvent): void => {
   if (e.key === 'Escape' && plein.value) quitterPlein()
+  if (e.key === 'Escape' && tiroir.value) fermerTiroir()
 }
 onMounted(() => document.addEventListener('keydown', surEchap))
 onBeforeUnmount(() => document.removeEventListener('keydown', surEchap))
@@ -77,7 +79,10 @@ onMounted(async () => {
   await recharger()
 })
 // Une navigation peut avoir changé les compteurs (un ADR décidé, une NC levée) : on les relit.
-watch(() => route.path, () => etat.value.connecte && void recharger())
+watch(() => route.path, () => {
+  fermerTiroir()
+  if (etat.value.connecte) void recharger()
+})
 </script>
 
 <template>
@@ -87,7 +92,7 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
   />
   <div
     class="coque"
-    :class="{ rail: !epingle, plein, 'chat-ouvert': chat.ouvert.value && etat.connecte }"
+    :class="{ rail: !epingle, plein, 'chat-ouvert': chat.ouvert.value && etat.connecte, 'tiroir-ouvert': tiroir }"
   >
     <a
       class="saut"
@@ -95,10 +100,19 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
     >{{ t('navigation.aller_au_contenu') }}</a>
     <aside
       v-if="!plein"
+      id="menu-lateral"
       class="cote"
     >
       <AppMenu />
     </aside>
+    <button
+      v-if="!plein && tiroir"
+      type="button"
+      class="voile"
+      tabindex="-1"
+      :aria-label="t('navigation.fermer_menu')"
+      @click="fermerTiroir"
+    />
     <div class="centre">
       <header
         v-if="plein"
@@ -181,8 +195,22 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 }
 .saut { position: absolute; left: -999px; }
 .saut:focus { left: 0.5rem; top: 0.5rem; z-index: 20; background: var(--surface); padding: 0.4rem 0.8rem; }
+/* Largeur étroite : le menu est un tiroir qui glisse depuis la gauche (bouton burger de la barre haute) ; il ne pousse plus le contenu. */
+.voile { position: fixed; inset: 0; z-index: 29; padding: 0; border: 0; background: rgb(0 0 0 / 0.4); cursor: pointer; }
 @media (max-width: 900px) {
   .coque, .coque.chat-ouvert, .coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr); }
-  .cote { position: static; height: auto; }
+  .cote {
+    position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(20rem, 88vw); height: 100dvh; overflow-y: auto;
+    transform: translateX(-100%); visibility: hidden; transition: transform 180ms ease-out, visibility 0s linear 180ms;
+    box-shadow: var(--ombre-panneau);
+  }
+  .tiroir-ouvert .cote { transform: none; visibility: visible; transition: transform 180ms ease-out; }
+  .contenu { padding: 1rem 1rem 5rem; }
+}
+@media (min-width: 901px) {
+  .voile { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cote, .tiroir-ouvert .cote { transition: none; }
 }
 </style>

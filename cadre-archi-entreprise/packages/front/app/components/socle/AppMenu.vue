@@ -268,6 +268,11 @@ watch(() => route.path, fermer)
 .epingle:not(.actif) .punaise { transform: rotate(45deg); }
 .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* Tiroir (largeur étroite) : l'épinglage n'a pas de sens, le menu s'ouvre à la demande. */
+@media (max-width: 900px) {
+  .epingle { display: none; }
+}
+
 /* Barre d'icônes (menu non épinglé) et ouverture par-dessus le contenu : écrans larges seulement, en dessous le menu reste empilé. */
 @media (min-width: 901px) {
   .menu.etroit { padding-inline: 0.6rem; overflow-x: hidden; }
