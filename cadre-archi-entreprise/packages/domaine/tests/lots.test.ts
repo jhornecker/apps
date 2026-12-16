@@ -64,7 +64,7 @@ describe('alerte RG-REV-27 (remplace RG-LOT-03, jamais bloquante)', () => {
   it('levée seulement pour un lot en cours hors des lots couverts', () => {
     expect(alertesLot({ statut: 'en_cours' }, { horsPerimetre: true })).toEqual(['lot_hors_perimetre'])
     expect(alertesLot({ statut: 'en_cours' }, { horsPerimetre: false, enCoursFutur: true })).toEqual(['lot_en_cours_futur'])
-    expect(alertesLot({ statut: 'non_demarre' }, { horsPerimetre: false, enCoursFutur: true })).toEqual([])
+    expect(alertesLot({ statut: 'planifie' }, { horsPerimetre: false, enCoursFutur: true })).toEqual([])
     expect(alertesLot({ statut: 'en_cours' }, { horsPerimetre: false })).toEqual([])
     expect(alertesLot({ statut: 'planifie' }, { horsPerimetre: true })).toEqual([])
   })

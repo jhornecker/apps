@@ -175,9 +175,10 @@ describe('composerFlashProfil', () => {
       ],
     }
     const bloc = composerFlashProfil(avec, 'architecte', perimetre).blocs.find((b) => b.code === 'changements')
-    const ids = bloc && 'lignes' in bloc ? bloc.lignes.map((x) => x.id) : []
+    const lignes = bloc?.type === 'liste' ? bloc.lignes : []
+    const ids = lignes.map((x) => x.id)
     expect(ids).toEqual(['REV-1', 'NC-009', 'ADR-009', 'INI-050'])
-    expect(bloc && 'lignes' in bloc ? bloc.lignes[0]?.lien.chemin : '').toBe('/fiches/INI-001?onglet=gouvernance')
+    expect(lignes[0]?.lien?.chemin).toBe('/fiches/INI-001?onglet=gouvernance')
   })
   it('gouvernance : tuile des décisions et dette ; budget par portefeuille', () => {
     const f = composer('gouvernance_dsi')
