@@ -115,7 +115,7 @@ describe('séance : refus nommé et actions de suivi', () => {
   it('chaque action a ses boutons Modifier et Supprimer, même sur une revue close ; supprimer appelle la commande', async () => {
     const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
     expect(w.text()).toContain('Note')
-    expect((w.find('select').element as HTMLSelectElement).value).toBe('a_faire')
+    expect((w.find('select[aria-label^="Statut"]').element as HTMLSelectElement).value).toBe('a_faire')
     expect(w.find('[aria-label="Modifier l\'action Note"]').exists()).toBe(true)
     await w.find('[aria-label="Supprimer l\'action Note"]').trigger('click')
     await flushPromises()

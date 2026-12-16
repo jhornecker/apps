@@ -71,7 +71,10 @@ const enregistrer = async (): Promise<void> => {
   >
     <MessageErreur :message="erreurLecture" />
     <ZoneDefilante :libelle="t('fiche_archi.documents.titre')">
-      <table class="docs">
+      <table
+        v-cartes
+        class="docs"
+      >
         <thead>
           <tr>
             <th scope="col">

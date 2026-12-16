@@ -63,9 +63,18 @@ const props = withDefaults(defineProps<{
 }>(), { cartes: undefined })
 const emit = defineEmits<{ ouvrir: [ligne: Ligne]; trier: [tri: { cle: string; sens: Sens }]; /** Lignes réellement affichées (après filtre et tri) : l'export d'un tableau part de là. */ affichees: [lignes: readonly Ligne[]] }>()
 const { t } = useI18n()
-const enCartes = computed(() => props.cartes ?? (props.ouvrable === true && !props.dense && !props.compact && props.groupes === undefined && props.etendue === undefined))
+const enCartes = computed(() => props.cartes ?? true)
+const lecture = computed(() => props.ouvrable !== true)
+const indiceTitre = computed(() => (props.colonnes.some((c) => c.carte === 'titre' || c.cle === 'titre') ? -1 : props.colonnes.findIndex((c) => c.carte === undefined && c.cle !== 'id')))
 /** Rôle d'une colonne dans la carte : l'annotation de la colonne, sinon pastille pour les 4 premières, masquée ensuite. */
-const roleCarte = (c: Colonne, i: number): 'repere' | 'titre' | 'info' | 'masque' => c.carte ?? (c.cle === 'id' ? 'repere' : c.cle === 'titre' ? 'titre' : i < 4 ? 'info' : 'masque')
+const roleCarte = (c: Colonne, i: number): 'repere' | 'titre' | 'info' | 'masque' => {
+  if (c.carte !== undefined) return c.carte
+  if (c.cle === 'id') return 'repere'
+  if (c.cle === 'titre') return 'titre'
+  // Sans colonne titre ni repère, la première colonne sert de titre à la carte ; un tableau en lecture seule montre toutes ses colonnes.
+  if (i === indiceTitre.value) return 'titre'
+  return lecture.value || i < 4 ? 'info' : 'masque'
+}
 const secondaires = computed(() => props.colonnes.filter((c) => c.secondaire === true))
 const montrees = ref<readonly string[]>([])
 const bascule = (cle: string): void => {
@@ -163,7 +172,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 <template>
   <div
     class="tableau"
-    :class="{ dense, lisible, compact, deborde, 'en-cartes': enCartes }"
+    :class="{ dense, lisible, compact, deborde, 'en-cartes': enCartes, lecture }"
   >
     <div
       v-if="enCartes"
@@ -486,7 +495,9 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
   .tri-cartes select, .sens-cartes { font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
   .sens-cartes { min-width: 2.5rem; cursor: pointer; }
   .tableau.en-cartes { overflow-x: visible; background: none; }
-  .tableau.en-cartes table, .tableau.en-cartes tbody { display: block; }
+  /* `!important` : des pages posent une largeur minimale ou un défilement sur leur tableau ; en cartes, rien de tout cela ne doit s'appliquer. */
+  .tableau.en-cartes, .tableau.en-cartes.deborde { overflow-x: visible !important; }
+  .tableau.en-cartes table, .tableau.en-cartes tbody { display: block; width: 100% !important; min-width: 0 !important; max-width: 100%; }
   .tableau.en-cartes thead { display: none; }
   .tableau.en-cartes .ligne {
     position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin-bottom: 0.6rem; padding: 0.75rem 2.25rem 0.75rem 0.9rem;
@@ -510,6 +521,13 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
   .puces-cartes { display: flex; flex: 1 1 100%; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.25rem; }
   .puce { flex: none; padding: 0.35rem 0.8rem; font: inherit; font-size: 0.8125rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: 999px; cursor: pointer; white-space: nowrap; }
   .puce.actif { color: var(--couleur-sur-accent); background: var(--couleur-accent); border-color: var(--couleur-accent); }
+  .tableau.en-cartes.lecture .ligne { padding-right: 0.9rem; }
+  .tableau.en-cartes.lecture .ligne::after { display: none; }
+  .tableau.en-cartes.lecture .carte-info { white-space: normal; overflow: visible; }
+  .tableau.en-cartes .carte-info:has(input, select, textarea, button, table) { max-width: 100%; overflow: visible; white-space: normal; }
+  .tableau.en-cartes .carte-info:has(input, select, textarea) { flex: 1 1 100%; display: flex; align-items: center; gap: 0.4rem; }
+  .tableau.en-cartes .carte-info:has(> .texte-carte:empty), .tableau.en-cartes .carte-info:has(> .texte-carte > .crayon:only-child) { display: none; }
+  .tableau.en-cartes .ligne :deep(.pill), .tableau.en-cartes .ligne :deep(.ecart-equipes), .tableau.en-cartes .ligne :deep(.infobulle) { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
   .tableau.en-cartes .ligne :deep(.crayon) { display: none; }
   /* Tout par la fiche sur téléphone : le menu de statut devient une simple pastille, le toucher ouvre la fiche. */
   .tableau.en-cartes .ligne :deep(.declencheur) { pointer-events: none; cursor: default; }

@@ -180,6 +180,7 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
       <!-- Enjeux servis -->
       <table
         v-if="cle === 'enjeux' && enjeux !== undefined"
+        v-cartes
         class="tableau"
       >
         <thead>
@@ -220,6 +221,7 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
       <!-- Dépendances de l'initiative et de ses lots -->
       <table
         v-else-if="cle === 'dependances' && dependances.length > 0"
+        v-cartes
         class="tableau"
       >
         <thead>
@@ -253,6 +255,7 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
       <!-- Listes issues des liens de la fiche -->
       <table
         v-else-if="cle !== 'dependances' && section(cle) !== undefined && section(cle)!.lignes.length > 0"
+        v-cartes
         class="tableau"
       >
         <thead>

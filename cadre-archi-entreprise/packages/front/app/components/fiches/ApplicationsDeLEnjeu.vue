@@ -44,6 +44,7 @@ watch(() => [props.fiche.id, props.fiche.empreinte], () => { void charger() })
   >
     <table
       v-if="applications.length > 0"
+      v-cartes
       class="tableau"
     >
       <thead>

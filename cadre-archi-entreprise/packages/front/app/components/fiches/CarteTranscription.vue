@@ -122,6 +122,7 @@ const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
       </button>
       <table
         v-if="texteVisible"
+        v-cartes
         class="segments"
       >
         <thead>

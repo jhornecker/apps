@@ -69,6 +69,7 @@ onMounted(() => {
         :lignes="lignes(o)"
         cle-ligne="cle"
         dense
+        :cartes="false"
       >
         <template #cell-champ="{ ligne }">
           {{ ligne['champ'] }}

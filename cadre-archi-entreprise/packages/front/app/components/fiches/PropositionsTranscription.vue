@@ -143,6 +143,7 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
       </p>
       <table
         v-else
+        v-cartes
         class="tableau"
       >
         <thead>
@@ -254,6 +255,7 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
       </p>
       <table
         v-else
+        v-cartes
         class="tableau"
       >
         <thead>

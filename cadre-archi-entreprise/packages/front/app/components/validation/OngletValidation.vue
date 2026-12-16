@@ -327,6 +327,7 @@ const seancesLiees = computed(() => {
       <Carte :titre="t('validation.onglet.decisions')">
         <table
           v-if="decisions.length > 0"
+          v-cartes
           class="liste"
         >
           <tbody>
@@ -354,6 +355,7 @@ const seancesLiees = computed(() => {
       <Carte :titre="t('validation.onglet.seances')">
         <table
           v-if="seancesLiees.length > 0"
+          v-cartes
           class="liste"
         >
           <tbody>

@@ -71,7 +71,10 @@ const valider = (): void => {
     <p class="aide">
       {{ t('fiche.planning_budget.consomme.mod_aide', { budget: formaterMontantK(budget) }) }}
     </p>
-    <table class="mod">
+    <table
+      v-cartes
+      class="mod"
+    >
       <thead>
         <tr>
           <th scope="col">

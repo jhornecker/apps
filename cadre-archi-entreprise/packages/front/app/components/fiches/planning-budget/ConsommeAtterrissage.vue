@@ -333,7 +333,10 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
       {{ t('fiche.planning_budget.consomme.refusee', { montant: formaterMontantK(rallonge.montant), decision: rallonge.decision, budget: formaterMontantK(budgetRetenu) }) }}
     </p>
 
-    <table class="trim">
+    <table
+      v-cartes
+      class="trim"
+    >
       <thead>
         <tr>
           <th scope="col">

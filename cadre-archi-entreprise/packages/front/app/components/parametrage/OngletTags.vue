@@ -104,7 +104,10 @@ const CRAYON = '✎'
         >
           {{ t('tags.parametrage.vide') }}
         </p>
-        <table v-else>
+        <table
+          v-else
+          v-cartes
+        >
           <thead>
             <tr>
               <th scope="col">
@@ -167,7 +170,7 @@ const CRAYON = '✎'
             {{ CRAYON }} {{ t('tags.parametrage.renommer') }}
           </button>
         </div>
-        <table>
+        <table v-cartes>
           <thead>
             <tr>
               <th

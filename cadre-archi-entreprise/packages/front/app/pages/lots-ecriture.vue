@@ -117,7 +117,10 @@ definirEcran({ titre: t('lots_ecriture.titre') })
       </Carte>
       <Carte :titre="t('lots_ecriture.detail')">
         <ZoneDefilante :libelle="t('lots_ecriture.detail')">
-          <table class="tableau">
+          <table
+            v-cartes
+            class="tableau"
+          >
             <thead>
               <tr>
                 <th>{{ t('lots_ecriture.detail_colonnes.operation') }}</th>
@@ -203,7 +206,10 @@ definirEcran({ titre: t('lots_ecriture.titre') })
         v-else
         :libelle="t('lots_ecriture.titre')"
       >
-        <table class="tableau">
+        <table
+          v-cartes
+          class="tableau"
+        >
           <thead>
             <tr>
               <th>{{ t('lots_ecriture.colonnes.lot') }}</th>

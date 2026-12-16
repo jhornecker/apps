@@ -344,6 +344,12 @@ const comment = computed(() => {
 .entete, .famille { display: grid; grid-template-columns: 11rem 8rem minmax(0, 1fr) 2rem; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; }
 .entete { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); }
 .famille { border-top: 1px solid var(--bordure); }
+@media (max-width: 40rem) {
+  .entete { display: none; }
+  .famille { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; padding: 0.6rem 0.5rem; }
+  .famille > :first-child { grid-column: 1 / -1; }
+  .famille > .niveau { grid-column: 1 / -1; }
+}
 .famille.ouverte { background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
 .nom { all: unset; cursor: pointer; display: inline-flex; gap: 0.4rem; align-items: center; }
 .nom:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

@@ -171,6 +171,7 @@ const termine = (): void => { fermerAjout(); emit('change') }
       <template v-if="cle === 'enjeux'">
         <table
           v-if="enjeuxServis.length > 0"
+          v-cartes
           class="tableau"
           data-testid="enjeux-servis"
         >
@@ -211,6 +212,7 @@ const termine = (): void => { fermerAjout(); emit('change') }
       </template>
       <table
         v-else-if="section(cle) !== undefined && section(cle)!.lignes.length > 0"
+        v-cartes
         class="tableau"
       >
         <thead>

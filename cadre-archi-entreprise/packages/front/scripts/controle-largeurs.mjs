@@ -33,7 +33,7 @@ const mesure = ()=>{const W=document.documentElement.clientWidth;const sw=docume
       // chaque onglet / section
       const tabs = await p.evaluate(()=>{const s=document.querySelector('select.section-choix');if(s)return {mode:'select',vals:[...s.options].map(o=>o.value)};return {mode:'tabs',vals:[...document.querySelectorAll('[role=tab]')].map((_,i)=>i)}});
       for (const v of tabs.vals) {
-        if (tabs.mode==='select') await p.selectOption('select.section-choix', v); else { await p.evaluate((i)=>{const t=document.querySelectorAll('[role=tab]')[i]; t&&t.click()}, v); }
+        if (tabs.mode==='select') await p.selectOption('select.section-choix', v); else { await p.evaluate((i)=>{const t=document.querySelectorAll('[role=tab]')[i]; t?.click()}, v); }
         await p.waitForTimeout(500);
         i = await p.evaluate(mesure); n++; if (i) { ko++; console.log(w, r, 'onglet', v, JSON.stringify(i)) }
       }

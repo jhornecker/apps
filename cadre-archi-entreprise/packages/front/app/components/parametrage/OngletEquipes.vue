@@ -306,11 +306,13 @@ onMounted(charger)
 .signal--depassement { background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); font-weight: 600; }
 .capacite { justify-content: space-between; }
 .signal { margin: 0 0 0.75rem; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: var(--surface-douce); }
-.trimestre { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 0.5rem; align-items: center; margin-left: auto; }
+.trimestre { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
+@media (max-width: 56.25rem) { .trimestre { flex-wrap: wrap; min-width: 0; max-width: 100%; } }
 .trimestre select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); }
 .periode { white-space: nowrap; }
 .hors { color: var(--texte-secondaire); }
-.entete { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-start; justify-content: space-between; }
+.entete { display: flex; gap: 0.75rem; align-items: flex-start; justify-content: space-between; }
+@media (max-width: 56.25rem) { .entete { flex-wrap: wrap; } }
 .entete .aide { margin: 0; }
 .confirmation { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
 .crayon { display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; font: inherit; color: var(--couleur-accent); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); cursor: pointer; }

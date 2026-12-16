@@ -48,7 +48,7 @@ export default defineNuxtConfig({
     : {}),
   // Composants du socle utilisables sans préfixe de dossier : <Pill>, <IdLink>…
   components: [{ path: '~/components/socle', pathPrefix: false }, { path: '~/components/fiches', pathPrefix: false }, { path: '~/components/chat', pathPrefix: false }, '~/components'],
-  css: ['~/assets/themes/clair.css', '~/assets/themes/ardoise.css', '~/assets/themes/sombre.css', '~/assets/themes/chaud.css'],
+  css: ['~/assets/cartes-tables.css', '~/assets/themes/clair.css', '~/assets/themes/ardoise.css', '~/assets/themes/sombre.css', '~/assets/themes/chaud.css'],
   ...(maquette ? {} : {
     app: { head: { htmlAttrs: { lang: 'fr' }, ...tetePwa } },
     // Anciennes adresses des rubriques renommées par le registre des décisions (L4-E07).
