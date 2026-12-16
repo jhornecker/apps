@@ -15589,6 +15589,44 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "autres": {
+                          "type": "object",
+                          "properties": {
+                            "nombre": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "initiatives": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "titre": {
+                                    "type": "string"
+                                  },
+                                  "statut": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "titre",
+                                  "statut"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "nombre",
+                            "initiatives"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -15597,7 +15635,8 @@
                         "projetees",
                         "reliquatsEngages",
                         "comptees",
-                        "nonRetenues"
+                        "nonRetenues",
+                        "autres"
                       ],
                       "additionalProperties": false
                     },
@@ -52969,7 +53008,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_250cd866dc07cacd"
+                  "$ref": "#/components/schemas/S_ac8796a0b8984843"
                 }
               }
             }
@@ -53031,7 +53070,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_250cd866dc07cacd"
+                  "$ref": "#/components/schemas/S_ac8796a0b8984843"
                 }
               }
             }
@@ -69399,13 +69438,6 @@
           }
         ]
       },
-      "S_250cd866dc07cacd": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_fcfafa9e21becde2"
-        }
-      },
       "S_2587392665f4": {
         "type": "string",
         "enum": [
@@ -71020,6 +71052,167 @@
           "sujet"
         ],
         "additionalProperties": false
+      },
+      "S_31935e2f0927f7d5": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "libelle": {
+          "type": "string"
+        },
+        "exercice": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^EXE-\\d{4}$"
+                },
+                "titre": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "titre"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unite": {
+          "type": "string",
+          "const": "EUR"
+        },
+        "budget": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "non_autorise",
+            "sans_exercice",
+            "hors_exercice"
+          ]
+        },
+        "enveloppe": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "arbitre": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "engage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "projete": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "atterrissage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "etat": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "dedans",
+                "depasse",
+                "sans_enveloppe"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "etatLibelle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reste": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "depassement": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "atterrissageAuDessus": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "signalLibelle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "equipes": {
+          "$ref": "#/components/schemas/S_7e452083d93d8cb2"
+        },
+        "initiatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "statut": {
+                "type": "string"
+              },
+              "libelle": {
+                "type": "string"
+              },
+              "nombre": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "statut",
+              "libelle",
+              "nombre",
+              "ids"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "totalInitiatives": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
       },
       "S_31a22c63a81c": {
         "type": "string",
@@ -79719,6 +79912,16 @@
         ],
         "additionalProperties": false
       },
+      "S_7e452083d93d8cb2": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_e27b773bb5808141"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_7e885c44c8f2": {
         "type": "object",
         "propertyNames": {
@@ -86750,6 +86953,13 @@
         ],
         "additionalProperties": false
       },
+      "S_ac8796a0b8984843": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_b9d1327e28c3082d"
+        }
+      },
       "S_aca162020323": {
         "type": "string",
         "minLength": 1
@@ -88300,6 +88510,34 @@
         "raison": {
           "$ref": "#/components/schemas/S_3c1afbe097e30759"
         }
+      },
+      "S_b9d1327e28c3082d": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_31935e2f0927f7d5"
+        },
+        "required": [
+          "code",
+          "libelle",
+          "exercice",
+          "unite",
+          "budget",
+          "enveloppe",
+          "arbitre",
+          "engage",
+          "projete",
+          "atterrissage",
+          "etat",
+          "etatLibelle",
+          "reste",
+          "depassement",
+          "atterrissageAuDessus",
+          "signalLibelle",
+          "equipes",
+          "initiatives",
+          "totalInitiatives"
+        ],
+        "additionalProperties": false
       },
       "S_ba68356bded3": {
         "default": [],
@@ -93352,6 +93590,57 @@
         ],
         "additionalProperties": false
       },
+      "S_e27b773bb5808141": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "coutAnnuel": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ecart": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "trimestre": {
+            "type": "string"
+          },
+          "ecartTrimestre": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "statut": {
+            "type": "string"
+          },
+          "statutAnnuel": {
+            "type": "string"
+          },
+          "lecture": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "coutAnnuel",
+          "ecart",
+          "trimestre",
+          "ecartTrimestre",
+          "statut",
+          "statutAnnuel",
+          "lecture"
+        ],
+        "additionalProperties": false
+      },
       "S_e284442f76237415": {
         "statut": {
           "type": "string",
@@ -95502,210 +95791,6 @@
         ],
         "additionalProperties": false
       },
-      "S_f35a4627c1993636": {
-        "code": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,39}$"
-        },
-        "libelle": {
-          "type": "string"
-        },
-        "exercice": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^EXE-\\d{4}$"
-                },
-                "titre": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "titre"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "unite": {
-          "type": "string",
-          "const": "EUR"
-        },
-        "budget": {
-          "type": "string",
-          "enum": [
-            "ok",
-            "non_autorise",
-            "sans_exercice",
-            "hors_exercice"
-          ]
-        },
-        "enveloppe": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "arbitre": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "engage": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "projete": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "atterrissage": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "etat": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "dedans",
-                "depasse",
-                "sans_enveloppe"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "etatLibelle": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "reste": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "depassement": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "atterrissageAuDessus": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "signalLibelle": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "equipes": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "nombre": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "coutAnnuel": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "ecart": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "trimestre": {
-                  "type": "string"
-                },
-                "ecartTrimestre": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "nombre",
-                "coutAnnuel",
-                "ecart",
-                "trimestre",
-                "ecartTrimestre"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "initiatives": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "statut": {
-                "type": "string"
-              },
-              "libelle": {
-                "type": "string"
-              },
-              "nombre": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "ids": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "statut",
-              "libelle",
-              "nombre",
-              "ids"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "totalInitiatives": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        }
-      },
       "S_f3dd546f6296": {
         "default": null,
         "anyOf": [
@@ -96868,34 +96953,6 @@
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         }
-      },
-      "S_fcfafa9e21becde2": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_f35a4627c1993636"
-        },
-        "required": [
-          "code",
-          "libelle",
-          "exercice",
-          "unite",
-          "budget",
-          "enveloppe",
-          "arbitre",
-          "engage",
-          "projete",
-          "atterrissage",
-          "etat",
-          "etatLibelle",
-          "reste",
-          "depassement",
-          "atterrissageAuDessus",
-          "signalLibelle",
-          "equipes",
-          "initiatives",
-          "totalInitiatives"
-        ],
-        "additionalProperties": false
       },
       "S_fd07bab1c29d6fb2": {
         "id": {

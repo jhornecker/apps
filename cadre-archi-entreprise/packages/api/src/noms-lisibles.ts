@@ -25,11 +25,15 @@ const nommer = (v: unknown, noms: Noms): unknown => {
   return v
 }
 
+const DATE_ISO = /\b(\d{4})-(\d{2})-(\d{2})\b/g
+/** Une date ISO dans un titre (« Design authority du 2026-12-17 ») se dit JJ/MM/AAAA, comme à l'écran (rejeu du 16 décembre, Q5, Q12, Q34, Q35). */
+export const titreLisible = (titre: string): string => titre.replace(DATE_ISO, '$3/$2/$1')
+
 /** Remplace, dans une lecture, les identifiants de personne par leur nom affiché (table `noms` de la lecture, à défaut le nom déduit de l'identifiant). Ne touche à rien d'autre. */
 export const avecNomsLisibles = (donnee: unknown, noms: Noms = {}): unknown => {
   if (Array.isArray(donnee)) return donnee.map((x) => avecNomsLisibles(x, noms))
   if (donnee === null || typeof donnee !== 'object') return donnee
   const propres = (donnee as { noms?: unknown }).noms
   const table: Noms = propres !== null && typeof propres === 'object' ? { ...noms, ...(propres as Noms) } : noms
-  return Object.fromEntries(Object.entries(donnee).map(([cle, v]) => [cle, cle === 'noms' ? v : CHAMPS_PERSONNE.has(cle) ? nommer(v, table) : avecNomsLisibles(v, table)]))
+  return Object.fromEntries(Object.entries(donnee).map(([cle, v]) => [cle, cle === 'noms' ? v : cle === 'titre' && typeof v === 'string' ? titreLisible(v) : CHAMPS_PERSONNE.has(cle) ? nommer(v, table) : avecNomsLisibles(v, table)]))
 }

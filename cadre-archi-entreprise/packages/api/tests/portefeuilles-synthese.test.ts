@@ -124,7 +124,7 @@ describe('lire EXE : total unique de l\'exercice calculé par le serveur (rejeu 
   type Total = {
     exercice: { id: string }; enveloppeGlobale: number | null; disponible: number | null; enveloppesPortefeuilles: number | null; reserveNonAffectee: number | null
     arbitre: number; engage: number; projete: number; etat: string; resteAAffecter: number | null; sommeRestesPortefeuilles: number | null; definitions: Record<string, string>
-    initiatives: { total: number; retenues: number; projetees: number; reliquatsEngages: number; comptees: number; nonRetenues: number }
+    initiatives: { total: number; retenues: number; projetees: number; reliquatsEngages: number; comptees: number; nonRetenues: number; autres: { nombre: number } }
   }
   it('disponible = enveloppe − frais − run existant ; il dépasse la somme des enveloppes de portefeuille de la réserve ; reste à affecter = disponible − arbitré', async () => {
     const h = await preparer()
@@ -144,6 +144,8 @@ describe('lire EXE : total unique de l\'exercice calculé par le serveur (rejeu 
     // Rejeu du 16 décembre : chaque compteur d'initiatives est nommé ; « comptées au budget » = retenues + projetées + reliquats, le total est celui de la campagne.
     expect(t.initiatives.comptees).toBe(t.initiatives.retenues + t.initiatives.projetees + t.initiatives.reliquatsEngages)
     expect(t.initiatives.total).toBeGreaterThanOrEqual(t.initiatives.comptees)
+    // Comptées + non retenues + autres retombent sur le total (rejeu du 16 décembre : 14 + 4 ≠ 19).
+    expect(t.initiatives.comptees + t.initiatives.nonRetenues + t.initiatives.autres.nombre).toBe(t.initiatives.total)
     expect(t.definitions['initiatives']).toContain('total')
     // `lire EXE-2027` rend le total en première partie.
     const [g] = await h.outil('arch', 'lire', { ids: ['EXE-2027'] }) as { parties: { partie: string; etat: string; donnee?: Total }[] }[]

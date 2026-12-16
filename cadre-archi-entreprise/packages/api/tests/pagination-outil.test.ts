@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { listePrincipale, paginerReponse } from '../src/pagination-outil.ts'
+import { LIMITES_CHAT } from '@cadre/application'
 
 // Rejeu du 14 décembre : la grille d'arbitrage sortait tronquée. Données fictives.
 const ligne = (n: number) => ({ initiative: `INI-${String(n).padStart(3, '0')}`, titre: `Initiative ${String(n)} ${'x'.repeat(120)}`, choixRetention: [{ statut: 'retenue' }, { statut: 'non_retenue' }, { statut: 'planifiee' }] })
@@ -21,12 +22,12 @@ describe('pagination du résultat d\'appeler_operation', () => {
   })
   it('une grille trop longue sort en pages valides, jamais coupée, avec ce qui reste ; les pages se suivent sans trou ni doublon', () => {
     const corps = JSON.stringify(grille(4, 40))
-    expect(corps.length).toBeGreaterThan(12_000)
+    expect(corps.length).toBeGreaterThan(LIMITES_CHAT.resultatOutil)
     const ids: string[] = []
     let decalage = 0
     for (let tour = 0; tour < 50; tour++) {
       const texte = paginerReponse(corps, { decalage })
-      expect(texte.length).toBeLessThanOrEqual(12_000)
+      expect(texte.length).toBeLessThanOrEqual(LIMITES_CHAT.resultatOutil)
       const page = JSON.parse(texte) as { pagination: { total: number; retournes: number; reste: number; suivant: number | null; decalage: number }; donnees: ReturnType<typeof grille> }
       expect(page.pagination).toMatchObject({ total: 160, decalage })
       expect(page.pagination.reste).toBe(160 - decalage - page.pagination.retournes)
@@ -48,8 +49,8 @@ describe('pagination du résultat d\'appeler_operation', () => {
     expect(enorme.pagination.retournes).toBeLessThan(200)
   })
   it('une réponse longue sans liste ou illisible est plafonnée comme avant', () => {
-    const texte = paginerReponse('x'.repeat(20_000), {})
-    expect(texte.length).toBeLessThanOrEqual(12_000)
+    const texte = paginerReponse('x'.repeat((LIMITES_CHAT.resultatOutil + 8_000)), {})
+    expect(texte.length).toBeLessThanOrEqual(LIMITES_CHAT.resultatOutil)
     expect(texte).toContain('tronqué')
   })
 })

@@ -99,7 +99,7 @@ export const SortieSynthesePortefeuille = z.strictObject({
   etatLibelle: z.string().nullable(),
   reste: z.number().nullable(),
   depassement: z.number().nullable(), atterrissageAuDessus: z.number().nullable(), signalLibelle: z.string().nullable(),
-  equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable(), trimestre: z.string(), ecartTrimestre: z.number().nullable() }).nullable(),
+  equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable(), trimestre: z.string(), ecartTrimestre: z.number().nullable(), statut: z.string(), statutAnnuel: z.string(), lecture: z.string() }).nullable(),
   initiatives: z.array(z.strictObject({ statut: z.string(), libelle: z.string(), nombre: z.number().int(), ids: z.array(z.string()) })),
   totalInitiatives: z.number().int(),
 })
@@ -220,7 +220,7 @@ export const SortieSyntheseExercice = z.strictObject({
   enveloppeGlobale: Montant, fraisStructure: z.number(), runExistant: z.number(), reliquatsEngages: z.number(), disponible: Montant, enveloppesPortefeuilles: Montant, reserveNonAffectee: Montant,
   arbitre: z.number(), engage: z.number(), projete: z.number(), etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']), etatLibelle: z.string(), resteAAffecter: Montant, depassement: z.number(), atterrissageAuDessus: z.number(),
   sommeRestesPortefeuilles: Montant, portefeuillesEnDepassement: z.number().int(),
-  initiatives: z.strictObject({ total: z.number().int(), retenues: z.number().int(), projetees: z.number().int(), reliquatsEngages: z.number().int(), comptees: z.number().int(), nonRetenues: z.number().int() }),
+  initiatives: z.strictObject({ total: z.number().int(), retenues: z.number().int(), projetees: z.number().int(), reliquatsEngages: z.number().int(), comptees: z.number().int(), nonRetenues: z.number().int(), autres: z.strictObject({ nombre: z.number().int(), initiatives: z.array(z.strictObject({ id: z.string(), titre: z.string(), statut: z.string() })) }) }),
   definitions: z.record(z.string(), z.string()),
 }) satisfies z.ZodType<SyntheseTotalExercice>
 export const SortieSyntheseCampagnePeriode = z.strictObject({
