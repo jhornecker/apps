@@ -1,6 +1,6 @@
 import { etaler, trimestresEtalables, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeRallonge, type Initiative } from '@cadre/domaine'
 import { z } from 'zod'
-import { roleArchitecteOuPorteurDeLaSienne } from '../commandes/budget-initiative.ts'
+import { roleArchitecteOuPorteurDeLaSienne } from '../securite/role-initiative.ts'
 import { situationDe } from './atterrissage-calcul.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
