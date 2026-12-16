@@ -99,6 +99,8 @@ const creer = async (): Promise<void> => {
         <input
           v-model="echeance"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
         >
         <small class="note">{{ t('enjeux.gap.echeance_note') }}</small>
       </label>

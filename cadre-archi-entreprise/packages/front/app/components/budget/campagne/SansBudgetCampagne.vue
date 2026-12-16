@@ -36,10 +36,8 @@ const { t } = useI18n()
         </template>
         <a
           :href="`${lienFiche(i.id)}?onglet=budget`"
-          target="_blank"
-          rel="noopener"
           :data-testid="`chiffrer-${i.id}`"
-        >{{ t('budget.arbitrer.sans_budget.chiffrer', { id: i.id, titre: i.titre }) }}<span class="visuel-cache"> {{ t('budget.arbitrer.nouvel_onglet') }}</span></a>
+        >{{ t('budget.arbitrer.sans_budget.chiffrer', { id: i.id, titre: i.titre }) }}</a>
       </template>
     </p>
   </Accordeon>
@@ -51,5 +49,4 @@ const { t } = useI18n()
 .sans-budget p { margin: 0; padding: 0.6rem 1rem; }
 .info { flex: none; color: var(--texte-secondaire); }
 a { color: var(--couleur-accent); }
-.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

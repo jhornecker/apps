@@ -40,10 +40,17 @@ const proposer = async (s: SaisieCalendrierApi): Promise<void> => {
   const r = await calculer(s)
   if (r !== null) emit('changer', s)
 }
-const choisirDebut = (v: string | null): void => { if (v !== null) emit('changer', { mode: 'debut', debut: v, duree: dureeDefaut.value }) }
+/** Vrai quand le premier choix du début a posé la durée par défaut (1 trimestre) : on le dit, au lieu de laisser la durée changer en silence (M3). */
+const dureePosee = ref(false)
+const choisirDebut = (v: string | null): void => {
+  if (v === null) return
+  dureePosee.value = props.calendrier?.debut == null && dureeEnAttente.value === null && (props.calendrier?.duree ?? 1) === 1
+  emit('changer', { mode: 'debut', debut: v, duree: dureeDefaut.value })
+}
 const saisirDuree = (v: number | string | null): void => {
   if (v === null || Number(v) < 1) return
   const n = Number(v)
+  dureePosee.value = false
   if (mode.value === 'debut') {
     if (demarrage.value !== null) emit('changer', { mode: 'debut', debut: demarrage.value, duree: n })
     else dureeEnAttente.value = n
@@ -140,6 +147,14 @@ const changerMode = (m: 'debut' | 'fin'): void => {
         @click="changerMode(m)"
       >{{ t(`fiche.planning_budget.mode_${m}`) }}</button>
     </span>
+    <p
+      v-if="dureePosee && refus === ''"
+      class="manque"
+      role="status"
+      data-testid="duree-posee"
+    >
+      {{ t('fiche.planning_budget.duree_posee') }}
+    </p>
     <p
       v-if="refus !== ''"
       class="manque"

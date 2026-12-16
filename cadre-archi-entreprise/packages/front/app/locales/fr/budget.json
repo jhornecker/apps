@@ -234,6 +234,7 @@
     "changer_run_nature": "Changer la nature du run : {valeur}",
     "menu_run_debut": "Débuts du run",
     "menu_run_nature": "Natures du run",
+    "run_par_defaut": "Début « à la livraison » et nature « autre » posés par défaut : précisez-les si le run finance des licences, de la TMA ou de l'hébergement, ou s'il démarre avec le projet.",
     "run_retirer": "Retirer le run",
     "run_aucun": "Aucun run nouveau",
     "run_ajouter": "Saisir un run annuel",
@@ -1189,7 +1190,7 @@
     "sans_budget": {
       "titre": "{n} initiative sans budget | {n} initiatives sans budget",
       "texte": "dans {portee} : elles n'entrent dans aucune campagne tant qu'elles ne sont pas chiffrées.",
-      "chiffrer": "{id} {titre} · chiffrer ↗"
+      "chiffrer": "{id} {titre} · chiffrer"
     },
     "fil_etape": {
       "planifier": "Planifier",

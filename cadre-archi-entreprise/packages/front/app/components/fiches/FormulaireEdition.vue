@@ -277,6 +277,8 @@ const enregistrer = async (forcer = false): Promise<void> => {
             :id="id(c)"
             v-model="saisie[c.cle]"
             :type="c.kind === 'date' ? 'date' : 'text'"
+            :min="c.kind === 'date' ? '1900-01-01' : undefined"
+            :max="c.kind === 'date' ? '9999-12-31' : undefined"
             :inputmode="c.kind === 'nombre' ? 'decimal' : undefined"
             :placeholder="c.exemple"
             :aria-invalid="erreurs[c.cle] ? 'true' : undefined"

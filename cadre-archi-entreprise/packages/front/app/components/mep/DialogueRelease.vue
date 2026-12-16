@@ -126,10 +126,14 @@ const enregistrer = async (): Promise<void> => {
         <label>{{ t('mep.dialogue.prevue') }}<input
           v-model="prevue"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
         ></label>
         <label>{{ t('mep.dialogue.reelle') }}<input
           v-model="reelle"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
         ></label>
       </fieldset>
       <label>{{ t('mep.dialogue.commentaire') }}<input
