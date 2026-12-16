@@ -169,10 +169,13 @@ const retirer = (l: LienLotApi): void => {
 </template>
 
 <style scoped>
-.liens-lot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.liens-lot { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .liens-lot { grid-template-columns: minmax(0, 1fr); } }
 input, select { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); width: 100%; }
-fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; }
-.liens { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+fieldset { display: grid; gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; }
+@media (max-width: 56.25rem) { fieldset { grid-template-columns: minmax(0, 1fr); } }
+.liens { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .liens { grid-template-columns: minmax(0, 1fr); } }
 .liens li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
 button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire, .liens button { background: var(--surface); color: var(--couleur-accent); }

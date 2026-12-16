@@ -101,7 +101,8 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
 </template>
 
 <style scoped>
-.infobulle-trimestre { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; max-width: 26rem; font-size: 0.875rem; color: var(--texte); font-variant-numeric: tabular-nums; }
+.infobulle-trimestre { display: grid; gap: 0.2rem; max-width: 26rem; font-size: 0.875rem; color: var(--texte); font-variant-numeric: tabular-nums; }
+@media (max-width: 56.25rem) { .infobulle-trimestre { grid-template-columns: minmax(0, 1fr); } }
 .ligne { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: baseline; }
 .entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.75rem; margin-bottom: 0.2rem; }
 .ref { font-size: 0.8125rem; }

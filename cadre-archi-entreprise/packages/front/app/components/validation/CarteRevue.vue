@@ -499,7 +499,8 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
 .gestes { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; margin-top: 0.75rem; }
 .score { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.5rem; }
 progress { width: 12rem; height: 0.5rem; accent-color: var(--couleur-accent); }
-.attendus { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+.attendus { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+@media (max-width: 56.25rem) { .attendus { grid-template-columns: minmax(0, 1fr); } }
 .attendus li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .completer { padding: 0.1rem 0.6rem; border: 1px solid var(--bordure); border-radius: 99px; font-size: 0.82rem; white-space: nowrap; }
 .badge { padding: 0.05rem 0.5rem; border-radius: 99px; font-size: 0.8125rem; background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); color: var(--statut-conforme); }

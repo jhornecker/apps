@@ -197,7 +197,8 @@ const echap = (e: KeyboardEvent): void => {
 .menu small.manque { color: var(--texte); max-width: 22rem; white-space: normal; }
 .menu .aller { display: block; padding: 0.15rem 0.6rem 0.4rem; font-size: 0.875rem; }
 .budget { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: end; }
-.budget label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+.budget label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+@media (max-width: 56.25rem) { .budget label { grid-template-columns: minmax(0, 1fr); } }
 .budget input { font: inherit; width: 7ch; padding: 0.2rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .bouton { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 </style>

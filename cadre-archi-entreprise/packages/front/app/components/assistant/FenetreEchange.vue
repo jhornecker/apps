@@ -203,15 +203,18 @@ const envoyerMessage = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.fil { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; max-height: 26vh; overflow-y: auto; padding: 0.2rem 0.1rem 0.6rem; }
-.bulle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.6rem 0.8rem; border-radius: var(--rayon); max-width: 85%; overflow-wrap: anywhere; }
+.fil { display: grid; gap: 0.6rem; max-height: 26vh; overflow-y: auto; padding: 0.2rem 0.1rem 0.6rem; }
+@media (max-width: 56.25rem) { .fil { grid-template-columns: minmax(0, 1fr); } }
+.bulle { display: grid; gap: 0.15rem; padding: 0.6rem 0.8rem; border-radius: var(--rayon); max-width: 85%; overflow-wrap: anywhere; }
+@media (max-width: 56.25rem) { .bulle { grid-template-columns: minmax(0, 1fr); } }
 .bulle p { margin: 0; white-space: pre-wrap; }
 .bulle.assistant { background: var(--provenance-assistant-fond); justify-self: start; }
 .bulle.moi { background: var(--surface-secondaire, var(--surface)); border: 1px solid var(--bordure); justify-self: end; }
 .qui { color: var(--texte-secondaire); font-size: 0.78rem; }
 .attente, .discret { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }
 .erreur { color: var(--texte-ecart); margin: 0.4rem 0; }
-.depot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin-top: 0.4rem; padding: 0.6rem; border: 1px dashed var(--bordure); border-radius: var(--rayon); }
+.depot { display: grid; gap: 0.5rem; margin-top: 0.4rem; padding: 0.6rem; border: 1px dashed var(--bordure); border-radius: var(--rayon); }
+@media (max-width: 56.25rem) { .depot { grid-template-columns: minmax(0, 1fr); } }
 .depot textarea { font: inherit; width: 100%; box-sizing: border-box; resize: vertical; }
 ul.manque { margin: 0; padding-left: 1.2rem; }
 .joints { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }

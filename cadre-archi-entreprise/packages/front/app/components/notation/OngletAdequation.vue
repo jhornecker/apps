@@ -323,7 +323,8 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
 </template>
 
 <style scoped>
-.notation { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.notation { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .notation { grid-template-columns: minmax(0, 1fr); } }
 .espace { flex: 1; }
 .grille { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .colonne { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }

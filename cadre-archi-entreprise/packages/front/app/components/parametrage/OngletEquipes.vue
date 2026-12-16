@@ -297,7 +297,8 @@ onMounted(charger)
 </template>
 
 <style scoped>
-.equipes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-width: 78rem; }
+.equipes { display: grid; gap: 1.25rem; max-width: 78rem; }
+@media (max-width: 56.25rem) { .equipes { grid-template-columns: minmax(0, 1fr); } }
 .defile { position: relative; overflow-x: auto; max-width: 100%; min-width: 0; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .capacite { display: flex; gap: 0.6rem; align-items: center; margin: 0 0 0.75rem; font-weight: 600; }

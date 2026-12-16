@@ -198,7 +198,8 @@ const valider = async (): Promise<void> => {
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.88rem; }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
 h4 { margin: 0.9rem 0 0.3rem; font-size: 0.9rem; }
-ul { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { ul { grid-template-columns: minmax(0, 1fr); } }
 small { color: var(--provenance-assistant-texte); }
 .gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.9rem; }
 .lien { font: inherit; background: none; border: 0; padding: 0; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }

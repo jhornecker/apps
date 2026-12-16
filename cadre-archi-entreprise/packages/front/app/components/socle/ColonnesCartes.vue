@@ -83,14 +83,16 @@ const { t } = useI18n()
 
 <style scoped>
 .colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; overflow-x: auto; align-items: start; padding-bottom: 0.5rem; }
-.colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; align-content: start; padding: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); min-width: 0; }
+.colonne { display: grid; gap: 0.6rem; align-content: start; padding: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); min-width: 0; }
+@media (max-width: 56.25rem) { .colonne { grid-template-columns: minmax(0, 1fr); } }
 .repli { margin-top: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.5rem 0.75rem; background: var(--surface); }
 .repli summary { cursor: pointer; font-weight: 600; display: flex; gap: 0.5rem; }
 .repli[open] summary { margin-bottom: 0.6rem; }
 h3 { margin: 0; font-size: 0.95rem; display: flex; justify-content: space-between; gap: 0.5rem; }
 .nombre { color: var(--texte-secondaire); font-weight: 400; }
 .vide { margin: 0; color: var(--texte-secondaire); }
-.carte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.6rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); }
+.carte { display: grid; gap: 0.35rem; padding: 0.6rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); }
+@media (max-width: 56.25rem) { .carte { grid-template-columns: minmax(0, 1fr); } }
 .carte header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .titre { color: var(--texte); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .titre:hover { color: var(--couleur-accent); text-decoration: underline; }

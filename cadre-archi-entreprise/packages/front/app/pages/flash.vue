@@ -88,7 +88,8 @@ onMounted(charger)
 </template>
 
 <style scoped>
-.flash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.flash { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .flash { grid-template-columns: minmax(0, 1fr); } }
 .entete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .sous-titre { margin: 0; color: var(--texte-secondaire); }
 .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }

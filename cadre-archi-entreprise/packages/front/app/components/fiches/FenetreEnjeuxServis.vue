@@ -156,7 +156,8 @@ input[type='search'] { flex: 1; min-width: 14rem; font: inherit; padding: 0.4rem
 .filtres { display: inline-flex; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .filtres button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .filtres button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
-.arbre { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+.arbre { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow: auto; display: grid; gap: 0.1rem; }
+@media (max-width: 56.25rem) { .arbre { grid-template-columns: minmax(0, 1fr); } }
 .arbre li label { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6rem; border-radius: var(--rayon-petit); cursor: pointer; }
 .arbre li.strategique label { font-weight: 600; background: var(--surface-douce); margin-top: 0.3rem; }
 .arbre li.operationnel label { margin-left: 1.75rem; }

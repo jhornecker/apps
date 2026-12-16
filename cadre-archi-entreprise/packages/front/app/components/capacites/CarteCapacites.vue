@@ -225,7 +225,8 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 </template>
 
 <style scoped>
-.zones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.zones { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .zones { grid-template-columns: minmax(0, 1fr); } }
 .zone {
   background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 0.75rem 1rem 1rem;
 }
@@ -258,7 +259,8 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .quartier-titre { margin: 0 0 0.125rem; font-size: 1.125rem; font-weight: 700; color: var(--texte); }
 .ilots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.625rem; align-items: start; }
 .ilots > * { min-width: 0; }
-.ilot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; min-width: 0; }
+.ilot { display: grid; gap: 0.375rem; min-width: 0; }
+@media (max-width: 56.25rem) { .ilot { grid-template-columns: minmax(0, 1fr); } }
 .cellule {
   --cellule-couleur: var(--statut-brouillon);
   display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; text-decoration: none;
@@ -278,7 +280,8 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .cellule--nuance { --cellule-couleur: var(--statut-nuance); }
 .cellule--brouillon { --cellule-couleur: var(--statut-brouillon); }
 .cellule-mention { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
-.metiers { list-style: none; margin: 0 0 0 auto; padding: 0; width: calc(100% - 1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.metiers { list-style: none; margin: 0 0 0 auto; padding: 0; width: calc(100% - 1rem); display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .metiers { grid-template-columns: minmax(0, 1fr); } }
 .metiers-resume { margin-left: auto; width: calc(100% - 1rem); box-sizing: border-box; cursor: pointer; font-size: 0.8125rem; color: var(--texte-secondaire); padding: 0.1rem 0; }
 .metiers-bloc[open] > .metiers-resume { margin-bottom: 0.25rem; }
 .vide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }

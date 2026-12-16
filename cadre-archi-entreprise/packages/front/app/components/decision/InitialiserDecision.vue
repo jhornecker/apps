@@ -265,7 +265,8 @@ const ecrire = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.carte { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.carte { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .carte { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0; font-size: 1rem; display: flex; gap: 0.5rem; align-items: center; }
 h3 { margin: 0.4rem 0 0.2rem; font-size: 0.95rem; }
 .num { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: color-mix(in srgb, var(--texte-secondaire) 14%, var(--surface)); font-size: 0.8125rem; }
@@ -276,7 +277,8 @@ button.case { cursor: pointer; }
 button.case:hover, button.case:focus-visible { border-color: var(--couleur-accent); }
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0; }
 .refus { color: var(--graphe-alerte); font-size: 0.85rem; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { ul { grid-template-columns: minmax(0, 1fr); } }
 .actions { display: flex; gap: 0.5rem; justify-content: end; }
 .propositions button, .case button:not(.case) { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .propositions button.principal { background: var(--couleur-accent); color: var(--surface); }

@@ -93,5 +93,6 @@ const enregistrer = async (): Promise<void> => {
 
 <style scoped>
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
-.formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.formulaire { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .formulaire { grid-template-columns: minmax(0, 1fr); } }
 </style>

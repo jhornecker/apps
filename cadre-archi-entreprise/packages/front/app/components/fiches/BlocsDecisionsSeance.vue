@@ -339,8 +339,10 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
 </template>
 
 <style scoped>
-.blocs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-.presences { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+.blocs { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .blocs { grid-template-columns: minmax(0, 1fr); } }
+.presences { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+@media (max-width: 56.25rem) { .presences { grid-template-columns: minmax(0, 1fr); } }
 .haut { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
 .haut > :last-child { margin-left: auto; }
 .bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }

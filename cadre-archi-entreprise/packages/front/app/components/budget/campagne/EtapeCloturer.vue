@@ -109,7 +109,8 @@ const modifie = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.cloturer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.cloturer { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .cloturer { grid-template-columns: minmax(0, 1fr); } }
 .deuxcol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; align-items: start; }
 /* Large écran : le bilan (son tableau des campagnes de période a six colonnes) prend plus de place que l'acte de clôture. */
 @media (min-width: 70rem) { .deuxcol { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }

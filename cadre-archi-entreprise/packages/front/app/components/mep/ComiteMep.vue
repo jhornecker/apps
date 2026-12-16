@@ -224,8 +224,10 @@ const apresDecision = async (): Promise<void> => {
 
 <style scoped>
 select { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
-.comite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.choix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; max-inline-size: 24rem; font-size: 0.85rem; }
+.comite { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .comite { grid-template-columns: minmax(0, 1fr); } }
+.choix { display: grid; gap: 0.25rem; max-inline-size: 24rem; font-size: 0.85rem; }
+@media (max-width: 56.25rem) { .choix { grid-template-columns: minmax(0, 1fr); } }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
 .bloc { display: block; }
 </style>

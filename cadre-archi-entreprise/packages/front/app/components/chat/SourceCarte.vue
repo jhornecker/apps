@@ -63,9 +63,11 @@ const ecartees = computed(() => ecarteesAffichees(props.source))
 </template>
 
 <style scoped>
-.bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.bloc { display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .bloc { grid-template-columns: minmax(0, 1fr); } }
 .sous { margin: 0 0 0.2rem; font-size: 0.72rem; font-weight: 600; color: var(--texte-secondaire); }
-.alertes, .refus { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-size: 0.8rem; }
+.alertes, .refus { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; font-size: 0.8rem; }
+@media (max-width: 56.25rem) { .alertes, .refus { grid-template-columns: minmax(0, 1fr); } }
 .alertes li { padding: 0.3rem 0.55rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); }
 .refus li { padding: 0.3rem 0.55rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-ecart) 35%, var(--bordure)); }
 .src { display: block; font-size: 0.74rem; font-style: italic; margin-top: 0.1rem; }

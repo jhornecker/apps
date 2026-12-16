@@ -49,7 +49,8 @@ const associations = computed(() => associationsDeSource(props.source, { t: (k, 
 </template>
 
 <style scoped>
-.resume { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; overflow-wrap: anywhere; }
+.resume { display: grid; gap: 0.4rem; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 56.25rem) { .resume { grid-template-columns: minmax(0, 1fr); } }
 p { margin: 0; }
 .comptes { font-size: 0.9rem; font-weight: 600; }
 .reconnu, .non-arbitrees, .associations { font-size: 0.85rem; color: var(--texte-secondaire); }

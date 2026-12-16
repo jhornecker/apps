@@ -431,7 +431,8 @@ onMounted(() => { ajuster(); void lireParc().catch(() => undefined); void imp.ch
 </template>
 
 <style scoped>
-.editeur { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.editeur { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .editeur { grid-template-columns: minmax(0, 1fr); } }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .entete h2 { margin: 0 0 0.5rem; font-size: 1.35rem; }
 .entete small { margin-inline-start: 0.6rem; font-size: 0.9rem; font-weight: 400; color: var(--texte-secondaire); }
@@ -451,7 +452,8 @@ onMounted(() => { ajuster(); void lireParc().catch(() => undefined); void imp.ch
 .bandeau { margin: 0; padding: 0.4rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); font-size: 0.875rem; }
 .erreurs { margin: 0; padding: 0.4rem 0.75rem 0.4rem 1.75rem; color: var(--texte-ecart); font-size: 0.875rem; }
 .corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; min-height: 40rem; border: 1px solid var(--bordure); border-top: 0; border-radius: 0 0 var(--rayon) var(--rayon); background: var(--surface); }
-.palette { min-width: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
+.palette { min-width: 0; overflow: hidden; display: grid; align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
+@media (max-width: 56.25rem) { .palette { grid-template-columns: minmax(0, 1fr); } }
 .palette h4 { margin: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
 .entree { box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 0.6rem; font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; text-align: start; }
 .entree:hover { border-color: var(--couleur-accent); background: var(--surface-douce); }

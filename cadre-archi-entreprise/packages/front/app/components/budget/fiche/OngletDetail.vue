@@ -102,7 +102,8 @@ const colonnes: readonly Colonne[] = [
 </template>
 
 <style scoped>
-.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-width: 0; }
+.detail { display: grid; gap: 1.1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .detail { grid-template-columns: minmax(0, 1fr); } }
 .lots h4 { margin: 0 0 0.4rem; }
 .calc { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; padding: 0.7rem 0.9rem; background: var(--surface-douce); border-radius: var(--rayon); font-variant-numeric: tabular-nums; }
 .calc dt { color: var(--texte-secondaire); } .calc dd { margin: 0; text-align: right; }

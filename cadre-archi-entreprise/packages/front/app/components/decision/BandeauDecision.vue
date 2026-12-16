@@ -105,11 +105,13 @@ const derniere = computed(() => {
 
 <style scoped>
 .entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 0 0.7rem; }
-.liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; font-size: 0.875rem; }
+.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; font-size: 0.875rem; }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .question { margin: 0; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 1.05rem; font-weight: 700; }
 .rendue { margin: 0 0 0.5rem; font-weight: 600; color: var(--statut-conforme); }
 .trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.7rem; }
-.case { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.55rem 0.8rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+.case { display: grid; gap: 0.15rem; padding: 0.55rem 0.8rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+@media (max-width: 56.25rem) { .case { grid-template-columns: minmax(0, 1fr); } }
 .t { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; color: var(--statut-attente); }
 .bandeau--rendue .t { color: var(--texte-secondaire); }
 .v { font-weight: 600; }

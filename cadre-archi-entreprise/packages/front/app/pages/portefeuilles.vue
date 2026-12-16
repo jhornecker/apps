@@ -158,7 +158,8 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
 </template>
 
 <style scoped>
-.portefeuilles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-width: 56rem; }
+.portefeuilles { display: grid; gap: 1.25rem; max-width: 56rem; }
+@media (max-width: 56.25rem) { .portefeuilles { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .alerte { margin: 0.75rem 0 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .confirmation { margin: 0 0 0.75rem; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }

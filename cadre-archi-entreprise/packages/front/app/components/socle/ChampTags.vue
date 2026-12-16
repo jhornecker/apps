@@ -129,7 +129,8 @@ const clavier = (e: KeyboardEvent): void => {
 .retirer { border: 0; background: none; color: var(--texte-secondaire); cursor: pointer; font-size: 1.05rem; padding: 0; line-height: 1; }
 .saisie { position: relative; max-width: 28rem; }
 input { width: 100%; font: inherit; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.suggestions { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 0.25rem); margin: 0; padding: 0.3rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+.suggestions { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 0.25rem); margin: 0; padding: 0.3rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); display: grid; gap: 0.1rem; }
+@media (max-width: 56.25rem) { .suggestions { grid-template-columns: minmax(0, 1fr); } }
 .suggestions [role="option"] { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.35rem 0.5rem; border-radius: var(--rayon-petit); cursor: pointer; }
 .suggestions [role="option"].actif { background: var(--surface-douce); }
 .creer { color: var(--couleur-accent); font-weight: 600; }

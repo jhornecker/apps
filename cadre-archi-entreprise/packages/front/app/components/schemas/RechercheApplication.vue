@@ -98,7 +98,8 @@ defineExpose({ chercher })
 .recherche { position: relative; min-width: 0; }
 input { box-sizing: border-box; width: 100%; font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .liste { position: absolute; z-index: 5; inset-inline: 0; margin: 2px 0 0; padding: 0; list-style: none; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); box-shadow: 0 4px 12px color-mix(in srgb, var(--texte) 18%, transparent); font-weight: 400; }
-li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; padding: 0.4rem 0.6rem; cursor: pointer; font-size: 0.875rem; }
+li { display: grid; gap: 0.1rem; padding: 0.4rem 0.6rem; cursor: pointer; font-size: 0.875rem; }
+@media (max-width: 56.25rem) { li { grid-template-columns: minmax(0, 1fr); } }
 li:hover { background: var(--surface-douce); }
 .ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
 .id { padding: 0 0.4rem; border-radius: 999px; background: var(--surface-douce); color: var(--texte-secondaire); font-size: 0.75rem; }

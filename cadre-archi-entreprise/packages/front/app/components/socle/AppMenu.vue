@@ -195,7 +195,8 @@ watch(() => route.path, fermer)
 .nom { margin: 0; font-size: 1.5rem; font-weight: 700; }
 .nom-accent { color: var(--couleur-accent); }
 .accroche { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); }
-.rubriques { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+.rubriques { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+@media (max-width: 56.25rem) { .rubriques { grid-template-columns: minmax(0, 1fr); } }
 .entree {
   position: relative;
   display: flex;

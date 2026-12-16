@@ -181,7 +181,8 @@ const changerStatut = async (x: TacheAdrApi, vers: string, champ: HTMLSelectElem
 </template>
 
 <style scoped>
-.decisions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.decisions { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .decisions { grid-template-columns: minmax(0, 1fr); } }
 .erreur { margin: 0; }
 .info { margin: 0; color: var(--texte-secondaire); }
 .termine { color: var(--texte-secondaire); text-decoration: line-through; }

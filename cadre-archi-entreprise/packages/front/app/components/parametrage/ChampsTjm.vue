@@ -67,7 +67,8 @@ const origine = (n: NatureTjm): string => {
 
 <style scoped>
 .tjm { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
-.champ { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; align-content: start; }
+.champ { display: grid; gap: 0.3rem; align-content: start; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 label { font-weight: 600; font-size: 0.9rem; }
 .saisie { display: flex; align-items: center; gap: 0.4rem; }
 input { font: inherit; min-width: 0; width: 100%; padding: 0.45rem 0.65rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }

@@ -80,7 +80,8 @@ const k = (v: number | null): string => (v === null ? t('budget.roadmap.indefini
 .base { color: var(--couleur-accent); }
 .egal { border-top: 1px solid var(--bordure-forte); padding-top: 0.3rem; font-weight: 600; }
 .depasse { color: var(--texte-ecart); }
-.texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; align-content: start; font-size: 0.875rem; }
+.texte { display: grid; gap: 0.5rem; align-content: start; font-size: 0.875rem; }
+@media (max-width: 56.25rem) { .texte { grid-template-columns: minmax(0, 1fr); } }
 .texte p { margin: 0; }
 .aide { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .bouton { justify-self: start; }

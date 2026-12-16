@@ -27,6 +27,7 @@ defineProps<{ libelle: string; aide?: string; pour?: string }>()
 .lib { font-weight: 600; }
 .lib::first-letter { text-transform: uppercase; }
 .aide { display: block; margin-top: 0.15rem; font-weight: 400; font-size: 0.8rem; color: var(--texte-secondaire); }
-.saisie { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+.saisie { min-width: 0; display: grid; gap: 0.45rem; }
+@media (max-width: 56.25rem) { .saisie { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 47.5rem) { .champ { grid-template-columns: 1fr; } }
 </style>

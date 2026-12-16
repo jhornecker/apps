@@ -335,6 +335,7 @@ const cree = async (resultat: unknown): Promise<void> => {
       cle-ligne="id"
       filtrable
       ouvrable
+      puces="statutTexte"
       @ouvrir="ouvrir"
       @affichees="affichees"
     >

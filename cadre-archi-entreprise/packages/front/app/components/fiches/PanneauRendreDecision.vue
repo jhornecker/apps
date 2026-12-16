@@ -171,7 +171,8 @@ const enregistrer = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.panneau { padding: 0.8rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.panneau { padding: 0.8rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .panneau { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0 0 0.25rem; font-size: 1rem; }
 .detail, .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
 .rang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }

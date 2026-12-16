@@ -174,7 +174,7 @@ const couleur = (g: GapMatrice): 'conforme' | 'attente' | 'ecart' | 'brouillon' 
 </template>
 
 <style scoped>
-.defilement { position: relative; overflow-x: auto; --grille-gap: 21rem; --grille-colonne: 4.6rem; }
+.defilement { overflow-x: auto; --grille-gap: 21rem; --grille-colonne: 4.6rem; }
 table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .coin { width: var(--grille-gap); }
 thead th { background: var(--tableau-entete); color: var(--texte); font-size: 0.75rem; padding: 0.4rem 0.3rem; vertical-align: middle; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }

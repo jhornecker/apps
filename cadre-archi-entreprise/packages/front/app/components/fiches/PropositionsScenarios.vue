@@ -122,10 +122,13 @@ const raison = (refus: string): string => (te(`erreur.detail.${refus}`) ? t(`err
 </template>
 
 <style scoped>
-.propositions { border: 1px solid var(--couleur-accent); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.propositions { border: 1px solid var(--couleur-accent); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .propositions { grid-template-columns: minmax(0, 1fr); } }
 h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
-li { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.5rem 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { ul { grid-template-columns: minmax(0, 1fr); } }
+li { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.5rem 0.75rem; display: grid; gap: 0.2rem; }
+@media (max-width: 56.25rem) { li { grid-template-columns: minmax(0, 1fr); } }
 li.refuse { opacity: 0.8; }
 label { display: flex; align-items: center; gap: 0.5rem; }
 p { margin: 0; }

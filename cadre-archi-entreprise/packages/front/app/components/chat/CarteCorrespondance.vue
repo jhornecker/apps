@@ -202,13 +202,15 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.correspondance { margin-top: 0.55rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; min-width: 0; }
+.correspondance { margin-top: 0.55rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; gap: 0.55rem; min-width: 0; }
+@media (max-width: 56.25rem) { .correspondance { grid-template-columns: minmax(0, 1fr); } }
 .correspondance.retenue { border-color: color-mix(in srgb, var(--statut-conforme) 55%, var(--bordure)); }
 .correspondance.refusee, .correspondance.remplacee { opacity: 0.75; }
 .tete { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 h4 { margin: 0; font-size: 0.92rem; }
 .etat { font-size: 0.74rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface-douce); }
-.bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; min-width: 0; }
+.bloc { display: grid; gap: 0; min-width: 0; }
+@media (max-width: 56.25rem) { .bloc { grid-template-columns: minmax(0, 1fr); } }
 .intro { margin: 0; font-size: 0.9rem; }
 .nom { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; font-size: 0.9rem; }
 .retenu { margin: 0; font-size: 0.86rem; }

@@ -231,27 +231,36 @@ const seulementLiees = ref(true)
 </template>
 
 <style scoped>
-.ordre { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.ordre { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .ordre { grid-template-columns: minmax(0, 1fr); } }
 .ordre > :deep([role=radiogroup]) { justify-self: start; max-width: 100%; }
 .intro { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 ol, ul { list-style: none; margin: 0; padding: 0; }
-.niveaux { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-.niveau { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); min-width: 0; }
+.niveaux { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .niveaux { grid-template-columns: minmax(0, 1fr); } }
+.niveau { display: grid; gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); min-width: 0; }
+@media (max-width: 56.25rem) { .niveau { grid-template-columns: minmax(0, 1fr); } }
 .niveau h3, .bloque h3 { margin: 0; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); }
-.elements { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding-left: 1rem; border-left: 2px solid var(--bordure-forte); }
-.groupe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); min-width: 0; }
+.elements { display: grid; gap: 0.5rem; padding-left: 1rem; border-left: 2px solid var(--bordure-forte); }
+@media (max-width: 56.25rem) { .elements { grid-template-columns: minmax(0, 1fr); } }
+.groupe { display: grid; gap: 0.4rem; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); min-width: 0; }
+@media (max-width: 56.25rem) { .groupe { grid-template-columns: minmax(0, 1fr); } }
 .ensemble { border-style: dashed; border-color: var(--couleur-accent); }
 .etiquette { font-size: 0.8rem; font-weight: 600; color: var(--couleur-accent); }
 .initiative { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; min-width: 0; }
 .attend { font-size: 0.8rem; color: var(--texte-secondaire); }
-.bloque { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--statut-ecart, var(--bordure-forte)); border-radius: var(--rayon); background: var(--surface-douce); }
+.bloque { display: grid; gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--statut-ecart, var(--bordure-forte)); border-radius: var(--rayon); background: var(--surface-douce); }
+@media (max-width: 56.25rem) { .bloque { grid-template-columns: minmax(0, 1fr); } }
 .bloque h3 { color: var(--texte); }
 .liees { display: flex; align-items: center; gap: 0.4rem; justify-self: end; font-size: 0.9rem; }
 .repli { margin: 0; text-align: center; color: var(--texte-secondaire); font-size: 0.9rem; border-top: 1px dashed var(--bordure-forte); padding-top: 0.6rem; }
 .lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
-.sans-lien { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+.sans-lien { display: grid; gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+@media (max-width: 56.25rem) { .sans-lien { grid-template-columns: minmax(0, 1fr); } }
 .sans-lien h3 { margin: 0; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); }
-.sans-lien ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.sans-lien ul { display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .sans-lien ul { grid-template-columns: minmax(0, 1fr); } }
 .bloque p { margin: 0; font-size: 0.9rem; }
-.bloque ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.bloque ul { display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .bloque ul { grid-template-columns: minmax(0, 1fr); } }
 </style>

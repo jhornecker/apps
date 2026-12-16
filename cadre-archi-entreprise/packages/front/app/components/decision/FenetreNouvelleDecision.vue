@@ -177,7 +177,8 @@ const creer = async (): Promise<void> => {
 
 <style scoped>
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0; }
-.champ { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; margin-top: 0.9rem; }
+.champ { display: grid; gap: 0.35rem; margin-top: 0.9rem; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 textarea, input[type='text'], input[type='date'], input[type='url'] { font: inherit; width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .option { display: grid; grid-template-columns: 1.6rem 1fr auto auto; gap: 0.6rem; align-items: start; }
 .num { width: 1.4rem; height: 1.4rem; margin-top: 0.3rem; border-radius: 50%; background: color-mix(in srgb, var(--texte-secondaire) 15%, var(--surface)); text-align: center; font-size: 0.8125rem; line-height: 1.4rem; }
@@ -189,5 +190,6 @@ button.reco.on { border-color: var(--statut-conforme); color: var(--statut-confo
 button.petit { margin-top: 0.3rem; padding: 0.1rem 0.5rem; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 .facultatif { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
-.facultatif label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+.facultatif label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+@media (max-width: 56.25rem) { .facultatif label { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -188,7 +188,8 @@ const changerMode = (cle: string): void => {
 </template>
 
 <style scoped>
-.carte-time-vue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.carte-time-vue { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .carte-time-vue { grid-template-columns: minmax(0, 1fr); } }
 .outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .espace { flex: 1; }
 .dessin { max-width: 42rem; margin-inline: auto; }

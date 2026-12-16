@@ -372,17 +372,20 @@ const clore = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.seance { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.seance { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .seance { grid-template-columns: minmax(0, 1fr); } }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .info { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .tableau-odj { margin-bottom: 0.75rem; }
-.sujets, ul { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.sujets, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .sujets, ul { grid-template-columns: minmax(0, 1fr); } }
 .sujets li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .issue { font-weight: 600; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .propositions ul { list-style: none; padding: 0; }
 .cloture { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
-.cr-edition { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.cr-edition { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .cr-edition { grid-template-columns: minmax(0, 1fr); } }
 .gestes-cr { display: flex; gap: 0.6rem; }
 .actions-suivi { width: 100%; border-collapse: collapse; }
 .actions-suivi th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); padding: 0.35rem 0.5rem; }

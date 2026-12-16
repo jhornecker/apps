@@ -145,8 +145,10 @@ const clavier = (e: KeyboardEvent): void => {
 </template>
 
 <style scoped>
-.commentaires { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-.fil { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.commentaires { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .commentaires { grid-template-columns: minmax(0, 1fr); } }
+.fil { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+@media (max-width: 56.25rem) { .fil { grid-template-columns: minmax(0, 1fr); } }
 .fil li, .saisie { display: flex; align-items: flex-start; gap: 0.75rem; }
 .avatar {
   display: inline-grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%;
@@ -154,7 +156,8 @@ const clavier = (e: KeyboardEvent): void => {
 }
 .bulle { flex: 1; min-width: 0; padding: 0.65rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); overflow-wrap: anywhere; }
 .meta { margin: 0 0 0.25rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
-.composeur { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.composeur { flex: 1; min-width: 0; display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .composeur { grid-template-columns: minmax(0, 1fr); } }
 textarea {
   box-sizing: border-box; width: 100%; min-height: 76px; max-height: 280px; resize: vertical; overflow-y: auto;
   font: inherit; line-height: 1.45; padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte);

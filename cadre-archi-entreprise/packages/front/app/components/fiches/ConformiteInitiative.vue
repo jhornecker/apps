@@ -78,6 +78,7 @@ const listeDe = (cle: string) => (cle === 'entrant_concerne_nc' ? ncOuvertes.val
 <style scoped>
 .conformite { border: 0; padding: 0; background: none; }
 .conformite :deep(h2) { display: none; }
-.liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .vide { margin: 0; color: var(--texte-secondaire); }
 </style>

@@ -274,7 +274,8 @@ const instance = (code: string): string => {
 </template>
 
 <style scoped>
-.reference { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+.reference { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .reference { grid-template-columns: minmax(0, 1fr); } }
 .saisie { position: relative; display: flex; }
 .saisie input { flex: 1; font: inherit; padding: 0.45rem 2rem 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .saisie input.retenu { background: var(--surface-douce); }
@@ -285,7 +286,8 @@ const instance = (code: string): string => {
 /* Dans le flux (pas en position absolue) : un dialogue natif couperait une liste qui déborde. */
 .panneau { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); max-height: 14rem; overflow-y: auto; }
 .options { margin: 0; padding: 0; }
-.option { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; padding: 0.45rem 0.65rem; cursor: pointer; }
+.option { display: grid; gap: 0.1rem; padding: 0.45rem 0.65rem; cursor: pointer; }
+@media (max-width: 56.25rem) { .option { grid-template-columns: minmax(0, 1fr); } }
 .option.actif { background: var(--surface-douce); }
 .ligne { display: flex; align-items: baseline; gap: 0.6rem; min-width: 0; }
 .id { font-family: var(--police-mono); font-size: 0.85em; color: var(--texte-secondaire); white-space: nowrap; }

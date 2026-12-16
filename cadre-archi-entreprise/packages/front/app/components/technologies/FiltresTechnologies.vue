@@ -82,7 +82,8 @@ const choisir = (cle: 'categorie' | 'position' | 'fin', e: Event): void => emit(
 </template>
 
 <style scoped>
-.filtres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.filtres { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .filtres { grid-template-columns: minmax(0, 1fr); } }
 .listes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 label { display: inline-flex; gap: 0.35rem; align-items: center; font-size: 0.85rem; color: var(--texte-secondaire); }
 select, .recherche { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }

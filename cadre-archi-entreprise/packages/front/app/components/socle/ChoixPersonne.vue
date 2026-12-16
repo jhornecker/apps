@@ -249,7 +249,8 @@ const sortie = (e: FocusEvent): void => {
 </template>
 
 <style scoped>
-.choix-personne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; min-width: 0; }
+.choix-personne { display: grid; gap: 0.3rem; min-width: 0; }
+@media (max-width: 56.25rem) { .choix-personne { grid-template-columns: minmax(0, 1fr); } }
 input { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input[aria-invalid='true'] { border-color: var(--statut-ecart); }
 input:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }

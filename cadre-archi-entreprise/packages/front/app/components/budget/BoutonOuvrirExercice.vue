@@ -64,6 +64,7 @@ const fait = (resultat: unknown): void => {
 
 <style scoped>
 .bouton-ouvrir { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
-.confirmation { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin-top: 0.4rem; font-size: 0.85rem; }
+.confirmation { display: grid; gap: 0.4rem; margin-top: 0.4rem; font-size: 0.85rem; }
+@media (max-width: 56.25rem) { .confirmation { grid-template-columns: minmax(0, 1fr); } }
 .bouton-ouvrir.secondaire { background: var(--surface); color: var(--couleur-accent); }
 </style>

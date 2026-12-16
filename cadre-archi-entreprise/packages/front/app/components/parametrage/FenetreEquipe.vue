@@ -338,14 +338,16 @@ const valider = async (): Promise<void> => {
 <style scoped>
 .bloc-tjm { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.6rem 0.8rem; margin: 0 0 0.9rem; }
 .bloc-tjm legend { font-weight: 600; font-size: 0.9rem; }
-.champ { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; margin-bottom: 0.9rem; }
+.champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 label { font-weight: 600; font-size: 0.9rem; }
 input, select { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .bloc { margin: 0 0 0.9rem; padding: 0.4rem 0.9rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .bloc legend { padding: 0 0.4rem; font-weight: 600; font-size: 0.9rem; }
 .facultative { margin-left: 0.3rem; padding: 0 0.45rem; font-weight: 500; font-size: 0.75rem; color: var(--texte-secondaire); background: var(--surface-douce); border-radius: 99px; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
-.calcule { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; margin: 0.2rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
+.calcule { display: grid; gap: 0.15rem; margin: 0.2rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
+@media (max-width: 56.25rem) { .calcule { grid-template-columns: minmax(0, 1fr); } }
 .calcule strong { font-size: 1.1rem; }
 .calcule.vide { background: var(--surface-douce); }
 .case label { display: flex; gap: 0.5rem; align-items: center; }

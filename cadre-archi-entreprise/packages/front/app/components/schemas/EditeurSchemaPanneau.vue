@@ -383,17 +383,21 @@ const titreLie = computed(() => (boite.value?.application ? (props.details[boite
 </template>
 
 <style scoped>
-.panneau { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 1rem; border-inline-start: 1px solid var(--bordure); background: var(--surface); font-size: 0.875rem; overflow-y: auto; }
+.panneau { display: grid; align-content: start; gap: 0.5rem; padding: 1rem; border-inline-start: 1px solid var(--bordure); background: var(--surface); font-size: 0.875rem; overflow-y: auto; }
+@media (max-width: 56.25rem) { .panneau { grid-template-columns: minmax(0, 1fr); } }
 h3 { margin: 0; font-size: 1rem; }
 h4 { margin: 0.5rem 0 0; font-size: 0.875rem; }
 p { margin: 0; }
 .aide { color: var(--texte-secondaire); font-size: 0.8125rem; }
-label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-weight: 600; }
+label { display: grid; gap: 0.25rem; font-weight: 600; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input, select { font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .refus { color: var(--texte-ecart); font-weight: 600; }
-.liste-fait { margin: 0; padding-inline-start: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.ecart { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+.liste-fait { margin: 0; padding-inline-start: 1rem; display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .liste-fait { grid-template-columns: minmax(0, 1fr); } }
+.ecart { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+@media (max-width: 56.25rem) { .ecart { grid-template-columns: minmax(0, 1fr); } }
 textarea { font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; }
 .puce { display: inline-block; padding: 0 0.4rem; border-radius: 999px; background: var(--surface-douce); color: var(--texte-secondaire); font-size: 0.75rem; }
 .puce.ok { background: color-mix(in srgb, var(--statut-conforme) 20%, var(--surface)); color: var(--texte); }

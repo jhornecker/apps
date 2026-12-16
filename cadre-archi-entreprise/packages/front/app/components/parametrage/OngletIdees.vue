@@ -126,10 +126,12 @@ const enregistrer = async (): Promise<void> => {
 .parametrage-idees { max-width: 52rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .alerte { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface-douce); border: 1px solid var(--statut-ecart); border-radius: var(--rayon-petit); }
-.formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.formulaire { display: grid; gap: 0; }
+@media (max-width: 56.25rem) { .formulaire { grid-template-columns: minmax(0, 1fr); } }
 .champ { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--bordure); }
 .champ:first-of-type { border-top: 0; }
-label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+label { display: grid; gap: 0.15rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 small { color: var(--texte-secondaire); }
 .saisie { display: inline-flex; align-items: center; gap: 0.5rem; }
 input { font: inherit; width: 6rem; padding: 0.4rem 0.6rem; text-align: right; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }

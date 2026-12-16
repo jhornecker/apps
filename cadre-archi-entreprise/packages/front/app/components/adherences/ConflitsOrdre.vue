@@ -126,12 +126,14 @@ const sans = computed(() => nbATrancher.value === 0)
 </template>
 
 <style scoped>
-.conflits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+.conflits { display: grid; gap: 0.75rem; min-width: 0; }
+@media (max-width: 56.25rem) { .conflits { grid-template-columns: minmax(0, 1fr); } }
 .synthese { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
 .puce { padding: 0.3rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface-douce); font-size: 0.85rem; }
 .puce.rouge { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); color: var(--texte-ecart); font-weight: 600; }
 .puce.ambre { border-color: var(--statut-attente); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); font-weight: 600; }
-.a-trancher { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
+.a-trancher { display: grid; gap: 0.5rem; min-width: 0; }
+@media (max-width: 56.25rem) { .a-trancher { grid-template-columns: minmax(0, 1fr); } }
 .a-trancher h3 { margin: 0; font-size: 0.95rem; }
 .rien { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .type, .ecart { color: var(--texte-ecart); font-weight: 700; }

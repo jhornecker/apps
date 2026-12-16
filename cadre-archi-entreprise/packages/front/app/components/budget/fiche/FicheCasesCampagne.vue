@@ -49,7 +49,8 @@ const changerRetenue = (coche: boolean): void => {
 </template>
 
 <style scoped>
-.cases { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.cases { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .cases { grid-template-columns: minmax(0, 1fr); } }
 label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--texte-secondaire); }
 input { width: 1.1rem; height: 1.1rem; accent-color: var(--couleur-accent); }
 </style>

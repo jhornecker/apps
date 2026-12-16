@@ -385,7 +385,8 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
 </template>
 
 <style scoped>
-.circulation { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.circulation { display: grid; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+@media (max-width: 56.25rem) { .circulation { grid-template-columns: minmax(0, 1fr); } }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--bordure); }
 .barre h3 { margin: 0 0.5rem 0 0; font-size: 1rem; }
 .espace { flex: 1; }

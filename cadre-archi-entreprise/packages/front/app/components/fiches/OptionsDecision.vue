@@ -410,7 +410,8 @@ h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .formulaire textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; }
 .formulaire input[type='text'] { width: 100%; box-sizing: border-box; }
 .formulaire input.court { width: 8rem; }
-.formulaire fieldset { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.formulaire fieldset { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .formulaire fieldset { grid-template-columns: minmax(0, 1fr); } }
 .formulaire legend { padding: 0 0.3rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .formulaire textarea:focus, .formulaire input:focus { outline: 2px solid var(--couleur-accent); outline-offset: 0; }
 .option--ecartee { opacity: 0.7; }
@@ -421,8 +422,10 @@ h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .ajout, .document { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .document { margin-top: 0.5rem !important; }
 .doc-lien { text-decoration: none; }
-.formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin-top: 0.5rem; padding: 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
-.formulaire label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+.formulaire { display: grid; gap: 0.5rem; margin-top: 0.5rem; padding: 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+@media (max-width: 56.25rem) { .formulaire { grid-template-columns: minmax(0, 1fr); } }
+.formulaire label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+@media (max-width: 56.25rem) { .formulaire label { grid-template-columns: minmax(0, 1fr); } }
 .formulaire .ligne { display: flex; gap: 0.4rem; align-items: center; color: var(--texte); }
 .actions { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }

@@ -334,10 +334,12 @@ const ajouterOption = async (): Promise<void> => {
 
 <style scoped>
 .geste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (max-width: 56.25rem) { .geste { grid-template-columns: minmax(0, 1fr); } }
 .savoir { padding: 0.7rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .plain { margin: 0; }
 .ajout { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; }
-.ajout label { flex: 1 1 20rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+.ajout label { flex: 1 1 20rem; display: grid; gap: 0.2rem; }
+@media (max-width: 56.25rem) { .ajout label { grid-template-columns: minmax(0, 1fr); } }
 .champ { display: block; width: 100%; padding: 0.4rem 0.6rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; color: var(--texte); }
 .lien { all: unset; cursor: pointer; color: var(--couleur-accent); }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }

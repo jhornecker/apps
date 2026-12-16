@@ -184,7 +184,8 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
 .barre i.plein { background: var(--couleur-accent); }
 .discret { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 .revoir { margin: 0 0 0.5rem; padding: 0.45rem 0.7rem; font-size: 0.84rem; color: color-mix(in srgb, var(--statut-attente) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); border-radius: var(--rayon-petit); }
-.avis { margin: 0.6rem 0 0; padding: 0.1rem 0 0.1rem 0.8rem; border-left: 3px solid var(--bordure-forte); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+.avis { margin: 0.6rem 0 0; padding: 0.1rem 0 0.1rem 0.8rem; border-left: 3px solid var(--bordure-forte); display: grid; gap: 0.15rem; }
+@media (max-width: 56.25rem) { .avis { grid-template-columns: minmax(0, 1fr); } }
 .avis b { font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .avis .texte { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .avis:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

@@ -485,7 +485,8 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 <style scoped>
 .aide { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.9rem; }
 .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); border: 1px solid var(--bordure); border-radius: var(--rayon); margin-bottom: 0.9rem; }
-.tuile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; padding: 0.7rem 0.9rem; border-right: 1px solid var(--bordure); }
+.tuile { display: grid; gap: 0.1rem; padding: 0.7rem 0.9rem; border-right: 1px solid var(--bordure); }
+@media (max-width: 56.25rem) { .tuile { grid-template-columns: minmax(0, 1fr); } }
 .tuile:last-child { border-right: 0; }
 .tuile strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .tuile small { color: var(--texte-secondaire); }
@@ -497,7 +498,8 @@ const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }
 .bandeau--attente { border-color: var(--statut-attente); background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); }
 .bandeau--vert { border-color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
 .voies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0.8rem; margin-top: 0.7rem; }
-.voie { padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; align-content: start; }
+.voie { padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 0.3rem; align-content: start; }
+@media (max-width: 56.25rem) { .voie { grid-template-columns: minmax(0, 1fr); } }
 .voie p { margin: 0 0 0.4rem; color: var(--texte-secondaire); font-size: 0.9rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
 .trim { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

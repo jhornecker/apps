@@ -48,7 +48,8 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => (St
 </template>
 
 <style scoped>
-.tableau-sous-enveloppes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; overflow-x: auto; }
+.tableau-sous-enveloppes { display: grid; gap: 0.5rem; overflow-x: auto; }
+@media (max-width: 56.25rem) { .tableau-sous-enveloppes { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.82rem; }
 :deep(.ligne.total > *) { font-weight: 700; border-top: 1px solid var(--bordure); }
 :deep(.ligne.accompagnement > *) { font-style: italic; color: var(--texte-secondaire); }

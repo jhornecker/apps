@@ -342,12 +342,14 @@ const recharger = async (n: Niveau): Promise<void> => {
 </template>
 
 <style scoped>
-.schemas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.schemas { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .schemas { grid-template-columns: minmax(0, 1fr); } }
 .plein { position: fixed; inset: 1rem; z-index: 40; overflow: auto; padding: 1rem; border-radius: var(--rayon); background: var(--fond); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--texte) 40%, transparent); }
 .grand { margin-inline-start: auto; font: inherit; background: none; border: 0; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
 .grand:hover { color: var(--couleur-accent); }
 .brouillon { margin: 0; align-self: center; }
-.options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.options { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .options { grid-template-columns: minmax(0, 1fr); } }
 .options > summary { cursor: pointer; color: var(--texte-secondaire); font-size: 0.875rem; }
 .sous-onglets { display: flex; gap: 1.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--bordure); }
 .sous-onglet { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
@@ -357,8 +359,10 @@ const recharger = async (n: Niveau): Promise<void> => {
 .liens { display: flex; gap: 1.25rem; margin: 0.5rem 0 0; }
 .erreur { margin: 0 0 0.75rem; }
 .degrade { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); }
-.actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-top: 1rem; }
-.actions label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-size: 0.875rem; }
+.actions { display: grid; gap: 0.75rem; margin-top: 1rem; }
+@media (max-width: 56.25rem) { .actions { grid-template-columns: minmax(0, 1fr); } }
+.actions label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
+@media (max-width: 56.25rem) { .actions label { grid-template-columns: minmax(0, 1fr); } }
 .actions textarea { width: 100%; font: inherit; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; box-sizing: border-box; }
 .boutons { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 </style>

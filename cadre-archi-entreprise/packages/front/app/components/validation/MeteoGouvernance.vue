@@ -94,7 +94,8 @@ const echeance = computed(() => {
 .meteo--nuage { --meteo: var(--statut-attente); }
 .meteo--orage { --meteo: var(--statut-ecart); }
 .icone { flex: none; color: color-mix(in srgb, var(--meteo) 75%, var(--texte)); }
-.texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+.texte { display: grid; gap: 0.1rem; }
+@media (max-width: 56.25rem) { .texte { grid-template-columns: minmax(0, 1fr); } }
 .texte strong { font-size: 1rem; }
 .raison { font-size: 0.8125rem; color: var(--texte-secondaire); }
 </style>

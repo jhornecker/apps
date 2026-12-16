@@ -57,7 +57,8 @@ const nonUtilisees = computed(() => props.source.colonnes.filter(colonneNonUtili
 </template>
 
 <style scoped>
-.source-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-size: 0.85rem; margin-bottom: 0.5rem; }
+.source-detail { display: grid; gap: 0.3rem; font-size: 0.85rem; margin-bottom: 0.5rem; }
+@media (max-width: 56.25rem) { .source-detail { grid-template-columns: minmax(0, 1fr); } }
 p { margin: 0; }
 ul { margin: 0; padding-left: 1.1rem; color: var(--texte-secondaire); overflow-wrap: anywhere; }
 .associations { color: var(--texte); }

@@ -207,7 +207,8 @@ const soutenir = async (l: LigneIdee): Promise<void> => {
 </template>
 
 <style scoped>
-.liste-idees { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (max-width: 56.25rem) { .liste-idees { grid-template-columns: minmax(0, 1fr); } }
+.liste-idees { display: grid; gap: 1rem; }
 .barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
 .filtre { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 0.5rem; font-size: 0.88rem; font-weight: 600; }
 .filtre select, .filtre input { min-width: 0; max-width: 100%; }

@@ -75,12 +75,14 @@ const affichees = computed(() => {
 </template>
 
 <style scoped>
-.choix-filtrables { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; min-width: 0; }
+.choix-filtrables { display: grid; gap: 0.35rem; min-width: 0; }
+@media (max-width: 56.25rem) { .choix-filtrables { grid-template-columns: minmax(0, 1fr); } }
 .etiquette { font-size: 0.8125rem; color: var(--texte-secondaire); }
 input { width: 100%; font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
 input:focus-visible, .liste button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .nombre { margin: 0; font-size: 0.78rem; color: var(--texte-secondaire); }
-.liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .liste.bornee { max-height: 17rem; overflow-y: auto; padding-right: 0.25rem; }
 .liste button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; text-align: left; font: inherit; font-size: 0.9rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
 .liste button:hover:not(:disabled) { border-color: var(--couleur-accent); color: var(--couleur-accent); }

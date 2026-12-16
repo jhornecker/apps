@@ -87,7 +87,8 @@ const parametres = (a: AlerteExerciceApi): Record<string, string> => {
 .lignes { display: grid; grid-template-columns: 1fr auto; gap: 0.55rem 1rem; align-items: center; margin-bottom: 1rem; }
 .valeur { display: inline-flex; align-items: center; gap: 0.3rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.8rem; }
-.alertes { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.alertes { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .alertes { grid-template-columns: minmax(0, 1fr); } }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
 .note { margin: 0; }
 </style>

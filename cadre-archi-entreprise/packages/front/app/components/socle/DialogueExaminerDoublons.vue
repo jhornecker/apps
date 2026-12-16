@@ -204,7 +204,8 @@ const confirmer = async (): Promise<void> => {
 .paire { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 0.8rem; }
 .communs { margin: 0 0 1rem; padding: 0.5rem 0.7rem; border: 1px dashed var(--bordure-controle); border-radius: var(--rayon-petit); font-size: 0.82rem; color: var(--texte-secondaire); }
 .regle { margin: 1rem 0 0; padding: 0.7rem 0.9rem; background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon); font-size: 0.85rem; }
-.compte-rendu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-size: 0.9rem; }
+.compte-rendu { display: grid; gap: 0.3rem; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { .compte-rendu { grid-template-columns: minmax(0, 1fr); } }
 .compte-rendu p { margin: 0; }
 .plus-tard { margin-right: auto; font-size: 0.8rem; color: var(--texte-secondaire); }
 </style>

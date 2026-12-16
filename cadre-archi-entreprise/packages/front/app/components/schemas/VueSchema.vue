@@ -186,7 +186,8 @@ defineExpose({ svg: computed(() => toile.value?.svg ?? null) })
 .vue-schema.plein-ecran { flex: 1; min-height: 0; grid-template-rows: auto 1fr; }
 .vue-schema.plein-ecran .zone { display: flex; flex-direction: column; min-height: 0; }
 .vue-schema.plein-ecran .defile { flex: 1; max-height: none; min-height: 0; }
-.vue-schema { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); overflow: hidden; }
+.vue-schema { display: grid; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); overflow: hidden; }
+@media (max-width: 56.25rem) { .vue-schema { grid-template-columns: minmax(0, 1fr); } }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--bordure); }
 .espace { flex: 1; }
 .etiq { color: var(--texte-secondaire); font-size: 0.875rem; }

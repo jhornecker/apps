@@ -356,11 +356,13 @@ defineExpose({ enregistrer, annuler, nbModifiees, modifieesNoms, nbValidees, enC
 
 <style scoped>
 .aide { margin: 0 0 1.25rem; color: var(--texte-secondaire); }
-.assistant { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; margin: 0 0 2rem; padding: 1.25rem 1.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+.assistant { display: grid; gap: 0.9rem; margin: 0 0 2rem; padding: 1.25rem 1.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+@media (max-width: 56.25rem) { .assistant { grid-template-columns: minmax(0, 1fr); } }
 .assistant h3 { margin: 0; font-size: 1rem; }
 .assistant .aide { margin: 0; }
 .assistant .ligne { align-items: end; margin: 0; }
-.assistant .ligne > label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-size: 0.8125rem; font-weight: 600; color: var(--texte-secondaire); }
+.assistant .ligne > label { display: grid; gap: 0.3rem; font-size: 0.8125rem; font-weight: 600; color: var(--texte-secondaire); }
+@media (max-width: 56.25rem) { .assistant .ligne > label { grid-template-columns: minmax(0, 1fr); } }
 .proposer { justify-self: start; }
 .champ { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.65rem; min-width: 16rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 .barre-assistant { margin: 0 0 1rem; }
@@ -374,7 +376,8 @@ defineExpose({ enregistrer, annuler, nbModifiees, modifieesNoms, nbValidees, enC
 .accordeon .question { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; align-items: start; }
 .accordeon .champ-multi { min-height: 3.2rem; resize: vertical; overflow: auto; }
 .modifie { margin-left: 0.4rem; font-size: 0.72rem; font-weight: 600; color: var(--statut-attente, #9a6700); }
-.questions { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); }
+.questions { margin: 0; padding: 0; list-style: none; display: grid; }
+@media (max-width: 56.25rem) { .questions { grid-template-columns: minmax(0, 1fr); } }
 .question { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--bordure); }
 .question--entete { border-top: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .question-titre { font-size: 0.92rem; font-weight: 600; }

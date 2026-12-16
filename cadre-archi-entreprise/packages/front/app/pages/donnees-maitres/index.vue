@@ -168,7 +168,8 @@ const cree = (id: string): void => {
 </template>
 
 <style scoped>
-.donnees { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.donnees { display: grid; gap: 0.9rem; }
+@media (max-width: 56.25rem) { .donnees { grid-template-columns: minmax(0, 1fr); } }
 .sous-titre, .pied { margin: 0; color: var(--texte-secondaire); }
 .barre { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .barre input { width: 18rem; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); font: inherit; }

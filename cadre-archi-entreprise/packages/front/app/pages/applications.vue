@@ -40,7 +40,8 @@ const vues = computed(() => [{ cle: 'liste', libelle: t('notation.carte.vue_list
 </template>
 
 <style scoped>
-.applications { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.applications { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .applications { grid-template-columns: minmax(0, 1fr); } }
 .liste { display: grid; gap: 1rem; justify-items: start; min-width: 0; }
 .liste > :not(:first-child) { justify-self: stretch; }
 .note-adr { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.875rem; }

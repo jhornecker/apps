@@ -84,7 +84,8 @@ const valeur = computed(() => (niveau.value === null || niveau.value.valeur === 
 
 <style scoped>
 .scorecard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-.tuile { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 0.25rem; align-content: start; text-align: left; font: inherit; color: var(--texte); padding: 0.85rem 1.15rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); cursor: pointer; transition: border-color var(--duree-effet) ease; }
+.tuile { display: grid; min-width: 0; gap: 0.25rem; align-content: start; text-align: left; font: inherit; color: var(--texte); padding: 0.85rem 1.15rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); cursor: pointer; transition: border-color var(--duree-effet) ease; }
+@media (max-width: 56.25rem) { .tuile { grid-template-columns: minmax(0, 1fr); } }
 .tuile:hover { border-color: var(--couleur-accent); }
 .tuile:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .tuile--alerte { border-color: var(--statut-attente); }

@@ -63,7 +63,8 @@ const aArbitrer = computed(() => props.alertes.find(arbitrable))
 </template>
 
 <style scoped>
-.alertes { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.alertes { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .alertes { grid-template-columns: minmax(0, 1fr); } }
 .alerte { display: block; padding: 0.6rem 0.75rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--alerte-couleur); background: color-mix(in srgb, var(--alerte-couleur) 12%, var(--surface)); }
 .alerte--rouge { --alerte-couleur: var(--statut-ecart); }
 .alerte--orange { --alerte-couleur: var(--statut-attente); }

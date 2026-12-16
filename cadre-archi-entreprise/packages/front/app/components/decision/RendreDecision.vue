@@ -324,24 +324,28 @@ const retirerSeance = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.bandeau { padding: 0.9rem 1.1rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-attente) 7%, var(--surface)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+.bandeau { padding: 0.9rem 1.1rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-attente) 7%, var(--surface)); display: grid; gap: 0.7rem; }
+@media (max-width: 56.25rem) { .bandeau { grid-template-columns: minmax(0, 1fr); } }
 .entete { display: flex; gap: 0.8rem; align-items: baseline; flex-wrap: wrap; }
 h2 { margin: 0; font-size: 1rem; }
 h3 { margin: 0.3rem 0 0; font-size: 0.9375rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; }
 .deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 0.8rem; align-items: start; }
 .champ { display: block; width: 100%; padding: 0.4rem 0.6rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; color: var(--texte); }
-.cs { padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+.cs { padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); display: grid; gap: 0.35rem; }
+@media (max-width: 56.25rem) { .cs { grid-template-columns: minmax(0, 1fr); } }
 .t { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; color: var(--texte-secondaire); }
 .coche { display: flex; gap: 0.4rem; align-items: center; }
 .ia { color: var(--statut-nuance); }
-.actions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+.actions { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .actions { grid-template-columns: minmax(0, 1fr); } }
 .actions li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.6rem; align-items: baseline; padding: 0.2rem 0; border-bottom: 1px dashed var(--bordure); }
 .actions li.ia .qui { color: var(--statut-nuance); }
 .qui, .quand { white-space: nowrap; font-size: 0.875rem; }
 .ajout { display: flex; gap: 0.4rem; }
 .alerte { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
-.auto-adr { margin: 0; padding-left: 1.1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+.auto-adr { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+@media (max-width: 56.25rem) { .auto-adr { grid-template-columns: minmax(0, 1fr); } }
 .issues { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .issues .choisie { border: 2px solid var(--texte); font-weight: 600; }
 .pied { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; }

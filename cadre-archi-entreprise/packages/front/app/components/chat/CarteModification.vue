@@ -134,7 +134,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.modification { margin-top: 0.55rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; min-width: 0; }
+.modification { margin-top: 0.55rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; gap: 0.55rem; min-width: 0; }
+@media (max-width: 56.25rem) { .modification { grid-template-columns: minmax(0, 1fr); } }
 .modification.ok { border-color: color-mix(in srgb, var(--statut-conforme) 55%, var(--bordure)); }
 .modification.echec { border-color: color-mix(in srgb, var(--statut-ecart) 50%, var(--bordure)); }
 .modification.annulee, .modification.remplacee, .modification.expiree { opacity: 0.7; }

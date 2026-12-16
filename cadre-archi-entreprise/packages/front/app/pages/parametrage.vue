@@ -96,7 +96,8 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
 </template>
 
 <style scoped>
-.parametrage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-width: 52rem; }
+.parametrage { display: grid; gap: 1.25rem; max-width: 52rem; }
+@media (max-width: 56.25rem) { .parametrage { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .themes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1.25rem; }
 </style>

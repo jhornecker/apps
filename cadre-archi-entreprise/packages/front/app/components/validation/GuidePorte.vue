@@ -87,7 +87,8 @@ const aller = (n: number): void => {
 .panneau h3 { margin: 0 0 0.4rem; font-size: 1rem; }
 .panneau p { margin: 0.2rem 0; }
 .note { color: var(--texte-secondaire); font-size: 0.85rem; }
-.etapes { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+.etapes { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+@media (max-width: 56.25rem) { .etapes { grid-template-columns: minmax(0, 1fr); } }
 .etapes li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.3rem 0.5rem; border-radius: var(--rayon-petit); }
 .num { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--bordure); font-weight: 700; font-size: 0.85rem; }
 .etape--faite .num { border-color: var(--statut-conforme); color: var(--statut-conforme); }

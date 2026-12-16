@@ -131,6 +131,7 @@ const ACCEPTEES = ['pptx', 'docx', 'pdf', 'md', 'xlsx', 'csv', 'txt'] as const
 .retirer:hover { color: var(--statut-ecart, var(--couleur-accent)); }
 .danger { background: var(--statut-ecart); color: var(--couleur-sur-statut); }
 .cible { font-weight: 600; }
-.zone { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.zone { flex: 1 1 100%; display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .zone { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0; font-size: 0.75rem; color: var(--texte-secondaire); }
 </style>

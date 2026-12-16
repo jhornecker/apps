@@ -124,7 +124,8 @@ const parTrimestre = computed(() => (donnees.value?.tableauTrimestres.total.trim
 </template>
 
 <style scoped>
-.vue-budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.vue-budget { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .vue-budget { grid-template-columns: minmax(0, 1fr); } }
 .lecture { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .lecture b { color: var(--texte); }
 </style>

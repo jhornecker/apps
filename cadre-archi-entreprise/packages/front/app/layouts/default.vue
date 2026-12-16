@@ -177,7 +177,8 @@ watch(() => route.path, () => {
 /* Menu non épinglé : la colonne se réduit à la barre d'icônes ; le panneau de chat (calé sur --menu-largeur) suit. */
 .coque.rail { --menu-largeur: var(--menu-largeur-rail); }
 /* Plein écran : une seule colonne, le panneau de chat n'est plus décalé par le menu. */
-.coque.plein { grid-template-columns: minmax(0, 1fr); --menu-largeur: 0px; }
+.coque.plein { --menu-largeur: 0px; }
+@media (max-width: 56.25rem) { .coque.plein { grid-template-columns: minmax(0, 1fr); } }
 /* Panneau de l'assistant ouvert : troisième colonne à droite (maquette : 38 rem, bornée à 40 % de la fenêtre). */
 .coque { --chat-largeur: min(38rem, 40vw); }
 .coque.chat-ouvert { grid-template-columns: var(--menu-largeur) minmax(0, 1fr) var(--chat-largeur); }
@@ -198,7 +199,8 @@ watch(() => route.path, () => {
 /* Largeur étroite : le menu est un tiroir qui glisse depuis la gauche (bouton burger de la barre haute) ; il ne pousse plus le contenu. */
 .voile { position: fixed; inset: 0; z-index: 29; padding: 0; border: 0; background: color-mix(in srgb, var(--texte) 35%, transparent); cursor: pointer; }
 @media (max-width: 900px) {
-  .coque, .coque.chat-ouvert, .coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr); }
+  .coque, .coque.chat-ouvert, .coque.plein.chat-ouvert { }
+@media (max-width: 56.25rem) { .coque, .coque.chat-ouvert, .coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr); } }
   .cote {
     position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(20rem, 88vw); height: 100dvh; overflow-y: auto;
     transform: translateX(-100%); visibility: hidden; transition: transform 180ms ease-out, visibility 0s linear 180ms;

@@ -206,7 +206,8 @@ const touche = (e: KeyboardEvent, id: string): void => {
 </template>
 
 <style scoped>
-.arbre { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
+.arbre { display: grid; gap: 0.5rem; min-width: 0; }
+@media (max-width: 56.25rem) { .arbre { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
 .lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

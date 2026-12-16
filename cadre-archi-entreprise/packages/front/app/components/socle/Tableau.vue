@@ -47,6 +47,8 @@ const props = withDefaults(defineProps<{
    * colonne reste figée et un bouton « Colonnes » choisit les colonnes secondaires. Par défaut : les tableaux dont les lignes s'ouvrent (`ouvrable`), hors grilles de saisie.
    */
   cartes?: boolean
+  /** Cartes (téléphone) : clé de la colonne dont les valeurs deviennent des filtres rapides en un geste (ex. le statut). Sans effet au-delà de 40 rem. */
+  puces?: string
   /** Classe ajoutée à une ligne (ligne de total, ligne secondaire…). */
   classeLigne?: (ligne: Ligne) => string | undefined
   /** Cellule qui s'étend sur les suivantes (`colspan`) : nombre de colonnes couvertes par la cellule de cette colonne, 1 par défaut. */
@@ -75,6 +77,27 @@ const classeColonne = (c: Colonne, i: number): Record<string, boolean> => ({
   secondaire: c.secondaire === true,
   affichee: c.secondaire === true && montrees.value.includes(c.cle),
 })
+const puceChoisie = ref('')
+const valeurPuce = (l: Ligne): string => {
+  const c = props.colonnes.find((x) => x.cle === props.puces)
+  return c === undefined ? '' : String(c.texte ? c.texte(l) : (l[c.cle] ?? ''))
+}
+const optionsPuces = computed(() => {
+  if (props.puces === undefined) return []
+  const n = new Map<string, number>()
+  for (const l of props.lignes) {
+    const v = valeurPuce(l)
+    if (v !== '') n.set(v, (n.get(v) ?? 0) + 1)
+  }
+  return [...n.entries()].map(([valeur, nombre]) => ({ valeur, nombre }))
+})
+const parPuce = (lignes: readonly Ligne[]): readonly Ligne[] => (puceChoisie.value === '' ? lignes : lignes.filter((l) => valeurPuce(l) === puceChoisie.value))
+const deplies = ref<readonly string[]>([])
+const cleDe = (l: Ligne, i: number): string => String(l[props.cleLigne] ?? i)
+const basculerDeplie = (cle: string): void => {
+  deplies.value = deplies.value.includes(cle) ? deplies.value.filter((x) => x !== cle) : [...deplies.value, cle]
+}
+const aDuMasque = computed(() => enCartes.value && props.colonnes.some((c, i) => roleCarte(c, i) === 'masque'))
 const triables = computed(() => props.colonnes.filter((c) => c.tri !== false))
 
 const interne = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
@@ -88,10 +111,10 @@ const preparees = computed(() =>
   props.lignes.map((l) => ({ ...Object.fromEntries(props.colonnes.map((c) => [c.cle, c.texte ? c.texte(l) : l[c.cle]])), [LIGNE]: l })),
 )
 const affichees = computed(() => {
-  if (externe.value) return props.lignes
+  if (externe.value) return parPuce(props.lignes)
   const filtrees = filtrerLignes(preparees.value, filtre.value, clesFiltre.value)
   const triees = tri.value ? trierLignes(filtrees, tri.value.cle, tri.value.sens) : filtrees
-  return triees.map((p) => p[LIGNE] as Ligne)
+  return parPuce(triees.map((p) => p[LIGNE] as Ligne))
 })
 watch(affichees, (l) => emit('affichees', l), { immediate: true })
 /** Un clic ou une touche sur un lien, un bouton ou un champ de la ligne reste à cet élément : la ligne ne s'ouvre pas en plus. */
@@ -174,6 +197,33 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
       >
         {{ tri.sens === 'asc' ? '↑' : '↓' }}
       </button>
+      <div
+        v-if="optionsPuces.length > 0"
+        class="puces-cartes"
+        role="group"
+        :aria-label="t('socle.tableau.filtres_rapides')"
+      >
+        <button
+          type="button"
+          class="puce"
+          :class="{ actif: puceChoisie === '' }"
+          :aria-pressed="puceChoisie === ''"
+          @click="puceChoisie = ''"
+        >
+          {{ t('socle.tableau.tous') }}
+        </button>
+        <button
+          v-for="o in optionsPuces"
+          :key="o.valeur"
+          type="button"
+          class="puce"
+          :class="{ actif: puceChoisie === o.valeur }"
+          :aria-pressed="puceChoisie === o.valeur"
+          @click="puceChoisie = puceChoisie === o.valeur ? '' : o.valeur"
+        >
+          {{ o.valeur }} ({{ o.nombre }})
+        </button>
+      </div>
       <details
         v-if="secondaires.length > 0"
         class="choix-colonnes"
@@ -261,7 +311,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           v-for="(l, i) in affichees"
           :key="String(l[cleLigne] ?? i)"
           class="ligne"
-          :class="classeLigne?.(l)"
+          :class="[classeLigne?.(l), { deplie: deplies.includes(cleDe(l, i)) }]"
           :tabindex="ouvrable ? 0 : undefined"
           @click="ouvrirLigne($event, l)"
           @keydown.enter="ouvrirLigne($event, l)"
@@ -276,13 +326,22 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
             :data-libelle="c.libelle"
             :class="{ ...classeColonne(c, indice), droite: c.aligne === 'droite' && colspan === 1 }"
           >
-            <slot
+            <span class="texte-carte"><slot
               :name="`cell-${c.cle}`"
               :ligne="l"
               :valeur="l[c.cle]"
             >
               {{ l[c.cle] }}
-            </slot>
+            </slot></span>
+            <button
+              v-if="aDuMasque && roleCarte(c, indice) === 'titre'"
+              type="button"
+              class="voir-reste"
+              :aria-expanded="deplies.includes(cleDe(l, i))"
+              @click.stop="basculerDeplie(cleDe(l, i))"
+            >
+              {{ deplies.includes(cleDe(l, i)) ? t('socle.tableau.reduire') : t('socle.tableau.voir_reste') }}
+            </button>
           </component>
         </tr>
       </component>
@@ -418,6 +477,8 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
 
 /* Listes d'objets (design system mobile). Outils des cartes : tri et colonnes, visibles seulement quand ils servent. */
 .outils-cartes { display: none; }
+.voir-reste { display: none; }
+.texte-carte { display: contents; }
 @media (max-width: 40rem) {
   .tableau.en-cartes .outils-cartes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 0.75rem; }
   .tableau.en-cartes .choix-colonnes { display: none; }
@@ -438,6 +499,17 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
   .tableau.en-cartes .carte-info { font-size: 0.8125rem; }
   .tableau.en-cartes .carte-info::before { content: attr(data-libelle) ' : '; color: var(--texte-secondaire); }
   .tableau.en-cartes .carte-masque { display: none; }
+  /* Cartes compactes : titre et pastilles coupés sur une ou deux lignes ; « Voir le reste… » déplie la carte. */
+  .tableau.en-cartes .carte-titre > .texte-carte { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tableau.en-cartes .carte-info { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tableau.en-cartes .ligne.deplie .carte-titre > .texte-carte { display: block; overflow: visible; }
+  .tableau.en-cartes .ligne.deplie .carte-info { white-space: normal; }
+  .tableau.en-cartes .ligne.deplie .carte-masque { display: block; flex: 1 1 100%; font-size: 0.8125rem; }
+  .tableau.en-cartes .ligne.deplie .carte-masque::before { content: attr(data-libelle) ' : '; color: var(--texte-secondaire); }
+  .tableau.en-cartes .voir-reste { display: block; margin-top: 0.25rem; padding: 0; font: inherit; font-size: 0.8125rem; font-weight: 400; color: var(--couleur-accent); background: none; border: 0; cursor: pointer; }
+  .puces-cartes { display: flex; flex: 1 1 100%; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.25rem; }
+  .puce { flex: none; padding: 0.35rem 0.8rem; font: inherit; font-size: 0.8125rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .puce.actif { color: var(--couleur-sur-accent); background: var(--couleur-accent); border-color: var(--couleur-accent); }
   .tableau.en-cartes .ligne :deep(.crayon) { display: none; }
   /* Tout par la fiche sur téléphone : le menu de statut devient une simple pastille, le toucher ouvre la fiche. */
   .tableau.en-cartes .ligne :deep(.declencheur) { pointer-events: none; cursor: default; }
@@ -447,7 +519,7 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
 @media (min-width: 40.01rem) and (max-width: 70rem) {
   .tableau.en-cartes .secondaire:not(.affichee) { display: none; }
   .tableau.en-cartes .outils-cartes { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
-  .tableau.en-cartes .tri-cartes, .tableau.en-cartes .sens-cartes { display: none; }
+  .tableau.en-cartes .tri-cartes, .tableau.en-cartes .sens-cartes, .tableau.en-cartes .puces-cartes { display: none; }
   .tableau.en-cartes tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--texte) 30%, transparent); }
   .tableau.en-cartes thead th:first-child { background: var(--tableau-entete); }
   .tableau.en-cartes .ligne:nth-child(even) > :first-child { background: var(--tableau-zebre); }

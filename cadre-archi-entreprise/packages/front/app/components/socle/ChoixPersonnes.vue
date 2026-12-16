@@ -113,7 +113,8 @@ const surSortie = (e: FocusEvent): void => {
 </template>
 
 <style scoped>
-.choix-personnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
+.choix-personnes { display: grid; gap: 0.4rem; min-width: 0; }
+@media (max-width: 56.25rem) { .choix-personnes { grid-template-columns: minmax(0, 1fr); } }
 .elements { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0; padding: 0; }
 .element { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.3rem 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface-douce); }
 .retirer { border: 0; background: none; color: var(--texte-secondaire); font: inherit; font-size: 1.1rem; line-height: 1; padding: 0.1rem 0.35rem; cursor: pointer; }

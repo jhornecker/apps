@@ -274,7 +274,8 @@ watch(() => route.query, () => {
 .presentation { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; min-width: 0; }
 .a-droite { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .etiquette, .meme { color: var(--texte-secondaire); font-size: 0.85rem; }
-.campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.campagne { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .campagne { grid-template-columns: minmax(0, 1fr); } }
 /* Repère de hauteur nulle (le trou de la grille est repris par la marge) : il se colle en haut dès que le gros bandeau est passé, la fine ligne flotte dessous. */
 .repere-leger { position: sticky; top: 0; z-index: 6; height: 0; margin-bottom: -1rem; }
 .bandeau-leger { height: 2rem; overflow: hidden; background: var(--surface); border-radius: var(--rayon); box-shadow: 0 0.3rem 0.4rem -0.3rem rgb(0 0 0 / 0.18); }

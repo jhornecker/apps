@@ -95,7 +95,8 @@ const origines = computed(() => parametrage.value.origines)
 
 <style scoped>
 .filtres { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.5rem; }
-.filtres label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; font-size: 0.85rem; color: var(--texte-secondaire); }
+.filtres label { display: grid; gap: 0.15rem; font-size: 0.85rem; color: var(--texte-secondaire); }
+@media (max-width: 56.25rem) { .filtres label { grid-template-columns: minmax(0, 1fr); } }
 select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .liste { list-style: none; margin: 0; padding: 0; }
 .compte { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }

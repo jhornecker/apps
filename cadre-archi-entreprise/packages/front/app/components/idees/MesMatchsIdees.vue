@@ -86,7 +86,8 @@ const retirer = async (m: MatchIdee): Promise<void> => {
 </template>
 
 <style scoped>
-.matchs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.matchs { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 56.25rem) { .matchs { grid-template-columns: minmax(0, 1fr); } }
 .match { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .texte { flex: 1; min-width: 0; }
 .titre { font-weight: 600; color: var(--texte); text-decoration: none; }

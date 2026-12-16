@@ -195,7 +195,8 @@ const acter = async (): Promise<void> => {
 .calc { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0; padding: 0.8rem 1rem; border-radius: var(--rayon); background: var(--surface-douce); font-variant-numeric: tabular-nums; }
 .calc dt, .calc dd { margin: 0; }
 .calc dd { text-align: right; }
-.differentiel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.differentiel { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .differentiel { grid-template-columns: minmax(0, 1fr); } }
 .depuis { margin: 0; font-weight: 600; }
 .ecart--plus { color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
 .ecart--moins { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }

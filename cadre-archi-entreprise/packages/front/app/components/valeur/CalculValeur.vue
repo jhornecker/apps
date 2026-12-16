@@ -108,10 +108,12 @@ const notes = computed(() => (props.apercu.niveau.comptees === props.apercu.nive
 .calcul { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.8rem; margin: 0; font-size: 0.9rem; }
 dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fort { font-weight: 700; }
-.lignes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.lignes { list-style: none; margin: 0; padding: 0; display: grid; }
+@media (max-width: 56.25rem) { .lignes { grid-template-columns: minmax(0, 1fr); } }
 .lignes li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.7rem 0; border-top: 1px solid var(--bordure); }
 .lignes li:first-child { border-top: 0; padding-top: 0; }
-.libelle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+.libelle { display: grid; gap: 0.1rem; }
+@media (max-width: 56.25rem) { .libelle { grid-template-columns: minmax(0, 1fr); } }
 .libelle b { font-size: 0.95rem; }
 .libelle small { color: var(--texte-secondaire); font-size: 0.78rem; }
 .chiffre { display: grid; justify-items: end; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

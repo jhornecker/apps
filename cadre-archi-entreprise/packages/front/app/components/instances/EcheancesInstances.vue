@@ -72,7 +72,8 @@ const enTete = (typeInstance: string, portefeuille: string | null): string => (p
 
 <style scoped>
 .periode { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--texte-secondaire); }
-.echeances { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.echeances { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .echeances { grid-template-columns: minmax(0, 1fr); } }
 .echeance { display: grid; gap: 0.2rem; justify-items: start; min-width: 0; padding: 0.5rem 0.65rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--trait-type, var(--bordure-forte)); background: var(--calendrier-seance-fond); overflow-wrap: anywhere; }
 .echeance.type-comite_portefeuille { --trait-type: var(--calendrier-comite-portefeuille); }
 .echeance.type-comite_dsi { --trait-type: var(--calendrier-comite-dsi); }
@@ -82,5 +83,6 @@ const enTete = (typeInstance: string, portefeuille: string | null): string => (p
 .date { font-size: 0.8125rem; font-weight: 700; }
 .date::first-letter { text-transform: uppercase; }
 .meta { font-size: 0.75rem; color: var(--texte-secondaire); }
-.decisions { list-style: none; margin: 0.15rem 0 0; padding: 0 0 0 0.75rem; border-left: 1px solid var(--bordure); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.8125rem; }
+.decisions { list-style: none; margin: 0.15rem 0 0; padding: 0 0 0 0.75rem; border-left: 1px solid var(--bordure); display: grid; gap: 0.2rem; font-size: 0.8125rem; }
+@media (max-width: 56.25rem) { .decisions { grid-template-columns: minmax(0, 1fr); } }
 </style>

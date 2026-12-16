@@ -103,7 +103,8 @@ const retirer = async (tec: TechnologieUtilisee): Promise<void> => {
 </template>
 
 <style scoped>
-.technos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+.technos { display: grid; gap: 0.45rem; }
+@media (max-width: 56.25rem) { .technos { grid-template-columns: minmax(0, 1fr); } }
 .puces { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0; padding: 0; list-style: none; }
 .techno { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.18rem 0.3rem 0.18rem 0.65rem; font-size: 0.82rem; border: 1px solid var(--bordure-forte); border-radius: 99px; background: var(--surface); }
 .techno small { color: var(--texte-secondaire); }

@@ -291,7 +291,8 @@ const CRAYON = '✎'
 </template>
 
 <style scoped>
-.onglet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.onglet { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .onglet { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0; color: var(--texte-secondaire); }
 .bilan { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); }
 .deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.25rem; align-items: start; }

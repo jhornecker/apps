@@ -78,7 +78,8 @@ watch(() => [props.exercice, props.version], () => void lire())
 </template>
 
 <style scoped>
-.suivi-consomme { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.suivi-consomme { display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .suivi-consomme { grid-template-columns: minmax(0, 1fr); } }
 h4 { margin: 0; font-size: 0.95rem; }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 .suivi-consomme :deep(tr.alerte td) { color: var(--graphe-alerte); font-weight: 600; }

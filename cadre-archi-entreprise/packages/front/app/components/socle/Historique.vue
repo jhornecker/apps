@@ -106,13 +106,16 @@ const quand = (instant: string): string => d(new Date(instant), 'heure')
 </template>
 
 <style scoped>
-.versions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
-.versions > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; padding: 0.75rem 0; border-bottom: 1px solid var(--bordure); }
+.versions { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
+@media (max-width: 56.25rem) { .versions { grid-template-columns: minmax(0, 1fr); } }
+.versions > li { display: grid; gap: 0.4rem; padding: 0.75rem 0; border-bottom: 1px solid var(--bordure); }
+@media (max-width: 56.25rem) { .versions > li { grid-template-columns: minmax(0, 1fr); } }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .quand { font-weight: 600; }
 .canal { font-size: 0.8125rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--couleur-accent) 45%, var(--bordure)); background: var(--surface-douce); }
 .source { color: var(--texte-secondaire); font-size: 0.875rem; }
-.changements { list-style: none; margin: 0; padding: 0 0 0 0.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.changements { list-style: none; margin: 0; padding: 0 0 0 0.5rem; display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .changements { grid-template-columns: minmax(0, 1fr); } }
 .changements li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
 .champ { color: var(--texte-secondaire); }
 .avant { text-decoration: line-through; color: var(--texte-secondaire); }

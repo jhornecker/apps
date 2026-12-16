@@ -126,7 +126,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.alertes, .infos, .bilan { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-size: 0.8rem; }
+.alertes, .infos, .bilan { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; font-size: 0.8rem; }
+@media (max-width: 56.25rem) { .alertes, .infos, .bilan { grid-template-columns: minmax(0, 1fr); } }
 .alertes li { padding: 0.3rem 0.55rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); }
 .infos li { color: var(--texte-secondaire); }
 .infos li.prealable { color: var(--texte); }

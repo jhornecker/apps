@@ -169,10 +169,12 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
 </template>
 
 <style scoped>
-.arbre { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.arbre { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .arbre { grid-template-columns: minmax(0, 1fr); } }
 .strat { background: var(--surface); border: 1px solid var(--bordure); border-left: 6px solid var(--couleur-accent); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.7rem; padding: 0.9rem 1.1rem; background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); }
-.ops { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; padding: 0.9rem 1rem 1rem; background: var(--surface-douce); }
+.ops { display: grid; gap: 0.8rem; padding: 0.9rem 1rem 1rem; background: var(--surface-douce); }
+@media (max-width: 56.25rem) { .ops { grid-template-columns: minmax(0, 1fr); } }
 .titre-strat { margin: 0; font-size: 1.1rem; }
 .espace { flex: 1; }
 .muted { color: var(--texte-secondaire); font-size: 0.85rem; }

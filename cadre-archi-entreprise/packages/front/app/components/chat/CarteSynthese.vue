@@ -192,7 +192,8 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
 </template>
 
 <style scoped>
-.synthese { margin-top: 0.6rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; min-width: 0; }
+.synthese { margin-top: 0.6rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; gap: 0.6rem; min-width: 0; }
+@media (max-width: 56.25rem) { .synthese { grid-template-columns: minmax(0, 1fr); } }
 .synthese.executee { border-color: color-mix(in srgb, var(--statut-conforme) 50%, var(--bordure)); }
 .synthese.echec { border-color: color-mix(in srgb, var(--statut-ecart) 50%, var(--bordure)); }
 .synthese.annulee, .synthese.remplacee, .synthese.expiree { opacity: 0.7; }
@@ -203,7 +204,8 @@ h3 { margin: 0; font-size: 0.95rem; }
 .echec .etat { border-color: var(--statut-ecart); }
 .aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .alerte { margin: 0; padding: 0.4rem 0.6rem; border-radius: var(--rayon-petit); font-size: 0.8125rem; background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); }
-.objet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--bordure); min-width: 0; }
+.objet { display: grid; gap: 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--bordure); min-width: 0; }
+@media (max-width: 56.25rem) { .objet { grid-template-columns: minmax(0, 1fr); } }
 h4 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; font-size: 0.9rem; }
 .type { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
 .titre-objet { overflow-wrap: anywhere; }
@@ -212,7 +214,8 @@ h4 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4r
 .champs dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .vide { color: var(--texte-secondaire); font-style: italic; }
 .sous-titre { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 600; color: var(--texte-secondaire); }
-.liens, .defauts, .avertissements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.8125rem; }
+.liens, .defauts, .avertissements { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.8125rem; }
+@media (max-width: 56.25rem) { .liens, .defauts, .avertissements { grid-template-columns: minmax(0, 1fr); } }
 .lien-type { color: var(--texte-secondaire); margin-right: 0.4rem; }
 .avertissements li { padding: 0.25rem 0.5rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-attente) 45%, var(--bordure)); }
 .echec-bloc, .echec { padding: 0.5rem 0.7rem; border-radius: var(--rayon-petit); font-size: 0.875rem; background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-ecart) 45%, var(--bordure)); }

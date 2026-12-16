@@ -151,7 +151,8 @@ const revenir = async (): Promise<void> => {
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 .prov { padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.75rem; background: var(--provenance-importe-fond); color: var(--provenance-importe-texte); }
 .champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
-label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 label.case { display: flex; gap: 0.4rem; align-items: center; font-weight: 400; }
 label.motif { grid-column: 1 / -1; }
 small { font-weight: 400; color: var(--texte-secondaire); }

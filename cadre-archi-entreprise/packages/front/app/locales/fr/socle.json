@@ -15,7 +15,11 @@
     "lignes": "{n} ligne | {n} lignes",
     "trier_par": "Trier par",
     "sens": "Inverser le sens du tri",
-    "colonnes": "Colonnes ({n} sur {total})"
+    "colonnes": "Colonnes ({n} sur {total})",
+    "filtres_rapides": "Filtres rapides",
+    "tous": "Tous",
+    "voir_reste": "Voir le reste…",
+    "reduire": "Réduire"
   },
   "session": {
     "compte": "Compte de {nom}",

@@ -443,8 +443,10 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
 </template>
 
 <style scoped>
-.budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-.tete { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.budget { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .budget { grid-template-columns: minmax(0, 1fr); } }
+.tete { display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .tete { grid-template-columns: minmax(0, 1fr); } }
 .ligne-titre { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; justify-content: flex-end; font-size: 0.85rem; color: var(--texte-secondaire); }
 h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
@@ -454,7 +456,8 @@ h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.7
 .sans-rangee :deep([role='tablist']) { display: none; }
 .autres { position: relative; }
 .autres summary { list-style: none; cursor: pointer; padding: 0.2rem 0.7rem; border: 1px solid var(--bordure); border-radius: 99px; background: var(--surface); }
-.autres[open] .contenu-autres { position: absolute; right: 0; top: calc(100% + 0.3rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; min-width: 14rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.4rem; z-index: 5; box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 0.12); }
+.autres[open] .contenu-autres { position: absolute; right: 0; top: calc(100% + 0.3rem); display: grid; gap: 0.25rem; min-width: 14rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.4rem; z-index: 5; box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 0.12); }
+@media (max-width: 56.25rem) { .autres[open] .contenu-autres { grid-template-columns: minmax(0, 1fr); } }
 .contenu-autres :deep(button) { width: 100%; text-align: left; }
 .separateur { width: 100%; margin: 0.2rem 0; border: 0; border-top: 1px solid var(--bordure); }
 .geste:disabled { color: var(--texte-secondaire); cursor: not-allowed; }
