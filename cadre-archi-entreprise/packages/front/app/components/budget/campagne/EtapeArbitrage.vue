@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { messageErreur } from '~/utils/erreurs'
 import ListeAffichages from '~/components/budget/ListeAffichages.vue'
 import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
 import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
@@ -31,7 +32,7 @@ import { criteresCampagneDeRequete, etapeDeVue, requeteDeCriteresCampagne, type 
  */
 const props = defineProps<{ exercice: string; resume: ResumeExerciceApi | undefined }>()
 const emit = defineEmits<{ modifie: [] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const route = useRoute()
 const { active } = useExtensions()
 const { libelle } = useParametrage()
@@ -61,13 +62,18 @@ onBeforeUnmount(() => window.removeEventListener('scroll', majDefile))
 /** Pastille « Exporter en slide » : même export que celui du récapitulatif (slide du budget de l'exercice), rien n'est calculé ici. */
 const apiRoadmap = useApiRoadmap()
 const exportEnCours = ref(false)
+const exportInfo = ref('')
+const exportErreur = ref('')
 const exporterSlide = async (): Promise<void> => {
   if (exportEnCours.value) return
   exportEnCours.value = true
+  exportInfo.value = ''
+  exportErreur.value = ''
   try {
     const f = await apiRoadmap.exporterSlideBudget({ exercice: props.exercice })
     declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
-  } catch { /* l'export échoue sans bloquer l'écran : le récapitulatif affiche le message détaillé */ } finally { exportEnCours.value = false }
+    exportInfo.value = t('budget.recap.export_fait', { nom: f.nom })
+  } catch (e) { exportErreur.value = messageErreur(e, t, te) } finally { exportEnCours.value = false }
 }
 /** La vue et la campagne se posent sur la ligne de la frise des étapes (page Budget) quand elle est là. */
 const cibleEtapes = ref(false)
@@ -265,6 +271,22 @@ watch(() => route.query, () => {
           mode="arbitrage"
           :libelle="libelle"
         />
+        <p
+          v-if="exportInfo !== ''"
+          class="export-message"
+          role="status"
+          data-testid="export-info"
+        >
+          {{ exportInfo }}
+        </p>
+        <p
+          v-if="exportErreur !== ''"
+          class="export-message export-erreur"
+          role="alert"
+          data-testid="export-erreur"
+        >
+          {{ exportErreur }}
+        </p>
         <EtapeArbitrer
           v-if="tableau"
           v-bind="{ grille: campagnes.grille.value, criteres, nom }"
@@ -325,6 +347,8 @@ watch(() => route.query, () => {
 </template>
 
 <style scoped>
+.export-message { margin: 0 0 0.5rem; font-size: 0.875rem; }
+.export-erreur { color: var(--ecart, #b42318); }
 .barre-arbitrage.dans-frise { flex-wrap: nowrap; gap: 0.4rem 1rem; }
 @media (max-width: 40rem) { .barre-arbitrage.dans-frise { flex-wrap: wrap; width: 100%; } .barre-arbitrage.dans-frise .a-droite { margin-left: 0; } }
 .barre-arbitrage { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
