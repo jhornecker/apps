@@ -137,7 +137,8 @@ const rattacher = async (): Promise<void> => {
 .carte { display: grid; gap: 0.75rem; }
 .geste { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
 .motif { display: grid; gap: 0.5rem; width: 100%; font-weight: 600; }
-.motif textarea { font: inherit; font-weight: 400; min-height: 4rem; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+.motif label { display: grid; gap: 0.35rem; }
+.motif textarea { width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; min-height: 4rem; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .actions { display: flex; gap: 0.5rem; }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 </style>
