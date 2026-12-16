@@ -129,6 +129,13 @@ const retirerSeance = async (): Promise<void> => {
       <h2>{{ t('geste_decision.rendre.titre') }}</h2>
       <span class="aide">{{ t('geste_decision.rendre.reserve') }}</span>
     </header>
+    <p
+      v-if="!peutRendre"
+      class="aide"
+      data-testid="rendre-refus"
+    >
+      {{ t('notation.geste.raison.role_rendre') }}
+    </p>
     <div
       class="issues"
       role="radiogroup"

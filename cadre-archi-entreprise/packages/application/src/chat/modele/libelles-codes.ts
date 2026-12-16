@@ -149,7 +149,7 @@ export const LIBELLES_STATUTS: Readonly<Record<string, Readonly<Record<string, s
   },
   "decision": {
     "brouillon": "Brouillon",
-    "soumise": "Soumise",
+    "soumise": "À trancher",
     "acceptee": "Acceptée",
     "rejetee": "Rejetée",
     "remplacee": "Remplacée",

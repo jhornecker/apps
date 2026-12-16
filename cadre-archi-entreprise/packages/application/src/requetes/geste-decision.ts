@@ -96,6 +96,8 @@ export const SeanceGesteVue = z.strictObject({
   revue: z.string(), titre: z.string(), statut: z.string(), date: z.string(), demarreeLe: z.string().nullable(), dureeMin: z.number(), animateur: PersonneDesignee.nullable(),
   points: z.array(PointSeanceVue), avancement: z.strictObject({ rendus: z.number(), total: z.number() }), dureePoints: z.number(), depassement: z.number().nullable(),
   peutDemarrer: z.boolean(), peutRendre: z.boolean(),
+  /** La date de la séance n'est pas arrivée : « Démarrer » est grisé, le serveur refuse (`seance_future`). */
+  aVenir: z.boolean(),
 })
 export type SeanceGesteVue = z.infer<typeof SeanceGesteVue>
 
@@ -165,7 +167,7 @@ const contexteDeCalcul = async (deps: DepsRoadmap) => {
 
 type Dependances = Pick<DepsRoadmap, 'identite'>
 const peutRendre = (decision: Decision, seance: Instance | null, deps: Dependances, estDecideur: boolean): GesteDecisionVue['peutRendre'] => {
-  if (decision.typeDecision === 'porte' || decision.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) return { permis: false, raison: 'porte', auNomDuDecideur: false }
+  // Une porte se rend comme les autres décisions (même règle : le décideur, ou l'animateur au nom du décideur en séance) ; seule la commande diffère (`rendreDecisionRevue`).
   if (decision.statut !== 'soumise') return { permis: false, raison: 'etat', auNomDuDecideur: false }
   if (estDecideur) return { permis: true, raison: null, auNomDuDecideur: false }
   const u = deps.identite.utilisateur()
@@ -368,6 +370,7 @@ export const lireSeanceGeste =
       points, avancement: { rendus: points.filter((p) => p.issue !== null).length, total: points.length }, dureePoints, depassement: dureePoints > s.dureeMin ? dureePoints - s.dureeMin : null,
       peutDemarrer: (s.statut === 'planifiee' || s.statut === 'ordre_du_jour_valide') && u?.roles.includes('architecte') === true,
       peutRendre: (s.statut === 'ordre_du_jour_valide' || s.statut === 'tenue') && (u?.roles.includes('decideur') === true || estAnim),
+      aVenir: compareDatesIso(s.date, deps.horloge.aujourdhui()) > 0,
     })
   }
 

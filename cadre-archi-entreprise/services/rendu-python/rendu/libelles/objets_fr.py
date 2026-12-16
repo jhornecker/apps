@@ -67,7 +67,7 @@ OBJET: dict[str, str] = {
     "sujet_decision": "Décision",
     "sujet_initiative": "Information",
     "decision_brouillon": "Brouillon",
-    "decision_soumise": "À décider",
+    "decision_soumise": "À trancher",
     "decision_acceptee": "Acceptée",
     "decision_rejetee": "Refusée",
     "decision_remplacee": "Remplacée",

@@ -288,12 +288,15 @@ h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
 .autres { margin: 0.6rem 0 0; }
 .defile { overflow-x: auto; }
-.cmp { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 46rem; }
+.cmp { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 46rem; table-layout: auto; }
 .cmp th, .cmp td { padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bordure); font-weight: 400; }
 .etiquette { width: 11rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .auj { width: 10rem; color: var(--texte-secondaire); }
+.o { min-width: 14rem; position: relative; }
+.cmp th.o { padding-right: 2.4rem; }
+.phrase-tete { flex: 1 1 6rem; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: manual; }
 .o.choisie { background: color-mix(in srgb, var(--statut-conforme) 9%, var(--surface)); }
-.croix { all: unset; cursor: pointer; margin-left: 0.4rem; padding: 0 0.35rem; color: var(--texte-secondaire); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font-size: 0.8125rem; }
+.croix { all: unset; position: absolute; top: 0.4rem; right: 0.5rem; cursor: pointer; padding: 0 0.35rem; color: var(--texte-secondaire); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font-size: 0.8125rem; }
 .croix:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .lien { all: unset; cursor: pointer; color: var(--couleur-accent); }
 .lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
@@ -301,7 +304,7 @@ h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .critere { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.4rem; flex-wrap: wrap; }
 .champ { padding: 0.3rem 0.6rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; color: var(--texte); }
 .reco-bouton { font: inherit; font-size: 0.8125rem; margin-left: 0.4rem; padding: 0 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
-.choix { all: unset; display: flex; gap: 0.5rem; align-items: flex-start; cursor: pointer; font-weight: 600; width: 100%; }
+.choix { all: unset; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; cursor: pointer; font-weight: 600; width: 100%; }
 .choix:disabled { cursor: default; }
 .choix:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .rond { flex: none; width: 0.9rem; height: 0.9rem; margin-top: 0.2rem; border: 2px solid var(--texte-secondaire); border-radius: 50%; }

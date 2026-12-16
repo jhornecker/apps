@@ -176,7 +176,7 @@
 | PATCH | `/decisions/committee/:decision/criteria` | commande | definirCriteresDecision | architecte |
 | PATCH | `/decisions/committee/:decision/document` | commande | definirDocumentDecision | architecte, porteur |
 | PATCH | `/decisions/committee/:decision/options` | commande | definirOptionsDecision | architecte, porteur |
-| POST | `/decisions/committee/:decision/render` | commande | rendreDecisionRevue | decideur |
+| POST | `/decisions/committee/:decision/render` | commande | rendreDecisionRevue | architecte, decideur |
 | POST | `/decisions/committee/:decision/reopen` | commande | rouvrirPorte | architecte, decideur |
 | POST | `/decisions/committee/:decision/reopen-decision` | commande | rouvrirDecision | architecte, decideur |
 | GET | `/decisions/committee/:decision/review` | lecture | lireDecisionRevue | architecte, decideur, porteur, lecteur, responsable_production |

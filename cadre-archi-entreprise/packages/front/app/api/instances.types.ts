@@ -136,7 +136,7 @@ export type PointSeanceApi = {
 }
 export type SeanceGesteApi = {
   revue: string; titre: string; statut: string; date: string; demarreeLe: string | null; dureeMin: number; animateur: unknown; points: PointSeanceApi[]
-  avancement: { rendus: number; total: number }; dureePoints: number; depassement: number | null; peutDemarrer: boolean; peutRendre: boolean
+  avancement: { rendus: number; total: number }; dureePoints: number; depassement: number | null; peutDemarrer: boolean; peutRendre: boolean; aVenir: boolean
 }
 export type EntreeRendreDecisionApi = {
   id: string; revue?: string; optionRetenue: string; motif?: string; retirees?: string[]
