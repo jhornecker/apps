@@ -121,12 +121,16 @@ const proposer = async (r: RevueApi, issue: IssueRevueApi | null, montant: numbe
 }
 /** « Demander une revue » : on fait d'abord confirmer (initiative, comité visé), puis la demande est créée. */
 const confirmationAvis = ref<RevueApi | null>(null)
-const demanderAvis = (r: RevueApi): void => { confirmationAvis.value = r }
+const seanceAvis = ref('')
+const demanderAvis = (r: RevueApi): void => {
+  confirmationAvis.value = r
+  seanceAvis.value = r.avisPrealable.seancesPossibles?.[0]?.id ?? ''
+}
 const confirmerAvis = async (): Promise<void> => {
   const r = confirmationAvis.value
   confirmationAvis.value = null
   if (r === null) return
-  if ((await ecrire(() => apiRevues.demanderAvisArchitecture({ id: props.id, revue: r.id }))) !== undefined) message.value = t('validation.action.avis_demande')
+  if ((await ecrire(() => apiRevues.demanderAvisArchitecture({ id: props.id, revue: r.id, ...(seanceAvis.value === '' ? {} : { seance: seanceAvis.value }) }))) !== undefined) message.value = t('validation.action.avis_demande')
 }
 /** Porte rouverte : la nouvelle décision est créée ; l'ancienne reste en vigueur jusqu'à son rendu. */
 const rouverte = async (nouvelle: string | undefined): Promise<void> => {
@@ -247,6 +251,30 @@ const seancesLiees = computed(() => {
       <p class="meta">
         {{ t('recueil.confirmer_avis.initiative', { id }) }}<br>
         {{ confirmationAvis.seance ? t('recueil.confirmer_avis.comite', { date: formaterDate(confirmationAvis.seance.date) }) : t('recueil.confirmer_avis.comite_aucun') }}
+      </p>
+      <label
+        v-if="(confirmationAvis.avisPrealable.seancesPossibles?.length ?? 0) > 0"
+        class="champ-seance"
+      >
+        {{ t('recueil.confirmer_avis.choisir_seance') }}
+        <select
+          v-model="seanceAvis"
+          data-testid="avis-seance"
+        >
+          <option
+            v-for="s in confirmationAvis.avisPrealable.seancesPossibles"
+            :key="s.id"
+            :value="s.id"
+          >
+            {{ formaterDate(s.date) }} · {{ s.id }}
+          </option>
+        </select>
+      </label>
+      <p
+        v-else
+        class="meta"
+      >
+        {{ t('recueil.confirmer_avis.aucune_seance_da') }}
       </p>
       <template #pied>
         <button
@@ -379,6 +407,7 @@ const seancesLiees = computed(() => {
 </template>
 
 <style scoped>
+.champ-seance { display: grid; gap: 0.25rem; margin-top: 0.5rem; }
 .validation { display: grid; gap: 1.25rem; }
 .bas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
 .liste { width: 100%; border-collapse: collapse; }

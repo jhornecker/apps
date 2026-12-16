@@ -1,5 +1,5 @@
 import {
-  CodeParametre, err, forcerAttendu as forcerAttenduDomaine, IniId, ok, personneDesignee, refusDeclaration, refusRevue, revueTranchee, RevueIniId, StatutAttendu,
+  CodeParametre, err, InstanceId, seanceConvient, forcerAttendu as forcerAttenduDomaine, IniId, ok, personneDesignee, refusDeclaration, refusRevue, revueTranchee, RevueIniId, StatutAttendu,
   type AttenduRevue, type Decision, type Result, type TypeInstance,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -20,7 +20,7 @@ export type EntreeRenseignerAttenduRevue = z.input<typeof EntreeRenseignerAttend
 export const EntreeForcerAttendu = z.strictObject({ id: IniId.optional(), revue: RevueIniId, code: CodeParametre, motif: Note })
 export type EntreeForcerAttendu = z.input<typeof EntreeForcerAttendu>
 /** `decideur` : une personne (annuaire ou texte libre), jamais un code d'instance (LLD § 8.8) ; absent : « décideur à désigner ». */
-export const EntreeDemanderAvisRevue = z.strictObject({ id: IniId.optional(), revue: RevueIniId, decideur: personneDesignee(200).optional() })
+export const EntreeDemanderAvisRevue = z.strictObject({ id: IniId.optional(), revue: RevueIniId, decideur: personneDesignee(200).optional(), seance: InstanceId.optional() })
 export type EntreeDemanderAvisRevue = z.input<typeof EntreeDemanderAvisRevue>
 
 const invalide = (e: z.ZodError): ErreurCommande => validation(e.issues[0]?.path.join('.') ?? '', e.issues[0]?.message ?? 'invalide')
@@ -104,7 +104,15 @@ export const demanderAvisArchitectureRevue =
         typeDecision: 'avis_architecture' as const, typeInstance, portefeuille: ini.portefeuille, statut: 'soumise' as const,
         liens: [{ type: 'avis_sur' as const, cible: ini.id, avis: null, revue: trouvee.valeur.id }],
       }
-      const inscription = await inscriptionProchaineSeance(deps, brouillon)
+      let inscription = await inscriptionProchaineSeance(deps, brouillon)
+      if (e.seance !== undefined) {
+        const lue = await deps.depot.lire(e.seance)
+        const choisie = lue.ok ? lue.valeur : undefined
+        if (choisie === undefined || choisie.type !== 'instance') return err(validation('seance', 'seance_inconnue'))
+        const ouverte = (choisie.statut === 'planifiee' || choisie.statut === 'ordre_du_jour_valide') && choisie.date >= aujourdhui
+        if (!ouverte || !seanceConvient(brouillon, choisie)) return err(validation('seance', 'seance_ne_convient_pas'))
+        inscription = [{ type: 'inscrit_a', cible: choisie.id, ordre: null, dureeMin: null, issue: null }]
+      }
       const idAvis = await prochainId(deps.depot, 'decision')
       const ecrit = await creerAvecId(
         deps, idAvis,
