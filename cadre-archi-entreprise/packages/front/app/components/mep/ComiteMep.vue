@@ -140,13 +140,6 @@ const apresDecision = async (): Promise<void> => {
       </template>
       <MessageErreur :message="erreur" />
       <p
-        v-if="!vue.gestes.decider"
-        class="aide"
-        data-testid="verdict-reserve"
-      >
-        {{ t('mep.comite.verdict_reserve') }}
-      </p>
-      <p
         v-if="lignes.length === 0"
         class="aide"
       >
