@@ -17,7 +17,7 @@
     "sans_echeance": "Planifiez la prochaine porte pour suivre l'avancement.",
     "echeance_depassee": "L'échéance est dépassée et les attendus ne sont pas tous fournis.",
     "alerte_rouge": "Une alerte rouge est ouverte sur le parcours.",
-    "retard": "Les attendus avancent moins vite que l'échéance ne l'exige.",
+    "seance_proche_dossier_incomplet": "Séance proche, dossier incomplet : les attendus avancent moins vite que l'échéance ne l'exige.",
     "alerte_orange": "Une alerte orange est ouverte sur le parcours.",
     "a_jour": "Les attendus sont à jour au regard de l'échéance."
   }

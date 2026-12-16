@@ -219,7 +219,9 @@ export const SortieSyntheseExercice = z.strictObject({
   exercice: z.strictObject({ id: ExerciceId, titre: z.string() }), unite: z.literal('EUR'),
   enveloppeGlobale: Montant, fraisStructure: z.number(), runExistant: z.number(), reliquatsEngages: z.number(), disponible: Montant, enveloppesPortefeuilles: Montant, reserveNonAffectee: Montant,
   arbitre: z.number(), engage: z.number(), projete: z.number(), etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']), etatLibelle: z.string(), resteAAffecter: Montant, depassement: z.number(), atterrissageAuDessus: z.number(),
-  sommeRestesPortefeuilles: Montant, portefeuillesEnDepassement: z.number().int(), definitions: z.record(z.string(), z.string()),
+  sommeRestesPortefeuilles: Montant, portefeuillesEnDepassement: z.number().int(),
+  initiatives: z.strictObject({ total: z.number().int(), retenues: z.number().int(), projetees: z.number().int(), reliquatsEngages: z.number().int(), comptees: z.number().int(), nonRetenues: z.number().int() }),
+  definitions: z.record(z.string(), z.string()),
 }) satisfies z.ZodType<SyntheseTotalExercice>
 export const SortieSyntheseCampagnePeriode = z.strictObject({
   synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice, entete: EnteteBudget,

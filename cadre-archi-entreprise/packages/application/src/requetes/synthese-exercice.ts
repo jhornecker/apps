@@ -23,6 +23,7 @@ export const DEFINITIONS_EXERCICE = {
   engage: "Montant des initiatives retenues (engagées).",
   projete: "Montant des initiatives projetées.",
   resteAAffecter: "Disponible − arbitré (0 si l'arbitré dépasse le disponible) : le reste de l'exercice entier.",
+  initiatives: "Initiatives de la campagne : `total` = toutes celles qui y figurent ; `retenues` = retenues à l'arbitrage ; `projetees` = projetées (pas encore retenues, comptées dans le projeté) ; `reliquatsEngages` = reliquats de l'exercice précédent ; `comptees` = retenues + projetées + reliquats (les initiatives que le bandeau compte « au budget ») ; `nonRetenues` = non retenues au sens du bandeau et de la Roadmap (sans budget comprises ; les projetées en font partie tant qu'elles ne sont pas retenues). Citez chaque chiffre avec son nom : ils ne s'additionnent pas entre eux.",
   sommeRestesPortefeuilles: "Somme des restes de chaque portefeuille (enveloppe − arbitré, 0 pour un portefeuille en dépassement) : une autre notion que le reste à affecter de l'exercice, qui part du disponible et compense les dépassements ; les deux ne s'égalent pas.",
 } as const
 
@@ -49,6 +50,8 @@ export type SyntheseTotalExercice = {
   readonly atterrissageAuDessus: number
   readonly sommeRestesPortefeuilles: number | null
   readonly portefeuillesEnDepassement: number
+  /** Les compteurs d'initiatives de la campagne, chacun nommé (rejeu du 16 décembre : « 14 initiatives, 9 retenues, 8 non retenues » ne se lisait pas ensemble). */
+  readonly initiatives: { readonly total: number; readonly retenues: number; readonly projetees: number; readonly reliquatsEngages: number; readonly comptees: number; readonly nonRetenues: number }
   readonly definitions: Readonly<Record<string, string>>
 }
 
@@ -78,6 +81,10 @@ export const lireSyntheseExercice =
       etat, etatLibelle: libelleEtatEnveloppe(etat) ?? '', resteAAffecter: c.ecart.reste, depassement: c.ecart.depassement, atterrissageAuDessus: c.atterrissageAuDessus,
       sommeRestesPortefeuilles: avecEnveloppe.length === 0 ? null : avecEnveloppe.reduce((s, p) => s + (p.ecart.reste ?? 0), 0),
       portefeuillesEnDepassement: c.portefeuillesEnDepassement,
+      initiatives: {
+        total: lignes.length, retenues: lignes.filter((l) => l.retenue).length, projetees: lignes.filter((l) => l.projetee).length, reliquatsEngages: lignes.filter((l) => l.reliquat).length,
+        comptees: lignes.filter((l) => l.retenue || l.projetee || l.reliquat).length, nonRetenues: c.nonRetenues,
+      },
       definitions: DEFINITIONS_EXERCICE,
     })
   }

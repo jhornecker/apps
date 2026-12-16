@@ -23,7 +23,7 @@ describe('météo de la gouvernance', () => {
     expect(syntheseGouvernance(base([porte('a', 'prevue', '2026-11-20', 100)]), AUJOURDHUI).meteo).toBe('soleil')
   })
   it('seuils : moins de 14 jours sous 50 % = orage, moins de 30 jours sous 80 % = nuage, sinon soleil', () => {
-    expect(syntheseGouvernance(base([porte('a', 'prevue', '2026-12-10', 40)]), AUJOURDHUI)).toMatchObject({ meteo: 'orage', raison: 'retard' })
+    expect(syntheseGouvernance(base([porte('a', 'prevue', '2026-12-10', 40)]), AUJOURDHUI)).toMatchObject({ meteo: 'orage', raison: 'seance_proche_dossier_incomplet' })
     expect(syntheseGouvernance(base([porte('a', 'prevue', '2026-12-10', 60)]), AUJOURDHUI).meteo).toBe('nuage')
     expect(syntheseGouvernance(base([porte('a', 'prevue', '2026-12-25', 70)]), AUJOURDHUI).meteo).toBe('nuage')
     expect(syntheseGouvernance(base([porte('a', 'prevue', '2026-12-25', 90)]), AUJOURDHUI).meteo).toBe('soleil')

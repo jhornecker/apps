@@ -15557,6 +15557,50 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "initiatives": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "retenues": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "projetees": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "reliquatsEngages": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "comptees": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "nonRetenues": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "retenues",
+                        "projetees",
+                        "reliquatsEngages",
+                        "comptees",
+                        "nonRetenues"
+                      ],
+                      "additionalProperties": false
+                    },
                     "definitions": {
                       "type": "object",
                       "propertyNames": {
@@ -15587,6 +15631,7 @@
                     "atterrissageAuDessus",
                     "sommeRestesPortefeuilles",
                     "portefeuillesEnDepassement",
+                    "initiatives",
                     "definitions"
                   ],
                   "additionalProperties": false
@@ -50090,7 +50135,7 @@
                             "sans_echeance",
                             "echeance_depassee",
                             "alerte_rouge",
-                            "retard",
+                            "seance_proche_dossier_incomplet",
                             "alerte_orange",
                             "a_jour"
                           ]
