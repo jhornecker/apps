@@ -292,10 +292,11 @@ h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .cmp th, .cmp td { padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bordure); font-weight: 400; }
 .etiquette { width: 11rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .auj { width: 10rem; color: var(--texte-secondaire); }
-.o { min-width: 14rem; }
+.o { min-width: 14rem; position: relative; }
+.cmp th.o { padding-right: 2.4rem; }
 .phrase-tete { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
 .o.choisie { background: color-mix(in srgb, var(--statut-conforme) 9%, var(--surface)); }
-.croix { all: unset; cursor: pointer; margin-left: 0.4rem; padding: 0 0.35rem; color: var(--texte-secondaire); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font-size: 0.8125rem; }
+.croix { all: unset; position: absolute; top: 0.4rem; right: 0.5rem; cursor: pointer; padding: 0 0.35rem; color: var(--texte-secondaire); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font-size: 0.8125rem; }
 .croix:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .lien { all: unset; cursor: pointer; color: var(--couleur-accent); }
 .lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
