@@ -126,7 +126,9 @@
   "forcer_valider": "Forcer l'attendu",
   "attendus_de": "Attendus de {revue}",
   "dossier": {
-    "intermediaire": "Préparer le dossier de la revue"
+    "intermediaire": "Préparer le dossier de la revue",
+    "generer": "Générer le dossier de la porte {porte} (pptx)",
+    "generer_revue": "Générer le dossier de la revue (pptx)"
   },
   "proposer": {
     "ouvrir": "Décision ouverte :",

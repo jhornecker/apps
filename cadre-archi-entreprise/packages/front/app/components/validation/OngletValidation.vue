@@ -11,6 +11,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CarteRevue from './CarteRevue.vue'
+import BoutonDossierPorte from './BoutonDossierPorte.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import type { ModificationDemande } from './VoletBudgetRevue.vue'
@@ -204,30 +205,38 @@ const seancesLiees = computed(() => {
       @change="documentsChanges"
     />
 
-    <CarteRevue
+    <template
       v-for="r in liste"
       :key="r.id"
-      :revue="r"
-      :occupe="occupe"
-      :lots="lots"
-      :complexite="donnees.complexite.valeur"
-      :complexite-proposee="donnees.complexite.proposee ?? null"
-      :documents="documents"
-      :chiffrage="chiffrage"
-      :valide-par="donnees.complexite.validePar ? nomAffiche(donnees.noms, donnees.complexite.validePar) : null"
-      :maturite="revues?.maturite"
-      :budget-visible="budgetVisible"
-      :noms="donnees.noms"
-      :valeur-declaree="r.type === 'b' ? donnees.valeurDeclaree : null"
-      :proposee="r.type === 'b' && budgetVisible ? r.demandeProposee : null"
-      @planifier="(s) => planifier(r, s)"
-      @attendu="(c, s) => attendu(r, c, s)"
-      @proposer="(i, m, d) => proposer(r, i, m, d)"
-      @demander-avis="demanderAvis(r)"
-      @modifier="(m) => modifier(r, m)"
-      @forcer="(c, m) => forcer(r, c, m)"
-      @rouverte="rouverte"
-    />
+    >
+      <CarteRevue
+        :revue="r"
+        :occupe="occupe"
+        :lots="lots"
+        :complexite="donnees.complexite.valeur"
+        :complexite-proposee="donnees.complexite.proposee ?? null"
+        :documents="documents"
+        :chiffrage="chiffrage"
+        :valide-par="donnees.complexite.validePar ? nomAffiche(donnees.noms, donnees.complexite.validePar) : null"
+        :maturite="revues?.maturite"
+        :budget-visible="budgetVisible"
+        :noms="donnees.noms"
+        :valeur-declaree="r.type === 'b' ? donnees.valeurDeclaree : null"
+        :proposee="r.type === 'b' && budgetVisible ? r.demandeProposee : null"
+        @planifier="(s) => planifier(r, s)"
+        @attendu="(c, s) => attendu(r, c, s)"
+        @proposer="(i, m, d) => proposer(r, i, m, d)"
+        @demander-avis="demanderAvis(r)"
+        @modifier="(m) => modifier(r, m)"
+        @forcer="(c, m) => forcer(r, c, m)"
+        @rouverte="rouverte"
+      />
+      <BoutonDossierPorte
+        :id="id"
+        :revue="r"
+        @change="documentsChanges"
+      />
+    </template>
 
     <section
       v-for="p in portesAPreparer"
