@@ -26,13 +26,13 @@ const phasageSansExercice = (i: Initiative, total: number): { trimestre: Trimest
   return phasage(total, debut, i.dureeTrimestres ?? 1, null, quatreTrimestres(debut))
 }
 
-export const situationDe = (i: Initiative, ctx: ContexteMontants | null): SituationAtterrissage => {
+export const situationDe = (i: Initiative, ctx: ContexteMontants | null, courant?: Trimestre): SituationAtterrissage => {
   const rallonges = rallongesDe(i)
   if (ctx === null) {
     const budget = budgetSansExercice(i)
-    return situationAtterrissage(budget, phasageSansExercice(i, rallonges === 0 ? budget : budgetSansExercice(sansRallonges(i, rallonges))), i.consomme, i.modulation)
+    return situationAtterrissage(budget, phasageSansExercice(i, rallonges === 0 ? budget : budgetSansExercice(sansRallonges(i, rallonges))), i.consomme, i.modulation, courant)
   }
   const m = montantsInitiative(i, ctx)
   const base = rallonges === 0 ? m : montantsInitiative(sansRallonges(i, rallonges), ctx)
-  return situationAtterrissage(m.coutTotalAlloue, base.phasage, i.consomme, i.modulation)
+  return situationAtterrissage(m.coutTotalAlloue, base.phasage, i.consomme, i.modulation, courant)
 }

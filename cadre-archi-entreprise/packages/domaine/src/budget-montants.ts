@@ -533,8 +533,11 @@ export const statutBudgetCoherent = (i: Pick<InitiativeMontants, 'statutBudget' 
   return true
 }
 
-/** RG-BUD-19 : dans la campagne = statut budget non nul et au moins une sous-enveloppe. */
-export const dansLaCampagne = (i: Pick<InitiativeMontants, 'statutBudget' | 'sousEnveloppes'>): boolean => i.statutBudget !== null && i.sousEnveloppes.length > 0
+/** RG-BUD-19 : dans la campagne = au moins une sous-enveloppe (une initiative chiffrée entre d'office, plus de statut à poser sur la fiche). */
+export const dansLaCampagne = (i: Pick<InitiativeMontants, 'sousEnveloppes'>): boolean => i.sousEnveloppes.length > 0
+
+/** Statut budget lu partout : une initiative chiffrée sans statut posé est « non retenue » (à classer dans l'arbitrage) ; une initiative non chiffrée n'en a pas. */
+export const statutBudgetEffectif = (i: Pick<InitiativeMontants, 'statutBudget' | 'sousEnveloppes'>): StatutBudget | null => i.statutBudget ?? (dansLaCampagne(i) ? 'non_retenue' : null)
 
 // --- Assemblage ---
 
@@ -641,7 +644,7 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
     compositionExercice: echelle(ratios, parts.buildExercice),
     phasage: ph,
     trimestresExercice,
-    statutBudget: i.statutBudget,
+    statutBudget: statutBudgetEffectif(i),
     dansLaCampagne: dansLaCampagne(i),
     reliquatEngage: calculable && estReliquatEngage(i.statutBudget, debut, ctx.trimestres),
     alertes,
