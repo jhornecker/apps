@@ -131,6 +131,6 @@ button.corps:hover .marque { border-color: var(--couleur-accent); }
 .ligne .marque { width: 1.9rem; height: 1.9rem; border-width: 2px; font-size: 0.9rem; flex: none; }
 .ligne .libelle, .ligne .etape--courant .libelle { font-size: 0.92rem; white-space: nowrap; }
 .ligne .sous-titre, .ligne .detail { display: none; }
-@media (max-width: 40rem) { .ligne .etape:not(.etape--courant) .libelle { display: none; } .ligne .etape + .etape { flex: 1 1 0; min-width: 0.6rem; } .ligne .etape--courant { flex: 0 0 auto; } .ligne .etape + .etape--courant::before { min-width: 0.6rem; } }
+@media (max-width: 40rem) { .ligne .etape:not(.etape--courant) .libelle { display: none; } .ligne .etape + .etape { flex: 1 1 0; min-width: 0.6rem; } .ligne .etape.etape--courant { flex: 0 1 auto; min-width: 0; } .ligne .etape--courant .corps { flex: 0 1 auto; min-width: 0; } .ligne .etape--courant .libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ligne .etape + .etape--courant::before { min-width: 0.6rem; } }
 @media (max-width: 720px) { ol { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } .etape::before { display: none; } }
 </style>
