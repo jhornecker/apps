@@ -439,6 +439,9 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
   .tableau.en-cartes .carte-info::before { content: attr(data-libelle) ' : '; color: var(--texte-secondaire); }
   .tableau.en-cartes .carte-masque { display: none; }
   .tableau.en-cartes .ligne :deep(.crayon) { display: none; }
+  /* Tout par la fiche sur téléphone : le menu de statut devient une simple pastille, le toucher ouvre la fiche. */
+  .tableau.en-cartes .ligne :deep(.declencheur) { pointer-events: none; cursor: default; }
+  .tableau.en-cartes .ligne :deep(.declencheur)::after { display: none; }
 }
 /* Pliable et petite tablette (40 à 70 rem) : première colonne figée, colonnes secondaires derrière « Colonnes ». */
 @media (min-width: 40.01rem) and (max-width: 70rem) {
