@@ -90,8 +90,7 @@ const role = (r: 'cree' | 'modifie' | 'lit'): string => t(`donnees_maitres.role.
 </template>
 
 <style scoped>
-.palette { min-width: 0; display: grid; align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
-@media (max-width: 56.25rem) { .palette { grid-template-columns: minmax(0, 1fr); } }
+.palette { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
 .palette h4 { margin: 0.25rem 0 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
 .palette ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 @media (max-width: 56.25rem) { .palette ul { grid-template-columns: minmax(0, 1fr); } }

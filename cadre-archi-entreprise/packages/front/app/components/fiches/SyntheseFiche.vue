@@ -294,8 +294,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
 dt { color: var(--texte-secondaire); }
 dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 30rem) {
-  .attributs { gap: 0.15rem; }
-@media (max-width: 56.25rem) { .attributs { grid-template-columns: minmax(0, 1fr); } }
+  .attributs { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
   dd { margin-bottom: 0.6rem; }
 }
 </style>

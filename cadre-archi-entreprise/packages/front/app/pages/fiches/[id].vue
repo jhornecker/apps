@@ -278,8 +278,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
 <style scoped>
 .instance-2col > * { min-width: 0; }
 .instance-2col > :first-child { overflow-x: auto; }
-.instance-2col :deep(.attributs) { gap: 0.1rem; }
-@media (max-width: 56.25rem) { .instance-2col :deep(.attributs) { grid-template-columns: minmax(0, 1fr); } }
+.instance-2col :deep(.attributs) { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
 .instance-2col :deep(.attributs dd) { margin-bottom: 0.6rem; }
 .instance-2col { display: grid; grid-template-columns: minmax(0, 3fr) minmax(15rem, 1fr); gap: 1.25rem; align-items: start; }
 @media (max-width: 1100px) { .instance-2col { grid-template-columns: minmax(0, 1fr); } }

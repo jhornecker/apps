@@ -452,8 +452,7 @@ onMounted(() => { ajuster(); void lireParc().catch(() => undefined); void imp.ch
 .bandeau { margin: 0; padding: 0.4rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); font-size: 0.875rem; }
 .erreurs { margin: 0; padding: 0.4rem 0.75rem 0.4rem 1.75rem; color: var(--texte-ecart); font-size: 0.875rem; }
 .corps { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr) 18.5rem; min-height: 40rem; border: 1px solid var(--bordure); border-top: 0; border-radius: 0 0 var(--rayon) var(--rayon); background: var(--surface); }
-.palette { min-width: 0; overflow: hidden; display: grid; align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
-@media (max-width: 56.25rem) { .palette { grid-template-columns: minmax(0, 1fr); } }
+.palette { min-width: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 0.75rem; border-inline-end: 1px solid var(--bordure); font-size: 0.875rem; }
 .palette h4 { margin: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
 .entree { box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 0.6rem; font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; text-align: start; }
 .entree:hover { border-color: var(--couleur-accent); background: var(--surface-douce); }

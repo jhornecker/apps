@@ -113,8 +113,7 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
 </template>
 
 <style scoped>
-.parametres { display: grid; gap: 1.1rem; }
-@media (max-width: 56.25rem) { .parametres { grid-template-columns: minmax(0, 1fr); } }
+.parametres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .deuxcol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1.1rem; align-items: start; }
 .autres-parametres > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
 .autres-parametres[open] > summary { margin-bottom: 0.8rem; }

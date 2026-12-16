@@ -265,8 +265,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 </template>
 
 <style scoped>
-.budget-initiative { display: grid; gap: 1.1rem; }
-@media (max-width: 56.25rem) { .budget-initiative { grid-template-columns: minmax(0, 1fr); } }
+.budget-initiative { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .budget-initiative.en-tiroir { container-type: inline-size; }
 .bloc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
 .bloc > :first-child { grid-column: span 1; }

@@ -259,8 +259,7 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .quartier-titre { margin: 0 0 0.125rem; font-size: 1.125rem; font-weight: 700; color: var(--texte); }
 .ilots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.625rem; align-items: start; }
 .ilots > * { min-width: 0; }
-.ilot { display: grid; gap: 0.375rem; min-width: 0; }
-@media (max-width: 56.25rem) { .ilot { grid-template-columns: minmax(0, 1fr); } }
+.ilot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; min-width: 0; }
 .cellule {
   --cellule-couleur: var(--statut-brouillon);
   display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; text-decoration: none;

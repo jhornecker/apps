@@ -119,8 +119,7 @@ const libres = computed(() => (p.value === null ? [] : boitesLibres(p.value.resu
 </template>
 
 <style scoped>
-.proposition { display: grid; align-content: start; gap: 0.5rem; padding: 1rem; border-inline-start: 1px solid var(--bordure); background: var(--surface); font-size: 0.875rem; overflow-y: auto; }
-@media (max-width: 56.25rem) { .proposition { grid-template-columns: minmax(0, 1fr); } }
+.proposition { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; padding: 1rem; border-inline-start: 1px solid var(--bordure); background: var(--surface); font-size: 0.875rem; overflow-y: auto; }
 h3 { margin: 0; font-size: 1.1rem; }
 h4 { margin: 0.5rem 0 0; font-size: 0.875rem; }
 p { margin: 0; }

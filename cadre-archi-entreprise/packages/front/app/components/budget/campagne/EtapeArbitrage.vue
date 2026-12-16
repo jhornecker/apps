@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BarreVue from '~/components/budget/BarreVue.vue'
 import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
@@ -40,7 +40,19 @@ const requete = (): Record<string, unknown> => (route.query ?? {}) as Record<str
 // et l'en-tête du tableau se fige dessous. Le repère est un élément de hauteur nulle posé juste après le gros bandeau.
 const repere = ref<HTMLElement | null>(null)
 const defile = ref(false)
-const majDefile = (): void => { defile.value = repere.value !== null && repere.value.getBoundingClientRect().top <= 0 }
+const racine = ref<HTMLElement | null>(null)
+/** Hauteur que la grille perd quand son en-tête se resserre (en-tête plus bas, lignes qui ne passent plus à la ligne) : on la rend sous l'en-tête (cale) pour que la page ne raccourcisse pas, donc ne saute pas au défilement. */
+const cale = ref(0)
+const hauteurGrille = (): number => racine.value?.querySelector<HTMLElement>('[data-testid="grille-campagne"] table')?.offsetHeight ?? 0
+const majDefile = (): void => {
+  const suivant = repere.value !== null && repere.value.getBoundingClientRect().top <= 0
+  if (suivant === defile.value) return
+  const avant = hauteurGrille() - cale.value
+  cale.value = 0
+  defile.value = suivant
+  if (!suivant) return
+  void nextTick(() => { cale.value = Math.max(0, avant - hauteurGrille()) })
+}
 onMounted(() => window.addEventListener('scroll', majDefile, { passive: true }))
 onBeforeUnmount(() => window.removeEventListener('scroll', majDefile))
 
@@ -147,8 +159,10 @@ watch(() => route.query, () => {
 
 <template>
   <div
+    ref="racine"
     class="campagne"
     :class="{ 'arbitrer-defile': tableau && defile }"
+    :style="{ '--cale-entete': `${cale}px` }"
     data-testid="etape-arbitrage"
   >
     <Chargement v-if="etat === 'chargement'" />
@@ -274,8 +288,7 @@ watch(() => route.query, () => {
 .presentation { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; min-width: 0; }
 .a-droite { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .etiquette, .meme { color: var(--texte-secondaire); font-size: 0.85rem; }
-.campagne { display: grid; gap: 1rem; }
-@media (max-width: 56.25rem) { .campagne { grid-template-columns: minmax(0, 1fr); } }
+.campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 /* Repère de hauteur nulle (le trou de la grille est repris par la marge) : il se colle en haut dès que le gros bandeau est passé, la fine ligne flotte dessous. */
 .repere-leger { position: sticky; top: 0; z-index: 6; height: 0; margin-bottom: -1rem; }
 .bandeau-leger { height: 2rem; overflow: hidden; background: var(--surface); border-radius: var(--rayon); box-shadow: 0 0.3rem 0.4rem -0.3rem rgb(0 0 0 / 0.18); }
@@ -287,6 +300,8 @@ watch(() => route.query, () => {
 .bandeau-leger :deep(.grand) { margin: 0; font-size: 1.05rem; line-height: 1.2; }
 /* Une fois défilé : l'en-tête du tableau reste figé sous la fine ligne, resserré sur une seule ligne de colonnes. */
 .arbitrer-defile { --collant-haut: 2rem; }
+/* Cale : une ligne vide de la hauteur perdue par l'en-tête resserré, pour que la page garde sa hauteur (sinon elle saute en bas de page). */
+.arbitrer-defile :deep([data-testid="grille-campagne"] tbody)::before { content: ''; display: table-row; height: var(--cale-entete, 0); }
 .arbitrer-defile :deep([data-testid="grille-campagne"] thead tr.groupes) { display: none; }
 .arbitrer-defile :deep([data-testid="grille-campagne"] thead th) { padding: 0.3rem 0.6rem; font-size: 0.68rem; }
 </style>

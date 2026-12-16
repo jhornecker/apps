@@ -443,8 +443,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
 </template>
 
 <style scoped>
-.budget { display: grid; gap: 1.25rem; }
-@media (max-width: 56.25rem) { .budget { grid-template-columns: minmax(0, 1fr); } }
+.budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .tete { display: grid; gap: 0.6rem; }
 @media (max-width: 56.25rem) { .tete { grid-template-columns: minmax(0, 1fr); } }
 .ligne-titre { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; }
