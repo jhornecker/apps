@@ -1,5 +1,5 @@
 import {
-  appliquerIssueRevue, CHOIX_DECISION, coutTotalAlloue, DecisionId, err, estPersonneDesignee, InstanceId, IniId, IssueRevue, issueDepuisChoix, OptionId, ok, personneDesignee, refusAccorde,
+  appliquerIssueRevue, CHOIX_DECISION, coutTotalAlloue, DecisionId, err, InstanceId, IniId, IssueRevue, issueDepuisChoix, OptionId, ok, personneDesignee, refusAccorde,
   refusBudgetRevue, refusFranchissementRevue, refusIssue, refusPerimetre, refusRevue, retenirOption, retranchable, revueTranchee, RevueIniId, scoreRevue, verifierTransition,
   type ContexteMontants, type Decision, type Objet, type Initiative, type Lien, type LigneVolet, type Result, type RevueEngagement,
 } from '@cadre/domaine'
@@ -180,11 +180,8 @@ export const rendreDecisionRevue =
       // Le décideur rend ; l'animateur de la séance rend au nom du décideur, dans cette séance seulement (comme `rendreDecision`).
       let pour: Decision['decideur'] = null
       if (!acces.valeur.roles.includes('decideur')) {
-        if (e.seance === undefined) return err({ code: 'non_autorise', usecase: 'rendreDecisionRevue' })
-        const s = await charger(deps.depot, e.seance, 'instance')
-        if (!s.ok) return s
-        const u = acces.valeur
-        if (!estPersonneDesignee(s.valeur.animateur ?? s.valeur.creePar, u.id, u.idAnnuaire)) return err({ code: 'non_autorise', usecase: 'rendreDecisionRevue' })
+        // Droits à revoir feature par feature : tout architecte peut rendre au nom du décideur.
+        if (!acces.valeur.roles.includes('architecte')) return err({ code: 'non_autorise', usecase: 'rendreDecisionRevue' })
         pour = decision.decideur
       }
       if (decision.statut !== 'soumise') return err({ code: 'etat_incompatible', id: decision.id, statut: decision.statut })

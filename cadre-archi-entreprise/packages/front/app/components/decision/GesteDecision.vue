@@ -18,7 +18,7 @@ import type { GesteDecisionApi, OptionGesteApi } from '~/api/instances.types'
 import { useApiObjets } from '~/api/objets'
 import ConfirmerRetraitOption from '~/components/decision/ConfirmerRetraitOption.vue'
 import { useTitresObjets } from '~/composables/useTitresObjets'
-import { friseDe, nomDecideur, trimestresLisibles, type LigneEffet } from '~/utils/geste-decision'
+import { friseDe, nomDecideur, optionsDeLaDescription, trimestresLisibles, type LigneEffet } from '~/utils/geste-decision'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
@@ -138,6 +138,11 @@ const annulerRetrait = async (): Promise<void> => {
   if (r !== null && await ecrireOptions(r.avant)) retiree.value = null
 }
 const recommander = async (id: string): Promise<void> => { await ecrireOptions(toutes.value.map((o) => ({ ...entree(o), recommandee: o.id === id }))) }
+/** Options déjà écrites dans la description : proposées en un clic tant que la décision n'a pas d'options structurées. */
+const optionsDecrites = computed(() => (toutes.value.length === 0 && aRendre.value ? optionsDeLaDescription(props.fiche.corps ?? '') : []))
+const reprendreDescription = async (): Promise<void> => {
+  await ecrireOptions(optionsDecrites.value.map((titre) => ({ titre, origine: 'personne' as const })))
+}
 const ajoutOuvert = ref(false)
 const nouvelleOption = ref('')
 const ajouterOption = async (): Promise<void> => {
@@ -180,6 +185,20 @@ const ajouterOption = async (): Promise<void> => {
     >
       <Markdown :source="fiche.corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')" />
     </Carte>
+    <p
+      v-if="optionsDecrites.length > 0"
+      class="carte reprise"
+      data-testid="reprendre-options"
+    >
+      <span>{{ t('geste_decision.options.reprendre_texte', { n: optionsDecrites.length }) }} <em>{{ optionsDecrites.join(' · ') }}</em></span>
+      <button
+        type="button"
+        data-testid="reprendre-options-bouton"
+        @click="reprendreDescription"
+      >
+        {{ t('geste_decision.options.reprendre', { n: optionsDecrites.length }) }}
+      </button>
+    </p>
     <OptionsCoteACote
       :options="listes.principales"
       :autres="listes.autres"

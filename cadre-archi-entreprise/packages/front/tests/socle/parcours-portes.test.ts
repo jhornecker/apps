@@ -71,11 +71,11 @@ describe('séance : blocs par catégorie servie et « Replanifier »', () => {
     expect(w.find('[data-type="design_authority"]').text()).toContain('ADR-002')
     expect(w.find('[data-type="porte_a"]').text()).toContain('Aucune décision de ce type')
   })
-  it('M2 : « Démarrer » est grisé avant la date de la séance, avec la raison dite à côté', async () => {
+  it('« Démarrer » reste actif avant la date de la séance : la date prévue est seulement rappelée', async () => {
     installer({ 'instances/INS-01/seance': { ...seance([point('ADR-002', 'Avis', 'design_authority')]), peutDemarrer: true, aVenir: true } })
     const w = await monter()
-    expect(w.find('[data-testid="demarrer-seance"]').attributes('disabled')).toBeDefined()
-    expect(w.find('[data-testid="demarrage-a-venir"]').text()).toContain('pas encore eu lieu')
+    expect(w.find('[data-testid="demarrer-seance"]').attributes('disabled')).toBeUndefined()
+    expect(w.find('[data-testid="demarrage-a-venir"]').text()).toContain('prévue le')
     expect(w.find('[data-testid="blocs-decisions-seance"]').text()).toContain('ADR-002')
   })
   it('M2 : le jour venu, « Démarrer » est actif', async () => {
