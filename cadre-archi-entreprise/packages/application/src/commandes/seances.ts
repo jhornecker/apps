@@ -21,9 +21,19 @@ import {
 } from '@cadre/domaine'
 import { CORPS_MAX } from './modifier-objet.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdInstance, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { LIBELLES_CHAMPS } from '../chat/modele/libelles-codes.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { extensionsActives, typeInstancePermis } from '../extensions.ts'
+
+const LIBELLES_ORGANES: Readonly<Record<string, string>> = { design_authority: 'Design Authority', comite_architecture: "Comité d'architecture", revue_technique: 'Instance technique' }
+
+/** Titre d'une séance sans titre saisi : « <organe ou type> du JJ/MM/AAAA », jamais un code ni une date ISO. */
+const titreParDefaut = (typeInstance: string, organe: string | null | undefined, date: string): string => {
+  const libelle = (organe === undefined || organe === null ? undefined : LIBELLES_ORGANES[organe]) ?? LIBELLES_CHAMPS['typeInstance']?.[typeInstance] ?? typeInstance
+  const [a, m, j] = date.split('-')
+  return `${libelle} du ${j ?? ''}/${m ?? ''}/${a ?? ''}`
+}
 
 export type EntreePlanifierRevue = {
   /** Type d'instance (`revue_architecture` par défaut : le MVP ne connaissait que la revue). Le type réservé exige l'extension Architecture. */
@@ -55,7 +65,7 @@ export const planifierRevue =
         deps,
         id,
         {
-          id, type: 'instance', statut: 'planifiee', titre: entree.titre ?? `${typeInstance} ${entree.date}`, typeInstance,
+          id, type: 'instance', statut: 'planifiee', titre: entree.titre ?? titreParDefaut(typeInstance, entree.organe, entree.date), typeInstance,
           organe: entree.organe ?? null, portefeuille: entree.portefeuille ?? null, date: entree.date, dureeMin: entree.dureeMin, heure: entree.heure ?? null, membres: entree.membres ?? [], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
         },
         auteur,

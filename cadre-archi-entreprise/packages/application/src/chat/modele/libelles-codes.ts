@@ -57,7 +57,8 @@ export const LIBELLES_CHAMPS: Readonly<Record<string, Readonly<Record<string, st
   "hebergement": {
     "on_premise": "Sur site",
     "cloud": "Cloud",
-    "saas": "SaaS"
+    "saas": "SaaS",
+    "hds": "Hébergeur de santé (HDS)"
   },
   "time": {
     "tolerate": "Tolérer",
@@ -85,6 +86,7 @@ export const LIBELLES_CHAMPS: Readonly<Record<string, Readonly<Record<string, st
     "edb": "Expression de besoin",
     "etude_opportunite": "Étude d'opportunité",
     "saisie": "Saisie",
+    "cadre": "Ce que Cadre sait déjà",
     "evaluation": "Évaluation d'architecture",
     "notation": "Notation de la fiche",
     "comite_mep": "Comité de mise en production"
@@ -159,7 +161,7 @@ export const LIBELLES_STATUTS: Readonly<Record<string, Readonly<Record<string, s
     "planifiee": "Planifiée",
     "ordre_du_jour_valide": "Ordre du jour validé",
     "tenue": "Tenue",
-    "close": "Close"
+    "close": "Clôturée"
   },
   "nc": {
     "ouverte": "Ouverte",

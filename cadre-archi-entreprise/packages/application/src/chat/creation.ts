@@ -364,7 +364,6 @@ export const synthetiser = async (
     for (const f of obj.fichiers) if (!entrees.fichiersConnus.has(f)) avertissements.push({ code: 'fichier_indisponible', detail: f })
     const defauts = [
       { nom: 'statut', valeur: obj.type === 'application' && obj.champs['statut'] === 'cible' ? 'cible' : STATUT_POSE[obj.type] },
-      { nom: 'etiquette', valeur: 'chat-ia' },
       { nom: 'createur', valeur: entrees.utilisateur },
       { nom: 'identifiant', valeur: 'alloué à la création' },
       ...(obj.fichiers.length > 0 ? [{ nom: 'pieces_jointes', valeur: obj.fichiers.join(', ') }] : []),

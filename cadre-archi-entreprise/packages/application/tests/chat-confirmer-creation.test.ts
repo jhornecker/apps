@@ -42,7 +42,7 @@ describe('confirmer une création avec compléments (RG-CRE-03, 08)', () => {
     expect(r.valeur.creation?.bilan.map((b) => [b.commande, b.statut])).toEqual([['definirDemarrage', 'appliquee'], ['definirPriorite', 'appliquee']])
     const id = r.valeur.resultat[0]?.id as ObjetId
     const lu = await e.m.depot.lire(id)
-    expect(lu.ok && lu.valeur).toMatchObject({ priorite: 'p1', demarrage: '2027-T2', portefeuille: 'socle', tags: ['chat-ia'], statut: 'brouillon' })
+    expect(lu.ok && lu.valeur).toMatchObject({ priorite: 'p1', demarrage: '2027-T2', portefeuille: 'socle', statut: 'brouillon' })
     // Chaque écriture après la création porte le canal et le même repère <conversation>.<PRO-n>.
     const notes = (await e.m.depot.versions(id)).map((v) => v.note)
     expect(notes.length).toBeGreaterThanOrEqual(3)
