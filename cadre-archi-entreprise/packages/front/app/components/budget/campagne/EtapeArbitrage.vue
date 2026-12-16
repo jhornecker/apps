@@ -290,7 +290,7 @@ watch(() => route.query, () => {
 .etiquette, .meme { color: var(--texte-secondaire); font-size: 0.85rem; }
 .campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 /* Repère de hauteur nulle (le trou de la grille est repris par la marge) : il se colle en haut dès que le gros bandeau est passé, la fine ligne flotte dessous. */
-.repere-leger { position: sticky; top: 0; z-index: 6; height: 0; margin-bottom: -1rem; }
+.repere-leger { position: sticky; top: 0; z-index: var(--couche-collant-haut); height: 0; margin-bottom: -1rem; }
 .bandeau-leger { height: 2rem; overflow: hidden; background: var(--surface); border-radius: var(--rayon); box-shadow: 0 0.3rem 0.4rem -0.3rem rgb(0 0 0 / 0.18); }
 .bandeau-leger :deep(.bandeau) { border: 1px solid var(--bordure); }
 .bandeau-leger :deep(.phrase-acc), .bandeau-leger :deep(.nature), .bandeau-leger :deep(.note), .bandeau-leger :deep(.case:nth-child(4)) { display: none; }

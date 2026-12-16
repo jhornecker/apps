@@ -171,7 +171,7 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
 /* Écran large (la grille tient sans défiler, ≥ 1300 px) : l'en-tête du tableau reste figé en haut, sous la fine ligne de l'écran (`--collant-haut`) ; un conteneur qui défile empêcherait le collage. Plus étroit, la grille défile ici. */
 @media (min-width: 1300px) {
   .defilement, .defilement :deep(.tableau) { overflow-x: visible; }
-  :deep(thead) { position: sticky; top: var(--collant-haut, 0); z-index: 5; }
+  :deep(thead) { position: sticky; top: var(--collant-haut, 0); z-index: var(--couche-collant); }
 }
 /* RV4 : une teinte par groupe de colonnes, pleine sur la ligne du groupe, pâle sur ses sous-colonnes ; filets alignés (Identité 5, Planification 1, Budget 2). */
 :deep(thead th) { color: var(--grille-groupe-texte); }
