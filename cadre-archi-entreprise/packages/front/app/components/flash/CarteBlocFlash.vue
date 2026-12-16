@@ -59,7 +59,7 @@ const vide = computed(() => {
 
     <EtatVide
       v-if="vide"
-      :titre="t(`flash.vide.${bloc.code}`, { date: derniereVisite === undefined ? '' : date(derniereVisite, 'court') })"
+      :titre="t(bloc.code === 'changements' && derniereVisite === undefined ? 'flash.vide.changements_sans_date' : `flash.vide.${bloc.code}`, { date: derniereVisite === undefined ? '' : date(derniereVisite, 'court') })"
       :texte="''"
     />
 

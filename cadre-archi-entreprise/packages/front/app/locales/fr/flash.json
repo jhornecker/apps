@@ -96,6 +96,7 @@
     "okr_en_retard": "Aucun résultat clé en retard.",
     "signal_equipes": "Aucun signal sur les équipes.",
     "changements": "Rien de nouveau depuis le {date}.",
+    "changements_sans_date": "Rien de nouveau depuis votre dernière visite.",
     "initiatives_a_qualifier": "Toutes les initiatives sont qualifiées.",
     "applications_a_qualifier": "Toutes les applications sont qualifiées.",
     "mes_enjeux": "Aucun enjeu n'est servi par vos initiatives.",
