@@ -255,8 +255,7 @@ const premiereRouge = computed(() => alertes.value.find((a) => a.niveau === 'rou
 </template>
 
 <style scoped>
-.lots { display: grid; gap: 1rem; }
-@media (max-width: 70rem) { .lots { grid-template-columns: minmax(0, 1fr); } }
+.lots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 @media (max-width: 56.25rem) { .lots { grid-template-columns: minmax(0, 1fr); } }
 .resume { margin: 0; padding: 0.6rem 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .bloc { padding: 0.5rem 1rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
