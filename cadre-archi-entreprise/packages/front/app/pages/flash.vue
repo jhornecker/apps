@@ -81,6 +81,7 @@ onMounted(charger)
         v-for="bloc in blocsAffiches"
         :key="bloc.code"
         :bloc="bloc"
+        :derniere-visite="flash?.derniereVisite"
         :class="`l-${largeurBloc(bloc.largeur)}`"
       />
     </div>

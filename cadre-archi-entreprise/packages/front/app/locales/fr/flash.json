@@ -95,7 +95,7 @@
     "non_conformites": "Aucune non-conformité ouverte.",
     "okr_en_retard": "Aucun résultat clé en retard.",
     "signal_equipes": "Aucun signal sur les équipes.",
-    "changements": "Rien de nouveau depuis votre dernière visite.",
+    "changements": "Rien de nouveau depuis le {date}.",
     "initiatives_a_qualifier": "Toutes les initiatives sont qualifiées.",
     "applications_a_qualifier": "Toutes les applications sont qualifiées.",
     "mes_enjeux": "Aucun enjeu n'est servi par vos initiatives.",
@@ -120,7 +120,11 @@
     "en_qualification": "en cours",
     "sans_resultat_cle": "sans résultat clé",
     "jours_ancienne": "{n} j, en attente",
-    "progression_retard": "{n} % atteint, en retard"
+    "progression_retard": "{n} % atteint, en retard",
+    "nouveau_initiative_creee": "initiative créée",
+    "nouveau_nc_ouverte": "non-conformité ouverte",
+    "nouveau_seance_tenue": "séance tenue",
+    "nouveau_porte_franchie": "porte franchie"
   },
   "instance": {
     "comite_portefeuille": "Comité de portefeuille",

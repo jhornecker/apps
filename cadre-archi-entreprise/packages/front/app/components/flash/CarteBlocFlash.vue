@@ -7,7 +7,7 @@ import type { BlocFlash, LienFlash, LigneBarreFlash, PastilleFlash } from '~/uti
 import { useFormatBudget } from '~/composables/useFormatBudget'
 
 /** Un bloc du Flash par profil : échéances (tableau), barres (budget, qualification), liste de lignes ou dette. Le serveur dit quoi, quand et vers où. */
-const props = defineProps<{ bloc: BlocFlash }>()
+const props = defineProps<{ bloc: BlocFlash; derniereVisite?: string }>()
 const { t } = useI18n()
 const { formaterMontant } = useFormatBudget()
 const { nombre, date } = useFormat()
@@ -59,7 +59,7 @@ const vide = computed(() => {
 
     <EtatVide
       v-if="vide"
-      :titre="t(`flash.vide.${bloc.code}`)"
+      :titre="t(`flash.vide.${bloc.code}`, { date: derniereVisite === undefined ? '' : date(derniereVisite, 'court') })"
       :texte="''"
     />
 
