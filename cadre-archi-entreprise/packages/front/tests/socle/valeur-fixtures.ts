@@ -263,7 +263,8 @@ export const revueB = {
     "seance": null,
     "etat": "a_demander",
     "position": null,
-    "decision": null
+    "decision": null,
+    "seancesPossibles": []
   },
   "alertes": [
     "revue_b_avant_a"
@@ -500,7 +501,8 @@ export const revueBSansValeur = {
     "seance": null,
     "etat": "a_demander",
     "position": null,
-    "decision": null
+    "decision": null,
+    "seancesPossibles": []
   },
   "alertes": [
     "revue_b_avant_a"

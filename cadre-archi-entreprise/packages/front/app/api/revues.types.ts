@@ -44,6 +44,7 @@ export type AttenduRevueApi = {
 }
 export type AvisPrealableApi = {
   seance: SeanceRevueApi | null; etat: 'a_demander' | 'demande' | 'favorable' | 'reserves' | 'defavorable'; position: 'avant' | 'apres' | null; decision: string | null
+  seancesPossibles: readonly SeancePossibleApi[]
 }
 export type InstantaneRevueApi = {
   figeLe: string; attendus: readonly { code: string; statut: string; auto: boolean; force: boolean }[]; volet: VoletBudgetApi | null; perimetre: { portee: 'initiative' | 'lots'; lots?: readonly string[] }

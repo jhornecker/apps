@@ -1,4 +1,4 @@
-import { DecisionId, IniId } from '@cadre/domaine'
+import { DecisionId, IniId, InstanceId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { IdentiteMemoire, deciderAdr } from '../src/index.ts'
 import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from '../src/commandes/revues-attendus.ts'
@@ -80,6 +80,13 @@ describe('demanderAvisArchitectureRevue', () => {
     expect(r.ok && r.valeur).toMatchObject({ typeDecision: 'avis_architecture', statut: 'soumise', decideur: null })
     expect(r.ok && r.valeur.liens.some((l) => l.type === 'avis_sur' && l.revue === E1)).toBe(true)
     expect(await demanderAvisArchitectureRevue(m.deps)({ id: INI, revue: E1 })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'avis' } })
+  })
+
+  it('refuse une séance choisie qui n\'existe pas, sans créer de demande', async () => {
+    const m = await mondeRevues()
+    await preparerRevue(m.deps)({ id: INI, type: 'b' })
+    expect(await demanderAvisArchitectureRevue(m.deps)({ id: INI, revue: E1, seance: InstanceId.parse('INS-99') })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'seance' } })
+    expect((await demanderAvisArchitectureRevue(m.deps)({ id: INI, revue: E1 })).ok).toBe(true)
   })
 
   it('l\'avis rendu par le décideur se rattache à la revue, même tranchée, sans toucher à son instantané', async () => {

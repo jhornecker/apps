@@ -39,7 +39,8 @@ const prevenirSiModifie = (e: BeforeUnloadEvent): void => { if (aModifier.value)
 onMounted(() => { window.addEventListener('beforeunload', prevenirSiModifie) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', prevenirSiModifie) })
 const detailModifs = computed(() => [...(valeur.value?.modifie === true ? [t('valeur.integre.titre')] : []), ...(qualification.value?.modifieesNoms ?? [])].join(', '))
-const annulerTout = (): void => { valeur.value?.annuler(); qualification.value?.annuler() }
+const confirmerAnnulation = ref(false)
+const annulerTout = (): void => { valeur.value?.annuler(); qualification.value?.annuler(); confirmerAnnulation.value = false }
 /** Un seul bouton Enregistrer pour tout l'onglet : les réponses modifiées, puis les notes de valeur. */
 const enregistrerTout = async (): Promise<void> => {
   if (occupe.value) return
@@ -92,11 +93,33 @@ const enregistrerTout = async (): Promise<void> => {
             class="aide-modifs"
           > · {{ detailModifs }}</span>
         </p>
+        <template v-if="confirmerAnnulation">
+          <span
+            class="aide-modifs"
+            role="alert"
+          >{{ t('qualification.annuler_confirmer', { n: nbModifs }, nbModifs) }}</span>
+          <button
+            type="button"
+            class="bouton"
+            data-testid="annuler-confirme"
+            @click="annulerTout"
+          >
+            {{ t('qualification.annuler_oui') }}
+          </button>
+          <button
+            type="button"
+            class="bouton"
+            @click="confirmerAnnulation = false"
+          >
+            {{ t('qualification.annuler_garder') }}
+          </button>
+        </template>
         <button
+          v-else
           type="button"
           class="bouton"
           :disabled="!aModifier || occupe"
-          @click="annulerTout"
+          @click="confirmerAnnulation = true"
         >
           {{ t('valeur.onglet.annuler') }}
         </button>

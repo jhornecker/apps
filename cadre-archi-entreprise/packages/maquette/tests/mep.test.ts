@@ -39,25 +39,25 @@ describe('mises en production sur le jeu fictif', () => {
     expect((await lire(s, 'INI-004')).releases.map((r) => [r.version, r.etat, r.decidable])).toEqual([['v3.2', 'validee', false], ['v3.3', 'a_valider', true]])
     expect((await lire(s, 'INI-006')).releases.map((r) => [r.etat, r.inscriptible])).toEqual([['reportee', true]])
   })
-  it('les gestes dépendent du rôle : l\'architecte inscrit, le responsable de la production décide, le lecteur ne fait que lire', async () => {
+  it('les gestes dépendent du rôle : l\'architecte et le responsable de la production inscrivent et décident (droits à revoir), le lecteur ne fait que lire', async () => {
     const gestes = async (p: string) => (await lire(await serveur(p), 'INI-004')).gestes
-    expect(await gestes('a.durand')).toEqual({ documents: true, releases: true, inscrire: true, ncs: false })
+    expect(await gestes('a.durand')).toEqual({ documents: true, releases: true, inscrire: true, ncs: true })
     expect(await gestes('p.lambert')).toEqual({ documents: false, releases: false, inscrire: true, ncs: true })
     expect(await gestes('k.leroy')).toEqual({ documents: false, releases: false, inscrire: false, ncs: false })
   })
-  it('décider : refusé à l\'architecte (403), accepté au responsable de la production ; la séance montre l\'ordre du jour', async () => {
-    const s = await serveur('a.durand')
+  it('décider : refusé au décideur (403), accepté à l\'architecte ; la séance montre l\'ordre du jour', async () => {
+    const s = await serveur('c.bernard')
     const mars = (await lire(s, 'INI-004')).releases[1]?.seance ?? ''
     const corps = { release: 'INI-004-R2', seance: mars, decision: 'validee' }
     await expect(s.fetcher('/api/commandes/deciderRelease', { method: 'POST', body: corps })).rejects.toMatchObject({ statusCode: 403 })
-    s.definirPersonne('p.lambert')
+    s.definirPersonne('a.durand')
     await s.fetcher('/api/commandes/deciderRelease', { method: 'POST', body: corps })
     const seance = await s.fetcher<{ releases: { id: string; etat: string }[]; gestes: { decider: boolean } }>(`/api/instances/${mars}/mises-en-production`)
     expect(seance.releases.map((r) => [r.id, r.etat])).toEqual([['INI-001-R2', 'rejetee'], ['INI-004-R1', 'validee'], ['INI-004-R2', 'validee'], ['INI-006-R1', 'reportee']])
     expect(seance.gestes.decider).toBe(true)
   })
-  it('lever la non-conformité bloquante débloque l\'inscription (responsable de la production seul)', async () => {
-    const s = await serveur('a.durand')
+  it('lever la non-conformité bloquante débloque l\'inscription (architecte ou responsable de la production, pas le décideur)', async () => {
+    const s = await serveur('c.bernard')
     const nc = (await lire(s, 'INI-001')).ncs[0]?.id ?? ''
     await expect(s.fetcher('/api/commandes/leverNcComite', { method: 'POST', body: { nc } })).rejects.toMatchObject({ statusCode: 403 })
     s.definirPersonne('p.lambert')

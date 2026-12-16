@@ -15,7 +15,7 @@ import { lireTrimestre } from '~/utils/trimestres'
  * affiché en direct. Le composant n'écrit pas : il annonce `changer` avec la saisie à enregistrer (`definirCalendrier`).
  */
 const props = defineProps<{ id: string; calendrier: CalendrierApi | null; annee: number; modifiable: boolean }>()
-const emit = defineEmits<{ changer: [saisie: SaisieCalendrierApi] }>()
+const emit = defineEmits<{ changer: [saisie: SaisieCalendrierApi]; poser: [debut: string, duree: number] }>()
 const { t } = useI18n()
 
 const mode = ref<'debut' | 'fin'>('debut')
@@ -141,6 +141,22 @@ const changerMode = (m: 'debut' | 'fin'): void => {
       >{{ t(`fiche.planning_budget.mode_${m}`) }}</button>
     </span>
     <p
+      v-if="calendrier?.provisoire === true && calendrier.debut !== null"
+      class="manque"
+      role="status"
+      data-testid="calendrier-provisoire"
+    >
+      <span class="provisoire">{{ t('fiche.planning_budget.provisoire') }}</span>
+      {{ t('fiche.planning_budget.provisoire_aide') }}
+      <button
+        v-if="modifiable"
+        type="button"
+        class="mode"
+        data-testid="poser-demarrage"
+        @click="emit('poser', calendrier.debut, dureeDefaut)"
+      >{{ t('fiche.planning_budget.poser_demarrage') }}</button>
+    </p>
+    <p
       v-if="refus !== ''"
       class="manque"
       role="status"
@@ -159,5 +175,6 @@ const changerMode = (m: 'debut' | 'fin'): void => {
 .modes { display: inline-flex; gap: 0.3rem; }
 .mode { font: inherit; font-size: 0.8rem; padding: 0.15rem 0.6rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--texte-secondaire); cursor: pointer; }
 .mode[aria-pressed='true'] { color: var(--texte); border-color: var(--couleur-accent); }
+.provisoire { font-size: 0.78rem; padding: 0.05rem 0.5rem; border-radius: 999px; color: var(--texte-attente); background: color-mix(in srgb, var(--texte-attente) 14%, var(--surface)); font-weight: 600; }
 .manque { flex-basis: 100%; margin: 0; font-size: 0.85rem; color: var(--texte-secondaire); }
 </style>

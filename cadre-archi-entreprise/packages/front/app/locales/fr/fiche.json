@@ -371,6 +371,9 @@
   "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",
   "planning_budget": {
     "calendrier": "Calendrier",
+    "provisoire": "Provisoire",
+    "provisoire_aide": "Ce début est un trimestre souhaité : l'initiative reste « à dater » et n'apparaît pas sur la frise de la Roadmap.",
+    "poser_demarrage": "Poser ce démarrage",
     "debut": "Début",
     "fin": "Fin",
     "duree": "Durée",

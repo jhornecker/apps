@@ -9,7 +9,7 @@ import {
 import { attendusParametres, contexteAttendusRevue, instanceDeRevue, libelleDeType, peutAgirSurRevues } from '../commandes/revues-commun.ts'
 import { parametrageValidation } from '../commandes/validation.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
-import { budgetActif } from '../extensions.ts'
+import { budgetActif, typeInstancePermis } from '../extensions.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
@@ -58,6 +58,8 @@ export type AvisPrealable = {
   /** Séance de la Design Authority avant ou après celle de la revue (RG-REV-19) ; nulle si l'une des deux manque. */
   readonly position: 'avant' | 'apres' | null
   readonly decision: DecisionId | null
+  /** Séances de la Design Authority proposées au moment de la demande (à venir, ouvertes) ; la séance de la demande en cours figure toujours. */
+  readonly seancesPossibles: readonly SeancePossibleVue[]
 }
 
 export type BudgetProposeVue = BudgetProposeRevue & { readonly budgetChangeDepuis: boolean }
@@ -201,7 +203,13 @@ const avisPrealable = (d: Donnees, revue: RevueEngagement, seance: SeanceVue | n
   const seanceAvis = source === undefined ? null : seanceDeDecision(d, source)
   const etat: AvisPrealable['etat'] = revue.avis === 'favorable' ? 'favorable' : revue.avis === 'avec_reserves' ? 'reserves' : revue.avis === 'defavorable' ? 'defavorable' : ouverte === undefined ? 'a_demander' : 'demande'
   const position = seance === null || seanceAvis === null ? null : seanceAvis.date > seance.date ? 'apres' : 'avant'
-  return { seance: seanceAvis, etat, position, decision: revue.avisArchi ?? ouverte?.id ?? null }
+  const typeAvis: TypeInstance = typeInstancePermis(d.deps, 'revue_architecture').ok ? 'revue_architecture' : 'comite_dsi'
+  const possibles = d.seances
+    .filter((s) => ((s.statut === 'planifiee' || s.statut === 'ordre_du_jour_valide') && s.date >= d.aujourdhui) || s.id === seanceAvis?.id)
+    .filter((s) => seanceConvient({ typeDecision: 'avis_architecture', typeInstance: typeAvis, portefeuille: d.ini.portefeuille }, s))
+    .toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1))
+    .map((s) => ({ ...seanceVue(s, d.aujourdhui), charge: chargeDe(d, s) }))
+  return { seance: seanceAvis, etat, position, decision: revue.avisArchi ?? ouverte?.id ?? null, seancesPossibles: possibles }
 }
 
 /** Séances proposées pour la revue (§ 8.6) : à venir, planifiées, qui conviennent (type d'instance, portefeuille) ; la séance courante figure toujours, même passée. */
@@ -212,7 +220,7 @@ const chargeDe = (d: Donnees, s: Instance): ChargeSeance => {
 const seancesPossibles = (d: Donnees, revue: RevueEngagement): readonly SeancePossibleVue[] => {
   const typeInstance = instanceDeRevue(d.param, revue)
   const convient = d.seances
-    .filter((s) => (s.statut === 'planifiee' && s.date >= d.aujourdhui) || s.id === revue.seance)
+    .filter((s) => ((s.statut === 'planifiee' || s.statut === 'ordre_du_jour_valide') && s.date >= d.aujourdhui) || s.id === revue.seance)
     .filter((s) => seanceConvient({ typeDecision: 'porte', typeInstance, portefeuille: d.ini.portefeuille }, s))
   return convient.toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1)).map((s) => ({ ...seanceVue(s, d.aujourdhui), charge: chargeDe(d, s) }))
 }
