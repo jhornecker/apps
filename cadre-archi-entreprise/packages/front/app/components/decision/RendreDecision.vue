@@ -319,6 +319,12 @@ const retirerSeance = async (): Promise<void> => {
       >
         {{ t('geste_decision.rendre.valider') }}
       </button>
+      <span
+        v-if="peutRendre && option === null && !(adr && issue === 'refuser')"
+        class="aide"
+        role="status"
+        data-testid="rendre-raison"
+      >{{ t('geste_decision.rendre.aucune_option') }}</span>
     </div>
   </section>
 </template>
