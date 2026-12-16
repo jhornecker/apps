@@ -100,6 +100,13 @@ describe('rattacher une décision de porte à une revue (UX-E36 étape 6)', () =
     const m3 = monde(['architecte']); await m3.poser(objets.adr({ typeDecision: 'adr', statut: 'brouillon' }), iniAvecRevue())
     expect(await rattacherDecisionRevue(deps(m3))({ decision: ADR, revue: 'INI-001-E1' as never })).toMatchObject({ ok: false, erreur: { detail: 'rattachement_porte_seulement' } })
   })
+  it('un porteur ne rattache que la porte qui vise déjà son initiative', async () => {
+    const lien = [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }]
+    const m = monde(['porteur'], 'm.martin'); await m.poser(porteLibre({ liens: [{ ...lien[0], cible: 'INI-002' }] }), iniAvecRevue({ porteur: { annuaire: 'm.martin' } }))
+    expect(await rattacherDecisionRevue(deps(m))({ decision: ADR, revue: 'INI-001-E1' as never })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    const m2 = monde(['porteur'], 'm.martin'); await m2.poser(porteLibre({ liens: lien }), iniAvecRevue({ porteur: { annuaire: 'm.martin' } }))
+    expect((await rattacherDecisionRevue(deps(m2))({ decision: ADR, revue: 'INI-001-E1' as never })).ok).toBe(true)
+  })
   it('plus de création d\'une porte sans revue', async () => {
     const m = monde(['architecte'])
     expect(await redigerBrouillonDecision(m.deps)({ typeDecision: 'porte', titre: 'x', decideur: 'DSI' })).toMatchObject({ ok: false, erreur: { detail: 'porte_sans_revue' } })

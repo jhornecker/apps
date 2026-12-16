@@ -111,6 +111,16 @@ const partsEgales = (total: number, n: number): number[] => {
  * plus tard que la fin prévue, au plus `TRIMESTRES_APRES_FIN_MAX` après elle), ce qui reste à engager (budget − consommé) est réparti à parts égales
  * du premier trimestre sans relevé jusqu'à `jusqua`, les trimestres restants au-delà passent à 0. Aucun écart : `null`.
  */
+/** Trimestres où « Étaler » peut s'arrêter : du premier sans relevé à la fin prévue, plus `TRIMESTRES_APRES_FIN_MAX` après elle (même borne que `etaler`). */
+export const trimestresEtalables = (situation: SituationAtterrissage): Trimestre[] => {
+  const premierRestant = situation.trimestres.find((t) => t.consomme === null)
+  const dernierServi = situation.trimestres.at(-1)
+  if (premierRestant === undefined || dernierServi === undefined) return []
+  const finPrevue = Math.max(indexDe(dernierServi.trimestre), ...situation.trimestres.filter((t) => t.prevu > 0).map((t) => indexDe(t.trimestre)))
+  const premier = indexDe(premierRestant.trimestre)
+  return Array.from({ length: finPrevue + TRIMESTRES_APRES_FIN_MAX - premier + 1 }, (_, k) => trimestreDe(premier + k))
+}
+
 export const etaler = (situation: SituationAtterrissage, options: { readonly jusqua?: Trimestre } = {}): PropositionEtaler | null => {
   const restants = situation.trimestres.filter((t) => t.consomme === null)
   if (restants.length === 0) return null

@@ -34,6 +34,11 @@ export const rattacherDecisionRevue =
         deps.journal.refus({ utilisateur: u.id, usecase: 'rattacherDecisionRevue', raison: 'role_insuffisant', objet: e.decision })
         return err({ code: 'non_autorise', usecase: 'rattacherDecisionRevue' })
       }
+      // Hors architecte, la porte doit déjà viser cette initiative : un porteur ne rattache pas la porte d'une autre.
+      if (!u.roles.includes('architecte') && !d.liens.some((l) => (l.type === 'franchit' || l.type === 'decide_pour') && l.cible === ini.valeur.id)) {
+        deps.journal.refus({ utilisateur: u.id, usecase: 'rattacherDecisionRevue', raison: 'role_insuffisant', objet: e.decision })
+        return err({ code: 'non_autorise', usecase: 'rattacherDecisionRevue' })
+      }
       const trouvee = trouverRevue(ini.valeur, e.revue)
       if (!trouvee.ok) return trouvee
       if (revueTranchee(trouvee.valeur)) return err(validation('revue', 'revue_tranchee'))

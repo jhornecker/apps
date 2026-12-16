@@ -38,7 +38,7 @@ export const creerApiRevues = (t: TransportApi) => ({
   rouvrirPorte: (e: { decision: string; motif: string }): Promise<{ id?: string }> => t.ecrire<{ id?: string }>('commandes/rouvrirPorte', 'POST', e),
   /** Remplace les critères libres d'un ADR ou d'un arbitrage (architecte, 12 au plus). */
   definirCriteresDecision: (e: { decision: string; criteres: readonly SaisieCritereApi[] }): Promise<unknown> => t.ecrire<unknown>('commandes/definirCriteresDecision', 'POST', e),
-  rouvrirDecision: (e: { decision: string; motif: string }): Promise<unknown> => t.ecrire<unknown>('commandes/rouvrirDecision', 'POST', e),
+  rouvrirDecision: (e: { decision: string; motif: string }): Promise<{ id?: string }> => t.ecrire<{ id?: string }>('commandes/rouvrirDecision', 'POST', e),
   rattacherDecisionRevue: (e: { decision: string; id: string; revue: string }): Promise<unknown> => t.ecrire<unknown>('commandes/rattacherDecisionRevue', 'POST', e),
   rendreDecisionRevue: (e: EntreeRendreDecisionApi): Promise<unknown> => t.ecrire<unknown>('commandes/rendreDecisionRevue', 'POST', e),
 })

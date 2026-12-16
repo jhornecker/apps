@@ -175,13 +175,18 @@ export type BornesApi = { debut: string; fin: string }
 export type GesteAtterrissageApi = { permis: boolean; raison: string | null }
 export type LigneAtterrissageApi = { trimestre: string; prevu: number; module: number | null; consomme: number | null; ecart: number | null; etat: 'clos' | 'en_cours' | 'a_venir' }
 export type RallongeAtterrissageApi = {
-  decision: string; statut: string; montant: number; capex: number; opex: number; justification: string; demandeLe: string; demandePar: string; budgetSiAccordee: number
+  decision: string; statut: string; montant: number; capex: number; opex: number; justification: string; demandeLe: string; demandePar: string; budgetSiAccordee: number; ecartSiAccordee: number
 }
 export type LectureAtterrissageApi = {
   budget: number; consomme: number; atterrissage: number; ecart: number; releves: number; restants: number; finProjetee: string | null
   trimestres: readonly LigneAtterrissageApi[]
   dernierReleve: { trimestre: string; euros: number; le: string; par: string } | null
   etaler: { proposition: Readonly<Record<string, number>>; nonAbsorbe: number } | null
+  jusquaPossibles: readonly string[]
+  empreinte: string
+  enDepassement: boolean
+  totalPrevu: number
+  restantProjete: number
   trimestreCourant: string
   rallonge: RallongeAtterrissageApi | null
   gestes: { relever: GesteAtterrissageApi; moduler: GesteAtterrissageApi; demanderRallonge: GesteAtterrissageApi; retirerRallonge: GesteAtterrissageApi }

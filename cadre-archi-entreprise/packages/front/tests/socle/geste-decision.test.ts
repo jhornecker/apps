@@ -19,7 +19,7 @@ const GESTE = (statut = 'soumise'): GesteDecisionApi => ({
   options: [opt('O1', 'Décaler INI-001', true, 'decaler'), opt('O2', 'Avancer INI-002', false, 'avancer'), opt('O3', 'On assume l\'écart', false, 'assumer')],
   aujourdhui: [{ initiative: 'INI-001', debut: '2027-T1', fin: '2027-T2', abandonnee: false }], dossier: { complet: true, presents: 0, attendus: 0, manquants: [] },
   seance: null, seancesPossibles: [], proposer: { permis: statut === 'brouillon', raison: statut === 'brouillon' ? null : 'etat' }, document: null,
-  aSavoir: { initiatives: [], comparable: null }, peutRendre: { permis: statut === 'soumise', raison: null, auNomDuDecideur: false }, empreintes: { 'DEC-012': 'abc' }, application: null,
+  aSavoir: { initiatives: [], comparable: null }, peutRendre: { permis: statut === 'soumise', raison: null, auNomDuDecideur: false }, gestes: { definirCriteres: { permis: false, raison: 'role', max: 12 }, rouvrir: { permis: false, raison: 'etat' }, rattacher: { permis: false, raison: 'type', revues: [] } }, empreintes: { 'DEC-012': 'abc' }, application: null,
 })
 const fiche = (statut = 'soumise'): FicheVue => ({
   id: 'DEC-012', type: 'decision', titre: 'Arbitrer le démarrage', statut, statutsAtteignables: [], bandeau: [], attributs: [], corps: null, sections: [], citePar: [], commentaires: [], piecesJointes: [],

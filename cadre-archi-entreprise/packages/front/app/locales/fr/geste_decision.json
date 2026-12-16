@@ -59,7 +59,9 @@
     "nouveau_critere": "Nom du critère",
     "a_renseigner": "À renseigner",
     "retirer_critere": "Retirer le critère {critere}",
-    "valeur_critere": "{critere} : valeur pour l'option {option}"
+    "valeur_critere": "{critere} : valeur pour l'option {option}",
+    "aide_adr": "un clic sur une colonne la choisit · les critères sont ceux que l'architecte saisit, Cadre n'en calcule aucun",
+    "retirer_aide_adr": "✕ retire une option (annulable, au moins deux restent)."
   },
   "frise": {
     "titre": "Calendrier avec l'option choisie",
@@ -263,8 +265,24 @@
     "assistant_aide": "Chat + fichier : « Proposer avec l'assistant »",
     "main": "Saisir à la main",
     "main_aide": "Une phrase par option suffit",
-    "simule": "Simulé dans la maquette : l'assistant ne tire pas encore les options d'un document pour cette décision. Saisissez-les à la main avec « Ajouter une option ».",
-    "num": "1"
+    "num": "1",
+    "erreur": "L'initialisation n'a pas pu aboutir.",
+    "deposer": "Déposer un PPTX",
+    "proposer": "Proposer des options",
+    "refus_fichier": "Seul un fichier PowerPoint (.pptx) se dépose ici.",
+    "pptx_depose": "Le fichier {nom} est joint à la décision ; lecture en cours.",
+    "fichier_non_lu": "Le fichier {nom} n'a pas pu être lu.",
+    "echange_vide": "Le message est vide.",
+    "echange_degrade": "L'assistant n'a rien pu proposer ; vous pouvez saisir à la main.",
+    "echange_propose": "{n} option proposée | {n} option proposée | {n} options proposées",
+    "degrade": "Aucune proposition n'a pu être tirée du document. Le fichier reste joint ; vous pouvez saisir à la main.",
+    "options_proposees": "Options proposées",
+    "criteres_proposes": "Critères proposés",
+    "refus": "Refusé : {raison}",
+    "ignorer": "Ignorer",
+    "garder": "Garder la sélection",
+    "lecture_en_cours": "Lecture en cours…",
+    "assistant_accroche": "Décrivez les options à comparer et les critères qui comptent ; l'assistant propose, rien n'est écrit avant votre clic."
   },
   "elements": {
     "titre": "Éléments à recueillir",
@@ -291,5 +309,21 @@
     "a_faire_effets_calculables": "Un effet n'est pas calculable : précisez-le",
     "a_faire_document": "Facultatif : lier ou déposer le document",
     "num": "3"
+  },
+  "unique": {
+    "erreur": "Le geste n'a pas pu être appliqué.",
+    "rouvrir": "Rouvrir cette décision",
+    "motif": "Motif de la réouverture",
+    "rouvrir_valider": "Rouvrir",
+    "annuler": "Annuler",
+    "rouverte": "Décision rouverte : {id} remplacera celle en vigueur une fois rendue.",
+    "ouvrir_nouvelle": "Ouvrir la nouvelle décision",
+    "rattacher_aide": "Rattacher cette porte à une revue",
+    "choisir_revue": "Choisir une revue",
+    "rattacher": "Rattacher",
+    "rattachee": "Porte rattachée à la revue {revue}.",
+    "revue_a": "Porte A · {id}",
+    "revue_b": "Porte B · {id}",
+    "revue_intermediaire": "Revue intermédiaire · {id}"
   }
 }

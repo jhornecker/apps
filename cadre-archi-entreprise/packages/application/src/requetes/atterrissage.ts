@@ -1,8 +1,9 @@
-import { etaler, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeRallonge, type Initiative } from '@cadre/domaine'
+import { etaler, trimestresEtalables, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeRallonge, type Initiative } from '@cadre/domaine'
 import { z } from 'zod'
 import { roleArchitecteOuPorteurDeLaSienne } from '../commandes/budget-initiative.ts'
 import { situationDe } from './atterrissage-calcul.ts'
 import type { Utilisateur } from '../ports/identite.ts'
+import { empreinteObjet } from '../commandes/empreinte.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 
 // Lecture de l'atterrissage d'une initiative (UX-E36, LLD § 4.6) : tout est calculé ici, le front n'additionne rien.
@@ -15,10 +16,19 @@ export const LectureAtterrissage = SituationAtterrissage.extend({
   dernierReleve: z.strictObject({ trimestre: Trimestre, euros: z.number(), le: z.string(), par: z.string() }).nullable(),
   /** Proposition « Étaler » sur la durée prévue ; nulle sans écart. Une autre durée se demande par `etalerJusqua`. */
   etaler: PropositionEtaler.nullable(),
+  /** Derniers trimestres entre lesquels « Étaler » peut s'arrêter (de la durée prévue à 8 trimestres après) ; `etalerJusqua` en choisit un. */
+  jusquaPossibles: z.array(Trimestre),
+  /** Empreinte de l'initiative à la lecture : les commandes la reprennent pour détecter une modification concurrente. */
+  empreinte: z.string(),
+  /** Vrai quand l'atterrissage projeté dépasse le budget (même seuil que la demande de rallonge, à l'euro). */
+  enDepassement: z.boolean(),
+  /** Prévu effectif total (modulations comprises) et part restant à consommer dans l'atterrissage, en euros. */
+  totalPrevu: z.number(),
+  restantProjete: z.number(),
   /** Trimestre courant du serveur (le dernier relevable). */
   trimestreCourant: Trimestre,
   /** Rallonge demandée ou accordée la plus récente de l'initiative (UX-E36 § 2.3), nulle sinon. */
-  rallonge: z.strictObject({ decision: z.string(), statut: z.string(), montant: z.number(), capex: z.number(), opex: z.number(), justification: z.string(), demandeLe: z.string(), demandePar: z.string(), budgetSiAccordee: z.number() }).nullable(),
+  rallonge: z.strictObject({ decision: z.string(), statut: z.string(), montant: z.number(), capex: z.number(), opex: z.number(), justification: z.string(), demandeLe: z.string(), demandePar: z.string(), budgetSiAccordee: z.number(), ecartSiAccordee: z.number() }).nullable(),
   gestes: z.strictObject({ relever: GesteAtterrissage, moduler: GesteAtterrissage, demanderRallonge: GesteAtterrissage, retirerRallonge: GesteAtterrissage }),
 })
 export type LectureAtterrissage = z.infer<typeof LectureAtterrissage>
@@ -48,11 +58,16 @@ export const lireAtterrissage = (i: Initiative, ctx: ContexteMontants | null, u:
   return {
     ...situation,
     dernierReleve: dernier === undefined ? null : { trimestre: dernier.trimestre, euros: dernier.euros, le: dernier.le, par: dernier.par },
+    jusquaPossibles: trimestresEtalables(situation),
+    empreinte: empreinteObjet(i),
+    enDepassement: situation.ecart > 0,
+    totalPrevu: situation.trimestres.reduce((t, x) => t + (x.module ?? x.prevu), 0),
+    restantProjete: situation.atterrissage - situation.consomme,
     etaler: etaler(situation, etalerJusqua === undefined ? {} : { jusqua: etalerJusqua }),
     trimestreCourant: trimestreDeDate(aujourdhui),
     rallonge: rallonge === null ? null : {
       decision: rallonge.id, statut: rallonge.statut, montant: rallonge.demande.montant, capex: rallonge.demande.capex, opex: rallonge.demande.opex,
-      justification: rallonge.demande.justification, demandeLe: rallonge.demande.demandeLe, demandePar: rallonge.demande.demandePar, budgetSiAccordee: situation.budget + rallonge.demande.montant,
+      justification: rallonge.demande.justification, demandeLe: rallonge.demande.demandeLe, demandePar: rallonge.demande.demandePar, budgetSiAccordee: situation.budget + rallonge.demande.montant, ecartSiAccordee: situation.atterrissage - (situation.budget + rallonge.demande.montant),
     },
     gestes: { relever, moduler: geste(i, u, 'modulerTrimestres', debut), demanderRallonge: demander, retirerRallonge: retirer },
   }

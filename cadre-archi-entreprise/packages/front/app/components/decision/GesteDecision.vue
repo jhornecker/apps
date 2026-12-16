@@ -5,6 +5,7 @@ import BandeauDecision from './BandeauDecision.vue'
 import FriseOption from './FriseOption.vue'
 import OptionsCoteACote from './OptionsCoteACote.vue'
 import RendreDecision from './RendreDecision.vue'
+import GestesDecisionUnique from './GestesDecisionUnique.vue'
 import AvancementDecision from './AvancementDecision.vue'
 import InitialiserDecision from './InitialiserDecision.vue'
 import ElementsARecueillir from './ElementsARecueillir.vue'
@@ -31,7 +32,7 @@ const apiObjets = useApiObjets()
 const apiRevues = useApiRevues()
 const { erreur: erreurOptions, executer: executerOptions } = useEnvoi({ generique: 'geste_decision.options.erreur' })
 const adr = computed(() => props.fiche.brut['typeDecision'] === 'adr')
-const avecCriteres = computed(() => adr.value || props.fiche.brut['typeDecision'] === 'arbitrage')
+const avecCriteres = computed(() => geste.value?.gestes.definirCriteres.permis === true)
 const criteres = computed(() => (Array.isArray(props.fiche.brut['criteres']) ? (props.fiche.brut['criteres'] as CritereDecisionApi[]) : []))
 const definirCriteres = async (liste: SaisieCritereApi[]): Promise<void> => {
   if (await executerOptions(() => apiRevues.definirCriteresDecision({ decision: props.fiche.id, criteres: liste }))) { await recharger(); emit('change') }
@@ -153,7 +154,12 @@ const ajouterOption = async (): Promise<void> => {
     />
     <InitialiserDecision
       v-if="aRendre"
+      :decision="fiche.id"
+      :options="toutes"
+      :criteres="criteres"
+      :peut-proposer="avecCriteres"
       @saisir="ajoutOuvert = true"
+      @change="recharger().then(() => emit('change'))"
     />
     <OptionsCoteACote
       :options="listes.principales"
@@ -165,6 +171,7 @@ const ajouterOption = async (): Promise<void> => {
       :adr="adr"
       :criteres="criteres"
       :avec-criteres="avecCriteres"
+      :max-criteres="geste?.gestes.definirCriteres.max"
       @definir-criteres="definirCriteres"
       @choisir="choisie = $event"
       @retirer="retirerOption"
@@ -267,6 +274,12 @@ const ajouterOption = async (): Promise<void> => {
     >
       {{ t('geste_decision.erreur_lecture') }}
     </p>
+    <GestesDecisionUnique
+      v-if="geste !== null"
+      :decision="fiche.id"
+      :gestes="geste.gestes"
+      @change="recharger().then(() => emit('change'))"
+    />
     <RendreDecision
       v-if="aRendre"
       :fiche="fiche"

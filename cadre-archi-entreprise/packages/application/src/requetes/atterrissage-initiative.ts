@@ -5,6 +5,8 @@ import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { lireAtterrissage, type LectureAtterrissage, type RallongeLue } from './atterrissage.ts'
+import type { ParametragePerimetres } from '../ports/parametrage-perimetres.ts'
+import { perimetreBudgetDe } from './perimetre-budget.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'
 
 // Lecture de l'atterrissage d'une initiative **sans exercice** (UX-E36, porteur le 15 décembre : le module marche sans exercice budgétaire). Avec un exercice
@@ -14,7 +16,7 @@ export const EntreeLireAtterrissage = z.strictObject({ id: IniId, etalerJusqua: 
 export type EntreeLireAtterrissage = z.input<typeof EntreeLireAtterrissage>
 
 export const lireAtterrissageInitiative =
-  (deps: DepsRequete) =>
+  (deps: DepsRequete & { perimetres?: ParametragePerimetres | undefined }) =>
   async (entree: EntreeLireAtterrissage): Promise<Result<LectureAtterrissage, ErreurCommande>> => {
     const lu = EntreeLireAtterrissage.safeParse(entree)
     if (!lu.success) return err({ code: 'validation', chemin: lu.error.issues[0]?.path.join('.') ?? '', detail: 'valeur_invalide' })
@@ -24,6 +26,8 @@ export const lireAtterrissageInitiative =
     if (!active.ok) return active
     const initiative = await deps.index.lire(lu.data.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: lu.data.id })
+    // Hors périmètre : introuvable, comme si l'initiative n'existait pas (rien ne fuit).
+    if (!(await perimetreBudgetDe(deps, acces.valeur))(initiative)) return err({ code: 'objet_introuvable', id: lu.data.id })
     const ouverts = (await tousVisibles(deps, 'exercice')).filter((x) => x.statut !== 'clos').toSorted((a, b) => (a.id < b.id ? 1 : -1))
     const exercice = ouverts[0]
     const ctx: ContexteMontants | null = exercice === undefined ? null : contexteMontants(await exerciceCalcul(deps, exercice), initiative.portefeuille, initiative.equipe)

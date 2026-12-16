@@ -14,10 +14,16 @@ const sansRallonges = (i: Initiative, rallonges: number): Initiative =>
 /** Budget de l'initiative hors exercice : coût alloué, sinon coût demandé (sous-enveloppes, accompagnement exclu). */
 const budgetSansExercice = (i: Initiative): number => i.coutTotalAlloue ?? coutTotalDemande(i, 0)
 
+/** Les quatre trimestres de l'année qui commence à `debut` (le phasage sans exercice les attend en quadruplet). */
+const quatreTrimestres = (debut: Trimestre): readonly [Trimestre, Trimestre, Trimestre, Trimestre] => {
+  const [a = debut, b = debut, c = debut, d = debut] = trimestresDepuis(debut, 4)
+  return [a, b, c, d]
+}
+
 const phasageSansExercice = (i: Initiative, total: number): { trimestre: Trimestre; build: number }[] => {
   const debut = i.demarrage ?? i.dateSouhaitee
   if (debut === null || total <= 0) return []
-  return phasage(total, debut, i.dureeTrimestres ?? 1, null, trimestresDepuis(debut, 4) as unknown as readonly [Trimestre, Trimestre, Trimestre, Trimestre])
+  return phasage(total, debut, i.dureeTrimestres ?? 1, null, quatreTrimestres(debut))
 }
 
 export const situationDe = (i: Initiative, ctx: ContexteMontants | null): SituationAtterrissage => {

@@ -11,13 +11,14 @@ import { LIGNES_EFFET, texteCellule, type LigneEffet } from '~/utils/geste-decis
  * Les options d'une décision, côte à côte (UX-E29-F02, PNG `fiche-decision`) : la colonne choisie (un clic) est en vert léger avec un point plein, sans cadre ; la recommandée porte sa pastille.
  * Les effets sont calculés par le serveur ; ici on ne fait que les mettre en mots. Une option dont l'effet n'est pas calculable (`ignore`) reste en texte seul.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   options: readonly OptionGesteApi[]; autres: readonly OptionGesteApi[]; choisie: string | null; figee: boolean; aujourdhui: Readonly<Partial<Record<LigneEffet, string>>>
   /** Fiche décision unique : ✕ pour retirer une option (jamais sous deux options) et « + Ajouter une option ». */ modifiable?: boolean
   /** ADR : pas de lignes d'arbitrage (calendrier, budget, portefeuille…). Un ADR n'a que ses critères libres (UX-E36 Q3). */ adr?: boolean
   /** Critères libres de la décision (ADR et arbitrage seulement), servis par le serveur ; absents pour une porte. */ criteres?: readonly CritereDecisionApi[]
-  /** Les critères existent pour ce type de décision (ADR, arbitrage). */ avecCriteres?: boolean
-}>()
+  /** Le serveur permet de modifier les critères (architecte, décision ouverte, ADR ou arbitrage) : sans cela ils se lisent seulement. */ avecCriteres?: boolean
+  /** Nombre maximal de critères, servi par le serveur. */ maxCriteres?: number
+}>(), { maxCriteres: 12, criteres: () => [] })
 const emit = defineEmits<{ choisir: [id: string]; retirer: [id: string]; ajouter: []; recommander: [id: string]; definirCriteres: [liste: SaisieCritereApi[]] }>()
 /** ADR : « accepte » seulement parmi les lignes calculées de l'arbitrage. */
 const lignesEffet = computed<readonly LigneEffet[]>(() => (props.adr === true ? ['accepte'] : LIGNES_EFFET))
@@ -55,7 +56,7 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
   >
     <h2>
       {{ t('geste_decision.options.titre') }}
-      <span class="aide">· {{ t('geste_decision.options.aide') }}</span>
+      <span class="aide">· {{ t(adr === true ? 'geste_decision.options.aide_adr' : 'geste_decision.options.aide') }}</span>
     </h2>
     <p
       v-if="options.length === 0"
@@ -194,7 +195,7 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
             >
               {{ c.libelle }}
               <button
-                v-if="modifiable && !figee"
+                v-if="avecCriteres === true"
                 type="button"
                 class="croix"
                 :aria-label="t('geste_decision.options.retirer_critere', { critere: c.libelle })"
@@ -214,7 +215,7 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
               :class="{ choisie: choisie === o.id }"
             >
               <input
-                v-if="modifiable && !figee"
+                v-if="avecCriteres === true"
                 type="text"
                 class="champ"
                 maxlength="200"
@@ -245,7 +246,7 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
         {{ t('geste_decision.options.ajouter') }}
       </button>
       <button
-        v-if="avecCriteres"
+        v-if="avecCriteres === true && (criteres?.length ?? 0) < maxCriteres"
         type="button"
         class="lien"
         data-testid="ajouter-critere"
@@ -253,7 +254,7 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
       >
         {{ t('geste_decision.options.ajouter_critere') }}
       </button>
-      {{ t('geste_decision.options.retirer_aide') }}
+      {{ t(adr === true ? 'geste_decision.options.retirer_aide_adr' : 'geste_decision.options.retirer_aide') }}
     </p>
     <form
       v-if="ouvrirCritere"

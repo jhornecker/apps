@@ -505,7 +505,10 @@
       "carte_refuse": "Si le comité refuse",
       "carte_refuse_texte": "Budget retenu inchangé {budget}, dépassement toujours +{ecart}. Retour à la voie A : moduler les trimestres restants pour rattraper.",
       "auteur_inconnu": "vous",
-      "mod_etaler": "Étaler sur les trimestres restants"
+      "mod_etaler": "Étaler sur les trimestres restants",
+      "mod_jusqua": "Étaler jusqu'à",
+      "mod_jusqua_prevue": "la durée prévue",
+      "mod_non_absorbe": "La proposition ne peut pas retirer {montant} sans passer un trimestre sous zéro : ce solde reste au-dessus du budget."
     }
   },
   "enjeu_applications": {

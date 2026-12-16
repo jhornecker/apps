@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IniId, Result } from '@cadre/domaine'
-import { lireMontantsInitiative, lireHistoriqueObjet, modulerTrimestres, ParametragePortefeuillesMemoire, releverConsomme, lireSuiviConsomme } from '../src/index.ts'
+import { lireAtterrissageInitiative, lireMontantsInitiative, lireHistoriqueObjet, modulerTrimestres, ParametragePortefeuillesMemoire, releverConsomme, lireSuiviConsomme } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 // Consommé réel et modulation (UX-E36, étape C2) : commandes `releverConsomme` et `modulerTrimestres`, lecture de l'atterrissage. Montants fictifs.
@@ -116,5 +116,19 @@ describe('lireSuiviConsomme (signal par portefeuille, Q2)', () => {
     const m = await monter()
     expect(await lireSuiviConsomme(deps(m, ['architecture']))({})).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
     expect(await lireSuiviConsomme(deps(m))({ exercice: 'EXE-2099' as never })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+})
+
+describe('périmètre des lectures de montants (UX-E36, relecture)', () => {
+  it('un porteur ne voit ni l\'atterrissage ni le suivi des initiatives des autres', async () => {
+    const m = await monter(['porteur'], 'm.martin', ini({ porteur: { annuaire: 'autre.personne' }, creePar: 'x' }), ini({ id: 'INI-010' as never, titre: 'INI-010', porteur: { annuaire: 'm.martin' } }))
+    expect(await lireAtterrissageInitiative(deps(m))({ id: I })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect((await lireAtterrissageInitiative(deps(m))({ id: 'INI-010' as never })).ok).toBe(true)
+    const suivi = ok(await lireSuiviConsomme(deps(m))({}))
+    expect(suivi.total.initiatives).toBe(1)
+  })
+  it('l\'architecte voit tout', async () => {
+    const m = await monter(['architecte'], 'a.durand', ini({ porteur: { annuaire: 'autre.personne' } }))
+    expect((await lireAtterrissageInitiative(deps(m))({ id: I })).ok).toBe(true)
   })
 })

@@ -16,13 +16,13 @@ const lecture = (extra: Partial<LectureAtterrissageApi> = {}): LectureAtterrissa
     { trimestre: '2027-T4', prevu: 25_000, module: null, consomme: null, ecart: null, etat: 'a_venir' },
   ],
   dernierReleve: { trimestre: '2027-T1', euros: 40_000, le: '2027-04-02', par: 'm.martin' },
-  etaler: null, trimestreCourant: '2027-T2', rallonge: null,
+  etaler: null, jusquaPossibles: ['2027-T2', '2027-T3', '2027-T4'], empreinte: 'emp-9', enDepassement: true, totalPrevu: 100_000, restantProjete: 75_000, trimestreCourant: '2027-T2', rallonge: null,
   gestes: { relever: permis, moduler: permis, demanderRallonge: permis, retirerRallonge: { permis: false, raison: 'aucune_rallonge' } },
   ...extra,
 })
 let transport: ReturnType<typeof transportMemoire>
 const monter = async (l: LectureAtterrissageApi) => {
-  transport = transportMemoire({ 'budget/initiatives/INI-T/landing': l, 'objets/INI-T': { objet: { id: 'INI-T' }, empreinte: 'emp-9' } })
+  transport = transportMemoire({ 'budget/initiatives/INI-T/landing': l, })
   vi.stubGlobal('useApi', () => transport)
   const w = mount(ConsommeAtterrissage, { props: { id: 'INI-T', titre: 'Portail' }, global: { plugins: [creerI18n()] }, attachTo: document.body })
   await flushPromises()
@@ -48,7 +48,7 @@ describe('bloc « Consommé et atterrissage » (serveur)', () => {
   })
 
   it('sans dépassement : aucun bandeau', async () => {
-    const w = await monter(lecture({ atterrissage: 100_000, ecart: 0, consomme: 25_000 }))
+    const w = await monter(lecture({ atterrissage: 100_000, ecart: 0, consomme: 25_000, enDepassement: false }))
     expect(w.find('[data-testid="bandeau-depassement"]').exists()).toBe(false)
   })
 
@@ -60,7 +60,7 @@ describe('bloc « Consommé et atterrissage » (serveur)', () => {
   })
 
   it('un relevé appelle la commande avec l\'empreinte lue juste avant et le code du trimestre', async () => {
-    const w = await monter(lecture({ consomme: 0, atterrissage: 100_000, ecart: 0, releves: 0, dernierReleve: null, trimestres: lecture().trimestres.map((t) => ({ ...t, consomme: null, ecart: null, etat: 'a_venir' as const })) }))
+    const w = await monter(lecture({ consomme: 0, atterrissage: 100_000, ecart: 0, enDepassement: false, releves: 0, dernierReleve: null, trimestres: lecture().trimestres.map((t) => ({ ...t, consomme: null, ecart: null, etat: 'a_venir' as const })) }))
     await w.get('[data-testid="saisir-releve"]').trigger('click')
     await w.get('[data-testid="consomme-T1 2027"]').setValue('40')
     await w.get('[data-testid="enregistrer-releve"]').trigger('click')
@@ -71,8 +71,35 @@ describe('bloc « Consommé et atterrissage » (serveur)', () => {
   })
 
   it('une rallonge en attente montre sa décision et le budget qui reste inchangé', async () => {
-    const w = await monter(lecture({ rallonge: { decision: 'DEC-050', statut: 'soumise', montant: 15_000, capex: 0, opex: 15_000, justification: 'x', demandeLe: '2027-04-03', demandePar: 'm.martin', budgetSiAccordee: 115_000 } }))
+    const w = await monter(lecture({ rallonge: { decision: 'DEC-050', statut: 'soumise', montant: 15_000, capex: 0, opex: 15_000, justification: 'x', demandeLe: '2027-04-03', demandePar: 'm.martin', budgetSiAccordee: 115_000, ecartSiAccordee: 0 } }))
     expect(w.find('[data-testid="bandeau-rallonge-attente"]').exists()).toBe(true)
     expect(w.find('[data-testid="cartes-comite"]').exists()).toBe(true)
+  })
+})
+
+describe('« Étaler » servi par le serveur (relecture UX-E36)', () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.show = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+  })
+  afterEach(() => { document.body.innerHTML = ''; vi.unstubAllGlobals() })
+  it('reprend la proposition du serveur et relit avec « jusqu\'à » au choix du trimestre', async () => {
+    const proposition = { '2027-T2': 20_000, '2027-T3': 20_000, '2027-T4': 20_000 }
+    const l = lecture({ etaler: { proposition, nonAbsorbe: 0 } })
+    transport = transportMemoire({ 'budget/initiatives/INI-T/landing': l, 'budget/initiatives/INI-T/landing?etalerJusqua=2027-T3': lecture({ etaler: { proposition: { '2027-T2': 30_000, '2027-T3': 30_000, '2027-T4': 0 }, nonAbsorbe: 0 } }) })
+    vi.stubGlobal('useApi', () => transport)
+    const w = mount(ConsommeAtterrissage, { props: { id: 'INI-T', titre: 'Portail' }, global: { plugins: [creerI18n()] }, attachTo: document.body })
+    await flushPromises()
+    await w.get('[data-testid="ouvrir-modulation"]').trigger('click')
+    await flushPromises()
+    await w.get('[data-testid="modulation-etaler"]').trigger('click')
+    expect((w.get('[data-testid="modulation-T2 2027"]').element as HTMLInputElement).value).toBe('20')
+    await w.get('[data-testid="modulation-jusqua"]').setValue('2027-T3')
+    await flushPromises()
+    expect(transport.appels.some((a) => a.chemin.includes('etalerJusqua=2027-T3'))).toBe(true)
+    await w.get('[data-testid="modulation-etaler"]').trigger('click')
+    expect((w.get('[data-testid="modulation-T2 2027"]').element as HTMLInputElement).value).toBe('30')
+    expect((w.get('[data-testid="modulation-T4 2027"]').element as HTMLInputElement).value).toBe('0')
   })
 })

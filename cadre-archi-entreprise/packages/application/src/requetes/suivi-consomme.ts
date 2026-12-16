@@ -5,6 +5,8 @@ import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { situationDe } from './atterrissage-calcul.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
+import type { ParametragePerimetres } from '../ports/parametrage-perimetres.ts'
+import { perimetreBudgetDe } from './perimetre-budget.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'
 
 // Signal de dépassement projeté par portefeuille (UX-E36, Q2) : sert l'étape « Clôture et suivi ». Un signal, jamais une contrainte. Chaque initiative est lue comme sa fiche
@@ -31,7 +33,7 @@ export type SuiviConsomme = z.infer<typeof SuiviConsomme>
 const FINALS = ['cloturee', 'abandonnee']
 
 export const lireSuiviConsomme =
-  (deps: DepsRequete) =>
+  (deps: DepsRequete & { perimetres?: ParametragePerimetres | undefined }) =>
   async (entree: EntreeLireSuiviConsomme): Promise<Result<SuiviConsomme, ErreurCommande>> => {
     const lu = EntreeLireSuiviConsomme.safeParse(entree)
     if (!lu.success) return err({ code: 'validation', chemin: lu.error.issues[0]?.path.join('.') ?? '', detail: 'valeur_invalide' })
@@ -46,8 +48,9 @@ export const lireSuiviConsomme =
     if (lu.data.exercice !== undefined && exercice === undefined) return err({ code: 'objet_introuvable', id: lu.data.exercice })
     const calcul = exercice === undefined ? null : await exerciceCalcul(deps, exercice)
     const par = new Map<string, { initiatives: number; enDepassement: number; depassement: number; marge: number }>()
+    const dansLePerimetre = await perimetreBudgetDe(deps, acces.valeur)
     for (const i of await tousVisibles(deps, 'initiative')) {
-      if (FINALS.includes(i.statut) || i.portefeuille === null) continue
+      if (!dansLePerimetre(i) || FINALS.includes(i.statut) || i.portefeuille === null) continue
       const ctx: ContexteMontants | null = calcul === null ? null : contexteMontants(calcul, i.portefeuille, i.equipe)
       const s = situationDe(i, ctx)
       if (s.budget <= 0) continue

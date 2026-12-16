@@ -32,7 +32,7 @@ const geste = (surcharge: Partial<GesteDecisionApi> = {}): GesteDecisionApi => (
     { id: 'INS-04', typeInstance: 'comite_investissement', date: '2027-02-18', statut: 'planifiee', jours: 58 },
   ],
   proposer: { permis: true, raison: null }, document: null, aSavoir: { initiatives: [], comparable: null },
-  peutRendre: { permis: false, raison: 'etat', auNomDuDecideur: false }, empreintes: {}, application: null, ...surcharge,
+  peutRendre: { permis: false, raison: 'etat', auNomDuDecideur: false }, gestes: { definirCriteres: { permis: false, raison: 'role', max: 12 }, rouvrir: { permis: false, raison: 'etat' }, rattacher: { permis: false, raison: 'type', revues: [] } }, empreintes: {}, application: null, ...surcharge,
 })
 
 let transport: TransportMemoire
