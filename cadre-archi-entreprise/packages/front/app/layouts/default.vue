@@ -209,6 +209,8 @@ watch(() => route.path, () => {
 }
 @media (min-width: 901px) {
   .voile { display: none; }
+  /* `sticky` crée un contexte d'empilement : sans z-index, le menu ouvert au survol passait sous les cartes et les en-têtes collants du contenu. */
+  .cote { z-index: 25; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cote, .tiroir-ouvert .cote { transition: none; }
