@@ -115,7 +115,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
               :etat="etatBarre(r.ligne)"
               :teinte="r.ligne.teinte"
               :texte="texteBarre(r.ligne)"
-              :montant="r.ligne.montantExercice === null ? undefined : f.formaterK(r.ligne.montantExercice)"
+              :montant="r.ligne.montantExercice === null ? undefined : t('roadmap.montant_annee', { montant: f.formaterMontantK(r.ligne.montantExercice), annee })"
               :detail="etiquetteBarre(`${r.ligne.initiative} ${r.ligne.titre}`, r.ligne.debut, r.ligne.fin, r.ligne.situation === null ? '' : t(`situation_exercice.situation.${r.ligne.situation}`))"
               :coupe-avant="place(r.ligne.debut, r.ligne.duree)?.coupeAvant"
               :coupe-apres="place(r.ligne.debut, r.ligne.duree)?.coupeApres"

@@ -30,6 +30,7 @@
   },
   "vide": "Aucune initiative datée à afficher.",
   "hors_fenetre": "hors de la fenêtre",
+  "montant_annee": "{montant} en {annee}",
   "a_dater": {
     "titre": "À dater",
     "aide": "initiatives sans date de démarrage",

@@ -28,7 +28,7 @@ export const ONGLETS_ANCIENS_INITIATIVE: Readonly<Record<string, string>> = {
 }
 export const ongletAncienInitiative = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS_INITIATIVE[q] ?? null) : null)
 /** Anciens liens (carte TIME, fil d'une évaluation, signets) : « Notation » et « Évaluations » disparaissent, leur lien est redirigé vers l'adéquation qui les remplace. */
-export const ONGLETS_ANCIENS: Readonly<Record<string, string>> = { notation: 'adequation-fonctionnelle', evaluations: 'adequation-technique' }
+export const ONGLETS_ANCIENS: Readonly<Record<string, string>> = { notation: 'adequation-fonctionnelle', evaluations: 'adequation-technique', adequation_fonctionnelle: 'adequation-fonctionnelle', adequation_technique: 'adequation-technique' }
 export const ongletAncien = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS[q] ?? null) : null)
 export const ongletDeUrl = (q: unknown): string => {
   const ancien = ongletAncien(q)
