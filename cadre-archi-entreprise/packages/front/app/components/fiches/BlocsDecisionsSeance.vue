@@ -316,7 +316,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         </Tableau>
       </section>
       <p class="note resume">
-        {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }) }}
+        {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }, seance.avancement.rendus) }}
         · {{ t('geste_decision.seance.duree_totale', { n: String(seance.dureePoints), prevu: String(seance.dureeMin) }) }}
         <progress
           :class="{ depasse: deborde }"

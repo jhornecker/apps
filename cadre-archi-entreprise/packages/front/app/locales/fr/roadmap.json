@@ -30,6 +30,8 @@
   },
   "vide": "Aucune initiative datée à afficher.",
   "hors_fenetre": "hors de la fenêtre",
+  "montant_total": "coût total {montant} sur toute la durée",
+  "montant_annee": "{montant} en {annee}",
   "a_dater": {
     "titre": "À dater",
     "aide": "initiatives sans date de démarrage",

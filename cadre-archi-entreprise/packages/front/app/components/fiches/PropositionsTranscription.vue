@@ -216,6 +216,8 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
                     <input
                       v-model="brouillonIssue[p.adr]!.echeance"
                       type="date"
+                      min="1900-01-01"
+                      max="9999-12-31"
                     >
                   </label>
                 </template>
@@ -304,6 +306,8 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
                 v-if="modifiable && a.statut !== 'appliquee' && brouillonAction[n]"
                 v-model="brouillonAction[n]!.echeance"
                 type="date"
+                min="1900-01-01"
+                max="9999-12-31"
                 :aria-label="t('transcription.propositions.col_echeance')"
               >
               <template v-else>

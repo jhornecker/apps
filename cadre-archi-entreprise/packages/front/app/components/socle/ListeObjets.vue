@@ -81,7 +81,14 @@ const charger = async (silencieux = false): Promise<void> => {
     if (numero === courante) etat.value = 'erreur'
   }
 }
+const route = useRoute()
 onMounted(() => {
+  // Un lien du menu (`?statut=soumise`) arrive filtré : la liste montre ce que le compteur du menu compte (E1/E18).
+  const demande = route.query['statut']
+  if (typeof demande === 'string' && demande !== '' && config.value !== undefined) {
+    if (config.value.casesCochables) cocher('statut', [demande])
+    else statut.value = demande
+  }
   void chargerParametrage()
   void charger()
 })
@@ -288,6 +295,14 @@ const cree = async (resultat: unknown): Promise<void> => {
         </template>
         <slot name="filtres" />
       </FiltresAccordeon>
+      <p
+        v-if="nbFiltres > 0 && classement"
+        class="total-liste"
+        role="status"
+        data-testid="total-liste"
+      >
+        {{ t('liste.total', { n: donnees.length }, donnees.length) }}
+      </p>
       <div
         v-if="config.groupePar || classement"
         class="bascule"
@@ -396,6 +411,7 @@ const cree = async (resultat: unknown): Promise<void> => {
 </template>
 
 <style scoped>
+.total-liste { margin: 0.4rem 0; font-size: 0.85rem; color: var(--texte-secondaire); }
 .bascule { display: inline-flex; margin-left: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .bascule button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .bascule button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }

@@ -17,9 +17,9 @@ const tetePwa = {
     { name: 'apple-mobile-web-app-title', content: 'Cadre' },
   ],
   link: [
-    { rel: 'manifest', href: `${racine}manifest.webmanifest`, crossorigin: 'use-credentials' },
-    { rel: 'apple-touch-icon', href: `${racine}icones/apple-touch-icon.png` },
-    { rel: 'icon', type: 'image/png', href: `${racine}icones/icone-192.png` },
+    { rel: 'manifest' as const, href: `${racine}manifest.webmanifest`, crossorigin: 'use-credentials' as const },
+    { rel: 'apple-touch-icon' as const, href: `${racine}icones/apple-touch-icon.png` },
+    { rel: 'icon' as const, type: 'image/png', href: `${racine}icones/icone-192.png` },
   ],
 }
 

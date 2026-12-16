@@ -25,7 +25,8 @@ describe('téléchargement', () => {
   it('décode le base64 en octets', () => {
     expect([...octetsDepuisBase64(btoa('PK\u0003'))]).toEqual([0x50, 0x4b, 3])
   })
-  it('crée un lien temporaire nommé, le clique, le retire et révoque l\'URL', () => {
+  it('crée un lien temporaire nommé, le clique, le retire et révoque l\'URL plus tard (jamais aussitôt : le téléchargement serait annulé)', () => {
+    vi.useFakeTimers()
     const cree = vi.fn(() => 'blob:x')
     const revoque = vi.fn()
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: cree, revokeObjectURL: revoque }))
@@ -34,7 +35,10 @@ describe('téléchargement', () => {
     declencherTelechargement('roadmap.pptx', 'application/octet-stream', new Uint8Array([1]))
     expect(liens[0]?.download).toBe('roadmap.pptx')
     expect(document.querySelector('a[download]')).toBeNull()
+    expect(revoque).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(60_000)
     expect(revoque).toHaveBeenCalledWith('blob:x')
+    vi.useRealTimers()
     clic.mockRestore()
     vi.unstubAllGlobals()
   })

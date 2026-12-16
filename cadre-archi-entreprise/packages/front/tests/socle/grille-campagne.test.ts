@@ -195,11 +195,11 @@ describe('EtapesCampagne, SansBudgetCampagne, TableauSousEnveloppes', () => {
     expect(mount(EtapesCampagne, { props: { etape: 'arbitrer', annuelle: true, clotureEnFinExercice: true }, global }).get('[data-testid="etape-cloturer"]').classes()).toContain('attente')
     expect(aide(false)).not.toContain('en fin d\'exercice')
   })
-  it('les initiatives sans budget mènent à l\'onglet Budget de leur fiche, dans un nouvel onglet', () => {
+  it('les initiatives sans budget mènent à l\'onglet Budget de leur fiche, dans le même onglet', () => {
     const w = mount(SansBudgetCampagne, { props: { initiatives: [{ id: 'INI-011', titre: 'Sans chiffrage' }], portee: 'Digital' }, global })
     const lien = w.get('[data-testid="chiffrer-INI-011"]')
     expect(lien.attributes('href')).toBe('/fiches/INI-011?onglet=budget')
-    expect(lien.attributes('target')).toBe('_blank')
+    expect(lien.attributes('target')).toBeUndefined()
   })
   it('sous-enveloppes : la colonne « années précédentes » n\'apparaît que non nulle ; l\'accompagnement nomme son taux', () => {
     const ligne = (l: LigneSousEnveloppesApi['ligne'], anterieur = 0) => ({ ligne: l, total: 100 * K, anterieur, exercice: 50 * K, report: 50 * K - anterieur })

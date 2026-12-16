@@ -225,7 +225,7 @@ export const SortieSyntheseExercice = z.strictObject({
 }) satisfies z.ZodType<SyntheseTotalExercice>
 export const SortieSyntheseCampagnePeriode = z.strictObject({
   synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice, entete: EnteteBudget,
-  bandeau: z.strictObject({ mois: z.number().int(), moisRestants: z.number().int().nullable(), passe: z.number().nullable(), initiatives: z.number().int().nullable(), ecartPart: z.number().nullable(), clotureEnFinExercice: z.boolean(), ventilation: VentilationAnnuelle.nullable(), ventilationPeriode: VentilationPeriode.nullable() }),
+  bandeau: z.strictObject({ mois: z.number().int(), moisRestants: z.number().int().nullable(), passe: z.number().nullable(), initiatives: z.number().int().nullable(), ecartPart: z.number().nullable(), clotureEnFinExercice: z.boolean(), ventilation: VentilationAnnuelle.nullable(), ventilationPeriode: VentilationPeriode.nullable(), enveloppesPortefeuilles: z.strictObject({ somme: z.number(), ecart: z.number() }).nullable() }),
 }) satisfies z.ZodType<SyntheseCampagnePeriode>
 
 // Grille d'une campagne (UX-E04-F17) : l'étape « 1 · Arbitrer ».

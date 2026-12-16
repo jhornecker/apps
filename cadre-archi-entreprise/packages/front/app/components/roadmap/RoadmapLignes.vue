@@ -35,7 +35,7 @@ const place = (debut: string, duree: number) => placeDansFenetre(props.trimestre
 const vide = computed(() => props.bandes.length === 0)
 const texteBarre = (l: LigneRoadmapApi): string => l.titre
 const etatBarre = (l: LigneRoadmapApi): EtatBarre => (l.situation === 'non_retenue' ? 'non_retenue' : l.situation === 'projetee' ? 'retenue' : 'planifiee')
-const etiquetteBarre = (titre: string, debut: string, fin: string, situation: string): string => `${titre}, ${props.libelleTrimestre(debut)} → ${props.libelleTrimestre(fin)}${situation === '' ? '' : `, ${situation}`}`
+const etiquetteBarre = (titre: string, debut: string, fin: string, situation: string, total = ''): string => `${titre}, ${props.libelleTrimestre(debut)} → ${props.libelleTrimestre(fin)}${situation === '' ? '' : `, ${situation}`}${total === '' ? '' : `, ${total}`}`
 </script>
 
 <template>
@@ -115,8 +115,8 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
               :etat="etatBarre(r.ligne)"
               :teinte="r.ligne.teinte"
               :texte="texteBarre(r.ligne)"
-              :montant="r.ligne.montantExercice === null ? undefined : f.formaterK(r.ligne.montantExercice)"
-              :detail="etiquetteBarre(`${r.ligne.initiative} ${r.ligne.titre}`, r.ligne.debut, r.ligne.fin, r.ligne.situation === null ? '' : t(`situation_exercice.situation.${r.ligne.situation}`))"
+              :montant="r.ligne.montantExercice === null ? undefined : t('roadmap.montant_annee', { montant: f.formaterMontantK(r.ligne.montantExercice), annee })"
+              :detail="etiquetteBarre(`${r.ligne.initiative} ${r.ligne.titre}`, r.ligne.debut, r.ligne.fin, r.ligne.situation === null ? '' : t(`situation_exercice.situation.${r.ligne.situation}`), r.ligne.montantTotal === null || r.ligne.montantTotal === undefined ? '' : t('roadmap.montant_total', { montant: f.formaterMontantK(r.ligne.montantTotal) }))"
               :coupe-avant="place(r.ligne.debut, r.ligne.duree)?.coupeAvant"
               :coupe-apres="place(r.ligne.debut, r.ligne.duree)?.coupeApres"
               :style="{ gridColumn: `${String(place(r.ligne.debut, r.ligne.duree)?.colonne ?? 1)} / span ${String(place(r.ligne.debut, r.ligne.duree)?.etendue ?? 1)}`, gridRow: String(rangee + 1 + k) }"

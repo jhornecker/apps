@@ -11,6 +11,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CarteRevue from './CarteRevue.vue'
+import BoutonDossierPorte from './BoutonDossierPorte.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import type { ModificationDemande } from './VoletBudgetRevue.vue'
@@ -121,12 +122,16 @@ const proposer = async (r: RevueApi, issue: IssueRevueApi | null, montant: numbe
 }
 /** « Demander une revue » : on fait d'abord confirmer (initiative, comité visé), puis la demande est créée. */
 const confirmationAvis = ref<RevueApi | null>(null)
-const demanderAvis = (r: RevueApi): void => { confirmationAvis.value = r }
+const seanceAvis = ref('')
+const demanderAvis = (r: RevueApi): void => {
+  confirmationAvis.value = r
+  seanceAvis.value = r.avisPrealable.seancesPossibles?.[0]?.id ?? ''
+}
 const confirmerAvis = async (): Promise<void> => {
   const r = confirmationAvis.value
   confirmationAvis.value = null
   if (r === null) return
-  if ((await ecrire(() => apiRevues.demanderAvisArchitecture({ id: props.id, revue: r.id }))) !== undefined) message.value = t('validation.action.avis_demande')
+  if ((await ecrire(() => apiRevues.demanderAvisArchitecture({ id: props.id, revue: r.id, ...(seanceAvis.value === '' ? {} : { seance: seanceAvis.value }) }))) !== undefined) message.value = t('validation.action.avis_demande')
 }
 /** Porte rouverte : la nouvelle décision est créée ; l'ancienne reste en vigueur jusqu'à son rendu. */
 const rouverte = async (nouvelle: string | undefined): Promise<void> => {
@@ -148,14 +153,26 @@ const titreRevue = (r: RevueApi): string => (r.type === 'intermediaire' ? t('rev
 const instance = (code: string): string => (te(`validation.porte.instance.${code}`) ? t(`validation.porte.instance.${code}`) : code)
 /** Décisions de l'initiative lues sur ses revues et leur avis préalable (statuts annoncés par le serveur). */
 const decisions = computed(() => {
-  const l: { id: string; libelle: string; statut: string; date: string }[] = []
+  const l: { id: string; libelle: string; statut: string; date: string; seance?: string }[] = []
   for (const r of liste.value) {
     if (r.decision !== null) l.push({ id: r.decision.id, libelle: titreRevue(r), statut: statutDecisionRevue(r), date: r.trancheeLe === null ? '' : formaterDate(r.trancheeLe) })
     const a = r.avisPrealable
     if (a.decision !== null) l.push({ id: a.decision, libelle: t('validation.onglet.decision_avis'), statut: a.etat === 'a_demander' || a.etat === 'demande' ? 'brouillon' : 'rendue', date: a.seance ? formaterDate(a.seance.date) : '' })
   }
+  // E19 : toutes les autres décisions qui portent sur l'initiative (ADR, arbitrages), lues par le serveur.
+  for (const d of donnees.value?.decisionsLiees ?? []) {
+    if (!l.some((x) => x.id === d.id)) l.push({ id: d.id, libelle: d.titre, statut: d.statut, date: d.date === null ? '' : formaterDate(d.date), seance: d.seance ?? '' })
+  }
   return l
 })
+const ETATS_RENDUS = ['acceptee', 'rejetee', 'partielle', 'refusee', 'ajournee', 'rendue']
+/** Les décisions groupées par état : à trancher d'abord, puis rendues. */
+const groupes = computed(() => {
+  const rendues = decisions.value.filter((d) => ETATS_RENDUS.includes(d.statut))
+  const atrancher = decisions.value.filter((d) => !ETATS_RENDUS.includes(d.statut))
+  return [{ cle: 'a_trancher', lignes: atrancher }, { cle: 'rendues', lignes: rendues }].filter((g) => g.lignes.length > 0)
+})
+const statutLibelle = (s: string): string => (te(`validation.onglet.statut.${s}`) ? t(`validation.onglet.statut.${s}`) : s)
 /** Séances liées à l'initiative : celles choisies pour ses revues et celles de leur avis préalable. */
 const seancesLiees = computed(() => {
   const l: { date: string; instance: string; usage: string }[] = []
@@ -192,30 +209,38 @@ const seancesLiees = computed(() => {
       @change="documentsChanges"
     />
 
-    <CarteRevue
+    <template
       v-for="r in liste"
       :key="r.id"
-      :revue="r"
-      :occupe="occupe"
-      :lots="lots"
-      :complexite="donnees.complexite.valeur"
-      :complexite-proposee="donnees.complexite.proposee ?? null"
-      :documents="documents"
-      :chiffrage="chiffrage"
-      :valide-par="donnees.complexite.validePar ? nomAffiche(donnees.noms, donnees.complexite.validePar) : null"
-      :maturite="revues?.maturite"
-      :budget-visible="budgetVisible"
-      :noms="donnees.noms"
-      :valeur-declaree="r.type === 'b' ? donnees.valeurDeclaree : null"
-      :proposee="r.type === 'b' && budgetVisible ? r.demandeProposee : null"
-      @planifier="(s) => planifier(r, s)"
-      @attendu="(c, s) => attendu(r, c, s)"
-      @proposer="(i, m, d) => proposer(r, i, m, d)"
-      @demander-avis="demanderAvis(r)"
-      @modifier="(m) => modifier(r, m)"
-      @forcer="(c, m) => forcer(r, c, m)"
-      @rouverte="rouverte"
-    />
+    >
+      <CarteRevue
+        :revue="r"
+        :occupe="occupe"
+        :lots="lots"
+        :complexite="donnees.complexite.valeur"
+        :complexite-proposee="donnees.complexite.proposee ?? null"
+        :documents="documents"
+        :chiffrage="chiffrage"
+        :valide-par="donnees.complexite.validePar ? nomAffiche(donnees.noms, donnees.complexite.validePar) : null"
+        :maturite="revues?.maturite"
+        :budget-visible="budgetVisible"
+        :noms="donnees.noms"
+        :valeur-declaree="r.type === 'b' ? donnees.valeurDeclaree : null"
+        :proposee="r.type === 'b' && budgetVisible ? r.demandeProposee : null"
+        @planifier="(s) => planifier(r, s)"
+        @attendu="(c, s) => attendu(r, c, s)"
+        @proposer="(i, m, d) => proposer(r, i, m, d)"
+        @demander-avis="demanderAvis(r)"
+        @modifier="(m) => modifier(r, m)"
+        @forcer="(c, m) => forcer(r, c, m)"
+        @rouverte="rouverte"
+      />
+      <BoutonDossierPorte
+        :id="id"
+        :revue="r"
+        @change="documentsChanges"
+      />
+    </template>
 
     <section
       v-for="p in portesAPreparer"
@@ -247,6 +272,30 @@ const seancesLiees = computed(() => {
       <p class="meta">
         {{ t('recueil.confirmer_avis.initiative', { id }) }}<br>
         {{ confirmationAvis.seance ? t('recueil.confirmer_avis.comite', { date: formaterDate(confirmationAvis.seance.date) }) : t('recueil.confirmer_avis.comite_aucun') }}
+      </p>
+      <label
+        v-if="(confirmationAvis.avisPrealable.seancesPossibles?.length ?? 0) > 0"
+        class="champ-seance"
+      >
+        {{ t('recueil.confirmer_avis.choisir_seance') }}
+        <select
+          v-model="seanceAvis"
+          data-testid="avis-seance"
+        >
+          <option
+            v-for="s in confirmationAvis.avisPrealable.seancesPossibles"
+            :key="s.id"
+            :value="s.id"
+          >
+            {{ formaterDate(s.date) }} · {{ s.id }}
+          </option>
+        </select>
+      </label>
+      <p
+        v-else
+        class="meta"
+      >
+        {{ t('recueil.confirmer_avis.aucune_seance_da') }}
       </p>
       <template #pied>
         <button
@@ -325,22 +374,36 @@ const seancesLiees = computed(() => {
 
     <div class="bas">
       <Carte :titre="t('validation.onglet.decisions')">
-        <table
-          v-if="decisions.length > 0"
-          v-cartes
-          class="liste"
-        >
-          <tbody>
-            <tr
-              v-for="d in decisions"
-              :key="d.id"
+        <template v-if="decisions.length > 0">
+          <section
+            v-for="g in groupes"
+            :key="g.cle"
+            :data-testid="`decisions-${g.cle}`"
+          >
+            <h4 class="groupe-decisions">
+              {{ t(`validation.onglet.groupe.${g.cle}`, { n: g.lignes.length }) }}
+            </h4>
+            <table
+              v-cartes
+              class="liste"
             >
-              <td><IdLink :id="d.id" /> {{ d.libelle }}</td>
-              <td>{{ t(`validation.onglet.statut.${d.statut}`) }}</td>
-              <td>{{ d.date }}</td>
-            </tr>
-          </tbody>
-        </table>
+              <tbody>
+                <tr
+                  v-for="d in g.lignes"
+                  :key="d.id"
+                >
+                  <td><IdLink :id="d.id" /> {{ d.libelle }}</td>
+                  <td>{{ statutLibelle(d.statut) }}</td>
+                  <td>
+                    <template v-if="d.seance">
+                      <IdLink :id="d.seance" />
+                    </template>{{ d.date }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </template>
         <p
           v-else
           class="meta"
@@ -381,6 +444,8 @@ const seancesLiees = computed(() => {
 </template>
 
 <style scoped>
+.groupe-decisions { margin: 0.6rem 0 0.25rem; font-size: 0.85rem; color: var(--texte-secondaire); }
+.champ-seance { display: grid; gap: 0.25rem; margin-top: 0.5rem; }
 .validation { display: grid; gap: 1.25rem; }
 @media (max-width: 56.25rem) { .validation { grid-template-columns: minmax(0, 1fr); } }
 .bas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }

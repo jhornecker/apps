@@ -147,8 +147,8 @@
       "detail": "Un lot est en cours ou placé avant la porte B."
     },
     "lot_hors_perimetre": {
-      "titre": "Lot en cours hors du périmètre validé",
-      "detail": "Un lot a démarré alors qu'aucune porte validée ne le couvre."
+      "titre": "Lot {cible} en cours hors du périmètre validé",
+      "detail": "Le lot {cible} a démarré alors qu'aucune porte validée ne le couvre. Faites-le couvrir par une revue (porte B ou revue intermédiaire), ou remettez-le à « prévu » dans l'onglet Lots."
     },
     "lot_en_cours_suspendue": {
       "titre": "Lot en cours sur une initiative suspendue",
@@ -214,6 +214,7 @@
     "decisions_ancien": "ex-Décisions",
     "decision_aucune": "Aucune décision.",
     "decision_avis": "Avis d'architecture",
+    "groupe": { "a_trancher": "À trancher ({n})", "rendues": "Rendues ({n})" },
     "statut": {
       "acceptee": "Acceptée",
       "partielle": "Validée en partie",

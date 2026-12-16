@@ -184,3 +184,16 @@ describe('BandeauCampagnePeriode : campagne de période (V5)', () => {
     expect(montePeriode({ base: { total: 1600 * K, capex: null, opex: null }, retenu: { total: 1750 * K, capex: null, opex: null }, ecart: { etat: 'depasse', total: 150 * K, capex: null, opex: null } }).find('.nature').exists()).toBe(false)
   })
 })
+
+describe('E5 : sous « Budget de l\'exercice », une ligne dit ce que les enveloppes totalisent', () => {
+  const avecEnveloppes = (somme: number, ecart: number): SyntheseCampagnePeriodeApi => { const s = avec(DANS_LES_LIMITES); return { ...s, bandeau: { ...s.bandeau, enveloppesPortefeuilles: { somme, ecart } } } }
+  it('budget plus grand que les enveloppes : l\'écart est dit « dans aucune enveloppe », montants rendus par le serveur', () => {
+    const w = monter(avecEnveloppes(3430 * K, 68 * K))
+    expect(net(w.get('[data-testid="ecart-enveloppes"]').text())).toBe('Enveloppes des portefeuilles : 3 430 k€ ; 68 k€ du budget ne sont dans aucune enveloppe.')
+  })
+  it('enveloppes au-delà du budget, ou égales : la ligne le dit aussi ; sans donnée : rien', () => {
+    expect(net(monter(avecEnveloppes(3600 * K, -102 * K)).get('[data-testid="ecart-enveloppes"]').text())).toContain('102 k€ de plus que le budget')
+    expect(net(monter(avecEnveloppes(3000 * K, 0)).get('[data-testid="ecart-enveloppes"]').text())).toContain('couvrent tout le budget')
+    expect(monter(avec(DANS_LES_LIMITES)).find('[data-testid="ecart-enveloppes"]').exists()).toBe(false)
+  })
+})

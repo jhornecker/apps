@@ -105,6 +105,8 @@ const cloturer = async (): Promise<void> => {
               :id="`${base}-date`"
               v-model="date"
               type="date"
+              min="1900-01-01"
+              max="9999-12-31"
               data-testid="cloture-date"
             >
             <button

@@ -11,10 +11,11 @@ import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import DialogueRouvrirPorte from '~/components/validation/DialogueRouvrirPorte.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useApiInstances } from '~/api/instances'
+import { useGenerationFichier } from '~/composables/useGenerationFichier'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
-const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste; /** Geste « Rouvrir » d'une porte rendue (rangé sous « Autres actions »). */ rouvrirGeste?: (Geste & { decision: string | null }) | undefined; /** Arbitrage : une option est choisie ; sinon « Rendre la décision » est grisé. */ optionChoisie?: boolean }>()
+const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste; /** Geste « Rouvrir » d'une porte rendue (rangé sous « Autres actions »). */ rouvrirGeste?: (Geste & { decision: string | null }) | undefined; /** Arbitrage : une option est choisie ; sinon « Rendre la décision » est grisé. */ optionChoisie?: boolean; /** Nombre d'options de la décision (E28) : « Proposer » reste grisé, avec sa raison, tant qu'il y en a moins de deux. */ nbOptions?: number }>()
 const emit = defineEmits<{ change: []; modifier: []; ouvrir: [onglet: string]; rendre: [] }>()
 const apiInstances = useApiInstances()
 const proposition = useEnvoi({ generique: 'geste_decision.entete.erreur_proposer' })
@@ -62,6 +63,7 @@ const decisionDeGouvernance = computed(() => props.objet.type === 'decision' && 
 const decisionRendue = computed(() => decisionDeGouvernance.value && (props.objet.statut === 'acceptee' || props.objet.statut === 'rejetee'))
 const decisionBrouillon = computed(() => decisionDeGouvernance.value && props.objet.statut === 'brouillon')
 const decisionSoumise = computed(() => decisionDeGouvernance.value && props.objet.statut === 'soumise')
+const manqueOptions = computed(() => props.nbOptions !== undefined && props.nbOptions < 2)
 const proposer = async (): Promise<void> => { if (await proposition.executer(() => apiInstances.soumettreDecision({ id: props.objet.id }))) emit('change') }
 const dialogueRouvrir = ref(false)
 const rouverte = (): void => { dialogueRouvrir.value = false; emit('change') }
@@ -95,14 +97,13 @@ const ouvrir = async (a: ActionConfig): Promise<void> => {
 }
 /** Résultat de « Rédiger un ADR avec l'assistant » : l'ADR créé, et si le gabarit a remplacé la rédaction. */
 const retour = ref<{ id: string; degrade: boolean } | undefined>(undefined)
-/** Résultat de « Générer la slide de décision » : le fichier est joint à la décision, et se télécharge d'ici. */
-const piece = ref<{ nom: string; href: string } | undefined>(undefined)
+/** Résultat de « Générer la slide de décision » et « Générer le pack » : téléchargé tout de suite (composable commun), joint à la fiche, et dit. */
+const generation = useGenerationFichier()
+const piece = generation.piece
 const fait = (resultat?: unknown): void => {
-  const r = resultat as { adr?: { id?: unknown }; degrade?: unknown; nom?: unknown; chemin?: unknown } | undefined
+  const r = resultat as { adr?: { id?: unknown }; degrade?: unknown } | undefined
   retour.value = typeof r?.adr?.id === 'string' ? { id: r.adr.id, degrade: r.degrade === true } : undefined
-  piece.value = typeof r?.nom === 'string' && typeof r.chemin === 'string' && r.chemin.startsWith('documents/')
-    ? { nom: r.nom, href: `/api/objects/${encodeURIComponent(props.objet.id)}/documents?chemin=${encodeURIComponent(r.chemin)}` }
-    : undefined
+  void generation.recevoir(props.objet.id, resultat)
   ouverte.value = undefined
   emit('change')
 }
@@ -128,22 +129,19 @@ const fait = (resultat?: unknown): void => {
       v-if="decisionBrouillon && !enEdition"
       type="button"
       class="principal"
-      :disabled="proposition.envoi.value"
+      :class="{ grise: manqueOptions }"
+      :disabled="proposition.envoi.value || manqueOptions"
+      :title="manqueOptions ? t('geste_decision.entete.deux_options') : undefined"
       data-testid="proposer-decision"
       @click="proposer"
     >
       {{ t('geste_decision.entete.proposer') }}
     </button>
-    <button
-      v-if="decisionBrouillon && !enEdition"
-      type="button"
-      class="grise"
-      aria-disabled="true"
-      :title="t('geste_decision.entete.proposer_d_abord')"
-      data-testid="rendre-grise"
-    >
-      {{ t('revue.decision.rendre') }}
-    </button>
+    <span
+      v-if="decisionBrouillon && !enEdition && manqueOptions"
+      class="raison"
+      data-testid="proposer-raison"
+    >{{ t('geste_decision.entete.deux_options') }}</span>
     <BoutonGeste
       v-if="ouverteDecision && decisionSoumise && rendreGeste && !enEdition"
       :geste="rendreGeste"
@@ -280,7 +278,7 @@ const fait = (resultat?: unknown): void => {
       class="retour"
       data-testid="piece-generee"
     >
-      {{ t('action.piece_generee') }}
+      {{ generation.info.value || t('action.piece_generee') }}
       <a :href="piece.href">{{ piece.nom }}</a>
     </p>
   </div>
@@ -291,6 +289,7 @@ const fait = (resultat?: unknown): void => {
 .principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .principal:hover { color: var(--couleur-sur-accent); opacity: 0.9; }
 .autres { position: relative; }
+.raison { font-size: 0.8125rem; color: var(--texte-secondaire); align-self: center; }
 .grise { opacity: 0.55; cursor: not-allowed; }
 .grise:hover { border-color: var(--bordure); color: var(--texte); }
 .decision-rendre { background: var(--geste-decision); border-color: var(--geste-decision); color: var(--couleur-sur-statut); }

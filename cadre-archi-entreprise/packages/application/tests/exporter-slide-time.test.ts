@@ -47,6 +47,13 @@ describe('exporterSlideTime : carte TIME par le port RenduDocuments', () => {
     for (const p of points) { expect(p.cx).toBeGreaterThanOrEqual(0); expect(p.cx).toBeLessThanOrEqual(780); expect(p.cy).toBeGreaterThanOrEqual(0); expect(p.cy).toBeLessThanOrEqual(560) }
   })
 
+  it('un gros parc : le rayon d\'une bulle reste dans les bornes du service de rendu (2 à 60), sinon 422 puis 502 à l\'écran', () => {
+    const point = (i: number, rayon: number) => ({ titre: `A${i}`, application: `APP-${i}`, sante: 3, adequation: 3, rayon, rang: 0, ecart: false, decide: null, criticite: 'basse', aRevoir: false })
+    const carte = { points: [point(1, 97.4), point(2, 0.5)], nonPlacees: [], aRevoir: [], ecarts: [], compteurs: { applications: 2, placees: 2, nonPlacees: 0, ecarts: 0 } } as unknown as CarteTime
+    const points = donneesSlideTime(carte, '2026-12-16').contenu['points'] as Pt[]
+    expect(points.map((p) => p.r)).toEqual([60, 2])
+  })
+
   it('la géométrie est celle de l\'écran (valeurs relevées sur `front/app/utils/carte-time.ts`, parc fictif)', async () => {
     const m = await mondeParc()
     const lu = await lireCarteTime(m.deps)()

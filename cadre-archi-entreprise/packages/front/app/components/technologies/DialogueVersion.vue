@@ -95,6 +95,8 @@ const revenir = async (): Promise<void> => {
         <input
           v-model="saisie[c]"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
           :autofocus="c === CHAMPS[0]"
         >
         <small v-if="source">{{ t('technologie.ecran.version.source', { valeur: source[c] ? date(source[c]) : t('technologie.ecran.source.vide') }) }}</small>

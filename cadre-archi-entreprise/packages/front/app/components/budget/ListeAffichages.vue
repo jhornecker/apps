@@ -39,7 +39,7 @@ onBeforeUnmount(() => document.removeEventListener('click', dehors))
       data-testid="affichage-courant"
       @click="ouvert = !ouvert"
     >
-      {{ courante?.libelle }} ▾
+      {{ courante?.libelle }} {{ t('budget.campagne.vue.deplier') }}
     </button>
     <ul
       v-if="ouvert"
@@ -62,7 +62,7 @@ onBeforeUnmount(() => document.removeEventListener('click', dehors))
           <strong><span
             v-if="o.cle === vue"
             aria-hidden="true"
-          >✓ </span>{{ o.libelle }}</strong>
+          >{{ t('budget.campagne.vue.coche_choix') }} </span>{{ o.libelle }}</strong>
           <span>{{ o.aide }}</span>
         </button>
       </li>

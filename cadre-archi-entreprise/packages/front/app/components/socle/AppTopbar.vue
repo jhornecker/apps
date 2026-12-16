@@ -190,7 +190,7 @@ const roleLibelle = computed(() => {
           class="compte"
           aria-controls="menu-compte"
           :aria-expanded="ouvert"
-          :aria-label="t('socle.session.compte', { nom: etat.nom ?? t('socle.session.inconnu') })"
+          :aria-label="t('socle.session.compte', { nom: [etat.nom ?? t('socle.session.inconnu'), roleLibelle].filter((x) => x).join(' ') })"
           @click="ouvert = !ouvert"
         >
           <span class="qui">

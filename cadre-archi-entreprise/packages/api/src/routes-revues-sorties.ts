@@ -29,7 +29,7 @@ const AttenduRevue = z.object({
 })
 
 const AvisPrealable = z.object({
-  seance: Seance.nullable(), etat: z.enum(['a_demander', 'demande', 'favorable', 'reserves', 'defavorable']), position: z.enum(['avant', 'apres']).nullable(), decision: DecisionId.nullable(),
+  seance: Seance.nullable(), etat: z.enum(['a_demander', 'demande', 'favorable', 'reserves', 'defavorable']), position: z.enum(['avant', 'apres']).nullable(), decision: DecisionId.nullable(), seancesPossibles: z.array(SeancePossible),
 })
 
 export const SortieRevue = z.object({

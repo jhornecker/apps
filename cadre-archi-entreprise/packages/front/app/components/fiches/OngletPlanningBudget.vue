@@ -134,12 +134,28 @@ const ecrireCalendrierMaintenant = async (saisie: SaisieCalendrierApi): Promise<
   try { await lire() } catch { etat.value = 'erreur' }
   emit('change')
 }
+/** « Poser ce démarrage » : le trimestre souhaité devient le démarrage de l'initiative, qui entre alors dans la frise de la Roadmap (`definirDemarrage`). */
+const poserDemarrageMaintenant = async (debut: string, duree: number): Promise<void> => {
+  occupe.value = true
+  message.value = ''
+  try {
+    await api.definirDemarrage({ id: props.id, demarrage: debut, dureeTrimestres: duree, ...(lecture.value === undefined ? {} : { empreinte: lecture.value.empreinte }) })
+    annoncerEnregistre()
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+  try { await lire() } catch { etat.value = 'erreur' }
+  emit('change')
+}
 /** Change à chaque refus : les listes en cours de saisie repartent de ce que le serveur a gardé. */
 const refus = ref(0)
 const enFile = creerFileSerie()
 /** Les saisies partent l'une après l'autre : aucune n'est ignorée, chacune reprend l'empreinte de la lecture qui suit la précédente. */
 const ecrire = (...saisie: SaisieInitiative): Promise<void> => enFile(() => ecrireMaintenant(...saisie))
 const ecrireCalendrier = (saisie: SaisieCalendrierApi): Promise<void> => enFile(() => ecrireCalendrierMaintenant(saisie))
+const poserDemarrage = (debut: string, duree: number): Promise<void> => enFile(() => poserDemarrageMaintenant(debut, duree))
 const surcharger = (code: string, pourcentage: number | null): Promise<void> => {
   const autres = Object.fromEntries(Object.entries(surcharges.value).filter(([c]) => c !== code))
   return ecrire('definirTransversesInitiative', { transversesPct: pourcentage === null ? autres : { ...autres, [code]: pourcentage } })
@@ -204,6 +220,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
         :annee="exercice.annee"
         :modifiable="droitChiffrer"
         @changer="ecrireCalendrier"
+        @poser="poserDemarrage"
       />
 
       <Carte

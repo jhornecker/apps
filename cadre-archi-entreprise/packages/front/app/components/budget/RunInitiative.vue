@@ -68,6 +68,14 @@ const choisir = (champs: Partial<RunApi>): void => {
         />
       </template>
     </div>
+    <p
+      v-if="modifiable && run !== null && run.nature === 'autre' && run.debut === 'livraison'"
+      class="aide"
+      role="status"
+      data-testid="run-valeurs-par-defaut"
+    >
+      {{ t('budget.initiative.run_par_defaut') }}
+    </p>
   </Carte>
 </template>
 

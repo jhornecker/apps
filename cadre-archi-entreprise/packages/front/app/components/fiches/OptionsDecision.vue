@@ -86,7 +86,7 @@ const ajouter = async (): Promise<void> => {
   if (titre.value.trim() === '') return
   const n = Number(duree.value)
   // Porte B : une option porte toujours sa durée ; on le dit à côté du champ, sans aller-retour au serveur.
-  if (props.vue.revue.type === 'b' && !(Number.isInteger(n) && n > 0)) { erreurDuree.value = t('revue.decision.duree_requise'); return }
+  if (editee.value !== 'O1' && props.vue.revue.type === 'b' && !(Number.isInteger(n) && n > 0)) { erreurDuree.value = t('revue.decision.duree_requise'); return }
   const demande = {
     perimetre: (choisis.value.length === 0 ? { portee: 'initiative' } : { portee: 'lots', lots: choisis.value }) as PerimetreSaisieApi,
     ecart: { montant: eurosDepuisK(montantK.value), dureeTrimestres: Number.isInteger(n) && n > 0 ? n : null },
@@ -251,7 +251,14 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             maxlength="1000"
           />
         </label>
-        <label>{{ t('revue.budget.montant') }}
+        <p
+          v-if="editee === 'O1'"
+          class="detail"
+          data-testid="demande-du-projet"
+        >
+          {{ t('revue.decision.option_demande_projet') }}
+        </p>
+        <label v-if="editee !== 'O1'">{{ t('revue.budget.montant') }}
           <input
             v-model="montantK"
             type="text"
@@ -259,7 +266,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             class="court"
           >
         </label>
-        <label>{{ t('revue.decision.duree_trimestres') }}
+        <label v-if="editee !== 'O1'">{{ t('revue.decision.duree_trimestres') }}
           <input
             v-model="duree"
             type="text"
@@ -274,7 +281,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             data-testid="erreur-duree"
           >{{ erreurDuree }}</span>
         </label>
-        <fieldset v-if="lots.length > 0">
+        <fieldset v-if="lots.length > 0 && editee !== 'O1'">
           <legend>{{ t('revue.budget.perimetre') }}</legend>
           <label
             v-for="l in lots"

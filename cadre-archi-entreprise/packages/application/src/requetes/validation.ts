@@ -1,5 +1,5 @@
 import {
-  alertesValidation, ALERTES_VALIDATION, err, joursEntre, niveauValeur, NIVEAU_ALERTE_VALIDATION, ok, porteAtteinteRevues, SEUIL_ATTENDUS_JOURS, syntheseGouvernance,
+  alertesRevues, alertesValidation, ALERTES_VALIDATION, err, joursEntre, niveauValeur, NIVEAU_ALERTE_VALIDATION, ok, porteAtteinteRevues, SEUIL_ATTENDUS_JOURS, syntheseGouvernance,
   type AlerteValidation, type IniId, type MaturiteChiffrage, type NiveauAlerteValidation, type AlerteDependance, type SyntheseGouvernance, type Result, type ValidationInitiative,
 } from '@cadre/domaine'
 import { parametrageValidation } from '../commandes/validation.ts'
@@ -40,7 +40,11 @@ export type ValidationVue = {
   readonly maturite: MaturiteChiffrage
   readonly situation: SituationRevues
   readonly prochaineAction: ProchaineAction | null
+  /** E19 : toutes les décisions qui portent sur l'initiative (ADR, arbitrages, portes), avec leur état et leur séance ; l'onglet les groupe par état. */
+  readonly decisionsLiees: readonly DecisionLieeVue[]
 }
+
+export type DecisionLieeVue = { readonly id: string; readonly titre: string; readonly statut: string; readonly typeDecision: string | null; readonly date: string | null; readonly seance: string | null }
 
 /**
  * Alerte de l'onglet : une alerte de validation (RG-GAT-01 à 03), ou une alerte de dépendance de l'initiative (L4-E02 ; `cible` : la
@@ -111,12 +115,26 @@ export const lireValidation =
       })
     const parcours = ORDRE_PARCOURS.map((code, i) => ({ code, etat: etatParcours(i, courante) }))
     const alertesVue: AlerteValidationVue[] = [
-      ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
+      // `lot_hors_perimetre` nomme le lot (E20) : une alerte par lot en cours que ni la porte B ni une revue intermédiaire ne couvre.
+      ...alertes.flatMap((code): AlerteValidationVue[] => {
+        if (code !== 'lot_hors_perimetre') return [{ code, niveau: NIVEAU_ALERTE_VALIDATION[code] }]
+        const lots = alertesRevues(ini).flatMap((x) => (x.code === 'lot_hors_perimetre' && x.lot !== null ? [x.lot] : []))
+        return lots.length === 0 ? [{ code, niveau: NIVEAU_ALERTE_VALIDATION[code] }] : lots.map((lot) => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code], cible: lot }))
+      }),
       ...dependances.flatMap((d): AlerteValidationVue[] => {
         if (d.alerte === null) return []
         return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible }]
       }),
     ]
+    const decisionsLiees: DecisionLieeVue[] = []
+    for (const e of await deps.index.liensEntrants(ini.id)) {
+      if (e.sourceType !== 'decision' || e.lien.type !== 'decide_pour') continue
+      const d = await deps.index.lire(e.source)
+      if (d?.type !== 'decision') continue
+      const seance = d.liens.find((l) => l.type === 'inscrit_a')
+      decisionsLiees.push({ id: d.id, titre: d.titre, statut: d.statut, typeDecision: d.typeDecision ?? null, date: d.dateDecision ?? null, seance: seance === undefined ? null : seance.cible })
+    }
+    decisionsLiees.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
     return ok({
       initiative: ini.id,
       validation: ini.validation,
@@ -132,5 +150,6 @@ export const lireValidation =
       maturite: rv.maturite,
       situation: rv.situation,
       prochaineAction: rv.prochaineAction,
+      decisionsLiees,
     })
   }

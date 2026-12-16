@@ -23,6 +23,7 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
   /** Notes du dernier aperçu demandé, et s'il est encore en vol. */
   let demandees = ''
   let enVol = false
+  let enregistrementRefuse = false
   let minuteur: ReturnType<typeof setTimeout> | undefined
   /** Un aperçu est programmé ou en cours : l'affiché ne suit pas encore la saisie. */
   const attendu = ref(false)
@@ -59,7 +60,13 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
     erreurApercu.value = ''
     void relancer()
   }
-  watch([id, initiative], reinitialiser, { immediate: true })
+  watch(id, reinitialiser, { immediate: true })
+  // Nouvelle lecture de la même fiche (par exemple « Valider la complexité ») : une saisie non enregistrée n'est jamais effacée ; seule la référence de comparaison suit la lecture.
+  watch(initiative, () => {
+    // Après un refus du serveur, la relecture fait foi (audit m8) ; sinon une saisie non enregistrée est gardée.
+    if (!modifie.value || enregistrementRefuse) { enregistrementRefuse = false; reinitialiser(); return }
+    initial.value = JSON.stringify(brouillonValeurDe(initiative.value))
+  })
   // Seules les notes et la taille changent l'aperçu ; revenir à la saisie du dernier aperçu demandé n'en relance pas un.
   watch(() => parametresApercuValeur(brouillon), () => {
     clearTimeout(minuteur)
@@ -79,7 +86,9 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
       await relancer()
     }
     if (!apercuAJour.value) return false
-    return enregistrement.executer(() => api.noterValeur(corpsNoterValeur(id.value, brouillon)))
+    const ecrit = await enregistrement.executer(() => api.noterValeur(corpsNoterValeur(id.value, brouillon)))
+    enregistrementRefuse = !ecrit
+    return ecrit
   }
 
   /** Nombre de champs de valeur changés depuis l'état lu (une note, la taille, la nature, la valeur attendue : un chacun). */

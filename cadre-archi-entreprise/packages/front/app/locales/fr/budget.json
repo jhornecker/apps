@@ -234,6 +234,7 @@
     "changer_run_nature": "Changer la nature du run : {valeur}",
     "menu_run_debut": "Débuts du run",
     "menu_run_nature": "Natures du run",
+    "run_par_defaut": "Début « à la livraison » et nature « autre » posés par défaut : précisez-les si le run finance des licences, de la TMA ou de l'hébergement, ou s'il démarre avec le projet.",
     "run_retirer": "Retirer le run",
     "run_aucun": "Aucun run nouveau",
     "run_ajouter": "Saisir un run annuel",
@@ -450,7 +451,9 @@
       "aide_simplifiee": "une barre par initiative (par défaut)",
       "aide_budget": "les k€ par trimestre",
       "aide_capacitaire": "le monde demandé par trimestre",
-      "affichage_liste": "Affichage du planning"
+      "affichage_liste": "Affichage du planning",
+      "deplier": "▾",
+      "coche_choix": "✓"
     }
   },
   "grille": {
@@ -1115,7 +1118,12 @@
       "cout_valeur": "Coût × valeur ↗",
       "phrase_depasse": "Si chaque portefeuille consomme sa base (ou ce qui y est déjà engagé, si c'est plus) sur les trimestres qui lui restent, l'exercice atterrit à {total} k€, soit {ecart} ({part}) au-delà du disponible.",
       "phrase_portefeuilles": "{portefeuilles}.",
-      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} k€ : dans le disponible ({ecart})."
+      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} k€ : dans le disponible ({ecart}).",
+      "enveloppes": {
+        "zero": "Les enveloppes des portefeuilles couvrent tout le budget ({somme} k€).",
+        "non_reparti": "Enveloppes des portefeuilles : {somme} k€ ; {ecart} k€ du budget ne sont dans aucune enveloppe.",
+        "au_dela": "Enveloppes des portefeuilles : {somme} k€ ; {ecart} k€ de plus que le budget."
+      }
     },
     "lexique": {
       "titre": "Lexique",

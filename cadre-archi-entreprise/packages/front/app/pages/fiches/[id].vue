@@ -35,6 +35,7 @@ const edition = ref(false)
 const rendre = ref(0)
 /** Arbitrage : une option est choisie dans le tableau (le bouton « Rendre la décision » de l'en-tête reste grisé sinon). */
 const optionChoisie = ref(true)
+const nbOptions = ref<number | undefined>(undefined)
 const decisionPorte = computed(() => fiche.value?.type === 'decision' && fiche.value.brut['typeDecision'] === 'porte')
 /** Lecture de la décision de revue (serveur) : tuiles, synthèse et bouton « Rendre la décision » la partagent. */
 const decisionRevue = useDecisionRevue(() => (decisionPorte.value && fiche.value ? fiche.value.id : null), () => fiche.value?.empreinte)
@@ -145,6 +146,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :rendre-geste="decisionRevue.vue.value?.gestes.rendre"
         :rouvrir-geste="decisionRevue.vue.value?.revue.gestes.rouvrir"
         :option-choisie="optionChoisie"
+        :nb-options="nbOptions"
         @change="charger"
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"
@@ -212,6 +214,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
           :decision-revue="decisionRevue.vue.value"
           @change="charger"
           @option-choisie="optionChoisie = $event"
+          @nb-options="nbOptions = $event"
           @ouvrir="onglet = $event"
           @annule="edition = false"
           @enregistre="edition = false; charger()"

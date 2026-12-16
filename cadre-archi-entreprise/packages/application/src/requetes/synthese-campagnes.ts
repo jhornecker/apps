@@ -81,6 +81,8 @@ export type BandeauPeriode = {
   readonly ventilation: VentilationAnnuelle | null
   /** UX-E04-F21, V5 : base, retenu et écart d'une campagne de période ventilés ; nul pour l'annuelle et une période clôturée. */
   readonly ventilationPeriode: VentilationPeriode | null
+  /** E5 : ce que les enveloppes de portefeuille totalisent (euros arrondis au millier) et l'écart du budget de l'exercice à cette somme (budget − somme : positif = non réparti, négatif = enveloppes au-delà du budget) ; nul hors annuelle, sans budget ou sans enveloppe saisie. */
+  readonly enveloppesPortefeuilles: { readonly somme: number; readonly ecart: number } | null
 }
 /** `entete` : la ligne de pilotage de la portée de la campagne (l'exercice pour l'annuelle), lue dans la synthèse budgétaire unique. */
 export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice; readonly bandeau: BandeauPeriode; readonly entete: EnteteBudget }
@@ -102,6 +104,7 @@ export const bandeauPeriode = (s: SyntheseDeCampagne, lignes: readonly LignePeri
     clotureEnFinExercice: annuelle && periodesEnCours,
     ventilation: null,
     ventilationPeriode: null,
+    enveloppesPortefeuilles: null,
   }
 }
 
@@ -120,6 +123,15 @@ export const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeri
   )
   // A15 : le nombre est LE compteur de la synthèse unique (non retenues, sans budget comprises), pas le seul groupe chiffré de la grille.
   return { ...v, nonRetenues: { ...v.nonRetenues, nombre: lignes.filter((l) => l.nonRetenue).length } }
+}
+
+/** E5 : somme des enveloppes saisies des portefeuilles et écart du budget de l'exercice à cette somme (fonction pure, arrondi au millier comme le reste du bandeau). */
+export const enveloppesDesPortefeuilles = (enveloppes: readonly (number | null)[], budget: number | null): { somme: number; ecart: number } | null => {
+  const saisies = enveloppes.filter((e): e is number => e !== null)
+  if (budget === null || saisies.length === 0) return null
+  const somme = saisies.reduce((t, e) => t + e, 0)
+  const arrondie = arrondi(somme) ?? 0
+  return { somme: arrondie, ecart: budget - arrondie }
 }
 
 const EntreeExercice = z.strictObject({ exercice: ExerciceId })
@@ -168,12 +180,13 @@ export const lireSyntheseCampagne =
     const s = syntheseDeCampagne(cadre, lignes, periode)
     if (s === undefined) return err({ code: 'objet_introuvable', id: lu.data.campagne })
     const chiffres = sortieChiffresBudget(chiffresBudget(cadre, lignes))
+    const ventilation = periode === 'annuelle' ? ventilationDeLAnnuelle(charge.valeur, cadre, lignes) : null
     const bandeau = bandeauPeriode(s, lignes, cadre.exercice.campagnes.some((c) => c.periode !== 'annuelle' && c.etat === 'en_cours'))
     return ok({
       synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
       entete: periode === 'annuelle' ? chiffres.entete : enteteDePortee(chiffres, s.portefeuilles.map((p) => p.portefeuille)),
       bandeau: periode === 'annuelle'
-        ? { ...bandeau, ventilation: ventilationDeLAnnuelle(charge.valeur, cadre, lignes) }
+        ? { ...bandeau, ventilation, enveloppesPortefeuilles: enveloppesDesPortefeuilles(cadre.exercice.portefeuilles.map((p) => p.enveloppe), ventilation?.budget.total ?? null) }
         : { ...bandeau, ventilationPeriode: ventilationPeriode(cadre, lignes, periode, charge.valeur.exercice.ventilation) },
     })
   }

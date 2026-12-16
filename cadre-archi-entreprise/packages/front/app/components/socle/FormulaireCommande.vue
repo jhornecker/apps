@@ -200,6 +200,8 @@ const valider = async (): Promise<void> => {
         :id="`f-${nom(c.cle)}`"
         v-model="saisie[c.cle] as string"
         :type="c.kind === 'date' ? 'date' : c.kind === 'heure' ? 'time' : 'text'"
+        :min="c.kind === 'date' ? '1900-01-01' : undefined"
+        :max="c.kind === 'date' ? '9999-12-31' : undefined"
         :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
         :placeholder="c.exemple"
         :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"

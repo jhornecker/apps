@@ -10,6 +10,7 @@ import type { AttenduRevueApi, RevueApi } from '~/api/revues.types'
 import type { DocumentApi } from '~/api/mep.types'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
+import { indexTrimestre, estTrimestre } from '~/utils/trimestres'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
 /**
@@ -81,10 +82,17 @@ const macroTexte = (): string => {
   return [formaterMontantK(total.montant), duree === '' ? '' : t('recueil.macro_chiffrage.sur', { duree })].filter((x) => x !== '').join(' ') + (p === '' ? '' : ` (${p})`)
 }
 /** Dit ce qui manque au chiffrage : le montant, la durée, ou les deux. */
+/** Durée déjà posée par le calendrier de la fiche (début et fin saisis) : elle compte même si la demande n'en porte pas (M4). */
+const dureeDuCalendrier = (): number | null => {
+  const d = props.chiffrage?.debut ?? null
+  const f = props.chiffrage?.fin ?? null
+  return d !== null && f !== null && estTrimestre(d) && estTrimestre(f) && indexTrimestre(f) >= indexTrimestre(d) ? indexTrimestre(f) - indexTrimestre(d) + 1 : null
+}
 const manqueMacro = (): string => {
   const total = props.revue.demandeProposee?.total ?? null
   const montant = total !== null && total.montant !== null
-  const duree = total !== null && total.dureeTrimestres !== null
+  const duree = (total !== null && total.dureeTrimestres !== null) || dureeDuCalendrier() !== null
+  if (montant && duree) return t('recueil.macro_chiffrage.manque')
   return montant ? t('recueil.macro_chiffrage.manque_duree') : duree ? t('recueil.macro_chiffrage.manque_montant') : t('recueil.macro_chiffrage.manque')
 }
 const chargeTexte = (): string => (props.chiffrage?.jh == null ? t('recueil.charge_transverse.fait') : t('recueil.charge_transverse.jh', { n: nombre(Math.round(props.chiffrage.jh)) }))

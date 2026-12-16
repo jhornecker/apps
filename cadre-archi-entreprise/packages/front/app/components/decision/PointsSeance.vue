@@ -66,7 +66,7 @@ watch(() => props.cle, charger)
       {{ t('geste_decision.seance.erreur') }}
     </p>
     <p class="detail">
-      {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }) }}
+      {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }, seance.avancement.rendus) }}
       · {{ t('geste_decision.seance.duree_totale', { n: String(seance.dureePoints), prevu: String(seance.dureeMin) }) }}
       <strong
         v-if="seance.depassement !== null && seance.depassement > 0"

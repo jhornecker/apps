@@ -158,6 +158,8 @@ const creer = async (): Promise<void> => {
       <label>{{ t('geste_decision.creer.echeance') }} <input
         v-model="echeance"
         type="date"
+        min="1900-01-01"
+        max="9999-12-31"
       ></label>
       <label>{{ t('geste_decision.creer.document') }} <input
         v-model="document"

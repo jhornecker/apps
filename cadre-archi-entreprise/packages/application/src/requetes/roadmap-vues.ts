@@ -35,6 +35,8 @@ export const LigneRoadmap = z.object({
   situation: SituationRoadmap.nullable(),
   /** Build de l'exercice affiché (k€ arrondis), nul sans Budget ni exercice : le montant dit dans la barre. */
   montantExercice: z.number().nullable(),
+  /** Coût total alloué de l'initiative, toutes années (E8) : dit dans l'infobulle de la barre, à côté du montant de l'exercice. */
+  montantTotal: z.number().nullable(),
   dependances: z.object({ nombre: z.number().int().min(1), niveau: Niveau }).nullable(),
   lots: z.array(LotRoadmap),
 })
@@ -110,7 +112,7 @@ const Entree = z.strictObject({
 })
 export type EntreeRoadmapVues = z.input<typeof Entree>
 
-type Perimetre = { readonly i: Initiative; readonly situation: SituationRoadmap | null; readonly montant: number | null }
+type Perimetre = { readonly i: Initiative; readonly situation: SituationRoadmap | null; readonly montant: number | null; readonly total: number | null }
 
 const horsDe = (debut: Trimestre, fin: Trimestre, trimestres: readonly Trimestre[]): boolean =>
   indexDe(fin) < indexDe(trimestres[0] ?? '0-T1') || indexDe(debut) > indexDe(trimestres[trimestres.length - 1] ?? '0-T1')
@@ -185,9 +187,9 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   const exercice = choisi === undefined ? undefined : exerciceCalculDepuis(choisi, parametrage)
 
   const tous: readonly Perimetre[] = initiatives.map((i) => {
-    if (exercice === undefined) return { i, situation: null, montant: null }
+    if (exercice === undefined) return { i, situation: null, montant: null, total: null }
     const m = montantsInitiative(i, contexteMontants(exercice, i.portefeuille, i.equipe))
-    return { i, situation: situationDansExercice(i, m, exercice.id), montant: Math.round(m.buildExercice) }
+    return { i, situation: situationDansExercice(i, m, exercice.id), montant: Math.round(m.buildExercice), total: Math.round(m.coutTotalAlloue) }
   })
   const dansLePerimetre = tous.filter((p) => p.situation === null || p.situation !== 'non_retenue' || nonRetenues)
   const nonRetenuesMasquees = exercice === undefined || nonRetenues ? 0 : tous.length - dansLePerimetre.length
@@ -215,12 +217,12 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   }
   const equipeIni = new Map(initiatives.map((i) => [i.id, i.equipe]))
 
-  const lignesBrutes = dansLePerimetre.flatMap(({ i, situation, montant }): LigneRoadmap[] => {
+  const lignesBrutes = dansLePerimetre.flatMap(({ i, situation, montant, total }): LigneRoadmap[] => {
     const barre = barreInitiative(i)
     if (barre === null) return []
     return [{
       initiative: i.id, titre: i.titre, portefeuille: i.portefeuille, priorite: i.priorite, teinte: teinteDeRang(ordre, i.portefeuille),
-      debut: barre.debut, duree: barre.duree, fin: barre.fin, horsFenetre: horsDe(barre.debut, barre.fin, trimestres), situation, montantExercice: montant, dependances: badge(i.id),
+      debut: barre.debut, duree: barre.duree, fin: barre.fin, horsFenetre: horsDe(barre.debut, barre.fin, trimestres), situation, montantExercice: montant, montantTotal: total, dependances: badge(i.id),
       lots: lotsDeLaRoadmap(i).map((l) => ({ ...l, equipe: etiquetteEquipe(l.equipe, i.equipe), horsFenetre: horsDe(l.debut, l.fin, trimestres) })),
     }]
   })

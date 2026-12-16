@@ -24,7 +24,7 @@ export const creerApiRevues = (t: TransportApi) => ({
   retirerRevue: (e: { id: string; revue: string; motif: string }): Promise<unknown> => t.ecrire<unknown>('commandes/retirerRevue', 'POST', e),
   renseignerAttendu: (e: { id: string; revue: string; code: string; statut: string; note?: string | null }): Promise<unknown> => t.ecrire<unknown>('commandes/renseignerAttenduRevue', 'POST', e),
   forcerAttendu: (e: { id: string; revue: string; code: string; motif: string }): Promise<unknown> => t.ecrire<unknown>('commandes/forcerAttendu', 'POST', e),
-  demanderAvisArchitecture: (e: { id: string; revue: string }): Promise<unknown> => t.ecrire<unknown>('commandes/demanderAvisArchitectureRevue', 'POST', e),
+  demanderAvisArchitecture: (e: { id: string; revue: string; seance?: string }): Promise<unknown> => t.ecrire<unknown>('commandes/demanderAvisArchitectureRevue', 'POST', e),
   /** Rend la décision ouverte (brouillon) : son identifiant est celui de l'objet rendu. */
   proposerDecisionRevue: (e: { id: string; revue: string; issue?: IssueRevueApi | null; montant?: number | null; dureeTrimestres?: number | null }): Promise<{ id?: string }> =>
     t.ecrire<{ id?: string }>('commandes/proposerDecisionRevue', 'POST', e),
