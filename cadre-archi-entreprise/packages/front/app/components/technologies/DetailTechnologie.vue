@@ -20,6 +20,8 @@ const api = useApiTechnologies()
 const lu = ref<LectureTechnologieApi | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const correction = ref<VersionApi | null>(null)
+const ajout = ref(false)
+const versionVide = (): VersionApi => ({ cycle: '', source: 'manuelle', motif: null, position: null, valeurSource: null, synchroniseeLe: null, finModifieeLe: null, sortie: null, finSupportActif: null, finSecurite: null, supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false, finAtteinte: false, supportActifTermine: false, supportEtenduTermine: false })
 let numero = 0
 const charger = async (): Promise<void> => {
   numero += 1
@@ -141,6 +143,14 @@ const apres = async (): Promise<void> => {
           </div>
         </li>
       </ul>
+      <button
+        v-if="modifier.permis"
+        type="button"
+        class="bouton petit"
+        @click="ajout = true"
+      >
+        {{ t('technologie.ecran.detail.ajouter_version') }}
+      </button>
       <NuxtLink
         :to="`/fiches/${encodeURIComponent(id)}`"
         class="petit"
@@ -148,6 +158,18 @@ const apres = async (): Promise<void> => {
         {{ t('technologie.ecran.detail.fiche') }}
       </NuxtLink>
     </template>
+    <DialogueVersion
+      v-if="ajout && tec"
+      nouvelle
+      :technologie="id"
+      :titre="tec.titre"
+      :version="versionVide()"
+      :produit-endoflife="tec.produitEndoflife"
+      :produit-propose="lu?.produitPropose ?? null"
+      :synchronisee-le="lu?.synchroniseeLe ?? null"
+      @ferme="ajout = false"
+      @enregistre="ajout = false; apres()"
+    />
     <DialogueVersion
       v-if="correction && tec"
       :technologie="id"

@@ -11,6 +11,16 @@ const INI = 'INI-001' as IniId
 const ADR = 'ADR-001' as DecisionId
 const REV = 'REV-2026-12' as InstanceId
 
+describe('PlanifierRevue : heure', () => {
+  it('garde l\'heure de début quand elle est donnée, sinon nulle', async () => {
+    const m = monde()
+    const a = await planifierRevue(m.deps)({ organe: 'design_authority', date: '2026-12-03', dureeMin: 90, heure: '14:30' })
+    const b = await planifierRevue(m.deps)({ organe: 'design_authority', date: '2026-12-10', dureeMin: 90 })
+    expect(a.ok && a.valeur.heure).toBe('14:30')
+    expect(b.ok && b.valeur.heure).toBeNull()
+  })
+})
+
 describe('RedigerBrouillonDecision', () => {
   it('crée un brouillon lié à l\'initiative (bloquant, requis avant) et aux règles', async () => {
     const m = monde()

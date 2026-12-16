@@ -26,6 +26,8 @@ export const creerApiMep = (t: TransportApi) => ({
   retirerInscription: (e: { release: string }): Promise<void> => t.ecrire<undefined>('commandes/retirerInscription', 'POST', e),
   deciderRelease: (e: EntreeDeciderRelease): Promise<void> => t.ecrire<undefined>('commandes/deciderRelease', 'POST', e),
   requalifierNc: (e: { nc: string; bloquante: boolean }): Promise<void> => t.ecrire<undefined>('commandes/requalifierNc', 'POST', e),
+  /** Le comité ouvre une non-conformité sur l'initiative, hors rejet (bloquante : refuse toute nouvelle inscription tant qu'elle n'est pas levée). */
+  ouvrirNcComite: (e: { initiative: string; intitule: string; description?: string; bloquante: boolean }): Promise<void> => t.ecrire<undefined>('commandes/ouvrirNcComite', 'POST', e),
   leverNcComite: (e: { nc: string }): Promise<void> => t.ecrire<undefined>('commandes/leverNcComite', 'POST', e),
 })
 export type ApiMep = ReturnType<typeof creerApiMep>

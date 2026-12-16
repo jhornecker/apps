@@ -199,7 +199,7 @@ const valider = async (): Promise<void> => {
         v-else
         :id="`f-${nom(c.cle)}`"
         v-model="saisie[c.cle] as string"
-        :type="c.kind === 'date' ? 'date' : 'text'"
+        :type="c.kind === 'date' ? 'date' : c.kind === 'heure' ? 'time' : 'text'"
         :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
         :placeholder="c.exemple"
         :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"

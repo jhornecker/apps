@@ -13,7 +13,7 @@ export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 /**
  * `reference` : désigne un objet **existant** du référentiel, par une recherche libre à autocomplétion (jamais un ID tapé de
  * mémoire). `id` : l'identifiant d'un objet **à créer** (saisi). */
-export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne' | 'personnes'
+export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne' | 'personnes' | 'heure'
 
 export type ChampForm = {
   /** Chemin pointé dans le corps de la commande (`lien.cible`). */
@@ -140,7 +140,7 @@ export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   capacite: { cle: 'creer_capacite', commande: 'creerCapacite', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau_capacite', NIVEAUX), { cle: 'parent', kind: 'reference', requis: true, types: ['capacite'], statuts: ['active'], visibleSi: { cle: 'niveau', valeurs: NIVEAUX_AVEC_PARENT }, niveauParent: { cle: 'niveau', parNiveau: PARENT_PAR_NIVEAU } }, { cle: 'responsableMetier', kind: 'texte' }] },
   gap: { cle: 'creer_gap', commande: 'creerGap', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' }), { cle: 'enjeu', kind: 'reference', types: ['enjeu'] }] },
   application: { cle: 'creer_application', commande: 'creerApplication', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }, { cle: 'editeur', kind: 'texte' }, choix('statut', 'statut_application', ['actuelle', 'cible'], false), choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), choix('criticite', 'criticite', ['basse', 'moyenne', 'haute']), { cle: 'utilisateurs', kind: 'nombre' }] },
-  instance: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [{ ...choix('typeInstance', 'type_instance', TYPES_INSTANCE), reservees: TYPES_INSTANCE_ARCHITECTURE }, choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false), requis({ cle: 'date', kind: 'date' }), requis({ cle: 'dureeMin', kind: 'nombre' })] },
+  instance: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [{ ...choix('typeInstance', 'type_instance', TYPES_INSTANCE), reservees: TYPES_INSTANCE_ARCHITECTURE }, choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false), requis({ cle: 'date', kind: 'date' }), { cle: 'heure', kind: 'heure' }, requis({ cle: 'dureeMin', kind: 'nombre' })] },
 }
 
 export type Saisie = Readonly<Record<string, string | boolean | undefined>>

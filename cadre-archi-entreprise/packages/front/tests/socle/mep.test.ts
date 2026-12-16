@@ -142,6 +142,17 @@ describe('onglet Comité de mise en production (écran Instances)', () => {
     expect(w.text()).toContain('Une non-conformité bloquante est encore ouverte')
     w.unmount()
   })
+  it('ouvre une non-conformité du comité sur l\'initiative, bloquante par défaut', async () => {
+    stubs(lire(true))
+    const w = mount(ComiteMep, { global })
+    await flushPromises()
+    await w.find('button[aria-label^="Ouvrir une non-conformité sur"]').trigger('click')
+    await w.find('[data-testid="dialogue-nc-comite"] input[type="text"]').setValue('Sauvegarde non testée')
+    await w.find('[data-testid="dialogue-nc-comite"] form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/ouvrirNcComite', 'POST', expect.objectContaining({ intitule: 'Sauvegarde non testée', bloquante: true }))
+    w.unmount()
+  })
   it('sans geste servi : ni inscription ni décision', async () => {
     stubs(lire(false))
     const w = mount(ComiteMep, { global })

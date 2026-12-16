@@ -34,6 +34,8 @@ export const Instance = z.strictObject({
   portefeuille: CodeParametre.nullable().default(null),
   date: DateIso,
   dureeMin: z.number().int().min(1),
+  /** Heure de début de la séance (HH:MM), facultative. */
+  heure: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
   /** Chaque membre est une personne désignée : texte libre ou référence d'annuaire (TECH-E02-F09). */
   membres: z.array(personneDesignee()).default([]),
   ordreDuJourValideLe: DateIso.nullable().default(null),

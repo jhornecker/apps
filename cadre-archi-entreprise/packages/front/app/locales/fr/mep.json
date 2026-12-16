@@ -113,6 +113,10 @@
       "rejetee": "Rejetée",
       "reportee": "Reportée"
     },
+    "nc_ouvrir": "Ouvrir une non-conformité",
+    "nc_ouvrir_release": "Ouvrir une non-conformité sur {initiative} (version {version})",
+    "nc_ouvrir_titre": "Ouvrir une non-conformité · {initiative} {version}",
+    "nc_ouvrir_valider": "Ouvrir la non-conformité",
     "nc_titre": "Non-conformité à enregistrer (obligatoire en cas de rejet)",
     "nc_intitule": "Intitulé",
     "nc_description": "Description (facultatif)",

@@ -74,7 +74,7 @@
       "verifie": "dans la liste",
       "non_verifie": "non vérifié",
       "retenir": "Retenir",
-      "champ": "Fin de support",
+      "champ": "Produit endoflife.date (source des dates de fin de support)",
       "resultats": "Produits de la liste",
       "connu": "{produit} : les dates arriveront à la prochaine synchronisation.",
       "connu_libre": "{produit} : format accepté, non vérifié auprès d'endoflife.date.",
@@ -152,6 +152,7 @@
       "fermer": "Fermer le détail",
       "fiche": "Ouvrir la fiche",
       "aucune_version": "Aucune version au catalogue.",
+      "ajouter_version": "+ Ajouter une version",
       "correction": "corrigée à la main : {motif}",
       "corriger_version": "Corriger la date de la version {cycle} à la main"
     },
@@ -165,6 +166,10 @@
     "version": {
       "titre": "Corriger les dates de {titre} {cycle}",
       "titre_saisie": "Saisir les dates de {titre} {cycle}",
+      "titre_ajout": "Ajouter une version de {titre}",
+      "cycle": "Numéro de version",
+      "cycle_exemple": "Par exemple 7.2",
+      "cycle_requis": "Indiquez le numéro de la version.",
       "source": "Valeur de la source : {valeur}",
       "motif": "Motif",
       "motif_requis": "obligatoire pour corriger une date de la source",
