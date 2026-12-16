@@ -449,6 +449,8 @@ describe('titre d’une séance créée sans titre', () => {
   it('reprend le libellé du type d’instance, jamais son code', async () => {
     const m = monde()
     const r = await planifierRevue(m.deps)({ typeInstance: 'comite_investissement', date: '2027-01-14', dureeMin: 60 })
-    expect(r.ok && r.valeur.titre).toBe("Comité d'investissement 2027-01-14")
+    expect(r.ok && r.valeur.titre).toBe("Comité d'investissement du 14/01/2027")
+    const da = await planifierRevue(m.deps)({ organe: 'design_authority', date: '2027-01-14', dureeMin: 60 })
+    expect(da.ok && da.valeur.titre).toBe('Design Authority du 14/01/2027')
   })
 })
