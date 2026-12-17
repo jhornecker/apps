@@ -259,13 +259,13 @@ const roleLibelle = computed(() => {
   background: var(--surface);
   border-bottom: 1px solid var(--bordure);
 }
-.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1 1 14rem; min-width: 0; }
+.titres { display: flex; align-items: baseline; gap: 0.5rem; flex: 1 1 20rem; min-width: 0; }
 .burger { display: none; flex: none; width: 2.4rem; height: 2.4rem; place-items: center; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
 .utilisateur { flex: none; white-space: nowrap; }
 .fil { color: var(--texte-secondaire); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .fil a { color: inherit; text-decoration: none; }
-.titre { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sous-titre { min-width: 0; overflow: hidden; color: var(--texte-secondaire); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
+.titre { margin: 0; font-size: 1.25rem; flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sous-titre { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--texte-secondaire); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
 .utilisateur { position: relative; display: flex; align-items: center; gap: 0.6rem; }
 .compte { display: flex; align-items: center; gap: 0.6rem; background: none; border: 0; padding: 0.25rem; border-radius: 0.5rem; cursor: pointer; color: inherit; font: inherit; }
 .compte:focus-visible, .connexion:focus-visible, .deconnexion:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

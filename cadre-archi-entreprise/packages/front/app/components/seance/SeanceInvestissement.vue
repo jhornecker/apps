@@ -161,7 +161,7 @@ const retirer = (id: string): void => { inscrites.value = inscrites.value.filter
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0.4rem 0; }
 .option { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); margin-top: 0.5rem; }
 .option small { display: block; }
-.bouton { padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); font: inherit; cursor: pointer; }
+.bouton { padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); font: inherit; cursor: pointer; white-space: nowrap; }
 .bouton.principal { background: var(--couleur-accent); color: var(--surface); }
 .compact :deep(th), .compact :deep(td) { padding: 0.4rem 0.35rem; font-size: 0.8125rem; }
 .compact :deep(button) { padding: 0.2rem 0.5rem; }
