@@ -9,7 +9,7 @@ import TelechargerArbitrage from '~/components/chat/TelechargerArbitrage.vue'
 import TableauMasse from '~/components/chat/TableauMasse.vue'
 import type { PropositionVueApi } from '~/utils/chat'
 import { cleEtatMasse, infosMasse, phaseMasse, segmentDeMasse, texteConsigne, texteSegment, texteTotal, type FormateurMasse } from '~/utils/masse'
-import { texteSignal } from '~/utils/saisie'
+import { avecAlerteReelle, texteSignal } from '~/utils/saisie'
 import { sourceDeMasse } from '~/utils/source-tableau'
 
 /**
@@ -34,7 +34,7 @@ const enAttente = computed(() => phase.value === 'apercu' && props.proposition.j
 const alertes = computed(() => (phase.value === 'apercu' ? (m.value?.alertes ?? []) : []))
 const consigne = computed(() => (segment.value?.consigne ?? []).map((c) => ({ champ: c.champ, texte: texteConsigne(c, type.value, f.value) })))
 const libelleOui = computed(() => {
-  const quandMeme = (m.value?.alertes.length ?? 0) > 0
+  const quandMeme = avecAlerteReelle(m.value?.alertes ?? [])
   const nb = { n: n(m.value?.comptes.modifiees ?? 0, 'entier') }
   // Une masse venue d'un tableau dit toujours le nombre de lignes que le « oui » écrit ; avec une alerte, « quand même » (D-L5-8).
   if (source.value !== null) return t(quandMeme ? 'chat.masse.source.oui_quand_meme' : 'chat.masse.oui', nb)

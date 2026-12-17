@@ -66,3 +66,12 @@ describe('lignesValeur : pourcentages transverses et répartition par trimestre 
     expect(l[2]).toMatch(/^Total /)
   })
 })
+
+describe('avecAlerteReelle : « relisez-la » ne fait pas dire « quand même » au bouton (5e passe Haiku, C10)', () => {
+  it('un rappel de prudence seul n\'est pas une alerte réelle ; une autre alerte l\'est', async () => {
+    const { avecAlerteReelle } = await import('~/utils/saisie')
+    expect(avecAlerteReelle([{ code: 'fondee_sur_donnees' }])).toBe(false)
+    expect(avecAlerteReelle([])).toBe(false)
+    expect(avecAlerteReelle([{ code: 'fondee_sur_donnees' }, { code: 'statut_final' }])).toBe(true)
+  })
+})

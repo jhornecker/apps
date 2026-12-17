@@ -81,8 +81,15 @@ export const lignesValeur = (v: ValeurAfficheeApi, champ: string, type: string, 
   }
 }
 
-/** Libellé du « oui » : « enregistrer quand même » dès qu'une alerte accompagne la proposition (le serveur ne bloque pas, il prévient). */
-export const cleOui = (m: ModificationVueApi): string => (m.alertes.length > 0 ? 'chat.modification.oui_quand_meme' : 'chat.modification.oui')
+/**
+ * Une alerte qui dit un vrai problème (5e passe Haiku, C10) : « relisez-la » (`fondee_sur_donnees`) n'est qu'un rappel de prudence, il reste affiché
+ * mais ne fait pas dire « quand même » au bouton.
+ */
+const RAPPELS: ReadonlySet<string> = new Set(['fondee_sur_donnees'])
+export const avecAlerteReelle = (alertes: readonly Pick<SignalSaisieApi, 'code'>[]): boolean => alertes.some((a) => !RAPPELS.has(a.code))
+
+/** Libellé du « oui » : « enregistrer quand même » dès qu'une alerte réelle accompagne la proposition (le serveur ne bloque pas, il prévient). */
+export const cleOui = (m: ModificationVueApi): string => (avecAlerteReelle(m.alertes) ? 'chat.modification.oui_quand_meme' : 'chat.modification.oui')
 
 /**
  * Paramètres d'un signal ou d'une note (le code neutre est traduit, jamais montré) : `portefeuille` par le paramétrage, `champ` par son libellé,
