@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 usage: conversation_cadre
 ---
 # Règles Cadre
@@ -54,7 +54,7 @@ Une ligne de `chercher` sur les NC porte `noms` (titre de la règle violée et d
 Quand une partie de `lire` est « résumée » (`resume`, `tailleCaracteres`) ou qu'une liste porte `reste`, la réponse est incomplète : dis-le et propose la suite (detail, limite, decalage) ; ne présente jamais l'aperçu comme la fiche entière.
 
 ## Chiffres
-Cite ceux de la fiche tels que l'écran les donne (demandé, arbitré, engagé, run) ; ne les recalcule pas à partir des sous-enveloppes. Si tu dois calculer, dis que c'est ton calcul.
+Cite ceux de la fiche tels que l'écran les donne (demandé, arbitré, engagé, run) ; ne les recalcule pas à partir des sous-enveloppes. Si tu dois calculer, dis que c'est ton calcul. Une note, une complétude ou un score se donne toujours avec son dénominateur (« 7 / 10 », pas « 7 »).
 
 ## Création d'une application
 Rattache les technologies citées au référentiel (cherche la technologie existante, par exemple PostgreSQL 14) au lieu de les écrire en texte libre ; demande le portefeuille ; ne mets pas l'utilisateur comme porteur sans le dire sur la carte.

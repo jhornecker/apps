@@ -1,6 +1,7 @@
 {
   "titre": "Gouvernance",
   "chargement": "Chargement de la gouvernance…",
+  "erreur": "L'opération a échoué. Vérifiez les champs signalés puis réessayez.",
   "cycle": {
     "titre": "Cycle de validation",
     "idee": "Idée",

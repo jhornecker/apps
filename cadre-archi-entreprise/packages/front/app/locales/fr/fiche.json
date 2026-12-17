@@ -31,7 +31,7 @@
   "type": {
     "regle": "Règle",
     "enjeu": "Enjeu",
-    "gap": "Gap",
+    "gap": "Écart",
     "application": "Application",
     "initiative": "Initiative",
     "decision": "Décision",
@@ -45,7 +45,7 @@
   "type_pluriel": {
     "regle": "Règles",
     "enjeu": "Enjeux",
-    "gap": "Gaps",
+    "gap": "Écarts",
     "application": "Applications",
     "initiative": "Initiatives",
     "decision": "Décisions",
@@ -140,7 +140,7 @@
     "calendrier": "Calendrier"
   },
   "section": {
-    "sortant_vise": "Gaps visés",
+    "sortant_vise": "Écarts visés",
     "sortant_touche": "Applications touchées",
     "sortant_evaluee_sur": "Règles évaluées",
     "entrant_decide_pour_decision": "Décisions à prendre pour cette initiative",
@@ -156,13 +156,13 @@
     "entrant_evaluee_sur_initiative": "Initiatives évaluées sur cette règle",
     "entrant_viole_nc": "Non-conformités de cette règle",
     "entrant_agit_sur_decision": "Décisions qui agissent sur cette règle",
-    "entrant_sert_gap": "Gaps rattachés à cet enjeu",
+    "entrant_sert_gap": "Écarts rattachés à cet enjeu",
     "sortant_sert": "Enjeux servis",
     "sortant_porte_sur": "Applications et capacités concernées",
-    "entrant_vise_initiative": "Initiatives qui visent ce gap",
-    "entrant_remediee_par_nc": "Non-conformités remédiées par ce gap",
+    "entrant_vise_initiative": "Initiatives qui visent cet écart",
+    "entrant_remediee_par_nc": "Non-conformités remédiées par cet écart",
     "entrant_touche_initiative": "Initiatives qui touchent cette application",
-    "entrant_porte_sur_gap": "Gaps qui y portent",
+    "entrant_porte_sur_gap": "Écarts qui y portent",
     "entrant_modifie_decision": "Décisions qui modifient cette application",
     "sortant_viole": "Règles violées",
     "sortant_concerne": "Concerne",
@@ -295,7 +295,7 @@
   },
   "touche": {
     "titre_initiative": "Ce que touche l'initiative",
-    "gaps": "{n} gap visé | {n} gaps visés",
+    "gaps": "{n} écart visé | {n} écarts visés",
     "enjeux": "{n} enjeu servi | {n} enjeux servis",
     "applications": "{n} application | {n} applications",
     "regles": "{n} règle évaluée | {n} règles évaluées",
@@ -310,7 +310,7 @@
     "aide_id": "Un clic sur l'identifiant ouvre la fiche.",
     "tronque": "{n} sur {total} : précisez la recherche pour voir les autres.",
     "rattacher": {
-      "sortant_vise": "+ Rattacher un gap",
+      "sortant_vise": "+ Rattacher un écart",
       "enjeux": "+ Rattacher un enjeu",
       "sortant_touche": "+ Rattacher une application",
       "sortant_evaluee_sur": "+ Rattacher une règle",
@@ -318,7 +318,7 @@
     },
     "colonne": {
       "ilot": "Îlot",
-      "sortant_vise": "Gap",
+      "sortant_vise": "Écart",
       "sortant_touche": "Application",
       "sortant_evaluee_sur": "Règle",
       "entrant_concerne_nc": "Non-conformité",
@@ -342,7 +342,7 @@
     },
     "lien": {
       "direct": "Direct",
-      "via_gap": "Via un gap"
+      "via_gap": "Via un écart"
     },
     "renvoi": "{libelle} → {onglet}",
     "titre_application": "Ce que touche l'application"
@@ -357,7 +357,7 @@
     "pastille": "{titre} ({n})",
     "titre": {
       "capacite": "Ce que touche la capacité",
-      "gap": "Ce que touche le gap",
+      "gap": "Ce que touche l'écart",
       "enjeu": "Ce que touche l'enjeu",
       "nc": "Ce que touche la non-conformité",
       "exercice": "Ce que touche l'exercice",
@@ -379,8 +379,10 @@
     "duree": "Durée",
     "trimestres": "trimestres",
     "calculee": "calculée",
-    "mode_debut": "Je connais le début",
-    "mode_fin": "Je connais la fin",
+    "duree_posee": "Durée posée à 1 trimestre faute de valeur : modifiez-la si le chantier est plus long.",
+    "dater_par": "Dater par",
+    "mode_debut": "le début",
+    "mode_fin": "la fin",
     "non_place": "à placer",
     "manque_duree": "Indiquez la durée pour calculer le début.",
     "manque_format": "Trimestre illisible.",
@@ -405,6 +407,8 @@
     "enregistre": "✓ Enregistré",
     "repartition_titre": "Répartition dans le temps",
     "repartition_lineaire": "Linéaire, {montant} par trimestre à partir de {debut}.",
+    "repartition_modulee": "Modulée à la main, à partir de {debut}.",
+    "moduler_repartition": "Moduler la répartition",
     "repartition_detail": "{n} en {annee} = {part}, puis {m} = {report}.",
     "n_trimestres": "{n} trimestre | {n} trimestres",
     "repartition_vide": "Pas de répartition tant que le coût et le démarrage ne sont pas saisis.",
@@ -525,7 +529,7 @@
   "touche_app": {
     "capacites": "{n} capacité servie | {n} capacités servies",
     "initiatives": "{n} initiative | {n} initiatives",
-    "gaps": "{n} gap | {n} gaps",
+    "gaps": "{n} écart | {n} écarts",
     "decisions": "{n} décision | {n} décisions",
     "technologies": "{n} technologie | {n} technologies",
     "nc": "{n} non-conformité | {n} non-conformités",
@@ -536,7 +540,7 @@
       "enjeux": "Enjeu",
       "sortant_sert_capacite": "Capacité",
       "entrant_touche_initiative": "Initiative",
-      "entrant_porte_sur_gap": "Gap",
+      "entrant_porte_sur_gap": "Écart",
       "entrant_modifie_decision": "Décision",
       "entrant_concerne_nc": "Non-conformité"
     },

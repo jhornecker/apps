@@ -56,7 +56,7 @@ const proposer = async (): Promise<void> => {
     const r = await apiInstances.proposerSuitesDecision({ id: props.fiche.id, option: o.id })
     if (props.option?.id !== o.id) return
     actions.value = r.actions.map((a) => ({
-      id: `P-${suivant++}`, libelle: a.libelle, responsable: a.responsable ?? decideurId.value, echeance: ajouterJours(aujourdhui, a.delaiJours ?? 30), garde: true, proposee: true,
+      id: `P-${suivant++}`, libelle: a.libelle, responsable: a.responsable ?? decideurId.value, echeance: ajouterJours(aujourdhui, a.delaiJours ?? 30), garde: false, proposee: true,
     }))
   } catch { actions.value = [] }
 }
@@ -70,6 +70,9 @@ const aLaMain = computed<Action[]>(() => [
   ...decochees.value.map((k) => ({ id: `auto-${k}`, libelle: t(`geste_decision.auto.${k}`), responsable: decideurId.value, echeance: ajouterJours(aujourdhui, 30), garde: true, proposee: false })),
   ...actions.value.filter((a) => a.garde),
 ])
+/** N7 : les actions proposées par l'assistant sont des propositions à cocher (aucune n'est créée sans que la personne l'ait cochée) ; les lignes décochées de Cadre et les phrases ajoutées sont gardées. */
+const lignesMain = computed<Action[]>(() => [...aLaMain.value.filter((a) => a.id.startsWith('auto-')), ...actions.value])
+const basculerAction = (id: string): void => { actions.value = actions.value.map((a) => (a.id === id ? { ...a, garde: !a.garde } : a)) }
 const retirerAction = (id: string): void => { actions.value = actions.value.filter((a) => a.id !== id) }
 const nouvelle = ref('')
 const ajouter = async (): Promise<void> => {
@@ -87,13 +90,20 @@ declare const __MAQUETTE__: boolean | undefined
 /** Mentions « simulé » : seulement dans la maquette. */
 const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
 type Issue = 'accepter' | 'reserves' | 'refuser'
-const issue = ref<Issue>('accepter')
-const exigeMotif = computed(() => (props.adr === true && issue.value !== 'accepter') || props.option?.effet?.code === 'assumer' || props.option?.effet?.code === 'abandonner')
+/** N1 : aucune issue n'est choisie d'avance (une valeur par défaut s'enregistrait sans que personne ne l'ait voulue) ; « Confirmer » reste grisé tant qu'on n'a pas choisi. */
+const issue = ref<Issue | null>(null)
+const trancherChoisi = ref(false)
+const issueChoisie = computed(() => (props.adr === true ? issue.value !== null : trancherChoisi.value))
+const libelleIssue = computed(() => (props.adr === true ? (issue.value === null ? '' : t(`geste_decision.rendre.issue_${issue.value}`, { option: props.option?.titre ?? '' })) : (trancherChoisi.value ? t('geste_decision.rendre.trancher', { option: props.option?.titre ?? '' }) : '')))
+/** Récapitulatif sous les choix, avant le bouton : ce qui va être enregistré. */
+const recapitulatif = computed(() => (issueChoisie.value ? t('geste_decision.rendre.recap', { issue: libelleIssue.value, suites: aLaMain.value.length }, aLaMain.value.length) : ''))
+const exigeMotif = computed(() => (props.adr === true && issue.value !== null && issue.value !== 'accepter') || props.option?.effet?.code === 'assumer' || props.option?.effet?.code === 'abandonner')
 /** Suites gardées ou ajoutées à la main : envoyées avec la décision (les lignes décochées deviennent des tâches côté serveur). */
 const suites = (): { libelle: string; responsable: unknown; echeance: string }[] => aLaMain.value.filter((x) => !x.id.startsWith('auto-')).map((a) => ({ libelle: a.libelle, responsable: a.responsable, echeance: a.echeance }))
 const base = (): Record<string, unknown> => ({ id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }) })
 const rendre = async (): Promise<void> => {
   manquant.value = false
+  if (!issueChoisie.value) return
   const refus = props.adr === true && issue.value === 'refuser'
   if (props.option === null && !refus) return
   if (exigeMotif.value && motif.value.trim() === '') { manquant.value = true; return }
@@ -146,10 +156,11 @@ const retirerSeance = async (): Promise<void> => {
         v-if="!adr"
         type="button"
         role="radio"
-        aria-checked="true"
-        class="choisie"
+        :aria-checked="trancherChoisi"
+        :class="{ choisie: trancherChoisi }"
         data-testid="issue-trancher"
         :disabled="option === null"
+        @click="trancherChoisi = true"
       >
         {{ t('geste_decision.rendre.trancher', { option: option?.titre ?? '' }) }}
       </button>
@@ -256,11 +267,19 @@ const retirerSeance = async (): Promise<void> => {
           /></span>
         <ul class="actions">
           <li
-            v-for="a in aLaMain"
+            v-for="a in lignesMain"
             :key="a.id"
             :class="{ ia: a.proposee }"
             :data-testid="`action-${a.id}`"
           >
+            <input
+              v-if="a.proposee"
+              type="checkbox"
+              :checked="a.garde"
+              :aria-label="a.libelle"
+              :data-testid="`garder-${a.id}`"
+              @change="basculerAction(a.id)"
+            >
             <span class="lib">{{ a.libelle }}</span>
             <span class="qui">{{ nom(a.responsable) }}</span>
             <span class="quand">{{ formaterDate(a.echeance) }}</span>
@@ -300,6 +319,13 @@ const retirerSeance = async (): Promise<void> => {
         </p>
       </div>
     </div>
+    <p
+      class="aide"
+      role="status"
+      data-testid="rendre-recap"
+    >
+      {{ recapitulatif === '' ? t('geste_decision.rendre.recap_vide') : recapitulatif }}
+    </p>
     <MessageErreur :message="erreur" />
     <div class="pied">
       <button
@@ -313,7 +339,7 @@ const retirerSeance = async (): Promise<void> => {
       <button
         type="button"
         class="principal"
-        :disabled="envoi || !peutRendre || (option === null && !(adr && issue === 'refuser'))"
+        :disabled="envoi || !peutRendre || !issueChoisie || (option === null && !(adr && issue === 'refuser'))"
         data-testid="rendre-valider"
         @click="rendre"
       >
@@ -347,6 +373,7 @@ h3 { margin: 0.3rem 0 0; font-size: 0.9375rem; }
 @media (max-width: 56.25rem) { .actions { grid-template-columns: minmax(0, 1fr); } }
 .actions li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.6rem; align-items: baseline; padding: 0.2rem 0; border-bottom: 1px dashed var(--bordure); }
 .actions li.ia .qui { color: var(--statut-nuance); }
+.actions li.ia { grid-template-columns: auto 1fr auto auto auto; }
 .qui, .quand { white-space: nowrap; font-size: 0.875rem; }
 .ajout { display: flex; gap: 0.4rem; }
 .alerte { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }

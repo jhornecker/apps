@@ -150,8 +150,8 @@ describe('CarteCapacites', () => {
     expect(t.findAll('a.cellule--ilot')[1]?.text()).toContain('sans classement')
     const g = monter('gaps')
     expect(couleurs(g, 'a.cellule--ilot')).toEqual(['cellule--conforme', 'cellule--ecart', 'cellule--attente', 'cellule--conforme'])
-    expect(g.findAll('a.cellule--ilot')[1]?.text()).toContain('2 gaps ouverts')
-    expect(g.findAll('a.cellule--ilot')[2]?.text()).toContain('1 gap ouvert')
+    expect(g.findAll('a.cellule--ilot')[1]?.text()).toContain('2 écarts ouverts')
+    expect(g.findAll('a.cellule--ilot')[2]?.text()).toContain('1 écart ouvert')
   })
   it('chaque cellule a un nom accessible qui dit son état (la couleur n\'est pas seule)', () => {
     const w = monter()

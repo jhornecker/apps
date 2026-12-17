@@ -254,7 +254,12 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const limite = ajouterJours(l.aujourdhui, HORIZON_FLASH_ECHEANCES_JOURS)
   const demain = ajouterJours(l.aujourdhui, 1)
   const seances = l.seances.filter((s) => estSeanceATenir(s.statut) && s.date >= l.aujourdhui && s.date <= limite)
-  const echeances: LigneEcheanceFlash[] = seances.map((s) => {
+  // E22 : une séance encore à tenir dont la date est passée reste visible, en tête, « non tenue » (à tenir et clore, ou à replanifier).
+  const nonTenues: LigneEcheanceFlash[] = l.seances
+    .filter((s) => estSeanceATenir(s.statut) && s.date < l.aujourdhui)
+    .toSorted((a, b) => a.date.localeCompare(b.date))
+    .map((s) => ({ date: s.date, instance: s.typeInstance, objet: s.titre, preparer: { code: 'non_tenue', couleur: 'ecart' as const }, lien: lien(action('ordre_du_jour'), '/instances') }))
+  const echeancesAVenir: LigneEcheanceFlash[] = seances.map((s) => {
     const nb = s.decisions.filter((d) => d.statut === 'soumise').length + (s.revuesSansDecision ?? 0)
     return {
       date: s.date,
@@ -264,6 +269,7 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
       lien: lien(action('ordre_du_jour'), '/instances'),
     }
   })
+  const echeances: LigneEcheanceFlash[] = [...nonTenues, ...echeancesAVenir]
 
   // Budget et engagé
   const barresBudget: LigneBarreFlash[] = l.budget.map((p) => ({

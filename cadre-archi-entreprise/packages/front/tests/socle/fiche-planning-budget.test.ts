@@ -41,6 +41,13 @@ describe('onglet Planning et budget : barre du calendrier', () => {
     const w = monter(BarreCalendrier, props)
     expect(texte(w.get('[data-testid="fin-calculee"]'))).toBe('T2 2028')
   })
+  it('E27 : « Dater par : le début | la fin » vient juste après le titre, avant les champs', () => {
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
+    const w = monter(BarreCalendrier, props)
+    const t = texte(w.get('[data-testid="barre-calendrier"]'))
+    expect(t).toMatch(/^CalendrierDater parle débutla finDébut/)
+    expect(w.findAll('[data-testid="dater-par"] button').map((b) => texte(b))).toEqual(['le début', 'la fin'])
+  })
   it('sans droit : pas de choix début / fin', () => {
     vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
     const w = monter(BarreCalendrier, { ...props, modifiable: false })

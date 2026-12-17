@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiBudget } from '~/api/budget'
 import { useApiObjets } from '~/api/objets'
@@ -45,7 +45,7 @@ const { erreur: message, dire } = useEnvoi()
 const plan = creerPlanning(() => props.id, () => emit('change'), { get titre(): string { return String(objet.value['titre'] ?? '') } })
 // Les lots se créent et se règlent dans Réalisation : le graphique est en lecture ; seule « + Dépendance » reste (le mode « lier » ne dépend pas de `modifiable`).
 fournirPlanning({ ...plan, modifiable: computed(() => false) } as typeof plan)
-const { etat: etatPlan, lots, deps, erreur: erreurPlan, lienDepuis, cibleLien, placement, choisi, modifiable: planModifiable, demarrerLien, annulerLien, apresFormulaire, identifiant, nbNonTenues } = plan
+const { etat: etatPlan, lots, deps, erreur: erreurPlan, lienDepuis, cibleLien, placement, choisi, modifiable: planModifiable, demarrerLien, rechercherCible, annulerLien, apresFormulaire, identifiant, nbNonTenues } = plan
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercice = ref<ResumeExerciceApi | undefined>(undefined)
@@ -184,7 +184,14 @@ const repartition = computed(() => {
   const dans = cases.filter((c) => c.dansExercice).length
   return { debut: trimestre(l.montants.debutEffectif), parTrimestre: formaterMontantK(l.complements.phasage.parTrimestre), dans, apres: cases.length - dans, annee: exercice.value?.annee ?? 0, part: formaterMontantK(l.montants.buildExercice), report: formaterMontantK(l.montants.report) }
 })
+/** N3 : « + Dépendance » ouvre tout de suite le formulaire (source : le lot choisi, sinon le premier), au lieu d'attendre un clic dans le graphique. */
+const ouvrirDependance = (): void => {
+  demarrerLien(choisi.value ?? placement.value[0]?.id ?? unref(identifiant))
+  rechercherCible()
+}
 const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
+/** Bloc « Consommé et atterrissage » : sa fenêtre de modulation sert aussi au lien de la carte Répartition. */
+const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
 </script>
 
 <template>
@@ -237,7 +244,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
             v-if="planModifiable"
             type="button"
             class="bouton"
-            @click="demarrerLien(choisi ?? placement[0]?.id ?? identifiant)"
+            @click="ouvrirDependance"
           >
             {{ t('fiche.planning_budget.dependance_plus') }}
           </button>
@@ -283,7 +290,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                 class="phrases"
               >
                 <i18n-t
-                  keypath="fiche.planning_budget.repartition_lineaire"
+                  :keypath="consomme?.modulee ? 'fiche.planning_budget.repartition_modulee' : 'fiche.planning_budget.repartition_lineaire'"
                   tag="span"
                 >
                   <template #montant>
@@ -301,6 +308,19 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                 class="aide"
               >
                 {{ t('fiche.planning_budget.repartition_vide') }}
+              </p>
+              <p
+                v-if="repartition && consomme?.modulable"
+                class="aide"
+              >
+                <button
+                  type="button"
+                  class="lien"
+                  data-testid="moduler-repartition"
+                  @click="consomme?.ouvrirModulation()"
+                >
+                  {{ t('fiche.planning_budget.moduler_repartition') }}
+                </button>
               </p>
             </Carte>
             <Carte :titre="t('fiche.planning_budget.charge_titre')">
@@ -364,6 +384,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
       <ConsommeAtterrissage
         v-if="budget"
         :id="id"
+        ref="consomme"
         :titre="String(objet['titre'] ?? '')"
         @change="emit('change')"
       />
