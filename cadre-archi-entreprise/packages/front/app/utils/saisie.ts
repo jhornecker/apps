@@ -43,6 +43,7 @@ const ESPACES: Readonly<Record<string, (type: string) => readonly string[]>> = {
   typeDecision: () => ['code.type_decision'],
   typeInstance: () => ['code.type_instance'],
   organe: () => ['code.instance'],
+  fonctionTransverse: () => ['budget.transverse'],
 }
 
 export const texteCode = (champ: string, type: string, code: string, f: FormateurSaisie): string => {
@@ -75,6 +76,8 @@ export const lignesValeur = (v: ValeurAfficheeApi, champ: string, type: string, 
     case 'sous_enveloppes': return v.lignes.map((l) => f.t('chat.modification.sous_enveloppe', { nature: traduit('budget.nature', l.nature, f), source: traduit('budget.source', l.source, f), montant: montant(l.montant, f) }))
     case 'run': return [f.t('chat.modification.run', { montant: montant(v.annuel, f), nature: traduit('budget.run_nature', v.nature, f), debut: traduit('budget.run_debut', v.debut, f) })]
     case 'reference': return [v.titre === null ? v.id : `${v.id} · ${v.titre}`]
+    case 'pourcentages': return v.lignes.length === 0 ? [f.t('chat.modification.vide')] : v.lignes.map((l) => f.t('chat.modification.pourcentage', { fonction: texteCode('fonctionTransverse', type, l.code, f), pourcentage: l.pourcentage === null ? f.t('chat.modification.retire') : `${f.n(l.pourcentage, 'decimal')} %` }))
+    case 'repartition': return v.lignes.length === 0 ? [f.t('chat.modification.vide')] : [...v.lignes.map((l) => f.t('chat.modification.trimestre_montant', { trimestre: texteTrimestre(l.trimestre, f), montant: l.montant === null ? f.t('chat.modification.prevu_origine') : montant(l.montant, f) })), f.t('chat.modification.total', { montant: montant(v.total, f) })]
   }
 }
 

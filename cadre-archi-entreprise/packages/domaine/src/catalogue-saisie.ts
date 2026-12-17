@@ -27,6 +27,7 @@ export const COMMANDES_SAISIE = [
   'definirPriorite', 'noterValeur',
   'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget',
   'changerStatut', 'modifierLot', 'changerStatutLot',
+  'definirTransversesInitiative', 'modulerTrimestres',
 ] as const
 export const CommandeSaisie = z.enum(COMMANDES_SAISIE)
 export type CommandeSaisie = z.infer<typeof CommandeSaisie>
@@ -34,13 +35,13 @@ export type CommandeSaisie = z.infer<typeof CommandeSaisie>
 /** Ordre d'application d'une consigne à plusieurs commandes (RG-MOD-09) : statut en dernier, budget avant le statut budget. */
 export const ORDRE_COMMANDES: readonly CommandeSaisie[] = [
   'modifierObjet', 'modifierRegle', 'mettreAJourApplication', 'modifierLot', 'definirDemarrage', 'definirPriorite', 'noterValeur',
-  'definirSousEnveloppes', 'definirRunInitiative', 'definirStatutBudget', 'changerStatutLot', 'changerStatut',
+  'definirSousEnveloppes', 'definirRunInitiative', 'definirTransversesInitiative', 'modulerTrimestres', 'definirStatutBudget', 'changerStatutLot', 'changerStatut',
 ]
 
 /** Forme de la valeur attendue : décide de la normalisation et de l'affichage (`ValeurAffichee`). */
 export const GenreSaisie = z.enum([
   'texte', 'texte_long', 'code', 'code_parametre', 'nombre', 'montant', 'trimestre', 'date', 'liste_textes',
-  'sous_enveloppes', 'run', 'note_valeur', 'note_taille', 'statut', 'reference',
+  'sous_enveloppes', 'run', 'note_valeur', 'note_taille', 'statut', 'reference', 'pourcentages', 'repartition',
 ])
 export type GenreSaisie = z.infer<typeof GenreSaisie>
 
@@ -125,6 +126,9 @@ const CHAMPS_DEDIES_INITIATIVE: readonly ChampSaisie[] = [
   champ({ champ: 'run', commande: 'definirRunInitiative', genre: 'run', extension: 'budget', ambiguites: ['opex_projet_ou_run'] }),
   champ({ champ: 'demarrage', commande: 'definirDemarrage', genre: 'trimestre' }),
   champ({ champ: 'statutBudget', commande: 'definirStatutBudget', genre: 'code', valeurs: [...StatutBudget.options], extension: 'budget' }),
+  // Excel libre (porteur, 17 déc.) : pourcentages transverses propres à l'initiative et répartition du prévu par trimestre.
+  champ({ champ: 'transversesPct', commande: 'definirTransversesInitiative', genre: 'pourcentages', extension: 'budget' }),
+  champ({ champ: 'modulation', commande: 'modulerTrimestres', genre: 'repartition', extension: 'budget' }),
 ]
 
 const CHAMPS_LOT: readonly ChampSaisie[] = [

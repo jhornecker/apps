@@ -51,6 +51,8 @@ export type ValeurAfficheeApi =
   | { genre: 'sous_enveloppes'; lignes: readonly { montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; libelle: string | null }[]; total: number }
   | { genre: 'run'; annuel: number; nature: 'licences' | 'tma' | 'hebergement' | 'autre'; debut: 'livraison' | 'demarrage' }
   | { genre: 'reference'; id: string; titre: string | null }
+  | { genre: 'pourcentages'; lignes: readonly { code: string; pourcentage: number | null }[] }
+  | { genre: 'repartition'; lignes: readonly { trimestre: string; montant: number | null }[]; total: number }
 
 /** Remplir depuis une source (UX-E13-L3) : le genre de la source (texte collé, document déposé, réponses de la Qualification). */
 export type GenreSourceApi = 'texte_colle' | 'document' | 'qualification'
