@@ -121,6 +121,9 @@ h2, h3 { overflow-wrap: anywhere; }
 .sections { width: min(38rem, 92vw); padding: 0; box-shadow: var(--ombre-panneau); }
 .sections header { padding: 1rem 1.2rem; border-bottom: 1px solid var(--bordure); }
 .sections h2 { margin: 0; font-size: 1.05rem; }
+.sections header:has(.fermer) { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.sections .fermer { font: inherit; border: 0; background: transparent; color: var(--texte-secondaire); cursor: pointer; font-size: 1.25rem; line-height: 1; }
+.sections .fermer:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .sections .corps { padding: 1.1rem 1.2rem; display: grid; gap: 0.8rem; }
 @media (max-width: 56.25rem) { .sections .corps { grid-template-columns: minmax(0, 1fr); } }
 .sections footer { padding: 0.8rem 1.2rem; border-top: 1px solid var(--bordure); display: flex; justify-content: flex-end; gap: 0.5rem; }

@@ -1,6 +1,7 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
+import FenetreEnjeu from '~/components/enjeux/FenetreEnjeu.vue'
 import DialogueResultatCle from '~/components/enjeux/DialogueResultatCle.vue'
 import { ecrire, global, preparer } from './l5-commun'
 import Pill from '~/components/socle/Pill.vue'
@@ -45,14 +46,14 @@ describe('utilitaires des enjeux en OKR', () => {
   })
 })
 
-describe('arbre des enjeux', () => {
-  it('une carte par enjeu stratégique, les opérationnels dessous avec leurs résultats clés et le mode de mesure', () => {
+describe('carte des enjeux', () => {
+  it('une colonne par enjeu stratégique, une tuile par opérationnel avec une barre par résultat clé, le statut et le nombre d\'écarts', () => {
     const w = monter(true)
     expect(w.findAll('section.strat')).toHaveLength(2)
     expect(w.findAll('[data-operationnel]').map((o) => o.attributes('data-operationnel'))).toEqual(['O1.1', 'O1.2'])
-    expect(w.findAll('.mode').map((m) => m.text())).toEqual(['Saisi', 'Calculé par Cadre', 'Jalon'])
     expect(w.find('[data-operationnel="O1.1"]').text()).toContain('2 écarts')
     expect(w.find('[data-operationnel="O1.2"]').text()).toContain('Sans écart')
+    expect(w.find('[data-operationnel="O1.2"]').findAll('[role="progressbar"]')).toHaveLength(2)
   })
   it('la barre de progression annonce sa valeur, ou « à mesurer » sans valeur (jamais 0 % par défaut), sans doublon lu', () => {
     const donnees = arbre()
@@ -67,7 +68,7 @@ describe('arbre des enjeux', () => {
     expect(aMesurer?.attributes('aria-valuetext')).toBe('À mesurer')
     expect(aMesurer?.find('progress').attributes('aria-hidden')).toBe('true')
   })
-  it('l\'accordéon se replie et se déplie, l\'état est annoncé', async () => {
+  it('le bloc d\'une colonne se replie et se déplie, l\'état est annoncé', async () => {
     const w = monter(false)
     const bouton = w.find('[data-strategique="S1"] .chevron')
     expect(bouton.attributes('aria-expanded')).toBe('true')
@@ -75,23 +76,45 @@ describe('arbre des enjeux', () => {
     expect(bouton.attributes('aria-expanded')).toBe('false')
     expect(w.find('#ops-S1').attributes('style')).toContain('display: none')
   })
-  it('« + » n\'apparaît que pour qui peut ajouter ; il ajoute un enjeu opérationnel sous son enjeu stratégique', async () => {
-    expect(monter(false).findAll('.plus')).toHaveLength(0)
+  it('« + Enjeu opérationnel » n\'apparaît que pour qui peut ajouter ; il ajoute sous son enjeu stratégique', async () => {
+    expect(monter(false).findAll('.ajout')).toHaveLength(0)
     const w = monter(true)
-    expect(w.findAll('.kr .gap-bouton')).toHaveLength(0)
-    await w.find('[data-strategique="S2"] .entete .plus').trigger('click')
+    await w.find('[data-strategique="S2"] .ajout').trigger('click')
     expect((w.emitted('operationnel')?.[0]?.[0] as { code: string }).code).toBe('S2')
   })
-  it('« + » d\'un enjeu crée un résultat clé, le stylo modifie le sien, « rattacher » annonce l\'enjeu', async () => {
-    expect(monter(false).findAll('.stylo')).toHaveLength(0)
-    const w = monter(true)
-    await w.find('[data-operationnel="O1.1"] .krs-entete .plus').trigger('click')
-    expect((w.emitted('resultat')?.[0]?.[0] as { enjeu: { id: string }; resultat?: unknown })).toMatchObject({ enjeu: { id: 'ENJ-11' } })
+  it('un clic sur une tuile demande l\'ouverture du détail de cet enjeu', async () => {
+    const w = monter(false)
+    await w.find('[data-operationnel="O1.2"]').trigger('click')
+    expect((w.emitted('ouvrir')?.[0]?.[0] as { id: string }).id).toBe('ENJ-12')
+  })
+})
+
+describe('détail d\'un enjeu opérationnel', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const monterDetail = (peutAjouter: boolean) => {
+    preparer()
+    const a = arbre()
+    const s = a.strategiques[0]
+    const e = s?.operationnels[0]
+    if (s === undefined || e === undefined) throw new Error('attendu')
+    return mount(FenetreEnjeu, { props: { arbre: a, strategique: s, enjeu: e, peutAjouter }, global: global() })
+  }
+  it('« + » à côté de « Résultats clés » crée un résultat clé, le stylo modifie le sien, « rattacher » annonce l\'enjeu', async () => {
+    const w = monterDetail(true)
+    await w.find('.bloc-titre .plus').trigger('click')
+    expect((w.emitted('resultat')?.[0]?.[0] as { enjeu: { id: string } })).toMatchObject({ enjeu: { id: 'ENJ-11' } })
     expect((w.emitted('resultat')?.[0]?.[0] as { resultat?: unknown }).resultat).toBeUndefined()
-    await w.find('[data-operationnel="O1.1"] .stylo').trigger('click')
+    await w.find('.stylo').trigger('click')
     expect((w.emitted('resultat')?.[1]?.[0] as { resultat: { id: string } }).resultat.id).toBe('KR-1')
-    await w.find('[data-operationnel="O1.1"] .rattacher').trigger('click')
+    await w.find('.rattacher').trigger('click')
     expect((w.emitted('rattacher')?.[0]?.[0] as { id: string }).id).toBe('ENJ-11')
+  })
+  it('sans droit d\'ajout, ni « + », ni stylo, ni « Rattacher un écart »', () => {
+    const w = monterDetail(false)
+    expect(w.findAll('.plus')).toHaveLength(0)
+    expect(w.findAll('.stylo')).toHaveLength(0)
+    expect(w.findAll('.rattacher')).toHaveLength(0)
+    expect(w.text()).toContain('Coût du SI par magasin')
   })
 })
 
