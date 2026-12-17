@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.stubGlobal('useRoute', () => ({ get path() { return chemin.value } }))
   vi.stubGlobal('useSession', () => ({ etat, deconnecter }))
   vi.stubGlobal('useTiroir', () => ({ ouvert: ref(false), basculer: vi.fn(), ouvrir: vi.fn(), fermer: vi.fn() }))
+  vi.stubGlobal('useAide', () => ({ ouvert: ref(false), basculer: vi.fn(), ouvrir: vi.fn(), fermer: vi.fn() }))
   etat.value = { chargee: true, connecte: true, nom: 'Anne Durand', roles: ['decideur', 'lecteur'] }
   deconnecter.mockReset()
   deconnecter.mockResolvedValue(undefined)
