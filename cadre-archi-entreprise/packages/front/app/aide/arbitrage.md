@@ -12,10 +12,10 @@ L'arbitrage est l'étape 3 de l'exercice budgétaire : décider, initiative par 
 ## Ce que vous pouvez faire
 
 - Choisir la **campagne** (annuelle ou trimestrielle) et la **vue** : Tableau ou Planning ; présentation Classique ou Par portefeuille.
-- Cocher une initiative pour la **retenir**. Le statut se lit dans la première colonne :
+- Cliquer sur la **pastille** d'une initiative pour changer son statut :
   - **retenue** : compte dans le budget de l'année ;
-  - **planifiée T1, T2…** : retenue et placée dans un trimestre ;
-  - **reliquat** : engagée sur une année précédente, hors cumul ;
+  - **planifiée T1, T2…** : retenue et placée dans un trimestre (la campagne du trimestre doit être ouverte) ;
+  - **reliquat** : initiative engagée avant l'exercice, dont la part de l'année est déjà due ;
   - **non retenue** : en attente, sous la ligne « Disponible de l'exercice ».
 - Ouvrir « Détail du calcul », les initiatives « hors campagne », ou la vue « Coût × valeur ».
 
