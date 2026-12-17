@@ -423,6 +423,8 @@
     "charge_transverse": "Charge transverse (architecture, sécurité, production)",
     "charge_transverse_valeur": "{jh} j/h",
     "detail_transverse": "Détail de la charge transverse",
+    "transverse_voir": "voir et régler",
+    "transverse_masquer": "masquer",
     "repartition_tout": "{n} en {annee} = {part}.",
     "consomme": {
       "titre": "Consommé et atterrissage",

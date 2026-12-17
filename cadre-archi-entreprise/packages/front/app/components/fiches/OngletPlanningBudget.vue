@@ -55,6 +55,8 @@ const calendrier = ref<CalendrierApi | null>(null)
 const empreinteFiche = ref<string | undefined>(undefined)
 const montantsOuverts = ref(false)
 const transverseOuverte = ref(false)
+/** « Modifier les montants » ouvre aussi la charge transverse : ses pourcentages se règlent là (5e passe Haiku, C3 : introuvable fermée). */
+watch(montantsOuverts, (o) => { if (o) transverseOuverte.value = true })
 const occupe = ref(false)
 const { libelle, charger: chargerParametrage } = useParametrage()
 
@@ -341,7 +343,7 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
                     :aria-label="t('fiche.planning_budget.detail_transverse')"
                     @click="transverseOuverte = !transverseOuverte"
                   >
-                    {{ t('fiche.planning_budget.charge_transverse_valeur', { jh: formaterNombre(lecture.complements.totalTransverses.jh, 0) }) }} {{ transverseOuverte ? '▾' : '▸' }}
+                    {{ t('fiche.planning_budget.charge_transverse_valeur', { jh: formaterNombre(lecture.complements.totalTransverses.jh, 0) }) }} · {{ transverseOuverte ? t('fiche.planning_budget.transverse_masquer') : t('fiche.planning_budget.transverse_voir') }} {{ transverseOuverte ? '▾' : '▸' }}
                   </button>
                 </dd>
               </dl>
