@@ -68,7 +68,7 @@ Decision.demandeBudgetaire: DemandeBudgetaire.nullable().default(null)   // clé
 Règles du schéma (`superRefine` de la décision) : un bloc `demandeBudgetaire` exige `typeDecision: 'arbitrage'` et
 `typeInstance: 'comite_investissement'` ; `accorde` ≤ demandé, nature par nature.
 
-**Nature affichée** : `capex` seul, `opex` seul, ou les deux (« CAPEX + OPEX »), calculée par le serveur (`natureDemande`), jamais stockée. Voir Q2.
+**Nature affichée** : `capex` seul, `opex` seul, ou les deux (« CAPEX + OPEX »), calculée par le serveur (`natureDemande`), jamais stockée (Q2 tranchée : les deux natures dans une demande).
 
 **Identifiant** : une demande est une décision, donc `DEC-NNN` (registre unique, fiche, historique). Le `DB-NNN` du PNG n'est pas repris. Voir Q3.
 
@@ -192,8 +192,8 @@ Suite complète seulement à la remontée vers `develop-cadre`, par lots.
 
 1. **Q1 Effet d'une demande accordée.** TRANCHÉE (17 déc., porteur) : l'accord augmente ou baisse automatiquement le budget de l'initiative,
    c'est tout. Ni retenue, ni statut, ni arbitrage (§ 2.4).
-2. **Q2 Une nature par demande ?** Proposé : une demande porte une part CAPEX et une part OPEX (l'une peut être nulle), affichée « CAPEX »,
-   « OPEX » ou « CAPEX + OPEX » ; la rallonge marche déjà ainsi. Autre choix : une demande par nature (comme les lignes du PNG).
+2. **Q2 Une nature par demande ?** TRANCHÉE (17 déc., porteur) : les deux dans une demande, une part CAPEX et une part OPEX (l'une peut
+   valoir zéro), affichée « CAPEX », « OPEX » ou « CAPEX + OPEX ». Écart assumé avec les lignes du PNG.
 3. **Q3 Identifiant.** Proposé : `DEC-NNN` (une demande est une décision du registre), au lieu de `DB-NNN` du PNG.
 4. **Q4 Reportée.** Proposé : la demande revient dans « à inscrire », sans séance choisie d'office. Autre choix : elle est inscrite d'office à la
    séance suivante du comité.
