@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 250 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 255 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -308,12 +308,15 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/reference-data/export` | `POST /commandes/exporterReferentiel` | exporterReferentiel |
 
-## `/releases` (6)
+## `/releases` (9)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/releases` | `POST /commandes/ajouterRelease` | ajouterRelease |
 | Créer | POST `/releases/{release}/cancel-registration` | `POST /commandes/retirerInscription` | retirerInscription |
+| Créer | POST `/releases/{release}/checklist/entries` | `POST /commandes/ajouterEntreePassage` | ajouterEntreePassage |
+| Créer | POST `/releases/{release}/checklist/entries/remove` | `POST /commandes/retirerEntreePassage` | retirerEntreePassage |
+| Créer | POST `/releases/{release}/checklist/mark` | `POST /commandes/marquerPointPassage` | marquerPointPassage |
 | Créer | POST `/releases/{release}/decide` | `POST /commandes/deciderRelease` | deciderRelease |
 | Modifier | PATCH `/releases/{release}` | `POST /commandes/modifierRelease` | modifierRelease |
 | Retirer | DELETE `/releases/{release}` | `POST /commandes/retirerRelease` | retirerRelease |
@@ -348,6 +351,13 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/rules` | `POST /commandes/creerRegle` | creerRegle |
 | Modifier | PATCH `/rules/{id}` | `POST /commandes/modifierRegle` | modifierRegle |
+
+## `/settings` (2)
+
+| Type | Nouveau chemin | Ancien chemin | Opération |
+| --- | --- | --- | --- |
+| Créer | POST `/settings/production-checklist/reset` | `POST /commandes/reinitialiserChecklistMep` | reinitialiserChecklistMep |
+| Modifier | PATCH `/settings/production-checklist` | `POST /commandes/modifierChecklistMep` | modifierChecklistMep |
 
 ## `/slides` (13)
 

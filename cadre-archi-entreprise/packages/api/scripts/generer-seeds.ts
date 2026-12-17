@@ -8,9 +8,9 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DepotDocumentsFigesFichiers, DOSSIER_PAR_TYPE, ParametragePortefeuillesFichiers, serialiser } from '@cadre/adaptateur-fichiers'
+import { DepotDocumentsFigesFichiers, DOSSIER_PAR_TYPE, ParametrageChecklistMepFichiers, ParametragePortefeuillesFichiers, serialiser } from '@cadre/adaptateur-fichiers'
 import { calculerLignes, DepotObjetsMemoire, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire } from '@cadre/application'
-import { avecCompletude, Cliche, type ClicheId, erreursCoherence, instantane, Objet, photographierBudget, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type EffetRevue, type Initiative, type RevueEngagement } from '@cadre/domaine'
+import { avecCompletude, Cliche, MODELE_CADRE, type ClicheId, erreursCoherence, instantane, Objet, photographierBudget, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type EffetRevue, type Initiative, type RevueEngagement } from '@cadre/domaine'
 
 // `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
 const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
@@ -881,3 +881,6 @@ utilisateurs:
     portefeuilles: []
     directions: [Direction commerciale]
 `)
+
+// Checklist du comité de mise en production (UX-E37, LLD seance-mep § 2.1) : le modèle Cadre, écrit par l'adaptateur (même format que `modifierChecklistMep`).
+await new ParametrageChecklistMepFichiers(SORTIE).ecrire(MODELE_CADRE)

@@ -74,6 +74,20 @@ describe('envoyerMessage : tour avec outils', () => {
     expect(await lireFiche(['architecture', 'capacite'])).toContain('"confiance":"haute"')
   })
 
+  it('lire_fiche ne transmet aucune URL de document de gouvernance ni de fiche de passage figée, seulement les libellés (UX-E37)', async () => {
+    const c = demarrer(['lecteur'], [{ appels: [{ nom: 'lire_fiche', entree: { id: 'INI-001' } }] }, { texte: 'ok' }])
+    const lien = { url: 'https://docs.exemple.test/hld', libelle: 'HLD v3', par: 'a.durand', le: '2026-12-01' }
+    const ligne = { cle: 'cadre_recette_validee', rubrique: 'pret', libelle: 'Recette validée', etat: 'fait', source: 'cadre', marqueEnSeance: false, document: 'pv_recette', lien: { url: 'https://docs.exemple.test/pv', libelle: 'PV de recette' } }
+    const passage = { seance: 'INS-01', inscritPar: 'a.durand', inscritLe: '2026-12-01', decision: 'validee', decidePar: 'a.durand', decideLe: '2026-12-02', figee: { versionModele: 1, lignes: [ligne] } }
+    await c.m.poser(objets.initiative({ statut: 'en_realisation', documentsGouvernance: { hld: lien }, releases: [{ id: 'INI-001-R1', version: 'v1.0', passages: [passage] }], compteurReleases: 1 }))
+    const r = await jouer(c, 'Lis INI-001')
+    const message = (await lue(c, r.conv))?.messages.find((m) => m.role === 'outils')
+    const contenu = message?.role === 'outils' ? (message.resultats[0]?.contenu ?? '') : ''
+    expect(contenu).toContain('HLD v3')
+    expect(contenu).toContain('PV de recette')
+    expect(contenu).not.toContain('https://')
+  })
+
   it('un refus de rôle par le use case est journalisé, rendu au modèle sans contenu et signalé « refuse »', async () => {
     const c = demarrer(['lecteur'], [{ appels: [{ nom: 'flash' }] }, { texte: 'Je n\'ai pas accès.' }])
     const refus: CasOutils = { ...(c.cas as unknown as CasOutils), flash: async () => { return { ok: false, erreur: { code: 'non_autorise', usecase: 'flash' } } } }

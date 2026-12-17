@@ -22,7 +22,7 @@ const enregistrer = async (): Promise<void> => {
   envoi.value = true
   erreur.value = ''
   try {
-    await api.ouvrirNcComite({ initiative: props.release.initiative, intitule: intitule.value.trim(), ...(description.value.trim() === '' ? {} : { description: description.value.trim() }), bloquante: bloquante.value })
+    await api.ouvrirNcComite({ initiative: props.release.initiative, release: props.release.id, intitule: intitule.value.trim(), ...(description.value.trim() === '' ? {} : { description: description.value.trim() }), bloquante: bloquante.value })
     emit('ouverte')
   } catch (e) {
     erreur.value = texteErreurMep(e, t, te)

@@ -172,7 +172,7 @@ describe('ValiderPropositionsRevue', () => {
       actions: [{ statut: 'appliquee' }],
     } } })
     const revue = await lire(m, REV)
-    expect(revue.type === 'instance' && revue.actions).toEqual([{ libelle: 'Envoyer le compte rendu', responsable: 'Dominique', echeance: '2026-12-10', statut: 'a_faire' }])
+    expect(revue.type === 'instance' && revue.actions).toEqual([{ libelle: 'Envoyer le compte rendu', responsable: 'Dominique', echeance: '2026-12-10', statut: 'a_faire', release: null }])
     expect((await lire(m, ADR1)).statut).toBe('soumise')
     const ecarte = await validerPropositionsRevue(deps)({ revue: REV, issues: [{ adr: ADR2, decision: 'ecarter' }], actions: [] })
     expect(ecarte).toMatchObject({ ok: true, valeur: { actionsAjoutees: 0, propositions: { issues: [{}, { statut: 'ecartee', issueRetenue: null, taches: [] }] } } })

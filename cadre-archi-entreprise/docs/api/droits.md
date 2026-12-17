@@ -330,6 +330,9 @@
 | DELETE | `/releases/:release` | commande | retirerRelease | architecte, porteur |
 | PATCH | `/releases/:release` | commande | modifierRelease | architecte, porteur |
 | POST | `/releases/:release/cancel-registration` | commande | retirerInscription | architecte, responsable_production |
+| POST | `/releases/:release/checklist/entries` | commande | ajouterEntreePassage | architecte, porteur, responsable_production |
+| POST | `/releases/:release/checklist/entries/remove` | commande | retirerEntreePassage | architecte, porteur, responsable_production |
+| POST | `/releases/:release/checklist/mark` | commande | marquerPointPassage | architecte, porteur, responsable_production |
 | POST | `/releases/:release/decide` | commande | deciderRelease | architecte, responsable_production |
 | POST | `/releases/:release/register` | commande | inscrireRelease | architecte, responsable_production |
 | POST | `/reviews` | commande | planifierRevue | architecte |
@@ -358,6 +361,9 @@
 | DELETE | `/settings/people/:id` | commande | retirerAccesPersonne | architecte |
 | PATCH | `/settings/people/:id` | commande | changerRolePersonne | architecte |
 | GET | `/settings/people/access` | lecture | — | — |
+| GET | `/settings/production-checklist` | lecture | lireChecklistMep | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/settings/production-checklist` | commande | modifierChecklistMep | architecte, responsable_production |
+| POST | `/settings/production-checklist/reset` | commande | reinitialiserChecklistMep | architecte, responsable_production |
 | GET | `/settings/rating` | lecture | lireSeuilsNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/settings/rating/preview` | lecture | apercuSeuilsNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/settings/rating/screen` | lecture | lireEcranSeuils | architecte, decideur, porteur, lecteur, responsable_production |

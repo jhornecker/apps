@@ -1,5 +1,5 @@
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
-import { Objet, ROLES, type ExerciceId, type Cliche, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { MODELE_CADRE, Objet, ROLES, type ExerciceId, type Cliche, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
 import { objets } from './outils.ts'
@@ -261,6 +261,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   requalifierNc: async (i, j) => requalifierNc(await avec(i, j, MEP_NC))({ nc: 'NC-002' as never, bloquante: true }),
   ouvrirNcComite: async (i, j) => ouvrirNcComite(await avec(i, j, objets.initiative()))({ initiative: INI, intitule: 'x', bloquante: false }),
   leverNcComite: async (i, j) => leverNcComite(await avec(i, j, MEP_NC))({ nc: 'NC-002' as never }),
+  lireChecklistMep: async (i, j) => application.lireChecklistMep({ ...(await avec(i, j, objets.initiative())), parametrageChecklistMep: new application.ParametrageChecklistMepMemoire() })(),
+  modifierChecklistMep: async (i, j) => application.modifierChecklistMep({ ...(await avec(i, j, objets.initiative())), parametrageChecklistMep: new application.ParametrageChecklistMepMemoire() })({ points: MODELE_CADRE.points }),
+  reinitialiserChecklistMep: async (i, j) => application.reinitialiserChecklistMep({ ...(await avec(i, j, objets.initiative())), parametrageChecklistMep: new application.ParametrageChecklistMepMemoire() })(),
+  marquerPointPassage: async (i, j) => application.marquerPointPassage(await avec(i, j, mepInitiative({ porteur: i.utilisateur()?.id ?? 'x' }, [MEP_PASSAGE]), MEP_SEANCE))({ release: 'INI-001-R1', seance: 'INS-01', point: 'perimetre_version', etat: 'fait' }),
+  ajouterEntreePassage: async (i, j) => application.ajouterEntreePassage(await avec(i, j, mepInitiative({ porteur: i.utilisateur()?.id ?? 'x' }, [MEP_PASSAGE]), MEP_SEANCE))({ release: 'INI-001-R1', seance: 'INS-01', rubrique: 'risques', libelle: 'x' }),
+  retirerEntreePassage: async (i, j) => application.retirerEntreePassage(await avec(i, j, mepInitiative({ porteur: i.utilisateur()?.id ?? 'x' }, [{ ...MEP_PASSAGE, ajouts: [{ id: 'aj_1', rubrique: 'risques', libelle: 'x', etat: 'manque', par: 'a.durand', le: '2026-11-25' }] }]), MEP_SEANCE))({ release: 'INI-001-R1', seance: 'INS-01', entree: 'aj_1' }),
   creerRegle: async (i, j) => creerRegle(await base(i, j))({ famille: 'saas', titre: 'x', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'x' }),
   modifierRegle: async (i, j) => modifierRegle(await base(i, j))({ id: 'REG-SAAS-02' as never, critere: 'autre' }),
   creerGap: async (i, j) => creerGap(await base(i, j))({ titre: 'x', priorite: 'basse', etatActuel: 'a', etatCible: 'b' }),
@@ -494,7 +500,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ organe: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
   proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),
   validerOrdreDuJour: async (i, j) => validerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV, sujets: [] }),
-  gererActionRevue: async (i, j) => gererActionRevue(await avec(i, j, objets.revue()))({ revue: REV, operation: 'ajouter', action: { libelle: 'Suivre', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' } }),
+  gererActionRevue: async (i, j) => gererActionRevue(await avec(i, j, objets.revue()))({ revue: REV, operation: 'ajouter', action: { libelle: 'Suivre', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire', release: null } }),
   redigerCompteRendu: async (i, j) => redigerCompteRendu(await avec(i, j, objets.revue()))({ revue: REV, compteRendu: '## Décisions' }),
   cloreRevue: async (i, j) => cloreRevue(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV, actions: [] }),
   ajouterCommentaire: async (i, j) => ajouterCommentaire(await base(i, j))({ id: INI, texte: 'ok' }),

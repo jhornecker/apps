@@ -47,7 +47,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(Object.keys(versionne).filter((chemin) => versionne[chemin] !== genere[chemin]), 'fichiers suivis qui s\'écartent du générateur').toEqual([])
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(161)
+      expect(Object.keys(versionne)).toHaveLength(162)
       // UX-E12-L4 : ni décision de priorisation (DEC-011), ni lien `priorise`, ni `rang` dans une initiative ou un cliché.
       expect(Object.keys(versionne)).not.toContain('decisions/DEC-011.md')
       for (const [chemin, texte] of Object.entries(versionne)) {

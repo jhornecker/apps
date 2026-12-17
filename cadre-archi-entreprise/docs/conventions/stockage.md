@@ -236,3 +236,9 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration. Clés de l'initiative `revues` et `compteur_revues`, **omises du fichier tant qu'elles sont vides** (`sansRevuesVides`) : un fichier d'avant se relit et se réécrit à l'identique. Une revue posée s'écrit en entier (clés nulles comprises) ; sa compaction viendra avec la réécriture des seeds (R3).
 - `parametrage/portefeuilles.yaml` gagne `revues.intermediaire` (absente : valeurs par défaut) ; les instances par défaut des portes A et B et de la revue intermédiaire sont le comité d'investissement.
+
+## Séance du comité de mise en production (UX-E37)
+
+- Aucune migration. `parametrage/checklist-mep.yaml` (`version`, `points`) : modèle du client, relu à chaque lecture, écrit de façon atomique par l'adaptateur ; absent, c'est le modèle Cadre (`MODELE_CADRE`), invalide, le dernier modèle valide reste servi. Les seeds fictifs en portent une copie (`generer-seeds.ts`).
+- Les clés `reponses`, `ajouts` et `figee` du passage sont omises tant qu'elles sont vides ; un fichier d'avant se relit et se réécrit à l'identique. `figee` est écrite une fois au verdict (ou à la clôture qui reporte les versions sans verdict).
+- Le verdict sous réserve écrit l'instance (actions) puis l'initiative, avec retour arrière de l'instance si la seconde écriture échoue.

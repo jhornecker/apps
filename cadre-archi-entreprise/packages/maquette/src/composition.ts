@@ -1,5 +1,5 @@
 import {
-  composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageIdeesMemoire, NomsPersonnesAnnuaire, CorrespondancePersonnesMemoire, ParametrageNotationMemoire,
+  composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageIdeesMemoire, ParametrageChecklistMepMemoire, NomsPersonnesAnnuaire, CorrespondancePersonnesMemoire, ParametrageNotationMemoire,
   StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, JournalChargementMemoire, RemplacementReferentielMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, DepotReactionsIdeesMemoire, DepotPairesRapprochementMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
@@ -115,7 +115,7 @@ export const composer = async () => {
     portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, ecrivainTjm: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
     // Chargement d'un jeu de données : les vrais use cases, le vrai lecteur de zip, le remplacement et l'export sur le dépôt en mémoire (la sauvegarde est un vrai zip).
     lecteurArchive: new LecteurArchiveZip(), remplacementReferentiel: new RemplacementReferentielMemoire(depot, LECTEUR_JEU), journalChargement: new JournalChargementMemoire(), exportReferentiel: new ExportReferentielMaquette(depot),
-    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), pairesRapprochement: new DepotPairesRapprochementMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondance), correspondancePersonnes: correspondance,
+    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), pairesRapprochement: new DepotPairesRapprochementMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), parametrageChecklistMep: new ParametrageChecklistMepMemoire(), nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondance), correspondancePersonnes: correspondance,
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)

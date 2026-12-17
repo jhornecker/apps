@@ -58,6 +58,13 @@
     "cout_equipe": "Le coût trimestriel de l'équipe n'est pas renseigné : indiquez la durée, ou le coût de l'équipe dans Paramétrage."
   },
   "detail": {
+    "point_cadre_non_supprimable": "Un point « Cadre » ne se supprime pas : désactivez-le.",
+    "id_en_double": "Deux points portent le même identifiant.",
+    "id_reserve": "L'identifiant « cadre_… » est réservé aux points Cadre.",
+    "id_cadre_attendu": "Un point Cadre porte un identifiant « cadre_… ».",
+    "documents_manquants": "Un point relié aux documents de gouvernance en liste au moins un.",
+    "documents_hors_source": "Seul un point relié aux documents de gouvernance liste des documents.",
+    "documents_en_double": "Un document est listé deux fois dans le même point.",
     "adr_sans_issue": "{champ} n'est pas encore rendue : la séance ne peut pas être close",
     "inferieure_aux_lots": "La durée ne peut pas être plus courte que la somme des durées des lots.",
     "reunion_requise": "Renseignez le lien ou l'identifiant de la réunion.",
@@ -241,7 +248,15 @@
     "point_introuvable": "Cette décision n'est plus inscrite à cette séance : rechargez la page.",
     "decision_sans_revue": "Cette décision n'est liée à aucune revue.",
     "decision_deja_proposee": "Une décision est déjà ouverte pour cette revue.",
-    "revue_non_tranchee": "Cette revue n'a pas été tranchée par cette décision : on ne peut pas la rouvrir."
+    "revue_non_tranchee": "Cette revue n'a pas été tranchée par cette décision : on ne peut pas la rouvrir.",
+    "reserve_obligatoire": "Une acceptation sous réserve exige au moins une réserve (libellé, responsable, échéance).",
+    "point_inconnu": "Ce point n'existe pas (ou plus) dans la checklist.",
+    "trop_d_entrees": "Vingt entrées ajoutées au plus pour un même passage.",
+    "entree_introuvable": "Cette entrée n'existe plus.",
+    "heure_invalide": "L'heure de bascule s'écrit hh:mm.",
+    "release_hors_seance": "Cette version n'est pas inscrite à cette séance.",
+    "release_inconnue": "Cette version n'existe pas pour cette initiative.",
+    "inattendues": "Des réserves ne se joignent qu'à une acceptation sous réserve."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",
