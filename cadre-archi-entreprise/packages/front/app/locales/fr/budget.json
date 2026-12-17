@@ -184,7 +184,10 @@
       "run_precision": "{nature} dès {debut} · {run} sur {annee}",
       "run_vide": "aucun run",
       "charge": "Charge interne {annee}",
-      "charge_precision": "{jh} j/h sur l'exercice · capacité {portefeuille}"
+      "charge_precision": "{jh} j/h sur l'exercice · capacité {portefeuille}",
+      "cout_court": "Demandé",
+      "charge_court": "Charge interne",
+      "charge_precision_court": "{jh} j/h · {portefeuille}"
     },
     "sous_enveloppes": "Sous-enveloppes",
     "sous_enveloppes_aide": "le coût total est leur somme · en €",

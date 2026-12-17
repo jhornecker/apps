@@ -4,7 +4,7 @@ import { useApiObjets } from '~/api/objets'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheVue } from '~/utils/fiches/types'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
-import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
+import EnteteInitiative from '~/components/fiches/EnteteInitiative.vue'
 import IssueDeIdee from '~/components/idees/IssueDeIdee.vue'
 import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
@@ -36,6 +36,8 @@ const rendre = ref(0)
 /** Arbitrage : une option est choisie dans le tableau (le bouton « Rendre la décision » de l'en-tête reste grisé sinon). */
 const optionChoisie = ref(true)
 const nbOptions = ref<number | undefined>(undefined)
+/** Attendus de la prochaine porte, annoncés par l'en-tête de l'initiative et rangés à droite des onglets. */
+const prochainePorte = ref<{ libelle: string; fournis: number; total: number } | null>(null)
 const decisionPorte = computed(() => fiche.value?.type === 'decision' && fiche.value.brut['typeDecision'] === 'porte')
 /** Lecture de la décision de revue (serveur) : tuiles, synthèse et bouton « Rendre la décision » la partagent. */
 const decisionRevue = useDecisionRevue(() => (decisionPorte.value && fiche.value ? fiche.value.id : null), () => fiche.value?.empreinte)
@@ -178,12 +180,15 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       v-if="fichePorte && decisionRevue.vue.value && !edition"
       :vue="decisionRevue.vue.value"
     />
-    <EnteteBudgetInitiative
-      v-if="!edition && fiche.type === 'initiative' && extensionActive('budget')"
+    <EnteteInitiative
+      v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
       :objet="fiche.brut"
       :version="fiche.empreinte"
       :exercice-id="exerciceDemande"
+      :budget="extensionActive('budget')"
+      @ouvrir="onglet = $event"
+      @prochaine="prochainePorte = $event"
     />
     <IssueDeIdee
       v-if="fiche.type === 'initiative' && typeof fiche.brut['ideeOrigine'] === 'string'"
@@ -195,6 +200,12 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :onglets="onglets"
       :etiquette="t('fiche.onglets')"
     >
+      <template
+        v-if="!edition && fiche.type === 'initiative' && prochainePorte"
+        #droite
+      >
+        <span data-testid="attendus-porte">{{ t('fiche.entete.attendus_porte', { porte: prochainePorte.libelle, fournis: prochainePorte.fournis, total: prochainePorte.total }) }}</span>
+      </template>
       <!-- Instance : un seul onglet Synthèse sur 2 colonnes : la séance à gauche (bouton « Démarrer » en tête, blocs par type de décision), ses caractéristiques à droite. -->
       <div
         v-if="onglet === 'synthese' && fiche.type === 'instance' && !edition"

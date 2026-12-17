@@ -546,5 +546,13 @@
     },
     "lecture_seule": "Le lien se pose depuis l'autre fiche.",
     "rattacher": "+ Rattacher une capacité"
+  },
+  "entete": {
+    "inscrire": "Inscrire",
+    "porte_prevue": "{porte} · {date}{jours}",
+    "dans": " · dans {n} j",
+    "attendus_porte": "Attendus pour la {porte} : {fournis} sur {total}",
+    "capex_opex": "capex {capex} · opex {opex}",
+    "run_opex": "opex · dès {debut}"
   }
 }

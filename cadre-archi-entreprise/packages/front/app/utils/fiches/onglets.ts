@@ -57,11 +57,11 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
   switch (fiche.type) {
     case 'initiative':
       return [
-        { cle: 'qualification-valeur', libelle: t('fiche.onglet.qualification_valeur') },
-        { cle: 'planning-budget', libelle: t(budget ? 'fiche.onglet.planning_budget' : 'fiche.onglet.planning') },
         { cle: 'realisation', libelle: t('fiche.onglet.realisation'), compteur: longueur(fiche.brut['lots']) },
+        { cle: 'planning-budget', libelle: t(budget ? 'fiche.onglet.planning_budget' : 'fiche.onglet.planning') },
         { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') },
         { cle: 'architecture', libelle: t('fiche.onglet.architecture') },
+        { cle: 'qualification-valeur', libelle: t('fiche.onglet.qualification_valeur') },
       ]
     case 'application':
       return [

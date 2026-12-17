@@ -12,6 +12,7 @@ const emit = defineEmits<{ 'update:modelValue': [cle: string] }>()
 const { t } = useI18n()
 const base = useId()
 const liste = ref<HTMLElement | null>(null)
+const droite = ref<HTMLElement | null>(null)
 /** Nombre d'onglets montrés en rangée (le reste est derrière « Plus ») ; sélecteur seul sous 40 rem. */
 const visibles = ref(props.onglets.length)
 const etroit = ref(false)
@@ -21,7 +22,7 @@ const mesurer = (): void => {
   if (!l || typeof window === 'undefined') return
   etroit.value = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 40rem)').matches
   const largeurs = [...l.querySelectorAll<HTMLElement>('.onglet')].map((b) => b.offsetWidth)
-  const place = l.clientWidth
+  const place = l.clientWidth - (droite.value?.offsetWidth ?? 0)
   if (etroit.value || place === 0 || largeurs.every((w) => w === 0)) { visibles.value = props.onglets.length; return }
   const ecart = 24
   const total = largeurs.reduce((a, w) => a + w, 0) + ecart * (largeurs.length - 1)
@@ -138,6 +139,19 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
           {{ libelleOnglet(o) }}
         </option>
       </select>
+      <div
+        v-if="$slots['droite']"
+        ref="droite"
+        class="droite"
+      >
+        <slot name="droite" />
+      </div>
+    </div>
+    <div
+      v-if="etroit && $slots['droite']"
+      class="droite droite--etroit"
+    >
+      <slot name="droite" />
     </div>
     <div
       :id="`${base}-panneau`"
@@ -163,7 +177,7 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
 }
 .onglet.replie { position: absolute; visibility: hidden; pointer-events: none; }
 .liste { position: relative; }
-.plus { font: inherit; padding: 0.6rem 0.1rem; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--texte-secondaire); cursor: pointer; }
+.plus { width: 5.5rem; font: inherit; padding: 0.6rem 0.1rem; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--texte-secondaire); cursor: pointer; }
 .plus.actif { color: var(--texte); font-weight: 600; border-bottom-color: var(--couleur-accent); }
 .section { display: grid; gap: 0.15rem; padding: 0.55rem 0.9rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .section:focus-within { border-color: var(--couleur-accent); box-shadow: 0 0 0 2px var(--couleur-accent); }
@@ -191,6 +205,8 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
   font-weight: 600;
   border-bottom-color: var(--couleur-accent);
 }
+.droite { margin-left: auto; align-self: center; flex: none; padding-left: 1rem; color: var(--texte-secondaire); font-size: 0.85rem; white-space: nowrap; }
+.droite--etroit { margin: 0.4rem 0 0; padding: 0; white-space: normal; }
 .panneau {
   padding-top: 1.25rem;
 }
