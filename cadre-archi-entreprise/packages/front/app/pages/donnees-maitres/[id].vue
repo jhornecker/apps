@@ -8,7 +8,6 @@ import EditeurCirculation from '~/components/donnees-maitres/EditeurCirculation.
 import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
 import StructureDonnee from '~/components/donnees-maitres/StructureDonnee.vue'
 import VueEnsemble from '~/components/donnees-maitres/VueEnsemble.vue'
-import GrapheEnGrand from '~/components/socle/GrapheEnGrand.vue'
 import { structureDe, type Structure } from '~/utils/donnees-maitres-structure'
 import { lireErreurApi } from '~/utils/actions'
 import { etatSelon, type Maitre } from '~/utils/donnees-maitres'
@@ -33,6 +32,9 @@ const VUES: readonly VueGraphe[] = ['flux', 'structure', 'ensemble']
 const vue = ref<VueGraphe>('flux')
 const structure = ref<Structure>({ attributs: [], valueObjects: [], references: [] })
 const titresAutres = ref<string[]>([])
+/** Un pétale cliqué dans l'ensemble ouvre la structure sur ce Value object. */
+const focusVo = ref<string | null>(null)
+const ouvrirVo = (cle: string): void => { focusVo.value = cle; vue.value = 'structure' }
 const modification = ref(false)
 const depuisFiche = (f: FicheDonneeMaitreApi): Maitre[] => f.maitres.map((m) => ({ cle: m.application ?? m.titre ?? '', nom: m.titre ?? m.application ?? '', application: m.application, nonRattachee: m.application === null }))
 /** Les maîtres suivent les cases cochées dans l'éditeur, avant même l'enregistrement. */
@@ -183,36 +185,24 @@ const modifiee = (): void => {
         type="button"
         :aria-pressed="vue === v"
         :data-testid="`vue-${v}`"
-        @click="vue = v"
+        @click="focusVo = null; vue = v"
       >
         {{ t(`donnees_maitres.vue.${v}`) }}
       </button>
     </div>
-    <GrapheEnGrand
+    <StructureDonnee
       v-if="vue === 'structure'"
-      :titre="t('donnees_maitres.structure.titre')"
-    >
-      <template #default="{ grand }">
-        <StructureDonnee
-          v-model:structure="structure"
-          :titre="fiche.titre"
-          :autres="titresAutres"
-          :grand="grand"
-        />
-      </template>
-    </GrapheEnGrand>
-    <GrapheEnGrand
+      v-model:structure="structure"
+      :titre="fiche.titre"
+      :autres="titresAutres"
+      :focus="focusVo"
+    />
+    <VueEnsemble
       v-else-if="vue === 'ensemble'"
-      :titre="t('donnees_maitres.ensemble.titre')"
-    >
-      <template #default="{ grand }">
-        <VueEnsemble
-          :fiche="fiche"
-          :structure="structure"
-          :grand="grand"
-        />
-      </template>
-    </GrapheEnGrand>
+      :fiche="fiche"
+      :structure="structure"
+      @ouvrir-vo="ouvrirVo"
+    />
     <EditeurCirculation
       v-show="vue === 'flux'"
       :key="cleEditeur"

@@ -7,6 +7,11 @@ import VueEnsemble from '~/components/donnees-maitres/VueEnsemble.vue'
 import { messages } from '~/i18n/messages'
 import { ajouterReference, ajouterValueObject, modifierValueObject, retirerReference, retirerValueObject, structureDe } from '~/utils/donnees-maitres-structure'
 
+const bouton = (w: ReturnType<typeof mount>, texte: string) => {
+  const b = w.findAll('button').find((x) => x.text().includes(texte))
+  if (!b) throw new Error(`bouton introuvable : ${texte}`)
+  return b
+}
 const i18n = createI18n({ legacy: false, locale: 'fr', messages })
 const el = (cle: string, nom: string, application: string | null) => ({ cle, nom, type: application === null ? 'systeme' : 'application', description: '', application, technologies: '', x: 0, y: 0 })
 
@@ -37,12 +42,12 @@ describe('vue Structure', () => {
   })
   it('en édition, ajoute un Value object et ne garde la modification qu\'à « Enregistrer »', async () => {
     const w = mount(StructureDonnee, { global: { plugins: [i18n] }, props: { titre: 'Client', structure: structureDe('Client'), autres: [] } })
-    await w.find('.barre button').trigger('click')
+    await bouton(w, 'Modifier la structure').trigger('click')
     expect(w.find('.palette').exists()).toBe(true)
     await w.find('.palette button').trigger('click')
     expect(w.findAll('.vo')).toHaveLength(5)
     expect(w.emitted('update:structure')).toBeUndefined()
-    await w.findAll('.barre button').at(-1)?.trigger('click')
+    await bouton(w, 'Enregistrer').trigger('click')
     const emis = w.emitted('update:structure')?.[0]?.[0] as { valueObjects: unknown[] }
     expect(emis.valueObjects).toHaveLength(5)
   })
@@ -66,5 +71,30 @@ describe('vue Ensemble', () => {
     expect(t).toContain('Identité')
     expect(t).toContain('Commande')
     expect(w.findAll('.petale')).toHaveLength(4)
+  })
+})
+
+describe('vue Structure : annuler et glisser-déposer', () => {
+  it('« Annuler » défait le dernier geste', async () => {
+    const w = mount(StructureDonnee, { global: { plugins: [i18n] }, props: { titre: 'Client', structure: structureDe('Client'), autres: ['Commande'] } })
+    await bouton(w, 'Modifier la structure').trigger('click')
+    await w.find('.palette button').trigger('click')
+    expect(w.findAll('.vo')).toHaveLength(5)
+    await bouton(w, 'Annuler').trigger('click')
+    expect(w.findAll('.vo')).toHaveLength(4)
+  })
+  it('un Value object glissé sur la toile est ajouté', async () => {
+    const w = mount(StructureDonnee, { global: { plugins: [i18n] }, props: { titre: 'Client', structure: structureDe('Client'), autres: [] } })
+    await bouton(w, 'Modifier la structure').trigger('click')
+    await w.find('.toile').trigger('drop', { dataTransfer: { getData: () => 'vo' } })
+    expect(w.findAll('.vo')).toHaveLength(5)
+  })
+  it('le zoom et « Ouvrir en grand » sont dans la barre', async () => {
+    const w = mount(StructureDonnee, { global: { plugins: [i18n] }, props: { titre: 'Client', structure: structureDe('Client'), autres: [] } })
+    expect(w.find('.niveau').text()).toBe('100 %')
+    await w.find('button[aria-label="Agrandir"]').trigger('click')
+    expect(w.find('.niveau').text()).toBe('125 %')
+    await w.find('[data-testid="graphe-ouvrir-en-grand"]').trigger('click')
+    expect(w.find('section.structure').classes()).toContain('plein')
   })
 })

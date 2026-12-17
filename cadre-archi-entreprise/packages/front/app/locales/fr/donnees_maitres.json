@@ -140,7 +140,8 @@
     "aucun_vo": "Aucun Value object : ajoutez-en un depuis la palette.",
     "sans_attribut": "aucun attribut",
     "attributs_cle": "Attributs de l'agrégat",
-    "croix": "×"
+    "croix": "×",
+    "mise_en_page": "Mise en page automatique"
   },
   "ensemble": {
     "titre": "Vue d'ensemble de la donnée",
