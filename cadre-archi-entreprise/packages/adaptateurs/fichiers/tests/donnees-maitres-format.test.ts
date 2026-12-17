@@ -32,6 +32,17 @@ describe('donnée maître : fichier', () => {
     expect(relu.ok && relu.valeur).toEqual(donnee)
   })
 
+  it('structure : omise tant que vide, sinon écrite en snake_case et relue à l’identique', () => {
+    expect(serialiser(donnee)).not.toContain('structure')
+    const avec = DonneeMaitre.parse({
+      ...donnee, structure: { revision: 1, attributs: ['Identifiant (clé)'], valueObjects: [{ cle: 'adresse', nom: 'Adresse', cardinalite: 'un_n', attributs: ['Rue'] }], references: ['DM-02'] },
+    })
+    const texte = serialiser(avec)
+    expect(texte).toContain('value_objects:')
+    const relu = analyser(texte)
+    expect(relu.ok && relu.valeur).toEqual(avec)
+  })
+
   it('une cible présente est écrite sous circulation_cible', () => {
     const avecCible = DonneeMaitre.parse({ ...donnee, circulationCible: { ...donnee.circulation, revision: 0, maitres: [] } })
     const texte = serialiser(avecCible)

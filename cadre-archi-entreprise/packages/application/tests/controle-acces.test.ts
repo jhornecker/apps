@@ -347,6 +347,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   creerDonneeMaitre: async (i, j) => application.creerDonneeMaitre(await base(i, j))({ titre: 'Client', domaine: 'Distribution' }),
   modifierDonneeMaitre: async (i, j) => application.modifierDonneeMaitre(await avec(i, j, DM_TEST()))({ id: 'DM-01', domaine: 'Vente' }),
   enregistrerCirculation: async (i, j) => application.enregistrerCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', face: 'actuel', revision: 0, contenu: GRAPHE_DM, maitres: [] }),
+  enregistrerStructure: async (i, j) => application.enregistrerStructure(await avec(i, j, DM_TEST()))({ id: 'DM-01', revision: 0, attributs: ['Statut'], valueObjects: [], references: [] }),
   retirerCibleCirculation: async (i, j) => application.retirerCibleCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01' }),
   proposerMiseEnPageCirculation: async (i, j) => application.proposerMiseEnPageCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', contenu: GRAPHE_DM }),
   reconstruireCirculationDepuisFichier: async (i, j) =>

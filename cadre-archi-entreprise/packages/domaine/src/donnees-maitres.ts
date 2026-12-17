@@ -1,5 +1,5 @@
 import type { AppId } from './id.ts'
-import type { Circulation } from './objets/donnee-maitre.ts'
+import type { Circulation, Structure } from './objets/donnee-maitre.ts'
 import { MAX_ELEMENTS, MAX_RELATIONS, type ContenuSchema, type ElementSchema, type RelationSchema, type TypeElement } from './schemas.ts'
 
 // Données maîtres (UX-E23) : calculs purs de la LLD § 2.3 et cohérence du graphe de circulation. Rien n'est stocké de ce qui se calcule.
@@ -128,6 +128,45 @@ export const sansDonneeMaitreVide = (entete: Record<string, unknown>): Record<st
     c !== null && typeof c === 'object' && !Array.isArray(c)
       ? Object.fromEntries(Object.entries(c).filter(([k, v]) => !((k === 'genese' && v === null) || (k === 'maitres' && Array.isArray(v) && v.length === 0))))
       : c
-  const sans = Object.entries(entete).filter(([k, v]) => !((k === 'circulationCible' && v === null) || (k === 'resume' && v === '')))
+  const structureVide = (v: unknown): boolean => {
+    if (v === null || typeof v !== 'object') return false
+    const s = v as Record<string, unknown>
+    return s['revision'] === 0 && ['attributs', 'valueObjects', 'references'].every((k) => Array.isArray(s[k]) && (s[k] as unknown[]).length === 0)
+  }
+  const sans = Object.entries(entete).filter(([k, v]) => !((k === 'circulationCible' && v === null) || (k === 'resume' && v === '') || (k === 'structure' && structureVide(v))))
   return Object.fromEntries(sans.map(([k, v]) => [k, k === 'circulation' || k === 'circulationCible' ? compacte(v) : v]))
 }
+
+// Structure (UX-E38, LLD docs/lld/donnees-maitres-structure.md § 2.2 et 2.3).
+
+/** Violations d'une structure, en codes neutres (`reference_inconnue` est contrôlé par la commande, qui lit le dépôt). `id` : la donnée elle-même. */
+export const erreursStructure = (structure: Pick<Structure, 'valueObjects' | 'references'>, id: string): readonly string[] => {
+  const erreurs: string[] = []
+  const cles = new Set<string>()
+  const noms = new Set<string>()
+  for (const v of structure.valueObjects) {
+    if (cles.has(v.cle)) erreurs.push('cle_dupliquee')
+    cles.add(v.cle)
+    const n = nomNormalise(v.nom)
+    if (noms.has(n)) erreurs.push('nom_duplique')
+    noms.add(n)
+  }
+  if (structure.references.some((r) => r === id)) erreurs.push('reference_a_soi')
+  return [...new Set(erreurs)]
+}
+
+const sansDoublons = (l: readonly string[]): string[] => [...new Set(l)]
+
+/** Nettoyages faits à l'écriture, sans refus : références et attributs en double retirés (même libellé exact). */
+export const structureNettoyee = (s: Omit<Structure, 'revision'>): Omit<Structure, 'revision'> => ({
+  attributs: sansDoublons(s.attributs),
+  valueObjects: s.valueObjects.map((v) => ({ ...v, attributs: sansDoublons(v.attributs) })),
+  references: sansDoublons(s.references) as Structure['references'],
+})
+
+export type ComptesStructure = { readonly attributs: number; readonly valueObjects: number; readonly references: number }
+export const comptesStructure = (s: Pick<Structure, 'attributs' | 'valueObjects' | 'references'>): ComptesStructure => ({
+  attributs: s.attributs.length, valueObjects: s.valueObjects.length, references: s.references.length,
+})
+
+export const structureVide = (s: Pick<Structure, 'attributs' | 'valueObjects' | 'references'>): boolean => s.attributs.length + s.valueObjects.length + s.references.length === 0
