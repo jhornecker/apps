@@ -111,56 +111,57 @@ const poserReference = (): void => {
       <p class="aide">
         {{ t('donnees_maitres.structure.aide') }}
       </p>
-      <span class="espace" />
-      <BarreZoom
-        :rang="rang"
-        :zooms="ZOOMS"
-        :plein="plein"
-        @pas="pas"
-        @plein="plein = !plein"
-      />
-      <button
-        v-if="edition"
-        type="button"
-        class="bouton petit"
-        @click="miseEnPage"
-      >
-        {{ t('donnees_maitres.structure.mise_en_page') }}
-      </button>
-      <button
-        v-if="edition"
-        type="button"
-        class="bouton petit"
-        :disabled="passe.length === 0"
-        @click="annuler"
-      >
-        {{ t('donnees_maitres.structure.annuler') }}
-      </button>
-      <button
-        v-if="!edition && peutModifier"
-        type="button"
-        class="bouton petit"
-        @click="modifier"
-      >
-        {{ t('donnees_maitres.structure.modifier') }}
-      </button>
-      <template v-else-if="edition">
+      <div class="outils">
+        <BarreZoom
+          :rang="rang"
+          :zooms="ZOOMS"
+          :plein="plein"
+          @pas="pas"
+          @plein="plein = !plein"
+        />
         <button
+          v-if="edition"
           type="button"
           class="bouton petit"
-          @click="fermer"
+          @click="miseEnPage"
         >
-          {{ t('donnees_maitres.structure.fermer') }}
+          {{ t('donnees_maitres.structure.mise_en_page') }}
         </button>
         <button
+          v-if="edition"
           type="button"
-          class="bouton petit principal"
-          :disabled="!modifie || envoi"
-          @click="garder"
+          class="bouton petit"
+          :disabled="passe.length === 0"
+          @click="annuler"
         >
-          {{ t('donnees_maitres.structure.enregistrer') }}
+          {{ t('donnees_maitres.structure.annuler') }}
         </button>
-      </template>
+        <button
+          v-if="!edition && peutModifier"
+          type="button"
+          class="bouton petit"
+          @click="modifier"
+        >
+          {{ t('donnees_maitres.structure.modifier') }}
+        </button>
+        <template v-else-if="edition">
+          <button
+            type="button"
+            class="bouton petit"
+            @click="fermer"
+          >
+            {{ t('donnees_maitres.structure.fermer') }}
+          </button>
+          <button
+            type="button"
+            class="bouton petit principal"
+            :disabled="!modifie || envoi"
+            @click="garder"
+          >
+            {{ t('donnees_maitres.structure.enregistrer') }}
+          </button>
+        </template>
+      </div>
     </div>
     <p
       v-if="erreur"
@@ -400,8 +401,10 @@ const poserReference = (): void => {
 .erreur { color: var(--texte-ecart); }
 .structure { display: grid; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--bordure); }
-.aide { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; max-width: 52rem; }
-.espace { flex: 1; }
+.aide { margin: 0; flex: 1 1 16rem; min-width: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
+.outils { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-inline-start: auto; }
+/* Désactivé : surface douce et texte lisible (contraste AA), plus un bleu pâle sous du texte pâle. */
+.bouton.principal:disabled { background: var(--surface-douce); color: var(--texte-secondaire); border-color: var(--bordure-controle, var(--bordure)); opacity: 1; }
 .note { margin: 0; padding: 0.4rem 0.75rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .corps { display: grid; grid-template-columns: minmax(0, 1fr); }
 .corps.avec-palette { grid-template-columns: 14rem minmax(0, 1fr); }
@@ -412,7 +415,7 @@ const poserReference = (): void => {
 .champ { display: grid; gap: 0.2rem; font-size: 0.875rem; }
 .champ input, .champ select { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.danger { color: var(--statut-bloque, var(--texte)); }
+.danger { color: var(--texte-ecart); }
 .toile { display: grid; gap: 0; padding: 1.25rem 1rem 1.5rem; min-width: 0; background-image: radial-gradient(var(--bordure) 1px, transparent 1px); background-size: 20px 20px; }
 .ligne-racine { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; align-items: flex-start; }
 .racine { min-width: 18rem; max-width: 26rem; border: 3px solid var(--texte-secondaire); border-radius: var(--rayon); background: var(--surface-douce); padding: 0.7rem 1rem; }

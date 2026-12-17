@@ -113,6 +113,42 @@ describe('éditeur de circulation : lien au référentiel', () => {
     await w.findAll('button.entree')[0]?.trigger('click')
     expect(w.find('.alerte').text()).toContain('2 boîtes non rattachées au référentiel')
   })
+  it('une boîte ajoutée est posée en vue, sélectionnée, le champ Nom ouvert ; sans nom elle bloque l\'enregistrement, avec un nom l\'enregistrement part', async () => {
+    const ecrits: { chemin: string; corps?: unknown }[] = []
+    vi.stubGlobal('useApi', () => ({
+      lire: async (chemin: string) => (chemin.startsWith('notation/parc') ? { lignes: [] } : []),
+      ecrire: async (chemin: string, _methode: string, corps?: unknown) => { ecrits.push({ chemin, corps }); return { revision: 4 } },
+      flux: async () => new Response(), oublier: () => undefined,
+    }))
+    const w = mount(EditeurCirculation, { global: { plugins: [i18n] }, props: { fiche: fiche() }, attachTo: document.body })
+    await w.findAll('button').find((b) => b.text().includes('Modifier le graphe'))?.trigger('click')
+    await flushPromises()
+    await w.findAll('button.entree')[0]?.trigger('click')
+    await flushPromises()
+    const champ = document.querySelector('[id^="nom-"] input, input[id^="nom-"]') as HTMLInputElement | null
+    expect(champ).not.toBeNull()
+    expect(document.activeElement).toBe(champ)
+    const enregistrer = () => w.findAll('.barre button').find((b) => b.text() === 'Enregistrer')
+    expect(enregistrer()?.attributes('disabled')).toBeDefined()
+    const bouton = w.findAll('.erreurs button').find((b) => b.text().includes('sans nom'))
+    expect(bouton?.text()).toContain('Application')
+    if (champ === null) throw new Error('champ Nom absent')
+    champ.value = 'Outil neuf'
+    champ.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    expect(w.findAll('.erreurs button')).toHaveLength(0)
+    expect(enregistrer()?.attributes('disabled')).toBeUndefined()
+    await enregistrer()?.trigger('click')
+    await flushPromises()
+    const envoi = ecrits.find((c) => c.corps !== undefined && JSON.stringify(c.corps).includes('Outil neuf'))
+    expect(envoi).toBeDefined()
+    const elements = (envoi?.corps as { contenu: { elements: { cle: string; nom: string; y: number }[] } }).contenu.elements
+    expect(elements.every((x) => x.nom.trim() !== '')).toBe(true)
+    // en vue : la boîte ajoutée n'est pas sous la plus basse des boîtes existantes (y = 330)
+    expect(elements.find((x) => x.nom === 'Outil neuf')?.y).toBeLessThan(330)
+    expect(w.emitted('enregistre')).toHaveLength(1)
+    w.unmount()
+  })
   it('s\'ouvre en consultation ; « Modifier le graphe » passe en édition, « Fermer sans enregistrer » demande à la fiche de repartir de ce qu\'elle sert', async () => {
     const w = mount(EditeurCirculation, { global: { plugins: [i18n] }, props: { fiche: fiche() } })
     await flushPromises()
