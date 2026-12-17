@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { pastilleModifiable } from '~/utils/edition'
+import { couleurChamp } from '~/utils/statuts'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ObjetApi } from '~/utils/fiches/types'
 import PastilleEditable from '~/components/socle/PastilleEditable.vue'
@@ -27,6 +28,7 @@ const etiquette = computed(() => {
   const cle = `fiche.champ.${props.cle}`
   return te(cle) ? t('socle.pastille.changer_champ', { champ: t(cle), valeur: props.libelle }) : t('socle.pastille.changer_valeur', { valeur: props.libelle })
 })
+const couleur = computed(() => couleurChamp(props.cle, props.objet[props.cle]))
 const options = computed(() => (modifiable.value?.options ?? []).map((o) => ({ valeur: o, libelle: libelleDe(o), couleur: 'brouillon' as const })))
 
 const ecrire = async (valeur: string): Promise<boolean> => {
@@ -41,7 +43,7 @@ const ecrire = async (valeur: string): Promise<boolean> => {
 <template>
   <PastilleEditable
     :libelle="libelle"
-    couleur="brouillon"
+    :couleur="couleur"
     :options="options"
     :etiquette="etiquette"
     :menu="t('socle.pastille.menu')"

@@ -27,7 +27,7 @@ const ajouterDependance = (): void => {
   justification.value = ''
 }
 
-// Nouvelle application touchée
+// Nouvelle application touchée (déclarée plus bas) : `retenirEnAttente` l'ajoute aussi.
 const application = ref('')
 const natureTouche = ref('modifie')
 const ajouterApplication = (): void => {
@@ -35,6 +35,15 @@ const ajouterApplication = (): void => {
   liens.value = [...liens.value, { type: 'touche', cible: application.value, nature: natureTouche.value }]
   application.value = ''
 }
+/**
+ * Retient ce qui est choisi mais pas encore ajouté (initiative ou application sélectionnée sans clic sur « Ajouter ») : appelé par le formulaire
+ * juste avant l'enregistrement, pour qu'une dépendance choisie ne soit jamais perdue en silence (5e passe Haiku, C4).
+ */
+const retenirEnAttente = (): void => {
+  ajouterDependance()
+  ajouterApplication()
+}
+defineExpose({ retenirEnAttente })
 const retirer = (l: LienLotApi): void => {
   liens.value = liens.value.filter((x) => x !== l)
 }

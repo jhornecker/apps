@@ -248,7 +248,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 .mois .jour.aujourdhui { display: block; }
 .mois .jour-long { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
-@media (min-width: 56rem) {
+@media (min-width: 76rem) {
   .vide-periode { display: none; }
   .semaine .jours { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
   .mois .entetes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.35rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); text-align: center; }

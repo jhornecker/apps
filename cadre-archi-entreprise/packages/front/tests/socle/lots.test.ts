@@ -244,6 +244,16 @@ describe('FormulaireLot', () => {
       lot: 'INI-001-L2', liens: [{ type: 'depend_de', cible: 'INI-041-L1', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }],
     }))
   })
+  it('C4 : une dépendance choisie mais pas « Ajoutée » part quand même à l\'enregistrement du lot', async () => {
+    const w = monter({ lot: { id: 'INI-001-L2', titre: 'Lui-même', statut: 'a_planifier', livrables: null, dureeTrimestres: null, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null } })
+    await w.find('input.recherche').setValue('INI-041')
+    await flushPromises()
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/modifierLot', 'POST', expect.objectContaining({
+      lot: 'INI-001-L2', liens: [{ type: 'depend_de', cible: 'INI-041', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }],
+    }))
+  })
   it('affiche le refus du serveur sans fermer le formulaire', async () => {
     ecrire.mockRejectedValueOnce({ data: { erreur: { code: 'objet_introuvable' } }, statusCode: 404 })
     const w = monter({})

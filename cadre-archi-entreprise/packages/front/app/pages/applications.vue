@@ -3,12 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CarteTime from '~/components/notation/CarteTime.vue'
 
-/** Écran Applications (maquette 02) : s'ouvre sur la liste (configuration `utils/listes.ts`) ; la carte TIME en bulles est la deuxième vue (`?vue=carte`, charte des visualisations). */
+/** Écran Applications : s'ouvre sur la carte TIME, avec les applications en difficulté à côté (choix du porteur, 17 déc.) ; la liste est la deuxième vue (`?vue=liste`). */
 const { t } = useI18n()
 const route = useRoute()
-const vue = ref(route.query['vue'] === 'carte' ? 'carte' : 'liste')
-watch(vue, (v) => void navigateTo({ query: { ...route.query, vue: v === 'carte' ? 'carte' : undefined } }, { replace: true }))
-const vues = computed(() => [{ cle: 'liste', libelle: t('notation.carte.vue_liste') }, { cle: 'carte', libelle: t('notation.carte.vue_carte') }])
+const vue = ref(route.query['vue'] === 'liste' ? 'liste' : 'carte')
+watch(vue, (v) => void navigateTo({ query: { ...route.query, vue: v === 'liste' ? 'liste' : undefined } }, { replace: true }))
+const vues = computed(() => [{ cle: 'carte', libelle: t('notation.carte.vue_carte') }, { cle: 'liste', libelle: t('notation.carte.vue_liste') }])
 </script>
 
 <template>

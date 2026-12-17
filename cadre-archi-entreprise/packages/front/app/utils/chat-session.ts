@@ -442,7 +442,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   /**
    * Conversation à rouvrir d'office : la mémorisée si elle est vide ou si son sujet est celui de la page ; sinon panneau vide, la mémorisée devient
-   * `precedente` (annoncée par le panneau). Sans mémo, la plus récente comme avant.
+   * `precedente` (annoncée par le panneau). Sans mémo (autre onglet, première ouverture, stockage d'onglet présent), panneau vide : on ne reprend jamais la conversation d'un autre onglet.
    */
   const rouvrirOuVider = async (memo: { conversation: string | null; sujet?: string }): Promise<void> => {
     const memorisee = memo.conversation === null ? undefined : conversations.value.find((c) => c.id === memo.conversation)
@@ -452,7 +452,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
         return
       }
       await choisir(memorisee.id, memo.sujet)
-    } else if (conversations.value[0] !== undefined) await choisir(conversations.value[0].id)
+    } else if (outils.stockage === undefined && conversations.value[0] !== undefined) await choisir(conversations.value[0].id) // sans stockage d'onglet, on ne sait rien de l'onglet : comme avant
   }
 
   const ouvrir = async (): Promise<void> => {

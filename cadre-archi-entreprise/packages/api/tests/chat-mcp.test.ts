@@ -6,6 +6,7 @@ import {
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { creerServeur } from '../src/index.ts'
 import { creerSecretsInternes } from '../src/provenance.ts'
 import { catalogueDe } from '../src/catalogue.ts'
@@ -130,5 +131,15 @@ describe('l’assistant propose une commande du catalogue (UX-E18-F08)', () => {
     for (const nom of [...COMMANDES_JAMAIS_PROPOSEES, ...Object.keys(EFFETS_COMMANDES)]) expect(toutes.has(nom), nom).toBe(true)
     expect(noms.size).toBeGreaterThan(100)
     expect(noms.has('modifierObjet')).toBe(true)
+  })
+
+  it("l'assistant peut proposer une modulation des trimestres : commande proposable, montants décrits en euros et format du trimestre", async () => {
+    const a = await demarrer([], true)
+    const e = commandesProposables(a.serveur).find((x) => x.operation === 'modulerTrimestres')
+    expect(e).toBeDefined()
+    const texte = JSON.stringify(z.toJSONSchema(e?.entree ?? z.never(), { io: 'input', unrepresentable: 'any' }))
+    expect(texte).toContain('euros entiers')
+    expect(texte).toContain('2027-T2')
+    expect(texte).toContain('demanderRallonge')
   })
 })

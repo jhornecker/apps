@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InfoCalcul from '~/components/socle/InfoCalcul.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -33,6 +33,25 @@ const infos = computed(() => {
     reste: { definition: t('definitions_budget.reste'), lignes: [ligneInfo('enveloppe', enveloppe), ligneInfo('moins_retenus', retenus), ligneInfo('egal_reste', reste)] },
     atterrissage: { definition: t('definitions_budget.atterrissage'), lignes: [] },
   } as Record<string, { definition: string; lignes: readonly { libelle: string; valeur: string }[] }>
+})
+
+/**
+ * C1 (5e passe) : après un geste de l'arbitrage (retenir, décaler, retirer), dire ce qu'il a fait sur l'atterrissage, avec les montants du serveur avant et après.
+ * Un portefeuille sous son enveloppe y est compté à son enveloppe : décaler une de ses initiatives ne bouge alors pas l'atterrissage, et la ligne le dit.
+ */
+const releve = computed(() => ({ retenus: props.synthese.bandeau.ventilation?.retenus.total ?? props.synthese.synthese.retenu, total: props.synthese.atterrissage.total, ecart: props.synthese.atterrissage.ecart ?? 0 }))
+const effet = ref<{ texte: string } | null>(null)
+watch(releve, (n, a) => {
+  if (a === undefined || n.retenus === a.retenus) return
+  if (n.total === a.total) { effet.value = { texte: t('budget.arbitrer.bandeau.effet_nul') }; return }
+  const cle = a.ecart > 0 && n.ecart <= 0 ? 'effet_resorbe' : 'effet_bouge'
+  effet.value = { texte: t(`budget.arbitrer.bandeau.${cle}`, { avant: k(a.total), apres: k(n.total) }) }
+})
+const levier = computed(() => {
+  const a = props.synthese.atterrissage
+  if ((a.ecart ?? 0) <= 0) return null
+  const ptf = a.portefeuilles.filter((p) => p.portefeuille !== null && (p.ecart ?? 0) > 0).map((p) => (props.libelle ?? ((c: string) => c))(p.portefeuille ?? '')).join(', ')
+  return t('budget.arbitrer.bandeau.levier', { portefeuilles: ptf })
 })
 
 type LigneCase = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
@@ -124,6 +143,21 @@ const cases = computed<readonly CaseBandeau[]>(() => {
         {{ c.sous }}
       </p>
       <p
+        v-if="compact && c.cle === 'atterrissage' && levier"
+        class="sous levier"
+        data-testid="levier"
+      >
+        {{ levier }}
+      </p>
+      <p
+        v-if="c.cle === 'atterrissage' && effet"
+        class="sous effet"
+        role="status"
+        data-testid="effet"
+      >
+        {{ effet.texte }}
+      </p>
+      <p
         v-if="compact && c.definition"
         class="sous"
         data-testid="definition"
@@ -182,5 +216,7 @@ const cases = computed<readonly CaseBandeau[]>(() => {
 .compact .sous { margin: 0; font-size: 0.78rem; line-height: 1.3; color: var(--texte-secondaire); }
 .compact .sous.rouge { color: var(--graphe-alerte); font-weight: 600; }
 .compact .filet-rouge { border-left: 3px solid var(--graphe-alerte); }
+.effet { margin: 0.15rem 0; font-size: 0.78rem; font-weight: 600; color: var(--texte); }
+.levier { font-style: normal; }
 .note { margin: 0.4rem 0 0; font-size: 0.72rem; font-style: italic; opacity: 0.75; color: var(--texte-secondaire); }
 </style>

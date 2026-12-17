@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import BoutonSupprimerCapacite from '~/components/capacites/BoutonSupprimerCapacite.vue'
-import { couleurCellule, niveauGaps, SEUIL_REPLI, type CarteApi, type CelluleCarte, type ModeCouleur } from '~/utils/capacites'
+import { celluleATraiter, couleurCellule, niveauGaps, SEUIL_REPLI, type CarteApi, type CelluleCarte, type ModeCouleur } from '~/utils/capacites'
 import { niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { lienFiche } from '~/utils/ids'
 
@@ -46,7 +46,7 @@ const description = (c: CelluleCarte): string => {
   if (props.mode === 'gaps') return `${c.titre} : ${libelleGaps(c)}`
   return `${c.titre} : ${libelleCouverture(c)}`
 }
-const classe = (c: CelluleCarte): string => `cellule--${couleurCellule(props.mode, c)}`
+const classe = (c: CelluleCarte): string => `cellule--${couleurCellule(props.mode, c)}${celluleATraiter(props.mode, c) ? ' cellule--a-traiter' : ''}`
 /** « + » d'un bloc : libellé accessible précisant le parent, infobulle courte. */
 const plus = (niveau: ParentCapacite['niveau'], c: CelluleCarte): { parent: ParentCapacite; libelle: string; infobulle: string } | undefined => {
   const enfant = niveauEnfant(niveau)
@@ -278,6 +278,9 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .cellule--ecart { --cellule-couleur: var(--statut-ecart); }
 .cellule--nuance { --cellule-couleur: var(--statut-nuance); }
 .cellule--brouillon { --cellule-couleur: var(--statut-brouillon); }
+/* Ce qui demande une action ressort : fond plus saturé, texte plus foncé ; le reste (« couverte ») reste gris. */
+.cellule--a-traiter { background: color-mix(in srgb, var(--cellule-couleur) 30%, var(--surface)); color: color-mix(in srgb, var(--cellule-couleur) 70%, var(--texte)); }
+.cellule--a-traiter:hover { background: color-mix(in srgb, var(--cellule-couleur) 40%, var(--surface)); }
 .cellule-mention { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
 .metiers { list-style: none; margin: 0 0 0 auto; padding: 0; width: calc(100% - 1rem); display: grid; gap: 0.25rem; }
 @media (max-width: 56.25rem) { .metiers { grid-template-columns: minmax(0, 1fr); } }

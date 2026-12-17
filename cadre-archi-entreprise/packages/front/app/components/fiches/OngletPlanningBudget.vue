@@ -56,6 +56,8 @@ const calendrier = ref<CalendrierApi | null>(null)
 const empreinteFiche = ref<string | undefined>(undefined)
 const montantsOuverts = ref(false)
 const transverseOuverte = ref(false)
+/** « Modifier les montants » ouvre aussi la charge transverse : ses pourcentages se règlent là (5e passe Haiku, C3 : introuvable fermée). */
+watch(montantsOuverts, (o) => { if (o) transverseOuverte.value = true })
 const occupe = ref(false)
 const { libelle, charger: chargerParametrage } = useParametrage()
 
@@ -85,6 +87,8 @@ const charger = async (): Promise<void> => {
     etat.value = 'erreur'
   }
 }
+/** Modulation, relevé, rallonge : la carte « Répartition » lit la même lecture d'atterrissage, elle est relue aussi (sinon elle garde l'ancienne répartition). */
+const apresAtterrissage = (): void => { void lire().catch(() => undefined); emit('change') }
 onMounted(() => { if (props.budget) void charger(); else etat.value = 'vide' })
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
@@ -184,7 +188,14 @@ const repartition = computed(() => {
   if (l === undefined || !l.montants.chiffree || l.montants.debutEffectif === null) return null
   const cases = l.complements.phasage.trimestres.filter((c) => c.build > 0)
   const dans = cases.filter((c) => c.dansExercice).length
-  return { debut: trimestre(l.montants.debutEffectif), parTrimestre: formaterMontantK(l.complements.phasage.parTrimestre), dans, apres: cases.length - dans, annee: exercice.value?.annee ?? 0, part: formaterMontantK(l.montants.buildExercice), report: formaterMontantK(l.montants.report) }
+  const base = { debut: trimestre(l.montants.debutEffectif), parTrimestre: formaterMontantK(l.complements.phasage.parTrimestre), dans, apres: cases.length - dans, annee: exercice.value?.annee ?? 0, part: formaterMontantK(l.montants.buildExercice), report: formaterMontantK(l.montants.report) }
+  // Modulée : la phrase suit la lecture d'atterrissage du serveur (part projetée, fin projetée), comme l'en-tête ; le phasage du budget reste cité « prévu au budget ».
+  const a = l.complements.atterrissage
+  const modulee = a !== undefined && a.trimestres.some((x) => x.module !== null)
+  if (!modulee || a === undefined) return { ...base, modulee: null }
+  const finCalendrier = l.complements.phasage.bornes.report?.fin ?? l.complements.phasage.bornes.exercice?.fin ?? null
+  const auDela = a.finProjetee !== null && finCalendrier !== null && a.finProjetee > finCalendrier
+  return { ...base, modulee: { fin: a.finProjetee === null ? null : trimestre(a.finProjetee), projete: formaterMontantK(a.projeteExercice ?? l.montants.buildExercice), total: formaterMontantK(a.atterrissage), auDela: auDela && finCalendrier !== null ? trimestre(finCalendrier) : null } }
 })
 /** N3 : « + Dépendance » ouvre tout de suite le formulaire (source : le lot choisi, sinon le premier), au lieu d'attendre un clic dans le graphique. */
 const ouvrirDependance = (): void => {
@@ -305,7 +316,14 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
                   </template>
                 </i18n-t>
                 <br>
-                <span class="aide">{{ t(repartition.apres > 0 ? 'fiche.planning_budget.repartition_detail' : 'fiche.planning_budget.repartition_tout', { n: t('fiche.planning_budget.n_trimestres', { n: repartition.dans }, repartition.dans), annee: repartition.annee, part: repartition.part, m: t('fiche.planning_budget.n_trimestres', { n: repartition.apres }, repartition.apres), report: repartition.report }) }}</span>
+                <span
+                  v-if="repartition.modulee"
+                  class="aide"
+                >{{ t('fiche.planning_budget.repartition_modulee_detail', { fin: repartition.modulee.fin ?? '', annee: repartition.annee, projete: repartition.modulee.projete, part: repartition.part, total: repartition.modulee.total }) }}<template v-if="repartition.modulee.auDela"><br><span class="au-dela">{{ t('fiche.planning_budget.repartition_au_dela', { fin: repartition.modulee.auDela }) }}</span></template></span>
+                <span
+                  v-else
+                  class="aide"
+                >{{ t(repartition.apres > 0 ? 'fiche.planning_budget.repartition_detail' : 'fiche.planning_budget.repartition_tout', { n: t('fiche.planning_budget.n_trimestres', { n: repartition.dans }, repartition.dans), annee: repartition.annee, part: repartition.part, m: t('fiche.planning_budget.n_trimestres', { n: repartition.apres }, repartition.apres), report: repartition.report }) }}</span>
               </p>
               <p
                 v-else
@@ -342,7 +360,7 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
                     :aria-label="t('fiche.planning_budget.detail_transverse')"
                     @click="transverseOuverte = !transverseOuverte"
                   >
-                    {{ t('fiche.planning_budget.charge_transverse_valeur', { jh: formaterNombre(lecture.complements.totalTransverses.jh, 0) }) }} {{ transverseOuverte ? '▾' : '▸' }}
+                    {{ t('fiche.planning_budget.charge_transverse_valeur', { jh: formaterNombre(lecture.complements.totalTransverses.jh, 0) }) }} · {{ transverseOuverte ? t('fiche.planning_budget.transverse_masquer') : t('fiche.planning_budget.transverse_voir') }} {{ transverseOuverte ? '▾' : '▸' }}
                   </button>
                 </dd>
               </dl>
@@ -355,7 +373,7 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
           :complements="lecture.complements"
           :annee="exercice.annee"
           :libelle="portefeuille"
-          :modifiable="montantsOuverts && droitChiffrer"
+          :modifiable="droitChiffrer"
           @surcharger="surcharger"
         />
         <Carte
@@ -390,7 +408,7 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
         :id="id"
         ref="consomme"
         :titre="String(objet['titre'] ?? '')"
-        @change="emit('change')"
+        @change="apresAtterrissage"
       />
       <DemandesBudget
         v-if="budget"
@@ -410,6 +428,7 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
 @media (max-width: 56.25rem) { .colonne { grid-template-columns: minmax(0, 1fr); } }
 .pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.6rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.9rem; }
+.au-dela { color: var(--texte-ecart); font-weight: 600; }
 .enregistre { min-height: 1.3rem; margin: 0; font-size: 0.85rem; color: var(--statut-conforme, var(--texte-secondaire)); font-weight: 600; }
 .phrases { margin: 0; line-height: 1.6; }
 .charge { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; }

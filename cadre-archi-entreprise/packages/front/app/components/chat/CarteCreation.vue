@@ -7,7 +7,7 @@ import IdLink from '~/components/socle/IdLink.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { ObjetCreeApi, PropositionVueApi } from '~/utils/chat'
 import { estId } from '~/utils/ids'
-import { libelleChampSaisie, texteSignal, type FormateurSaisie } from '~/utils/saisie'
+import { avecAlerteReelle, libelleChampSaisie, texteSignal, type FormateurSaisie } from '~/utils/saisie'
 
 /**
  * Carte de création alignée sur la modification (UX-E13-L2, F05, maquette scénarios 10 et 11) : pour chaque objet, un tableau Champ / Valeur (pas
@@ -36,7 +36,7 @@ const lignes = (o: ObjetCreeApi) => o.lignes.map((l) => ({
   vous: l.derive && l.champ === 'porteur',
 }))
 const libelleLien = (type: string): string => (te(`chat.synthese.lien.${type}`) ? t(`chat.synthese.lien.${type}`) : type)
-const libelleOui = computed(() => t(alertes.value.length > 0 ? 'chat.creation.oui_quand_meme' : 'chat.creation.oui'))
+const libelleOui = computed(() => t(avecAlerteReelle(alertes.value) ? 'chat.creation.oui_quand_meme' : 'chat.creation.oui'))
 onMounted(() => {
   if (objets.value.some((o) => o.lignes.some((l) => l.champ === 'portefeuille'))) void charger()
 })

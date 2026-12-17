@@ -11,6 +11,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CarteRevue from './CarteRevue.vue'
+import type { ChiffragePorte } from '~/components/validation/RecueilPorte.vue'
 import BoutonDossierPorte from './BoutonDossierPorte.vue'
 import BlocJurisprudence from '~/components/fiches/BlocJurisprudence.vue'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -50,7 +51,7 @@ const revues = ref<RevuesApi | undefined>(undefined)
 /** Lots de l'initiative (choix du périmètre d'une demande) : lus sur la fiche. */
 const lots = ref<readonly LotRevueApi[]>([])
 /** Chiffres de la fiche (calendrier et charge calculés par le serveur) rappelés dans le recueil. */
-const chiffrage = ref<{ debut: string | null; fin: string | null; jh: number | null } | null>(null)
+const chiffrage = ref<ChiffragePorte | null>(null)
 const { erreur, dire } = useEnvoi()
 const message = ref('')
 const occupe = ref(false)
@@ -60,7 +61,7 @@ const chargerLots = async (): Promise<void> => {
   try {
     const fiche = await api.lireFiche({ id: props.id })
     const o = fiche.objet
-    chiffrage.value = { debut: fiche.calendrier?.debut ?? null, fin: fiche.calendrier?.fin ?? null, jh: fiche.calcules?.chargeInterneJh ?? null }
+    chiffrage.value = { debut: fiche.calendrier?.debut ?? null, fin: fiche.calendrier?.fin ?? null, jh: fiche.calcules?.chargeTransverseJh ?? null, montant: fiche.calcules?.coutDemande ?? null }
     lots.value = Array.isArray(o['lots']) ? (o['lots'] as { id: string; titre: string; statut?: string }[]).filter((l) => l.statut !== 'abandonne').map((l) => ({ id: l.id, titre: l.titre })) : []
   } catch {
     lots.value = []

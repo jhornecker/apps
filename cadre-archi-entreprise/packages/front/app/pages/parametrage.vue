@@ -53,6 +53,12 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
       v-else
       class="parametrage"
     >
+      <CarteTjmGlobal v-if="aRole('architecte')" />
+      <LicenceContributeurs v-if="aRole('architecte')" />
+      <ExportReferentiel v-if="aRole('architecte')" />
+      <ChargerJeuDonnees v-if="aRole('architecte')" />
+      <ReglagesNotifications v-if="aRole('architecte')" />
+      <PreferencesNotifications />
       <Carte :titre="t('parametrage.themes')">
         <p class="aide">
           {{ t('parametrage.themes_aide') }}
@@ -74,12 +80,6 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
           </li>
         </ul>
       </Carte>
-      <CarteTjmGlobal v-if="aRole('architecte')" />
-      <LicenceContributeurs v-if="aRole('architecte')" />
-      <ExportReferentiel v-if="aRole('architecte')" />
-      <ChargerJeuDonnees v-if="aRole('architecte')" />
-      <ReglagesNotifications v-if="aRole('architecte')" />
-      <PreferencesNotifications />
       <Carte
         v-for="s in SECTIONS"
         :key="s"

@@ -1,6 +1,6 @@
 <script lang="ts">
 /** Chiffres que la ligne « Macro chiffrage » et « Charge transverse » rappellent (lus sur la fiche : calendrier et charge calculés par le serveur). */
-export type ChiffragePorte = { debut: string | null; fin: string | null; jh: number | null }
+export type ChiffragePorte = { debut: string | null; fin: string | null; jh: number | null; montant?: number | null }
 </script>
 
 <script setup lang="ts">
@@ -77,10 +77,13 @@ const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action' 
 
 const macroTexte = (): string => {
   const total = props.revue.demandeProposee?.total ?? null
-  if (total === null || total.montant === null) return t('recueil.macro_chiffrage.fait')
-  const duree = total.dureeTrimestres === null ? '' : t('revue.budget.trimestres', { n: total.dureeTrimestres }, total.dureeTrimestres)
+  // Sans demande proposée (porte A), le montant est le coût demandé lu sur la fiche (servi par le serveur) et la durée celle du calendrier.
+  const montant = total?.montant ?? props.chiffrage?.montant ?? null
+  if (montant === null || montant === 0) return t('recueil.macro_chiffrage.fait')
+  const n = total?.dureeTrimestres ?? dureeDuCalendrier()
+  const duree = n === null ? '' : t('revue.budget.trimestres', { n }, n)
   const p = periode(props.chiffrage?.debut ?? null, props.chiffrage?.fin ?? null)
-  return [formaterMontantK(total.montant), duree === '' ? '' : t('recueil.macro_chiffrage.sur', { duree })].filter((x) => x !== '').join(' ') + (p === '' ? '' : ` (${p})`)
+  return [formaterMontantK(montant), duree === '' ? '' : t('recueil.macro_chiffrage.sur', { duree })].filter((x) => x !== '').join(' ') + (p === '' ? '' : ` (${p})`)
 }
 /** Dit ce qui manque au chiffrage : le montant, la durée, ou les deux. */
 /** Durée déjà posée par le calendrier de la fiche (début et fin saisis) : elle compte même si la demande n'en porte pas (M4). */

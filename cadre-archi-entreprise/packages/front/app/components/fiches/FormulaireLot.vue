@@ -42,9 +42,11 @@ const croissance = computed(() => {
 const prendreLeReste = (): void => { duree.value = String(compteDuLot(props.lot) + (props.reste ?? 0)) }
 const { envoi, erreur, executer } = useEnvoi()
 
+const dependances = ref<{ retenirEnAttente: () => void } | null>(null)
 const enregistrer = async (): Promise<void> => {
   if (envoi.value) return
   erreur.value = ''
+  dependances.value?.retenirEnAttente()
   if (titre.value.trim() === '') {
     erreur.value = t('edition.erreur.requis')
     return
@@ -144,6 +146,7 @@ const enregistrer = async (): Promise<void> => {
     </div>
 
     <DependancesFormulaireLot
+      ref="dependances"
       v-model="liens"
       :lot="lot?.id"
     />

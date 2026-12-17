@@ -46,7 +46,7 @@ export type FicheApi = {
 }
 /** Calendrier d'une initiative tel que le serveur le calcule (fin jamais saisie). */
 export type CalendrierApi = { debut: string | null; duree: number; fin: string | null; provisoire: boolean; lotsFinissentLe: string | null }
-export type CalculesApi = { chargeInterneJh?: number; taille?: string; accompagnementPct?: number }
+export type CalculesApi = { chargeInterneJh?: number; chargeTransverseJh?: number; coutDemande?: number; taille?: string; accompagnementPct?: number }
 
 /** Façon d'afficher une valeur : l'affichage traduit les codes et formate dates et nombres (Intl). */
 export type FormatChamp = 'texte' | 'code' | 'date' | 'nombre' | 'annee' | 'echeance' | 'liste' | 'note5' | 'note10' | 'oui_non' | 'modification' | 'portefeuille' | 'origine'

@@ -89,6 +89,19 @@ describe('modulerTrimestres', () => {
     expect((await lue(m)).modulation.map((x) => x.trimestre)).toEqual(['2027-T1', '2027-T2'])
   })
 
+  it('une modulation à la hausse : la part projetée de l\'exercice monte d\'autant et le dépassement est lu (en-tête de la fiche)', async () => {
+    const m = await monter()
+    const lire = async () => ok(await lireMontantsInitiative(deps(m))({ id: I, exercice: 'EXE-2027' as never })).complements.atterrissage
+    const avant = await lire()
+    const t1 = avant.trimestres.find((x) => x.trimestre === '2027-T1')
+    expect(t1).toBeDefined()
+    expect(avant.projeteExercice).not.toBeNull()
+    ok(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2027-T1', montant: (t1?.prevu ?? 0) + 50_000 }] }))
+    const apres = await lire()
+    expect(apres.projeteExercice).toBe((avant.projeteExercice ?? 0) + 50_000)
+    expect(apres).toMatchObject({ enDepassement: true, ecart: avant.ecart + 50_000 })
+  })
+
   it('allonge la durée (trimestre après la fin prévue), refuse au-delà de 8 trimestres', async () => {
     const m = await monter()
     ok(await modulerTrimestres(deps(m))({ id: I, trimestres: [{ trimestre: '2027-T3', montant: 5_000 }] }))

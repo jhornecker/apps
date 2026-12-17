@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
@@ -9,14 +10,19 @@ export type CarteListe = { id: string; titre: string; type: string; statut: stri
 export type ColonneListe = { cle: string; libelle: string; cartes: readonly CarteListe[] }
 /** Un repli sous les colonnes (ex. « Archivées », « À venir ») : les mêmes colonnes, fermées par défaut. */
 export type RepliListe = { cle: string; libelle: string; colonnes: readonly ColonneListe[] }
-defineProps<{ colonnes: readonly ColonneListe[]; replis?: readonly RepliListe[] }>()
+const props = defineProps<{ colonnes: readonly ColonneListe[]; replis?: readonly RepliListe[] }>()
+/** Une colonne vide ne prend que la moitié de la place : le regard va aux colonnes qui ont des cartes. */
+const gabarit = computed(() => props.colonnes.map((c) => (c.cartes.length === 0 ? 'minmax(9rem, 0.4fr)' : 'minmax(16rem, 1fr)')).join(' '))
 const total = (r: RepliListe): number => r.colonnes.reduce((n, c) => n + c.cartes.length, 0)
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 </script>
 
 <template>
-  <div class="colonnes">
+  <div
+    class="colonnes"
+    :style="{ gridTemplateColumns: gabarit }"
+  >
     <section
       v-for="c in colonnes"
       :key="c.cle"
