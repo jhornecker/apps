@@ -103,3 +103,14 @@
 .wz .doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .8rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--bordure)}
 .wz .doc:first-of-type{border-top:0}
 .wz .ecart{color:var(--att);font-size:.82rem}
+/* Téléphone : étapes compactes (numéro seul, libellé de l'étape en cours) et pied collant, pour que le bouton d'avancement reste visible sans défiler. */
+@media (max-width:44rem){
+  .wz .etapes{margin-left:0!important;flex-wrap:nowrap}
+  .wz .etapes li{padding-right:0}
+  .wz .etapes li:not([aria-current=step]){font-size:0;gap:0}
+  .wz .etapes li:not([aria-current=step]) b{font-size:.78rem}
+  .wz .etapes li+li::before{width:.5rem;margin-right:.3rem}
+  .wz .etapes li[aria-current=step]{padding-right:.4rem}
+  .wz .pied{position:sticky;bottom:0;background:var(--surface,#fff);z-index:2;padding:.6rem .8rem;box-shadow:0 -4px 8px rgb(0 0 0/.06)}
+  .wz .pied .btn.p{flex:1 1 auto;min-height:2.6rem}
+}

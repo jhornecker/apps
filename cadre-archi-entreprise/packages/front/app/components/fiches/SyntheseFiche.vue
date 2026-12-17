@@ -83,6 +83,20 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @enregistre="emit('enregistre')"
       @calendrier="emit('annule'); emit('ouvrir', budget ? 'planning-budget' : 'planning')"
     />
+    <PreparationPorte
+      v-if="!edition && fiche.type === 'initiative' && preparation.ouverte.value"
+      :fiche="fiche"
+      :porte="preparation.porte.value"
+      :etape="preparation.etape.value"
+      :avec-budget="budget"
+      @change="emit('change')"
+      @ouvrir-fiche="(o) => { preparation.fermer(); emit('ouvrir', o) }"
+    />
+    <BandeauProchaineEtape
+      v-if="!edition && fiche.type === 'initiative' && !preparation.ouverte.value"
+      :fiche="fiche"
+      @ouvrir="emit('ouvrir', $event)"
+    />
     <FriseOuOnEnEst
       v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
@@ -98,19 +112,6 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :version="fiche.empreinte"
       :criticite="typeof fiche.brut['criticite'] === 'string' ? fiche.brut['criticite'] : null"
       @noter="emit('ouvrir', `adequation-${$event}`)"
-    />
-    <PreparationPorte
-      v-if="!edition && fiche.type === 'initiative' && preparation.ouverte.value"
-      :fiche="fiche"
-      :porte="preparation.porte.value"
-      :etape="preparation.etape.value"
-      :avec-budget="budget"
-      @change="emit('change')"
-      @ouvrir-fiche="(o) => { preparation.fermer(); emit('ouvrir', o) }"
-    />
-    <BandeauProchaineEtape
-      v-else-if="!edition && fiche.type === 'initiative'"
-      :fiche="fiche"
     />
     <CarteACompleter
       v-if="!edition && fiche.type === 'initiative'"

@@ -4,7 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiRevues } from '~/api/revues'
 import type { RevuesApi } from '~/api/revues.types'
-import { prochaineRevue } from '~/utils/a-completer'
+import { prochaineRevue, questionsManquantes } from '~/utils/a-completer'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
@@ -12,6 +12,7 @@ import type { FicheVue } from '~/utils/fiches/types'
  * (attendus, score, séance visée) ; aucune règle ici. Il remplace les deux « Compléter → » de l'ancienne carte « À compléter ».
  */
 const props = defineProps<{ fiche: FicheVue }>()
+const emit = defineEmits<{ ouvrir: [onglet: string] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const api = useApiRevues()
@@ -27,38 +28,60 @@ const porte = computed(() => (revue.value?.type === 'b' ? 'B' : 'A'))
 const reste = computed(() => (revue.value === undefined ? 0 : revue.value.score.total - revue.value.score.fournis))
 const pret = computed(() => revue.value !== undefined && reste.value === 0)
 const commence = computed(() => (revue.value?.score.fournis ?? 0) > 0)
-const libelleBouton = computed(() => (pret.value ? t('preparation.bandeau.inscrire') : commence.value ? t('preparation.bandeau.reprendre') : t('preparation.bandeau.preparer', { porte: porte.value })))
+/** Demande d'opportunité incomplète tant que des questions de qualification restent sans réponse : le gros bouton le dit d'abord. */
+const demandeIncomplete = computed(() => props.fiche.statut === 'brouillon' && questionsManquantes((props.fiche.brut['qualification'] ?? {}) as never).length > 0)
+const libelleBouton = computed(() => {
+  if (demandeIncomplete.value) return t('preparation.bandeau.completer_demande')
+  const p = { porte: porte.value }
+  if (pret.value) return t('preparation.bandeau.inscrire')
+  return commence.value ? t('preparation.bandeau.reprendre_porte', p) : t('preparation.bandeau.preparer', p)
+})
 </script>
 
 <template>
   <section
-    v-if="revue !== undefined"
     class="prochaine"
     data-testid="bandeau-prochaine-etape"
     :aria-label="t('preparation.bandeau.prochaine', { porte: porte })"
   >
-    <div class="texte">
-      <strong>{{ t('preparation.bandeau.prochaine', { porte }) }}</strong>
-      <span class="det">{{ pret ? t('preparation.bandeau.tout_pret') : t('preparation.bandeau.reste', { n: reste, total: revue.score.total }, reste) }}<template v-if="revue.seance"> · {{ date(revue.seance.date) }}</template></span>
-      <progress
-        :value="revue.score.pourcent"
-        max="100"
-        :aria-label="t('validation.onglet.attendus', { fournis: revue.score.fournis, total: revue.score.total })"
-      />
-    </div>
+    <button
+      v-if="demandeIncomplete"
+      type="button"
+      class="bouton principal gros"
+      data-testid="bandeau-bouton"
+      @click="emit('ouvrir', 'qualification-valeur')"
+    >
+      {{ libelleBouton }}
+    </button>
     <NuxtLink
-      class="bouton principal"
+      v-else
+      class="bouton principal gros"
       :to="preparation.lien('prochaine')"
       data-testid="bandeau-bouton"
     >
       {{ libelleBouton }}
     </NuxtLink>
+    <div class="texte">
+      <strong>{{ demandeIncomplete ? t('preparation.bandeau.demande_reste') : t('preparation.bandeau.prochaine', { porte }) }}</strong>
+      <span
+        v-if="!demandeIncomplete"
+        class="det"
+      >{{ pret ? t('preparation.bandeau.tout_pret') : t('preparation.bandeau.reste', { n: reste, total: revue.score.total }, reste) }}<template v-if="revue.seance"> · {{ date(revue.seance.date) }}</template></span>
+      <progress
+        v-if="!demandeIncomplete && revue !== undefined"
+        :value="revue.score.pourcent"
+        max="100"
+        :aria-label="t('validation.onglet.attendus', { fournis: revue.score.fournis, total: revue.score.total })"
+      />
+    </div>
   </section>
 </template>
 
 <style scoped>
-.prochaine { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; padding: 0.8rem 1.1rem; border: 1px solid color-mix(in srgb, var(--couleur-accent) 35%, var(--bordure)); border-radius: var(--rayon); background: color-mix(in srgb, var(--couleur-accent) 6%, var(--surface)); }
-.texte { flex: 1 1 24rem; display: grid; gap: 0.25rem; min-width: 0; }
+.prochaine { display: grid; gap: 0.6rem; padding: 0.8rem; border: 1px solid color-mix(in srgb, var(--couleur-accent) 35%, var(--bordure)); border-radius: var(--rayon); background: color-mix(in srgb, var(--couleur-accent) 6%, var(--surface)); }
+.gros { text-decoration: none; display: flex; justify-content: center; align-items: center; width: 100%; min-height: 3.5rem; font-size: 1.15rem; font-weight: 700; text-align: center; box-sizing: border-box; }
+.texte { display: grid; gap: 0.25rem; min-width: 0; }
 .det { color: var(--texte-secondaire); font-size: 0.875rem; }
-progress { width: min(18rem, 100%); }
+progress { width: 100%; }
+@media (max-width: 44rem) { .prochaine { position: sticky; bottom: 0.5rem; z-index: 5; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); } .texte { display: none; } }
 </style>
