@@ -82,7 +82,8 @@ export const creerInitiative =
         titre: entree.titre,
         categorie: entree.categorie,
         sponsor: entree.sponsor ?? null,
-        porteur: entree.porteur ?? auteur,
+        // 5e passe Haiku, C12 : par défaut, le porteur est l'utilisateur désigné par l'annuaire (son nom s'affiche), jamais son identifiant de session brut.
+        porteur: entree.porteur ?? (acces.valeur.idAnnuaire === undefined ? auteur : { annuaire: acces.valeur.idAnnuaire }),
         portefeuille: entree.portefeuille ?? null,
         origine: entree.origine ?? null,
         dateSouhaitee: entree.dateSouhaitee ?? null,

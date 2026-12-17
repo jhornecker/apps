@@ -14,7 +14,7 @@ import { lireTrimestre } from '~/utils/trimestres'
  */
 const props = defineProps<{ id: string; objet: Readonly<Record<string, unknown>>; version?: string | null | undefined; exerciceId?: string | undefined; /** En-tête condensé : chiffres en bande, répartition capex · opex sous le coût et la part. */ bande?: boolean }>()
 const { t } = useI18n()
-const { formaterMontant, formaterK, formaterNombre } = useFormatBudget()
+const { formaterMontant, formaterMontantK, formaterK, formaterNombre } = useFormatBudget()
 const api = useApiBudget()
 const { libelle, charger: chargerParametrage } = useParametrage()
 
@@ -39,15 +39,24 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
   const charge = c.chargeExercice
   const capexOpex = (v: { capex: number; opex: number }): string => t('fiche.entete.capex_opex', { capex: formaterK(v.capex), opex: formaterK(v.opex) })
   const bande = props.bande === true
+  // Modulation et relevés (UX-E36) : la part projetée et le dépassement viennent de la lecture d'atterrissage du serveur, jamais recalculés ici.
+  const a = c.atterrissage
+  const projete = a?.projeteExercice ?? null
+  const partProjetee = projete !== null && Math.abs(projete - m.buildExercice) >= 500 ? projete : null
+  const depasse = a !== undefined && a.enDepassement ? a.ecart : null
   return [
     {
       cle: 'cout', libelle: t(bande ? 'budget.initiative.cartouche.cout_court' : 'budget.initiative.cartouche.cout'), valeur: formaterMontant(m.coutTotalDemande),
       precision: bande ? capexOpex(c.composition) : t('budget.initiative.cartouche.cout_precision', { n, alloue: formaterMontant(m.coutTotalAlloue) }, n),
+      ...(depasse === null || a === undefined ? {} : { couleur: 'ecart' as const, alerte: t('budget.initiative.cartouche.depassement', { ecart: formaterMontantK(depasse), atterrissage: formaterMontantK(a.atterrissage) }) }),
     },
     {
-      cle: 'part', libelle: t('budget.initiative.cartouche.part', { annee: e.annee }), valeur: formaterMontant(m.buildExercice),
-      precision: bande ? capexOpex(m.compositionExercice) : fourchette(c.phasage.bornes.exercice, 'budget.initiative.cartouche.part_precision', t('budget.initiative.cartouche.part_vide'))
-        + (m.report > 0 ? t('budget.initiative.cartouche.part_report', { annee: e.annee + 1, montant: formaterMontant(m.report) }) : ''),
+      cle: 'part', libelle: t(partProjetee === null ? 'budget.initiative.cartouche.part' : 'budget.initiative.cartouche.part_projetee', { annee: e.annee }), valeur: partProjetee === null ? formaterMontant(m.buildExercice) : formaterMontantK(partProjetee),
+      precision: partProjetee !== null
+        ? t('budget.initiative.cartouche.part_prevue', { montant: formaterMontantK(m.buildExercice) })
+        : bande ? capexOpex(m.compositionExercice) : fourchette(c.phasage.bornes.exercice, 'budget.initiative.cartouche.part_precision', t('budget.initiative.cartouche.part_vide'))
+          + (m.report > 0 ? t('budget.initiative.cartouche.part_report', { annee: e.annee + 1, montant: formaterMontant(m.report) }) : ''),
+      ...(partProjetee !== null && partProjetee > m.buildExercice ? { couleur: 'ecart' as const, alerte: t('budget.initiative.cartouche.part_au_dessus', { ecart: formaterMontantK(partProjetee - m.buildExercice) }) } : {}),
     },
     {
       cle: 'run', libelle: t('budget.initiative.cartouche.run'),

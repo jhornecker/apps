@@ -33,7 +33,7 @@ const classes = computed(() => [`teinte-${String(props.teinte)}`, props.etat, { 
 
 <style scoped>
 .barre-temps {
-  --c: var(--portefeuille-0); position: relative; z-index: 1; min-width: 0; margin: 0.25rem 0.1rem; padding: 0 0.45rem; display: flex; align-items: center; gap: 0.4rem; overflow: hidden; white-space: nowrap;
+  --c: var(--portefeuille-0); position: relative; z-index: 1; min-width: 0; margin: 0.25rem 0.1rem; padding: 0 0.45rem; display: flex; align-items: center; gap: 0.4rem; overflow: hidden; white-space: nowrap; container-type: inline-size;
   font-size: 0.76rem; font-weight: 600; border-radius: var(--rayon-petit); box-sizing: border-box;
 }
 .teinte-1 { --c: var(--portefeuille-1); }
@@ -47,6 +47,8 @@ const classes = computed(() => [`teinte-${String(props.teinte)}`, props.etat, { 
 .non_retenue { color: var(--texte-secondaire); background: transparent; border: 2px dashed var(--c); }
 .texte { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
 .montant { margin-left: auto; font-weight: 500; flex: none; }
+/* Barre étroite : le titre passe avant le montant (le montant reste dans l'infobulle). */
+@container (max-width: 15rem) { .montant { display: none; } }
 .pastille-alerte { position: absolute; top: 0.2rem; right: 0.25rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--statut-ecart); }
 .suite { outline: 2px dashed color-mix(in srgb, var(--c) 75%, transparent); outline-offset: -3px; }
 .coupe-avant { border-top-left-radius: 0; border-bottom-left-radius: 0; }

@@ -37,8 +37,18 @@ export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean =>
  * propriété, statut final). Pure ; partagée avec `LireFiche`, qui la rend au front. Pour `regle` et `application`, la liste est
  * celle du formulaire : l'écriture passe par leurs commandes dédiées, qui contrôlent le rôle (architecte).
  */
-export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
-  roleSurObjet(objet, utilisateur) ? champsModifiablesDansEtat(objet.type, objet.statut) : []
+export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] => {
+  if (suiviNcComite(objet, utilisateur)) return champsModifiablesDansEtat(objet.type, objet.statut).filter((c) => CHAMPS_SUIVI_NC_COMITE.has(c))
+  return roleSurObjet(objet, utilisateur) ? champsModifiablesDansEtat(objet.type, objet.statut) : []
+}
+
+/**
+ * 5e passe Haiku, C11 : une NC ouverte par le comité de mise en production naît sans responsable ni échéance. L'architecte peut en fixer le suivi
+ * (responsable, échéance, description, étiquettes) ; source, gravité, titre et lien `concerne` restent aux commandes du comité.
+ */
+const CHAMPS_SUIVI_NC_COMITE: ReadonlySet<string> = new Set(['responsable', 'echeance', 'corps', 'tags'])
+const suiviNcComite = (objet: Objet, utilisateur: Utilisateur): boolean =>
+  objet.type === 'nc' && objet.source === 'comite_mep' && utilisateur.roles.includes('architecte')
 
 
 /** Détail du refus d'un champ hors liste blanche ; pour un champ retiré de l'initiative, l'opération qui le remplace (UX-E20-F06, LLD fiche-initiative-serveur § 2.6). */
@@ -51,6 +61,12 @@ type EntreeModification = { id: ObjetId; champs: Readonly<Record<string, unknown
 
 /** Refus sur l'objet lu : rôle, état modifiable, champs permis dans cet état, taille d'une initiative à lots, empreinte, source réservée au comité. */
 const controlerObjetLu = (deps: DepsEcriture, objet: Objet, utilisateur: Utilisateur, entree: EntreeModification, noms: readonly string[]): ErreurCommande | null => {
+  if (suiviNcComite(objet, utilisateur)) {
+    if (!estModifiable(objet.type, objet.statut)) return { code: 'etat_incompatible', id: objet.id, statut: objet.statut }
+    for (const nom of noms) if (!CHAMPS_SUIVI_NC_COMITE.has(nom)) return validation(nom, 'champ_non_modifiable')
+    if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return { code: 'conflit_modification', id: objet.id }
+    return null
+  }
   if (!roleSurObjet(objet, utilisateur)) {
     deps.journal.refus({ utilisateur: utilisateur.id, usecase: 'modifierObjet', raison: 'role_insuffisant', objet: entree.id })
     return { code: 'non_autorise', usecase: 'modifierObjet' }

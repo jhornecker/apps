@@ -77,13 +77,19 @@ onMounted(async () => {
     >
       {{ t('geste_decision.flash.erreur') }}
     </p>
-    <p
+    <div
       v-else-if="!lue"
-      class="aide"
+      class="squelette"
       role="status"
     >
-      {{ t('geste_decision.flash.chargement') }}
-    </p>
+      <span class="sr-seul">{{ t('geste_decision.flash.chargement') }}</span>
+      <span
+        v-for="i in 3"
+        :key="i"
+        class="ligne-squelette"
+        aria-hidden="true"
+      />
+    </div>
     <p
       v-else-if="lignes.length === 0"
       class="aide"
@@ -125,4 +131,9 @@ li { display: flex; justify-content: space-between; gap: 1rem; align-items: cent
 .texte .aide { display: block; }
 .bouton { padding: 0.25rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); text-decoration: none; color: var(--texte); white-space: nowrap; }
 .bouton.ambre { background: var(--statut-attente); border-color: var(--statut-attente); color: var(--couleur-sur-statut); font-weight: 600; }
+.squelette { display: grid; gap: 0.5rem; }
+.ligne-squelette { height: 2.1rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); animation: pulse 1.2s ease-in-out infinite; }
+.sr-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .ligne-squelette { animation: none; } }
 </style>

@@ -213,7 +213,7 @@ describe('Onglet Budget de l\'initiative (maquette 31) : composants', () => {
 })
 
 /** API fictive : lectures d'un exercice 2027 et d'INI-012 conformes au seed, écritures enregistrées. */
-const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; budgetActif?: boolean; modifiable?: boolean; droits?: { chiffrer: boolean; statuer: boolean }; chiffree?: boolean; exercices?: readonly (typeof RESUME_EXERCICE)[]; parDefaut?: string; query?: Record<string, string> } = {}) => {
+const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; budgetActif?: boolean; modifiable?: boolean; droits?: { chiffrer: boolean; statuer: boolean }; chiffree?: boolean; atterrissage?: Record<string, unknown>; exercices?: readonly (typeof RESUME_EXERCICE)[]; parDefaut?: string; query?: Record<string, string> } = {}) => {
   const capacite = opts.capacite ?? true
   fixerMode(opts.mode ?? 'edition')
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
@@ -224,7 +224,8 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; 
     if (chemin.includes('/fiche-arbitrage')) throw new Error('hors sujet')
     if (chemin.startsWith('budget/initiatives/')) {
       const l = montantsIni012({ capacite, ...(opts.droits ? { droits: opts.droits } : {}) })
-      return opts.chiffree === false ? { ...l, montants: { ...l.montants, chiffree: false } } : l
+      const avecAtt = opts.atterrissage === undefined ? l : { ...l, complements: { ...l.complements, atterrissage: opts.atterrissage } }
+      return opts.chiffree === false ? { ...avecAtt, montants: { ...avecAtt.montants, chiffree: false } } : avecAtt
     }
     if (chemin.startsWith('objets/')) return FICHE_INI
     return []
@@ -335,6 +336,23 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     expect(texte(w.get('[data-chiffre="part"] .precision'))).toBe('T3 2027 → T4 2027 · build · report 2028 : 332 k€')
     expect(texte(w.get('[data-chiffre="run"] .precision'))).toBe('licences dès T3 2028 · 0 € sur 2027')
     expect(texte(w.get('[data-chiffre="cout"] .precision'))).toBe('4 sous-enveloppes + accompagnement · alloué 664 k€')
+  })
+
+  it('une modulation au-dessus du budget : part projetée, prévu en précision, ligne rouge de dépassement sous le demandé', async () => {
+    installerApi({ atterrissage: { enDepassement: true, ecart: 200_000, atterrissage: 864_000, projeteExercice: 532_000 } })
+    const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
+    expect(texte(w.get('[data-chiffre="part"] dt'))).toBe('Part 2027 projetée')
+    expect(texte(w.get('[data-chiffre="part"] dd'))).toBe('532 k€')
+    expect(texte(w.get('[data-chiffre="part"] .precision'))).toBe('prévu au budget 332 k€')
+    expect(texte(w.get('[data-chiffre="part"] .alerte'))).toBe('200 k€ au-dessus du prévu')
+    expect(texte(w.get('[data-chiffre="cout"] .alerte'))).toBe('Dépassement projeté 200 k€ · atterrissage 864 k€')
+  })
+
+  it('sans modulation ni dépassement : ni part projetée ni ligne rouge', async () => {
+    installerApi({ atterrissage: { enDepassement: false, ecart: 0, atterrissage: 664_000, projeteExercice: 332_000 } })
+    const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
+    expect(texte(w.get('[data-chiffre="part"] dt'))).toBe('Part 2027')
+    expect(w.find('.alerte').exists()).toBe(false)
   })
 
   it('sans exercice demandé, le chiffrage s\'ouvre sur l\'exercice désigné par le serveur (campagneParDefaut)', async () => {

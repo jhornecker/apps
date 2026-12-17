@@ -44,7 +44,7 @@ export const LISTES: Readonly<Record<string, ListeConfig>> = {
   },
   regles: {
     type: 'regle',
-    colonnes: [code('famille'), code('niveau'), code('force'), code('verification')],
+    colonnes: [{ cle: 'ncOuvertes', format: 'nombre' }, code('famille'), code('niveau'), code('force'), code('verification')],
     filtres: [{ cle: 'famille', kind: 'code', espace: 'famille', options: ['donnees', 'integration', 'build', 'saas', 'code', 'securite'] }],
   },
   enjeux: { type: 'enjeu', colonnes: [code('niveau', 'niveau_enjeu'), code('origine'), texte('porteur'), { cle: 'horizon', format: 'annee' }], filtres: [] },

@@ -1722,6 +1722,44 @@ export const carte: CarteTimeApi = {
       }
     }
   ],
+  "enDifficulte": [
+    {
+      "application": "APP-006",
+      "titre": "Facturation clients",
+      "criticite": "haute",
+      "motifs": [
+        "fin_support_proche",
+        "eliminer",
+        "refonte_haute"
+      ]
+    },
+    {
+      "application": "APP-001",
+      "titre": "ERP gestion commerciale",
+      "criticite": "haute",
+      "motifs": [
+        "migrer_critique",
+        "refonte_haute"
+      ]
+    },
+    {
+      "application": "APP-002",
+      "titre": "Portail distributeurs",
+      "criticite": "haute",
+      "motifs": [
+        "fin_support_proche",
+        "refonte_haute"
+      ]
+    },
+    {
+      "application": "APP-007",
+      "titre": "Gestion des contrats",
+      "criticite": "moyenne",
+      "motifs": [
+        "fin_support_proche"
+      ]
+    }
+  ],
   "ecarts": [
     {
       "application": "APP-001",

@@ -1,4 +1,4 @@
-import { distanceEdition, err, familleListe, NatureRun, DebutRun, ok, type AmbiguiteSaisie, type ChampSaisie, type FamilleListe, type Result, type SignalSaisie, type ValeurNormalisee } from '@cadre/domaine'
+import { distanceEdition, err, familleListe, FONCTIONS_TRANSVERSES_PAR_DEFAUT, NatureRun, DebutRun, ok, type AmbiguiteSaisie, type ChampSaisie, type FamilleListe, type Result, type SignalSaisie, type ValeurNormalisee } from '@cadre/domaine'
 import { rapprocher, type CandidatValeur } from '../correspondance.ts'
 import { AMBIGUITES, libelleValeur, synonymesDe } from '../modele/libelles-modele.ts'
 import { comparable } from './comparable.ts'
@@ -30,6 +30,8 @@ export type OptionsNormalisation = {
   readonly mode?: 'ajouter' | 'remplacer' | undefined
   /** L'initiative a déjà des sous-enveloppes. */
   readonly sousEnveloppesExistantes?: boolean | undefined
+  /** Codes des fonctions transverses connues (exercice ouvert) ; absent : celles d'un nouvel exercice. */
+  readonly fonctionsTransverses?: readonly string[] | undefined
 }
 
 export type Normalisee = { readonly valeur: ValeurNormalisee; readonly infos: readonly SignalSaisie[] }
@@ -200,6 +202,52 @@ const normaliserRun = (champ: ChampSaisie, brut: ValeurSaisie): Result<Normalise
   return ok({ valeur, infos })
 }
 
+/** « 5 % », « 5,5 », 5 → 5 ; entre 0 et 100, deux décimales au plus. */
+const lirePourcentage = (brut: string | number): Result<number, RefusValeur> => {
+  const n = typeof brut === 'number' ? brut : Number(brut.replaceAll(/[\s\u00a0\u202f%]/g, '').replace(',', '.'))
+  if (!Number.isFinite(n) || (typeof brut === 'string' && brut.trim() === '')) return err({ code: 'valeur_invalide' })
+  return n < 0 || n > 100 ? err({ code: 'hors_echelle' }) : ok(Math.round(n * 100) / 100)
+}
+
+/** Pourcentages transverses : une ligne par fonction (code ou libellé, jamais devinée) ; nul revient au taux de l'exercice. */
+const normaliserPourcentages = (brut: ValeurSaisie, opt: OptionsNormalisation): Result<Normalisee, RefusValeur> => {
+  if (!Array.isArray(brut)) return err({ code: 'valeur_invalide' })
+  const codes = opt.fonctionsTransverses ?? FONCTIONS_TRANSVERSES_PAR_DEFAUT.map((f) => f.code)
+  const lignes = new Map<string, number | null>()
+  for (const l of brut as readonly unknown[]) {
+    if (!estObjet(l) || typeof l['fonction'] !== 'string') return err({ code: 'valeur_invalide' })
+    const f = choisir(l['fonction'], candidatsCodes('fonctionTransverse', codes))
+    if (!f.ok) return f
+    const pct = l['pourcentage']
+    if (pct === null || pct === undefined) { lignes.set(f.valeur, null); continue }
+    if (typeof pct !== 'string' && typeof pct !== 'number') return err({ code: 'valeur_invalide' })
+    const p = lirePourcentage(pct)
+    if (!p.ok) return p
+    lignes.set(f.valeur, p.valeur)
+  }
+  return lignes.size === 0 ? err({ code: 'valeur_invalide' }) : ok({ valeur: [...lignes].map(([code, pourcentage]) => ({ code, pourcentage })), infos: [] })
+}
+
+/** Répartition du prévu par trimestre (modulation) : « T2 2027 » → `2027-T2`, « 1 365 k€ » → euros entiers ; nul revient au prévu d'origine. */
+const normaliserRepartition = (brut: ValeurSaisie): Result<Normalisee, RefusValeur> => {
+  if (!Array.isArray(brut)) return err({ code: 'valeur_invalide' })
+  const lignes = new Map<string, number | null>()
+  for (const l of brut as readonly unknown[]) {
+    if (!estObjet(l) || typeof l['trimestre'] !== 'string') return err({ code: 'trimestre_illisible' })
+    const t = lireTrimestre(l['trimestre'])
+    if (!t.ok) return t
+    const m = l['montant']
+    if (m === null || m === undefined) { lignes.set(t.valeur, null); continue }
+    if (typeof m !== 'string' && typeof m !== 'number') return err({ code: 'montant_illisible' })
+    const e = lireMontant(m, false)
+    if (!e.ok) return e
+    lignes.set(t.valeur, e.valeur)
+  }
+  if (lignes.size === 0) return err({ code: 'valeur_invalide' })
+  const valeur = [...lignes].sort((a, b) => a[0].localeCompare(b[0])).map(([trimestre, montant]) => ({ trimestre: trimestre as `${number}-T${1 | 2 | 3 | 4}`, montant }))
+  return ok({ valeur, infos: [] })
+}
+
 /** Découpe « a, b ; c » en liste (une liste de textes dite en une phrase) ; 30 éléments et 2000 caractères au plus. */
 const liste = (brut: ValeurSaisie): Result<string[], RefusValeur> => {
   const elements = Array.isArray(brut) ? brut : typeof brut === 'string' ? brut.split(/[,;\n]/) : undefined
@@ -298,6 +346,8 @@ const PAR_GENRE: Readonly<Record<ChampSaisie['genre'], Gestionnaire>> = {
   sous_enveloppes: (_champ, brut, opt) => normaliserSousEnveloppes(brut, opt),
   run: (champ, brut) => normaliserRun(champ, brut),
   reference: invalide,
+  pourcentages: (_champ, brut, opt) => normaliserPourcentages(brut, opt),
+  repartition: (_champ, brut) => normaliserRepartition(brut),
 }
 
 /** Effacer une valeur (`null`) : refusé pour un champ requis ou un statut ; `[]` pour les sous-enveloppes. */

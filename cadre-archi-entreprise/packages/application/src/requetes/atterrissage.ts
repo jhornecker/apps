@@ -26,6 +26,8 @@ export const LectureAtterrissage = SituationAtterrissage.extend({
   /** Prévu effectif total (modulations comprises) et part restant à consommer dans l'atterrissage, en euros. */
   totalPrevu: z.number(),
   restantProjete: z.number(),
+  /** Part projetée de l'exercice : consommé, sinon modulé, sinon prévu, sur les quatre trimestres de l'exercice ; nulle sans exercice. Lue par l'en-tête de la fiche. */
+  projeteExercice: z.number().nullable(),
   /** Trimestre courant du serveur (le dernier relevable). */
   trimestreCourant: Trimestre,
   /** Vrai quand l'initiative est chiffrée mais pas encore retenue : le budget est alors un coût demandé, pas un budget retenu. */
@@ -68,6 +70,7 @@ export const lireAtterrissage = (i: Initiative, ctx: ContexteMontants | null, u:
     enDepassement: situation.ecart > 0,
     totalPrevu: situation.trimestres.reduce((t, x) => t + (x.module ?? x.prevu), 0),
     restantProjete: situation.atterrissage - situation.consomme,
+    projeteExercice: ctx === null ? null : situation.trimestres.filter((x) => ctx.trimestres.includes(x.trimestre)).reduce((t, x) => t + (x.consomme ?? x.module ?? x.prevu), 0),
     etaler: etaler(situation, etalerJusqua === undefined ? {} : { jusqua: etalerJusqua }),
     trimestreCourant: trimestreDeDate(aujourdhui),
     nonRetenue: ctx !== null && montantsInitiative(i, ctx).statutBudget === 'non_retenue',

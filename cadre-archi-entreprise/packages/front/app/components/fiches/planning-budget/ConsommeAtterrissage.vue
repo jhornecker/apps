@@ -143,8 +143,11 @@ const moduler = async (nouveaux: Record<string, number>): Promise<void> => {
     return l === undefined || Math.round(montant / 1_000) !== Math.round(prevuEffectif(l) / 1_000)
   })
   if (changes.length === 0) return
+  // Les codes sont lus AVANT tout `await` : la fermeture de la fenêtre remet « Étaler jusqu'à » à vide, et les trimestres ajoutés au-delà de la fin
+  // (T1 2028…) perdraient leur code (5e passe Haiku, C2 : « Une valeur saisie est invalide : trimestres.3.trimestre »).
+  const trimestres = changes.map(([lib, montant]) => ({ trimestre: codesFenetre.value[lib] ?? lib, montant }))
   await executer(async () => {
-    await api.modulerTrimestres({ id: props.id, empreinte: await empreinte(), trimestres: changes.map(([lib, montant]) => ({ trimestre: codesFenetre.value[lib] ?? lib, montant })) })
+    await api.modulerTrimestres({ id: props.id, empreinte: await empreinte(), trimestres })
   })
   await apres()
 }

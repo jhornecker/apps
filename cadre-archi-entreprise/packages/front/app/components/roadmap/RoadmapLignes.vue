@@ -162,14 +162,14 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
 .ligne-etiquette { display: flex; align-items: center; gap: 0.4rem; align-self: center; justify-self: stretch; min-width: 0; overflow: hidden; font-size: 0.8125rem; }
 .ligne-etiquette.sous { padding-left: 1rem; color: var(--texte-secondaire); }
 /* Colonne des étiquettes plus large que celle du socle : l'identifiant et un titre lisible tiennent sur la rangée. */
-.piste-roadmap.avec-etiquettes.serree { --etiquettes: 16rem; }
+.piste-roadmap.avec-etiquettes.serree { --etiquettes: 18rem; }
 /* Une rangée = une ligne : l'identifiant, puis le titre tronqué (le titre entier est dans l'infobulle et dans le tableau équivalent). */
 .ligne-etiquette :deep(.ref.en-ligne) { flex-wrap: nowrap; align-items: center; min-width: 0; overflow: hidden; }
 .ligne-etiquette :deep(.ref.en-ligne .id-libelle) { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .nom-bande { --c: var(--portefeuille-0); font-size: 0.875rem; }
 /* Nom du portefeuille sur une seule ligne, tronqué ; le nom entier est dans l'infobulle. */
 .nom-bande { min-width: 0; flex-wrap: nowrap; }
-.texte-bande { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.texte-bande { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .teinte-1 { --c: var(--portefeuille-1); }
 .teinte-2 { --c: var(--portefeuille-2); }
 .teinte-3 { --c: var(--portefeuille-3); }

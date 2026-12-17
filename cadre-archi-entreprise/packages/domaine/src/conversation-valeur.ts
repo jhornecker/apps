@@ -23,6 +23,10 @@ export const ValeurAffichee = z.discriminatedUnion('genre', [
   }),
   z.strictObject({ genre: z.literal('run'), annuel: z.number().int(), nature: NatureRun, debut: DebutRun }),
   z.strictObject({ genre: z.literal('reference'), id: z.string().max(40), titre: z.string().max(500).nullable() }),
+  /** Pourcentages par fonction transverse ; `pourcentage` nul : le taux de l'exercice s'applique. */
+  z.strictObject({ genre: z.literal('pourcentages'), lignes: z.array(z.strictObject({ code: z.string().max(60), pourcentage: z.number().nullable() })).max(20) }),
+  /** Prévu par trimestre (modulation) ; `montant` nul : le prévu d'origine revient. */
+  z.strictObject({ genre: z.literal('repartition'), lignes: z.array(z.strictObject({ trimestre: Trimestre, montant: z.number().int().nullable() })).max(40), total: z.number().int() }),
 ])
 export type ValeurAffichee = z.infer<typeof ValeurAffichee>
 
@@ -38,6 +42,10 @@ const SousEnveloppeSaisie = z.strictObject({
   source: z.string().max(40).optional(),
   libelle: z.string().max(120).nullable().optional(),
 })
+/** Un pourcentage par fonction transverse (code ou libellé de la fonction ; « 5 % », 5 ou nul pour revenir au taux de l'exercice). */
+const PourcentageSaisie = z.strictObject({ fonction: z.string().max(120), pourcentage: z.union([z.string().max(20), z.number(), z.null()]) })
+/** Un trimestre et son nouveau prévu (« T2 2027 », « 1 365 k€ » ; nul pour revenir au prévu d'origine). */
+const RepartitionSaisie = z.strictObject({ trimestre: z.string().max(40), montant: z.union([z.string().max(60), z.number(), z.null()]) })
 const RunSaisie = z.strictObject({ annuel: z.union([z.string().max(60), z.number()]), nature: z.string().max(40).optional(), debut: z.string().max(40).optional() })
 
 /**
@@ -49,5 +57,7 @@ export const ValeurSaisie = z.union([
   z.array(z.string().max(2000)).max(30),
   z.array(SousEnveloppeSaisie).max(20),
   RunSaisie,
+  z.array(PourcentageSaisie).max(20),
+  z.array(RepartitionSaisie).max(40),
 ])
 export type ValeurSaisie = z.infer<typeof ValeurSaisie>

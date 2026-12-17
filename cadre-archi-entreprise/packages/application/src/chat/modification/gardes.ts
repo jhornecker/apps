@@ -18,7 +18,7 @@ export type RaisonRefus = 'non_autorise' | 'pas_sur_cet_objet' | 'statut_final' 
 
 const FINALS: readonly string[] = ['cloturee', 'abandonnee']
 
-const COMMANDES_BUDGET: readonly CommandeSaisie[] = ['definirSousEnveloppes', 'definirRunInitiative', 'definirStatutBudget']
+const COMMANDES_BUDGET: readonly CommandeSaisie[] = ['definirSousEnveloppes', 'definirRunInitiative', 'definirStatutBudget', 'definirTransversesInitiative']
 
 /** Obstacle des commandes valables sur tout objet ; `undefined` si la commande n'en relève pas (elle ne vaut que pour une initiative). */
 const obstacleToutObjet = (utilisateur: Utilisateur, cible: CibleChargee, commande: CommandeSaisie, champ: string, vers: string | null): RaisonRefus | null | undefined => {

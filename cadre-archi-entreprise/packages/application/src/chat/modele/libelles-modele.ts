@@ -79,6 +79,10 @@ const SYNONYMES: Readonly<Record<string, Readonly<Record<string, readonly string
   },
   natureSousEnveloppe: { capex: ['capex', 'investissement'], opex: ['opex', 'fonctionnement', 'exploitation'] },
   sourceSousEnveloppe: { interne: ['interne', 'regie', 'regie interne', 'en regie'], externe: ['externe', 'forfait', 'centre de services', 'sous traitance', 'prestataire'] },
+  fonctionTransverse: {
+    architecture: ['architecture', 'archi', 'architectes'], securite: ['securite', 'secu', 'cybersecurite', 'ssi'], devops: ['devops', 'integration', 'ci cd'],
+    production: ['production', 'prod', 'exploitation', 'run'], data: ['data', 'donnees', 'donnee'], pmo: ['pmo', 'pilotage', 'gestion de projet'],
+  },
   natureRun: { licences: ['licences', 'licence'], tma: ['tma', 'maintenance'], hebergement: ['hebergement', 'hosting'], autre: ['autre'] },
   debutRun: { livraison: ['livraison', 'a la livraison', 'apres livraison'], demarrage: ['demarrage', 'au demarrage'] },
   statut: {
@@ -92,7 +96,7 @@ export const synonymesDe = (champ: string, code: string): readonly string[] => S
 
 /** Unité d'un champ, pour que le modèle sache dire « 500 k€ » ou « T3 2027 ». */
 export const UNITES: Readonly<Record<string, 'euros' | 'euros_par_an' | 'trimestre' | 'trimestres' | 'note_1_5' | 'note_fibonacci'>> = {
-  sousEnveloppes: 'euros', run: 'euros_par_an', demarrage: 'trimestre', dateSouhaitee: 'trimestre', dureeTrimestres: 'trimestres',
+  sousEnveloppes: 'euros', run: 'euros_par_an', modulation: 'euros', demarrage: 'trimestre', dateSouhaitee: 'trimestre', dureeTrimestres: 'trimestres',
   valeurMetier: 'note_1_5', urgence: 'note_1_5', reductionRisque: 'note_1_5', effetLevier: 'note_1_5', taille: 'note_fibonacci',
 }
 

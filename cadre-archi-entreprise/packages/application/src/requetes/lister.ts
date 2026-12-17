@@ -16,7 +16,7 @@ export const COLONNES_LISTE = {
   initiative: ['sponsor', 'categorie', 'classement', 'echeance', 'completude', 'portefeuille', 'origine', 'dateSouhaitee'],
   decision: ['typeDecision', 'decideur', 'typeInstance', 'portefeuille', 'dateDecision'],
   nc: ['gravite', 'source', 'responsable', 'echeance', 'regle', 'concerne'],
-  regle: ['famille', 'niveau', 'force', 'verification', 'version'],
+  regle: ['famille', 'niveau', 'force', 'verification', 'version', 'ncOuvertes'],
   gap: ['priorite'],
   capacite: ['niveau', 'parent', 'responsableMetier', 'criticite'],
   enjeu: ['niveau', 'origine', 'porteur', 'horizon'],
@@ -88,10 +88,11 @@ export type EntreeListerObjets = {
   statutBudget?: StatutBudget | 'aucun' | undefined
 }
 
-const extraire = (o: Objet, noms: NomsAffiches): { extrait: LigneListe['extrait']; designees: LigneListe['designees'] } => {
+const extraire = (o: Objet, noms: NomsAffiches, calcules: Readonly<Record<string, unknown>> = {}): { extrait: LigneListe['extrait']; designees: LigneListe['designees'] } => {
   // Colonnes tirées des liens : règle violée et objet concerné d'une NC.
   const brut: Record<string, unknown> = {
     ...o,
+    ...calcules,
     // UX-E20-F06 : la colonne « échéance » d'une initiative est sa fin calculée (début + durée − 1), jamais un champ saisi.
     ...(o.type === 'initiative' ? { echeance: finCalendrier(o) } : {}),
     ...(o.type === 'nc' ? { regle: o.liens.find((l) => l.type === 'viole')?.cible, concerne: o.liens.find((l) => l.type === 'concerne')?.cible } : {}),
@@ -182,6 +183,20 @@ const sansInitiativeActive = async (deps: DepsRequete, o: Objet): Promise<Signal
   return { code: 'sans_initiative_active' }
 }
 
+/** NC qui demandent encore une action : ni levées ni acceptées (scan du 17 déc. : « quelles règles posent problème »). */
+const NC_A_TRAITER: ReadonlySet<string> = new Set(['ouverte', 'en_remediation'])
+
+/** Colonne « NC ouvertes » d'une règle : nombre de NC à traiter qui la violent (lien `viole`), calculé par le serveur. */
+const ncOuvertesDe = async (deps: DepsRequete, o: Objet): Promise<number> => {
+  let n = 0
+  for (const e of await deps.index.liensEntrants(o.id)) {
+    if (e.sourceType !== 'nc' || e.lien.type !== 'viole') continue
+    const nc = await deps.index.lire(e.source as never)
+    if (nc?.type === 'nc' && NC_A_TRAITER.has(nc.statut)) n += 1
+  }
+  return n
+}
+
 /** Identifiants des gaps (ou des initiatives) liés à l'enjeu. */
 const idsLiesAEnjeu = async (deps: DepsRequete, type: TypeObjet, enjeu: EnjId): Promise<ReadonlySet<string>> => {
   const entrants = await deps.index.liensEntrants(enjeu)
@@ -226,7 +241,7 @@ export const calculerListe = async (
   const noms = await nomsDesDesignees(deps, visibles.flatMap(personnesDe))
   for (const o of visibles) {
     if (retenus !== undefined && !retenus.has(o.id)) continue
-    const { extrait, designees } = extraire(o, noms)
+    const { extrait, designees } = extraire(o, noms, o.type === 'regle' ? { ncOuvertes: await ncOuvertesDe(deps, o) } : {})
     if (!correspondAuxFiltres(o, extrait, entree, recherche)) continue
     if (entree.statutBudget !== undefined && o.type === 'initiative' && (o.statutBudget ?? 'aucun') !== entree.statutBudget) continue
     let evaluation: Evaluation | null

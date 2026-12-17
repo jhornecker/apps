@@ -123,7 +123,8 @@ describe('codes d\'erreur', () => {
 })
 
 const outilsDeTest = (surcharge: Partial<OutilsTransportChat> & { conv?: ConversationVueApi; resume?: unknown[] } = {}) => {
-  const stockage = new Map<string, string>()
+  // Un onglet qui garde déjà sa conversation (l'état du panneau est propre à l'onglet, jamais repris d'un autre).
+  const stockage = new Map<string, string>([[CLE_STOCKAGE_CHAT, JSON.stringify({ ouvert: false, conversation: ID })]])
   const appels: string[] = []
   let courante = surcharge.conv ?? conversation()
   const outils: OutilsTransportChat = {
@@ -913,5 +914,14 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
     expect(w.find('[data-testid="bandeau-contexte"]').text()).toContain('Aucun objet ouvert')
     expect(w.find('#panneau-chat').classes()).toContain('panneau')
     w.unmount()
+  })
+})
+
+describe('état du panneau : propre à l\'onglet', () => {
+  it('deux onglets ont chacun leur stockage : l\'ouverture de l\'un ne s\'applique pas à l\'autre', () => {
+    const a = new Map<string, string>(); const b = new Map<string, string>()
+    const st = (m: Map<string, string>) => ({ getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v) } })
+    ecrireEtatPanneau(st(a), { ouvert: true, conversation: ID })
+    expect(lireEtatPanneau(st(b))).toEqual({ ouvert: false, conversation: null })
   })
 })
