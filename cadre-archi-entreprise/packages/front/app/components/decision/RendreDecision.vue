@@ -101,8 +101,14 @@ const exigeMotif = computed(() => (props.adr === true && issue.value !== null &&
 /** Suites gardées ou ajoutées à la main : envoyées avec la décision (les lignes décochées deviennent des tâches côté serveur). */
 const suites = (): { libelle: string; responsable: unknown; echeance: string }[] => aLaMain.value.filter((x) => !x.id.startsWith('auto-')).map((a) => ({ libelle: a.libelle, responsable: a.responsable, echeance: a.echeance }))
 const base = (): Record<string, unknown> => ({ id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }) })
+// Demande budgétaire accordée partiellement (UX-E39) : montants saisis en k€, envoyés en euros ; le serveur revalide (strictement sous le demandé, chaque nature dans sa part).
+const partiel = computed(() => props.option?.effet?.code === 'accorder_partiel')
+const accordeCapexK = ref<number | null>(null)
+const accordeOpexK = ref<number | null>(null)
+const accordeManquant = computed(() => partiel.value && ((accordeCapexK.value ?? 0) + (accordeOpexK.value ?? 0) <= 0))
 const rendre = async (): Promise<void> => {
   manquant.value = false
+  if (accordeManquant.value) { manquant.value = true; return }
   if (!issueChoisie.value) return
   const refus = props.adr === true && issue.value === 'refuser'
   if (props.option === null && !refus) return
@@ -111,7 +117,7 @@ const rendre = async (): Promise<void> => {
     // Une seule commande : la décision, ses effets et ses suites s'écrivent ensemble ou pas du tout.
     await apiInstances.rendreDecision({
       id: props.fiche.id, ...(props.seance === undefined || !props.seanceValidee ? {} : { revue: props.seance }), optionRetenue: refus ? 'aucune' : props.option?.id as string,
-      ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }), retirees: [...decochees.value], taches: suites(), empreintes: props.empreintes,
+      ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }), ...(partiel.value ? { accorde: { capex: Math.round((accordeCapexK.value ?? 0) * 1000), opex: Math.round((accordeOpexK.value ?? 0) * 1000) } } : {}), retirees: [...decochees.value], taches: suites(), empreintes: props.empreintes,
     })
   })
   if (ok) emit('rendue')
@@ -319,6 +325,38 @@ const retirerSeance = async (): Promise<void> => {
         </p>
       </div>
     </div>
+    <div
+      v-if="partiel"
+      class="accorde"
+      data-testid="montant-accorde"
+    >
+      <p class="aide">
+        {{ t('geste_decision.rendre.accorde_aide') }}
+      </p>
+      <label>{{ t('geste_decision.rendre.accorde_capex') }}
+        <input
+          v-model.number="accordeCapexK"
+          type="number"
+          min="0"
+          class="champ"
+          data-testid="accorde-capex"
+        ></label>
+      <label>{{ t('geste_decision.rendre.accorde_opex') }}
+        <input
+          v-model.number="accordeOpexK"
+          type="number"
+          min="0"
+          class="champ"
+          data-testid="accorde-opex"
+        ></label>
+      <p
+        v-if="manquant && accordeManquant"
+        class="aide"
+        role="alert"
+      >
+        {{ t('geste_decision.rendre.accorde_requis') }}
+      </p>
+    </div>
     <p
       class="aide"
       role="status"
@@ -381,6 +419,8 @@ h3 { margin: 0.3rem 0 0; font-size: 0.9375rem; }
 @media (max-width: 56.25rem) { .auto-adr { grid-template-columns: minmax(0, 1fr); } }
 .issues { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .issues .choisie { border: 2px solid var(--texte); font-weight: 600; }
+.accorde { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin: 0.6rem 0; }
+.accorde label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.875rem; }
 .pied { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }

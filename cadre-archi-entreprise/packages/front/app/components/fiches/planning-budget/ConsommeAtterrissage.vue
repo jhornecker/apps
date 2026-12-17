@@ -158,7 +158,7 @@ const demander = async (s: { montant: number; justification: string; ventilation
 const retirer = async (): Promise<void> => {
   const r = rallonge.value
   if (r === null) return
-  await executer(async () => { await api.retirerRallonge({ decision: r.decision }) })
+  await executer(async () => { await api.retirerDemande({ decision: r.decision }) })
   await apres()
 }
 const deRallongeAModulation = (): void => { fenetre.value = 'modulation' }

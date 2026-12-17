@@ -85,6 +85,8 @@
 | PATCH | `/budget/initiatives/:id/arbitration-note` | commande | definirAnnotationArbitrage | architecte, decideur, porteur |
 | GET | `/budget/initiatives/:id/arbitration-preview` | lecture | previsualiserArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/initiatives/:id/arbitration-sheet` | lecture | lireFicheArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/budget/initiatives/:id/budget-requests` | lecture | lireDemandesInitiative | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/budget/initiatives/:id/budget-requests/preview` | lecture | apercuDemande | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/initiatives/:id/cross-cutting` | commande | definirTransversesInitiative | architecte, porteur |
 | GET | `/budget/initiatives/:id/landing` | lecture | lireAtterrissageInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/modulate-quarters` | commande | modulerTrimestres | architecte, decideur, porteur |
@@ -303,8 +305,6 @@
 | GET | `/objects/:id` | lecture | lireFiche | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/objects/:id` | commande | modifierObjet | architecte, porteur |
 | GET | `/objects/:id/alerts` | lecture | alertesInitiative | architecte, decideur, porteur, lecteur, responsable_production |
-| GET | `/objects/:id/budget-requests` | lecture | lireDemandesInitiative | architecte, decideur, porteur, lecteur, responsable_production |
-| GET | `/objects/:id/budget-requests/preview` | lecture | apercuDemande | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/objects/:id/change-status` | commande | changerStatut | architecte |
 | POST | `/objects/:id/comments` | commande | ajouterCommentaire | architecte, decideur, porteur |
 | GET | `/objects/:id/decision/actions` | lecture | lireGestesDecision | architecte, decideur, porteur, lecteur, responsable_production |

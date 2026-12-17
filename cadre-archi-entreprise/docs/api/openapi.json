@@ -16940,6 +16940,238 @@
         }
       }
     },
+    "/budget/initiatives/{id}/budget-requests": {
+      "get": {
+        "operationId": "get_budget_initiatives_id_budget_requests",
+        "summary": "Lire demandes initiative",
+        "tags": [
+          "budget"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireDemandesInitiative",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "initiative": {
+                      "type": "string"
+                    },
+                    "demandes": {
+                      "$ref": "#/components/schemas/S_c38c98a05ee69899"
+                    },
+                    "gestes": {
+                      "type": "object",
+                      "properties": {
+                        "demander": {
+                          "type": "object",
+                          "properties": {
+                            "permis": {
+                              "type": "boolean"
+                            },
+                            "raison": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "permis",
+                            "raison"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "demander"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "initiative",
+                    "demandes",
+                    "gestes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/budget/initiatives/{id}/budget-requests/preview": {
+      "get": {
+        "operationId": "get_budget_initiatives_id_budget_requests_preview",
+        "summary": "Apercu demande",
+        "tags": [
+          "budget"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "apercuDemande",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          },
+          {
+            "name": "exercice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^EXE-\\d{4}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "initiative": {
+                      "type": "string"
+                    },
+                    "exercice": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "budget": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "capex": {
+                          "type": "number"
+                        },
+                        "opex": {
+                          "type": "number"
+                        },
+                        "alloue": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "capex",
+                        "opex",
+                        "alloue"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "demandesEnCours": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "refus": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "initiative",
+                    "exercice",
+                    "budget",
+                    "demandesEnCours",
+                    "refus"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/budget/initiatives/{id}/cross-cutting": {
       "patch": {
         "operationId": "definirTransversesInitiative",
@@ -50219,238 +50451,6 @@
                   },
                   "required": [
                     "alertes"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
-      }
-    },
-    "/objects/{id}/budget-requests": {
-      "get": {
-        "operationId": "get_objects_id_budget_requests",
-        "summary": "Lire demandes initiative",
-        "tags": [
-          "budget"
-        ],
-        "x-cadre-nature": "lecture",
-        "x-cadre-action": "lireDemandesInitiative",
-        "x-cadre-roles": [
-          "architecte",
-          "decideur",
-          "porteur",
-          "lecteur",
-          "responsable_production"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^INI-\\d{3,}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "initiative": {
-                      "type": "string"
-                    },
-                    "demandes": {
-                      "$ref": "#/components/schemas/S_c38c98a05ee69899"
-                    },
-                    "gestes": {
-                      "type": "object",
-                      "properties": {
-                        "demander": {
-                          "type": "object",
-                          "properties": {
-                            "permis": {
-                              "type": "boolean"
-                            },
-                            "raison": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "permis",
-                            "raison"
-                          ],
-                          "additionalProperties": false
-                        }
-                      },
-                      "required": [
-                        "demander"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "initiative",
-                    "demandes",
-                    "gestes"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
-      }
-    },
-    "/objects/{id}/budget-requests/preview": {
-      "get": {
-        "operationId": "get_objects_id_budget_requests_preview",
-        "summary": "Apercu demande",
-        "tags": [
-          "budget"
-        ],
-        "x-cadre-nature": "lecture",
-        "x-cadre-action": "apercuDemande",
-        "x-cadre-roles": [
-          "architecte",
-          "decideur",
-          "porteur",
-          "lecteur",
-          "responsable_production"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^INI-\\d{3,}$"
-            }
-          },
-          {
-            "name": "exercice",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "pattern": "^EXE-\\d{4}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "initiative": {
-                      "type": "string"
-                    },
-                    "exercice": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "budget": {
-                      "type": "object",
-                      "properties": {
-                        "total": {
-                          "type": "number"
-                        },
-                        "capex": {
-                          "type": "number"
-                        },
-                        "opex": {
-                          "type": "number"
-                        },
-                        "alloue": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "total",
-                        "capex",
-                        "opex",
-                        "alloue"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "demandesEnCours": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "refus": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "initiative",
-                    "exercice",
-                    "budget",
-                    "demandesEnCours",
-                    "refus"
                   ],
                   "additionalProperties": false
                 }

@@ -6,6 +6,7 @@ import type {
   ChampsFonctionTransverse, ChampsParametresExercice, ChampsParametresPortefeuille, ComparaisonSnapshotApi, DecisionActee, EntreeCloturerCampagne, EntreeCloturerExercice, EntreeReviserResteAFaire, FiltresHistoriqueExercice, LectureExerciceApi,
   LectureAtterrissageApi, SuiviConsommeApi, LigneArbitrageApi, ListeExercicesApi, RunApi, SousEnveloppeApi, StatutBudget, ListeSnapshotsApi, PassageExerciceApi, PrevisualisationActeApi, ResultatOuvertureApi,
 } from './budget.types'
+import type { ApercuDemandeApi, DemandesInitiativeApi, EntreeDemanderBudgetApi } from './demandes.types'
 import type { ResultatArbitrageApi } from '~/utils/grille'
 import type { TransportApi } from './transport'
 
@@ -120,7 +121,12 @@ export const creerApiBudget = (t: TransportApi) => ({
   releverConsomme: (e: SurInitiative & { trimestre: string; euros: number | null; jours?: number | null }): Promise<void> => t.ecrire<undefined>('commandes/releverConsomme', 'POST', e),
   modulerTrimestres: (e: SurInitiative & { trimestres: readonly { trimestre: string; montant: number | null }[] }): Promise<void> => t.ecrire<undefined>('commandes/modulerTrimestres', 'POST', e),
   demanderRallonge: (e: SurInitiative & { montant: number; capex: number; justification: string; decideur: string | null }): Promise<void> => t.ecrire<undefined>('commandes/demanderRallonge', 'POST', e),
-  retirerRallonge: (e: { decision: string; motif?: string }): Promise<void> => t.ecrire<undefined>('commandes/retirerRallonge', 'POST', e),
+  retirerDemande: (e: { decision: string; motif?: string }): Promise<void> => t.ecrire<undefined>('commandes/retirerDemande', 'POST', e),
+  // Demandes budgétaires du comité d'investissement (UX-E39).
+  demanderBudget: (e: EntreeDemanderBudgetApi): Promise<void> => t.ecrire<undefined>('commandes/demanderBudget', 'POST', e),
+  lireDemandesInitiative: (e: { id: string }): Promise<DemandesInitiativeApi> => t.lire<DemandesInitiativeApi>(`budget/initiatives/${encodeURIComponent(e.id)}/budget-requests`),
+  apercuDemande: (e: { id: string; exercice?: string }): Promise<ApercuDemandeApi> =>
+    t.lire<ApercuDemandeApi>(`budget/initiatives/${encodeURIComponent(e.id)}/budget-requests/preview${e.exercice === undefined ? '' : `?exercice=${encodeURIComponent(e.exercice)}`}`),
   definirSousEnveloppes: (e: SurInitiative & { exercice?: string; sousEnveloppes: readonly SousEnveloppeApi[] }): Promise<void> => t.ecrire<undefined>('commandes/definirSousEnveloppes', 'POST', e),
   definirRunInitiative: (e: SurInitiative & { exercice?: string; run: RunApi | null }): Promise<void> => t.ecrire<undefined>('commandes/definirRunInitiative', 'POST', e),
   definirTransversesInitiative: (e: SurInitiative & { exercice?: string; transversesPct: Readonly<Record<string, number>> }): Promise<void> =>
