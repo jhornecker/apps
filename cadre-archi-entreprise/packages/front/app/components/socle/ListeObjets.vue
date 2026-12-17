@@ -220,8 +220,12 @@ const cree = async (resultat: unknown): Promise<void> => {
   if (typeof id === 'string') await navigateTo(lienFiche(id))
   else await charger()
 }
-/** Non-conformités : la ligne entière prend un fond rouge léger (majeure) ou orange léger (moyenne) ; les autres listes ne changent pas. */
+/**
+ * Non-conformités : la ligne entière prend un fond rouge léger (majeure) ou orange léger (moyenne). Règles : une règle violée par au moins
+ * une NC ouverte (compte du serveur) prend le fond orange léger. Les autres listes ne changent pas.
+ */
 const classeLigne = (l: Record<string, unknown>): string | undefined => {
+  if (props.rubrique === 'regles') return typeof l['brut_ncOuvertes'] === 'number' && l['brut_ncOuvertes'] > 0 ? 'ligne-moyenne' : undefined
   if (props.rubrique !== 'nc') return undefined
   return l['brut_gravite'] === 'majeure' ? 'ligne-grave' : l['brut_gravite'] === 'moyenne' ? 'ligne-moyenne' : undefined
 }
